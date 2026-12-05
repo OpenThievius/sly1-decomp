@@ -19,6 +19,7 @@
 #include "object_message.h"
 #include "asm_func.h"
 #include "switched_collider.h"
+#include "active_set_solver.h"
 #include "counted_collider.h"
 #include "fpu.h"
 #include "globals.h"
@@ -149,14 +150,13 @@ void InitAgent(Agent* self)
     for (i = 16; i >= 0; i--) self->stateClips[i].id = -1;
     ValueRange* leapRange = &self->leapFractionRange;
     ValueRange* tauntDelays = &self->tauntDelayRange;
-    s32 noId = -1;
-    for (i = 16; i >= 0; i--) self->secondaryClips[i].id = noId;
+    s32 noClip = -1;
+    for (i = 16; i >= 0; i--) self->secondaryClips[i].id = noClip;
     // Its own bit of the flag table, set once it is defeated, then the defaults of the leap, taunt,
     // push and fade settings. (The ledge class is set a second time.)
     self->defeatedFlagIndex = TakeFlagTableIndex(&g_flagTable);
-    s32 enabled = 1;
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
-    self->usesStartPhase = enabled;
+    self->usesStartPhase = 1;
     self->secondaryTargetKey = -1;
     self->chaseTurnCoefficients[0] = 1.0f;
     self->coinDropCount = -1;
@@ -173,9 +173,9 @@ void InitAgent(Agent* self)
     tauntDelays->hi = 0.8f;
     self->bindingKey = -1;
     self->pushTurnFraction = 1.0f;
-    self->fadesOut = enabled;
+    self->fadesOut = 1;
     self->contactValue = 1.25f;
-    self->turnsToPush = enabled;
+    self->turnsToPush = 1;
 }
 
 // Slot 10 of the agent: loads the collider, resolves its links and then the state and secondary
@@ -405,7 +405,7 @@ void StepAgent(Agent* self, f32 dt)
         Vu0::Q(scaledRot.r[2]) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), negBlend);
         CopyBytes(&scaledRotCopy, &scaledRot, sizeof(Mat3));
         Vu0::Q(steerVelocity) = Vu0::Rotate(scaledRotCopy, Vu0::Q(self->headingVelocity));
-        SteerColliderTowardPosition(self, 0, 0, &steerVelocity, (f32*)self->velocitySpring, dt);
+        SteerColliderTowardPosition(self, 0, 0, &steerVelocity, self->velocitySpring->gains, dt);
         TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
     // A leap in flight: follow the Hermite curve to the landing point.
     } else if (g_gameClock.time < self->arrivalTime) {
@@ -432,7 +432,7 @@ void StepAgent(Agent* self, f32 dt)
         f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentSteerBlendCoefficients.c, clipProgress));
         StoreScaledQuadword(&ratesA, blend, &g_agentSteerRatesA);
         StoreScaledQuadword(&ratesB, blend, &g_agentSteerRatesB);
-        SteerColliderTowardRotation(self, &self->headingMatrix, &ratesA.x, (Vec4*)&g_zeroVector, &ratesB.x, dt);
+        SteerColliderTowardRotation(self, &self->headingMatrix, &ratesA.x, &g_zeroVector, &ratesB.x, dt);
         AddColliderForce(self, &self->gravity);
     } else {
         StepTurningCollider(self, dt);
@@ -481,30 +481,21 @@ void SettleAgentState(Agent* self)
     }
 }
 
-// What ComputeObjectSteeringHeading gives back: the heading and pitch the animation's motion
-// points along and the speed it moves at.
-struct AnimationSteering {
-    f32 heading;
-    f32 pitch;
-    f32 speed;
-};
-
 // Turns the agent the way its animation moves it: takes the heading (and pitch) from the clip's
 // motion, and scales the clip's speed by the ratio of the agent's real speed to the clip's so the
 // two agree.
 void FaceAgentFromAnimationMotion(Agent* self)
 {
-    AnimationSteering steer;
-    f32 zero = 0.0f;
-    steer.pitch = zero;
+    f32 heading;
+    f32 pitch = 0.0f;
+    f32 speed;
 
-    ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &steer.heading, self->usesPitch ? &steer.pitch : 0, &steer.speed);
+    ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &heading, self->usesPitch ? &pitch : 0, &speed);
     f32 realSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
-    if (0.0001f < steer.speed && 0.0001f < realSpeed) {
-        self->mainPlayer->speed *= realSpeed / steer.speed;
+    if (0.0001f < speed && 0.0001f < realSpeed) {
+        self->mainPlayer->speed *= realSpeed / speed;
     }
-    f32 pitch = steer.pitch;
-    SetAgentFacingAngles(self, steer.heading, pitch);
+    SetAgentFacingAngles(self, heading, pitch);
 }
 
 // Sets the agent's heading matrix to a times b.
@@ -530,10 +521,6 @@ static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
 // alignsToFloor set, aligns to the floor.
 void UpdateAgent(Agent* self, f32 dt)
 {
-    Vec4 push;
-    Mat3 headingTurn;
-    Mat3 floorTilt;
-    s32 floorSide;
     UpdateTurningCollider(self, dt);
     // Pick the secondary target again, then the decoy: while the squad is not alerted a guard that
     // can see the player's attached decoy takes it as its target.
@@ -574,9 +561,9 @@ void UpdateAgent(Agent* self, f32 dt)
         PositionCurve* curve = player->anim->movedTrack->pos;
         if (curve != 0) {
             curve->vt->eval(curve, self, player->time, player->speed, 0, 0, &self->headingVelocity);
-            u128 minusOne = Vu0::FromFloat(-1.0f);
-            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), minusOne);
-            Vu0::Q(push) = minusOne;
+            Vec4 reverse;
+            Vu0::Q(reverse) = Vu0::FromFloat(-1.0f);
+            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Q(reverse));
         } else {
             self->headingVelocity = g_zeroVector;
         }
@@ -593,6 +580,10 @@ void UpdateAgent(Agent* self, f32 dt)
     // Stand on the floor: tilt the heading's turn onto the floor normal (straight up off the
     // ground).
     if (self->alignsToFloor != 0) {
+        Vec4 push;
+        Mat3 headingTurn;
+        Mat3 floorTilt;
+        s32 floorSide;
         BodyContact* floor = (BodyContact*)FindColliderFloorContact(self, 0, &floorSide);
         if (floor != 0) {
             Vec4 sideSignCopy;
@@ -1104,11 +1095,11 @@ void IsAgentNearPathEnd(Agent* self, s32* out) { if (self->pathValid && self->pa
 void CreateAgentAnimationPlayer(Agent* self)
 {
     StateResetObject* stateObject = self->stateObject;
-    if (stateObject->id2DC != 0) {
+    if (stateObject->animation != 0) {
         s32 binding[2];
         binding[0] = stateObject->id;
         binding[1] = (s32)self;
-        CreateAnimationPlayer((Animation*)stateObject->id2DC, self, 1, (TargetBinding*)binding, 1, &self->mainPlayer, 0.0f, 1.0f);
+        CreateAnimationPlayer(stateObject->animation, self, 1, (TargetBinding*)binding, 1, &self->mainPlayer, 0.0f, 1.0f);
         AddAnimationPlayerRecordCallback(self->mainPlayer, (PlacedObject**)self->stateObject);
         Attachment* attachment = FindPlayerAttachmentByOwner(self->mainPlayer, GetEffectiveObjectId(self));
         if ((void*)attachment == self->positionAttachment) {
@@ -1138,12 +1129,11 @@ void UpdateAgentState(Agent* self)
         break;
     case AGENT_STATE_PATROL_ACTION:
         if (self->mainPlayer != 0) {
-            AnimationSteering steer;
-            f32 zero = 0.0f;
-            steer.pitch = zero;
-            ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &steer.heading, self->usesPitch ? &steer.pitch : 0, &steer.speed);
-            f32 pitch = steer.pitch;
-            SetAgentFacingAngles(self, steer.heading, pitch);
+            f32 heading;
+            f32 pitch = 0.0f;
+            f32 speed;
+            ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &heading, self->usesPitch ? &pitch : 0, &speed);
+            SetAgentFacingAngles(self, heading, pitch);
         }
         ScheduleItemTimeouts((StateResetGroup*)self->stateObject->group);
         break;
@@ -1602,10 +1592,10 @@ void SteerAgentAlongPath(Agent* self)
         f32 heading = ArctangentOfRatio(toTarget.y, toTarget.x);
         if (self->leapSpan < 0.0f) heading += PI;
         SetAgentFacingAngles(self, heading, 0.0f);
-        Vec4 negativeOne;
-        u128 minusOne = Vu0::FromFloat(-1.0f);
-        u128 localVel = Vu0::RotateTransposed(self->headingMatrix, Vu0::MulX(Vu0::Q(vel), minusOne));
-        Vu0::Q(negativeOne) = minusOne;
+        Vec4 reverseVector;
+        u128 reverse = Vu0::FromFloat(-1.0f);
+        u128 localVel = Vu0::RotateTransposed(self->headingMatrix, Vu0::MulX(Vu0::Q(vel), reverse));
+        Vu0::Q(reverseVector) = reverse;
         Vu0::Q(self->headingVelocity) = localVel;
     } else {
         self->headingVelocity = g_zeroVector;
@@ -1732,13 +1722,13 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             // The track's velocity at this time is the agent's (in the world frame), and its
             // reverse in the heading frame is the heading velocity.
             Vec4 trackVel;
-            Vec4 negativeOne;
+            Vec4 reverseVector;
             PositionCurve* curve = anim->movedTrack->pos;
             curve->vt->eval(curve, self, msg->time, player->speed, 0, 0, &trackVel);
-            u128 minusOne = Vu0::FromFloat(-1.0f);
-            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(trackVel), minusOne);
+            u128 reverse = Vu0::FromFloat(-1.0f);
+            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(trackVel), reverse);
             Vu0::Q(trackVel) = Vu0::Rotate(self->headingMatrix, Vu0::Q(trackVel));
-            Vu0::Q(negativeOne) = minusOne;
+            Vu0::Q(reverseVector) = reverse;
             self->desc02()->setVelocity(self, &trackVel);
             break;
         }
@@ -2152,7 +2142,7 @@ void PickAgentSecondaryTarget(Agent* self)
     vel.z = 0.0f;
     Vu0::Vec leadTime;
     leadTime.q = Vu0::FromFloatAt(g_agentLeadTime);
-    *(Vu0::Vec*)&leadSplat = leadTime;
+    Vu0::Q(leadSplat) = leadTime.q;
     Vu0::Q(here) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(vel), Vu0::Q(leadSplat));
     for (s32 i = 0; i < n; i++) {
         PlacedObject* candidate = found[i];
@@ -2191,7 +2181,7 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
         out->friction = friction;
         out->bounce = bounce;
     } else {
-        if (((s32 (*)(Agent*, void*, s32))self->desc06()->isGroundContact)(self, out, end) != 0) {
+        if (self->desc06()->isGroundContact(self, out, end) != 0) {
             f32 friction = self->contactValue;
             out->bounce = 0.0f;
             out->friction = friction;
@@ -2205,13 +2195,13 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
 // Slot 62 of the agent: the turning collider's limit, and with contacts disabled a contact with
 // both flag bits 0x02 and 0x10 whose surface normal points up (z above 0.7, under about 45
 // degrees from vertical) gets no limit.
-void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit* out)
+void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
 {
-    ClampTurningColliderContactLimit(self, flags, out);
+    ClampTurningColliderContactLimit(self, flags, item);
     if (self->contactsDisabled != 0) {
         if ((flags & 0x12) == 0x12) {
-            if (0.7f < out->contact->normal.z) {
-                out->limit = 0;
+            if (0.7f < item->contact->normal.z) {
+                item->limit = 0;
             }
         }
     }
@@ -2243,10 +2233,10 @@ void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
 // The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
 // own target (or a parentless object of class 0x4C), adds the mesh contacts between each attached
 // attack part and the other collider into attackContacts, which DeliverAgentAttackHits reads.
-void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceRef* faces, u8* contactContext, void* probeOut)
+void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts)
 {
     if (self->contactsDisabled == 0) {
-        AddTurningColliderProbeContact(self, other, contactContext, probeOut);
+        AddTurningColliderProbeContact(self, other, tree, contacts);
     }
     if (other != self->desc08()->selectTarget(self)) {
         if (other->parent != 0) {
@@ -2264,9 +2254,9 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceRef
             if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
                 Collider* part = (Collider*)attackPart->obj;
                 AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count,
-                              (FaceRef*)part->tree.nodes, 0, (PooledContact**)&self->attackContacts);
+                              part->tree.nodes, 0, &self->attackContacts);
             } else if (faces != 0) {
-                CreateMeshPairContacts((Collider*)attackPart->obj, other, faceCount, faces, contactContext, (PooledContact**)&self->attackContacts);
+                CreateMeshPairContacts((Collider*)attackPart->obj, other, faceCount, faces, tree, &self->attackContacts);
             }
         }
     }

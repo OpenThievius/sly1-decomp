@@ -5,9 +5,7 @@
 // the 16-bit text through PAL's reader and the line record at 0x408.
 
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
-void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
-extern u8 D_eu_00263590[];
 // The layout and, after it, the word its colour is passed through.
 struct PalElementTextLayout {
     PalTextBoxLayout box;       // 0x00
@@ -17,7 +15,6 @@ struct PalElementTextLayout {
 void DrawScreenElementText(PalScreenElement* self)
 {
     PalElementTextLayout layout;
-    PalTextReader reader;
     if (self->text[0] != 0) {
         PalTextLines* lines = &self->lines;
         f32 width = self->w;
@@ -30,19 +27,17 @@ void DrawScreenElementText(PalScreenElement* self)
         layout.box.SetHorizontalAlign((s32)lines);
         layout.box.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&layout, 0);
-        void* frame = self->frame;
+        FrameStyle* frame = self->frame;
         if (frame != 0) {
-            Font* frameFont = *(Font**)frame;
+            Font* frameFont = frame->font;
             if (frameFont != 0) {
-                const FontVt* vt = frameFont->vt;
-                // the class's this-adjustment from its vtable, not a field
-                vt->drawBox((Font*)((u8*)frameFont + vt->adj9), frame, &layout, D_eu_00263590);
+                frameFont->DrawFrame(frame, (TextBoxLayout*)&layout, &g_gsPacketWriter);
             }
         }
         f32 scale = self->scale;
         PushFontScale(self->font, scale, scale);
-        InitWideTextReader(&reader, self->text, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, D_eu_00263590);
+        PalTextReader reader(self->text, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

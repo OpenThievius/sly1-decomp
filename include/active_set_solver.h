@@ -10,6 +10,8 @@
 
 #include "base_object.h"
 
+struct BodyContact;
+
 // ActiveSetItem::kind: a contact's non-negative item, a friction item AddFrictionItemsAndSolve adds,
 // or an equality item RunActiveSetSolver activates at once and PivotActiveSet never drops.
 enum ActiveSetItemKind {
@@ -23,12 +25,15 @@ enum ActiveSetItemKind {
 
 // An item (0x60 bytes) of the solver: an unknown x in [0, limit] (no upper bound unless
 // `bounded`), its residual and the rate that changes it, its row of the matrix, and the link
-// (+0x4C) of the list it is in. PivotActiveSet moves items between the lists.
+// (+0x4C) of the list it is in. PivotActiveSet moves items between the lists. A body's slot 62
+// (ClampTurningColliderContactLimit, ClampPlayerContactLimit, ClampAgentContactLimit) may lower
+// the limit of an item of its contacts: the player lowers it when hurt, an agent clears it for a
+// contact facing up (its normal.z above 0.7).
 struct ActiveSetItem {
-    void* owner;            // 0x00: its object, whose word at 0xCC picks the row of `axes` (AddActiveSetItem)
+    BodyContact* contact;   // 0x00: the contact it solves, whose axesIndex picks the row of `axes` (AddActiveSetItem)
     u8 pad04[0x10 - 0x04];
     f32 axis[4];            // 0x10: the item's direction, dotted with each item's axes (AddActiveSetItem)
-    f32* rows[2];           // 0x20: one array of rows for each end of owner (BuildContactItemRows)
+    f32* rows[2];           // 0x20: one array of rows for each end of the contact (BuildContactItemRows)
     s32 kind;               // 0x28: an ActiveSetItemKind
     s32 bounded;            // 0x2C: nonzero, x stops at `limit` (PivotActiveSet)
     f32 limit;              // 0x30

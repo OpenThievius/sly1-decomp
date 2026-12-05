@@ -214,8 +214,8 @@ void StartNextQueueEntry(EntryQueue* self)
         player->heading = heading;
         BuildAxisAngleMatrix(&g_unitZVector, heading, &rot);
         player->desc02()->setRotation(player, &rot);
-        player->desc02()->setVelocity(player, (Vec4*)&g_zeroVector);
-        player->desc02()->setSpin(player, (Vec4*)&g_zeroVector);
+        player->desc02()->setVelocity(player, &g_zeroVector);
+        player->desc02()->setSpin(player, &g_zeroVector);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         player->groundContact = 0;
         self->pendingEntry = 0;

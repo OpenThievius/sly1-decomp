@@ -742,8 +742,8 @@ everything reads vf2. One instruction short.
   arm, after S's last use*. cprop has by then rewritten every use of V it can reach to S (and
   cse1's else path every mention in the else arm), so the only reference that survives to
   cse2's reg_scan is one cprop skips: a use after V is *set again* in that arm
-  (oprs_not_set_p). That is one variable reused: `half = MulX(half, Scalar(-1.0f)); Q(lo) =
-  half;`. The product is then V too (retail's `vmulx vf2,vf3,vf1x`: vf2 is V's register in
+  (oprs_not_set_p). That is one variable reused: `corner = MulX(corner, Scalar(-1.0f)); Q(lo) =
+  corner;`. The product is then V too (retail's `vmulx vf2,vf3,vf1x`: vf2 is V's register in
   both arms, and the input's reload cannot take the output's register, hence vf3). On the then
   path cse2 canonicalises the head's store and the arm's two uses back to V; on the else path
   S stays. regclass then sees S with the asm's `=r`, the hi store and one `j` use: a GPR.
@@ -753,8 +753,8 @@ everything reads vf2. One instruction short.
   the 563-byte forms). Dead copies between them do not help: delete_trivially_dead_insns
   removes them before cse2, which then swaps. A live insn must sit there. In the matched form
   it is the load of the record (`u128 margin = Splat(self->margin); EffectSpawnerRecord* rec = self->rec;
-  u128 half = margin; Q(size) = half;`): retail's head has that load between the pextlw and
-  the qmtc2. With the store first (`Q(size) = Splat(..); u128 half = Q(size);`) the store is
+  u128 corner = margin; Q(size) = corner;`): retail's head has that load between the pextlw and
+  the qmtc2. With the store first (`Q(size) = Splat(..); u128 corner = Q(size);`) the store is
   that insn but is then made from S (`sq v0,0(sp)`, 527 of 580). Compiled: without
   the load between, 563 bytes through a second named copy and 572 with the copy straight
   after the asm (cse1 already swaps).

@@ -13,12 +13,12 @@
 extern "C" void func_001FAD68(void);
 
 static u8 g_constructorSavedRegisters[0x200];
-static u64 D_0062A740;
-static u64 D_0062A748;
-static u64 D_0062A750;
-static u64 D_0062A758;
-static u64 D_0062A760;
-static s32 D_0062A768;
+static u64 g_constructorSavedHi;
+static u64 g_constructorSavedHi1;
+static u64 g_constructorSavedLo;
+static u64 g_constructorSavedLo1;
+static u64 g_constructorSavedShiftAmount;
+static s32 g_constructorSavedEpc;
 static s32 g_constructorsRun;
 
 ASM_FUNC(func_001FAC00);

@@ -700,9 +700,9 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
             Collider* hit;
             if (holdSpawners && (hit = beam->hit) != 0 && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->value == 0)) {
                 // the record's direction (at 0x60) takes the surface normal at the cut
-                Quad16* record = (Quad16*)GetOwnSpawnRecord((EffectSpawner*)entry->obj, 1);
+                Vec4* record = (Vec4*)GetOwnSpawnRecord((EffectSpawner*)entry->obj, 1);
                 record[6] = span.q[2];
-                TransformPointBetweenFrames(0, self, (Vec4*)&span.q[0], &start);
+                TransformPointBetweenFrames(0, self, &span.q[0], &start);
                 PlacedObject* spawner = (PlacedObject*)entry->obj;
                 spawner->desc02()->setPosition(spawner, &start);
                 ResumeEffectSpawner((EffectSpawner*)entry->obj);

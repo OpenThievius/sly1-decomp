@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct BufferedStream;
 struct Camera;
 struct ContactTracker;
 struct ContactTrackerRecord;
@@ -65,7 +66,7 @@ void StoreValueAndMarkSet(TimedValue* self, f32 value);
 void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId);
 ObjectSubGroup* FindActiveObjectSubGroup(void);
 void BeginLevelExit(s32 skipAnimations, s32 fadeStyle);
-void LoadObjectSubGroup(ObjectSubGroup* self, void* stream);
+void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream);
 void StartObjectSubGroup(ObjectSubGroup* self);
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
 void StartObjectSubGroupFinish(ObjectSubGroup* self);

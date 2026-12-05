@@ -22,7 +22,6 @@ void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs);
 void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs);
 void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs);
 void DrawBinocucomRewardOverlays(PalBinocucomScreen* self, PacketWriter* gs);
-void* InitWideTextReader(void* buf, void* name, Font* v, s32 zero);  // returns buf
 s32 CopyWideString(void* dst, const char* src);
 void SeekTextReader(TextReader* self, s32 n);
 s32 GetTextReaderLength(void* reader);
@@ -142,8 +141,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
     // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
     // end (blinking once all is typed).
     if (self->text[0] != 0) {
-        PalTextReader all;
-        InitWideTextReader(&all, self->text, self->font, 0);
+        PalTextReader all(self->text, self->font, 0);
         s32 total = CountTextChars((TextReader*)&all);
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         u16 text[0x200];
@@ -153,8 +151,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         }
         f32 scroll = 0.0f;
         CopyWideString(text, (const char*)self->text);
-        PalTextReader typed;
-        InitWideTextReader(&typed, text, self->font, 0);
+        PalTextReader typed(text, self->font, 0);
         SeekTextReader((TextReader*)&typed, shown);
         if (height < self->h) {
             s32 at = GetTextReaderLength(&typed);

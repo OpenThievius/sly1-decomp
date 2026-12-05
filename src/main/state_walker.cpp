@@ -296,7 +296,7 @@ void StartCameraPositionedObject(CameraPositionedObject* self)
 void MoveObjectToCamera(CameraPositionedObject* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
-    Vec4 position = *(Vec4*)g_camera->position;
+    Vec4 position = g_camera->position;
     if (self->followHeight == 0) {
         position.z = self->worldPos.z;
     }
@@ -964,7 +964,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
         self->beamAim = (AimAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         self->beamAim->rotationMode = 2;
         self->beamAim->hasTarget = 1;
-        self->beamAim->f84 = self->beamAim->f80 = 0;
+        self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
         InsertAttachment((PlacedObject*)self->beam, self->beamAim);
         self->bindingObject = (s32)self->beam;
     }

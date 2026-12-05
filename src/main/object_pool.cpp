@@ -770,11 +770,11 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 if (pool->heading.flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
                     f32 launchPitch;
                     GetObjectPoolHeadingPitch(heading, &launchPitch, pool->launchFrame);
-                    ForwardBallisticLaunchVelocity(launchPitch, &launchPos, &aimPoint, &pool->launch.velocity, (u8*)obj);
+                    ForwardBallisticLaunchVelocity(launchPitch, &launchPos, &aimPoint, &pool->launch.velocity, (Collider*)obj);
                 } else if (pool->heading.flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
-                    ComputeLaunchVelocityToPoint(heading->speed, &launchPos, &aimPoint, &pool->launch.velocity, (u8*)obj);
+                    ComputeLaunchVelocityToPoint(heading->speed, &launchPos, &aimPoint, &pool->launch.velocity, (Collider*)obj);
                 } else {
-                    ComputeBallisticLaunchVelocity(0.5f, &launchPos, &aimPoint, &pool->launch.velocity, (u8*)obj);
+                    ComputeBallisticLaunchVelocity(0.5f, &launchPos, &aimPoint, &pool->launch.velocity, (Collider*)obj);
                 }
             }
         }

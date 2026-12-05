@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: menu fields 0x310 further on, menu 15 joins the closing group, a per-language title string, and two new menus (33, 34); the entry table sits at 0x255538, which the tools cannot pair with US's g_cardSlots.
-extern u8 D_eu_00249050[][32];
-extern s32 D_eu_00263710;
+#include "pal_language.h"
+// PAL: menu fields 0x310 further on, menu 15 joins the closing group, a per-language title string, and two new menus (33, 34).
 extern s32 D_eu_00263624;
 #define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
 #define PAL_LANGUAGE_CHOICE_COUNT 7 // the language choices that follow US's choices [inference]
-extern CardSlot D_eu_00255538[];
 
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
@@ -66,7 +64,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             return;
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-            StartLevelFade((IdentityKey*)D_eu_00249050[D_eu_00263710], -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
             return;
         case PAUSE_MENU_CHOICE_QUIT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_CONFIRM_QUIT);
@@ -249,7 +247,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         return;
     // New game: only a free slot starts one there.
     case PAUSE_MENU_PAGE_NEW_GAME: {
-        CardSlot* slot = &D_eu_00255538[choice];
+        CardSlot* slot = &g_cardSlots[choice];
         if (slot->totalTime == 0.0f) {
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             g_memoryCard.saveSlot = slot;
@@ -262,7 +260,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     }
     case PAUSE_MENU_PAGE_LOAD_GAME:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-        g_memoryCard.saveSlot = &D_eu_00255538[choice];
+        g_memoryCard.saveSlot = &g_cardSlots[choice];
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
@@ -271,7 +269,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         CardSlot* slot;
         u32 address;
         address = choice * sizeof(CardSlot);
-        address += (u32)D_eu_00255538;
+        address += (u32)g_cardSlots;
         slot = (CardSlot*)address;
         g_memoryCard.pickedSlot = slot;
         if (slot->totalTime == 0.0f) {

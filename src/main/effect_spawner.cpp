@@ -423,7 +423,7 @@ void InitSpawnRecord(void* mem)
         *(Quad16*)&g_unitXVector, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, *(Quad16*)&g_zeroVector
     } };
     static EffectSpawnData block = {
-        { 750.0f, 750.0f, 1.0f }, { 0.0f, 0.0f, -1500.0f }, { -1.0f, 0.0f, 0.0f }, *(Quad16*)&g_unitZVector, 0.0f, 0.0f, 0.0f, 200,
+        { 750.0f, 750.0f, 1.0f }, { 0.0f, 0.0f, -1500.0f }, { -1.0f, 0.0f, 0.0f }, *(Quad16*)&g_unitZVector, 0, 0.0f, 0.0f, 200,
         { 1.0f, 1.0f, 0.0f }, { { 0, 0, 0, 0 } }, { 1.0f, 0.0f, -1.0f }
     };
     FillMemory(self, 0, sizeof(*self));
@@ -765,15 +765,15 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     Vec4 hi;
     u128 margin = Vu0::Splat(self->margin);
     EffectSpawnerRecord* rec = self->rec;
-    u128 half = margin;
-    Vu0::Q(size) = half;
+    u128 corner = margin;
+    Vu0::Q(size) = corner;
     if (rec->target != 0) {
-        Vu0::Q(lo) = Vu0::Sub(Vu0::Q(((PlacedObject*)rec->target)->worldPos), half);
-        Vu0::Q(hi) = Vu0::Add(Vu0::Q(((PlacedObject*)rec->target)->worldPos), half);
+        Vu0::Q(lo) = Vu0::Sub(Vu0::Q(((PlacedObject*)rec->target)->worldPos), corner);
+        Vu0::Q(hi) = Vu0::Add(Vu0::Q(((PlacedObject*)rec->target)->worldPos), corner);
     } else {
-        Vu0::Q(hi) = half;
-        half = Vu0::MulX(half, Vu0::Scalar(-1.0f));
-        Vu0::Q(lo) = half;
+        Vu0::Q(hi) = corner;
+        corner = Vu0::MulX(corner, Vu0::Scalar(-1.0f));
+        Vu0::Q(lo) = corner;
     }
     Vu0::Q(size) = Vu0::Splat(self->margin + self->margin);
     if (self->rec->effectMode != 0) {
@@ -1140,16 +1140,14 @@ struct __attribute__((aligned(16))) SplashTail {
 // frame of the contact: the faster it moves against the surface, the louder its splash sound (a
 // switched collider's) and the more often a splash effect appears, of the object's size at the
 // contact point; past 500 a burst of droplets flies up too.
-void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* surfaceVelocity, f32 dt, Quad16* contactPoint, f32 fastestPeriod, f32 effectScale)
+void SpawnSurfaceContactEffects(BaseObject* self, AttachedSet* set, Vec4* surfaceVelocity, f32 dt, Vec4* contactPoint, f32 fastestPeriod, f32 effectScale)
 {
-    AttachedSet* set = (AttachedSet*)cfg;
     if (set->tellsLanding == 0) {
         return;
     }
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*surfaceVelocity), Vu0::Q(((PlacedObject*)self)->velocity))));
-    f32 zero = 0.0f;
     // A splash by chance: about dt / 3 a frame, once every 3 seconds.
-    s32 splashNow = RandomFloatInRange(zero, 3.0f) < dt;
+    s32 splashNow = RandomFloatInRange(0.0f, 3.0f) < dt;
     SwitchedCollider* collider = 0;
     if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         collider = (SwitchedCollider*)self;
@@ -1157,13 +1155,13 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* surfaceVeloci
     // In contact when moving faster than 10 or splashing by chance; the strength goes from 0
     // at speed 10 to 1 at speed 800.
     if (10.0f < speed || splashNow) {
-        f32 one = 1.0f;
+        f32 fullStrength = 1.0f;
         f32 excess = (speed - 10.0f) * (1.0f / 790.0f);
         f32 strength;
-        if (excess < zero) {
-            strength = zero;
-        } else if (one < excess) {
-            strength = one;
+        if (excess < 0.0f) {
+            strength = 0.0f;
+        } else if (fullStrength < excess) {
+            strength = fullStrength;
         } else {
             strength = excess;
         }
@@ -1205,13 +1203,13 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* surfaceVeloci
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
         if (set->splashBurstEnabled != 0 && 500.0f < speed) {
-            SplashTail tail = { 2, -1, 0, 0, 1.0f, 0.0f, 0, 0, 8.0f, 12.0f, 0, 0, cfg };
+            SplashTail tail = { 2, -1, 0, 0, 1.0f, 0.0f, 0, 0, 8.0f, 12.0f, 0, 0, set };
             EffectSpawnData block = {
                 { speed * 0.5f, speed * 0.75f, 1.0f }, self->world->gravity, { 0.0f, 0.0f, 0.0f },
-                *(Quad16*)&g_unitZVector, 0.0f, 0.392699093f, 1.04719758f, 0,
+                *(Quad16*)&g_unitZVector, 0, 0.392699093f, 1.04719758f, 0,
                 { 1.0f, 5.0f, 0.0f }, { { 0, 0, 0, 0 } }, { 1.0f, 0.0f, -1.0f }
             };
-            Vec4 pos = *(Vec4*)contactPoint;
+            Vec4 pos = *contactPoint;
             pos.z += 30.0f;
             SpawnEffectsAt((Quad16*)&pos, (Quad16*)&g_unitZVector, RandomIntInRange(4, 6), (SpawnTail*)&tail, (SpawnBlock*)&block, 0, 0);
         }
@@ -1563,7 +1561,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             *(Quad16*)&effect->velocity = dirs[i];
             effect->start = starts[i];
             effect->life = ends[i] - starts[i];
-            *(Quad16*)&effect->alphaCurve = self->q110;
+            *(Quad16*)&effect->alphaCurve = self->effectAlphaCurve;
             FillLookDirectionBlock(&effect->drag, (LookSource*)self);
             if (params->found0) effect->objectBits = params->found0;
             // Turned as the followed object is.
@@ -2868,10 +2866,9 @@ void StartColorFade(ColorFade* self)
 
 // Gives the world's hash list for the id n: the id times a large odd constant, masked to the 0x200
 // lists.
-u8* GetHashedSlot(u8* base, s32 n)
+ObjectList* GetHashedSlot(World* world, s32 n)
 {
-    World* world = (World*)base;
-    return (u8*)&world->hashLists[(n * 0x95675) & (sizeof(world->hashLists) / sizeof(world->hashLists[0]) - 1)];
+    return &world->hashLists[(n * 0x95675) & (sizeof(world->hashLists) / sizeof(world->hashLists[0]) - 1)];
 }
 
 // Tests one object found by id against the search scope (see GatherObjectsByMode) and, if it
@@ -2988,7 +2985,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
     PlacedObject* chain;
     ScopeMarker marker;
     // The id's hash slot is looked up here too, before the id is tested; the result goes unused.
-    GetHashedSlot((u8*)host, id);
+    GetHashedSlot(host, id);
     if (id == -1) {
         return 0;
     }
@@ -3025,7 +3022,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
     }
     // Test every object of the id in its hash chain; a group's members are tested in its place.
     count = 0;
-    for (HashedObject* obj = *(HashedObject**)GetHashedSlot((u8*)host, id); obj != 0; obj = obj->nextHashed) {
+    for (HashedObject* obj = (HashedObject*)GetHashedSlot(host, id)->head; obj != 0; obj = obj->nextHashed) {
         if (obj->id != id) {
             continue;
         }
@@ -3218,7 +3215,7 @@ void InitScalingVolume(ScalingVolume* self)
 }
 
 // Loads the placed object, then its mesh tables (the volume's points and its face tree).
-void LoadScalingVolume(ScalingVolume* self, void* stream)
+void LoadScalingVolume(ScalingVolume* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
     ReadMeshTables(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);

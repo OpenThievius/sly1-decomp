@@ -373,17 +373,17 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->targetId = -1;
     self->aimRange = 800.0f;
-    self->yawCurve = g_defaultAimYawCurve;
-    self->yawLimits = *(U64P*)&g_defaultAimYawLimits;
-    self->pitchCurve = g_defaultAimPitchCurve;
-    self->pitchLimits = *(U64P*)&g_defaultAimPitchLimits;
+    self->yaw.curve = g_defaultAimYawCurve;
+    self->yaw.limitPair = *(U64P*)&g_defaultAimYawLimits;
+    self->pitch.curve = g_defaultAimPitchCurve;
+    self->pitch.limitPair = *(U64P*)&g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
 }
 
 // Sets the aim target and the point on it; no object, or the active switched collider itself, means
 // no target and the zero point.
-void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src)
+void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 {
     if (obj == 0 || obj == (void*)GetActiveSwitchedCollider()) {
         self->hasTarget = 0;
@@ -428,25 +428,9 @@ void SwitchAimByTargetDistance(AimAttachment* self)
     }
 }
 
-// One axis of an aim (AimAttachment has the yaw's at +0x50 and the pitch's at +0x70): a quadratic
-// (a, b, c) applied to the angle toward the target and the range the result is clamped to.
-// GetAimRotation gives both axes the same code, one inline per axis.
-struct AimAxis {
-    f32 a;                  // 0x00
-    f32 b;                  // 0x04
-    f32 c;                  // 0x08
-    u8 pad0C[0x10 - 0x0C];  // 0x0C
-    ValueRange limits;      // 0x10
-    u8 pad18[0x20 - 0x18];  // 0x18
-
-    f32 Apply(f32 x) { return limits.Limit(a + x * (b + x * c)); }
-};
-
-typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
-
 // The aim's rotation: the owner's own while the aim is held, its initial rotation when the target
 // is beyond the aim range, else a yaw and pitch toward the target, each through its axis's
-// quadratic and clamp (AimAxis).
+// quadratic and clamp (AimAttachment::yaw, pitch).
 void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
 {
     Vec4 pos;
@@ -470,8 +454,8 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
         return;
     }
     GetVectorAngles((Vec3*)&toTarget, &angles[0], &angles[1]);
-    angles[0] = ((AimAxis*)&self->yawCurve)->Apply(angles[0]);
-    angles[1] = ((AimAxis*)&self->pitchCurve)->Apply(angles[1]);
+    angles[0] = self->yaw.Apply(angles[0]);
+    angles[1] = self->pitch.Apply(angles[1]);
     BuildYawPitchMatrix(angles[0], angles[1], rot);
 }
 

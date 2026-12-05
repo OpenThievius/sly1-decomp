@@ -9,8 +9,9 @@
 // take and release the request lock. CloseFile, ReadFile, WriteFile and ControlFile
 // send a request on a handle and wait for its reply; FindFileHandle gives a handle's entry. The
 // reply handler copies the reply out of g_fileReplyBuffer's uncached address and frees the waiter's
-// slot in g_semaphoreSlots. Its .data ends with the pointer D_002771C8 to its string "....",
-// which no code reads.
+// slot in g_semaphoreSlots. Its .data ends with the pointer g_fileClientAnyVersion to the string
+// "....", the file service's version this client accepts besides the kernel library's own (only
+// PAL's IsFileServiceVersionUnknown reads it).
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
@@ -687,5 +688,6 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
 
 LINKER_REMNANT(func_001F9638);
 
-// Its last word of .data, after the reply handler's jump table in .rodata: no code reads it.
-const char* D_002771C8 = "....";
+// Its last word of .data, after the reply handler's jump table in .rodata: the version string the
+// client accepts besides the kernel library's own, read only by PAL's IsFileServiceVersionUnknown.
+const char* g_fileClientAnyVersion = "....";

@@ -16,11 +16,11 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
             self->fadeTime = 0.0f;
         }
         return;
-    // Announcing: the caption shows (while D_0026FA64, whose role is not known, is clear) unless
-    // the Binocucom or a conversation's text box is up; then on as the other states.
+    // Announcing: the caption shows (while the map screen is closed) unless the pause menu, the
+    // Binocucom or a conversation's text box is up; then on as the other states.
     case OBJECT_SUB_GROUP_STATE_ANNOUNCING:
-        if (D_0026FA64 == 0) {
-            if (D_002701C4 != 0 || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_LOOK || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CONVERSATION
+        if (g_mapScreenListOpen == 0) {
+            if (g_pauseMenuOpen != 0 || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_LOOK || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CONVERSATION
                 || (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION && ((PalBinocucomScreen*)&g_binocucomScreen)->text[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
@@ -51,13 +51,13 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         }
     }
     switch (self->state) {
-    // Armed: entering leaves; coming near with the exit in view (while D_0026F388, whose role is
-    // not known, is clear) announces.
+    // Armed: entering leaves; coming near with the exit in view (while the copied-text caption is
+    // hidden) announces.
     case OBJECT_SUB_GROUP_STATE_ARMED:
         if (inside != 0) {
             StartObjectSubGroupFinish(self);
         } else if (near != 0) {
-            if (D_0026F388 == 0) {
+            if (g_copiedTextCaptionMode == SCREEN_ELEMENT_MODE_HIDDEN) {
                 Camera* camera = g_camera;
                 u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
                 u128 ones = Vu0::Ones();

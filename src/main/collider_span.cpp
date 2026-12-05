@@ -14,50 +14,15 @@
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
 #include "math_constants.h"
+#include "mesh_collision.h"
 
 // A span's endpoint as MergeOverlappingSpans sorts them.
 struct SpanEvent {
     f32 time;
     s32 end;
     u8 pad0[8];
-    Quad16 point;
-    Quad16 normal;
-};
-
-// The collision tree TestTreeSegmentHit walks: its records, objects and their edge links, the
-// other objects, the vertex set and the query.
-struct SpanRecord {
-    struct SpanObject* obj;
-    u8 pad04[8];
-};
-struct SpanLink {
-    s16 vertA;
-    s16 vertB;
-    u8 pad04[2];
-    s16 other;
-    SpanLink* next;
-};
-struct SpanObject {
-    u8 pad00[0x14];
-    SpanLink* links;
-    u8 pad18[4];
-    u16 flags;
-};
-struct SpanOther {
-    u8 pad00[0x1C];
-    u16 flags;
-    u8 pad1E[2];
-};
-struct SpanSet {
-    u8 pad00[8];
-    Vec4* verts;
-    u8 padC[4];
-    SpanOther* others;
-};
-struct SpanQuery {
-    u8 pad00[4];
-    s32 count;
-    void* tree;
+    Vec4 point;
+    Vec4 normal;
 };
 
 // ColliderSpan::spanKind as this file's tests write it (the tree's own face spans are kind 0).
@@ -67,7 +32,7 @@ enum SpanKind {
     SPAN_KIND_MERGED = 4,  // overlapping spans joined into one (MergeOverlappingSpans)
 };
 
-// SpanObject::flags and SpanOther::flags marks TestTreeSegmentHit sets for the length of a test.
+// MeshFace::flags marks TestTreeSegmentHit sets for the length of a test.
 #define SPAN_OBJECT_REACHED 0x100      // the face is among those the query reached
 #define SPAN_OBJECT_EDGES_TESTED 0x200 // its edges' capsules have been tested
 
@@ -132,7 +97,7 @@ s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 m
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes != 0) {
-        return CollectTreeNodeSpans((FaceTreeNode*)self->tree.nodes, from, to, 0, max, out);
+        return CollectTreeNodeSpans(self->tree.nodes, from, to, 0, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return CollectBoundsSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
@@ -143,13 +108,13 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
 // Like CollectColliderSpans but for a given tree node instead of the collider's own tree:
 // collects the spans the segment between from and to covers into out (up to max), or tests the
 // bounding sphere when node is null; 0 if the collider is no sphere either.
-s32 CollectColliderSpansInTree(Collider* self, void* node, void* from, void* to, s32 max, ColliderSpan* out)
+s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (node != 0) {
-        return CollectTreeNodeSpans((FaceTreeNode*)node, (Vec4*)from, (Vec4*)to, 0, max, out);
+        return CollectTreeNodeSpans(node, from, to, 0, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
-        return CollectBoundsSpans(&self->worldPos, (Vec4*)from, (Vec4*)to, self->sphereRadius, max, out);
+        return CollectBoundsSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
     }
     return 0;
 }
@@ -160,7 +125,7 @@ s32 CollectColliderSpansInTree(Collider* self, void* node, void* from, void* to,
 s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes != 0) {
-        return TestTreeSegmentHit((SpanQuery*)&self->tree, (SpanSet*)&self->meshCopy, (Vec4*)from, (Vec4*)to, max, out, radius);
+        return TestTreeSegmentHit(&self->tree, &self->meshCopy, (Vec4*)from, (Vec4*)to, max, out, radius);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return TestBoundsSegmentHit(&self->worldPos, from, to, max, out, self->sphereRadius, radius);
@@ -170,7 +135,7 @@ s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32
 
 // Writes a sphere span's two ends at the given times along a-b into out: each end's point on the
 // segment and its outward normal from center (the x axis when the point is at the centre).
-static inline void WriteSphereSpan(Vec4* center, Vec4* a, Vec4* b, f32* roots, ColliderSpan* out)
+static inline void WriteSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32* roots, ColliderSpan* out)
 {
     for (s32 j = 0; j < 2; j++) {
         f32 t = roots[j];
@@ -186,7 +151,7 @@ static inline void WriteSphereSpan(Vec4* center, Vec4* a, Vec4* b, f32* roots, C
 // The span where the line through a and b is inside the sphere of the given radius around center
 // (the roots of a quadratic in the time along the segment, not cut to the segment): the points,
 // their directions from center and the times, into out. Gives 1, or 0 for a miss.
-s32 FindSegmentSphereSpan(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, ColliderSpan* out)
+s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 radius, s32 count, ColliderSpan* out)
 {
     if (count <= 0) {
         return 0;
@@ -410,7 +375,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
             Vu0::Q(out->q[i + 2]) = Vu0::Q(axis);
         } else {
             Vu0::Q(ca) = Vu0::Sub(Vu0::Vec::Of(out->q[i]), Vu0::Vec::Of(*a)).q;
-            SplitVectorAlongAxis(&ca, &axis, 0, (Vec4*)&out->q[i + 2]);
+            SplitVectorAlongAxis(&ca, &axis, 0, &out->q[i + 2]);
             Vu0::Q(out->q[i + 2]) = Vu0::NormalizeOr(Vu0::Vec::Of(out->q[i + 2]), Vu0::Vec::Of(g_unitZVector)).q;
         }
     }
@@ -497,11 +462,11 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 // each edge between two faces the query reached, where that edge crosses the capsule around the
 // segment (IntersectSegmentWithCapsule), merged (MergeOverlappingSpans). Gives how many were
 // written, at most max. TestColliderSegmentHit calls it for a collider with a tree.
-s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius)
+s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius)
 {
     Vec4 mid;
-    SpanRecord* reachedEnd;
-    SpanRecord* reached;
+    FaceTreeNode* reachedEnd;
+    FaceTreeNode* reached;
     s32 total;
     s32 reachedCount;
     s32 i;
@@ -511,14 +476,11 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32
     PushBackMemoryMark();
     // Ask the tree about the sphere around the segment's middle that holds the whole segment and
     // the radius; the faces it reaches are appended to reached.
-    f32 h = 0.5f;
-    u128 half = Vu0::Scalar(h);
-    Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), half, Vu0::Q(*to), half);
+    Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(0.5f), Vu0::Q(*to), Vu0::Scalar(0.5f));
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
-    reachedEnd = (SpanRecord*)AllocateBackMemory(query->count * sizeof(SpanRecord));
+    reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->count2 * sizeof(FaceTreeNode));
     reached = reachedEnd;
-    f32 halfLen = len * h;
-    s32 answer = QueryPlaneTreePoint((PlaneTreeNode*)query->tree, &mid, halfLen + radius, (PlaneTreeOutput*)&reachedEnd);
+    s32 answer = QueryPlaneTreePoint(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);
     switch (answer) {
     // Wholly outside: no span.
     case PLANE_TREE_ABOVE:
@@ -538,19 +500,19 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32
     case PLANE_TREE_CUT:
     default:
         reachedCount = reachedEnd - reached;
-        total = CollectTreeNodeSpans((FaceTreeNode*)(reachedEnd - 1), from, to, 0, max, out);
+        total = CollectTreeNodeSpans(reachedEnd - 1, from, to, 0, max, out);
         for (i = 0; i < reachedCount; i++) {
-            reached[i].obj->flags |= SPAN_OBJECT_REACHED;
+            reached[i].face->flags |= SPAN_OBJECT_REACHED;
         }
         for (i = 0; i < reachedCount; i++) {
-            SpanObject* face = reached[i].obj;
+            MeshFace* face = reached[i].face;
             if ((face->flags & SPAN_OBJECT_EDGES_TESTED) == 0) {
                 face->flags |= SPAN_OBJECT_EDGES_TESTED;
-                for (SpanLink* edge = face->links; edge != 0; edge = edge->next) {
-                    SpanOther* neighbour = &set->others[edge->other];
+                for (MeshEdge* edge = face->edges; edge != 0; edge = edge->next) {
+                    MeshFace* neighbour = &((MeshFace*)mesh->faces)[edge->face[1]];
                     if ((neighbour->flags & SPAN_OBJECT_REACHED) != 0) {
                         ColliderSpan* edgeSpans = out + total;
-                        s32 got = IntersectSegmentWithCapsule(from, to, &set->verts[edge->vertA], &set->verts[edge->vertB], radius, max - total, edgeSpans);
+                        s32 got = IntersectSegmentWithCapsule(from, to, &((Vec4*)mesh->verts)[edge->x], &((Vec4*)mesh->verts)[edge->y], radius, max - total, edgeSpans);
                         if (got > 0) {
                             // Give the edge spans their times along from-to (their param), in order.
                             ColliderSpan* span = edgeSpans;
@@ -573,7 +535,7 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32
         }
         // Clear both marks again.
         for (i = 0; i < reachedCount; i++) {
-            reached[i].obj->flags &= (u16)~(SPAN_OBJECT_REACHED | SPAN_OBJECT_EDGES_TESTED);
+            reached[i].face->flags &= (u16)~(SPAN_OBJECT_REACHED | SPAN_OBJECT_EDGES_TESTED);
         }
         break;
     }

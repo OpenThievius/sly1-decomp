@@ -24,8 +24,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
     // Measure each character; the spaces at the end of a line (trail) are kept out of its width
     while ((c = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
-        Font* font = self->font;
-        f32 charWidth = font->vt->width((Font*)((u8*)font + font->vt->adj3), c);
+        f32 charWidth = self->font->Width(c);
         if (IsWideCharSpace(c) != 0) {
             if (c == '\n') {
             newline:
@@ -86,8 +85,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
                     goto newline;
                 }
                 back--;
-                Font* prevFont = self->font;
-                charWidth -= prevFont->vt->width((Font*)((u8*)prevFont + prevFont->vt->adj3), ch);
+                charWidth -= self->font->Width(ch);
             }
             // None: break before the character that does not fit, unless it is the line's first
             if (!(0.0f < charWidth)) {

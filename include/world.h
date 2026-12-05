@@ -24,7 +24,7 @@ struct UpdatedObject;
 // The methods slots 0x118 and 0x11C of an object that the world updates every frame.
 struct ActorVtbl6C {
     u8 pad0[0x8];
-    s32 f8;                 // 0x8
+    s32 classFlags;         // 0x8: the class's CLASS_FLAG_* (BaseObjectDescriptor::flags)
     u8 padC[0x118 - 0xC];
     void (*update)(UpdatedObject* self, f32 dt);   // 0x118
     void (*post)(UpdatedObject* self);             // 0x11C

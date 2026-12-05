@@ -90,11 +90,6 @@ struct Counter
     s32 count;
 };
 
-struct KeyedPointSet { u8 pad0[4]; s32 count; u8* base; };
-struct KeyedEdge { s16 k0; s16 k1; u8 pad[4]; KeyedEdge* next; };
-struct EdgeHolder { u8 pad0[0x14]; KeyedEdge* head; };
-struct ContactHit { EdgeHolder* holder; u8 pad[8]; };
-
 // An entry of a table of functions (g_gifPacketMethods, defined below).
 typedef void (*Fn_Table)();
 
@@ -229,7 +224,7 @@ void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
 void ClearRecordBody(CollisionMesh* self);
-s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out);
+s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOut, MeshEdge** out);
 PacketWriter* InitGifPacket(PacketWriter* self);
 void EndGifPacket(PacketWriter* self);
 void CloseGifTag(PacketWriter* writer, s32 endPacket);
@@ -298,22 +293,16 @@ struct SessionKey : IdentityKey {
     }
 };
 
-struct AnimationPlayerList {
-    void* head;
-    s32 pad4;
-    s32 next_off;
-};
-
 struct PlayerListWalk {
     void* list;
     void* cursor;
     s32 next_off;
     PlayerListWalk* prev;
-    PlayerListWalk(AnimationPlayerList* l)
+    PlayerListWalk(ObjectList* l)
     {
         list = l;
         cursor = l;
-        next_off = l->next_off;
+        next_off = l->offset;
         prev = (PlayerListWalk*)g_activeListFrames;
         g_activeListFrames = (ListFrame*)this;
     }
@@ -342,7 +331,7 @@ EpisodeRecord* g_currentEpisode = g_saveEpisodes;
 LevelRecord* g_currentLevel = g_saveEpisodes[0].levels;
 s32 g_previousEpisodeIndex = -1;
 char g_missingLevelName[8] = "<none>";
-u8 D_002623D8[4] = { 0 };
+u8 g_activeStateTriggerCounter[4] = { 0 };
 s32 g_timerRateExponent = 0;
 
 // The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
@@ -567,8 +556,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         if (self->soundRecord != 0) {
             StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
         }
-        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->desc02()->setSpin(self, &g_zeroVector);
         self->flags |= PLACED_FLAG_FROZEN;
     } else {
         self->flags &= ~PLACED_FLAG_FROZEN;
@@ -576,7 +565,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->desc02()->setSpin(self, &self->frozenAngularVelocity);
         SoundRecord* sound = self->soundRecord;
         if (sound != 0) {
-            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->sound, (BaseObject*)self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, (f32*)&sound->b14, 0);
+            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->sound, (BaseObject*)self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, 0);
         }
     }
 }
@@ -590,9 +579,8 @@ void SetColliderFrozen(Collider* self, s32 frozen)
         self->savedLinearAnchorMode = self->linearAnchorMode;
         self->savedAngularAnchorMode = self->angularAnchorMode;
         SetColliderAnchors(self, 3, 0, 3, 0);
-        u128 zero = Vu0::Zero();
-        Vu0::Q(self->acceleration) = zero;
-        Vu0::Q(self->angularAcceleration) = zero;
+        Vu0::Q(self->acceleration) = Vu0::Zero();
+        Vu0::Q(self->angularAcceleration) = Vu0::Zero();
         FreeTouchNodes(self->world, self->touching);
         self->touching = 0;
         SetPlacedObjectFrozen(self, 1);
@@ -1045,7 +1033,7 @@ void ResumeAtSavedLevel(void)
             ApplySoundOptionFlag(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, 0);
             if (animation != 0) {
-                PlayerListWalk walk((AnimationPlayerList*)animation->players);
+                PlayerListWalk walk(&animation->players);
                 for (void* player = walk.Next(); player != 0; player = walk.Next()) {
                     StopAnimationPlayer((AnimationPlayer*)player);
                 }
@@ -1256,34 +1244,34 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
     }
 }
 
-// Collects the keyed edges that touch key: queries src's plane tree with the point of dst at key,
-// then walks the edge list of each hit and adds every edge whose end key is the key (without
-// duplicates, up to maxOut) to out. Returns how many.
-s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out)
+// Collects the mesh edges that touch vertex key: queries the tree with that vertex of mesh, then
+// walks the edge list of the face of each node the query gives and adds every edge with an end at
+// key (without duplicates, up to maxOut) to out. Returns how many.
+s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOut, MeshEdge** out)
 {
-    sptr hitsEnd[4]; // the query's output: hitsEnd[0] is moved past the last hit written
+    FaceTreeNode* hitsEnd;
 
-    // The plane-tree hits of dst's point at key.
+    // The tree nodes near the vertex.
     PushBackMemoryMark();
-    ContactHit* hits = (ContactHit*)AllocateBackMemory(src->count * sizeof(ContactHit));
-    hitsEnd[0] = (sptr)hits;
-    if (QueryPlaneTreePoint((PlaneTreeNode*)src->base, (Vec4*)(dst->base + key * 16), 1.0f, (PlaneTreeOutput*)hitsEnd) != 2) {
+    FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->count2 * sizeof(FaceTreeNode));
+    hitsEnd = hits;
+    if (QueryPlaneTreePoint(tree->nodes, &((Vec4*)mesh->verts)[key], 1.0f, &hitsEnd) != 2) {
         PopBackMemoryMark();
         return 0;
     }
-    // Each plane-tree hit holds a chain of edges: keep those with an end at key, each once.
+    // Each node's face holds a chain of edges: keep those with an end at key, each once.
     s32 i = 0;
-    s32 hitCount = (ContactHit*)hitsEnd[0] - hits;
+    s32 hitCount = hitsEnd - hits;
     s32 found = 0;
     if (hitCount > 0) {
         for (; i < hitCount; i++) {
-            KeyedEdge* edge = hits[i].holder->head;
+            MeshEdge* edge = hits[i].face->edges;
             if (edge == 0) {
                 continue;
             }
-            KeyedEdge** slot = (KeyedEdge**)(found * sizeof(KeyedEdge*) + (uptr)out);
+            MeshEdge** slot = (MeshEdge**)(found * sizeof(MeshEdge*) + (uptr)out);
             while (edge != 0) {
-                if (key == edge->k0 || key == edge->k1) {
+                if (key == edge->x || key == edge->y) {
                     s32 m;
                     for (m = 0; m < found; m++) {
                         if (edge == out[m]) {
@@ -1570,8 +1558,8 @@ u8* InitVertexBatch(VertexBatch* batch)
     batch->fogTerms = *(FogTermBytes*)camera->fogTerms;
     batch->flaggedLightCount = 0;
     batch->lightCount = 0;
-    batch->f94 = -1;
-    batch->f0AC = 1.0f;
+    batch->lightingMode = -1;
+    batch->worldValue = 1.0f;
     ResetVertexBatch(batch);
     return (u8*)batch;
 }
@@ -1600,12 +1588,12 @@ void SelectVertexBatchLights(VertexBatch* batch, void* center, f32 radius)
 {
     if (*batch->mode != 0) {
         batch->lightCount = 0;
-        batch->f94 = -1;
+        batch->lightingMode = -1;
         batch->flaggedLightCount = 0;
     } else {
         batch->strongestLight = CollectLightsForSphere(g_currentWorld, (const Vec4*)center, radius, 1, 0x10,
                                                        &batch->flaggedLightCount, &batch->lightCount, batch->lights);
-        batch->f94 = 4;
+        batch->lightingMode = 4;
     }
 }
 

@@ -16,6 +16,7 @@
 
 #include "placed_object.h"
 #include "shapes.h"   // Quad16
+#include "value_range.h"
 
 struct Animation;     // an animation (animation.h)
 struct AnimEvent;     // an animation event (animation.h)
@@ -231,6 +232,21 @@ struct TrackFollowAttachment : Attachment {
     s32 index;              // 0x28: the track
 };
 
+// One axis of an aim (AimAttachment::yaw at +0x50, pitch at +0x70): a quadratic applied to the angle
+// toward the target and the range the result is clamped to. GetAimRotation gives both axes the same
+// code, one inline per axis.
+struct AimAxis {
+    Vec4 curve;             // 0x00: the quadratic's coefficients, constant first (x + t * (y + t * z))
+    union {
+        ValueRange limits;  // 0x10: the low and high the result is clamped to
+        U64P limitPair;     // 0x10: the same, as the setters and getters copy it (one unaligned doubleword)
+        s32 limitWords[2];  // 0x10: the same, cleared as integers (ResolveFlashlightGuardObjects)
+    };
+    u8 pad18[0x20 - 0x18];  // 0x18
+
+    f32 Apply(f32 t) { return limits.Limit(curve.x + t * (curve.y + t * curve.z)); }
+};
+
 // g_aimSwitchPoseSourceMethods: an aim at a target.
 struct AimAttachment : Attachment {
     u8 pad18[0x1C - 0x18];  // 0x18
@@ -243,19 +259,12 @@ struct AimAttachment : Attachment {
     s32 nearKey;            // 0x44: 1; the key taken when the target is within aimRange
     s32 farKey;             // 0x48: -1; the key taken when the target is beyond aimRange
     s32 hold;               // 0x4C: while set, GetAimRotation hands back the owner's own matrix
-    Vec4 yawCurve;          // 0x50: the quadratic (a, b, c) applied to the yaw toward the target
-                            // (g_defaultAimYawCurve at set-up)
-    U64P yawLimits;         // 0x60: the low and high the yaw is clamped to
-    u8 pad68[0x70 - 0x68];  // 0x68
-    Vec4 pitchCurve;        // 0x70: the same for the pitch
-    union {
-        U64P pitchLimits;   // 0x80: the low and high the pitch is clamped to
-        struct {
-            s32 f80;        // 0x80: 0 (ResolveFlashlightGuardObjects)
-            s32 f84;        // 0x84: 0 (ResolveFlashlightGuardObjects)
-        };
-    };
+    AimAxis yaw;            // 0x50: g_defaultAimYawCurve and g_defaultAimYawLimits at set-up
+    AimAxis pitch;          // 0x70: g_defaultAimPitchCurve and g_defaultAimPitchLimits at set-up
 };
+
+typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
+typedef char check_AimAttachment[sizeof(AimAttachment) == 0x90 ? 1 : -1];
 
 typedef char check_LinkRecord[sizeof(LinkRecord) == 0xC0 ? 1 : -1];
 typedef char check_Attachment[sizeof(Attachment) == 0x18 ? 1 : -1];

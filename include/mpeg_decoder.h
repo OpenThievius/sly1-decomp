@@ -235,7 +235,7 @@ struct MpegDecoder {
     MpegStreamEntry* streamTable; // 0x044: the demultiplexer's table (0x40 entries)
     s32 streamCount;        // 0x048
     IpuDmaState dmaState;   // 0x04C: saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
-    s32 f70;                // 0x070
+    s32 runningTimeStamps;  // 0x070: set, a picture without a time stamp gets one from the last (FillPictureOutputInfo); always 0
     u8 pad74[0x078 - 0x074];
     s64 frameDuration;      // 0x078: a frame's time in time-stamp units [inference]: FillPictureOutputInfo
                             // makes a missing time stamp lastPts + frameDuration * lastFieldUnits / 2
@@ -257,7 +257,7 @@ struct MpegDecoder {
     s32 outputWidth;        // 0x0DC
     s32 outputHeight;       // 0x0E0
     s32 outputMacroblocks;  // 0x0E4
-    s32 fE8;                // 0x0E8
+    s32 olderReferenceLost; // 0x0E8: like brokenLink, makes a B picture of an open group drop the older reference; only ever cleared
     u8 padEC[0x0F0 - 0x0EC];
     s64 overridePts;        // 0x0F0: -1 when none
     s32 overridePhase;      // 0x0F8: 0, 1 or 2

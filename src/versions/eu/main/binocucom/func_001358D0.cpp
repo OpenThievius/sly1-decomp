@@ -19,7 +19,7 @@ void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPosi
         candidate = &candidates[i];
         candidate->target = objects[i];
         readPosition(candidate->target, &candidate->position, &candidate->radius);
-        candidate->distance = Vu0::Distance(candidate->position, *(MarkerPosition*)g_camera->position) - candidate->radius;
+        candidate->distance = Vu0::Distance(candidate->position, g_camera->position) - candidate->radius;
     }
     HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == CLASS_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
     // A new marker may start only g_binocucomMarkerInterval (a quarter second) after the last.

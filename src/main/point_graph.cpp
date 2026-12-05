@@ -1279,8 +1279,8 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Vu0::Vec k;
         k.q = Vu0::ScalarMovedReg(scale);
         *(Vu0::Vec*)&rows.r[0] = Vu0::MulX(Vu0::Vec::Of(turn.r[0]), k);
-        *(Vu0::Vec*)&rows.r[1] = Vu0::MulX(Vu0::Vec::Of(turn.r[1]), k);
-        *(Vu0::Vec*)&rows.r[2] = Vu0::MulX(Vu0::Vec::Of(turn.r[2]), k);
+        Vu0::Q(rows.r[1]) = Vu0::MulX(Vu0::Vec::Of(turn.r[1]), k).q;
+        Vu0::Q(rows.r[2]) = Vu0::MulX(Vu0::Vec::Of(turn.r[2]), k).q;
         u128 from = Vu0::Q(*pos);
         Vu0::Q(scaleVector) = k.q;
         CopyMatrix(&scaled, &rows);
@@ -1429,7 +1429,7 @@ void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 // Converts the point's position from its old parent's frame into value's and then reparents it.
 void ReparentPointObject(PointObject* self, BaseObject* value)
 {
-    Vec4* pos = (Vec4*)&self->pos;
+    Vec4* pos = &self->pos;
     TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)value, pos, pos);
     ReparentObject(self, value);
 }
@@ -1437,7 +1437,7 @@ void ReparentPointObject(PointObject* self, BaseObject* value)
 // Converts the point's position, in place, from the frame of other to world space.
 void ConvertPointObjectPosition(PointObject* self, void* other)
 {
-    Vec4* pos = (Vec4*)&self->pos;
+    Vec4* pos = &self->pos;
     TransformPointBetweenFrames((PlacedObject*)other, 0, pos, pos);
 }
 

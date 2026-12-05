@@ -130,7 +130,7 @@ void ApplyLinkConstraint(PlacedObject* self)
         if (reach < distance) {
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
             Vu0::Q(to) = Vu0::Add(Vec::Of(((PlacedObject*)record->linkParent)->worldPos), Vec::Of(diff)).q;
-            SetPlacedObjectVelocity(self, (Vec4*)&g_zeroVector);
+            SetPlacedObjectVelocity(self, &g_zeroVector);
             TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &to, &to);
             self->desc02()->setPosition(self, &to);
         }

@@ -148,7 +148,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeA
             (*mover->vtbl)((PoseSource*)mover, self, 0.0f, 1.0f, 0, &startPos, 0);
             mover = slotObject->holder->mover;
             (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &endPos, 0);
-            *(Vu0::Vec*)&item->velocity = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration));
+            Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration)).q;
             Vec4 firstKeyPos;
             mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartA)->mover;
             (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
@@ -156,7 +156,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeA
             mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartB)->mover;
             (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
-            *(Vu0::Vec*)&item->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half);
+            Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
         }
     }
     // Build the blend: the sources keyed 0x37 to 0x39 keep their curves, 0x3A to 0x3C take the
@@ -290,16 +290,16 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, R
     if (items[1].anim == 0) {
         columnWeight = 0.0f;
     } else {
-        f32 zero = 0.0f;
-        f32 one = 1.0f;
         f32 firstGap = self->headingVelocity.x - items[0].velocity.x;
         f32 secondGap = self->headingVelocity.x - items[1].velocity.x;
         f32 firstSpan = items[0].firstKeySpan * firstGap;
         columnWeight = firstSpan / (firstSpan - items[1].firstKeySpan * secondGap);
-        if (columnWeight < zero) {
-            columnWeight = zero;
-        } else if (one < columnWeight) {
-            columnWeight = one;
+        f32 minWeight = 0.0f;
+        f32 maxWeight = 1.0f;
+        if (columnWeight < minWeight) {
+            columnWeight = minWeight;
+        } else if (maxWeight < columnWeight) {
+            columnWeight = maxWeight;
         }
     }
     // The other two factors: the part of each key span still to come, replaced when a collider
@@ -551,7 +551,7 @@ void ResolvePlayerTableObjects(Player* self)
     self->ringAnchors = CopyToFrontMemory(PLAYER_RING_ANCHOR_COUNT * sizeof(RingAnchor), g_playerRingAnchors);
     for (s32 i = 0; i < self->ringCount; i++) {
         RingAnchor* anchor = (RingAnchor*)self->ringAnchors + i;
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, anchor->f0, self);
+        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, anchor->objectId, self);
     }
 }
 
@@ -569,7 +569,7 @@ void StepPlayerHurt(Player* self)
         Vu0::Q(negate) = Vu0::FromFloat(-1.0f);
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(negate));
         AddColliderForce(self, &force);
-        SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
+        SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
         break;
     }
     // In a pit: gravity cancelled, eased to rest but for the fall the heading velocity asks
@@ -756,8 +756,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             self->savedVelocity = self->velocity;
             self->savedSpin = self->angularVelocity;
         }
-        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->desc02()->setSpin(self, &g_zeroVector);
         switch (msg->kind) {
         case HIT_KIND_SHOCK:
             id = PLAYER_SUBSTATE_HURT_SHOCKED;

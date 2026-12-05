@@ -71,9 +71,10 @@ extern "C" f32 Tangent(f32 x);
 #define RANGE_RECORD_EPSILON 0.0001f
 // The owners a RangeSlot holds in one frame.
 #define RANGE_SLOT_MAX_OWNERS 4
-// ModelPart::flags: the kinds of range record link (AnimRecord::kind) that reach the part.
-#define MODEL_PART_RANGE_KIND_2 0x1
-#define MODEL_PART_RANGE_KIND_3 0x2
+// ModelPart::flags: the kinds of range record link (AnimRecord::kind) that reach the part: kind 2
+// (blended) and kind 3 (brightened), anim_record.cpp's ANIM_RECORD_BLENDED and _BRIGHTENED.
+#define MODEL_PART_RANGE_BLENDED 0x1
+#define MODEL_PART_RANGE_BRIGHTENED 0x2
 // The range record packet: the uniforms (six quadwords of 32-bit words) at VU1 address 0x16 and
 // the linked mesh's data at 0x1C, then the range microprogram.
 #define RANGE_VU_UNIFORMS 0x16
@@ -274,13 +275,13 @@ void StoreRangeRecordVector(RangeRecord* self, Quad16* src)
 }
 
 // True when the record's link is drawn in the camera's area and its kind is one the part's flags
-// take (MODEL_PART_RANGE_KIND_2 or _3).
+// take (MODEL_PART_RANGE_BLENDED or _BRIGHTENED).
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags)
 {
     s32 matches = 0;
     if (self->link != 0) {
         if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-            if (((partFlags & MODEL_PART_RANGE_KIND_2) != 0 && self->link->kind == 2) || ((partFlags & MODEL_PART_RANGE_KIND_3) != 0 && self->link->kind == 3)) {
+            if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == 2) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == 3)) {
                 matches = 1;
             }
         }
@@ -313,7 +314,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     GatherCollidersInSphere(g_currentWorld, 0, self->halfLength, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
     // The segment the record covers, from its inner to its outer distance
     if (count != 0) {
-        *(Vu0::Vec*)&innerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance));
+        Vu0::Q(innerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance)).q;
         *(Vu0::Vec*)&outerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
     }
     MeshHit hit;

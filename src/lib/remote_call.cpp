@@ -2,7 +2,7 @@
 // An object of the kernel library from 0x1F7BE8 to 0x1F84D8, built whole (config/us/files.tsv):
 // a client of the command channel to the IOP. InitRemoteCalls sets it up once (the flag
 // g_remoteCallsReady, cleared again by ShutDownRemoteCalls): the record g_remoteCallState with its three pools of
-// 0x40-byte packets in .bss (D_00626000, D_00626800, D_00627000, used through their uncached
+// 0x40-byte packets in .bss (g_remoteRequestPackets, g_remoteReplyPackets, g_remoteThirdPackets, used through their uncached
 // addresses) and the handlers of the commands 0x80000008 to 0x8000000C. TakeRequestPacket takes a
 // free packet of the first pool and FreeRequestPacket frees it; NextReplyPacket takes the next packet of
 // the reply ring; HandleRemoteCallReply, AnswerIopCall, AnswerServiceLookup and QueueServerRequest are the command
@@ -181,9 +181,9 @@ void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
 
 s32 g_remoteCallsReady = 0;
 
-static u8 D_00626000[0x800];
-static u8 D_00626800[0x800];
-static u8 D_00627000[0x800];
+static u8 g_remoteRequestPackets[0x800];
+static u8 g_remoteReplyPackets[0x800];
+static u8 g_remoteThirdPackets[0x800];
 static RemoteCallState g_remoteCallState;
 
 // Sets the remote calls up once: the command channel, the three packet pools (32 packets of 0x40
@@ -201,13 +201,13 @@ extern "C" void InitRemoteCalls(s32 mode)
     InitCommandChannel();
     DisableInterrupts();
     RemoteCallState* state = &g_remoteCallState;
-    state->packets = (RemoteCallPacket*)((u32)D_00626000 | EE_UNCACHED);
+    state->packets = (RemoteCallPacket*)((u32)g_remoteRequestPackets | EE_UNCACHED);
     state->packetCount = REMOTE_POOL_PACKETS;
     state->fC = 0;
     state->f10 = 0;
-    state->replies = (IopCallPacket*)((u32)D_00626800 | EE_UNCACHED);
+    state->replies = (IopCallPacket*)((u32)g_remoteReplyPackets | EE_UNCACHED);
     state->replyCount = REMOTE_POOL_PACKETS;
-    state->thirdPool = (RemoteCallPacket*)((u32)D_00627000 | EE_UNCACHED);
+    state->thirdPool = (RemoteCallPacket*)((u32)g_remoteThirdPackets | EE_UNCACHED);
     state->thirdPoolCount = REMOTE_POOL_PACKETS;
     state->replyCursor = 0;
     state->nextId = 1;
@@ -220,7 +220,7 @@ extern "C" void InitRemoteCalls(s32 mode)
     if (ReadIopRegister(REMOTE_CMD_EE_READY) != 0) {
         return;
     }
-    RemoteCallPacket* packet = (RemoteCallPacket*)D_00626000 + 1;
+    RemoteCallPacket* packet = (RemoteCallPacket*)g_remoteRequestPackets + 1;
     packet->head[3] = 1;
     SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->head), 0, 0, 0);
     while (GetChannelWord(0) == 0) {

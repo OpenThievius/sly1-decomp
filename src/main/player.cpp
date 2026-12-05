@@ -11,6 +11,7 @@
 #include "asm_functions.h"
 #include "globals.h"
 #include "switched_collider.h"
+#include "active_set_solver.h"
 #include "clockwerk_boss.h"
 #include "clockwerk_head.h"
 #include "entry_queue.h"
@@ -224,7 +225,7 @@ extern f32 g_pathFinishMargin;
 extern f32 g_pathStartMargin;
 extern f32 g_steepSlopeThreshold;
 extern f32 g_pathProbeDistance;
-extern const f32 D_0024AFA0;
+extern const f32 g_arcTimeStartScore;
 
 // Other files' functions.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -773,7 +774,7 @@ void ApplyPlayerDefaultSteering(Player* self)
         if (self->groundContact != 0) {
             pivot = &self->groundContactPoint;
         } else {
-            pivot = (Vec4*)self->probeVertex;
+            pivot = self->probeVertex;
         }
         Vec4 arm;
         Vec4 force;
@@ -849,7 +850,7 @@ void StepPlayer(Player* self, f32 dt)
             Vu0::Q(frame.r[1]) = Vu0::FromFloat(-1.0f);
             Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(frame.r[1]));
             AddColliderForce(self, &frame.r[0]);
-            SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_keySceneStopGain, dt);
+            SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_keySceneStopGain, dt);
             TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
         } else {
             ApplyPlayerDefaultSteering(self);
@@ -876,7 +877,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
         bounce = g_slideRateSecond;
     } else if (self->state == PLAYER_STATE_CLIMB) {
         goto zero_both;
-    } else if (((s32 (*)(Player*, BodyContact*, s32))self->desc06()->isGroundContact)(self, out, end) != 0) {
+    } else if (self->desc06()->isGroundContact(self, out, end) != 0) {
         // On ground, but a sliding rail keeps no friction.
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->targetTrack->slides != 0) {
             goto zero_both;
@@ -912,7 +913,7 @@ divide:
 // The player's contact-limit method (class 0x07). Hurt, with flag 0x10, the limit drops to at
 // most a share of Sly's weight (mass times gravity): per step's time with flag 1, a fixed share
 // without; in every other state the collider's clamp applies.
-void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit* out)
+void ClampPlayerContactLimit(Player* self, s32 flags, ActiveSetItem* item)
 {
     if (self->state == PLAYER_STATE_HURT) {
         if (flags & 0x10) {
@@ -922,12 +923,12 @@ void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit* out)
             } else {
                 limit = -self->mass * self->gravity.z * g_hurtContactLimitScale[0];
             }
-            if (limit < out->limit) {
-                out->limit = limit;
+            if (limit < item->limit) {
+                item->limit = limit;
             }
         }
     } else {
-        ClampColliderContactLimit(self, flags, out);
+        ClampColliderContactLimit(self, flags, item);
     }
 }
 
@@ -1013,14 +1014,14 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
 {
     ContactEnd* end = &contact->end[side];
     if (self->state == PLAYER_STATE_HURT) {
-        if (contact->kind == 1 && side == 0 && (Vec4*)contact->featureEnd0 == self->lowestVertex) {
+        if (contact->kind == 1 && side == 0 && contact->featureEnd0 == self->lowestVertex) {
             Vec4 tangential;
             u128 heading = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
             Vu0::Q(tangential) = Vu0::Sub(heading, Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(heading, Vu0::Q(contact->normal))));
             Vu0::Q(contact->end[0].velocity) = Vu0::Add(Vu0::Q(contact->end[0].velocity), Vu0::Q(tangential));
         }
     } else if (self->state != PLAYER_STATE_ROLL) {
-        if (((s32 (*)(Player*, BodyContact*, s32))self->desc06()->isGroundContact)(self, contact, side)) {
+        if (self->desc06()->isGroundContact(self, contact, side)) {
             ResolveTurningColliderGroundContact(self, contact, side);
         } else if (end->part == (Collider*)self) {
             Vu0::Q(end->velocity) = Vu0::Sub(Vu0::Q(end->velocity), Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Sub(Vu0::Q(end->point), Vu0::Q(self->worldPos))));
@@ -1570,17 +1571,17 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     footPoint.z = footPoint.z - footLift;
     SampleAnimationFrameChain((Animation*)node->animation, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, 0, 0, 0);
     SampleAnimationFrameChain((Animation*)node->animation, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, 0, 0);
-    *(Vu0::Vec*)&partPoint = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->body->partOffset)));
+    Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->body->partOffset))).q;
     *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     ProbeBody* body = leg->body;
     rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->extent))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
-    *(Vu0::Vec*)&segmentTop = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset));
-    *(Vu0::Vec*)&segmentBottom = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset));
+    Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
+    Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;
     rec->hit = 0 < CollectBoundsSpans(&rec->probeStart, &segmentTop, &segmentBottom, rec->radius, 1, &span);
     rec->footPoint = footPoint;
-    rec->segmentStart = *(Vec4*)&span.q[0];
-    rec->segmentEnd = *(Vec4*)&span.q[1];
+    rec->segmentStart = span.q[0];
+    rec->segmentEnd = span.q[1];
 }
 
 // The part's record ProbePlayerFootGround writes: the offset from the ground hit to the foot point.
@@ -1663,7 +1664,7 @@ void PlacePlayerOnGround(Player* self, void* target, f32 angle, f32 scale)
     Vec4 start = self->worldPos;
     start.z = start.z - 75.0f;
     Vec4 launch;
-    ComputeBallisticLaunchVelocity(angle, &start, (Vec4*)target, &launch, (u8*)self);
+    ComputeBallisticLaunchVelocity(angle, &start, (Vec4*)target, &launch, self);
     self->desc02()->setVelocity(self, &launch);
     if (self->state != PLAYER_STATE_HURT) {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
@@ -1900,7 +1901,7 @@ void PrunePlayerContacts(Player* self)
                         } else {
                             slot = &contact->next;
                         }
-                    } else if ((void*)contact->end[1 - side].body == self->decoy && ((s32 (*)(Player*, BodyContact*, s32))self->desc06()->isGroundContact)(self, contact, side)) {
+                    } else if ((void*)contact->end[1 - side].body == self->decoy && self->desc06()->isGroundContact(self, contact, side)) {
                         *slot = contact->next;
                         contact->next = self->decoy->contacts;
                         self->decoy->contacts = contact;
@@ -2025,7 +2026,7 @@ Collider* FindFirstAttachedAttackVolume(Player* self, s32* outGroup)
 // is set), updates both foot probes' nearest span and, when an attached attack volume meets a
 // collider on whose parent chain something reacts to that attack, adds the mesh contacts between
 // the volume and the collider.
-void CollidePlayerWithObject(Player* self, Collider* part, s32 count, void* nodes, void* last, void* result)
+void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result)
 {
     s32 group;
     Collider* volume;
@@ -2070,11 +2071,11 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, void* node
             {
                 if (part->colliderFlags & COLLIDER_FLAG_SPHERE) // [inference: a sphere collider]
                 {
-                    AddMeshContacts(part, part->sphereRadius, &part->worldPos, volume, volume->tree.count, (FaceRef*)volume->tree.nodes, 0, (PooledContact**)&self->queryContacts);
+                    AddMeshContacts(part, part->sphereRadius, &part->worldPos, volume, volume->tree.count, volume->tree.nodes, 0, &self->queryContacts);
                 }
                 else if (nodes)
                 {
-                    CreateMeshPairContacts(volume, part, count, (FaceRef*)nodes, (u8*)last, (PooledContact**)&self->queryContacts);
+                    CreateMeshPairContacts(volume, part, count, nodes, last, &self->queryContacts);
                 }
                 return;
             }
@@ -2379,7 +2380,7 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
         s32 spanCount = CollectColliderSpans(colliders[i], &from, &to, FLOOR_PROBE_MAX_SPANS, spans);
         for (s32 j = 0; j < spanCount; j++) {
             ColliderSpan* span = &spans[j];
-            if (span->time[0] != 0.0f && ((Vec4*)&span->q[2])->z > FLOOR_MIN_NORMAL_Z) {
+            if (span->time[0] != 0.0f && span->q[2].z > FLOOR_MIN_NORMAL_Z) {
                 PopBackMemoryMark();
                 return 1;
             }
@@ -2976,7 +2977,7 @@ void UpdatePlayer(Player* self, f32 dt)
         Vec4 ledgePoint;
         Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt, (RampProfile*)g_positionApproachRamp, 0);
         TransformPointBetweenFrames((PlacedObject*)self->ledgeCollider, 0, (Vec4*)self->ledgeLocalPoint, &ledgePoint);
-        if (ComputeLedgeOffsetForContact(self, (Collider*)self->ledgeCollider, &ledgePoint, self->ledgeKind, (void*)self->ledgeKey, &self->ledgeOffset) == 0) {
+        if (ComputeLedgeOffsetForContact(self, (Collider*)self->ledgeCollider, &ledgePoint, self->ledgeKind, self->ledgeFeature, &self->ledgeOffset) == 0) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
@@ -3869,9 +3870,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             case PLAYER_CONTEXT_MODE_VAULT:
-                self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setVelocity(self, &g_zeroVector);
                 loud = 1;
-                self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setSpin(self, &g_zeroVector);
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 ActivateSwitchedCollider(self->targetSwitch);
                 break;
@@ -4338,15 +4339,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         } else {
                             TakeOwnSneakOnOffObject(self, self->targetPoint);
                             self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->orbitCentre = *(Vec4*)&self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitCentre = self->targetPoint->pos;
                             self->forcedOnOffObject->orbitRadius = self->targetPoint->circleRadius;
                         }
                     }
                     if (self->forcedOnOffObject == self->ownOnOffObject) {
-                        self->forcedOnOffObject->desc02()->setPosition(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setPosition(self->forcedOnOffObject, &g_zeroVector);
                         self->forcedOnOffObject->desc02()->setRotation(self->forcedOnOffObject, (Mat3*)&g_identityMatrix);
-                        self->forcedOnOffObject->desc02()->setVelocity(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
-                        self->forcedOnOffObject->desc02()->setSpin(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setVelocity(self->forcedOnOffObject, &g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setSpin(self->forcedOnOffObject, &g_zeroVector);
                     }
                     if (self->forcedOnOffObject != 0) {
                         self->forcedOnOffObject->switchedCollider = self;
@@ -4443,7 +4444,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             entrySound = PLAYER_SOUND_DIVE;
             break;
         case PLAYER_SUBSTATE_DIVE_32:
-            stateAnim = self->f25BC;
+            stateAnim = self->diveAnim32;
             break;
         // Binocucom up: raise clip and the Binocucom camera.
         case PLAYER_SUBSTATE_BINOCUCOM_RAISE:
@@ -4526,7 +4527,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Sinking: no spin, facing the way he faces.
         case PLAYER_SUBSTATE_SINK_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_SINK:
-            self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+            self->desc02()->setSpin(self, &g_zeroVector);
             self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
             stateAnim = self->subStateAnims[sub];
             break;
@@ -4748,7 +4749,7 @@ void ApplyPlayerAttackHits(Player* self)
                 continue;
             }
             GetObjectWorldPosition(spot, &pos);
-            if (CollectMeshHits(&pos, spot->radius, volume->tree.count2, (FaceRef*)volume->tree.nodes, 0, &volume->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+            if (CollectMeshHits(&pos, spot->radius, volume->tree.count2, volume->tree.nodes, 0, &volume->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
                 continue;
             }
             if (count >= sizeof(events) / sizeof(events[0])) {
@@ -4924,7 +4925,7 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
 
 // Moves the player to pos (a teleport): the collider moves, and the trail and the memo of places
 // stood start over.
-void SetPlayerPosition(Player* self, Vec4* pos)
+void SetPlayerPosition(Player* self, const Vec4* pos)
 {
     SetColliderPosition(self, pos);
     ResetTrailRing(&self->trail);
@@ -5149,7 +5150,7 @@ void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider**
     Vec4 cur;
     Vec4 prev;
     ColliderSpan spans[8];
-    f32 bestTime = D_0024AFA0;
+    f32 bestTime = g_arcTimeStartScore;
     f32 bestScore = bestTime;
     start = self->worldPos;
     start.z = start.z - 75.0f;
@@ -5208,12 +5209,12 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         top.z = top.z + 125.0f;
         bottom.z = bottom.z - 175.0f;
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == 0 || span.time[0] == score ||
-            ((Vec4*)&span.q[2])->z < sevenTenths) {
+            span.q[2].z < sevenTenths) {
             f32 penalty = 2000.0f;
             score = penalty >? score;
             hit.point = landing;
         } else {
-            hit.point = *(Vec4*)&span.q[0];
+            hit.point = span.q[0];
         }
         top = bottom = hit.point;
         top.z = top.z + 180.0f;
@@ -5438,7 +5439,7 @@ void RecordPlayerTargetMemo(Player* self)
         if (self->groundContactPart == 0) {
             pos = self->groundContactPoint;
         } else {
-            if ((((Collider*)self->groundContactPart)->colliderFlags & COLLIDER_FLAG_BIT52) != 0) {
+            if ((((Collider*)self->groundContactPart)->colliderFlags & COLLIDER_FLAG_SKIPS_TARGET_MEMO) != 0) {
                 return;
             }
             pos = self->groundContactPoint;

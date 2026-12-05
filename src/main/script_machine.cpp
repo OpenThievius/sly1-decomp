@@ -2044,7 +2044,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
     u128 vector = Vu0::Q(*(Vec4*)args[0].v);
     Vu0::Q(*out) = vector;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        Vec4* fallback = (Vec4*)&g_zeroVector;
+        const Vec4* fallback = &g_zeroVector;
         u128 length = Vu0::Length(vector);
         if (Vu0::ToFloatMoved(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
             *out = *fallback;
@@ -2105,7 +2105,7 @@ ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope
     }
     void* start = args[0].p;
     void* target = args[1].p;
-    ComputeBallisticLaunchVelocity(ConvertScriptValueToFloat(&args[2]).f, (Vec4*)start, (Vec4*)target, (Vec4*)velocity, (u8*)object);
+    ComputeBallisticLaunchVelocity(ConvertScriptValueToFloat(&args[2]).f, (Vec4*)start, (Vec4*)target, (Vec4*)velocity, (Collider*)object);
     SetScriptValueVectorA(&result, velocity);
     return result;
 }
@@ -2151,7 +2151,7 @@ ScriptValue TransformScriptMatrixByObject(s32 count, ScriptValue* args, ScriptSc
 {
     ScriptValue result;
     f32* matrix = AcquireMatrixPayload();
-    TransformMatrixByObject((u8*)args[0].p, args[1].p, (Quad16*)matrix);
+    TransformMatrixByObject((Mat4A*)args[0].p, (Mat4A*)args[1].p, (Quad16*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2783,9 +2783,9 @@ enum ScriptHitSearch {
 };
 
 // A 16-byte vector payload (AcquireVectorAPayload) holding a copy of point.
-static inline f32* NewScriptPointPayload(const Quad16& point)
+static inline f32* NewScriptPointPayload(const Vec4& point)
 {
-    Quad16* payload = (Quad16*)AcquireVectorAPayload();
+    Vec4* payload = (Vec4*)AcquireVectorAPayload();
     *payload = point;
     return (f32*)payload;
 }

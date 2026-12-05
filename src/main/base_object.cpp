@@ -278,10 +278,10 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
     CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), desc->size - sizeof(BaseObject));
-    u8* slot = GetHashedSlot((u8*)world, self->id);
-    RemoveFromList((ObjectList*)slot, self);
-    slot = GetHashedSlot((u8*)world, src->id);
-    AppendToList((ObjectList*)slot, self);
+    ObjectList* slot = GetHashedSlot(world, self->id);
+    RemoveFromList(slot, self);
+    slot = GetHashedSlot(world, src->id);
+    AppendToList(slot, self);
     self->id = src->id;
     if (src->scriptScope != 0) {
         u8* stacks = g_markStacks;

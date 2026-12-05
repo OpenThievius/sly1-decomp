@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL's LoadWorld (US LoadWorld, src/main/world.cpp): it also reads the text table
-// (LoadTextTable) after SkipBufferedBlocks and the 14 key records of D_eu_0027EEA0 after the
-// staged bank, and finds the map screen's current page in PAL's layout (PalWarpPageList).
-extern const char* D_eu_0027EEA0[];
+// (LoadTextTable) after SkipBufferedBlocks and the 14 key records after the staged bank, and finds
+// the map screen's current page in PAL's layout (PalWarpPageList).
+extern const char* g_loadedKeyRecords[];
 void LoadTextTable(void* stream);
 
 void LoadWorld(World* self, BufferedStream* stream)
@@ -36,7 +36,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     ReadBufferedString(stream, (u8**)&self->creditsText);
     ReadOptionalBufferedBlock(stream, (u8**)&self->stagedBank);
     for (s32 k = 0; k < 14; k++) {
-        ReadOptionalBufferedBlock(stream, (u8**)&D_eu_0027EEA0[k]);
+        ReadOptionalBufferedBlock(stream, (u8**)&g_loadedKeyRecords[k]);
     }
     LoadScreenResources(stream);
     ReadSlotObjects(self, 0, stream);

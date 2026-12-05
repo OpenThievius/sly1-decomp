@@ -15,7 +15,7 @@ extern s32 g_discSectorCheckState;
 extern const u32 g_discCheckReadMode;
 extern const u32 g_discCheckSector;
 extern const u32 g_discCheckExpectedCrc[2];
-extern s32 D_002701B8;
+extern s32 g_pauseMenuMode;
 extern u8 g_discCheckSectorBuffer[];
 extern u32 g_crc32Table[];
 
@@ -180,7 +180,7 @@ void StepDiscSectorCheck(void)
         break;
     // The drive is back: read the check sector
     case DISC_CHECK_STATE_READ_SECTOR:
-        if (D_002701B8 == 2) {
+        if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_SHOWN) {
             if (RefreshDiscStatus() != 0) {
                 if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discCheckReadMode) == 1) {
                     g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;

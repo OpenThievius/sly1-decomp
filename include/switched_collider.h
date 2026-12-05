@@ -85,15 +85,16 @@ struct PlayerLinkedCollider; // below
 // two brace initialisers (switched_collider.cpp): the vectors at 0x00
 // and 0x70 are Quadratic16s (include/shapes.h: retail's initialiser has the CLOBBER of a union
 // member before each one's first float); those at 0x20 and 0x50 have a first float too and no
-// CLOBBER, so they are plain. The floats at 0x40 are zero in both; SpawnSurfaceContactEffects
+// CLOBBER, so they are plain. The spin mode at 0x40 is zero in both; SpawnSurfaceContactEffects
 // (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its initialiser has a CLOBBER
 // before them: one of the two is a union's member (either gives retail's code; 0x44 is kept).
 struct EffectSpawnData {
     Quadratic16 v00;        // 0x00
     Vec4 v10;               // 0x10
     Vec4 v20;               // 0x20
-    Quad16 q30;             // 0x30: a vector copied whole (g_unitZVector in g_switchedEffectBlock)
-    f32 f40;                // 0x40
+    Quad16 spinAxis;        // 0x30: the axis an effect spun by its record turns about, normalised into
+                            // its spin block (FillLookDirectionBlock, EffectSpinRecord::axis)
+    s32 spinMode;           // 0x40: 1 turns the axis by the target's frame (EffectSpinRecord::mode)
     union {
         f32 ringAngleMin;   // 0x44: the span of angles the rings of directions are spread over, from the spawn axis (InitSpawnRing, the record's +0xE4)
         u32 ringAngleMinBits;
@@ -245,7 +246,7 @@ struct SwitchedColliderDescriptor : ColliderDescriptor {
 struct TurningColliderDescriptor : SwitchedColliderDescriptor {
     void (*buildHeadingMatrix)(TurningCollider* self);  // 0x160: slot 84, the matrix from the heading (BuildTurningColliderHeadingMatrix)
     s32 (*getContactMode)(TurningCollider* self);       // 0x164: slot 85, the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode)
-    void* isGroundContact;                              // 0x168: slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact)
+    s32 (*isGroundContact)(TurningCollider* self, BodyContact* contact, s32 end); // 0x168: slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact)
     s32 (*canSeeTarget)(Agent* self);                   // 0x16C: slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests)
 };
 
@@ -310,7 +311,7 @@ struct TurningCollider : SwitchedCollider {
     f32 stepSoundHoldTime;  // 0x6C8: PlayPhaseCrossingSound plays no step sound until g_phaseSoundMinInterval after this clock time (no writer found in retail's code)
     f32 probeDepth;         // 0x6CC: how far below the lowest vertex the probe vertex is put
     s32 probeIndex;         // 0x6D0: the index of the mesh's last vertex (CopyTurningColliderMeshesInFrame)
-    s32 probeVertex;        // 0x6D4: the probe vertex in the mesh copy
+    Vec4* probeVertex;      // 0x6D4: the probe vertex in the mesh copy
     Vec4* lowestVertex;     // 0x6D8: the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
     void* followedMesh;     // 0x6DC: the mesh it follows
     f32 turnGain;           // 0x6E0: the turn ramp (a RampProfile): its top speed, scaled by ScaleTurningColliderRamp
@@ -543,8 +544,8 @@ struct Player : TurningCollider {
     Vec4 ledgeOffset;       // 0x24C0: the offset ComputeLedgeOffsetForContact gives
     Vec4 ledgeSlack;        // 0x24D0: the difference that is eased back to zero
     Vec4 ledgeHandOffset;   // 0x24E0: the offset subtracted after rotating by the pose matrix
-    s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with f24F4 (UpdatePlayer)
-    s32 ledgeKey;           // 0x24F4: the key of the ledge contact
+    s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
+    void* ledgeFeature;     // 0x24F4: the mesh feature of the ledge contact on the ledge's side
     PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its slot 43
     Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer)
     void* rigAttachment;    // 0x2500: five parts whose byte at +0x10 SetPlayerPartLayers sets to 9 or -1
@@ -569,7 +570,7 @@ struct Player : TurningCollider {
     void* recoilAnimA;      // 0x25B0: the animation of PLAYER_CANE_MODE_RECOIL_A (SetPlayerCaneMode)
     void* recoilAnimB;      // 0x25B4: that of PLAYER_CANE_MODE_RECOIL_B
     void* diveAnim;         // 0x25B8: link 0x105; SetPlayerState plays it in PLAYER_SUBSTATE_DIVE
-    void* f25BC;            // 0x25BC
+    void* diveAnim32;       // 0x25BC: link 0x106; SetPlayerState plays it in PLAYER_SUBSTATE_DIVE_32, which nothing enters
     void* jumpAttackAnim;   // 0x25C0: link 0x107; SetPlayerState plays it in PLAYER_SUBSTATE_JUMP_ATTACK
     u8 pad25C4[0x25C8 - 0x25C4];
     void* markerAnim;       // 0x25C8: the animation whose markers state 8 reads (StepPlayerInAir) and whose marker 0x1BB UpdatePlayerInAir reads
@@ -977,7 +978,7 @@ struct TintBlendCollider : TurningCollider {
     u8 pad734[0x738 - 0x734];
     s32 pressArmed;         // 0x738: set by message 0x15E, cleared by 0x15F
     s32 parkable;           // 0x73C: with Sly in the level it starts parked and Cross parks it
-    void* heldContacts;     // 0x740: BodyContact chain (ExtractContactsByPartMode)
+    BodyContact* heldContacts; // 0x740: the contacts with parts of a part mode (ExtractContactsByPartMode)
     void* playerFrameObject; // 0x744: link 0x34E; the object whose frame the player takes
     PlacedObject* primaryPart; // 0x748: link 0x60; the part moved by springs
     OwnerSnapshotAttachment* primaryPartAttachment; // 0x74C: its matrix attachment (StartTintBlendCollider)
@@ -1250,7 +1251,7 @@ struct ModeWalker : PathFollower {
     f32 pulseFadeStart;     // 0xBF8: the time the pulse's fade began
     f32 buttonPressTime;    // 0xBFC: the clock when the button was pressed (ControlModeWalker)
     s32 pressArmed;         // 0xC00: set by message 0x15E, cleared by 0x15F
-    void* contactChainHead; // 0xC04: the head of its contact chain
+    BodyContact* contactChainHead; // 0xC04: the head of its contact chain
     PlacedObject* pathFrameObject; // 0xC08: the object RecomputeModeWalker turns to follow the path's frame
     u8 padC0C[0xC10 - 0xC0C];
 };

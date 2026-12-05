@@ -107,8 +107,6 @@
 #include "color_quad.h"
 #include "math_constants.h"
 
-struct PackedRampProfile;
-
 // The states of a state trigger (StateTrigger::state; -1 before its first).
 enum StateTriggerState {
     STATE_TRIGGER_IDLE = 0,
@@ -151,8 +149,8 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 void ClearRootTries(PlacedObject* self);
-s32 IsVelocityNegligible(void* a);
-s32 IsSpinNegligible(void* a);
+s32 IsVelocityNegligible(const void* a);
+s32 IsSpinNegligible(const void* a);
 void ResolveFollowRecordObjects(PlacedObject* self);
 void SetAimTarget(PlacedObject* self, void* b);
 void StartAnimationFromContext(PlacedObject* self);
@@ -168,19 +166,19 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
 void ConvertVectorsBetweenObjectFrames(BaseObject* vec, BaseObject* motion, void* c, void* inVel, void* inSpin, s32 inAccel, s32 inSpinAccel, u8* outVel, u8* outSpin, s32 outAccel, s32 outSpinAccel);
 void SetOrientationSourceMode(PlacedObject* self, s32 value);
 void InitRangeRecord(void* self);
-void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
+void SetRotationRamp(PlacedObject* self, RampProfile* src);
 void SetGroupActivityMode(PlacedObject* self, u32 value);
-void SetVelocitySpring(PlacedObject* self, Quad16* src);
-void SetPositionRamp(PlacedObject* self, PackedRampProfile* src);
-void SetPositionSpring(PlacedObject* self, Quad16* value);
+void SetVelocitySpring(PlacedObject* self, SpringGains* src);
+void SetPositionRamp(PlacedObject* self, RampProfile* src);
+void SetPositionSpring(PlacedObject* self, SpringGains* value);
 extern void SetPositionSourceMode(PlacedObject* self, s32 value);
 extern void EnsureBaseAttachment(void*);
 extern void SortAttachments(void*);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
 void ReadAnimationEvents(void* unused, BufferedStream* r, s32 flag, s32* count, AnimEvent** out);
-void SetRotationSpring(PlacedObject* self, Quad16* src);
-void SetSpinSpring(PlacedObject* self, Quad16* src);
+void SetRotationSpring(PlacedObject* self, SpringGains* src);
+void SetSpinSpring(PlacedObject* self, SpringGains* src);
 s32 IsReadPending(StreamReader* self);
 extern "C" s32 SyncDiscNCommand(s32 mode);
 void CommitChunk(StreamReader* self);
@@ -212,12 +210,12 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                    Vec4* outPos, Vec4* outDir);
 extern "C" f32 Arccosine(f32 x);
 
-f32 g_defaultPositionSpring[4] = { 0.0f, 15.0f, 0.0149999997f, 0.0f };
-f32 g_defaultVelocitySpring[4] = { 0.0f, 2.5f, 0.00249999994f, 0.0f };
-f32 g_defaultRotationSpring[4] = { 0.0f, 15.0f, 1.5f, 0.0f };
-f32 g_defaultSpinSpring[4] = { 0.0f, 2.5f, 0.25f, 0.0f };
-f32 g_defaultPositionRamp[4] = { 1500.0f, 0.0f, 0.5f, 4500.0f };
-f32 g_defaultRotationRamp[4] = { 15.0f, 0.0f, 0.5f, 45.0f };
+SpringGains g_defaultPositionSpring = { { 0.0f, 15.0f, 0.0149999997f, 0.0f } };
+SpringGains g_defaultVelocitySpring = { { 0.0f, 2.5f, 0.00249999994f, 0.0f } };
+SpringGains g_defaultRotationSpring = { { 0.0f, 15.0f, 1.5f, 0.0f } };
+SpringGains g_defaultSpinSpring = { { 0.0f, 2.5f, 0.25f, 0.0f } };
+RampProfile g_defaultPositionRamp = { 1500.0f, 0.0f, 0.5f, 4500.0f };
+RampProfile g_defaultRotationRamp = { 15.0f, 0.0f, 0.5f, 45.0f };
 f32 g_fadeRampProfile[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_steeringHeadingCurve[4] = { -50.0f, 4.0f, 0.0f, 0.0f };
 f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
@@ -275,11 +273,7 @@ struct TakeFrameLocals {
 // A quadword moved whole (lq/sq), and the frame of the four scaled-spring setters: the
 // default profile, the argument as a quadword and their product.
 typedef u64 U128 __attribute__((mode(TI)));
-struct ScaledSpringFrame { U128 r; U128 a; U128 b; };
-
-// A ramp profile (+0x21C, +0x220) as the setters copy it: four floats at an address they do not
-// trust to be aligned.
-struct __attribute__((packed)) PackedRampProfile { f32 x, y, z, w; };
+struct ScaledSpringFrame { SpringGains r; U128 a; U128 b; };
 
 // SetRotationDegrees' angles in radians and the rotation they make.
 struct EulerLocals { f32 radians[4]; Mat3 rotation; };
@@ -706,12 +700,12 @@ void InitPlacedObject(PlacedObject* self)
     self->fadeDistanceNear = FADE_DISTANCE_UNSET;
     SetupStores::SetOrientationMode(self, -1);
     self->defaultPositionMode = -1;
-    self->positionSpring = (u8*)g_defaultPositionSpring;
-    self->velocitySpring = (u8*)g_defaultVelocitySpring;
-    self->rotationSpring = (u8*)g_defaultRotationSpring;
-    self->spinSpring = (u8*)g_defaultSpinSpring;
-    self->positionRamp = (u8*)g_defaultPositionRamp;
-    self->rotationRamp = (u8*)g_defaultRotationRamp;
+    self->positionSpring = &g_defaultPositionSpring;
+    self->velocitySpring = &g_defaultVelocitySpring;
+    self->rotationSpring = &g_defaultRotationSpring;
+    self->spinSpring = &g_defaultSpinSpring;
+    self->positionRamp = &g_defaultPositionRamp;
+    self->rotationRamp = &g_defaultRotationRamp;
     self->surfaceKind = 0;
     SetupStores::Copy(&self->rot, &g_identityMatrix);
     SetupStores::Copy(&self->worldRot, &g_identityMatrix);
@@ -1012,7 +1006,7 @@ void StartPlacedObject(PlacedObject* self)
         }
         if (self->soundRecord != 0) {
             SoundRecord* sound = self->soundRecord;
-            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->soundWord, self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, (f32*)&sound->b14, 0);
+            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->soundWord, self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, 0);
         }
     }
     if (self->valueCount != 0) {
@@ -1513,7 +1507,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         if (xf != 0) {
             p = (Vec4*)&xf->q[3];
         }
-        u128 offset = Vu0::Sub(Vu0::Q(*p), Vu0::Q(*(Vec4*)cam->position));
+        u128 offset = Vu0::Sub(Vu0::Q(*p), Vu0::Q(cam->position));
         u128 ones = Vu0::Ones();
         Vu0::Q(radius) = Vu0::FromFloat(self->boundRadius);
         u128 q = offset;
@@ -1528,7 +1522,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             xf = &faded;
             faded.outerFade *= fade;
             // DEAD: ends q's equivalence with offset before the second call (see above).
-            q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(*(Vec4*)cam->position));
+            q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(cam->position));
         }
         if (self->fadeDistanceNear < self->fadeDistanceFar) {
             if (ComputeCameraDistanceFade(cam, offset, &fade, self->boundRadius, self->fadeDistanceNear) == 0) {
@@ -1539,7 +1533,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 xf = &faded;
                 faded.innerFade *= fade;
                 // DEAD: names q after offset's last use (see above).
-                q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(*(Vec4*)cam->position));
+                q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(cam->position));
             }
         }
     }
@@ -1598,7 +1592,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                     InvertRigidTransform(&self->worldPos, &self->worldRot, (Quad16*)&inv);
                     *(Mat4A*)&ct = MultiplyMatrices(MultiplyMatrices(*(Mat4A*)xf, *(Mat4A*)&inv), childMatrix);
                 } else {
-                    BuildMatrixFromRotationAndTranslation((const Vec4*)&child->pos, (const Mat3*)&child->rot, (Mat4A*)&childMatrix);
+                    BuildMatrixFromRotationAndTranslation(&child->pos, &child->rot, (Mat4A*)&childMatrix);
                     *(Mat4A*)&ct = MultiplyMatrices(*(Mat4A*)xf, childMatrix);
                 }
                 ct.outerFade = xf->outerFade;
@@ -1723,11 +1717,11 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
         if (part->fade != 0) {
             Vec4 axis;
             ScaledTransform* transform = &request.block;
-            u128 zero = Vu0::Q(g_zeroVector);
+            u128 noAxis = Vu0::Q(g_zeroVector);
             u128 facingAxis = Vu0::Rotate(*transform, Vu0::Q(part->fade->axis));
             u128 len = Vu0::Length(facingAxis);
             if (Vu0::ToFloatMoved(len) < 0.0001f) {
-                facingAxis = zero;
+                facingAxis = noAxis;
             } else {
                 facingAxis = Vu0::DivX(facingAxis, len);
             }
@@ -1926,8 +1920,8 @@ void FadeInPlacedObject(Collider* self, f32 time)
         EnsureObjectWorldNode(self);
         self->desc->addToParent(self);
         if (time == 0.0f) {
-            f32 zero = 0.0f;
-            self->rampNode->rate = zero >? 1.0f - self->rampNode->level + 0.0001f;
+            f32 minRate = 0.0f;
+            self->rampNode->rate = minRate >? 1.0f - self->rampNode->level + 0.0001f;
         } else {
             self->rampNode->rate = 1.0f / time;
         }
@@ -1942,8 +1936,8 @@ void FadeOutPlacedObject(Collider* self, f32 time)
         EnsureObjectWorldNode(self);
         f32 rate;
         if (time == 0.0f) {
-            f32 zero = 0.0f;
-            rate = zero <? -self->rampNode->level - 0.0001f;
+            f32 maxRate = 0.0f;
+            rate = maxRate <? -self->rampNode->level - 0.0001f;
         } else {
             rate = -1.0f / time;
         }
@@ -1975,7 +1969,7 @@ void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, 
         *matrix = product;
         *(u128*)&scratch = Vu0::Sub(Vu0::Q(product.m[2]), Vu0::MulX(Vu0::Q(back), Vu0::Dot(Vu0::Q(product.m[2]), Vu0::Q(back))));
     }
-    BuildShortestArcRotation(&scratch, (const Vec4*)&cam->rotationRow2, &rot);
+    BuildShortestArcRotation(&scratch, &cam->rotationRow2, &rot);
     BuildMatrixFromRotationAndTranslation((const Vec4*)pos, (const Mat3*)&rot, (Mat4A*)&rotation4);
     Mat4A product = MultiplyMatrices(rotation4, *matrix);
     *matrix = product;
@@ -2062,10 +2056,10 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         }
     }
     // Springs other than the defaults are its own too
-    if (self->positionSpring != (u8*)g_defaultPositionSpring) self->positionSpring = (u8*)CopyToFrontMemory(0x10, self->positionSpring);
-    if (self->velocitySpring != (u8*)g_defaultVelocitySpring) self->velocitySpring = (u8*)CopyToFrontMemory(0x10, self->velocitySpring);
-    if (self->rotationSpring != (u8*)g_defaultRotationSpring) self->rotationSpring = (u8*)CopyToFrontMemory(0x10, self->rotationSpring);
-    if (self->spinSpring != (u8*)g_defaultSpinSpring) self->spinSpring = (u8*)CopyToFrontMemory(0x10, self->spinSpring);
+    if (self->positionSpring != &g_defaultPositionSpring) self->positionSpring = (SpringGains*)CopyToFrontMemory(0x10, self->positionSpring);
+    if (self->velocitySpring != &g_defaultVelocitySpring) self->velocitySpring = (SpringGains*)CopyToFrontMemory(0x10, self->velocitySpring);
+    if (self->rotationSpring != &g_defaultRotationSpring) self->rotationSpring = (SpringGains*)CopyToFrontMemory(0x10, self->rotationSpring);
+    if (self->spinSpring != &g_defaultSpinSpring) self->spinSpring = (SpringGains*)CopyToFrontMemory(0x10, self->spinSpring);
 }
 
 // On notification 1 (attached), starts the object's sound if it has a record, is not yet playing
@@ -2077,7 +2071,7 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
         if (sound != 0) {
             if (g_gameClock.time != 0.0f) {
                 if (sound->soundWord == 0) {
-                    StartSoundEffect(sound->soundId, (PlayingSound**)&sound->soundWord, self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, (f32*)&sound->b14, 0);
+                    StartSoundEffect(sound->soundId, (PlayingSound**)&sound->soundWord, self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, 0);
                 }
             }
         }
@@ -2086,7 +2080,7 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
 
 // Stores the position, runs the moved method (0x12), settles the position attachment's modes and
 // sends notification 3 with the old position.
-void SetPlacedObjectPosition(PlacedObject* self, Vec4* src)
+void SetPlacedObjectPosition(PlacedObject* self, const Vec4* src)
 {
     MoveNotice f;
     f.q = self->worldPos;
@@ -2117,7 +2111,7 @@ void SetPlacedObjectRotation(PlacedObject* self, Mat3* src)
 
 // Stores the velocity, settles the position attachment's modes and, when the velocity is not
 // negligible, clears the root tries.
-void SetPlacedObjectVelocity(PlacedObject* self, Vec4* src)
+void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
 {
     self->velocity = *src;
     if (self->positionAttachment != 0) {
@@ -2140,7 +2134,7 @@ void SetPlacedObjectVelocityFromFloats(ObjectCycler* self, f32 x, f32 y, f32 z)
 
 // Stores the spin, settles the orientation attachment's modes and, when the spin is not negligible,
 // clears the root tries.
-void SetPlacedObjectSpin(PlacedObject* self, Vec4* src)
+void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src)
 {
     self->angularVelocity = *src;
     if (self->orientationAttachment != 0) {
@@ -2228,15 +2222,14 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
     Vec4 levelVec;
     Vec4 centripetal;
     Vec4 tangential;
-    u128 zero = Vu0::Zero();
     if (vel != 0) {
-        Vu0::Q(*vel) = zero;
+        Vu0::Q(*vel) = Vu0::Zero();
     }
     if (accel != 0) {
-        Vu0::Q(*accel) = zero;
+        Vu0::Q(*accel) = Vu0::Zero();
     }
-    Vu0::Q(sumSpin) = zero;
-    Vu0::Q(sumSpinAccel) = zero;
+    Vu0::Q(sumSpin) = Vu0::Zero();
+    Vu0::Q(sumSpinAccel) = Vu0::Zero();
     // The chain from self up to top (LINK_FOLLOWS_FRAME: through the followed object)
     PlacedObject* link = self;
     PlacedObject** cursor = chain;
@@ -2730,7 +2723,7 @@ void LoadPlacedObject(PlacedObject* self, void* r)
     self->visibilityMask = ReadBufferedU32(stream);
     self->fadeDistanceFar = ReadBufferedFloat(stream);
     self->fadeDistanceNear = ReadBufferedFloat(stream);
-    self->f2A4 = ReadBufferedFloat(stream);
+    self->extentRadius = ReadBufferedFloat(stream);
     self->boundRadius = ReadBufferedFloat(stream);
     // An unset far fade is 1e10; an unset near one is 2000 or the far one, whichever is lower
     if (self->fadeDistanceFar == FADE_DISTANCE_UNSET) {
@@ -3305,7 +3298,7 @@ s32 IsObjectTreeAtRest(UpdatedObject* self)
     if (IsVelocityNegligible(&((PlacedObject*)self)->velocity) == 0) return 0;
     if (IsSpinNegligible(&((PlacedObject*)self)->angularVelocity) == 0) return 0;
     for (child = (UpdatedObject*)self->firstChild; child != 0; child = (UpdatedObject*)child->nextSibling) {
-        if ((child->vtable->f8 & CLASS_FLAG_PLACED_OBJECT) != 0) {
+        if ((child->vtable->classFlags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             if (IsObjectTreeAtRest(child) == 0) return 0;
         }
     }
@@ -3325,7 +3318,7 @@ static inline void ScaleDefaultSpring(ScaledSpringFrame* frame, f32* defaults, f
     StoreFloatAsQuadword(&frame->a, scale);
     U128 scaleSplat = frame->a;
     CopyQuadword(&frame->b, defaults);
-    StoreQuadword(&frame->r, ScaleQuadword(scaleSplat, frame->b));
+    StoreQuadword(&Vu0::Q(frame->r), ScaleQuadword(scaleSplat, frame->b));
 }
 
 // Sets the position spring to the default one (g_defaultPositionSpring) with every component
@@ -3333,16 +3326,16 @@ static inline void ScaleDefaultSpring(ScaledSpringFrame* frame, f32* defaults, f
 void SetScaledPositionSpring(PlacedObject* self, f32 scale)
 {
     ScaledSpringFrame frame;
-    ScaleDefaultSpring(&frame, g_defaultPositionSpring, scale);
-    SetPositionSpring(self, (Quad16*)&frame.r);
+    ScaleDefaultSpring(&frame, g_defaultPositionSpring.gains, scale);
+    SetPositionSpring(self, &frame.r);
 }
 
 // Stores the position spring; its own 16-byte copy on first use, as SetPositionRamp.
-void SetPositionSpring(PlacedObject* self, Quad16* value)
+void SetPositionSpring(PlacedObject* self, SpringGains* value)
 {
-    if (self->positionSpring == (u8*)g_defaultPositionSpring)
-        self->positionSpring = (u8*)AllocateFrontMemory(16);
-    *(Quad16*)self->positionSpring = *value;
+    if (self->positionSpring == &g_defaultPositionSpring)
+        self->positionSpring = (SpringGains*)AllocateFrontMemory(16);
+    *self->positionSpring = *value;
 }
 
 // Sets the velocity spring to the default one (g_defaultVelocitySpring) with every component
@@ -3350,15 +3343,15 @@ void SetPositionSpring(PlacedObject* self, Quad16* value)
 void SetScaledVelocitySpring(PlacedObject* self, f32 scale)
 {
     ScaledSpringFrame frame;
-    ScaleDefaultSpring(&frame, g_defaultVelocitySpring, scale);
-    SetVelocitySpring(self, (Quad16*)&frame.r);
+    ScaleDefaultSpring(&frame, g_defaultVelocitySpring.gains, scale);
+    SetVelocitySpring(self, &frame.r);
 }
 
 // Stores the velocity spring (own copy on first use).
-void SetVelocitySpring(PlacedObject* self, Quad16* src)
+void SetVelocitySpring(PlacedObject* self, SpringGains* src)
 {
-    if (self->velocitySpring == (u8*)g_defaultVelocitySpring) self->velocitySpring = (u8*)AllocateFrontMemory(16);
-    *(Quad16*)self->velocitySpring = *src;
+    if (self->velocitySpring == &g_defaultVelocitySpring) self->velocitySpring = (SpringGains*)AllocateFrontMemory(16);
+    *self->velocitySpring = *src;
 }
 
 // Sets the rotation spring to the default one (g_defaultRotationSpring) with every component
@@ -3366,15 +3359,15 @@ void SetVelocitySpring(PlacedObject* self, Quad16* src)
 void SetScaledRotationSpring(PlacedObject* self, f32 scale)
 {
     ScaledSpringFrame frame;
-    ScaleDefaultSpring(&frame, g_defaultRotationSpring, scale);
-    SetRotationSpring(self, (Quad16*)&frame.r);
+    ScaleDefaultSpring(&frame, g_defaultRotationSpring.gains, scale);
+    SetRotationSpring(self, &frame.r);
 }
 
 // Stores the rotation spring (own copy on first use).
-void SetRotationSpring(PlacedObject* self, Quad16* src)
+void SetRotationSpring(PlacedObject* self, SpringGains* src)
 {
-    if (self->rotationSpring == (u8*)g_defaultRotationSpring) self->rotationSpring = (u8*)AllocateFrontMemory(16);
-    *(Quad16*)self->rotationSpring = *src;
+    if (self->rotationSpring == &g_defaultRotationSpring) self->rotationSpring = (SpringGains*)AllocateFrontMemory(16);
+    *self->rotationSpring = *src;
 }
 
 // Sets the spin spring to the default one (g_defaultSpinSpring) with every component
@@ -3382,75 +3375,77 @@ void SetRotationSpring(PlacedObject* self, Quad16* src)
 void SetScaledSpinSpring(PlacedObject* self, f32 scale)
 {
     ScaledSpringFrame frame;
-    ScaleDefaultSpring(&frame, g_defaultSpinSpring, scale);
-    SetSpinSpring(self, (Quad16*)&frame.r);
+    ScaleDefaultSpring(&frame, g_defaultSpinSpring.gains, scale);
+    SetSpinSpring(self, &frame.r);
 }
 
 // Stores the spin spring (own copy on first use).
-void SetSpinSpring(PlacedObject* self, Quad16* src)
+void SetSpinSpring(PlacedObject* self, SpringGains* src)
 {
-    if (self->spinSpring == (u8*)g_defaultSpinSpring) self->spinSpring = (u8*)AllocateFrontMemory(16);
-    *(Quad16*)self->spinSpring = *src;
+    if (self->spinSpring == &g_defaultSpinSpring) self->spinSpring = (SpringGains*)AllocateFrontMemory(16);
+    *self->spinSpring = *src;
 }
 
 // Sets the position ramp to the default one (g_defaultPositionRamp) with its first, second and fourth values
 // multiplied by scale.
 void SetScaledPositionRamp(PlacedObject* self, f32 scale)
 {
-    Vec4U ramp;
-    ramp.x = g_defaultPositionRamp[0] * scale;
-    ramp.y = g_defaultPositionRamp[1] * scale;
-    ramp.z = g_defaultPositionRamp[2];
-    ramp.w = g_defaultPositionRamp[3] * scale;
-    SetPositionRamp(self, (PackedRampProfile*)&ramp);
+    RampProfile ramp;
+    ramp.maxSpeed = g_defaultPositionRamp.maxSpeed * scale;
+    ramp.endSpeed = g_defaultPositionRamp.endSpeed * scale;
+    ramp.rampTime = g_defaultPositionRamp.rampTime;
+    ramp.maxAccel = g_defaultPositionRamp.maxAccel * scale;
+    SetPositionRamp(self, &ramp);
 }
 
-// Recomputes the position ramp's fourth value as scale * (x - y) / z of the ramp and stores it.
+// Recomputes the position ramp's maxAccel as scale * (maxSpeed - endSpeed) / rampTime of the ramp and
+// stores it.
 void SetPositionRampAccelScale(PlacedObject* self, f32 scale)
 {
-    PackedRampProfile ramp = *(PackedRampProfile*)self->positionRamp;
-    ramp.w = scale * (ramp.x - ramp.y) / ramp.z;
+    RampProfile ramp = *self->positionRamp;
+    ramp.maxAccel = scale * (ramp.maxSpeed - ramp.endSpeed) / ramp.rampTime;
     SetPositionRamp(self, &ramp);
 }
 
 // Stores the ramp profile used for the object's position; the object gets its own 16-byte copy the
 // first time (it points to a shared default until then).
-void SetPositionRamp(PlacedObject* self, PackedRampProfile* src)
+void SetPositionRamp(PlacedObject* self, RampProfile* src)
 {
-    if (self->positionRamp == (u8*)g_defaultPositionRamp) {
-        self->positionRamp = (u8*)AllocateFrontMemory(16);
+    if (self->positionRamp == &g_defaultPositionRamp) {
+        self->positionRamp = (RampProfile*)AllocateFrontMemory(16);
     }
-    *(PackedRampProfile*)self->positionRamp = *src;
+    *self->positionRamp = *src;
 }
 
 // Sets the rotation ramp to the default one (g_defaultRotationRamp) with its first, second and
 // fourth values multiplied by scale.
 void SetScaledRotationRamp(void* self, f32 scale)
 {
-    f32 ramp[4];
-    ramp[0] = g_defaultRotationRamp[0] * scale;
-    ramp[1] = g_defaultRotationRamp[1] * scale;
-    ramp[2] = g_defaultRotationRamp[2];
-    ramp[3] = g_defaultRotationRamp[3] * scale;
-    SetRotationRamp((PlacedObject*)self, (PackedRampProfile*)ramp);
+    RampProfile ramp;
+    ramp.maxSpeed = g_defaultRotationRamp.maxSpeed * scale;
+    ramp.endSpeed = g_defaultRotationRamp.endSpeed * scale;
+    ramp.rampTime = g_defaultRotationRamp.rampTime;
+    ramp.maxAccel = g_defaultRotationRamp.maxAccel * scale;
+    SetRotationRamp((PlacedObject*)self, &ramp);
 }
 
-// Recomputes the rotation ramp's fourth value as scale * (x - y) / z of the ramp and stores it.
+// Recomputes the rotation ramp's maxAccel as scale * (maxSpeed - endSpeed) / rampTime of the ramp and
+// stores it.
 void SetRotationRampAccelScale(PlacedObject* self, f32 scale)
 {
-    PackedRampProfile ramp = *(PackedRampProfile*)self->rotationRamp;
-    ramp.w = scale * (ramp.x - ramp.y) / ramp.z;
+    RampProfile ramp = *self->rotationRamp;
+    ramp.maxAccel = scale * (ramp.maxSpeed - ramp.endSpeed) / ramp.rampTime;
     SetRotationRamp(self, &ramp);
 }
 
 // Stores the ramp profile used for the object's rotation; own 16-byte copy on first use, as
 // SetPositionRamp.
-void SetRotationRamp(PlacedObject* self, PackedRampProfile* src)
+void SetRotationRamp(PlacedObject* self, RampProfile* src)
 {
-    if (self->rotationRamp == (u8*)g_defaultRotationRamp) {
-        self->rotationRamp = (u8*)AllocateFrontMemory(0x10);
+    if (self->rotationRamp == &g_defaultRotationRamp) {
+        self->rotationRamp = (RampProfile*)AllocateFrontMemory(0x10);
     }
-    *(PackedRampProfile*)self->rotationRamp = *src;
+    *self->rotationRamp = *src;
 }
 
 // Stores the default position mode (byte at 0x2C9).
@@ -3540,13 +3535,13 @@ void GetAimRange(PlacedObject* self, f32* out)
 void SetAimYawCurve(PlacedObject* self, Vec4* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->yawCurve = *src;
+    self->aimAttachment->yaw.curve = *src;
 }
 
 // Gives the aim attachment's yaw curve vector, or zero when the object has none.
 void GetAimYawCurve(PlacedObject* self, Quad16* out)
 {
-    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->yawCurve : &g_zeroQuad;
+    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->yaw.curve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3554,13 +3549,13 @@ void GetAimYawCurve(PlacedObject* self, Quad16* out)
 void SetAimYawLimits(PlacedObject* self, U64P* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->yawLimits = *src;
+    self->aimAttachment->yaw.limitPair = *src;
 }
 
 // Gives the aim attachment's yaw limits, or the default unit range when the object has none.
 void GetAimYawLimits(PlacedObject* self, U64P* out)
 {
-    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->yawLimits : (U64P*)&g_unitRange;
+    U64P* src = self->aimAttachment != 0 ? &self->aimAttachment->yaw.limitPair : (U64P*)&g_unitRange;
     *out = *src;
 }
 
@@ -3568,13 +3563,13 @@ void GetAimYawLimits(PlacedObject* self, U64P* out)
 void SetAimPitchCurve(PlacedObject* self, Vec4* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->pitchCurve = *src;
+    self->aimAttachment->pitch.curve = *src;
 }
 
 // Gives the aim attachment's pitch curve vector, or zero when the object has none.
 void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 {
-    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->pitchCurve : &g_zeroQuad;
+    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->pitch.curve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3582,13 +3577,13 @@ void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 void SetAimPitchLimits(PlacedObject* self, U64P* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->pitchLimits = *src;
+    self->aimAttachment->pitch.limitPair = *src;
 }
 
 // Gives the aim attachment's pitch limits, or the default unit range when the object has none.
 void GetAimPitchLimits(PlacedObject* self, U64P* out)
 {
-    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->pitchLimits : (U64P*)&g_unitRange;
+    U64P* src = self->aimAttachment != 0 ? &self->aimAttachment->pitch.limitPair : (U64P*)&g_unitRange;
     *out = *src;
 }
 
@@ -3634,7 +3629,7 @@ void GetAimTargetId(PlacedObject* self, s32* out)
 // Makes target the aim attachment's target, with no offset.
 void SetAimTarget(PlacedObject* self, void* target)
 {
-    AssignAimTarget(self->aimAttachment, target, (Vec4*)&g_zeroVector);
+    AssignAimTarget(self->aimAttachment, target, &g_zeroVector);
 }
 
 // Gives the object the aim attachment currently targets (resolved from its id), in *out.
@@ -3753,7 +3748,7 @@ void RestartSoundWithId(PlacedObject* self, s32 soundId)
     StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
     self->soundRecord->soundId = soundId;
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, 0, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, (f32*)&record->b14, 0);
+    StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, 0, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, 0);
 }
 
 // Gives the sound's id, -1 when the object has no sound record.
@@ -3786,7 +3781,7 @@ void SetSoundInnerRange(PlacedObject* self, f32 range)
 void SetSoundRecordPair(PlacedObject* self, U64P* pair)
 {
     EnsureSoundRecord(self);
-    self->soundRecord->b14 = *pair;
+    self->soundRecord->interval = *pair;
 }
 
 // Gives the sound's inner range, 300 when the object has no sound record.
@@ -3855,7 +3850,7 @@ void GetSoundRecordPair(PlacedObject* self, U64P* out)
 {
     SoundRecord* record = self->soundRecord;
     if (record != 0) {
-        *out = record->b14;
+        *out = record->interval;
     } else {
         f32* pair = (f32*)out;
         pair[0] = -1.0f;
@@ -3872,10 +3867,10 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, U64P* pair, f32 outer
     self->soundRecord->outerRange = outerRange;
     self->soundRecord->innerRange = innerRange;
     self->soundRecord->baseVolume = volume;
-    self->soundRecord->b14 = *pair;
+    self->soundRecord->interval = *pair;
     StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, 0, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, (f32*)&record->b14, 0);
+    StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, 0, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, 0);
 }
 
 // Stops the object's sound if it has a sound record.
@@ -4225,7 +4220,7 @@ void InitPlacedObjectModule(void) {}
 void InitAnimation(Animation* self)
 {
     InitObject(self);
-    SetListLinkOffset((ObjectList*)&self->players, offsetof(AnimationPlayer, animNext));
+    SetListLinkOffset(&self->players, offsetof(AnimationPlayer, animNext));
     MotionState* kin = &self->kin;
     kin->pos = 1.0f;
     kin->vel = 0.0f;
@@ -4558,7 +4553,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     player->object = object;
     player->speedScale = self->speedScale;
     SetAnimationPlayerSpeed(player, speed);
-    AppendToList((ObjectList*)self->players, player);
+    AppendToList(&self->players, player);
     if (self->listedInWorld != 0) {
         AppendToList(&world->listedAnimationPlayers, player);
     } else {
@@ -4676,7 +4671,7 @@ AnimationPlayer* CreateAnimationPlayerReturned(Animation* self, BaseObject* owne
 AnimationPlayer* FindAnimationPlayerByScope(Animation* self, BaseObject* key)
 {
     ListFrame frame;
-    AnimationPlayer* node = *(AnimationPlayer**)self->players;
+    AnimationPlayer* node = (AnimationPlayer*)self->players.head;
     if (node != 0) {
         do {
             if (node->object == key) {
@@ -5226,22 +5221,22 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     case ANIM_EVENT_SHOW_OBJECT:
     case ANIM_EVENT_HIDE_OBJECT: {
-        s32 on = event->kind == ANIM_EVENT_SHOW_OBJECT;
+        s32 show = event->kind == ANIM_EVENT_SHOW_OBJECT;
         if (reversed) {
-            on = !on;
+            show = !show;
         }
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : (void*)anim);
         if (target == 0) {
             return;
         }
         if (event->secondArg.f != 0.0f) {
-            if (on) {
+            if (show) {
                 FadeInPlacedObject(target, event->secondArg.f);
             } else {
                 FadeOutPlacedObject(target, event->secondArg.f);
             }
         } else {
-            if (on) {
+            if (show) {
                 target->desc->addToParent(target);
             } else {
                 target->desc->removeFromParent(target);
@@ -5258,14 +5253,14 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
     case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER: {
-        s32 on = event->kind == ANIM_EVENT_PUSH_CAMERA_CONTROLLER;
+        s32 push = event->kind == ANIM_EVENT_PUSH_CAMERA_CONTROLLER;
         LookupObject* target;
         if (reversed) {
-            on = !on;
+            push = !push;
         }
         target = (LookupObject*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
         if (target != 0) {
-            if (on) {
+            if (push) {
                 PushObjectCameraController(target);
             } else {
                 RemoveObjectCameraController(target);
@@ -5274,23 +5269,22 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     }
     case ANIM_EVENT_PAD_SELECT_ON:
-    case ANIM_EVENT_PAD_SELECT_OFF:
-    {
-        s32 on = event->kind == ANIM_EVENT_PAD_SELECT_ON;
+    case ANIM_EVENT_PAD_SELECT_OFF: {
+        s32 select = event->kind == ANIM_EVENT_PAD_SELECT_ON;
         if (reversed) {
-            on = !on;
+            select = !select;
         }
-        SetAnimationPlayerPadSelect(self, on);
-    }
+        SetAnimationPlayerPadSelect(self, select);
         break;
+    }
     case ANIM_EVENT_SCRIPTED_ON:
     case ANIM_EVENT_SCRIPTED_OFF: {
-        s32 on = event->kind == ANIM_EVENT_SCRIPTED_ON;
+        s32 scripted = event->kind == ANIM_EVENT_SCRIPTED_ON;
         if (reversed) {
-            on = !on;
+            scripted = !scripted;
         }
-        SetPlayerScripted(g_player, on);
-        if (on && event->secondArg.i != 0) {
+        SetPlayerScripted(g_player, scripted);
+        if (scripted && event->secondArg.i != 0) {
             ApplyListedPoseSources(self, 1);
         }
         break;
@@ -5544,10 +5538,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
                     scratch.req.flags |= 1;
                 } else if (IsObjectOfKind(source, CLASS_POINT_OBJECT) != 0) {
                     scratch.req.flags |= 4;
-                    ConvertPositionToWorld(source, (Vec4*)&scratch.req.qb);
+                    ConvertPositionToWorld(source, &scratch.req.vb);
                 } else if (IsObjectOfKind(source, CLASS_TRANSFORM_OBJECT) != 0) {
                     scratch.req.flags |= 4;
-                    GetObjectWorldPosition(source, (Vec4*)&scratch.req.qb);
+                    GetObjectWorldPosition(source, &scratch.req.vb);
                 }
             }
         }
@@ -5557,7 +5551,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
                 scratch.req.owner = target->parent;
             } else {
                 scratch.req.flags |= 4;
-                GetObjectWorldPosition(target, (Vec4*)&scratch.req.qb);
+                GetObjectWorldPosition(target, &scratch.req.vb);
             }
         }
         if (pair->linkedId != -1) {
@@ -5732,7 +5726,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     UnregisterObjectGroup(world, (FoundList*)self->rootGroup);
     SetAnimationPlayerPadSelect(self, 0);
     RemoveQueuedCalls(world, 2, 0, self, -1, 0);
-    RemoveFromList((ObjectList*)anim->players, self);
+    RemoveFromList(&anim->players, self);
     if (anim->listedInWorld != 0) {
         RemoveFromList(&world->listedAnimationPlayers, self);
     } else {
@@ -6280,8 +6274,8 @@ void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
     Vec4 location;
     UpdateCollider(self, dt);
     if (self->pendingTarget != 0) {
-        self->pendingTarget->desc02()->setVelocity(self->pendingTarget, (Vec4*)&g_zeroVector);
-        self->pendingTarget->desc02()->setSpin(self->pendingTarget, (Vec4*)&g_zeroVector);
+        self->pendingTarget->desc02()->setVelocity(self->pendingTarget, &g_zeroVector);
+        self->pendingTarget->desc02()->setSpin(self->pendingTarget, &g_zeroVector);
         switch (self->mode) {
         case ID_FILTER_AT_POINT:
             self->pendingTarget->desc02()->setPosition(self->pendingTarget, &self->pos);

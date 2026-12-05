@@ -3,7 +3,7 @@
 // pictures and shows a picture for a second frame on two pictures of every three only: 25
 // pictures a second become 50 frames as 2, 2, 1 [inference: the movies run at 25 pictures].
 struct DmaChannel;
-extern DmaChannel* D_eu_0026321C;
+extern DmaChannel* g_gifChannel;
 extern "C" s32 AwaitSemaphore(s32 sema);
 void SendGsPacketAndWait(DmaChannel* channel, void* b);
 void ApplyPendingDisplayFlip(void);
@@ -18,13 +18,13 @@ void RunMovieDecodeThread(void)
         player->threadStep = MOVIE_THREAD_IDLE;
         AwaitSemaphore(player->frameSemaphore);
         player->threadStep = MOVIE_THREAD_UPLOADING;
-        SendGsPacketAndWait(D_eu_0026321C, player->uploadPacket);
+        SendGsPacketAndWait(g_gifChannel, player->uploadPacket);
         player->threadStep = MOVIE_THREAD_DRAWING;
         ApplyPendingDisplayFlip();
-        SendGsPacketAndWait(D_eu_0026321C, player->drawPacket);
+        SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
         if (pictures % 3 != 0) {
-            SendGsPacketAndWait(D_eu_0026321C, player->drawPacket);
+            SendGsPacketAndWait(g_gifChannel, player->drawPacket);
             FlipDisplayFrame();
         }
     }

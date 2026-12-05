@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: each debug print is skipped when the PAL-only flag D_eu_0025D6B8 is set.
-extern s32 D_eu_0025D6B8;
+// PAL: each debug print is skipped while the debug prints are off.
+extern s32 g_iopDebugPrintsOff;
 
 s32 LoadSoundBankAtLocation(s32 location, s32 word1)
 {
@@ -10,13 +10,13 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
     if (g_soundBankLoadBusy.busy != 0) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_bankLoadInProgressMessage);
         }
         return 0;
     }
     if (SyncDiscRead(1) == 1) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_bankLoadCdBusyMessage);
         }
         return 0;
@@ -27,7 +27,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     g_soundBankLoadArgs[1] = word1;
     g_soundBankLoadArgs[0] = location;
     while (IsRemoteCallPending(&g_iopBankLoadRpc)) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_rpcCollisionMessage);
         }
         PollIopCommands();
@@ -37,7 +37,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
                                    2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), 0, 0);
     result = g_soundBankLoadResult.result;
     if (callResult < 0) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_bankLoadFailureMessages);
         }
         g_soundBankLoadError = SOUND_BANK_ERROR_RPC_FAILED;

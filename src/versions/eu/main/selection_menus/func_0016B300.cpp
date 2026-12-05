@@ -2,11 +2,9 @@
 #include "pal_screen_element.h"
 // Selects a choice and key index, with its sound and walker move (SetCurrentObjectChoice in
 // selection_menus.cpp). PAL: picks a sound through GetLoadedKeyRecord (by id) where US takes a
-// slot address from a table. D_eu_00275374 is US g_streamVoiceActive, at an address the tools do
-// not pair.
+// slot address from a table.
 
-extern s32 D_eu_00263BC0[];
-extern s32 D_eu_00275374;
+extern s32 g_choiceSoundIds[];
 KeyRecord* GetLoadedKeyRecord(s32 id);
 
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
@@ -23,13 +21,13 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
         } else {
             PalObjectScreenCaption* caption = (PalObjectScreenCaption*)&g_selectionCaption;
             if (g_choiceSoundGap <= g_gameClock.time - caption->lastAt) {
-                line = GetLoadedKeyRecord(D_eu_00263BC0[choice]);
+                line = GetLoadedKeyRecord(g_choiceSoundIds[choice]);
                 caption->lastAt = g_gameClock.time;
             }
         }
         if (line) {
             OpenKeyRecord(line);
-            D_eu_00275374 = HasStreamVoice();
+            g_streamVoiceActive = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).

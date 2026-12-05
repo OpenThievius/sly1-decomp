@@ -44,9 +44,7 @@ void DrawMovieSelector(PalMovieSelector* self)
     const char* title = GetTextTableEntry(0xAC);
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
-    f32 half = 0.5f;
-    PalTextReader reader;
-    InitWideTextReader(&reader, title, self->font, 0);
+    PalTextReader reader((u16*)title, self->font, 0);
     PalCaptionLayout* textLayout = &layout;
     textLayout->Draw(&reader, 0, &g_gsPacketWriter);
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
@@ -55,8 +53,8 @@ void DrawMovieSelector(PalMovieSelector* self)
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
-    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * half;
-    f32 firstColumnX = self->x + columnGap + cellWidth * half;
+    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * 0.5f;
+    f32 firstColumnX = self->x + columnGap + cellWidth * 0.5f;
     f32 columnPitch = cellFont->Width('_') + columnGap;
     f32 rowPitch = (f32)cellFont->height * cellFont->sy + rowGap;
     layout.w = 0;

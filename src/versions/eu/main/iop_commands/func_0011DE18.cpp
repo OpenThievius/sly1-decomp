@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the debug print is skipped when the PAL-only flag D_eu_0025D6B8 is set.
-extern s32 D_eu_0025D6B8;
+// PAL: the debug print is skipped while the debug prints are off.
+extern s32 g_iopDebugPrintsOff;
 
 void FlushIopCommandBuffer(void)
 {
     ArmIopReplyBuffer(g_iopReplyTables[g_iopBufferIndex], *g_iopCommandBuffers[g_iopBufferIndex]);
     while (IsRemoteCallPending(&g_iopCommandRpc)) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_rpcCollisionMessage);
         }
         SyncDataCache(0);

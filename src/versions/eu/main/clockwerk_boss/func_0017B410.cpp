@@ -31,6 +31,6 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
         }
     }
     ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
-    *&self->mode = mode;
-    self->modeTime = g_gameTime;
+    self->mode = mode;
+    self->modeTime = g_gameClock.time;
 }

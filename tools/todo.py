@@ -189,13 +189,15 @@ def source_of(addr):
 
 
 def generated():
-    """{function name: source file} of the functions the compiler makes for a file, which
-    config/us/generated.tsv names (tools/compile.py gives them those names)."""
+    """{function name: source file} of the US functions the compiler makes for a file, which
+    config/us/generated.tsv names (tools/compile.py gives them those names). A function only one
+    version has (a PAL constructor) is that version's own definition's (tools/version_src.py)."""
     path = ROOT / "config" / "us" / "generated.tsv"
     if not path.exists():
         return {}
     rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l]
-    return {func: ROOT / f for f, _sym, func in rows if (ROOT / f).exists()}
+    return {func: ROOT / f for f, _sym, func in rows
+            if (ROOT / f).exists() and not re.match(r"^func_[a-z]+_[0-9A-F]{8}$", func)}
 
 
 def finished():

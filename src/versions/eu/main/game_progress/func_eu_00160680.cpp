@@ -6,7 +6,7 @@ u8* FindLevelInfoByAnyKey(u8* key)
 {
     IdentityKey* wanted = (IdentityKey*)key;
     s32 same;
-    PalLevelInfo* level = D_eu_002490F0;
+    PalLevelInfo* level = (PalLevelInfo*)g_levelInfos;
     PalLevelInfo* end = level + LEVEL_INFO_COUNT;
     do {
         u32 language = 0;

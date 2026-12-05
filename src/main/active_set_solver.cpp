@@ -68,7 +68,7 @@ struct PartDrawFrame {
     u8 pad0[4];
     s32 kind;
     u8 pad1[0x10 - 0x0C];
-    DrawTransform copy;
+    ScaledTransform copy;
     u8 pad2[0x70 - 0x60];
     TextureRenderObject* object;
     void* record;
@@ -200,7 +200,7 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
         ActiveSetItem* other = SolverItem(self, i);
         f32* row = other->row;
         if (row != 0) {
-            Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(item->axis), Vu0::Vec::Of(other->axes[((BodyContact*)item->owner)->axesIndex]));
+            Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(item->axis), Vu0::Vec::Of(other->axes[item->contact->axesIndex]));
             Vu0::StoreX(((u32*)row)[self->count], dot.q);
         }
     }
@@ -215,7 +215,7 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
 // against every item's axis.
 void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists)
 {
-    BodyContact* contact = (BodyContact*)item->owner;
+    BodyContact* contact = item->contact;
     for (s32 i = 0; i < 2; i++) {
         Collider* body = contact->end[i].body;
         if (body != 0 && body->solverIndex >= 0) {
@@ -251,7 +251,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
     item->row = row;
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* other = SolverItem(self, i);
-        *(u32*)row++ = Vu0::ToBits(Vu0::Dot(Vu0::Vec::Of(other->axis), Vu0::Vec::Of(((Vec4*)item->axes)[((BodyContact*)other->owner)->axesIndex])).q);
+        *(u32*)row++ = Vu0::ToBits(Vu0::Dot(Vu0::Vec::Of(other->axis), Vu0::Vec::Of(((Vec4*)item->axes)[other->contact->axesIndex])).q);
     }
 }
 
@@ -516,7 +516,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         frictionItem->twin = twin;
         twin->twin = frictionItem;
         f32 negSlideSpeed = -Fpu::Sqrt(bestSlideSq);
-        frictionItem->owner = bestContact;
+        frictionItem->contact = bestContact;
         ContactEnd* end = bestContact->end;
         frictionItem->val = negSlideSpeed;
         Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(best), Vu0::Scalar(1.0f / negSlideSpeed));
@@ -584,7 +584,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
             continue;
         }
         for (endIndex = 0; endIndex < 2; endIndex++) {
-            Collider* body = ((BodyContact*)item->owner)->end[endIndex].body;
+            Collider* body = item->contact->end[endIndex].body;
             s32 part;
             if (body == 0) {
                 continue;
@@ -639,7 +639,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
 
 // Solves a count by count linear system (matrix row by row, values the right-hand side) with the
 // active-set solver, for callers that are not contacts; the solution is written to out.
-void SolveActiveSetSystem(s32 count, u8* matrix, f32* values, f32* out)
+void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out)
 {
     ActiveSetSolver solver;
     s32 i;
@@ -649,7 +649,7 @@ void SolveActiveSetSystem(s32 count, u8* matrix, f32* values, f32* out)
     for (i = 0; i < count; i++) {
         ActiveSetItem* item = SolverItem(&solver, i);
         item->row = (f32*)AllocateBackMemory(count * sizeof(f32));
-        CopyMemory(item->row, matrix + i * count * sizeof(f32), count * sizeof(f32));
+        CopyMemory(item->row, matrix + i * count, count * sizeof(f32));
         item->val = values[i];
         AppendToList(&solver.pending, item);
     }

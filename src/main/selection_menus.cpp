@@ -112,14 +112,12 @@ inline void FadeColorAlpha(void* rgba, f32 blend)
     ((u8*)rgba)[3] = (u8)((f32)((u8*)rgba)[3] * blend);
 }
 
-// Draws a frame style's box through its font's box routine, when it has a font.
+// Draws a frame style's box through its font, when it has a font.
 struct CaptionDrawer {
-    static void Draw(FrameStyle* frame, TextBoxLayout* layout, void* packetWriter)
+    static void Draw(FrameStyle* frame, TextBoxLayout* layout, PacketWriter* packetWriter)
     {
         if (frame->font != 0) {
-            const FontVt* vt = frame->font->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)frame->font + vt->adj9), frame, layout, packetWriter);
+            frame->font->DrawFrame(frame, layout, packetWriter);
         }
     }
 };
@@ -570,7 +568,6 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
     S32P boxColor;
     LayoutBuilder layout;
     S32P color;
-    TextReader reader;
 
     if (self->node != 0 && self->text[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
@@ -601,7 +598,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         f32 factor = (1.0f - pulse) * 0.9f + pulse;
         f32 scale = self->scale * factor;
         PushFontScale(self->font, scale, scale);
-        InitTextReader(&reader, &self->text[0], self->font);
+        TextReader reader(&self->text[0], self->font);
         DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
@@ -768,7 +765,6 @@ void DrawMovieSelector(MovieSelector* self)
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     LayoutBuilder* textLayout = &layout;
-    f32 half = 0.5f;
     DrawFontString(self->font, title, textLayout, 0, &g_gsPacketWriter);
     // The grid: cells of one underscore's width and one line's height, 18 apart across and 12
     // down, starting under the title; each letter is centred on its cell.
@@ -778,8 +774,8 @@ void DrawMovieSelector(MovieSelector* self)
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
-    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * half;
-    f32 firstColumnX = self->x + columnGap + cellWidth * half;
+    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * 0.5f;
+    f32 firstColumnX = self->x + columnGap + cellWidth * 0.5f;
     f32 columnPitch = cellFont->Width('_') + columnGap;
     f32 rowPitch = (f32)cellFont->height * cellFont->sy + rowGap;
     layout.w = 0;

@@ -239,7 +239,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         }
     }
     self->linkedCount = resolved;
-    VectorToAngles((Vec3*)&self->worldRot, &self->baseYaw, &self->basePitch);
+    VectorToAngles(&self->worldRot.r[0], &self->baseYaw, &self->basePitch);
 }
 
 // Class slot Update: updates the switched collider; while the object it stands for is hurt, every
@@ -1118,7 +1118,7 @@ void QueueArcDraw(HeldItemSparkle* self)
             Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->rotationRow2), Vu0::Scalar(height)));
             Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
-            BuildBasisFromXAndZHint(&dir, (const Vec4*)&camera->rotationRow2, &basis);
+            BuildBasisFromXAndZHint(&dir, &camera->rotationRow2, &basis);
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
             // Its sprite at the aim point plus the held object's offset turned into the camera's frame
             Vec4 pos;

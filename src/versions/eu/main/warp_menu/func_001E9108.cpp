@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: calls SetMemoryCardDisplayMode(g, 1) before ApplyMemoryCardImage and handles a third button (Triangle) when D_eu_002636EC >= 2
-extern s32 D_eu_002636EC;
+#include "pal_language.h"
+// PAL: calls SetMemoryCardDisplayMode(g, 1) before ApplyMemoryCardImage and handles a third button (Triangle), the language page, when more than one language is offered
 extern void SetMemoryCardDisplayMode(MemoryCard* g, s32 a);
 
 // Once a frame, from the main loop: the element stack reads the pad (the real one when routing bit
@@ -31,7 +31,7 @@ void UpdateElementStack(ElementStack* self)
     // Once the memory card dialogue comes up, the active object sub-group finishes.
     case ELEMENT_STACK_MEMORY_CARD: {
         s32 cardDialogShown = 0;
-        if (D_002701B8 == 0) {
+        if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {
             s32 cardDisplay = g_memoryCard.displayMode;
             if (cardDisplay == 2 || (cardDisplay == 1 && g_memoryCard.state == 5)) {
                 cardDialogShown = 1;
@@ -63,7 +63,7 @@ void UpdateElementStack(ElementStack* self)
             ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
             nextState = self->state;
-        } else if (D_eu_002636EC >= 2 && (pressed & PAD_BUTTON_TRIANGLE)) {
+        } else if (g_languageCount >= 2 && (pressed & PAD_BUTTON_TRIANGLE)) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);    // a page only PAL has; its title is on the disc
             nextState = self->state;

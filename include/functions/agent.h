@@ -6,13 +6,13 @@
 
 #include "common.h"
 
+struct ActiveSetItem;
 struct Agent;
 struct AgentNotification;
 struct Animation;
 struct BodyContact;
 struct Collider;
-struct ContactLimit;
-struct FaceRef;
+struct FaceTreeNode;
 struct GuardSquad;
 struct HitRequest;
 struct ObjectEvent;
@@ -81,11 +81,11 @@ void SetAgentSecondaryTarget(Agent* self, void* value);
 void PickAgentSecondaryTarget(Agent* self);
 void SetAgentDecoyTarget(Agent* self, void* value);
 void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end);
-void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit* out);
+void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item);
 void SetAgentAttackAngleDegrees(Agent* self, f32 degrees);
 void AddAgentStateTrigger(Agent* self, StateTrigger* trigger);
 void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3);
-void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceRef* faces, u8* contactContext, void* probeOut);
+void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts);
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other);
 void DeliverAgentAttackHits(Agent* self);
 void SetAgentMainClip(Agent* self, void* clip);

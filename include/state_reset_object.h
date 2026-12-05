@@ -10,20 +10,15 @@
 
 #include "placed_object.h"
 
-// What HandleStateResetNotification reads of the message it is told about (kind 5): the id at 0x08.
-struct StateResetMsg {
-    s32 f0;
-    s32 f4;
-    s32 id;                 // 0x08
-};
-
-// 0x62: InitStateResetObject sets both ids to -1 (none); HandleStateResetNotification resets the object when the
-// message names the id at 0x2DC.
+// 0x62: InitStateResetObject sets state and groupId to -1 (none); HandleStateResetNotification resets the
+// object when a player of its animation reaches its end.
 struct StateResetObject : PlacedObject {
     s32 state;              // 0x2D0: -1 for none
     f32 stateTime;          // 0x2D4: the game time its state last changed
     f32 stateDuration;      // 0x2D8: how long state 2 lasts (UpdateItemTimeouts)
-    s32 id2DC;              // 0x2DC
+    Animation* animation;   // 0x2DC: the object with id 0x2EB, found at start (g_stateResetObjectLinks);
+                            // an agent plays it (CreateAgentAnimationPlayer); an ON item with one does not
+                            // time out (UpdateItemTimeouts)
     s32 groupId;            // 0x2E0: -1 for none
     s32 targetCount;        // 0x2E4
     u8 targets[1];          // 0x2E8: the table of up to four keyed walker targets
@@ -51,7 +46,7 @@ typedef char check_StateResetGroup[sizeof(StateResetGroup) == 0x30 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitStateResetObject(StateResetObject* self);                       // 0x62 slot 0
-void HandleStateResetNotification(StateResetObject* self, s32 kind, StateResetMsg* msg); // 0x62 slot 13
+void HandleStateResetNotification(StateResetObject* self, s32 kind, BaseObject* msg); // 0x62 slot 13
 void StartStateResetObject(StateResetObject* self);                      // 0x62 slot 16
 void UpdateStateResetObject(void);                                       // 0x62 slot 17 (empty)
 

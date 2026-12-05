@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
+#include "pal_language.h"
 // PAL: the page and the cursor at 0x570 and 0x574, titles and labels as text ids (rows of
-// D_eu_0026B308 by item, MenuChoiceTexts of the file's PAL GetMenuChoiceLabel), a language page (0x21) listing D_eu_002636D8, the cursor of that page
-// from D_eu_00263710, no labels written ahead and no sound for page 20, and the title measured
-// into the element's line record (0x408).
+// g_choiceTextIds by item, MenuChoiceTexts of the file's PAL GetMenuChoiceLabel), a language page
+// (0x21) listing the languages offered, the cursor of that page on the language being played, no
+// labels written ahead and no sound for page 20, and the title measured into the element's line
+// record (0x408).
 // A page of the pause menu in PAL (g_pauseMenuPages): US MenuPage with its title a text id.
 struct PalMenuPage { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
-extern s32 D_eu_002636EC;   // how many languages the language page offers
-extern s32 D_eu_002636D8[]; // those languages
-extern s32 D_eu_00263710;   // the language picked
 #define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
-PalTextReader* InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 void BreakTextIntoLines(PalTextReader* buf, f32 w, PalTextLines* out);
 f32 SumTextWidth(PalTextReader* buf);
-PalTextReader* InitWideTextReader(PalTextReader* out, void* text, Font* font, s32 zero);
 void* GetMenuChoiceLabel(s32 page, s32 index);
 void SetScreenElementSize(PalPauseMenu* self, f32 w, f32 h);
 // PAL's own definitions of the directory, on its layout.
@@ -116,8 +113,8 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     // The language page: one choice per language on offer (PAL's choices after US's), then "Back".
     case PAL_PAUSE_MENU_PAGE_LANGUAGE:
         row->count = 0;
-        for (s32 i = 0; i < D_eu_002636EC; i++) {
-            row->items[row->count++] = D_eu_002636D8[i] + PAUSE_MENU_CHOICE_COUNT;
+        for (s32 i = 0; i < g_languageCount; i++) {
+            row->items[row->count++] = g_languageIds[i] + PAUSE_MENU_CHOICE_COUNT;
         }
         row->items[row->count++] = PAUSE_MENU_CHOICE_BACK;
         break;
@@ -145,7 +142,7 @@ void BuildPauseMenuPage(PalPauseMenu* self)
         self->cursor = PAUSE_MENU_CHOICE_NO;
         break;
     case PAL_PAUSE_MENU_PAGE_LANGUAGE:
-        self->cursor = D_eu_00263710;
+        self->cursor = g_languageIndex;
         break;
     }
     // Size the box: the title wrapped into the element's lines over the item rows, as wide as the
@@ -153,10 +150,9 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     f32 width = 0.0f;
     f32 itemsWidth = 0.0f;
     f32 height = 0.0f;
-    PalTextReader reader;
     if (row->title != -1) {
         PushFontScale(self->font, row->titleScale, row->titleScale);
-        InitTextReaderFromTextTable(&reader, row->title, self->font, 0);
+        PalTextReader reader(row->title, self->font, 0);
         BreakTextIntoLines(&reader, 500.0f, &self->lines);
         PopFontScale(self->font);
         height = self->lines.height;
@@ -169,15 +165,15 @@ void BuildPauseMenuPage(PalPauseMenu* self)
         height += (f32)self->font->height * self->font->sy;
     }
     for (s32 i = 0; i < row->count && row->items[i] != -1; i++) {
-        MenuChoiceTexts* texts = &D_eu_0026B308[row->items[i]];
+        MenuChoiceTexts* texts = &g_choiceTextIds[row->items[i]];
         f32 labelWidth = 0.0f;
         if (texts->count != 0) {
             for (s32 j = 0; j < texts->count; j++) {
-                InitTextReaderFromTextTable(&reader, texts->textIds[j], self->font, 0);
+                PalTextReader reader(texts->textIds[j], self->font, 0);
                 labelWidth = SumTextWidth(&reader) >? labelWidth;
             }
         } else {
-            InitWideTextReader(&reader, GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
+            PalTextReader reader((u16*)GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {

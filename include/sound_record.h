@@ -20,8 +20,8 @@ struct SoundRecord {
     f32 baseVolume;         // 0x0C
     f32 pitch;              // 0x10
     union {
-        U64P b14;           // 0x14: an eight-byte pair, moved with ldl/ldr (SetSoundRecordPair, GetSoundRecordPair)
-                            // and handed on as a block (StartSoundEffect)
+        U64P interval;      // 0x14: intervalMin and intervalMax as one pair, moved with ldl/ldr
+                            // (SetSoundRecordPair, GetSoundRecordPair, StartSoundWithParams)
         struct {
             f32 intervalMin;  // 0x14: the low and high seconds between a repeating sound's plays
             s32 intervalMax;  // 0x18  (StartSoundEffect's interval pair); -1.0 at set-up for none

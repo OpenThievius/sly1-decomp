@@ -120,7 +120,7 @@ void StartHitCountCollider(HitCountCollider* self)
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->f2DC;
+    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->arcBoxU;
     CounterCaption* collectedCaption = &g_hitCountCaptionA;
     ((UnalignedPointer*)&collectedCaption->target)->p = &self->collectedCount;
     CounterCaption* hitsCaption = &g_hitCountCaptionB;
@@ -227,8 +227,8 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
     }
     SetObjectTreeRecordValue(self, tint[0]);
     // Drive the linked object by the stick.
-    ((IdLinkedObject*)self->drivenObject)->f2DC = self->stickGain * self->drivenBaseX;
-    ((IdLinkedObject*)self->drivenObject)->f2E0 = self->stickGain * self->drivenBaseY;
+    ((IdLinkedObject*)self->drivenObject)->arcBoxU = self->stickGain * self->drivenBaseX;
+    ((IdLinkedObject*)self->drivenObject)->arcBoxV = self->stickGain * self->drivenBaseY;
     ((IdLinkedObject*)self->drivenObject)->linkId = 0;
 }
 

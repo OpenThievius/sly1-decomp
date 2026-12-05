@@ -96,10 +96,7 @@ struct TimedGroupChild {
     BaseObject* child;      // 0x00
     f32 riseScale;          // 0x04: the scale of the group's ramp (ComputeTimedGroupRamp)
     f32 fallScale;          // 0x08: the same in the falling states 3 and 7
-    union {
-        s32 fC;         // 0xC
-        Collider* hit;  // 0xC: the object the group's line hit (UpdateTimedGroup)
-    };
+    Collider* hit;          // 0x0C: the object the group's line hit (UpdateTimedGroup)
     Vec4 hitPoint;          // 0x10: where the group's line hit an object
     s32 hitSegment;         // 0x20: index of the line segment that was hit
     s32 count;              // 0x24

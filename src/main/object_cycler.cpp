@@ -190,13 +190,13 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
     }
 }
 
-// Slot 9, the copy: copies the collider, keeping the cycler's own pair at 0x5DC, then restarts
-// its loop sound in loop mode or, in other modes, leaves the world's list of cyclers.
+// Slot 9, the copy: copies the collider, keeping the cycler's own link in the world's list of
+// cyclers, then restarts its loop sound in loop mode or, in other modes, leaves that list.
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
 {
-    PackedFloatPair savedPair = self->f5DC;
+    PackedFloatPair link = self->cyclerLink;
     CopyCollider(self, src);
-    self->f5DC = savedPair;
+    self->cyclerLink = link;
     if (self->mode == OBJECT_CYCLER_MODE_LOOP) {
         StartObjectCyclerLoopSound(self);
     } else {
@@ -264,8 +264,8 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
     }
     case OBJECT_CYCLER_STATE_STRUCK:
         AddColliderForce(self, &self->gravity);
-        SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_cyclerFallPositionSteer, dt);
-        SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, g_cyclerFallRotationSteer, dt);
+        SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_cyclerFallPositionSteer, dt);
+        SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, g_cyclerFallRotationSteer, dt);
         break;
     case OBJECT_CYCLER_STATE_PERCH:
         StepCollider(self, dt);
@@ -548,8 +548,8 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, 0, &upright);
         self->desc02()->setRotation(self, &upright);
-        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->desc02()->setSpin(self, &g_zeroVector);
         SetColliderAnchors(self, 3, 0, 3, 0);
         self->index = 0;
         self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.a, self->advanceDelayRange.b);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL prints the RPC collision message only while a PAL-only flag is clear.
-extern s32 D_eu_0025D6B8;
+// PAL prints the RPC collision message only while the debug prints are on.
+extern s32 g_iopDebugPrintsOff;
 
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
@@ -16,7 +16,7 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
     }
     ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
     while (IsRemoteCallPending(&g_iopCommandRpc)) {
-        if (D_eu_0025D6B8 == 0)
+        if (g_iopDebugPrintsOff == 0)
             PrintFormatted(g_rpcCollisionMessage);
         PollIopCommands();
         SyncDataCache(0);

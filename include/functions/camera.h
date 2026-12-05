@@ -18,7 +18,7 @@ struct Vec4;
 
 void InitCameraModule(void);
 void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
-void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 stiffness, f32 damping, f32 dt);
+void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, f32 stiffness, f32 damping, f32 dt);
 void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
 void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
 void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, f32 dt);
@@ -57,11 +57,11 @@ void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Q
 void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeight);
 void UpdateCameraMatrices(Camera* self);
 void WriteCameraMatricesPacket(Camera* self);
-void SetCameraPlacement(Camera* self, Quad16* position, Quad16* orientation);
+void SetCameraPlacement(Camera* self, const Vec4* position, const Mat3* orientation);
 void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
-void ComputeLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* in, f32* x, f32* y, f32* z);
-void ApplyLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32 x, f32 y, f32 z);
-void SetCameraLookAnchor(Camera* self, Quad16* anchor);
+void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* in, f32* x, f32* y, f32* z);
+void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 x, f32 y, f32 z);
+void SetCameraLookAnchor(Camera* self, const Vec4* anchor);
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp, f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
 void PushCameraController(Camera* self, s32 key, CameraController* controller, void* target, void* argument);

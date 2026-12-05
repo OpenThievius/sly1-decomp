@@ -3,12 +3,9 @@
 // PAL: the Binocucom screen's open flag and state sit 0x310 later (0x56C, 0x570); the gauge's top and the
 // label row are 24.19 less and the screen is PAL's 512 lines high (the screen y scale); the layout
 // has a fourth word (0x1C, func_eu_001374E0), and the words US writes at 0x14 and 0x18 are at 0x18
-// and 0x1C; "%c" is at an address the tools do not pair; and "Move" and "Zoom" are text ids (0x4F,
-// 0x50) read into text readers (0xC0 bytes, func_eu_0015DD18) and drawn with func_eu_0015E7E0, in
-// the player's language.
-extern const char D_eu_0024C520[]; // "%c", US g_characterFormat
+// and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50) read into text readers (0xC0 bytes,
+// func_eu_0015DD18) and drawn with func_eu_0015E7E0, in the player's language.
 
-void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
@@ -41,14 +38,14 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
         const BinocucomColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = 348.610168f;
-        f32 half = 0.5f;
+        f32 meanWeight = 0.5f;
         f32 bandStart = (f32)i * (1.0f / 9.0f);
         f32 bandEnd = bandStart + bandHeight;
         f32 bottomHalfWidth = (1.0f - bandStart) * 55.0f - 9.0f;
         f32 topHalfWidth = ((1.0f - bandEnd) * 55.0f + 1.0f) - 9.0f;
         f32 bottomY = gaugeBottom - bandStart * 60.0f;
         f32 topY = gaugeBottom - bandEnd * 60.0f;
-        BinocucomColor color = (bandStart + bandEnd) * half <= zoom ? *lit : *dim;
+        BinocucomColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
         AddGifRgbaEntry(gs, *(u32*)&color);
         s32 bottomLeft = PalScreenToGs::X(SCREEN_CENTER_X - bottomHalfWidth);
         s32 gsBottomY = PalScreenToGs::Y(bottomY);
@@ -70,7 +67,7 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     PadRecord* pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(1);
     Font* textFont = GetFontById(0);
-    FormatToString(glyph, D_eu_0024C520, GLYPH_LEFT_STICK);
+    FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
     PalTextBoxLayout* centred = &layout;
     centred->verticalAlign = TEXT_ALIGN_CENTER;
     centred->palVerticalAlign = TEXT_ALIGN_CENTER;
@@ -85,7 +82,7 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     layout.y = rowY;
     DrawFontString(glyphFont, glyph, (TextBoxLayout*)&layout, 0, gs);
     PopFontScale(glyphFont);
-    FormatToString(glyph, D_eu_0024C520, GLYPH_RIGHT_STICK);
+    FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
     glyphScale = 0.4f;
     if (self->open != 0 && pad->secondStickMagnitude != 0.0f) {
         glyphScale = 0.5f;
@@ -101,14 +98,12 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     moveLabel.verticalAlign = TEXT_ALIGN_END;
     layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
-    PalTextReader moveText;
-    InitTextReaderFromTextTable(&moveText, 0x4F, textFont, 0);
+    PalTextReader moveText(0x4F, textFont, 0);
     DrawWrappedAlignedText(&moveText, &layout, 0, gs);
     layout.verticalAlign = TEXT_ALIGN_START;
     layout.x = (f32)(g_binocucomStickLabelOffset[0] + 320);
     layout.y = rowY;
-    PalTextReader zoomText;
-    InitTextReaderFromTextTable(&zoomText, 0x50, textFont, 0);
+    PalTextReader zoomText(0x50, textFont, 0);
     DrawWrappedAlignedText(&zoomText, &layout, 0, gs);
     PopFontScale(textFont);
 }

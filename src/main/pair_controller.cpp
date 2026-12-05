@@ -431,7 +431,7 @@ void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
             // The attachment's speed toward it raises the ramp's speeds; the rest of its velocity
             // is kept as is
             f32 along = SplitVectorAlongAxis(&vel, &dir, 0, &sideVel);
-            RampProfile* limits = (RampProfile*)self->positionRamp;
+            RampProfile* limits = self->positionRamp;
             ramp.maxSpeed = limits->maxSpeed + along;
             ramp.endSpeed = limits->endSpeed + along;
             ramp.rampTime = limits->rampTime;
@@ -1024,7 +1024,7 @@ void SetPairControllerState(PairController* self, s32 state)
     case PAIR_STATE_INTRO: {
         if (self->entryVariant < 3) {
             if (self->entryVariant >= 0) {
-                if (g_currentLevel->f14) {
+                if (g_currentLevel->skipsPairIntro) {
                     self->link = 0;
                 } else {
                     self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PAIR_SEQUENCE_INTRO, 0);
@@ -1151,8 +1151,8 @@ void SpawnPairedObject(PairController* self)
         f32 heading = RandomFloatInRange(0.0f, TWO_PI);
         BuildAxisAngleMatrix(&g_unitZVector, heading, &turn);
         spawning->desc02()->setRotation(spawning, &turn);
-        spawning->desc02()->setVelocity(spawning, (Vec4*)&g_zeroVector);
-        spawning->desc02()->setSpin(spawning, (Vec4*)&g_zeroVector);
+        spawning->desc02()->setVelocity(spawning, &g_zeroVector);
+        spawning->desc02()->setSpin(spawning, &g_zeroVector);
         SetColliderAnchors(spawning, 2, (Vec4*)&g_unitZVector, 3, 0);
         SetHitTargetState((HitTarget*)spawning, HIT_TARGET_UNTOUCHED);
         RemoveFromList((ObjectList*)self->spareFirsts, spawning);
@@ -1346,8 +1346,8 @@ void AttachPairedPartner(void* controller, void* paired)
     // The calls may change the link, so each step reads the partner afresh
     PairedObject* grabber = (PairedObject*)paired;
     PartnerOf(grabber)->desc->reparent(PartnerOf(grabber), grabber);
-    PartnerOf(grabber)->desc02()->setVelocity(PartnerOf(grabber), (Vec4*)&g_zeroVector);
-    PartnerOf(grabber)->desc02()->setSpin(PartnerOf(grabber), (Vec4*)&g_zeroVector);
+    PartnerOf(grabber)->desc02()->setVelocity(PartnerOf(grabber), &g_zeroVector);
+    PartnerOf(grabber)->desc02()->setSpin(PartnerOf(grabber), &g_zeroVector);
     SetColliderAnchors(PartnerOf(grabber), 3, 0, 3, 0);
     PlayPairSound(SOUND_PARTNER_GRABBED, 0, 3000.0f, 300.0f);
 }
@@ -1358,8 +1358,8 @@ void DetachPairedPartner(PairController* controller, PairedObject* paired)
 {
     Collider* partner = (Collider*)paired->partner;
     partner->desc->reparent(partner, 0);
-    partner->desc02()->setVelocity(partner, (Vec4*)&g_zeroVector);
-    partner->desc02()->setSpin(partner, (Vec4*)&g_zeroVector);
+    partner->desc02()->setVelocity(partner, &g_zeroVector);
+    partner->desc02()->setSpin(partner, &g_zeroVector);
     SetColliderAnchors(partner, 2, (Vec4*)&g_unitZVector, 3, 0);
 }
 
@@ -1656,8 +1656,8 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     case PAIRED_GRAPH_ALL:
     case PAIRED_HIT:
     case PAIRED_GONE:
-        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->desc02()->setSpin(self, &g_zeroVector);
         break;
     }
 }
@@ -1708,7 +1708,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     }
     f32 turn = WrapAngle(bearing - heading);
     if (PAIRED_FACING_TOLERANCE < __builtin_fabsf(turn)) {
-        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, &g_zeroVector);
     } else {
         f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {

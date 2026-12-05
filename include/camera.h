@@ -44,17 +44,17 @@ enum CameraControllerMatch {
 // first. The stack's size is the span up to the first controller (no code checks a limit).
 struct Camera : BaseObject {
     u8 pad34[0x40 - 0x34];
-    s32 position[4];        // 0x40: the camera's position
+    Vec4 position;          // 0x40: the camera's position
     f32 planes[3][4];       // 0x50: the rows of a 3x4 matrix whose columns are the normals of
                             //       four planes through f40 (IsSphereInCameraView)
     union {
         struct {
             union {
-                s32 rotation[4];    // 0x80: the camera's rotation rows
-                f32 forward[4];     // 0x80: ComputeCameraRelativeStickHeading reads the first two as floats
+                Vec4 rotation;      // 0x80: the camera's first rotation row
+                Vec4 forward;       // 0x80: the same row, the view direction (ComputeCameraRelativeStickHeading reads its x and y)
             };
-            s32 rotationRow1[4];    // 0x90: the camera's second rotation row
-            s32 rotationRow2[4];    // 0xA0: the camera's third rotation row
+            Vec4 rotationRow1;      // 0x90: the camera's second rotation row
+            Vec4 rotationRow2;      // 0xA0: the camera's third rotation row
         };
         Mat3 rotationMatrix;        // 0x80: the three rows as a matrix
     };
@@ -93,7 +93,10 @@ struct Camera : BaseObject {
     f32 fogNear;            // 0x1F8: the distance fog starts
     f32 fogFar;             // 0x1FC: the distance the fog is full
     f32 fogStrength;        // 0x200: how strong the fog is at fogFar
-    u32 fogColor;           // 0x204: the word BuildAnimRecordGifPackets writes to GIF register 0x3D (FOGCOL)
+    union {
+        u32 fogColorBits;   // 0x204: the word BuildAnimRecordGifPackets writes to GIF register 0x3D (FOGCOL)
+        Rgba4 fogColor;     // 0x204
+    };
     f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength 1
 
     f32 swingStartTime;     // 0x218: the game time the view swing started
@@ -119,7 +122,7 @@ struct Camera : BaseObject {
     f32 yawRate;            // 0x2BC: the rate of the camera's own yaw
     f32 tiltRate;           // 0x2C0: the rate of the camera's own tilt
     u8 pad2C4[0x2D0 - 0x2C4];
-    s32 lookFocus[4];       // 0x2D0: the point the view was last looking at
+    Vec4 lookFocus;         // 0x2D0: the point the view was last looking at
     void* currentTarget;    // 0x2E0: the target object the camera last tracked
     void* f2E4;             // 0x2E4
     void* f2E8;             // 0x2E8

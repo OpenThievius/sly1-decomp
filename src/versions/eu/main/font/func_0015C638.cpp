@@ -7,7 +7,6 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
     f32 penX;
     f32 penY;
     s32 atLineStart = 1;
-    s32 alignEnd = TEXT_ALIGN_END;
     self->Begin(clip, writer);
     // The first line's y: the top, or the text's height (one line per newline) up from the bottom
     // or centred
@@ -31,7 +30,6 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
     u8* cursor = text;
     s32 byte;
     for (; (byte = *cursor) != 0; cursor = cursor + 1) {
-        f32 half = 0.5f;
         s32 ch = byte & 0xff;
         u8* next = cursor + 1;
         if (ch == '\n') {
@@ -49,10 +47,10 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
                             lineWidth += self->Width(*scan++);
                         } while (*scan != 0 && *scan != '\n');
                     }
-                    if (layout->verticalAlign == alignEnd) {
+                    if (layout->verticalAlign == TEXT_ALIGN_END) {
                         penX = (layout->x + layout->w) - lineWidth;
                     } else {
-                        penX = layout->x + (layout->w - lineWidth) * half;
+                        penX = layout->x + (layout->w - lineWidth) * 0.5f;
                     }
                 }
                 atLineStart = 0;

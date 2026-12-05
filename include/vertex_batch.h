@@ -20,11 +20,13 @@ struct VertexBatch {
     u8 rigidInverse[0x40];  // 0x40: its rigid inverse
     FogTermBytes fogTerms;  // 0x80: a copy of the camera's fog terms (+0x208)
     f32 scale;              // 0x90: 1.0 at set-up
-    s32 f94;                // 0x94: -1 at set-up; 4 once lights were selected (SelectVertexBatchLights)
+    s32 lightingMode;       // 0x94: the header's lighting mode (PartHeaderBatch::mode): -1 unlit, 4 lights
+                            // collected for the sphere (SelectVertexBatchLights)
     s32 f98;                // 0x98: DrawTrailRibbon
     s32 strongestLight;     // 0x9C: what CollectLightsForSphere gives
     u8 pad0A0[0xAC - 0xA0];
-    f32 f0AC;               // 0xAC: 1.0 at set-up
+    f32 worldValue;         // 0xAC: 1.0 at set-up; where a model part's header has the world's value
+                            // (World::value, PartHeaderBatch::w.worldValue)
     s32 flaggedLightCount;  // 0xB0
     s32 lightCount;         // 0xB4
     LightObject* lights[16]; // 0xB8: the lights CollectLightsForSphere gives

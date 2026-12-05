@@ -83,9 +83,9 @@ void DrawModelPart(PartDrawRequest* self)
     header.scale = self->scale;
     header.f98 = 1;
     if (part->flags & 4) {
-        header.w.fAC = 1.0f;
+        header.w.worldValue = 1.0f;
     } else {
-        header.w.fAC = g_currentWorld->value;
+        header.w.worldValue = g_currentWorld->value;
     }
     batchCount = 0;
 

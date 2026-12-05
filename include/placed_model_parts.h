@@ -23,12 +23,14 @@ struct QuadClear
         FillMemory(q, 0, 0x10);
     }
 };
+// A vertex as the vertex batch builds it (VertexBatch from x at 0xFC; AddVertex appends it): the
+// same 0x28 bytes as an UnlitVertex, held as words to be copied whole.
 struct __attribute__((packed)) BatchVertexWords {
-    u64 q0;
-    u64 q8;
-    u64 q10;
-    u64 q18;
-    s32 f20;
+    u64 posXY;              // 0x00: x and y (SetVertexPosition)
+    u64 posZ;               // 0x08: z, then an unused word
+    u64 unused10;           // 0x10
+    u64 colorTexU;          // 0x18: the colour (SetVertexColor), then texture u (SetVertexTexCoord)
+    s32 texV;               // 0x20: texture v
     s32 value;
     BatchVertexWords() {}
 };
@@ -62,7 +64,7 @@ struct StripUnpack {
     u16 vertexStride;   // 0x10: 3 for the plain strip builder, 4 for the lit one: the factor of the
                         //       vertex count in off[1] each builder writes (BuildStripMeshPacket,
                         //       BuildLitStripMeshPacket) [inference: the quadwords of a vertex]
-    u16 f12;            // 0x12: the lit builder's ModelStrip::f14 scaled from 0..255 to 0..0x7FA6
+    u16 litScale;       // 0x12: the lit builder's ModelStrip::litScale scaled from 0..255 to 0..0x7FA6
     u16 pad14[2];
 };
 struct TargetObject { u8 pad0[0x110]; u8 worldRot[0x30]; u8 worldPos[0x40]; };

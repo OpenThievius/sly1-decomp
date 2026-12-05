@@ -9,6 +9,7 @@
 #define OBJECT_SUB_GROUP_H
 
 #include "placed_object.h"
+struct BufferedStream;
 struct LevelInfo;
 struct ObjectSubGroup;
 
@@ -55,7 +56,7 @@ struct ObjectSubGroup : PlacedObject {
 typedef char check_ObjectSubGroup[sizeof(ObjectSubGroup) == 0x330 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
-void LoadObjectSubGroup(ObjectSubGroup* self, void* s3);         // 0x7D slot 10
+void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream); // 0x7D slot 10
 void StartObjectSubGroup(ObjectSubGroup* self);                  // 0x7D slot 16
 
 #endif

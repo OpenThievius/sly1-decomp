@@ -4,7 +4,6 @@
 // the text after the first character drawn through InitWideTextReader and DrawWrappedAlignedText.
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
 // Draws the timer: its frame box, the clock icon, then the time text after it,
@@ -14,7 +13,6 @@ void DrawTimerElement(PalTimerElement* self)
     PalTextBoxLayout layout;
     TimerDrawScratch scratch;
     S32P warnColor;
-    PalTextReader reader;
     if (self->text[0] != 0) {
         f32 width = self->w;
         f32 height = self->h;
@@ -28,9 +26,7 @@ void DrawTimerElement(PalTimerElement* self)
         SetTextLayoutVerticalPlacement(&layout, 0);
         FrameStyle* frame = self->frame;
         if (frame != 0 && frame->font != 0) {
-            const FontVt* vt = frame->font->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)frame->font + vt->adj9), frame, &layout, &g_gsPacketWriter);
+            frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
         scratch.icon[0] = TIMER_GLYPH_CLOCK;
@@ -44,7 +40,7 @@ void DrawTimerElement(PalTimerElement* self)
             warnColor = self->warnColor;
             *(S32P*)&layout.color = warnColor;
         }
-        InitWideTextReader(&reader, &self->text[1], self->font, 0);
+        PalTextReader reader(&self->text[1], self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

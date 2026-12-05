@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the warp map reads its label sizes from PAL's own addresses (D_eu_0027FDAC and D_eu_0027FDB0 are
-// US g_warpCircleScale and g_warpInnerCircleScale).
 // PAL's warp menu (PalWarpPageList): its colour and blend 0x310 later than US's, and the page.
-extern f32 D_eu_0027FDA0[];
-extern char D_eu_0024FAF8[];
-extern char D_eu_0024FB00[];
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
 
 // PAL's layout (PalLayoutBuilder), its vertical alignment set through PAL's own setter.
@@ -34,7 +29,7 @@ void DrawWarpMenu(PalWarpPageList* self)
         f32 fade = self->blend * self->blend;
         Vu0::Q(v) = Vu0::Q(self->current->smoothPoint);
         Camera* view = g_camera;
-        Vu0::Q(v) = Vu0::Rotate(view->rotation, Vu0::Q(v));
+        Vu0::Q(v) = Vu0::Rotate(view->rotationMatrix, Vu0::Q(v));
         Vu0::Q(v) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(v));
         ProjectPointToCamera(view, &v, out);
         out[0] = out[0] * 320.0f + 320.0f;
@@ -80,17 +75,17 @@ void DrawWarpMenu(PalWarpPageList* self)
         }
         WarpColor a = c0;
         WarpColor b = c1;
-        DrawColoredCircle(pos[0], pos[1], size * D_eu_0027FDAC, entry->phase, 14, (s32*)&a, (s32*)&b, 3);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpCircleScale, entry->phase, 14, (s32*)&a, (s32*)&b, 3);
         b = c0;
         a = c1;
-        DrawColoredCircle(pos[0], pos[1], size * D_eu_0027FDB0, -entry->phase, 10, (s32*)&b, (s32*)&a, 3);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, (s32*)&b, (s32*)&a, 3);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
             if (GetLevelFlags((slot << 8) | i) & 2) {
                 f32 scale = entry->dim;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
                 Font* font = GetFontById(3);
-                f32 fontScale = D_eu_0027FDA0[0] * scale;
+                f32 fontScale = g_warpLabelFontScale[0] * scale;
                 PushFontScale(font, fontScale, fontScale);
                 PalPlacedLayout layout;
                 f32 x = pos[0];
@@ -106,7 +101,7 @@ void DrawWarpMenu(PalWarpPageList* self)
                 layout.SetHorizontalAlign(TEXT_ALIGN_START);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalPlacement(1);
-                DrawFontString(font, (flags & 2) ? D_eu_0024FAF8 : D_eu_0024FB00, &layout, 0, &g_gsPacketWriter);
+                DrawFontString(font, (flags & 2) ? "k" : "l", &layout, 0, &g_gsPacketWriter);
                 PopFontScale(font);
             }
         }

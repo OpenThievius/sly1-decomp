@@ -48,8 +48,8 @@ extern const ClassDescriptor<28> g_animationClass;
 extern const ClassDescriptor<28> g_skipAnimationPlayerClass;
 extern const ClassDescriptor<28> g_stateGraphClass;
 extern const ClassHead g_stateWalkerMethods;
-extern const ClassDescriptor<72> D_002198F0;
-extern const ClassDescriptor<48> D_00219A20;
+extern const ClassDescriptor<72> g_drawForwardingColliderClass;
+extern const ClassDescriptor<48> g_drawForwardingObjectClass;
 extern const ClassDescriptor<72> g_effectOwnerClass;
 extern const ClassDescriptor<48> g_worldListedObjectClass;
 extern const ClassDescriptor<48> g_effectSpawnerClass;
@@ -252,7 +252,7 @@ extern const KeyRecord g_soundBankKeys[7] = {
 };
 
 // The sounds' table: each sound's bank and its index in the bank, by id (EnsureSoundEntryBankLoaded reads it;
-// UpdateSoundEmitters reads it from its second word, D_00245024).
+// UpdateSoundEmitters reads it from its second word, g_soundEntryIndexes).
 extern const SoundEntry g_soundEntries[771] = {
     { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 0, 6 }, { 0, 7 },
     { 0, 8 }, { 0, 9 }, { 0, 10 }, { 0, 11 }, { 0, 12 }, { 0, 13 }, { 0, 14 }, { 0, 15 },
@@ -408,7 +408,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_sequencedObjectClass,
     &g_blinkObjectClass,
     &g_idFilterObjectClass,
-    &D_002198F0,
+    &g_drawForwardingColliderClass,
     &g_contactTrackerClass,
     &g_overlapTrackerClass,
     &g_flaggedObjectClass,
@@ -437,7 +437,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &D_00219260,
     &g_effectSpawnerClass,
     &g_coneVolumeClass,
-    &D_00219A20,
+    &g_drawForwardingObjectClass,
     &g_objectGroupClass,
     &g_cameraPositionedObjectClass,
     &g_pickupClass,
@@ -704,9 +704,9 @@ extern const Vec4 g_unitYVector = { 0.0f, 1.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
-extern const f32 D_00248D50[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
+extern const f32 g_colliderBoundsStartMin[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
 // Read only by UpdateColliderBounds, which is original assembly (16 bytes, then 16 no code reads).
-extern const u32 D_00248D60[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, 0x53DE6B03, 0xF1409707, 0x45DE6074, 0xD41837D9 };
+extern const u32 g_colliderBoundsStartMax[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, 0x53DE6B03, 0xF1409707, 0x45DE6074, 0xD41837D9 };
 // The file's .data.
 u8 D_00250580[56] = { 0 };
 // The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.

@@ -94,7 +94,7 @@ ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, Script
 ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue CopyScriptPlacedObjectFrame(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptFollowObjects(PlacedObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptColliderFlagNibble36(Collider* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptColliderLedgeClass(Collider* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptPointInsideCollider(Collider* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptTransformObjectKeyedValue(TransformObject* obj, s32 count, ScriptValue* args);
 ScriptValue PlaceScriptAtArrivalPoint(TransformSet* obj, s32 count, ScriptValue* args);

@@ -70,27 +70,12 @@ static inline s32 IsArrivingOrShown(s32 mode)
     return (u32)(mode - SCREEN_ELEMENT_MODE_SLIDING_IN) < 2;
 }
 
-// A text reader and the size MeasureText gives for it.
-struct MeasuredText {
-    TextReader reader;
-    f32 x;
-    f32 y;
-};
-
 // What g_resumePromptSource points to: a float at 0x0C whose being nonzero makes the prompt offer
 // to resume the game rather than start a new one (InitPromptElement, UpdatePromptElement); the
 // game never sets the pointer.
 struct ResumePromptSource { u8 pad0[0xC]; f32 offersResume; };
 
-// A colour and a text reader, one frame slot (RebuildPromptText).
-struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
-
 struct GlyphCycleTable { s8* p; s32 pad; };
-
-// The gauge's font (Font, font.h) as DrawGauge calls its table's entry 8 (DrawFontGlyphTurned):
-// the position's two floats first, then the glyph, the colour and the writer.
-struct FontMethodEntry { s16 delta; s16 index; void (*fn)(void* self, f32 x, f32 y, s32 a, s32 b, void* c); };
-struct GaugeIconFont { u8 pad[0x4C]; FontMethodEntry* vtbl; };
 
 // The curve DrawLetterGlyphElement keeps in memory: where it starts, a floor stored as the word 0, and a rate.
 struct PopCurve {
@@ -103,26 +88,12 @@ struct PopCurve {
 };
 
 struct StyleDrawerBuilder {
-    static void Draw(FrameStyle* h, LayoutBuilder* out, void* tbl)
+    static void Draw(FrameStyle* h, LayoutBuilder* out, PacketWriter* tbl)
     {
         if (h->font != 0) {
-            const FontVt* vt = h->font->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
+            h->font->DrawFrame(h, out, tbl);
         }
     }
-};
-
-// The font object's calls.
-struct FontCalls {
-    // the class's this-adjustment from its vtable, not a field
-    static f32 Advance(Font* f, s32 ch) { return f->vt->width((Font*)((u8*)f + f->vt->adj3), ch); }
-    // the class's this-adjustment from its vtable, not a field
-    static void Begin(Font* f, Vec4U* clip, PacketWriter* d) { f->vt->begin((Font*)((u8*)f + f->vt->adj4), clip, d); }
-    // the class's this-adjustment from its vtable, not a field
-    static void Glyph(Font* f, s32 ch, s32 color, PacketWriter* d, f32 x, f32 y) { f->vt->draw(x, y, (Font*)((u8*)f + f->vt->adj6), ch, color, d); }
-    // the class's this-adjustment from its vtable, not a field
-    static void End(Font* f, Vec4U* clip, PacketWriter* d) { f->vt->end((Font*)((u8*)f + f->vt->adj7), clip, d); }
 };
 
 struct ClampFloatSelect {
@@ -295,8 +266,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
         self->text[0] = 0;
     }
     PushFontScale(self->font, self->scale, self->scale);
-    TextReader reader;
-    InitTextReader(&reader, self->text, self->font);
+    TextReader reader(self->text, self->font);
     f32 width, height;
     MeasureText(&reader, 0.0f, &width, &height);
     SetScreenElementSize(self, width, height);
@@ -375,9 +345,7 @@ void DrawScreenElementText(ScreenElement* self)
         // The frame behind the text, drawn by its font
         FrameStyle* frame = self->frame;
         if (frame != 0 && frame->font != 0) {
-            const FontVt* vt = frame->font->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)frame->font + vt->adj9), frame, &layout, &g_gsPacketWriter);
+            frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
         DrawFontString(self->font, self->text, &layout, 0, &g_gsPacketWriter);
@@ -711,8 +679,7 @@ void UpdateCounterCaption(CounterCaption* self)
     FormatCounterCaption(self);
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
-        TextReader reader;
-        InitTextReader(&reader, self->text, self->font);
+        TextReader reader(self->text, self->font);
         f32 width = SumTextWidth(&reader);
         f32 height = (f32)self->font->height * self->font->sy;
         SetScreenElementSize(self, width, height);
@@ -734,7 +701,6 @@ void DrawCounterCaption(CounterCaption* self)
     TextBoxLayout layout;
     PackedColor faded;
     Quad4 color;    // its first word is the colour Color reads
-    TextReader reader;
 
     if (self->text[0] == 0) {
         return;
@@ -756,7 +722,7 @@ void DrawCounterCaption(CounterCaption* self)
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(&reader, self->text, self->font);
+    TextReader reader(self->text, self->font);
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
@@ -914,9 +880,7 @@ void DrawTimerElement(TimerElement* self)
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
         if (frame != 0 && frame->font != 0) {
-            const FontVt* vt = frame->font->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)frame->font + vt->adj9), frame, &layout, &g_gsPacketWriter);
+            frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
         scratch.icon[0] = TIMER_GLYPH_CLOCK;
@@ -1275,10 +1239,7 @@ void DrawGauge(GaugeBar* self)
     }
     // The gauge's icon, then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
-    GaugeIconFont* iconFont = (GaugeIconFont*)self->font;
-    FontMethodEntry* drawGlyph = &iconFont->vtbl[8];
-    // the class's this-adjustment from its vtable, not a field
-    drawGlyph->fn((u8*)self->font + drawGlyph->delta, self->x, self->y, GAUGE_GLYPH_ICON, layout.color.value, &g_gsPacketWriter);
+    self->font->DrawTurned(self->x, self->y, GAUGE_GLYPH_ICON, layout.color.value, &g_gsPacketWriter);
     f32 dx = 0.0f;
     f32 dy = 0.0f;
     if (shaking) {
@@ -1305,12 +1266,8 @@ FrameStyle g_framedElementStyle = {0};
 // frame font is loaded, the shared frame style.
 void InitFramedElement(ButtonHintElement* self)
 {
-    const FontVt* vt;
-
     SetupScreenElementText(self);
-    vt = self->font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)self->font + vt->adj1), 1.25f, 1.25f);
+    self->font = self->font->Clone(1.25f, 1.25f);
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         self->frame = &g_framedElementStyle;
         self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
@@ -1321,18 +1278,16 @@ void InitFramedElement(ButtonHintElement* self)
 // measured at the element's scale; an empty text has height 0.
 void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
 {
-    MeasuredText measured;
-
     if (text != 0 && GetStringLength(text)) {
         CopyString(self->text, text);
     } else {
         self->text[0] = 0;
     }
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(&measured.reader, &self->text[0], self->font);
-    MeasureText(&measured.reader, 0.0f, &measured.x, &measured.y);
-    f32 width = measured.x;
-    SetScreenElementSize(self, width, (self->text[0] != 0) ? measured.y : 0.0f);
+    TextReader reader(&self->text[0], self->font);
+    f32 width, height;
+    MeasureText(&reader, 0.0f, &width, &height);
+    SetScreenElementSize(self, width, (self->text[0] != 0) ? height : 0.0f);
     PopFontScale(self->font);
 }
 
@@ -1343,7 +1298,6 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
     S32P fadedColor;
     LayoutBuilder layout;
     S32P colorWord;  // the text colour Color reads, then the frame's saved colour
-    TextReader reader;
 
     if (self->text[0] != 0) {
         fadedColor = self->colorWord;
@@ -1366,7 +1320,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
             *(S32P*)&self->frame->color = colorWord;
         }
         PushFontScale(self->font, self->scale, self->scale);
-        InitTextReader(&reader, &self->text[0], self->font);
+        TextReader reader(&self->text[0], self->font);
         DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
@@ -1378,12 +1332,8 @@ FrameStyle g_pointerCaptionStyle = {0};
 // and, once the frame font is loaded, its frame style.
 void InitPointerTextCaption(PointerTextCaption* self)
 {
-    const FontVt* vt;
-
     SetupScreenElementText(self);
-    vt = self->font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)self->font + vt->adj1), 0.9f, 0.9f);
+    self->font = self->font->Clone(0.9f, 0.9f);
     self->color = 0xDF7F7F7Fu;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         self->frame = &g_pointerCaptionStyle;
@@ -1494,23 +1444,22 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         Font* frameFont = self->frame->font;
         if (frameFont != 0) {
-            // the class's this-adjustment from its vtable, not a field
-            frameFont->vt->drawBox((Font*)((u8*)frameFont + frameFont->vt->adj9), self->frame, &layout, &g_gsPacketWriter);
+            frameFont->DrawFrame(self->frame, &layout, &g_gsPacketWriter);
         }
     }
     // Each character slides in a step after the one before it
-    FontCalls::Begin(self->font, 0, &g_gsPacketWriter);
+    self->font->Begin(0, &g_gsPacketWriter);
     for (i = 0; i < length; i++) {
         s32 ch = self->text[i];
         f32 advance;
         progress = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;
-        FontCalls::Glyph(self->font, ch, self->color, &g_gsPacketWriter, progress * shownX + rest * hiddenX, self->shownY);
-        advance = FontCalls::Advance(self->font, ch);
+        self->font->Draw(progress * shownX + rest * hiddenX, self->shownY, ch, self->color, &g_gsPacketWriter);
+        advance = self->font->Width(ch);
         shownX += advance;
         hiddenX += advance;
     }
-    FontCalls::End(self->font, 0, &g_gsPacketWriter);
+    self->font->End(0, &g_gsPacketWriter);
 }
 
 FrameStyle g_copiedCaptionStyle = {0};
@@ -1519,14 +1468,8 @@ FrameStyle g_copiedCaptionStyle = {0};
 // half-second slide-out and, once the frame font is loaded, its frame style.
 void InitCopiedTextCaption(CopiedTextCaption* self)
 {
-    Font* baseFont;
-    const FontVt* vt;
-
     SetupScreenElementText(self);
-    baseFont = GetFontById(0);
-    vt = baseFont->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)baseFont + vt->adj1), 1.0f, 1.0f);
+    self->font = GetFontById(0)->Clone(1.0f, 1.0f);
     self->scale = 0.8f;
     self->outTime = 0.5f;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
@@ -1711,7 +1654,6 @@ void DrawMessageElement(CopiedTextCaption* self)
     S32P textColor;
     LayoutBuilder layout;
     S32P color;
-    TextReader reader;
     f32 fade;
     f32 dropY;
     f32 width;
@@ -1767,7 +1709,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(&reader, &self->text[0], self->font);
+    TextReader reader(&self->text[0], self->font);
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
@@ -1779,14 +1721,8 @@ void DrawMessageElement(CopiedTextCaption* self)
 // Sets up the hint glyph with its own copy of the counters' font and the text "B", initially off.
 void InitHintGlyphElement(HintGlyphElement* self)
 {
-    Font* font;
-    const FontVt* vt;
-
     SetupScreenElementText(self);
-    font = GetFontById(FONT_ID_COUNTER);
-    vt = font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)font + vt->adj1), 1.0f, 1.0f);
+    self->font = GetFontById(FONT_ID_COUNTER)->Clone(1.0f, 1.0f);
     self->vt->setText(self, "B");
     self->flag = 0;
 }
@@ -1919,9 +1855,7 @@ FrameStyle g_titleStyle = {0};
 void InitTitleElement(TitleElement* self)
 {
     SetupScreenElementText(self);
-    Font* font = self->font;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = font->vt->clone((Font*)((u8*)font + font->vt->adj1), g_titleFontScaleX, g_titleFontScaleY);
+    self->font = self->font->Clone(g_titleFontScaleX, g_titleFontScaleY);
     if (GetFontById(FONT_ID_COUNTER) != 0) {
         self->frame = &g_titleStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
@@ -1980,12 +1914,8 @@ enum PromptText { PROMPT_TEXT_NEW_GAME = 0, PROMPT_TEXT_RESUME_GAME = 1, PROMPT_
 // text.
 void InitPromptElement(PromptElement* self)
 {
-    const FontVt* vt;
-
     SetupScreenElementText(self);
-    vt = self->font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)self->font + vt->adj1), g_promptFontScaleX, g_promptFontScaleY[0]);
+    self->font = self->font->Clone(g_promptFontScaleX, g_promptFontScaleY[0]);
     if (GetFontById(FONT_ID_COUNTER)) {
         self->frame = &g_promptStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
@@ -2005,28 +1935,28 @@ void InitPromptElement(PromptElement* self)
 // sizes the element to the text.
 void RebuildPromptText(PromptElement *self)
 {
-    ColoredText slot;
+    RgbaBytes color;
 
     if (self->controllerConnected != 0) {
-        slot.col.c[0] = 0x6F;
-        slot.col.c[1] = 0x6F;
-        slot.col.c[2] = 0x6F;
-        slot.col.c[3] = 0xFF;
-        self->rgba = slot.col;
+        color.c[0] = 0x6F;
+        color.c[1] = 0x6F;
+        color.c[2] = 0x6F;
+        color.c[3] = 0xFF;
+        self->rgba = color;
         const char* startLine = g_promptTexts[self->offersResume ? PROMPT_TEXT_RESUME_GAME : PROMPT_TEXT_NEW_GAME];
         FormatToString(self->text, "%s\n%s", startLine, g_promptTexts[PROMPT_TEXT_MENU]);
     } else {
-        slot.col.c[0] = 0x6F;
-        slot.col.c[1] = 0x1F;
-        slot.col.c[2] = 0x1F;
-        slot.col.c[3] = 0xFF;
-        self->rgba = slot.col;
+        color.c[0] = 0x6F;
+        color.c[1] = 0x1F;
+        color.c[2] = 0x1F;
+        color.c[3] = 0xFF;
+        self->rgba = color;
         CopyString(self->text, g_noControllerText);
     }
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(&slot.reader, self->text, self->font);
-    f32 width = MeasureTextWidth(&slot.reader);
-    f32 height = MeasureTextHeight(&slot.reader, 0.0f);
+    TextReader reader(self->text, self->font);
+    f32 width = MeasureTextWidth(&reader);
+    f32 height = MeasureTextHeight(&reader, 0.0f);
     SetScreenElementSize(self, width, height);
     PopFontScale(self->font);
 }
@@ -2069,7 +1999,6 @@ void DrawPromptElement(PromptElement* self)
     LayoutBuilder layout;
     S32P pulsingColor;
     S32P color;
-    TextReader reader;
 
     f32 pulse = Sine(g_elapsedTime * 3.0f);
     pulsingColor = self->colorWord;
@@ -2089,7 +2018,7 @@ void DrawPromptElement(PromptElement* self)
         StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(&reader, &self->text[0], self->font);
+    TextReader reader(&self->text[0], self->font);
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
@@ -2222,7 +2151,6 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     TextBoxLayout layout;
     s32 color[4];
     char text[0x20];
-    TextReader reader;
     f32 dropY;
     f32 age;
     s32 colorBits;
@@ -2269,7 +2197,7 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     glyph = GetCyclingGlyph();
     FormatToString(textStart, format, glyph, ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(&reader, textStart, self->font);
+    TextReader reader(textStart, self->font);
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

@@ -58,7 +58,7 @@ f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position);
 void* GetSoundListenerPosition(void);
 void ComputeSoundRecordDoppler(PlayingSound* self);
 f32 ComputeSoundListenerFactor(void* position);
-void ComputeSoundAttenuation(void* position, f32* volume, s32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
+void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
 void* AllocateSoundRecord(void);
 void ClearSoundRecordHandle(PlayingSound** slot);
 void FreeSoundRecord(PlayingSound* self);

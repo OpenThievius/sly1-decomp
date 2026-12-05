@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: at the key-open marker the keys and the lock get KEY_WALKER_OPEN_ALL only when every key is
-// found and a flag only PAL has is clear (D_eu_0027F3A4); US tests the keys alone.
-extern s32 D_eu_0027F3A4;
+// found and the memory checksum has not failed (g_memoryChecksumFailed); US tests the keys alone.
+extern s32 g_memoryChecksumFailed;
 void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
@@ -146,7 +146,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
         case PLAYER_MARKER_KEYS_OPEN: {
             s32 i;
-            s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && D_eu_0027F3A4 == 0;
+            s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && g_memoryChecksumFailed == 0;
             for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
                 WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
                 if (i < g_currentEpisode->keysFound) {

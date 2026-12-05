@@ -394,24 +394,25 @@ s32 TestCollidersMayContact(Collider* a, Collider* b)
     return 0;
 }
 
-// For every contact of the collider whose timer is above 0.0001, calls the contact handler (slot
-// 65 of the class) of the object at each end, if it has one, and clears the timer.
+// For every contact of the collider whose impulse from the last velocity solve is above 0.0001,
+// calls the contact handler (slot 65 of the class) of the object at each end, if it has one, and
+// clears the impulse.
 void NotifyContactHandlers(Collider* self)
 {
     for (ContactRow* row = self->contacts->head; row != 0; row = row->next) {
         BodyContact* contact = row->head;
         while (contact != 0) {
-            if (0.0001f < contact->timer) {
+            if (0.0001f < contact->impulse) {
                 for (s32 end = 0; end < 2; end++) {
                     Collider* handler = FindHandlerForSlot(contact->end[end].part, (s32)&((ColliderDescriptor*)0)->handleContact);
                     if (handler != 0) {
-                        void (*handle)(Collider*, BodyContact*, s32) = handler->desc03()->handleContact;
+                        ColliderContactFn handle = handler->desc03()->handleContact;
                         if (handle != 0) {
                             handle(handler, contact, end);
                         }
                     }
                 }
-                contact->timer = 0.0f;
+                contact->impulse = 0.0f;
             }
             // A handler may have emptied the row.
             if (row->head == 0) {
@@ -472,8 +473,8 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         case 2:
         case 3:
             cornerCount = 2;
-            corners[0] = ((s16*)contact->featureEnd0)[0];
-            corners[1] = ((s16*)contact->featureEnd0)[1];
+            corners[0] = ((MeshEdge*)contact->featureEnd0)->v[0];
+            corners[1] = ((MeshEdge*)contact->featureEnd0)->v[1];
             break;
         }
     } else {
@@ -485,16 +486,16 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         case 3:
         case 5:
             cornerCount = 2;
-            corners[0] = ((s16*)contact->featureEnd1)[0];
-            corners[1] = ((s16*)contact->featureEnd1)[1];
+            corners[0] = ((MeshEdge*)contact->featureEnd1)->v[0];
+            corners[1] = ((MeshEdge*)contact->featureEnd1)->v[1];
             break;
         case 1:
         case 2:
         case 6:
         case 8:
             cornerCount = 3;
-            // Faces are 0x20 bytes: the face index picks its row of vertex indices.
-            CopyMemory(corners, ((MeshMotion*)self->hook)->tris[(contact->featureEnd1 - (s32)self->meshCopy.faces) >> 5].i, sizeof(corners));
+            // The face's index picks its row of vertex indices.
+            CopyMemory(corners, ((MeshMotion*)self->hook)->tris[(MeshFace*)contact->featureEnd1 - (MeshFace*)self->meshCopy.faces].i, sizeof(corners));
             break;
         }
     }
@@ -555,7 +556,7 @@ ASM_FUNC(func_001B8FE8);
 // one that pulls its velocity toward targetVelocity (when velocityGains is given). Each gain triple
 // g makes the pull g[2]*d + g[1] + g[0]/d per unit of the gap d; the velocity pull is capped at
 // 1/limit, so it never more than closes the gap in a step of length limit.
-void SteerColliderTowardPosition(Collider* self, Vec4* target, f32* positionGains, Vec4* targetVelocity, f32* velocityGains, f32 limit)
+void SteerColliderTowardPosition(Collider* self, const Vec4* target, f32* positionGains, const Vec4* targetVelocity, f32* velocityGains, f32 limit)
 {
     Vec4 force;
     Vec4 gap;
@@ -590,7 +591,7 @@ void SteerColliderTowardPosition(Collider* self, Vec4* target, f32* positionGain
 // Adds a torque that turns the collider toward the rotation target (rotationGains g give
 // g[2]*a*a + g[1]*a + g[0] about the axis of the angle a between them) and one that pulls its spin
 // toward targetSpin (spinGains, as SteerColliderTowardPosition's velocity pull, capped at 1/limit).
-void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGains, Vec4* targetSpin, f32* spinGains, f32 limit)
+void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGains, const Vec4* targetSpin, f32* spinGains, f32 limit)
 {
     Vec4 torque;
     Vu0::Q(torque) = Vu0::Zero();
@@ -755,7 +756,7 @@ struct ColliderMoveNote {
 // Moves the collider to a new position: snaps the camera when a camera-followed collider jumps
 // more than 10 units, drops its contacts, refreshes its parts and sends event 3 with the previous
 // position.
-void SetColliderPosition(Collider* self, Vec4* pos)
+void SetColliderPosition(Collider* self, const Vec4* pos)
 {
     ColliderMoveNote note;
     note.who = self;
@@ -831,7 +832,7 @@ LINKER_REMNANT(func_001B9938);
 
 // Sets the velocity; when it differs from the old one by 2 or more in some axis, clears the
 // root's state bits 2 (the body is no longer at rest).
-void SetColliderVelocity(Collider* self, Vec4* velocity)
+void SetColliderVelocity(Collider* self, const Vec4* velocity)
 {
     SetPlacedObjectVelocity(self, velocity);
     Vec4 change;
@@ -843,7 +844,7 @@ void SetColliderVelocity(Collider* self, Vec4* velocity)
 
 // Sets the spin; when it differs from the old one by 0.02 or more in some axis, clears the root's
 // state bits 2 (the body is no longer at rest).
-void SetColliderSpin(Collider* self, Vec4* spin)
+void SetColliderSpin(Collider* self, const Vec4* spin)
 {
     SetPlacedObjectSpin(self, spin);
     Vec4 change;
@@ -1252,7 +1253,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
         Vec4 spinAcrossTarget;
         // Drag: pull the velocity toward the surface's own motion at the collider, across and along
         // the normal with separate gains, then damp the spin the same way.
-        GetAttachedSetPointMotion(other, &self->worldPos, (Quad16*)&surfaceVelocity, (Quad16*)&surfaceSecond);
+        GetAttachedSetPointMotion(other, &self->worldPos, &surfaceVelocity, &surfaceSecond);
         Vu0::Q(force) = Vu0::Sub(Vu0::Q(surfaceVelocity), Vu0::Q(self->velocity));
         f32 dot = SplitVectorAlongAxis(&force, &normal, &along, &across);
         f32 scale = 1.0f;
@@ -1299,7 +1300,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
     // Splashes while partly under a near-horizontal surface; otherwise silence a switched
     // collider's sound.
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
-        SpawnSurfaceContactEffects((BaseObject*)self, (u8*)other, (Quad16*)&surfaceVelocity, dt, (Quad16*)&point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
+        SpawnSurfaceContactEffects((BaseObject*)self, other, &surfaceVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
     }
@@ -1430,13 +1431,13 @@ void SetColliderAngularAnchorPreset(Collider* self, s32 index)
     SetColliderAnchors(self, self->linearAnchorMode, &self->linearAnchor, mode, &axis);
 }
 
-// Property load: stores the low 4 bits of value in bits 32 to 35 of the collider flags (their
-// role is unknown).
-void SetColliderFlagNibble32(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_FIELD32_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_FIELD32_SHIFT); }
+// Property load: stores the low 4 bits of value as the collider's camera class (bits 32 to 35 of
+// the collider flags); IsCameraObstacle takes a collider of class 1 as an obstacle.
+void SetColliderCameraClass(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_CAMERA_CLASS_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_CAMERA_CLASS_SHIFT); }
 
 // Property setter and load: stores the low bit of value in COLLIDER_FLAG_CONTACT_SOURCE, which
 // TestCollidersMayContact tests on its first collider.
-void SetColliderFlagBit47(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_CONTACT_SOURCE) | ((u64)(value & 1) << COLLIDER_FLAG_CONTACT_SOURCE_BIT); }
+void SetColliderContactSource(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_CONTACT_SOURCE) | ((u64)(value & 1) << COLLIDER_FLAG_CONTACT_SOURCE_BIT); }
 
 // Property load: stores the low bit of flag in COLLIDER_FLAG_BIT48 (its role is unknown).
 void SetColliderFlagBit48(Collider* self, s32 flag)
@@ -1448,9 +1449,9 @@ void SetColliderFlagBit48(Collider* self, s32 flag)
 // (CreatePooledContact).
 void SetColliderSurfaceKind(Collider* self, u8 kind) { self->surfaceKind = kind; }
 
-// Stores the low 4 bits of value in bits 36 to 39 of the collider flags (their role is unknown);
-// the script built-in SetScriptColliderFlagNibble36 calls it.
-void SetColliderFlagNibble36(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_LEDGE_CLASS_SHIFT); }
+// Stores the low 4 bits of value as the collider's ledge class (bits 36 to 39 of the collider
+// flags); the script built-in SetScriptColliderLedgeClass calls it.
+void SetColliderLedgeClass(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_LEDGE_CLASS_SHIFT); }
 
 // Sends a notification to the collider (SendObjectNotification), then to the notification
 // method of every other object attached to it.
@@ -1882,34 +1883,12 @@ void MoveCollider(Collider* self, f32 dt, s32 flag)
 // handlers (ColliderDescriptor::clampContactLimit; the friction items get 0x10).
 #define SOLVE_ITEM_NORMAL 8
 
-// A BodyContact with the fields the group solve (SolveColliderGroupContacts) and
-// ApplyColliderImpulseEvent read and write.
-struct GroupSolveContact {
-    ContactEnd end[2];              // 0x00
-    Vec4 normal;                    // 0x80
-    f32 depth;                      // 0x90
-    u8 pad94[0x98 - 0x94];
-    f32 bounce;                     // 0x98
-    s32 kind;                       // 0x9C
-    f32 limit;                      // 0xA0: the most a CONTACT_KIND_BOUNDED contact may push
-    u8 padA4[0xB0 - 0xA4];
-    Vec4 relVel;                    // 0xB0
-    f32 push;                       // 0xC0
-    f32 impulse;                    // 0xC4
-    f32 speed;                      // 0xC8
-    s32 index;                      // 0xCC
-};
-typedef char check_GroupSolveContact[sizeof(GroupSolveContact) == 0xD0 ? 1 : -1];
-
 // Knocks the collider (HandleObjectEvent): makes a bounded contact at the event's position whose
 // far end moves at the event's velocity, pushing along the difference between that velocity and
 // the collider's own there (up when they agree), at most strength; solves it as a velocity pass
 // for the collider's body alone (SolveColliderGroupContacts) and frees it.
-void ApplyColliderImpulseEvent(void* object, f32 strength, void* positionVector, void* velocityVector)
+void ApplyColliderImpulseEvent(Collider* self, f32 strength, Vec4* position, Vec4* velocity)
 {
-    Collider* self = (Collider*)object;
-    Vec4* position = (Vec4*)positionVector;
-    Vec4* velocity = (Vec4*)velocityVector;
     Vec4 ownVelocity;
     Vec4 dir;
     BodyContact* contact;
@@ -1921,7 +1900,7 @@ void ApplyColliderImpulseEvent(void* object, f32 strength, void* positionVector,
     contact->end[1].velocity = *velocity;
     contact->bounce = 0.0f;
     contact->friction = 1.0f;
-    ((GroupSolveContact*)contact)->limit = strength;
+    contact->limit = strength;
     NotifyContactEnds(self->world, 1, &contact);
     group[0] = (Collider*)self->root;
     SolveColliderGroupContacts(self->world, 1, group, 1, &contact, 0.0f, SOLVE_VELOCITY);
@@ -2052,17 +2031,18 @@ s32 IsPointInsideCollider(Collider* self, Vec4* point)
     return 0;
 }
 
-// Property setter and load: stores the low bit of flag in COLLIDER_FLAG_BIT52 (its role is unknown;
-// GetColliderFlagBit52 reads it back).
-void SetColliderFlagBit52(Collider* self, u32 flag)
+// Property setter and load: stores the low bit of flag in COLLIDER_FLAG_SKIPS_TARGET_MEMO, which
+// keeps the player's memo of places from recording a ground of this collider
+// (RecordPlayerTargetMemo); GetColliderSkipsTargetMemo reads it back.
+void SetColliderSkipsTargetMemo(Collider* self, u32 flag)
 {
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BIT52) | ((u64)(flag & 1) << COLLIDER_FLAG_BIT52_BIT);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_SKIPS_TARGET_MEMO) | ((u64)(flag & 1) << COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT);
 }
 
-// Property getter: gives COLLIDER_FLAG_BIT52 of the collider through out.
-void GetColliderFlagBit52(Collider* self, u32* out)
+// Property getter: gives COLLIDER_FLAG_SKIPS_TARGET_MEMO of the collider through out.
+void GetColliderSkipsTargetMemo(Collider* self, u32* out)
 {
-    *out = (u32)(self->colliderFlags >> COLLIDER_FLAG_BIT52_BIT) & 1;
+    *out = (u32)(self->colliderFlags >> COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT) & 1;
 }
 
 // Slot 53 of the collider class: gives the collider the next part number (Collider::index),
@@ -2190,7 +2170,7 @@ static inline ActiveSetItem* ContactSolverItem(ActiveSetSolver* solver, s32 i)
 
 // Hands a contact's solver item to the contact handler of each end that limits items (slot 62,
 // ColliderDescriptor::clampContactLimit), with the pass's flags.
-static inline void LimitContactItemByHandlers(GroupSolveContact* c, ActiveSetItem* item, s32 passFlags, f32 dt)
+static inline void LimitContactItemByHandlers(BodyContact* c, ActiveSetItem* item, s32 passFlags, f32 dt)
 {
     for (s32 e = 0; e < 2; e++) {
         Collider* handler = FindHandlerForSlot(c->end[e].part, (s32)&((ColliderDescriptor*)0)->clampContactLimit);
@@ -2209,9 +2189,8 @@ static inline void LimitContactItemByHandlers(GroupSolveContact* c, ActiveSetIte
 // the bodies) and keeps each contact's push; SOLVE_VELOCITY solves the velocities (slot 48) and
 // keeps each contact's impulse. Passes no contact needs are dropped first; friction is added.
 // ProcessColliderGroup and ApplyColliderImpulseEvent call it.
-void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 n, BodyContact** list, f32 dt, s32 flags)
+void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 n, BodyContact** contacts, f32 dt, s32 flags)
 {
-    GroupSolveContact** contacts = (GroupSolveContact**)list;
     ActiveSetSolver solver;
     s32 i;
     // Drop the passes no contact needs: the depth pass when none is deeper than 2 (or off by 0.1
@@ -2223,7 +2202,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
     } else {
         if (flags & SOLVE_DEPTH) {
             for (i = 0; i < n; i++) {
-                GroupSolveContact* c = contacts[i];
+                BodyContact* c = contacts[i];
                 if (c->kind == CONTACT_KIND_TWO_SIDED) {
                     if (0.1f < __builtin_fabsf(c->depth)) {
                         break;
@@ -2240,12 +2219,12 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             i = 0;
             if (i < n) {
                 do {
-                    GroupSolveContact* c = contacts[i];
+                    BodyContact* c = contacts[i];
                     if (c->kind == CONTACT_KIND_TWO_SIDED) {
-                        if (5.0f < __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->relVel), Vu0::Q(c->normal))))) {
+                        if (5.0f < __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))))) {
                             break;
                         }
-                    } else if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->relVel), Vu0::Q(c->normal))) < -5.0f) {
+                    } else if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))) < -5.0f) {
                         break;
                     }
                     i++;
@@ -2272,13 +2251,13 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         part->desc03()->numberParts(part, &counts[k], (Collider**)lists[k]);
     }
     for (i = 0; i < n; i++) {
-        contacts[i]->index = i;
+        contacts[i]->axesIndex = i;
     }
     InitActiveSetSolver(&solver, n);
     for (i = 0; i < n; i++) {
-        GroupSolveContact* c = contacts[i];
+        BodyContact* c = contacts[i];
         ActiveSetItem* item = ContactSolverItem(&solver, i);
-        item->owner = c;
+        item->contact = c;
         *(Vec4*)item->axis = c->normal;
         switch (c->kind) {
         case CONTACT_KIND_TWO_SIDED:
@@ -2299,7 +2278,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
     if (flags & SOLVE_DEPTH) {
         for (s32 j = 0; j < n; j++) {
             ActiveSetItem* item = ContactSolverItem(&solver, j);
-            GroupSolveContact* c = contacts[j];
+            BodyContact* c = contacts[j];
             if (item->kind == ACTIVE_SET_KIND_EQUALITY) {
                 item->val = c->depth;
             } else {
@@ -2307,7 +2286,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             }
             LimitContactItemByHandlers(c, item, SOLVE_DEPTH | SOLVE_ITEM_NORMAL, dt);
         }
-        RunActiveSetSolver(&solver, SOLVE_DEPTH, n, (BodyContact**)contacts, counts, lists);
+        RunActiveSetSolver(&solver, SOLVE_DEPTH, n, contacts, counts, lists);
         ApplySolvedImpulsesToParts(&solver, nParts, counts, (Collider***)lists, 100.0f, 1.0f);
         for (s32 j = 0; j < nParts; j++) {
             parts[j]->desc03()->applyPendingMove(parts[j], 0);
@@ -2320,27 +2299,27 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
     }
     if (flags & SOLVE_HALF_STEP) {
         // Half-step pass: aim at the contacts' current closing speed.
-        RefreshContactEndPoints(world, n, (BodyContact**)contacts);
-        NotifyContactEnds(world, n, list);
+        RefreshContactEndPoints(world, n, contacts);
+        NotifyContactEnds(world, n, contacts);
         for (s32 j = 0; j < n; j++) {
             ActiveSetItem* item = ContactSolverItem(&solver, j);
-            GroupSolveContact* c = contacts[j];
-            Vu0::StoreX(item->val, Vu0::Dot(Vu0::Q(c->relVel), Vu0::Q(c->normal)));
+            BodyContact* c = contacts[j];
+            Vu0::StoreX(item->val, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
             LimitContactItemByHandlers(c, item, SOLVE_HALF_STEP | SOLVE_ITEM_NORMAL, dt);
         }
     } else {
         // Velocity pass: aim at the closing speed with a slightly random bounce.
         for (s32 j = 0; j < n; j++) {
-            GroupSolveContact* c = contacts[j];
+            BodyContact* c = contacts[j];
             ActiveSetItem* item = ContactSolverItem(&solver, j);
-            Vu0::StoreX(c->speed, Vu0::Dot(Vu0::Q(c->relVel), Vu0::Q(c->normal)));
+            Vu0::StoreX(c->closingSpeed, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
             f32 bounce = RandomFloatInRange(0.9f, 1.1f);
-            item->val = c->speed * (c->bounce * bounce + 1.0f);
+            item->val = c->closingSpeed * (c->bounce * bounce + 1.0f);
             LimitContactItemByHandlers(c, item, SOLVE_VELOCITY | SOLVE_ITEM_NORMAL, dt);
         }
     }
     // Solve with friction and queue the result on the parts.
-    AddFrictionItemsAndSolve(&solver, flags & ~SOLVE_DEPTH, n, (BodyContact**)contacts, counts, lists, dt);
+    AddFrictionItemsAndSolve(&solver, flags & ~SOLVE_DEPTH, n, contacts, counts, lists, dt);
     if (flags & SOLVE_HALF_STEP) {
         ApplySolvedImpulsesToParts(&solver, nParts, counts, (Collider***)lists, 5000.0f, 50.0f);
     } else {

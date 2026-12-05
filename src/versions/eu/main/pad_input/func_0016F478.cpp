@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the scrambled word is its own copy (D_eu_0024AFF8), and the message is set on the button
-// hint as 8-bit text (SetScreenElementByteText) where US calls the element's setText.
-extern const char D_eu_0024AFF8[];
+// PAL: the message is set on the button hint as 8-bit text (SetScreenElementByteText) where US
+// calls the element's setText.
 void SetScreenElementByteText(void* self, const char* s);
 
 // As US: the code ending in Square, Square, Square shows "The password is: chetkido" in A
@@ -16,7 +15,7 @@ void ShowPasswordMessage(void)
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
                 u8* letter = password;
-                CopyString((char*)letter, D_eu_0024AFF8);
+                CopyString((char*)letter, g_scrambledPassword);
                 while (*letter != 0) {
                     *letter ^= PASSWORD_SCRAMBLE;
                     letter++;

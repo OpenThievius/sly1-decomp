@@ -82,17 +82,24 @@ def generated_names(source):
     return {sym: func for f, sym, func in rows if f == rel}
 
 
+# A function only one version has (tools/version_src.py): the compiler makes it only in that
+# version's unit, from the version's own definition.
+VERSION_ONLY = re.compile(r"^func_[a-z]+_[0-9A-F]{8}$")
+
+
 def rename_generated(asm, names, strict=True):
     """The assembly with each compiler-made symbol under its function name. A name ending in `*`
     stands for any rest: `_GLOBAL_$I$*` is the file's constructor, which GCC names after the
     file's first public definition. Not strict, a symbol the compiler did not make is skipped:
-    a near miss holds one function of its file, not the file's static initialiser."""
+    a near miss holds one function of its file, not the file's static initialiser. A function
+    only one version has (a PAL constructor) is skipped too where the compiler did not make it:
+    only that version's unit defines it."""
     for sym, func in names.items():
         rest = r"[\w$.]*" if sym.endswith("*") else ""
         # Its own section (.text.SYMBOL, -ffunction-sections) takes the name too.
         pattern = re.compile(r"(?<![\w$])%s%s(?![\w$.])" % (re.escape(sym.rstrip("*")), rest))
         if not pattern.search(asm):
-            if not strict:
+            if not strict or VERSION_ONLY.match(func):
                 continue
             raise CompileError("config/us/generated.tsv names %s, which the compiler did not make" % sym)
         asm = pattern.sub(func, asm)

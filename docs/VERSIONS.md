@@ -164,9 +164,13 @@ included labels equal PAL's too (the two retail images agree on them). Only 2 of
 differ inside an included label (`D_00275940`, `D_00275B60`, both tables PAL grew).
 
 Code and data only PAL has are named `func_eu_XXXXXXXX` and `D_eu_XXXXXXXX`, and reach that PAL
-address alone (`tools/check.py`). So is a datum both versions have when the tools cannot pair its
-PAL address with the US one (no paired code names both): the comment of the definition says
-which US datum it is.
+address alone (`tools/check.py`); a `D_eu_` global with a role has a readable name in
+`config/names/data.tsv` (docs/NAMING.md). A datum both versions have is written under its US name
+in PAL's definitions too. Where the tools cannot pair its PAL address with the US one (no paired
+code names both, or it moved against the pairs around it), `config/eu/data_map.tsv` pairs it by
+hand: the US address name, the PAL address and the evidence that the two are one datum (the same
+bytes, read by the same code). `tools/check.py` adds those pairs to the ones the code gives and
+lets them outrank them, so the bytes around a hand pair are placed from it as well.
 
 A function only PAL has (a `config/eu/map.tsv` row with `-` as its US name) is defined the same
 way, as `src/versions/eu/<shared file>/func_eu_XXXXXXXX.cpp`, in the shared file whose code it

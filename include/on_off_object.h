@@ -104,7 +104,7 @@ typedef char check_OnOffObject[sizeof(OnOffObject) == 0x470 ? 1 : -1];
 
 void InitOnOffObject(OnOffObject* self);                  // 0x63 slot 0
 void UnregisterOnOffObject(OnOffObject* self);            // 0x63 slot 7
-void LoadOnOffObject(OnOffObject* self, void* stream);    // 0x63 slot 10
+void LoadOnOffObject(OnOffObject* self, BufferedStream* stream); // 0x63 slot 10
 void StartOnOffObject(OnOffObject* self);                 // 0x63 slot 16
 void UpdateOnOffObject(OnOffObject* self, f32 dt);        // 0x63 slot 17
 void SetOnOffObjectFrozen(OnOffObject* self, s32 frozen); // 0x63 slot 20

@@ -333,7 +333,7 @@ void UpdateWorldContacts(World* w, s32 pass)
                 {
                     FreePooledContactChain(w, oldContacts);
                 }
-                BodyContact* newContacts = (BodyContact*)BuildObjectPairContacts(w, (ColliderPair*)pair, pass);
+                BodyContact* newContacts = BuildObjectPairContacts(w, (ColliderPair*)pair, pass);
                 row->head = newContacts;
                 *row->mirrorHead = newContacts;
                 if ((oldContacts == 0) != (row->head == 0))

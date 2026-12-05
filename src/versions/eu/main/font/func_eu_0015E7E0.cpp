@@ -87,7 +87,8 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
             }
         }
         pending = 0;
-        x += self->font->Draw(x, y, ch, *(s32*)&self->color, writer);
+        u32 drawColor = *(u32*)&self->color;
+        x += self->font->Draw(x, y, ch, drawColor, writer);
     }
     self->font->End(clip, writer);
 }

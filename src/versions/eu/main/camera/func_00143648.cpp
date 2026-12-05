@@ -16,7 +16,7 @@ void InitCamera(Camera* self)
     self->fogNear = g_cameraDefaultFogNear;
     self->fogFar = g_cameraDefaultFogFar;
     self->fogStrength = g_cameraDefaultFogStrength;
-    *(struct FogColorWord*)&self->fogColor = *(struct FogColorWord*)&g_cameraDefaultFogColor;
+    self->fogColor = g_cameraDefaultFogColor.color;
     self->rotationMatrix = g_identityMatrix;
     UpdateCameraProjection(self);
     // The five controllers the camera owns.

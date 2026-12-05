@@ -643,7 +643,7 @@ extern const ClassDescriptor<28> g_stateGraphClass = { &g_objectClass, CLASS_STA
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
 extern const ClassHead g_stateWalkerMethods = { &g_classRoot, CLASS_STATE_WALKER_METHODS };
-extern const ClassDescriptor<72> D_002198F0 = { &g_colliderClass, CLASS_UNNAMED_35, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550, {
+extern const ClassDescriptor<72> g_drawForwardingColliderClass = { &g_colliderClass, CLASS_DRAW_FORWARDING_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
@@ -663,7 +663,7 @@ extern const ClassDescriptor<72> D_002198F0 = { &g_colliderClass, CLASS_UNNAMED_
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<48> D_00219A20 = { &g_placedObjectClass, CLASS_UNNAMED_52, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
+extern const ClassDescriptor<48> g_drawForwardingObjectClass = { &g_placedObjectClass, CLASS_DRAW_FORWARDING_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadPlacedObject, 0,

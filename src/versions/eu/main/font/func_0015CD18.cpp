@@ -4,24 +4,24 @@
 // and its field.
 FontGlyph* FindFontGlyph(Font* self, u16 key);
 
-f32 DrawFontGlyph(f32 x, f32 y, Font* self, u16 key, u32 color, PacketWriter* writer)
+f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 {
-    FontGlyph* glyph = FindFontGlyph(self, key);
+    FontGlyph* glyph = FindFontGlyph(this, (u16)key);
     if (glyph != 0) {
-        s32 texHeight = FontTextureHeight(self);
-        f32 drawHeight = (f32)self->height * self->sy;
-        f32 drawWidth = (f32)glyph->w * self->sx;
+        s32 texHeight = FontTextureHeight(this);
+        f32 drawHeight = (f32)height * sy;
+        f32 drawWidth = (f32)glyph->w * sx;
         f32 right = x + drawWidth;
         f32 bottom = y + drawHeight;
         if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
             AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u), GS_TEXEL(texHeight - glyph->v));
-            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x), PalScreenToGs::Y(y), self->drawZ, 0);
+            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x), PalScreenToGs::Y(y), drawZ, 0);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u + glyph->w),
-                                 GS_TEXEL(texHeight - (glyph->v + self->height)));
-            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(right), PalScreenToGs::Y(bottom), self->drawZ, 0);
+                                 GS_TEXEL(texHeight - (glyph->v + height)));
+            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(right), PalScreenToGs::Y(bottom), drawZ, 0);
         }
-        return (f32)(glyph->w + 1) * self->sx;
+        return (f32)(glyph->w + 1) * sx;
     }
-    return (f32)self->advance * self->sx;
+    return (f32)advance * sx;
 }

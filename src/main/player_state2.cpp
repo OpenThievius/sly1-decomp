@@ -350,7 +350,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(part->velocity));
             Vu0::Q(relEnd) = Vu0::MulAddX(Vu0::Q(relPos), Vu0::Q(relVel), Vu0::Scalar(MinF(LEAP_LOOKAHEAD_TIME, time)));
             relPos.z = relEnd.z = 0.0f;
-            MeasurePointToSegment((Vec4*)&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
+            MeasurePointToSegment(&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
             if ((100.0f < distance || segmentParam == 0.0f) && (25.0f < distance || 0.0f < self->velocity.z)) {
                 continue;
             }
@@ -383,7 +383,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(vel));
             Vu0::Q(relEnd) = Vu0::MulAddX(Vu0::Q(relPos), Vu0::Q(relVel), Vu0::Scalar(MinF(LEAP_LOOKAHEAD_TIME, time)));
             relPos.z = relEnd.z = 0.0f;
-            MeasurePointToSegment((Vec4*)&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
+            MeasurePointToSegment(&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
             if ((distance > point->radius || segmentParam == 0.0f) && (point->radius * 0.25f < distance || 0.0f < self->velocity.z)) {
                 continue;
             }
@@ -434,24 +434,15 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
 #define LEDGE_FLOOR_NORMAL_Z 0.7f       // a face whose normal z exceeds it is a floor
 #define LEDGE_WALL_NORMAL_Z 0.55f       // a face whose normal z is below it is a wall
 
-// An edge of a mesh as the ledge test reads it: the two vertices it joins and the two faces it lies
-// between.
-struct MeshEdgePair {
-    s16 vertA;
-    s16 vertB;
-    s16 faceA;
-    s16 faceB;
-};
-
 // For a mesh edge between a floor face (normal z over 0.7) and a wall face (under 0.55), gives in
 // *offset the edge's horizontal unit normal turned to the side the wall face faces, and 1; any
 // other edge gives 0.
-s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdgePair* edge, Vec4* offset)
+s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec4* offset)
 {
     CollisionMesh* mesh = &collider->meshCopy;
     MeshFace* faces = (MeshFace*)mesh->faces;
-    MeshFace* faceA = &faces[edge->faceA];
-    MeshFace* faceB = &faces[edge->faceB];
+    MeshFace* faceA = &faces[edge->face[0]];
+    MeshFace* faceB = &faces[edge->face[1]];
     MeshFace* flat;
     if (LEDGE_FLOOR_NORMAL_Z < faceA->normal.z && faceB->normal.z < LEDGE_WALL_NORMAL_Z) {
         flat = faceB;
@@ -463,8 +454,8 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdgePair* edge,
     Vec4* verts = (Vec4*)mesh->verts;
     Vec4 edgeDir;
     Vec4 normal;
-    u128 endB = Vu0::Q(verts[edge->vertB]);
-    u128 endA = Vu0::Q(verts[edge->vertA]);
+    u128 endB = Vu0::Q(verts[edge->y]);
+    u128 endA = Vu0::Q(verts[edge->x]);
     Vu0::Q(edgeDir) = Vu0::Sub(endB, endA);
     // The edge's horizontal normal (the edge turned a quarter about z), toward the wall's side.
     normal.z = 0.0f;
@@ -519,7 +510,7 @@ s32 TestProbeSegmentsAgainstColliders(Collider* self, void* point, Quad16* src)
                 if (CollectColliderSpans(part, &scratch.segStart, &scratch.segEnd, 1, &scratch.span) > 0) {
                     if (end < PROBE_BLOCKING_SEGMENTS * 2) return 0;
                     if (scratch.span.time[0] == 0.0f) return 0;
-                    if (LEDGE_FLOOR_NORMAL_Z < ((Vec4*)&scratch.span.q[2])->z) floorHits++;
+                    if (LEDGE_FLOOR_NORMAL_Z < scratch.span.q[2].z) floorHits++;
                 }
             }
         }
@@ -527,25 +518,12 @@ s32 TestProbeSegmentsAgainstColliders(Collider* self, void* point, Quad16* src)
     return floorHits >= 2;
 }
 
-struct EdgeNode : MeshEdgePair {
-    EdgeNode* nextInFirst;
-    EdgeNode* nextInSecond;
-};
-
-struct EdgeGroup {
-    u8 pad00[8];
-    f32 normalZ;
-    u8 padC[8];
-    EdgeNode* firstEdges;
-    EdgeNode* secondEdges;
-};
-
 #define LEDGE_VERTEX_EDGE_MAX 0x40  // the most edges gathered around a contact's vertex
 
 // The scratch space of ComputeLedgeOffsetForContact: the edges around a vertex, or one edge's ledge
 // offset and the span its test gives.
 union LedgeScratch {
-    MeshEdgePair* vertexEdges[LEDGE_VERTEX_EDGE_MAX];
+    MeshEdge* vertexEdges[LEDGE_VERTEX_EDGE_MAX];
     struct {
         Vec4 edgeOffset;
         ColliderSpan span;
@@ -553,12 +531,12 @@ union LedgeScratch {
 };
 typedef char check_LedgeScratch[sizeof(LedgeScratch) == 0x100 ? 1 : -1];
 
-// Adds to sum the ledge offset of a face group's edge whose segment meets Sly's tree, setting found.
-static inline void AddGroupEdgeOffset(Collider* self, Collider* part, EdgeNode* edge, LedgeScratch& scratch, u128& sum, s32& found)
+// Adds to sum the ledge offset of an edge of the contact's face whose segment meets Sly's tree, setting found.
+static inline void AddFaceEdgeOffset(Collider* self, Collider* part, MeshEdge* edge, LedgeScratch& scratch, u128& sum, s32& found)
 {
     if (ComputeLedgeEdgeOffset(self, part, edge, &scratch.edgeOffset) != 0) {
         Vec4* verts = (Vec4*)part->meshCopy.verts;
-        if (CollectTreeNodeSpans(self->tree.nodes, verts + edge->vertA, verts + edge->vertB, 0, 2, &scratch.span) > 0) {
+        if (CollectTreeNodeSpans(self->tree.nodes, verts + edge->x, verts + edge->y, 0, 2, &scratch.span) > 0) {
             found = 1;
             sum = Vu0::Add(sum, Vu0::Q(scratch.edgeOffset));
         }
@@ -567,7 +545,7 @@ static inline void AddGroupEdgeOffset(Collider* self, Collider* part, EdgeNode* 
 
 // Works out in *offset the horizontal direction away from a ledge for a contact on part, by the
 // contact's kind: a vertex against a face sums the ledge edges on that vertex, two crossing edges
-// take that edge's, and an edge against a face sums the ledge edges of its face group whose
+// take that edge's, and an edge against a face sums the ledge edges around that face whose
 // segment meets Sly's tree. Then it tests the probe segments at the point
 // (TestProbeSegmentsAgainstColliders) and gives 1 when the ledge is usable.
 s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, void* feature, Vec4* offset)
@@ -580,7 +558,7 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         u128 sum = Vu0::Q(g_zeroVector);
         s32 found = 0;
         s32 vertex = (Vec4*)feature - (Vec4*)mesh->verts;
-        s32 edgeCount = CollectEntriesForKey((KeyedPointSet*)mesh, (KeyedPointSet*)&part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, (KeyedEdge**)scratch.vertexEdges);
+        s32 edgeCount = CollectEntriesForKey(mesh, &part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, scratch.vertexEdges);
         for (s32 i = 0; i < edgeCount; i++) {
             if (ComputeLedgeEdgeOffset(self, part, scratch.vertexEdges[i], &edgeOffset) != 0) {
                 found = 1;
@@ -594,23 +572,23 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         break;
     }
     case CONTACT_KIND_EDGE_EDGE:
-        if (ComputeLedgeEdgeOffset(self, part, (MeshEdgePair*)feature, offset) == 0) {
+        if (ComputeLedgeEdgeOffset(self, part, (MeshEdge*)feature, offset) == 0) {
             return 0;
         }
         break;
     case CONTACT_KIND_EDGE_FACE: {
-        EdgeGroup* group = (EdgeGroup*)feature;
-        if (group->normalZ < LEDGE_FLOOR_NORMAL_Z) {
+        MeshFace* face = (MeshFace*)feature;
+        if (face->normal.z < LEDGE_FLOOR_NORMAL_Z) {
             return 0;
         }
         u128 sum = Vu0::Q(g_zeroVector);
         s32 found = 0;
-        // The group's edges sit on two chained lists.
-        for (EdgeNode* edge = group->firstEdges; edge != 0; edge = edge->nextInFirst) {
-            AddGroupEdgeOffset(self, part, edge, scratch, sum, found);
+        // The face's edges sit on two chained lists: its own, and those whose face across is it.
+        for (MeshEdge* edge = face->edges; edge != 0; edge = edge->next) {
+            AddFaceEdgeOffset(self, part, edge, scratch, sum, found);
         }
-        for (EdgeNode* edge = group->secondEdges; edge != 0; edge = edge->nextInSecond) {
-            AddGroupEdgeOffset(self, part, edge, scratch, sum, found);
+        for (MeshEdge* edge = face->acrossEdges; edge != 0; edge = edge->link) {
+            AddFaceEdgeOffset(self, part, edge, scratch, sum, found);
         }
         if (found == 0) {
             return 0;
@@ -652,7 +630,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             if (owner != 0 && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == COLLIDER_FLAG_LEDGE_CLASS_NO_HANG) {
                 continue;
             }
-            s32 feature;
+            void* feature;
             // The contact's ledge feature (vertex, edge or face) on the other side.
             switch (contact->kind) {
             case CONTACT_KIND_VERTEX_FACE:
@@ -677,7 +655,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             default:
                 continue;
             }
-            if (ComputeLedgeOffsetForContact(self, other, &contact->end[1 - side].point, contact->kind, (void*)feature, &offset) == 0) {
+            if (ComputeLedgeOffsetForContact(self, other, &contact->end[1 - side].point, contact->kind, feature, &offset) == 0) {
                 continue;
             }
             if ((self->stateBits & COLLIDER_STATE_BIT_2) == 0 || (contact->end[1 - side].body->stateBits & COLLIDER_STATE_BIT_2) == 0) {
@@ -841,7 +819,7 @@ void SendDiveLandingEvents(Player* self)
             }
         } else if (collider->tree.nodes != 0) {
             MeshPointHit hits[DIVE_HIT_MAX];
-            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.count2, (FaceRef*)collider->tree.nodes, 0, &collider->meshCopy, DIVE_HIT_MAX, (MeshHitEntry*)hits);
+            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.count2, collider->tree.nodes, 0, &collider->meshCopy, DIVE_HIT_MAX, (MeshHitEntry*)hits);
             s32 j;
             for (j = 0; j < hitCount; j++) {
                 if (IsInsideRange((ValueRange*)band, hits[j].point.z)) {
@@ -949,7 +927,7 @@ s32 IsPlayerStuckInAir(Player* self)
             cursor++;
         }
     }
-    SolveActiveSetSystem(contactCount, (u8*)gram, downDots, weights);
+    SolveActiveSetSystem(contactCount, gram, downDots, weights);
     Vu0::Q(push) = down.q;
     cursor = weights;
     for (row = self->contacts->head; row != 0; row = row->next) {
@@ -1044,13 +1022,13 @@ void UpdatePlayerInAir(Player* self)
         self->ledgeCollider = part;
         TransformPointBetweenFrames(0, (PlacedObject*)part, &hitEnd->point, (Vec4*)self->ledgeLocalPoint);
         self->ledgeKind = hit->kind;
-        s32 key;
+        void* feature;
         if (end == 0) {
-            key = hit->featureEnd1;
+            feature = hit->featureEnd1;
         } else {
-            key = hit->featureEnd0;
+            feature = hit->featureEnd0;
         }
-        self->ledgeKey = key;
+        self->ledgeFeature = feature;
         self->ledgeOffset = ledgeOffset;
         SetPlayerState(self, PLAYER_STATE_LEDGE_HANG, PLAYER_SUBSTATE_NONE);
         return;
@@ -1131,7 +1109,7 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
-        targetPos = *(Vec4*)&self->leapTarget->pos;
+        targetPos = self->leapTarget->pos;
         targetVel = g_zeroVector;
         TransformPointAtTime((PlacedObject*)self->leapTarget->parent, 0, rec->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
         RetargetPlayerLeap(self, targetPos, targetVel);
@@ -1146,7 +1124,7 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        targetPos = *(Vec4*)&self->targetNode->pos;
+        targetPos = self->targetNode->pos;
         targetVel = g_zeroVector;
         TransformPointAtTime((PlacedObject*)self->targetNode->parent, 0, rec->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
         RetargetPlayerLeap(self, targetPos, targetVel);

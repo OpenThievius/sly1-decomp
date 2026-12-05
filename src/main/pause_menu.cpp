@@ -145,10 +145,10 @@ extern DisplayPositionRegs g_displayRegisters;
 extern u8 g_hideoutLevelKey[];
 extern CardSlot g_cardSlots[];
 extern CardSlot* g_cardSlotInAction;
-extern f32 D_00262CEC;
+extern f32 g_padSecondStickMagnitude;
 extern u8 g_fadeRampProfile[];
 extern s32 g_timerCaptionState;
-extern s32 D_00269984;
+extern s32 g_showSaveAndQuit;
 
 // This file's buffers, defined after the tables that point to them.
 extern s32 g_pauseMenuItems[];
@@ -206,13 +206,12 @@ struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32
     out->SetVerticalAlign(TEXT_ALIGN_START);
 } };
 
-// Draws a frame style's box through its font's drawBox method, when the style has a font.
-struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, void* d)
+// Draws a frame style's box through its font, when the style has a font.
+struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, PacketWriter* d)
 {
-    Font* hk = style->font;
-    if (hk != 0) {
-        // the class's this-adjustment from its vtable, not a field
-        hk->vt->drawBox((Font*)((u8*)hk + hk->vt->adj9), style, out, d);
+    Font* font = style->font;
+    if (font != 0) {
+        font->DrawFrame(style, out, d);
     }
 } };
 
@@ -604,7 +603,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         ChoiceLabels* texts = &g_choiceTextSets[choice];
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            if (D_00269984 != 0) {
+            if (g_showSaveAndQuit != 0) {
                 CopyString(label, texts->labels[1]);
             } else {
                 CopyString(label, texts->labels[0]);
@@ -701,10 +700,9 @@ void BuildPauseMenuPage(PauseMenu* self)
     f32 width = 0.0f;
     f32 itemsWidth = 0.0f;
     f32 height = 0.0f;
-    TextReader reader;
     if (row->title != 0) {
         PushFontScale(self->font, row->titleScale, row->titleScale);
-        InitTextReader(&reader, row->title, self->font);
+        TextReader reader(row->title, self->font);
         f32 titleWidth, titleHeight;
         MeasureText(&reader, 500.0f, &titleWidth, &titleHeight);
         PopFontScale(self->font);
@@ -723,11 +721,11 @@ void BuildPauseMenuPage(PauseMenu* self)
         if (texts->count != 0) {
             // A two-state choice is as wide as its wider text.
             for (s32 j = 0; j < texts->count; j++) {
-                InitTextReader(&reader, texts->labels[j], self->font);
+                TextReader reader(texts->labels[j], self->font);
                 labelWidth = SumTextWidth(&reader) >? labelWidth;
             }
         } else {
-            InitTextReader(&reader, GetMenuChoiceLabel(row->items[i]), self->font);
+            TextReader reader(GetMenuChoiceLabel(row->items[i]), self->font);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {
@@ -1288,13 +1286,13 @@ void DrawPauseMenu(PauseMenu* self)
         boxY = self->shownY * slide + centerY * (1.0f - slide);
         boxHeight = fullHeight * slide;
     }
-    // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades by
-    // D_00262CEC.
+    // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
+    // second stick is pushed (g_padSecondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
     menu = &g_pauseMenuPages[self->page];
     targetFade = 1.0f;
     if (self->page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
-        targetFade = 1.0f - D_00262CEC;
+        targetFade = 1.0f - g_padSecondStickMagnitude;
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
@@ -1333,12 +1331,11 @@ void DrawPauseMenu(PauseMenu* self)
     }
     // The title, centred at the top; the items start under it.
     if (menu->title != 0) {
-        TextReader reader;
         TextBoxLayout layout;
         Rgba4 titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
-        InitTextReader(&reader, menu->title, self->font);
+        TextReader reader(menu->title, self->font);
         titleColor.r = PAUSE_MENU_TITLE_GREY;
         titleColor.g = PAUSE_MENU_TITLE_GREY;
         titleColor.b = PAUSE_MENU_TITLE_GREY;
@@ -1359,11 +1356,10 @@ void DrawPauseMenu(PauseMenu* self)
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
         for (s32 item = 0; item < menu->count; item++) {
-            TextReader reader;
             if (item != 0) {
                 rowWidth += PauseMenuItemGap::Of(self->font);
             }
-            InitTextReader(&reader, GetMenuChoiceLabel(menu->items[item]), self->font);
+            TextReader reader(GetMenuChoiceLabel(menu->items[item]), self->font);
             rowWidth += SumTextWidth(&reader);
         }
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
@@ -1392,10 +1388,11 @@ void DrawPauseMenu(PauseMenu* self)
             grow = 1.0f;
         }
         // The label's width at the items' scale places it; grown, it stays centred on that place.
-        TextReader reader;
         label = GetMenuChoiceLabel(menu->items[i]);
-        InitTextReader(&reader, label, self->font);
-        width = SumTextWidth(&reader);
+        {
+            TextReader reader(label, self->font);
+            width = SumTextWidth(&reader);
+        }
         if (menu->vertical != 0) {
             itemX = boxX + (boxWidth - width) * 0.5f;
         }
@@ -1403,7 +1400,7 @@ void DrawPauseMenu(PauseMenu* self)
             f32 scale = menu->itemScale * self->blend * grow;
             PushFontScale(self->font, scale, scale);
         }
-        InitTextReader(&reader, label, self->font);
+        TextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight::Of(self->font);
         TextBoxLayout layout;

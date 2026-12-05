@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: initialises the IOP command buffers and RPC channels; takes a flags word (bit 1 sets D_eu_0025D6B8) that is passed on to the IOP.
-extern s32 D_eu_0025D6B8;
+// PAL: initialises the IOP command buffers and RPC channels; takes a flags word (bit 1 turns the debug prints off) that is passed on to the IOP.
+extern s32 g_iopDebugPrintsOff;
 
 void InitIopCommandChannels(s32 flags)
 {
@@ -16,9 +16,9 @@ void InitIopCommandChannels(s32 flags)
     g_iopCallbackTables[0] = g_iopCallbackTable0;
     g_iopCallbackTables[1] = g_iopCallbackTable1;
     if (flags & 2) {
-        D_eu_0025D6B8 = 1;
+        g_iopDebugPrintsOff = 1;
     } else {
-        D_eu_0025D6B8 = 0;
+        g_iopDebugPrintsOff = 0;
     }
     // Bind the command service, waiting until the IOP's server answers, then the bank load service.
     InitRemoteCalls(0);

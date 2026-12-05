@@ -293,20 +293,18 @@ void BeginRenderFrame(void)
 
 // Adds a DMA reference tag for the data from value to end (in quadwords) unless it is the same
 // start as the last one added.
-void AddDmaRefTagIfChanged(void* list, void* value, void* end)
+void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end)
 {
     if (g_lastDmaRefStart != value) {
         g_lastDmaRefStart = value;
-        // The list is passed as an untyped word (a physical address among them), so the call
-        // views it as a packet writer.
-        AddDmaRefTag((PacketWriter*)list, ((u32)((u8*)end - (u8*)value) + 15) >> 4, value);
+        AddDmaRefTag(writer, ((u32)((u8*)end - (u8*)value) + 15) >> 4, value);
     }
 }
 
 // Builds a small GIF packet that writes FINISH, puts it in the VIF stream after
 // a flush, adds the group microprogram's DMA reference when it changed and an end tag, then
 // detaches the packet buffer.
-void WriteGsFinishPacket(void* self, void* outCount, u8** outBegin)
+void WriteGsFinishPacket(PacketWriter* self, u32* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
     PacketWriter gif;
@@ -315,22 +313,22 @@ void WriteGsFinishPacket(void* self, void* outCount, u8** outBegin)
     BeginGifTag(&gif, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gif, GS_FINISH, 0);
     EndGifPacket(&gif);
-    WriteVifFlush((PacketWriter*)self);
-    WriteVifDirectFromWriter((PacketWriter*)self, &gif);
+    WriteVifFlush(self);
+    WriteVifDirectFromWriter(self, &gif);
     AddDmaRefTagIfChanged(self, g_groupMicroprogram, g_groupMicroprogramEnd);
-    AddDmaEndTag((PacketWriter*)self);
-    DetachPacketBuffer((PacketWriter*)self, (u32*)outCount, outBegin);
+    AddDmaEndTag(self);
+    DetachPacketBuffer(self, outCount, outBegin);
 }
 
 // Ends a draw packet: a one-register tag writing FINISH, the packet end, a DMA
 // end tag, and detaches the buffer.
-void CloseDrawBuffer(void* writer, void* outCount, u8** outBegin)
+void CloseDrawBuffer(PacketWriter* writer, u32* outCount, u8** outBegin)
 {
-    BeginGifTag((PacketWriter*)writer, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_FINISH, 0);
-    EndGifPacket((PacketWriter*)writer);
-    AddDmaEndTag((PacketWriter*)writer);
-    DetachPacketBuffer((PacketWriter*)writer, (u32*)outCount, outBegin);
+    BeginGifTag(writer, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(writer, GS_FINISH, 0);
+    EndGifPacket(writer);
+    AddDmaEndTag(writer);
+    DetachPacketBuffer(writer, outCount, outBegin);
 }
 
 // Finishes the frame being built: closes the GS and VIF packets, moves the objects released
@@ -338,8 +336,8 @@ void CloseDrawBuffer(void* writer, void* outCount, u8** outBegin)
 // the render thread.
 void SubmitRenderFrame(void)
 {
-    WriteGsFinishPacket(&g_vifPacketWriter, &g_buildFrame->vifPacketSize, 0);
-    CloseDrawBuffer(&g_gsPacketWriter, &g_buildFrame->gsPacketSize, 0);
+    WriteGsFinishPacket((PacketWriter*)&g_vifPacketWriter, &g_buildFrame->vifPacketSize, 0);
+    CloseDrawBuffer((PacketWriter*)&g_gsPacketWriter, &g_buildFrame->gsPacketSize, 0);
     g_buildFrame->releasedObjects = g_deferredReleaseListA;
     ClearList(&g_deferredReleaseListA);
     g_buildFrame->detachedRecords = g_deferredReleaseListB;

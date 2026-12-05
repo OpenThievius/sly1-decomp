@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the three debug messages are only printed while a global (US 0x25C3B8) is zero
-extern s32 D_0025C3B8;
+// PAL: the three debug messages are only printed while the debug prints are on
+extern s32 g_iopDebugPrintsOff;
 
 void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 callbackArg)
 {
@@ -11,7 +11,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == 0 && len == 0 && callback == 0) {
         ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
         while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
-            if (D_0025C3B8 == 0)
+            if (g_iopDebugPrintsOff == 0)
                 PrintFormatted("989snd.c: RPC collision!\n");
             PollIopCommands();
             SyncDataCache(0);
@@ -35,10 +35,10 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
             restoreDeferred = 1;
         }
         PollIopCommands();
-        if (waitCount == 1 && D_0025C3B8 == 0)
+        if (waitCount == 1 && g_iopDebugPrintsOff == 0)
             PrintFormatted("snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n", g_iopBufferIndex, *g_iopCommandBuffers[g_iopBufferIndex]);
     }
-    if (waitCount != 0 && D_0025C3B8 == 0)
+    if (waitCount != 0 && g_iopDebugPrintsOff == 0)
         PrintFormatted("snd_SendIOPCommandNoWait: continuing (%d).\n", waitCount);
     if (restoreDeferred != 0)
         g_iopFlushDeferred = 1;

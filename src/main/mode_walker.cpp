@@ -243,7 +243,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             SteerWalkerAimAtNearestTarget(&g_spinningSpriteElement, pad);
             // Turn the side part upright, square to the camera's view
             Vu0::Q(rot.r[2]) = Vu0::Q(self->worldRot.r[2]);
-            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
+            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
@@ -280,7 +280,7 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
     HitRequest request;
     UpdatePathFollower(self, dt);
     if (self->contactChainHead != 0) {
-        BodyContact* contact = (BodyContact*)self->contactChainHead;
+        BodyContact* contact = self->contactChainHead;
         do {
             s32 selfIsSecond = (contact->end[0].body != self);
             Collider* part = contact->end[1 - selfIsSecond].part;
@@ -288,14 +288,14 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
             if (part != 0 && (part->partMode == 1 || part->partMode == 4)) {
                 InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
                 while (part != 0) {
-                    if (((s32 (*)(Collider*, BodyContact*, HitRequest*))part->desc03()->prepareHit)(part, contact, &request) != 0) break;
+                    if (part->desc03()->prepareHit(part, contact, &request) != 0) break;
                     part = (Collider*)part->parent;
                 }
                 ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, &request);
             }
             contact = contact->next;
         } while (contact != 0);
-        FreePooledContactChain((World*)self->world, (BodyContact*)self->contactChainHead);
+        FreePooledContactChain((World*)self->world, self->contactChainHead);
         self->contactChainHead = 0;
     }
     // The follow part's springs ramp up along a curve of the time since the pulse began
@@ -505,7 +505,7 @@ void HandleModeWalkerNotification(ModeWalker* self, s32 kind, MessageBody* messa
 // handles them).
 void ExtractModeWalkerContacts(ModeWalker* self)
 {
-    ExtractContactsByPartMode(self, (BodyContact**)&self->contactChainHead);
+    ExtractContactsByPartMode(self, &self->contactChainHead);
 }
 
 // Changes the walker's mode: leaving MODE_WALKER_MODE_HIT or _THROWN starts the tint's fade, the

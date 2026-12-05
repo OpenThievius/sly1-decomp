@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Sets up a framed element with a 1.25 scaled copy of its font and the frame font
-// (D_eu_0027DB20, PAL's g_framedElementStyle); the frame cell sits at 0x520 (US 0x210).
-extern FrameStyle D_eu_0027DB20;
+// Sets up a framed element with a 1.25 scaled copy of its font and the frame font; the frame cell
+// sits at 0x520 (US 0x210).
 
 void SetupScreenElementText(PalScreenElement* self);
 s32 IsFontLoaded(s32 a);
@@ -15,7 +14,7 @@ void InitFramedElement(PalScreenElement* self)
     Font* font = self->font;
     self->font = font->Clone(1.25f, 1.25f);
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT) != 0) {
-        self->frame = &D_eu_0027DB20;
+        self->frame = &g_framedElementStyle;
         self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
     }
 }

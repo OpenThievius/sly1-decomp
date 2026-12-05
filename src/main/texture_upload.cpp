@@ -103,13 +103,11 @@ void InitBumpAllocator(BumpAllocator* self, s32 start, s32 limit)
 // Puts the cursor back at the start.
 void ResetBumpAllocator(BumpAllocator* self) { self->next = self->start; }
 
-// Returns the allocator's cursor and moves it on by size. It takes the allocator as its words
-// (callers pass a BumpAllocator).
-s32 AllocateBump(s32* self, s32 size)
+// Returns the allocator's cursor and moves it on by size.
+s32 AllocateBump(BumpAllocator* self, s32 size)
 {
-    BumpAllocator* allocator = (BumpAllocator*)self;
-    s32 address = allocator->next;
-    allocator->next = address + size;
+    s32 address = self->next;
+    self->next = address + size;
     return address;
 }
 
@@ -185,7 +183,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
     for (s32 i = 0; i < g_imageRecordCountB; i++) {
         PaletteRecord* record = &g_imageRecordsB[i];
         if ((record->flags & mask) == mask) {
-            s32 address = AllocateBump((s32*)allocator, record->bumpSize);
+            s32 address = AllocateBump(allocator, record->bumpSize);
             BuildPaletteTexRegister(record, address);
             if (packet != 0) {
                 StartPaletteUpload(record, address, packet);
@@ -194,7 +192,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
         }
     }
     if ((allocator->next & (TEXTURE_IMAGES_ALIGN - 1)) != 0) {
-        AllocateBump((s32*)allocator, TEXTURE_IMAGES_ALIGN - (allocator->next & (TEXTURE_IMAGES_ALIGN - 1)));
+        AllocateBump(allocator, TEXTURE_IMAGES_ALIGN - (allocator->next & (TEXTURE_IMAGES_ALIGN - 1)));
     }
     // The images; a 32-bit one starts on a page.
     for (s32 i = 0; i < g_imageRecordCountA; i++) {
@@ -202,9 +200,9 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
         if ((record->flags & mask) == mask) {
             s32 address;
             if (record->pixelFormat == GS_PSMCT32 && (allocator->next & (GS_PAGE_BLOCKS - 1)) != 0) {
-                AllocateBump((s32*)allocator, GS_PAGE_BLOCKS - (allocator->next & (GS_PAGE_BLOCKS - 1)));
+                AllocateBump(allocator, GS_PAGE_BLOCKS - (allocator->next & (GS_PAGE_BLOCKS - 1)));
             }
-            address = AllocateBump((s32*)allocator, record->bumpSize);
+            address = AllocateBump(allocator, record->bumpSize);
             BuildImageTexRegister(record, address);
             if (packet != 0) {
                 StartImageUpload(record, address, packet);
@@ -413,7 +411,7 @@ void* UploadImagesByMask(u32 mask)
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
             UsePacketBufferMemory(&gifWriter, sizeof(scratch) / 16, scratch);
-            s32 address = AllocateBump((s32*)&span, record->bumpSize);
+            s32 address = AllocateBump(&span, record->bumpSize);
             BuildPaletteTexRegister(record, address);
             StartPaletteUpload(record, address, &gifWriter);
             *(u64*)(gifWriter.curS - 0x10) |= GIF_TAG_EOP; // the image tag ends its packet
@@ -431,7 +429,7 @@ void* UploadImagesByMask(u32 mask)
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
             UsePacketBufferMemory(&gifWriter, sizeof(scratch) / 16, scratch);
-            s32 address = AllocateBump((s32*)&span, record->bumpSize);
+            s32 address = AllocateBump(&span, record->bumpSize);
             BuildImageTexRegister(record, address);
             StartImageUpload(record, address, &gifWriter);
             *(u64*)(gifWriter.curS - 0x10) |= GIF_TAG_EOP; // the image tag ends its packet

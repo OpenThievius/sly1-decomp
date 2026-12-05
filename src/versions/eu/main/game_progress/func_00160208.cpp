@@ -8,7 +8,7 @@ void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
     *sprints = 0;
     *vaults = 0;
     *keys = 0;
-    PalLevelInfo* level = D_eu_002490F0;
+    PalLevelInfo* level = (PalLevelInfo*)g_levelInfos;
     PalLevelInfo* end = level + LEVEL_INFO_COUNT;
     do {
         if ((level->id >> 8) == episode) {

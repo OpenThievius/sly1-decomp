@@ -64,7 +64,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_KEY_UNLOCK = 30,
     // PLAYER_STATE_DIVE
     PLAYER_SUBSTATE_DIVE = 31,
-    PLAYER_SUBSTATE_DIVE_32 = 32,           // nothing sets it; its clip is Player::f25BC [inference: unused]
+    PLAYER_SUBSTATE_DIVE_32 = 32,           // nothing sets it; its clip is Player::diveAnim32 [inference: unused]
     // PLAYER_STATE_BINOCUCOM
     PLAYER_SUBSTATE_BINOCUCOM_RAISE = 33,
     PLAYER_SUBSTATE_BINOCUCOM_LOOK = 34,

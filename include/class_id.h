@@ -57,7 +57,7 @@ enum ClassId {
     CLASS_SEQUENCED_OBJECT = 0x32,                  // g_sequencedObjectClass
     CLASS_BLINK_OBJECT = 0x33,                      // g_blinkObjectClass
     CLASS_ID_FILTER_OBJECT = 0x34,                  // g_idFilterObjectClass
-    CLASS_UNNAMED_35 = 0x35,                        // D_002198F0 (a collider class no code names yet)
+    CLASS_DRAW_FORWARDING_COLLIDER = 0x35,          // g_drawForwardingColliderClass: draw_forwarding_collider.h
     CLASS_CONTACT_TRACKER = 0x36,                   // g_contactTrackerClass
     CLASS_OVERLAP_TRACKER = 0x37,                   // g_overlapTrackerClass
     CLASS_FLAGGED_OBJECT = 0x38,                    // g_flaggedObjectClass
@@ -86,7 +86,7 @@ enum ClassId {
     CLASS_UNNAMED_4F = 0x4F,                        // D_00219260 (a placed-object class no code names yet)
     CLASS_EFFECT_SPAWNER = 0x50,                    // g_effectSpawnerClass: effect_spawner.h
     CLASS_CONE_VOLUME = 0x51,                       // g_coneVolumeClass
-    CLASS_UNNAMED_52 = 0x52,                        // D_00219A20 (a placed-object class no code names yet)
+    CLASS_DRAW_FORWARDING_OBJECT = 0x52,            // g_drawForwardingObjectClass: draw_forwarding_object.h
     CLASS_OBJECT_GROUP = 0x53,                      // g_objectGroupClass
     CLASS_CAMERA_POSITIONED_OBJECT = 0x54,          // g_cameraPositionedObjectClass
     CLASS_PICKUP = 0x55,                            // g_pickupClass

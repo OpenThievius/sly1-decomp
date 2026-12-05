@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: self/hud fields 0x310 further on, screen-position clamps 438..874 and 15..129 at PAL-only
-// floats, per-language hint texts through GetTextTableEntry, and a text-scan on the autosave notice.
-extern CardSlot D_eu_00255538[];
-extern f32 D_eu_0026BB30;   // PAL's g_screenAdjustX
-extern f32 D_eu_0026BB34;   // PAL's g_screenAdjustY
-extern u8 D_eu_00263550[];
-extern u16 D_eu_00263558[];
+// PAL: self/hud fields 0x310 further on, screen-position clamps 438..874 and 15..129, per-language
+// hint texts through GetTextTableEntry, and a text-scan on the autosave notice.
+extern s8 g_fontEscapeKeys[];
+extern u16 g_fontEscapeWideKeys[];
 const char* GetTextTableEntry(s32 id);
 #define PAL_COMPLETION_CAPTION ((PalCounterCaption*)&g_completionPercentCaption)
 #define PAL_SCREEN_ADJUST_MIN_X 438.0f
@@ -109,7 +106,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
     if (pad->flags & PAD_BUTTON_SQUARE) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_SQUARE);
         if (self->page == PAUSE_MENU_PAGE_SAVE_GAME || self->page == PAUSE_MENU_PAGE_NEW_GAME) {
-            CardSlot* slot = &D_eu_00255538[row->items[self->cursor]];
+            CardSlot* slot = &g_cardSlots[row->items[self->cursor]];
             if (slot->totalTime != 0.0f) {
                 g_cardSlotInAction = slot;
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_ERASE);
@@ -134,12 +131,12 @@ void UpdatePauseMenu(PalPauseMenu* self)
         if (moveX == 0.0f && moveY == 0.0f) {
             return;
         }
-        D_eu_0026BB30 = ClampHelper::Of(D_eu_0026BB30 + moveX * g_screenAdjustRateX, PAL_SCREEN_ADJUST_MIN_X, PAL_SCREEN_ADJUST_MAX_X);
-        f32 newY = ClampHelper::Of(D_eu_0026BB34 + moveY * g_screenAdjustRateY.verticalRate, PAL_SCREEN_ADJUST_MIN_Y, PAL_SCREEN_ADJUST_MAX_Y);
-        D_eu_0026BB34 = newY;
+        g_screenAdjustX = ClampHelper::Of(g_screenAdjustX + moveX * g_screenAdjustRateX, PAL_SCREEN_ADJUST_MIN_X, PAL_SCREEN_ADJUST_MAX_X);
+        f32 newY = ClampHelper::Of(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, PAL_SCREEN_ADJUST_MIN_Y, PAL_SCREEN_ADJUST_MAX_Y);
+        g_screenAdjustY = newY;
         {
             DisplayPositionRegs* regs = &g_displayRegisters;
-            s32 x = ConvertFloatToU32(D_eu_0026BB30);
+            s32 x = ConvertFloatToU32(g_screenAdjustX);
             DisplayReg64 displayB = regs->displayRegB;
             DisplayReg32 displayA = regs->displayRegA;
             displayB.x = x;
@@ -164,7 +161,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
         } else {
             s32 choice = row->items[self->cursor];
             if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < ARRAY_COUNT(g_memoryCard.slots)) {
-                CardSlot* slot = &D_eu_00255538[choice];
+                CardSlot* slot = &g_cardSlots[choice];
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
                     if (slot->totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_ERASE));
@@ -215,7 +212,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
             if (next == 0) {
                 break;
             }
-            if (c == '&' && (next == D_eu_00263558[1] || next == D_eu_00263550[1])) {
+            if (c == '&' && (next == g_fontEscapeWideKeys[1] || next == (u8)g_fontEscapeKeys[1])) {
                 found = 1;
                 break;
             }

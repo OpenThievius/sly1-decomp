@@ -546,16 +546,15 @@ ScriptValue SetScriptFollowObjects(PlacedObject* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Script function: sets the four bits of the collider's flags starting at bit 36 to the given
-// value.
-ScriptValue SetScriptColliderFlagNibble36(Collider* obj, s32 count, ScriptValue* args)
+// Script function: sets the collider's ledge class (SetColliderLedgeClass) to the given value.
+ScriptValue SetScriptColliderLedgeClass(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 value;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &value);
-    SetColliderFlagNibble36(obj, value);
+    SetColliderLedgeClass(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1301,7 +1300,7 @@ ScriptValue RemoveScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
-    void* handle; // the handle PushScriptSoundLevel gave the script as an integer
+    SoundLevelEntry* handle; // the handle PushScriptSoundLevel gave the script as an integer
     kinds = ARG_INT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &handle);
     RemoveSoundLevelBuiltin(obj, handle);
@@ -2943,7 +2942,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderOverrideRadius; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 864; p->putter = 864; p->offset = 864; p->floatValue = 0.5f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 868; p->putter = 868; p->offset = 868; p->floatValue = 1.0f; p++;
-    p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderFlagBit47; p->offset = (sptr)SetColliderFlagBit47; p++;
+    p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderContactSource; p->offset = (sptr)SetColliderContactSource; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderFlagBit48; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderGravityDisabled; p->offset = (sptr)SetColliderGravityDisabled; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderTreeContactsDropped; p->offset = (sptr)SetColliderTreeContactsDropped; p++;
@@ -2952,10 +2951,10 @@ void FillObjectPropertyTable()
     p->type = ARG_LIST | ARG_OBJECT | 0x3; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)CollectContactingPartsToScriptList; p++;
     p->type = ARG_WORD | 0x21; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1248; p->putter = 1248; p->offset = 1248; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD; p->getter = 976; p++;
-    p->type = ARG_WORD | 0x24; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderFlagNibble32; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptColliderFlagNibble36; p->putter = 1; p++;
+    p->type = ARG_WORD | 0x24; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderCameraClass; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptColliderLedgeClass; p->putter = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptPointInsideCollider; p->putter = 1; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColliderFlagBit52; p->putter = (sptr)SetColliderFlagBit52; p->offset = (sptr)SetColliderFlagBit52; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColliderSkipsTargetMemo; p->putter = (sptr)SetColliderSkipsTargetMemo; p->offset = (sptr)SetColliderSkipsTargetMemo; p++;
     p->type = ARG_VECTOR_A; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 64; p->putter = 64; p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 80; p->putter = 80; p++;
     // World position and rotation, keyed values, arrival points, sub-groups.

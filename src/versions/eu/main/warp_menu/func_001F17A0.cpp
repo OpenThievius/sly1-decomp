@@ -12,7 +12,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
     if (anchor != 0) {
         TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, (Vec4*)((u8*)anchor + 0x40), &point);
         Camera* camera = g_camera;
-        Vu0::Q(point) = Vu0::Rotate(camera->rotation, Vu0::Q(point));
+        Vu0::Q(point) = Vu0::Rotate(camera->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
         ProjectPointToCamera(camera, &point, out);
         // From -1..1 (y up) to pixels (y down).

@@ -399,7 +399,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
                 ReadBufferedStreamBytes(stream, nrefs * 4, refs);
                 mesh = (StripMesh*)&g_animRecords[ReadBufferedU16(stream)];
                 strip->mesh = mesh;
-                strip->f14 = ReadBufferedU8(stream);
+                strip->litScale = ReadBufferedU8(stream);
                 strip->nbones = ReadBufferedU8(stream);
                 for (s32 n = 0; n < strip->nbones; n++) {
                     strip->bones[n] = ReadBufferedU8(stream);
@@ -906,7 +906,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
     off = 0x24;
     FillMemory(hdr->unpack, 0, 0x18);
     hdr->unpack->vertexStride = 4;
-    hdr->unpack->f12 = hdr->f14 * 0x7FA6 / 0xFF;
+    hdr->unpack->litScale = hdr->litScale * 0x7FA6 / 0xFF;
     hdr->unpack->off[0] = off;
     off = vertexCount * 4 + 0x24;
     hdr->unpack->off[1] = off;
@@ -1579,7 +1579,7 @@ struct PartHeaderBatch {
     s32 lightCount;         // 0x9C
     union {
         Quad16 center;      // 0xA0
-        struct { f32 pad[3]; f32 fAC; } w;
+        struct { f32 pad[3]; f32 worldValue; } w; // 0xAC: 1.0 for a part with flag 4, else World::value
     };
 };
 // The header batch's size in quadwords (PartHeaderBatch).
@@ -1773,9 +1773,9 @@ void DrawModelPart(PartDrawRequest* self)
     header.scale = self->scale;
     header.f98 = 1;
     if (part->flags & 4) {
-        header.w.fAC = 1.0f;
+        header.w.worldValue = 1.0f;
     } else {
-        header.w.fAC = g_currentWorld->value;
+        header.w.worldValue = g_currentWorld->value;
     }
     batchCount = 0;
 

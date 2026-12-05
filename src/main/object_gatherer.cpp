@@ -186,7 +186,7 @@ struct ListWalker {
 };
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
-extern s32 D_00270454;
+extern s32 g_binocucomScreenOpen;
 extern s32 g_memoryChecksumFailed;
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -1279,7 +1279,7 @@ void OpenVault(Vault* self)
         self->queueCount = 0;
     }
 
-    if (D_00270454 != 0) {
+    if (g_binocucomScreenOpen != 0) {
         PopStackElement(&g_elementStack);
     }
     // Record the reward, count the vault, and queue the lines for it.
@@ -1432,12 +1432,12 @@ void RemoveObjectGatherer(ObjectGatherer* self)
     RemoveFromList(&self->world->objectGatherers, self);
 }
 
-// Copies the collider but keeps this gatherer's own 64-bit value at 0x600 (q600).
+// Copies the collider but keeps this gatherer's own link in the world's list of gatherers.
 void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src)
 {
-    PackedS64 kept = self->q600;
+    PackedS64 link = self->gathererLink;
     CopyCollider(self, src);
-    self->q600 = kept;
+    self->gathererLink = link;
 }
 
 // A hiding place a gatherer can flee to (a gather target, ChooseObjectGathererCandidate): a point
@@ -1480,7 +1480,7 @@ void StepObjectGatherer(ObjectGatherer* self, f32 dt)
         TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
         break;
     default:
-        SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, (f32*)self->rotationSpring, dt);
+        SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, self->rotationSpring->gains, dt);
         break;
     }
 }
@@ -1620,8 +1620,8 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
                 }
                 g_activeListFrames = frame.prev;
             } else {
-                self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-                self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setVelocity(self, &g_zeroVector);
+                self->desc02()->setSpin(self, &g_zeroVector);
             }
             break;
         }
@@ -1810,8 +1810,8 @@ void SetObjectGathererSuspended(ObjectGatherer* self, s32 suspend)
         SetColliderPartListed((ObjectGatherer*)part, suspend == 0);
         part = parts.Next();
     }
-    self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-    self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+    self->desc02()->setVelocity(self, &g_zeroVector);
+    self->desc02()->setSpin(self, &g_zeroVector);
 }
 
 // Switches the gatherer to a new state (nothing if unchanged): leaving the hiding place brings it

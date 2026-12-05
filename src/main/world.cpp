@@ -198,7 +198,7 @@ void SetWorldGravityZ(World* self, f32 z);
 s32 GetCachedVoiceParam(s32 index);
 void StopAllSoundsAndWait(void);
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
-void* PushSoundLevel(s32 level);
+SoundLevelEntry* PushSoundLevel(s32 level);
 void RemoveSoundLevelAndRecompute(SoundLevelEntry* entry);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
 s32 HasStreamVoice(void);
@@ -489,7 +489,7 @@ static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
 // both lowered by its radius, the start drawn back by one radius more, and keeps its lowest hit of
 // the frame; the ground hit may be a child group (which starts its delay) or a mass-scaling
 // collider (which takes the follower's weight). Anything else meets the follower's contact mesh.
-void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, void* faceList, void* cursor)
+void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
 {
     if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
         for (u32 i = 0; i < 4; i++) {
@@ -501,7 +501,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             ColliderSpan hit;
             // The sweep, in world space: from the start point to the rest position, at the
             // bottom of the wheel
-            from = *(Vec4*)&wheel->startPoint->pos;
+            from = wheel->startPoint->pos;
             from.z = from.z - (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, 0, &from, &from);
             to = wheel->obj->initialPos;
@@ -516,10 +516,10 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             *fromQuad = Vu0::MulAddX(start, Vu0::DivX(back, Vu0::Sqrt(Vu0::Dot(back, back))), Vu0::Q(radiusSplat));
             if (CollectColliderSpansInTree(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
                 // Keep the wheel's lowest contact of this frame, with the ground's motion there
-                if (wheel->contactStamp != self->contactStamp + 1 || IsLowerAlong(wheel->contactPoint, *(Vec4*)&hit.q[0], self->rot.r[2])) {
+                if (wheel->contactStamp != self->contactStamp + 1 || IsLowerAlong(wheel->contactPoint, hit.q[0], self->rot.r[2])) {
                     wheel->contactStamp = self->contactStamp + 1;
-                    wheel->contactPoint = *(Vec4*)&hit.q[0];
-                    wheel->contactDirection = *(Vec4*)&hit.q[2];
+                    wheel->contactPoint = hit.q[0];
+                    wheel->contactDirection = hit.q[2];
                     ComputeObjectMotionInFrame(other, 0, &wheel->contactPoint, &wheel->contactVelocity, 0, 0, 0);
                 }
                 // A child group touched starts its delay; a mass-scaling collider that accepts the
@@ -549,9 +549,9 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
     } else if (self->contactMesh != 0 && IsObjectAttached((Collider*)self->contactMesh) != 0) {
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             Collider* mesh = (Collider*)self->contactMesh;
-            AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, (FaceRef*)mesh->tree.nodes, 0, (PooledContact**)&self->contacts);
+            AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, mesh->tree.nodes, 0, &self->contacts);
         } else if (faceList != 0) {
-            CreateMeshPairContacts((Collider*)self->contactMesh, other, faceCount, (FaceRef*)faceList, (u8*)cursor, (PooledContact**)&self->contacts);
+            CreateMeshPairContacts((Collider*)self->contactMesh, other, faceCount, faceList, cursor, &self->contacts);
         }
     }
 }
@@ -629,13 +629,13 @@ void DrawPathFollower(PathFollower* self, void* viewer, DrawScale* scale)
     // The body: upright, stretched by the largest axis lengths
     if (self->bodyObject != 0) {
         f32 axisLength[3];
-        DrawTransform transform;
+        ScaledTransform transform;
         Vec4 pos;
         Mat3 rot;
         for (s32 i = 0; i < 3; i++) {
             Vu0::StoreX(axisLength[i], Vu0::Length(Vu0::Q(self->worldRot.r[i])));
         }
-        BuildPlacedObjectTransform(self, (Quad16*)scale, (ScaledTransform*)&transform);
+        BuildPlacedObjectTransform(self, (Quad16*)scale, &transform);
         RotateMatrixUpright(&self->worldRot, 0, &rot);
         f32 scaleX = axisLength[2] >? axisLength[0];
         f32 scaleY = axisLength[2] >? axisLength[1];
@@ -848,8 +848,8 @@ void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s3
 void SetPathFollowerMode(PathFollower* self, s32 mode)
 {
     if (mode != self->mode) {
-        *&self->mode = mode;
-        self->modeTime = g_gameTime;
+        self->mode = mode;
+        self->modeTime = g_gameClock.time;
         if (mode == PATH_FOLLOWER_MODE_PAD && self != GetActiveSwitchedCollider()) {
             ActivateSwitchedCollider(self);
         }
@@ -2112,15 +2112,15 @@ void HideCountedScreenElement(World* self)
 LINKER_REMNANT(func_001DDBF0);
 
 // For the script built-ins: pushes a sound level (PushSoundLevel).
-void* PushSoundLevelBuiltin(void* self, s32 level)
+SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)
 {
     return PushSoundLevel(level);
 }
 
 // For the script built-ins: removes a sound level and recomputes the level in force.
-void RemoveSoundLevelBuiltin(void* unused, void* entry)
+void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry)
 {
-    RemoveSoundLevelAndRecompute((SoundLevelEntry*)entry);
+    RemoveSoundLevelAndRecompute(entry);
 }
 
 // Makes an object the world's active follower (NotifyWorldActiveFollower calls it).

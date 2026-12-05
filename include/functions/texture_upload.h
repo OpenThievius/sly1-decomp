@@ -20,7 +20,7 @@ void InitMeshQueue();
 u32 CeilLog2(u32 n);
 void InitBumpAllocator(BumpAllocator* self, s32 start, s32 limit);
 void ResetBumpAllocator(BumpAllocator* self);
-s32 AllocateBump(s32* self, s32 size);
+s32 AllocateBump(BumpAllocator* self, s32 size);
 void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width, u32 height, s32 quadwords, void* writer);
 void BuildPaletteTexRegister(PaletteRecord* self, u32 address);
 void StartPaletteUpload(PaletteRecord* palette, s32 address, void* writer);

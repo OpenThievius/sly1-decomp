@@ -58,7 +58,7 @@ struct ObjectCycler : Collider {
     PlacedObject* obj5D0;   // 0x5D0
     MemberObject* group;    // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by slot 10)
     PlacedObject* maskedObject; // 0x5D8: an object whose visibility mask it sets
-    PackedFloatPair f5DC;   // 0x5DC: kept across the copy by slot 9
+    PackedFloatPair cyclerLink; // 0x5DC: its link in the world's list of cyclers (World::objectCyclers' link offset)
     void* handle;           // 0x5E4: made by StartSoundEffect in mode 0, given back with StopSoundRecord
     u8 pad5E8[0x5F0 - 0x5E8];
     Vec4 targetPos;         // 0x5F0: where states 0, 3 and 5 send it: the end of its Hermite move (SetObjectCyclerState)

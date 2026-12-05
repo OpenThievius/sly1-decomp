@@ -755,9 +755,9 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
             Vec4 toSound;
             f32 fadeBand = farRange - nearRange;
             f32 insideFar = farRange - distance;
-            Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*(Vec4*)pos), Vu0::Q(*(Vec4*)camera->position));
+            Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*(Vec4*)pos), Vu0::Q(camera->position));
             Vu0::Q(toSound) = Vu0::DivX(Vu0::Q(toSound), Vu0::Length(Vu0::Q(toSound)));
-            f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(*(Vec4*)camera->rotationRow1)));
+            f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(camera->rotationRow1)));
             f32 fade = insideFar / fadeBand;
             *pan = -across * 0.7f * (1.0f - fade);
             *volume = baseVolume * fade;
@@ -797,7 +797,7 @@ void* GetSoundListenerPosition(void)
     if (collider != 0 && collider->desc05()->isCameraFree(collider) != 0) {
         listener = &collider->worldPos;
     } else {
-        listener = g_camera->position;
+        listener = &g_camera->position;
     }
     return listener;
 }
@@ -852,15 +852,14 @@ f32 ComputeSoundListenerFactor(void* position)
 
 // The volume and pan of a sound at a position for the listener of the moment: the base volume
 // and no pan when there is no position, otherwise ComputeSoundVolumeAndPan on the distance.
-// (pan is a float; its s32* type is part of the function's symbol, so it stays.)
-void ComputeSoundAttenuation(void* position, f32* volume, s32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
+void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
 {
     if (position != 0) {
         f32 distance = ComputeSoundListenerFactor(position);
-        ComputeSoundVolumeAndPan(distance, position, volume, (f32*)pan, baseVolume, farRange, nearRange);
+        ComputeSoundVolumeAndPan(distance, position, volume, pan, baseVolume, farRange, nearRange);
     } else {
         *volume = baseVolume;
-        *pan = 0;
+        *pan = 0.0f;
     }
 }
 
@@ -978,7 +977,7 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     if (position) self->position = *position;
     // Positional when it has a place or repeats; then its first volume, pan and Doppler offset.
     self->positional = position || self->interval.value >= 0.0f;
-    ComputeSoundAttenuation(position, &self->volume, (s32*)&self->pan, baseVolume, farRange, nearRange);
+    ComputeSoundAttenuation(position, &self->volume, &self->pan, baseVolume, farRange, nearRange);
     ComputeSoundRecordDoppler(self);
 }
 
@@ -1485,14 +1484,14 @@ void InitIdLinkedObject(IdLinkedObject* self)
 {
     InitPlacedObject(self);
     self->color = 0x80808080;
-    self->f2D4 = 0.5f;
+    self->arcZoom = 0.5f;
     self->closeUpDistance = 400.0f;
-    self->f2DC = 0.5f;
-    self->f2E0 = 0.5f;
+    self->arcBoxU = 0.5f;
+    self->arcBoxV = 0.5f;
     self->closeUpScreenX = 0.3f;
     self->closeUpScreenY = 0.5f;
-    Vu0::Q(self->v2F0) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
-    Vu0::Q(self->v300) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
+    Vu0::Q(self->arcOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
+    Vu0::Q(self->arcPoint) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
     self->linkId = -1;
 }
 

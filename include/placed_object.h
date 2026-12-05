@@ -22,6 +22,8 @@ struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
 struct Animation;           // class 0x83 (animation.h)
 struct ObjectEvent;         // what slot 45 takes (object_event.h)
 struct OscPart;             // the oscillator part at +0x278 (oscillator.h)
+struct RampProfile;         // the ramps at +0x21C and +0x220 (ramp_profile.h)
+struct FaceTreeNode;        // the face tree at +0x8C (collider.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
@@ -31,6 +33,14 @@ struct __attribute__((aligned(16))) Vec4 {
 // Three rows: the placement matrix of the common block (+0xD0) and the two like it.
 struct Mat3 {
     Vec4 r[3];
+};
+
+// A spring's gains (+0x20C to +0x218), copied as one quadword. For a distance d the pull is
+// gains[2] * d + gains[1] + gains[0] / d (SteerColliderTowardPosition, ComputePositionSpringAcceleration);
+// for a rotation by an angle a, gains[2] * a * a + gains[1] * a + gains[0]
+// (SteerColliderTowardRotation, ComputeRotationSpringAcceleration).
+struct __attribute__((aligned(16))) SpringGains {
+    f32 gains[4];
 };
 
 // The identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0), in .rodata: read as a matrix (three lq) and
@@ -50,13 +60,12 @@ struct StartKeyNode {
 };
 
 // An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, SetupBlinkObject): its kind,
-// then the values those readers take of kinds 1 and 6.
+// then the values ApplyScaledOffset sets in a kind 6. The elements are cursor animators
+// (cursor_animator.h): SetupBlinkObject reads them as CursorAnimator.
 struct PlacedObjectElement {
     u8 pad00[0x08];
     s32 kind;               // 0x08: SetElementsScrollScale takes kind 6, SetCrossfadeRatioDeep kind 5, SetupBlinkObject kind 1
-    u8 pad0C[0x14 - 0x0C];
-    s32 f14;                // 0x14: SetupBlinkObject takes the first kind 1 with it set
-    u8 pad18[0x2C - 0x18];
+    u8 pad0C[0x2C - 0x0C];
     f32 x;                  // 0x2C: ApplyScaledOffset (kind 6)
     f32 y;                  // 0x30
 };
@@ -98,11 +107,11 @@ struct __attribute__((aligned(16))) ColorRecord {
 // what their methods do (config/us/classes.tsv, config/names/).
 struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*stepBeforeMove)(PlacedObject* self);              // 0x80: slot 28, run by slot 27 with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...)
-    void (*setPosition)(PlacedObject* self, Vec4* pos);      // 0x84: slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition)
+    void (*setPosition)(PlacedObject* self, const Vec4* pos); // 0x84: slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition)
     void (*setRotation)(PlacedObject* self, Mat3* rot);      // 0x88: slot 30, set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation)
     void (*copyFrameFrom)(PlacedObject* self, PlacedObject* other); // 0x8C: slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame)
-    void (*setVelocity)(PlacedObject* self, Vec4* v);        // 0x90: slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity)
-    void (*setSpin)(PlacedObject* self, Vec4* v);            // 0x94: slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin)
+    void (*setVelocity)(PlacedObject* self, const Vec4* v);  // 0x90: slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity)
+    void (*setSpin)(PlacedObject* self, const Vec4* v);      // 0x94: slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin)
     void* getPositionAt;                                     // 0x98: slot 34, the position and rate at a time (GetPlacedObjectPositionAt)
     void* getRotationAt;                                     // 0x9C: slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt)
     void (*applyTransform)(PlacedObject* self, void* a, void* b); // 0xA0: slot 36, the slot before the draw slot (ApplyPlacedObjectTransform and 11 overrides)
@@ -145,11 +154,11 @@ struct PlacedObject : BaseObject {
     f32 fadeDistanceFar;    // 0x80: FLT_MAX at set-up
     f32 fadeDistanceNear;   // 0x84: FLT_MAX at set-up
     s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
-    void* f8C;              // 0x8C: no reader that is a placed object (config/unnamed.tsv)
+    FaceTreeNode* faceTree; // 0x8C: the face tree a point is tested against for being inside the object
+                            // (TestPointAgainstObjectShape)
     s32 savedLinearAnchorMode; // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
     s32 savedAngularAnchorMode; // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
-    s32 f98[1];             // 0x98
-    u8 pad9C[0xA0 - 0x9C];
+    u8 pad98[0xA0 - 0x98];
     Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, slot 20), given back to
                             // slot 32 when unfrozen
     Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to slot 33
@@ -182,15 +191,15 @@ struct PlacedObject : BaseObject {
     AimAttachment* aimAttachment; // 0x200: the aim attachment (EnsureAimAttachment)
     TiltValueAttachment* ownValueAttachment; // 0x204: the own-value attachment (SetValueAttachment)
     u8 pad208[0x20C - 0x208];
-    u8* positionSpring;     // 0x20C: g_defaultPositionSpring until set (16 bytes); the gains
+    SpringGains* positionSpring; // 0x20C: &g_defaultPositionSpring until set; the gains
                             // SteerColliderTowardPosition takes for the position
-    u8* velocitySpring;     // 0x210: g_defaultVelocitySpring until set; the gains for the velocity
-    u8* rotationSpring;     // 0x214: g_defaultRotationSpring until set; SteerColliderTowardRotation's for the
-                            // rotation
-    u8* spinSpring;         // 0x218: g_defaultSpinSpring until set; its gains for the spin
-    u8* positionRamp;       // 0x21C: g_defaultPositionRamp until set; the ramp a pose source approaches a
-                            // position by (RampProfile)
-    u8* rotationRamp;       // 0x220: g_defaultRotationRamp until set; the ramp of the link record's angle
+    SpringGains* velocitySpring; // 0x210: &g_defaultVelocitySpring until set; the gains for the velocity
+    SpringGains* rotationSpring; // 0x214: &g_defaultRotationSpring until set; SteerColliderTowardRotation's for
+                            // the rotation
+    SpringGains* spinSpring; // 0x218: &g_defaultSpinSpring until set; its gains for the spin
+    RampProfile* positionRamp; // 0x21C: &g_defaultPositionRamp until set; the ramp a pose source approaches
+                            // a position by
+    RampProfile* rotationRamp; // 0x220: &g_defaultRotationRamp until set; the ramp of the link record's angle
     LinkRecord* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
     s32 tries;              // 0x228: as UpdatedObject::tries; UpdateTimedState tests it, ClearRootTries clears the root's
     union {
@@ -228,7 +237,9 @@ struct PlacedObject : BaseObject {
                             // the script builtin SetScriptObjectEventTimer sets it
     };
     AnimationStart* animationStart; // 0x2A0
-    f32 f2A4;               // 0x2A4: a radius (MoveEffectsAndBounds sets it with sphereRadius, outerRadius and boundRadius)
+    f32 extentRadius;       // 0x2A4: the distance from the object's centre to its bounds' corner (MoveEffectsAndBounds,
+                            // MoveWorldListedObject); a breaking masked collider's blast reaches the larger of it
+                            // and sphereRadius
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges
     SoundRecord* soundRecord; // 0x2AC: a 0x24-byte record
     u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)

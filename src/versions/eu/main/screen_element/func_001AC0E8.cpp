@@ -2,8 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: draws a gauge box (dark frame, a bar fading from red to grey), then the gauge's letter over
 // it that shakes while the timer runs; the fields sit 0x310 later and the layout has a fourth word
-// (func_eu_001374E0). D_eu_0027DB10 is PAL's g_gaugeFillRamp.
-extern RampProfile D_eu_0027DB10;
+// (func_eu_001374E0).
 
 void SetTextLayoutVerticalPlacement(PalTextBoxLayout* layout, s32 flag);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
@@ -21,7 +20,7 @@ void DrawGauge(PalGaugeBar* self)
     }
     u32 grey = 0xFF808080;
     // The dark bar, then the fill rising from its bottom, flashing from red to grey
-    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &D_eu_0027DB10, 0);
+    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, 0);
     f32 emptyHeight = self->barH;
     f32 fillHeight = self->fill * emptyHeight;
     emptyHeight -= fillHeight;
@@ -54,10 +53,7 @@ void DrawGauge(PalGaugeBar* self)
     }
     // The gauge's icon, then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
-    GaugeIconFont* iconFont = (GaugeIconFont*)self->font;
-    FontMethodEntry* drawGlyph = &iconFont->vtbl[8];
-    // the class's this-adjustment from its vtable, not a field
-    drawGlyph->fn((u8*)self->font + drawGlyph->delta, self->x, self->y, GAUGE_GLYPH_ICON, layout.color.value, &g_gsPacketWriter);
+    self->font->DrawTurned(self->x, self->y, GAUGE_GLYPH_ICON, layout.color.value, &g_gsPacketWriter);
     f32 dx = 0.0f;
     f32 dy = dx;
     if (shaking) {

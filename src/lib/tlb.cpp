@@ -34,12 +34,12 @@ struct TlbSetup {
     TlbEntry* kernel;
     TlbEntry* defaults;
     TlbEntry* extended;
-    void* f1C;
+    void* destructorFunctions; // 0x1C: the address of the destructor list's first function (g_destructorFunctions); nothing reads it
 };
 
 extern TlbSetup g_tlbSetup;
 extern const char g_tlbReportFormat[], g_tlbOverflowMessage1[], g_tlbOverflowMessage2[], g_tlbOverflowMessage3[];
-extern u8 D_0027B184[];
+extern u8 g_destructorFunctions[];
 
 s32 QueryMemorySize(void);
 s32 SetUpTlbSyscall(void);
@@ -170,4 +170,4 @@ TlbEntry g_tlbExtendedEntries[8] = {
     { 0x7FE000, 0x31800000, 0x6003F, 0x7003F }
 };
 
-TlbSetup g_tlbSetup = { 0xD, 0x12, 8, 0, g_tlbKernelEntries, g_tlbDefaultEntries, g_tlbExtendedEntries, D_0027B184 };
+TlbSetup g_tlbSetup = { 0xD, 0x12, 8, 0, g_tlbKernelEntries, g_tlbDefaultEntries, g_tlbExtendedEntries, g_destructorFunctions };

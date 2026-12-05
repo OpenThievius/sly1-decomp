@@ -132,7 +132,7 @@ s32 BeginDiscSCommand(s32 command);
  * end callback writes in the interrupt (whether a command is busy, its status) are volatile. */
 char g_discLibraryIdentification[16] __attribute__((aligned(64))) = "PsIIlibcdvd 2420";
 s32 g_discMessagesEnabled = 0;
-s32 D_00279414 = 0;
+s32 g_discCallbackPending = 0;
 u32 g_discSLastCommand = 0;
 u32 g_discNLastCommand = 0;
 s32 g_discCallbackSemaphore = -1;
@@ -209,7 +209,7 @@ void EndDiscCommand(s32* code)
         g_discNCommandBusy = 0;
     } else {
         PostSemaphoreFromInterrupt(*(volatile s32*)&g_discNSemaphore);
-        if (D_00279414 && D_0062A7C0) {
+        if (g_discCallbackPending && D_0062A7C0) {
             PostSemaphoreFromInterrupt(*(volatile s32*)&g_discCallbackSemaphore);
         } else {
             g_discNCommandBusy = 0;
@@ -266,7 +266,7 @@ void CreateDiscSemaphores(void)
  * command. */
 void DeleteDiscSemaphores(void)
 {
-    if (D_00279414) {
+    if (g_discCallbackPending) {
         g_discCommandResult = -1;
         PostSemaphore(*(volatile s32*)&g_discCallbackSemaphore);
     }

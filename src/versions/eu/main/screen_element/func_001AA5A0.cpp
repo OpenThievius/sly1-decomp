@@ -3,11 +3,6 @@
 // Rewrites a string into a local buffer: a character the element's font lacks becomes an escape code
 // naming font 3 or font 4 (whichever has it), and a "/digits" run is wrapped in two markers; then hands
 // it to SetScreenElementByteText.
-extern u8 D_eu_00263550[];
-extern char D_eu_0024E0A0[];
-extern char D_eu_0024E0A8[];
-extern char D_eu_0024E0B8[];
-extern u8 D_eu_0024FB49[];
 s32 FormatToString(char* dst, const char* fmt, ...);
 void SetScreenElementByteText(PalScreenElement* self, const char* s);
 
@@ -22,25 +17,25 @@ void SubstituteScreenElementGlyphs(PalScreenElement* self, u8* s)
         if (font->Has(*s) == 0) {
             Font* fallbackA = GetFontById(FONT_ID_FALLBACK_A);
             if (fallbackA->Has(*s) != 0) {
-                dst += FormatToString(dst, D_eu_0024E0A0, D_eu_00263550[FONT_ID_FALLBACK_A], *s);
+                dst += FormatToString(dst, "&%c%c&.", (u8)g_fontEscapeKeys[FONT_ID_FALLBACK_A], *s);
                 goto next;
             }
             Font* fallbackB = GetFontById(FONT_ID_FALLBACK_B);
             if (fallbackB->Has(*s) != 0) {
-                dst += FormatToString(dst, D_eu_0024E0A0, D_eu_00263550[FONT_ID_FALLBACK_B], *s);
+                dst += FormatToString(dst, "&%c%c&.", (u8)g_fontEscapeKeys[FONT_ID_FALLBACK_B], *s);
                 goto next;
             }
         }
         // A '/' before digits: the digits in the small style
         c = *s;
         if (c == '/') {
-            if ((D_eu_0024FB49[s[1]] & CHAR_CLASS_DIGIT) != 0) {
-                dst += FormatToString(dst, D_eu_0024E0A8);
+            if ((g_charClassFlags[s[1]] & CHAR_CLASS_DIGIT) != 0) {
+                dst += FormatToString(dst, "^05~b2a83d/");
                 s++;
-                while (*s != 0 && (D_eu_0024FB49[*s] & CHAR_CLASS_DIGIT) != 0) {
+                while (*s != 0 && (g_charClassFlags[*s] & CHAR_CLASS_DIGIT) != 0) {
                     *dst++ = *s++;
                 }
-                dst += FormatToString(dst, D_eu_0024E0B8);
+                dst += FormatToString(dst, "~.^.");
                 s--;
             } else {
                 *dst++ = c;

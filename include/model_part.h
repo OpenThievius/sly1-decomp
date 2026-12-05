@@ -54,7 +54,7 @@ struct ModelLink {
 struct ModelStrip {
     Vec4 pos;               // 0x00: the centre of its bounding sphere (w unused)
     f32 radius;             // 0x10
-    u32 f14;                // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->f12
+    u32 litScale;           // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->litScale
     StripMesh* mesh;        // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
     StripUnpack* unpack;    // 0x1C: the VU addresses its packets unpack to (in its first packet)
     StripExtra* extra;      // 0x20: a linked part's pointers into the packets

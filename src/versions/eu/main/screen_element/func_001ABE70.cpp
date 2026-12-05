@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL's InitGauge (US InitGauge) with its fields moved: the font, the grid from the episode,
-// the bar and letter places and the cell count. D_eu_002636F0 is PAL's g_saveData and
-// D_eu_0027DB00 .. D_eu_0027DB0C are PAL's gauge bar constants.
-extern GameProgress* D_eu_002636F0;
-extern f32 D_eu_0027DB00;
-extern f32 D_eu_0027DB04;
-extern f32 D_eu_0027DB08;
-extern f32 D_eu_0027DB0C;
+// the bar and letter places and the cell count.
 
 void SetupScreenElementText(PalScreenElement* self);
 void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
@@ -33,7 +27,7 @@ void InitGauge(PalGaugeBar* self)
     self->scale = 1.0f;
     self->fillTarget = 1.0f;
     self->fill = 0.0f;
-    switch (D_eu_002636F0->episodeIndex) {
+    switch (g_saveData->episodeIndex) {
     case 1:
         self->segmentCount = 4;
         self->cellsPerSegment = 1;
@@ -60,10 +54,10 @@ void InitGauge(PalGaugeBar* self)
         return;
     }
     f32 scale = self->scale;
-    self->barX = D_eu_0027DB00 * scale;
-    self->barY = D_eu_0027DB04 * scale;
-    self->barW = D_eu_0027DB08 * scale;
-    self->barH = D_eu_0027DB0C * scale;
+    self->barX = g_gaugeBarX * scale;
+    self->barY = g_gaugeBarY * scale;
+    self->barW = g_gaugeBarWidth * scale;
+    self->barH = g_gaugeBarHeight * scale;
     PushFontScale(self->font, scale, scale);
     f32 lineHeight = (f32)self->font->height * self->font->sy;
     f32 iconWidth = self->font->Width(GAUGE_GLYPH_ICON);

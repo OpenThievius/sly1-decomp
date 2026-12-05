@@ -373,7 +373,7 @@ void UpdateCountedCollider(CountedCollider* self, f32 dt)
     if (g_player != 0 && COUNTED_RELEASE_DISTANCE < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
         TakeCountedColliderTouch(self, g_player, 1);
     } else if (self->parent == 0) {
-        BodyContact* contact = (BodyContact*)self->contacts;
+        BodyContact* contact = self->contacts;
         if (contact != 0) {
             // The contact's other end
             s32 other = self->root == contact->end[0].body;
@@ -392,7 +392,7 @@ void StepCountedCollider(CountedCollider* self, f32 dt)
     if (self->parent == 0) {
         Mat3 upright;
         RotateMatrixUpright(&self->rot, 0, &upright);
-        SteerColliderTowardRotation(self, &upright, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
+        SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
     }
 }
 
@@ -400,7 +400,7 @@ void StepCountedCollider(CountedCollider* self, f32 dt)
 // mode into its contact chain (ExtractContactsByPartMode).
 void CollectCountedColliderContacts(CountedCollider* self)
 {
-    ExtractContactsByPartMode(self, (BodyContact**)&self->contacts);
+    ExtractContactsByPartMode(self, &self->contacts);
 }
 
 // Slot 45 of the counted collider: handles the object event and, when it does damage
@@ -465,6 +465,6 @@ void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMe
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        CreatePooledContact(self, (void*)msg->kind, &self->worldPos, (void*)&g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
+        CreatePooledContact(self, (Collider*)msg->kind, &self->worldPos, &g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
     }
 }

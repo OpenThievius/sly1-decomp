@@ -583,7 +583,7 @@ void BouncePickupOffSurfaces(Pickup* self)
                 }
             }
         } else if (collider->tree.nodes != 0) {
-            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, (FaceRef*)collider->tree.nodes, 0, &collider->meshCopy, 8, (MeshHitEntry*)hits);
+            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, 0, &collider->meshCopy, 8, (MeshHitEntry*)hits);
             for (s32 j = 0; j < hitCount; j++) {
                 PickupMeshHit* hit = &hits[j];
                 f32 depth = hit->depth;
@@ -597,8 +597,7 @@ void BouncePickupOffSurfaces(Pickup* self)
     // A floor under a falling pickup bounces the vertical speed and slides the rest; the first
     // bounce too weak is raised to the minimum and marks it landed. Any other surface bounces it
     // along the normal. Then it is pushed out of the surface
-    f32 zero = 0.0f;
-    if (deepest < zero) {
+    if (deepest < 0.0f) {
         Vec4 along;
         Vec4 across;
         Vec4 motion;
@@ -608,7 +607,8 @@ void BouncePickupOffSurfaces(Pickup* self)
                                           Vec::ScalarAt(self->slideRetention)).q;
             if (self->landed == 0) {
                 if (Vu0::ToFloat(Vu0::Dot(Vec::Of(motion), Vec::Of(bestNormal))) < self->minBounceSpeed) {
-                    across.z = zero >? across.z;
+                    f32 minUpward = 0.0f;
+                    across.z = minUpward >? across.z;
                     Vu0::Q(motion) = Vu0::MulAddX(Vec::Of(across), Vec::Of(g_unitZVector), Vec::Scalar(self->minBounceSpeed)).q;
                     self->landed = 1;
                 }
@@ -662,7 +662,7 @@ void CollectPickupNearPlayer(Pickup* self)
                 // Or that object's mesh touches it
                 PlacedObject* reachObject = data->pickupReachObject;
                 if ((reachObject->desc->flags & CLASS_FLAG_COLLIDER) != 0 && ((Collider*)reachObject)->tree.nodes != 0) {
-                    if (CollectMeshHits(pos, self->touchRadius, ((Collider*)reachObject)->tree.count, (FaceRef*)(((Collider*)reachObject)->tree.nodes), 0, &((Collider*)reachObject)->meshCopy, 1, (MeshHitEntry*)&hit) != 0) {
+                    if (CollectMeshHits(pos, self->touchRadius, ((Collider*)reachObject)->tree.count, ((Collider*)reachObject)->tree.nodes, 0, &((Collider*)reachObject)->meshCopy, 1, (MeshHitEntry*)&hit) != 0) {
                         self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
                     }
                 }
@@ -693,13 +693,13 @@ void UpdatePickup(Pickup* self, f32 dt)
     UpdatePlacedObject(self, dt);
     // A glint as the pickup's face turns past the camera
     TransformDirectionBetweenFrames(self, 0, &g_pickupFacingDirection, &facing);
-    if (!(Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(*(Vec4*)g_camera->rotationRow1))) < 0.0f)) {
+    if (!(Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->rotationRow1))) < 0.0f)) {
         below = 0;
     }
     if (below != self->belowCameraPlane) {
         if (RandomFloatInRange(0.0f, 1.0f) < self->glintChance && g_pickupGlintInterval < g_gameClock.time - self->lastGlintTime) {
             PlacedObject* at;
-            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(*(Vec4*)g_camera->rotation))) < 0.0f) {
+            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->rotation))) < 0.0f) {
                 at = self->glintAnchorAway;
             } else {
                 at = self->glintAnchorToward;
@@ -707,11 +707,11 @@ void UpdatePickup(Pickup* self, f32 dt)
             if (at != 0) {
                 Effect* effect = CreateEffect(PICKUP_EFFECT_GLINT, 0);
                 if (effect != 0) {
-                    f32 one = 1.0f;
                     self->lastGlintTime = g_gameClock.time;
-                    ((void (*)(Effect*, void*, s32, f32))effect->vt->init)(effect, (u8*)&at->pendingStartLink, 0, one);
+                    ((void (*)(Effect*, void*, s32, f32))effect->vt->init)(effect, (u8*)&at->pendingStartLink, 0, 1.0f);
                     effect->host = self;
-                    effect->life = 1.5f / (one >? __builtin_fabsf(self->angularVelocity.z));
+                    f32 minSpin = 1.0f;
+                    effect->life = 1.5f / (minSpin >? __builtin_fabsf(self->angularVelocity.z));
                 }
             }
         }
@@ -819,7 +819,7 @@ void ApplyPickupScale(Pickup* self, void* camera, void* transform)
     switch (state) {
     case PICKUP_STATE_ORBITING:
     case PICKUP_STATE_ARRIVING: {
-        DrawTransform scaled;
+        ScaledTransform scaled;
         Quad16 scale;
         Mat4A scaleMatrix;
         if (state == PICKUP_STATE_ORBITING) {
@@ -828,7 +828,7 @@ void ApplyPickupScale(Pickup* self, void* camera, void* transform)
             SetScaleFromCurve<&g_pickupArriveTime, g_pickupArriveScaleCurve>(&scale, self);
         }
         BuildScaledTransformMatrix((f32*)&g_zeroVector, (f32 (*)[4])&g_identityMatrix, (f32*)&scale, (f32 (*)[4])&scaleMatrix);
-        BuildPlacedObjectTransform(self, (Quad16*)transform, (ScaledTransform*)&scaled);
+        BuildPlacedObjectTransform(self, (Quad16*)transform, &scaled);
         *(Mat4A*)&scaled = MultiplyMatrices(*(Mat4A*)&scaled, scaleMatrix);
         transform = &scaled;
         break;
@@ -936,8 +936,8 @@ void SetPickupState(Pickup* self, s32 state)
             obj->desc->removeFromParent(obj);
         }
     }
-    *&self->state = state;
-    self->stateSince = g_gameTime;
+    self->state = state;
+    self->stateSince = g_gameClock.time;
     // A key starts the state walker or moves it on; no key destroys it
     if (event != -1) {
         void* walker = self->host;
@@ -1041,8 +1041,8 @@ void AwardLuckyCharm(World* world)
         UnprojectCameraPoint(g_camera, g_awardedCharmScreenPoint, &launchPoint);
         charm->desc02()->setPosition(charm, &launchPoint);
         charm->desc02()->setRotation(charm, (Mat3*)&g_identityMatrix);
-        charm->desc02()->setVelocity(charm, (Vec4*)&g_zeroVector);
-        charm->desc02()->setSpin(charm, (Vec4*)&g_zeroVector);
+        charm->desc02()->setVelocity(charm, &g_zeroVector);
+        charm->desc02()->setSpin(charm, &g_zeroVector);
         charm->desc02()->setState(charm, PICKUP_STATE_ORBITING);
         charm->motionVel = g_awardedCharmVelocity;
         QueryValueListMask((ValueListObject*)world->valueListObject, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
@@ -1307,7 +1307,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     if (viewer != 0) {
         src = &viewer->worldPos;
     } else {
-        src = (Vec4*)g_camera->position;
+        src = &g_camera->position;
     }
     origin = *src;
     // Each dropped pickup of the class, by its squared distance from the viewer, gone ones as far
@@ -1359,8 +1359,8 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         pickup->desc->reparent(pickup, 0);
         pickup->desc02()->setPosition(pickup, point);
         pickup->desc02()->setRotation(pickup, (Mat3*)&g_identityMatrix);
-        pickup->desc02()->setVelocity(pickup, (Vec4*)&g_zeroVector);
-        pickup->desc02()->setSpin(pickup, (Vec4*)&g_zeroVector);
+        pickup->desc02()->setVelocity(pickup, &g_zeroVector);
+        pickup->desc02()->setSpin(pickup, &g_zeroVector);
         pickup->walkerTimeOffset = (f32)i * g_scatterStagger;
         pickup->landed = 0;
         pickup->desc02()->setState(pickup, PICKUP_STATE_FALLING);
@@ -1523,26 +1523,28 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     // Each race vehicle near the nitro whose mesh touches it takes it
     n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 6, found);
     for (s32 i = 0; i < n; i++) {
-        f32 zero = 0.0f;
         PathFollower* vehicle = (PathFollower*)found[i];
         Vec offset = Vu0::Sub(Vec::Of(vehicle->worldPos), Vec::Of(probe));
         if (250000.0f < Vu0::ToFloat(Vu0::Dot(offset, offset))) {
             continue;
         }
-        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.count2, (FaceRef*)vehicle->tree.nodes, 0, &vehicle->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.count2, vehicle->tree.nodes, 0, &vehicle->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
             continue;
         }
         // The player's vehicle counts one more
         if ((void*)vehicle == (void*)GetActiveSwitchedCollider()) {
             s32 nitros = vehicle->nitros + 1;
             s32 capped = PICKUP_MAX_NITROS;
-            if (nitros < PICKUP_MAX_NITROS) capped = nitros;
+            if (nitros < PICKUP_MAX_NITROS) {
+                capped = nitros;
+            }
             vehicle->nitros = capped;
         }
         // The nitro is thrown along the vehicle's motion, never downward, and is gone
         Vec pushScale = Vec::ScalarAtValue(g_nitroPushScale);
         Vu0::Q(push) = Vu0::MulX(Vec::Of(vehicle->velocity), pushScale).q;
-        push.z = zero >? push.z;
+        f32 minUpward = 0.0f;
+        push.z = minUpward >? push.z;
         self->desc02()->setVelocity(self, &push);
         if (self->collectListener != 0) {
             ListenerMessage msg;

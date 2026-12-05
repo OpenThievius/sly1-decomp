@@ -104,11 +104,11 @@ EffectSpawnParams g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1
 // .bss, the global at the end of .data with the uninitialised ones. The default one is a
 // SwitchedColliderData built through its first member, an EffectSpawnData.
 static SwitchedColliderData g_defaultSwitchedColliderData = { { {
-    { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { { 0, 0, 0, 0 } }, 0.0f, 0.0f, 0.0f, 0,
+    { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { { 0, 0, 0, 0 } }, 0, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, *(Quad16*)&g_zeroVector, { 0.0f, 0.0f, 0.0f }
 } } };
 EffectSpawnData g_switchedEffectBlock = {
-    { 1000.0f, 1200.0f, 1.0f }, { 0.0f, 0.0f, -1750.0f }, { -0.5f, 0.0f, 0.0f }, *(Quad16*)&g_unitZVector, 0.0f, 0.0f, 0.0f, 1,
+    { 1000.0f, 1200.0f, 1.0f }, { 0.0f, 0.0f, -1750.0f }, { -0.5f, 0.0f, 0.0f }, *(Quad16*)&g_unitZVector, 0, 0.0f, 0.0f, 1,
     { 0.5f, 2.0f, 0.0f }, { { 0, 0, 0, 0 } }, { 1.0f, -1.0f, 0.0f }
 };
 s32 g_switchedColliderCount;
@@ -477,8 +477,8 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         RotateMatrixUpright(&self->data.charmAnchor->worldRot, 0, &upright);
         lossObject->desc02()->setPosition(lossObject, &self->data.charmAnchor->worldPos);
         lossObject->desc02()->setRotation(lossObject, &upright);
-        lossObject->desc02()->setVelocity(lossObject, (Vec4*)&g_zeroVector);
-        lossObject->desc02()->setSpin(lossObject, (Vec4*)&g_zeroVector);
+        lossObject->desc02()->setVelocity(lossObject, &g_zeroVector);
+        lossObject->desc02()->setSpin(lossObject, &g_zeroVector);
         void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation != 0) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, 0);
@@ -563,7 +563,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
                 step = TRAIL_POINT_SPACING / length;
             }
             for (f32 t = step; t < 1.0f; t += step) {
-                *(Vu0::Vec*)&msg.vb = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t));
+                Vu0::Q(msg.vb) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
                 sink->desc->receiveMessage(sink, &msg);
             }
             *(Vu0::Vec*)&msg.vb = Vu0::Vec::Of(segmentEnd);

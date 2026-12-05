@@ -29,7 +29,7 @@ func_00101418	FindScriptObjectAnimationPlayer	builtin: FindObjectAnimationPlayer
 func_001014C8	FindScriptTrackPlayer	builtin without arguments: FindTrackPlayer(object) returned as a script pointer
 func_00101568	CopyScriptPlacedObjectFrame	builtin: one argument forwarded to slot 31 of class 0x02 (CopyPlacedObjectFrame), with the object argument as the source, empty result
 func_00101620	SetScriptFollowObjects	builtin: two int arguments forwarded to SetFollowObjects, empty result
-func_001016F0	SetScriptColliderFlagNibble36	builtin: one int argument forwarded to SetColliderFlagNibble36 (func_001BB1E0), empty result
+func_001016F0	SetScriptColliderLedgeClass	builtin: one int argument forwarded to SetColliderLedgeClass (func_001BB1E0), empty result
 func_001017A0	TestScriptPointInsideCollider	builtin: one vector argument, the result of IsPointInsideCollider on the object returned as a script bool
 func_00101860	SetScriptTransformObjectKeyedValue	builtin: four int arguments forwarded to SetTransformObjectKeyedValue (func_001F42D0), empty result
 func_00101950	PlaceScriptAtArrivalPoint	host function: no arguments, calls PlaceAtArrivalPoint on its object, returns the empty result

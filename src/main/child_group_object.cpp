@@ -261,7 +261,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
 // Slot 58, the slot the class tables share with the other colliders: when the group tracks aim
 // spots and recorded one for the given object this frame, creates a pooled contact (a swept
 // sphere) with it from the recorded point, normal and depth.
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, void* result)
+void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result)
 {
     s32 i;
     if (self->tracksAimSpots) {
@@ -270,7 +270,7 @@ void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCoun
         }
         if (i < self->entryCount) {
             ChildHitRecord* entry = &self->entries[i];
-            CreatePooledContact(self, key, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, 0, 0, result);
+            CreatePooledContact(self, (Collider*)key, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, 0, 0, result);
         }
     }
 }
@@ -496,7 +496,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         }
         if (self->contactBlast == 0 && collider->tree.nodes != 0) {
             u8 hits[0x30];
-            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.count2, (FaceRef*)collider->tree.nodes, 0, &collider->meshCopy, 1, (MeshHitEntry*)hits))
+            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.count2, collider->tree.nodes, 0, &collider->meshCopy, 1, (MeshHitEntry*)hits))
                 continue;
         }
         if (IsObjectOfKind(collider, CLASS_SWITCHED_COLLIDER)) {

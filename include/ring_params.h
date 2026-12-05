@@ -29,7 +29,7 @@ struct Vec4;
 
 // A point the ring goes around: an object's position (+0x140) and how far its offsets reach.
 struct RingAnchor {
-    s32 f0;                 // 0x00
+    s32 objectId;           // 0x00: the id the object is found by (FindFirstObjectById)
     f32 scale;              // 0x04
     PlacedObject* obj;      // 0x08
 };

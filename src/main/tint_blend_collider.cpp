@@ -86,7 +86,6 @@ struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
 
 // Descriptor slots whose declared types differ from how these calls pass them.
 typedef void (*CopyMeshesFn)(void* self, void* src, s32 flag);
-typedef s32 (*PrepareHitFn)(void* self, void* contact, void* hit);
 typedef void (*ApplyHitFn)(void* self, void* hit);
 
 extern s32 g_movieChecksumFailed;
@@ -320,11 +319,9 @@ void SimulateChain(ChainLink* self)
                 *(Vec*)&step->pos = Vu0::Add(Vec::Of(prev->pos), Vec::Of(segment));
             }
             // The damping factors are capped at 1 (they are negative for a positive drag).
-            f32 one = 1.0f;
-            f32 relDamp = -self->relDrag * subDt;
-            relDamp = one <? relDamp;
-            f32 damp = -self->drag * subDt;
-            damp = one <? damp;
+            f32 maxDamp = 1.0f;
+            f32 relDamp = maxDamp <? -self->relDrag * subDt;
+            f32 damp = maxDamp <? -self->drag * subDt;
             f32 bend = self->bendStiffness * angle * subDt;
             *(Vec*)&pull = Vu0::Cross(Vec::Of(axis), Vec::Of(segment));
             *(Vec*)&step->vel = Vu0::MulAddX3(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),
@@ -336,9 +333,8 @@ void SimulateChain(ChainLink* self)
         for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
-            Vec diff = Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos));
-            *(Vec*)&axis = diff;
-            *(Vec*)&axis = Vu0::NormalizeOr(diff, Vec::Of(g_unitXVector));
+            *(Vec*)&axis = Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos));
+            *(Vec*)&axis = Vu0::NormalizeOr(Vec::Of(axis), Vec::Of(g_unitXVector));
             *(Vec*)&step->pos = Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::ScalarAt(step->length));
             Vec4 along;
             Vec4 rest;
@@ -463,7 +459,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
         ResetTintBlendColliderOrientation(self);
     }
     // The contacts held this frame knock it back.
-    BodyContact* head = ((BodyContact*)self->heldContacts);
+    BodyContact* head = self->heldContacts;
     if (head != 0) {
         contact = head;
         do {
@@ -478,7 +474,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
                 if (mode == 1 || mode == 4) {
                     InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
                     while (owner != 0) {
-                        if (((PrepareHitFn)owner->desc03()->prepareHit)(owner, contact, &hit)) {
+                        if (owner->desc03()->prepareHit(owner, contact, &hit)) {
                             break;
                         }
                         owner = (Collider*)owner->parent;
@@ -488,7 +484,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
             }
             contact = contact->next;
         } while (contact != 0);
-        FreePooledContactChain(self->world, ((BodyContact*)self->heldContacts));
+        FreePooledContactChain(self->world, self->heldContacts);
         self->heldContacts = 0;
     }
     // The primary part's springs, by the time since the hit.
@@ -801,19 +797,15 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
 // them into hits), then the turning collider's.
 void CollectTintBlendColliderContacts(TintBlendCollider* self)
 {
-    ExtractContactsByPartMode(self, (BodyContact**)&self->heldContacts);
+    ExtractContactsByPartMode(self, &self->heldContacts);
     CollectTurningColliderContacts(self);
 }
 
-typedef s32 (*GroundContactFn)(void* self, void* contact, s32 end);
-
 // Slot 60: a contact's friction. On ground it stands on (slot 86), a curve of the time since the
 // hit clamped to the unit range, times g_tintGripScale (1.5); otherwise 0. The bounce is cleared.
-void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s32 end)
+void ComputeTintBlendColliderContactValue(TintBlendCollider* self, BodyContact* contact, s32 end)
 {
-    BodyContact* contact = (BodyContact*)out;
-
-    if (((GroundContactFn)self->desc06()->isGroundContact)(self, out, end)) {
+    if (self->desc06()->isGroundContact(self, contact, end)) {
         f32 sinceHit = g_gameTime - self->tintStartTime;
         f32 grip = g_unitRange.Limit(g_tintGripCurve[0] + sinceHit * (g_tintGripCurve[1] + sinceHit * g_tintGripCurve[2]));
         f32 gripScale = g_tintGripScale[0];

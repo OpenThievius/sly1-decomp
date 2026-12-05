@@ -343,7 +343,7 @@ LINKER_REMNANT(func_001399F0);
 // player's attack, Clockwerk's lean and look).
 void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void* items)
 {
-    AnimationPlayer* player = *(AnimationPlayer**)self->players;
+    AnimationPlayer* player = (AnimationPlayer*)self->players.head;
     s32 i;
     BlendSequence* sequence;
     ListFrame frame;
@@ -363,7 +363,7 @@ void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void
             ComputeBlendedDuration(stride, itemCount, items, sequence->stride, sequence->count, sequence->pairs, &self->length);
         }
     }
-    for (player = *(AnimationPlayer**)self->players; player != 0; player = player->animNext) {
+    for (player = (AnimationPlayer*)self->players.head; player != 0; player = player->animNext) {
         player->time = player->time * self->length;
         SettleListedPoseSources(player);
     }

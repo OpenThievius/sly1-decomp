@@ -102,9 +102,50 @@ def data_span(text, name):
     raise VersionSourceError("no definition of the global %s" % name)
 
 
+# A class's method or constructor as GCC 2.95 names it: Width__4Fonti is Font::Width,
+# __10TextReaderPcP4Font a constructor of TextReader (the method's name, then the class's length
+# and name, then the parameters).
+MEMBER_SYMBOL = re.compile(r"^(\w*?)__(\d+)([A-Za-z_]\w*)$")
+
+
+def member_of(name):
+    """(class, method) of a function that config/us/generated.tsv names by the compiler's symbol
+    of a class's method or constructor (a constructor's method is its class), or None."""
+    import check
+    for sym, func in check.generated_functions().items():
+        m = MEMBER_SYMBOL.match(sym)
+        if func != name or not m or len(m.group(3)) < int(m.group(2)):
+            continue
+        cls = m.group(3)[:int(m.group(2))]
+        return cls, m.group(1) or cls
+    return None
+
+
+def body_end(text, start):
+    """The index after the closing brace of the body of the definition that starts at `start`,
+    or None if a `;` comes first (a declaration)."""
+    i, depth = start, 0
+    while i < len(text):
+        j = skip(text, i)
+        if j != i:
+            i = j
+            continue
+        if text[i] == ";" and depth == 0:
+            return None
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+
 def definition_span(text, name):
     """(start, end) of the definition of `name` in a file's text: a function's first line to its
-    closing brace, a global's (D_XXXXXXXX) to its `;`."""
+    closing brace, a global's (D_XXXXXXXX) to its `;`. A class's method or constructor, which the
+    compiler names (config/us/generated.tsv), is found as `Class::Method(` at a line's start."""
     import symbols
     import todo
     if DATA_NAME.match(symbols.canonical(name)):
@@ -113,21 +154,18 @@ def definition_span(text, name):
     for m in todo.definitions(text):
         if m.group(1) != name:
             continue
-        i, depth = m.start(), 0
-        while i < len(text):
-            j = skip(text, i)
-            if j != i:
-                i = j
-                continue
-            if text[i] == ";" and depth == 0:
-                break       # a declaration after all
-            if text[i] == "{":
-                depth += 1
-            elif text[i] == "}":
-                depth -= 1
-                if depth == 0:
-                    return m.start(), i + 1
-            i += 1
+        end = body_end(text, m.start())
+        if end is not None:
+            return m.start(), end
+    member = member_of(name)
+    if member is not None:
+        pattern = re.compile(r"^(?!\s|//|#)[^;\n{}]*?\b%s::%s\s*\(" % tuple(re.escape(n) for n in member), re.M)
+        spans = [(m.start(), body_end(text, m.start())) for m in pattern.finditer(text)]
+        spans = [s for s in spans if s[1] is not None]
+        if len(spans) == 1:
+            return spans[0]
+        if len(spans) > 1:
+            raise VersionSourceError("%s::%s (%s) has more than one definition" % (member + (name,)))
     raise VersionSourceError("no definition of %s" % name)
 
 

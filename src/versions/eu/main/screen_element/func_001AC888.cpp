@@ -10,10 +10,7 @@ s32 IsFontLoaded(s32 k);
 void InitPointerTextCaption(PalPointerTextCaption* self)
 {
     SetupScreenElementText(self);
-    Font* font = self->font;
-    const FontVt* vt = font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)font + vt->adj1), 0.9f, 0.9f);
+    self->font = self->font->Clone(0.9f, 0.9f);
     self->color = 0xDF7F7F7F;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT) != 0) {
         self->frame = &g_pointerCaptionStyle;

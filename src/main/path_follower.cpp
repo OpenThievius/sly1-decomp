@@ -76,7 +76,6 @@
 #include "quadratic_curve.h"
 #include "math_constants.h"
 
-typedef s32 (*PrepareHitFn)(Collider* self, s32 a, HitRequest* msg);
 typedef int Quadword __attribute__((mode(TI)));
 
 // The output buffer's staging area (AppendToOutputBuffer flushes when it holds this many bytes;
@@ -330,7 +329,7 @@ void NotifyPlayerGroundObject(Player* self)
     if (inWater != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->containingCollider);
-        if (((PrepareHitFn)self->containingCollider->desc03()->prepareHit)(self->containingCollider, 0, &hit) != 0) {
+        if (self->containingCollider->desc03()->prepareHit(self->containingCollider, 0, &hit) != 0) {
             self->desc05()->applyHit(self, &hit);
         }
     }
@@ -451,7 +450,7 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt)
         }
         // Drag toward the set's velocity: -10 times his velocity (with his own motion) less the set's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
-        GetAttachedSetPointMotion((AttachedSet*)other, &point, (Quad16*)&setVelocity, (Quad16*)&setOther);
+        GetAttachedSetPointMotion((AttachedSet*)other, &point, &setVelocity, &setOther);
         Vu0::Q(damping) = Vu0::FromFloatAt(g_attachedContactDamping[0]);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(setVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
@@ -811,7 +810,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         Vec4 spin;
         // The strut: from the wheel's rest point (lowered by its radius) to its top, in the world
         s32 front = (s32)i < 2;
-        wheelTop = *(Vec4*)&wheel->startPoint->pos;
+        wheelTop = wheel->startPoint->pos;
         wheelTop.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
         TransformPointBetweenFrames(self, 0, &wheelTop, &wheelTop);
         wheelRest = wheel->obj->initialPos;
@@ -852,7 +851,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         f32 airSteer = g_unitRange.Clamp(((QuadraticCurve*)g_airSteerCurve)->Eval(airTime));
         Vec4 turn;
         StoreScaledQuadword(&turn, airSteer, g_airSteerTurn);
-        SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, (f32*)&turn, dt);
+        SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, (f32*)&turn, dt);
     }
     // The drive: the support force as a fraction of full load
     self->drive = ClampFloat(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);

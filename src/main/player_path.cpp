@@ -197,8 +197,8 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
         minusOne.q = Vu0::FromFloat(-1.0f);
         Vu0::Vec flippedRow2 = Vu0::MulX(Vu0::Vec::Of(frame.r[2]), minusOne);
         Vu0::Vec flippedRow1 = Vu0::MulX(Vu0::Vec::Of(frame.r[1]), minusOne);
-        *(Vu0::Vec*)&flip = minusOne;
-        *(Vu0::Vec*)&frame.r[1] = flippedRow1;
+        Vu0::Q(flip) = minusOne.q;
+        Vu0::Q(frame.r[1]) = flippedRow1.q;
         *(Vu0::Vec*)&frame.r[2] = flippedRow2;
     }
     if (out != 0) {
@@ -467,9 +467,9 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
 }
 
 // One pin contact along axis, as deep as offset reaches along it.
-static inline void PinAlongAxis(Player* self, TargetVector* path, Vec4* point, Vec4* axis, Vec4* offset, ContactRow* row)
+static inline void PinAlongAxis(Player* self, TargetVector* path, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
 {
-    CreatePooledContact(self, path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_PATH_PIN, 0, 0, row);
+    CreatePooledContact(self, (Collider*)path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_PATH_PIN, 0, 0, list);
 }
 
 // Holds the player on its path through the frame's contacts: three contacts of
@@ -486,19 +486,19 @@ void PinPlayerToPath(Player* self)
     Vec4 perp[2];
     TargetVector* path = self->aimCurve;
     BodyContact** link;
-    ContactRow* row;
+    BodyContact** head;
     // The contact row of the path's root, or the player's own list.
     if (path->parent != 0 && (path->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-        ContactRow* found = self->contacts->head;
+        ContactRow* row = self->contacts->head;
         Collider* root = (Collider*)((PlacedObject*)path->parent)->root;
-        while (found != 0 && found->other != root) {
-            found = found->next;
+        while (row != 0 && row->other != root) {
+            row = row->next;
         }
-        row = found;
+        head = &row->head;
         link = row->link;
     } else {
         link = &self->extraContacts;
-        row = (ContactRow*)link;
+        head = link;
     }
     // The path's point and direction at the player, in world space, and the two directions across
     // it.
@@ -511,10 +511,10 @@ void PinPlayerToPath(Player* self)
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
     TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &handPoint);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(handPoint), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));
-    PinAlongAxis(self, path, &handPoint, &perp[0], &delta, row);
-    PinAlongAxis(self, path, &handPoint, &perp[1], &delta, row);
-    PinAlongAxis(self, path, &handPoint, &dir, &delta, row);
-    *link = (BodyContact*)row->head;
+    PinAlongAxis(self, path, &handPoint, &perp[0], &delta, head);
+    PinAlongAxis(self, path, &handPoint, &perp[1], &delta, head);
+    PinAlongAxis(self, path, &handPoint, &dir, &delta, head);
+    *link = *head;
 }
 
 // Changes the player's path move mode; leaving PATH_MOVE_STICK takes a pad-select hold and shows

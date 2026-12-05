@@ -169,13 +169,13 @@ void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, 
 
 // Collects up to 2 spans of the collider's tree node between the part's two points (skipping one
 // that starts at time 0) and keeps the nearest one (smallest first time) in the part's span.
-void KeepNearestPartSpan(void* unused, void* collider, void* node, FootProbe* probe)
+void KeepNearestPartSpan(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe)
 {
     ColliderSpan spans[2];
     s32 count;
     s32 first;
     if (probe->valid == 0) return;
-    count = CollectColliderSpansInTree((Collider*)collider, node, &probe->pointB, &probe->pointA, 2, spans);
+    count = CollectColliderSpansInTree(collider, node, &probe->pointB, &probe->pointA, 2, spans);
     // A span starting at time 0 is the probe already touching at its start: skip it
     first = 0;
     if (count > 0) {
@@ -210,7 +210,7 @@ void PlacePartAtProbeSpan(void* unused0, PlacedObject* frameObject, PlacedObject
             ComputeObjectMotionInFrame(part, 0, &frameObject->worldPos, &vel, 0, 0, 0);
             f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.q[2])));
             if (depth < 0.0f) {
-                TransformDirectionBetweenFrames(0, (PlacedObject*)part->parent, (Vec4*)&probe->span.q[2], &dir);
+                TransformDirectionBetweenFrames(0, (PlacedObject*)part->parent, &probe->span.q[2], &dir);
                 const PlacedObjectDescriptor* desc = part->desc02();
                 Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(part->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
                 desc->setVelocity(part, &vel);
@@ -388,7 +388,7 @@ void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s3
             Vu0::Q(*vert) = Vu0::MulAddX(low, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::Of(depth)).q;
             self->probeIndex = i;
             Vec4* worldVert = (Vec4*)self->meshCopy.verts + i;
-            self->probeVertex = (s32)worldVert;
+            self->probeVertex = worldVert;
             TransformByMatrixWithW((const Quad16*)&world, vert, 1.0f, worldVert);
         } else if (vert->z < lowZ) {
             lowZ = vert->z;
@@ -418,7 +418,7 @@ void ApplyTurningColliderDrive(TurningCollider* self)
     if (self->groundContact != 0) {
         pivot = &self->groundContactPoint;
     } else {
-        pivot = (Vec4*)self->probeVertex;
+        pivot = self->probeVertex;
     }
     Vec4 arm;
     Vec4 force;
@@ -473,14 +473,11 @@ s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, 
     return 0;
 }
 
-// The class's isGroundContact slot (IsTurningColliderGroundContact, IsPlayerGroundContact).
-typedef s32 (*GroundContactTestFn)(TurningCollider* self, BodyContact* contact, s32 end);
-
 // Gives the contact friction (g_turningColliderContactFriction) and no bounce when the class's
 // isGroundContact accepts it, otherwise neither.
 void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out, s32 end)
 {
-    if (((GroundContactTestFn)self->desc06()->isGroundContact)(self, out, end)) {
+    if (self->desc06()->isGroundContact(self, out, end)) {
         f32 friction = g_turningColliderContactFriction;
         out->bounce = 0;
         out->friction = friction;
@@ -492,13 +489,13 @@ void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out,
 
 // Slot 0x108 of class 0x06: the base collider's limit, which is none; the player and the agents
 // override it.
-void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ContactLimit* limit)
+void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ActiveSetItem* item)
 {
-    ClampColliderContactLimit(self, flags, limit);
+    ClampColliderContactLimit(self, flags, item);
 }
 
 // Does nothing; the base collider puts no extra limit on a contact.
-void ClampColliderContactLimit(Collider* self, s32 flags, ContactLimit* limit)
+void ClampColliderContactLimit(Collider* self, s32 flags, ActiveSetItem* item)
 {
 }
 
@@ -509,10 +506,10 @@ void BuildTurningColliderHeadingMatrix(TurningCollider* self)
 }
 
 // Resolves the contact as ground when the class's isGroundContact accepts it.
-void ResolveTurningColliderContact(TurningCollider* self, void* contact, s32 end)
+void ResolveTurningColliderContact(TurningCollider* self, BodyContact* contact, s32 end)
 {
-    if (((GroundContactTestFn)self->desc06()->isGroundContact)(self, (BodyContact*)contact, end)) {
-        ResolveTurningColliderGroundContact(self, (BodyContact*)contact, end);
+    if (self->desc06()->isGroundContact(self, contact, end)) {
+        ResolveTurningColliderGroundContact(self, contact, end);
     }
 }
 
@@ -584,7 +581,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     f32 out2;
     // The push: the ends' closing speed along the normal, raised to the sink ramp's speed toward
     // -probeDepth and eased toward the rest ramp's speed toward 0
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*(Vec4*)self->probeVertex), Vu0::Q(contact->end[side].point));
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(contact->end[side].point));
     Vu0::Q(closing) = Vu0::Sub(Vu0::Q(contact->end[0].velocity), Vu0::Q(contact->end[1].velocity));
     cur = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2]))); // the probe's height above the end
     push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
@@ -635,7 +632,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
         BodyContact* contact = row != 0 ? row->head : self->extraContacts;
         for (; contact != 0; contact = contact->next) {
             s32 j = (self != contact->end[0].body);
-            if (((GroundContactTestFn)self->desc06()->isGroundContact)(self, contact, j) != 0) {
+            if (self->desc06()->isGroundContact(self, contact, j) != 0) {
                 Vec4 arm;
                 Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - j].point));
                 f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
@@ -672,7 +669,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
                 continue;
             }
             s32 kind = contact->kind;
-            if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0 == (s32)self->lowestVertex) || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1 == (s32)self->lowestVertex)) {
+            if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0 == self->lowestVertex) || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1 == self->lowestVertex)) {
                 if (self->groundContact != 0) {
                     goto drop;
                 }
@@ -692,10 +689,10 @@ void CollectTurningColliderContacts(TurningCollider* self)
                         Vec4 separation;
                         Vec4 sidePoint;
                         Vu0::Vec signVec = Vu0::Vec::Scalar(sign);
-                        *(Vu0::Vec*)&sideNormal = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec);
+                        Vu0::Q(sideNormal) = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec).q;
                         sideNormal.z = 0.0f;
                         Vu0::Q(sideNormal) = NormalizeOrElse(Vu0::Vec::Of(sideNormal), Vu0::Vec::Of(g_unitXVector)).q;
-                        *(Vu0::Vec*)&separation = Vu0::Sub(Vu0::Vec::Of(contact->end[j].point), Vu0::Vec::Of(contact->end[1 - j].point));
+                        Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[j].point), Vu0::Vec::Of(contact->end[1 - j].point)).q;
                         Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));
                         f32 depth = Vu0::ToFloat(dot);
                         *(Vu0::Vec*)&sidePoint = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - j].point), Vu0::Vec::Of(sideNormal),
@@ -721,30 +718,30 @@ void CollectTurningColliderContacts(TurningCollider* self)
     FreePooledContactChain(self->world, freed);
 }
 
-// Adds a probe contact against the object (the filter and the output only; the other arguments
-// are unused).
-void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, void* unused2, void* unused3, void* filter,
-                                      void* out)
+// Adds a probe contact against the object (the query's tree and the contact list only; the other
+// arguments are unused).
+void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 unusedCount, FaceTreeNode* unusedNodes, FaceTreeNode* tree,
+                                      BodyContact** contacts)
 {
-    AddTurningColliderProbeContact(self, obj, filter, out);
+    AddTurningColliderProbeContact(self, obj, tree, contacts);
 }
 
 // Tests the collider's probe vertex against another collider's tree and, if it hits, creates a
 // pooled vertex-face contact (the probe vertex into the other's surface) or, for the other side of
 // the span, a sphere-vertex contact with the normal and depth flipped. Does nothing when no mesh is
 // followed.
-void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, void* filter, void* out)
+void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts)
 {
     if (self->followedMesh != 0) {
         ColliderSpan span;
-        if (CollectColliderSpansInTree(obj, filter, &self->worldPos, (void*)self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
+        if (CollectColliderSpansInTree(obj, tree, &self->worldPos, self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
             Vec4 diff;
-            Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*(Vec4*)self->probeVertex), Vu0::Q(span.q[0]));
+            Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(span.q[0]));
             switch (span.spanKind) {
             // Entering the surface: the probe vertex into the other's face
             case PROBE_SPAN_ENTER: {
                 f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.q[2])));
-                CreatePooledContact(self, obj, (void*)self->probeVertex, &span.q[2], depth, CONTACT_KIND_VERTEX_FACE, (void*)self->probeVertex, span.entryFace, out);
+                CreatePooledContact(self, obj, self->probeVertex, &span.q[2], depth, CONTACT_KIND_VERTEX_FACE, self->probeVertex, span.entryFace, contacts);
                 break;
             }
             // Leaving it: the other's face against the probe vertex, the normal flipped
@@ -754,7 +751,7 @@ void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, void* 
                 Vu0::Q(span.q[2]) = Vu0::MulX(Vu0::Q(span.q[2]), Vu0::Q(minusOne));
                 f32 flipped = Vu0::ToFloatViaBits(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.q[2])));
                 flipped = -flipped;
-                CreatePooledContact(obj, self, (void*)self->probeVertex, &span.q[2], flipped, CONTACT_KIND_SPHERE_VERTEX, 0, (void*)self->probeVertex, out);
+                CreatePooledContact(obj, self, self->probeVertex, &span.q[2], flipped, CONTACT_KIND_SPHERE_VERTEX, 0, self->probeVertex, contacts);
                 break;
             }
             }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: the console's language from the system configuration word, or for a console whose ROM version is a tool's the byte D_eu_0028464C.
-extern u8 D_eu_0028464C;
+// Only in PAL: the console's language from the system configuration word, or for a console whose ROM version is a tool's the byte g_toolRomLanguage.
+extern u8 g_toolRomLanguage;
 s32 IsRomVersionRegionT(void);
 
 // What ReadSystemConfig fills: four words, the first holds the fields read here.
@@ -26,7 +26,7 @@ u32 GetSystemLanguage(void)
     u32 language;
     ReadSystemConfig(&config);
     if (IsRomVersionRegionT() != 0) {
-        language = D_eu_0028464C;
+        language = g_toolRomLanguage;
     } else {
         ReadSystemConfig(&config);
         u32 word = config.word;

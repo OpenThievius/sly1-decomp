@@ -32,6 +32,7 @@ docs/ROADMAP.md.
 | `config/us/statics.tsv` | retail's labels for a function's `static` variables and their guards (docs/AGENT_WORKFLOW.md) | by hand |
 | `config/eu/c_status.tsv` | the result of checking each C function at its PAL counterpart | `tools/version_check.py` |
 | `config/eu/c_data_status.tsv` | the result of checking each global in `config/us/c_data.tsv` at its PAL address; they count as PAL's matched data | `tools/version_check.py` (`tools/data_check.py`) |
+| `config/eu/data_map.tsv` | hand pairings, each with its evidence, of globals both versions have whose PAL address no paired code yields (docs/VERSIONS.md) | by hand |
 | `config/us/original_asm.tsv`, `config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `tools/classify_asm.py` |
 | `config/us/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `tools/build.py` (through `tools/padding.py`) |
 | `config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (docs/ASM_CLASSIFICATION.md) | by hand |

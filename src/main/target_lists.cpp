@@ -404,7 +404,7 @@ void StepListedCollisionPart(ListedCollisionPart* self, f32 dt)
         return;
     }
     RotateMatrixUpright(&self->rot, 0, (Mat3*)&upright);
-    SteerColliderTowardRotation(self, (Mat3*)&upright, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
+    SteerColliderTowardRotation(self, (Mat3*)&upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
 }
 
 // Sets whether the player holds the part. Letting go reparents it to nothing, frees its anchors
@@ -425,8 +425,8 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
     }
     if (held == 1) {
         self->desc->reparent(self, (BaseObject*)g_player);
-        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->desc02()->setSpin(self, &g_zeroVector);
         SetColliderAnchors(self, PART_ANCHOR_PINNED, 0, PART_ANCHOR_PINNED, 0);
         RotateMatrixUpright(&g_player->worldRot, 0, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);

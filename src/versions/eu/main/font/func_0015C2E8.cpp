@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the same scissor, its rows converted to PAL's 256-line field.
-void SetFontClipRect(Font* unused, Vec4U* rect, PacketWriter* writer)
+void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
 {
     if (rect != 0) {
         s32 right = (s32)(rect->x + rect->z) - 1;

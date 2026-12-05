@@ -92,9 +92,8 @@ struct EpisodeRewardMask { s32 mask; };
 struct AimRamp { u64 speeds __attribute__((packed)); u32 rampTime; };
 struct __attribute__((aligned(16))) AimVector { f32 x, y, z, w; };
 
-struct __attribute__((aligned(16))) MarkerPosition { s32 x, y, z, w; };
 // A clue bottle or breakable as the marker callbacks read it: its position at 0x140.
-struct MarkerTarget { char pad[0x140]; MarkerPosition position; };
+struct MarkerTarget { char pad[0x140]; Vec4 position; };
 
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
 // and its position.
@@ -103,7 +102,7 @@ struct MarkerCandidate {
     f32 distance;           // 0x04
     f32 radius;             // 0x08
     u8 pad0C[4];
-    MarkerPosition position; // 0x10
+    Vec4 position;          // 0x10
 };
 
 struct AnimationPlayerGroup { u8 pad0[0x6C]; ObjectList players; };
@@ -473,7 +472,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     // than the widest name, the faced one's slot at the screen's centre less that fraction of a
     // slot, its neighbours' a slot to either side.
     s32 grey = 0xFF808080;
-    f32 half = 0.5f;
+    f32 leftShare = 0.5f;
     f32 labelTop = 6.0f;
     f32 heading = WrapModulo(g_camera->targetController.yaw + PI / 8.0f, 2.0f * PI);
     f32 slotWidth = g_binocucomCompassLabelWidth + 4.0f;
@@ -486,9 +485,9 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     f32 slide = acrossSector * slotWidth;
     f32 previousWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[previous]);
     f32 nextWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[next]);
-    f32 previousMargin = (slotWidth - previousWidth) * half;
-    f32 facedMargin = (slotWidth - facedWidth) * half;
-    f32 nextMargin = (slotWidth - nextWidth) * half;
+    f32 previousMargin = (slotWidth - previousWidth) * leftShare;
+    f32 facedMargin = (slotWidth - facedWidth) * leftShare;
+    f32 nextMargin = (slotWidth - nextWidth) * leftShare;
     f32 facedX = SCREEN_CENTER_X - (slide - facedMargin);
     f32 previousX = (SCREEN_CENTER_X - slotWidth) - (slide - previousMargin);
     f32 nextX = (slotWidth + SCREEN_CENTER_X) - (slide - nextMargin);
@@ -588,14 +587,14 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
         const BinocucomColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = 372.800018f;
-        f32 half = 0.5f;
+        f32 meanWeight = 0.5f;
         f32 bandStart = (f32)i * (1.0f / 9.0f);
         f32 bandEnd = bandStart + bandHeight;
         f32 bottomHalfWidth = (1.0f - bandStart) * 55.0f - 9.0f;
         f32 topHalfWidth = ((1.0f - bandEnd) * 55.0f + 1.0f) - 9.0f;
         f32 bottomY = gaugeBottom - bandStart * 60.0f;
         f32 topY = gaugeBottom - bandEnd * 60.0f;
-        BinocucomColor color = (bandStart + bandEnd) * half <= zoom ? *lit : *dim;
+        BinocucomColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
         AddGifRgbaEntry(gs, *(u32*)&color);
         s32 bottomLeft = ScreenToGs::X(SCREEN_CENTER_X - bottomHalfWidth);
         s32 gsBottomY = ScreenToGs::Y(bottomY);
@@ -982,14 +981,32 @@ s32 CompareObjectsFarthestFirst(void** a, void** b)
     return aIsNearer == 0 ? -1 : 1;
 }
 
-// Draws a frame style's box around a layout, through its font's drawBox (slot 9), when it has a
-// font.
+// Draws a frame style's box around a layout with its font's DrawFrame, when it has a font.
 struct StyleDrawer {
-    static void Draw(FrameStyle* style, TextBoxLayout* layout, void* gs)
+    static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* gs)
     {
         if (style->font != 0) {
-            const FontVt* vt = style->font->vt;
-            vt->drawBox((Font*)((u8*)style->font + vt->adj9), style, layout, gs);
+            style->font->DrawFrame(style, layout, gs);
+        }
+    }
+};
+
+// A slot of the font's vtable as g++ lays it out: the adjustment to `this`, the slot's index and
+// the method (DrawFrame's in slot 9). The vtable pointer is FontBase's last word.
+struct FontVtableSlot {
+    s16 delta;
+    s16 index;
+    void (*drawFrame)(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
+};
+
+// StyleDrawer::Draw as the point labels call it, reading DrawFrame from the font's vtable.
+struct LabelFrameDrawer {
+    static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* gs)
+    {
+        if (style->font != 0) {
+            const FontVtableSlot* vtable =
+                *(const FontVtableSlot**)((u8*)style->font + sizeof(FontBase) - sizeof(void*));
+            vtable[9].drawFrame((Font*)((u8*)style->font + vtable[9].delta), style, layout, gs);
         }
     }
 };
@@ -1089,7 +1106,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
         style.paddingX *= point->labelScale;
         style.paddingY *= point->labelScale;
-        StyleDrawer::Draw(&style, &layout, gs);
+        LabelFrameDrawer::Draw(&style, &layout, gs);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawFontString(self->font, text, &layout, 0, gs);
         // The leader line, in the text frame's colour.
@@ -1261,7 +1278,7 @@ enum BinocucomArrow {
 
 // The callbacks a kind's markers read their object through: its position and radius for the
 // candidates, and the points of its marker effect (Effect::points).
-typedef void (*MarkerPositionReader)(void* target, MarkerPosition* position, f32* radius);
+typedef void (*MarkerPositionReader)(void* target, Vec4* position, f32* radius);
 typedef s32 (*MarkerPointsReader)(void* target, s32 maxPoints, void* points);
 
 // Sort comparison of two marker candidates: a detached object sorts last, otherwise the nearer
@@ -1320,7 +1337,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         candidate = &candidates[i];
         candidate->target = objects[i];
         readPosition(candidate->target, &candidate->position, &candidate->radius);
-        candidate->distance = Vu0::Distance(candidate->position, *(MarkerPosition*)g_camera->position) - candidate->radius;
+        candidate->distance = Vu0::Distance(candidate->position, g_camera->position) - candidate->radius;
     }
     HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == CLASS_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
     // A new marker may start only g_binocucomMarkerInterval (a quarter second) after the last.
@@ -1401,7 +1418,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
 LINKER_REMNANT(func_00135E20);
 
 // The position callback of the Binocucom's markers: the object's position, and a radius of 0.
-void ReadMarkerTargetPosition(MarkerTarget* self, MarkerPosition* position, f32* radius)
+void ReadMarkerTargetPosition(MarkerTarget* self, Vec4* position, f32* radius)
 {
     *position = self->position;
     *radius = 0.0f;
@@ -1411,7 +1428,7 @@ LINKER_REMNANT(func_00135E40);
 
 // The points callback of a marker's effect: its one point, the object's position, seen from the
 // camera (ComputeHullSeenFromCamera); returns their count.
-s32 ReadMarkerEffectPoint(MarkerTarget* self, s32 maxPoints, MarkerPosition* points)
+s32 ReadMarkerEffectPoint(MarkerTarget* self, s32 maxPoints, Vec4* points)
 {
     *points = self->position;
     return ComputeHullSeenFromCamera((Vec4*)points, 1, (HullPoint*)points);
@@ -1579,7 +1596,6 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 // stamps the time the text was set (the typing starts there).
 void SetBinocucomText(BinocucomScreen* self, const char* text)
 {
-    TextReader reader;
     s32 index;
     s32 c;
     f32 scale;
@@ -1592,7 +1608,7 @@ void SetBinocucomText(BinocucomScreen* self, const char* text)
         scale = 1.0f;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) scale = TEXT_SCALE_CUTSCENE;
         PushFontScale(self->font, scale, scale);
-        InitTextReader(&reader, self->text, self->font);
+        TextReader reader(self->text, self->font);
         width = TEXT_WIDTH;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) width = TEXT_WIDTH_CUTSCENE;
         WrapTextLines(&reader, width);
@@ -1616,12 +1632,10 @@ void SetBinocucomText(BinocucomScreen* self, const char* text)
 // second) has reached its last character.
 s32 IsBinocucomTextTyped(BinocucomScreen* self)
 {
-    TextReader reader;
-
     if (self->text[0] == 0) {
         return 1;
     }
-    InitTextReader(&reader, self->text, self->font);
+    TextReader reader(self->text, self->font);
     s32 length = CountTextChars(&reader);
     s32 typed = (s32)((g_gameTime - self->textSince) * self->charsPerSecond);
     return typed >= length;
@@ -1803,8 +1817,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     // The text typed so far: its first `typed` characters, the time since it was set times the
     // characters per second.
     if (self->text[0] != 0) {
-        TextReader whole;
-        InitTextReader(&whole, self->text, self->font);
+        TextReader whole(self->text, self->font);
         s32 length = CountTextChars(&whole);
         s32 typed = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         if (!(typed < length)) {
@@ -1831,8 +1844,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         char text[0x200];
         CopyString(text, self->text);
         line++;     // the lines shown: those typed and the one being typed
-        TextReader reader;
-        InitTextReader(&reader, text, self->font);
+        TextReader reader(text, self->font);
         SeekTextReader(&reader, typed);
         s32 cursor;
         if (typed < length) {

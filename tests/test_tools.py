@@ -267,6 +267,36 @@ class VersionSourceTest(unittest.TestCase):
         self.assertEqual(r.address("func_eu_001387C8"), 0x1387C8)
         r.key = "us"
         self.assertIsNone(r.address("func_eu_001387C8"))
+        self.assertIsNone(r.address("D_eu_00263710"))
+        r.key = "eu"
+        self.assertEqual(r.address("D_eu_00263710"), 0x263710)
+
+    def test_a_constructor_only_one_version_has_reaches_it_by_its_compiler_symbol(self):
+        from unittest import mock
+        r = check.Resolver.__new__(check.Resolver)
+        r.functions, r.symbols, r.translation, r.paired, r.key = {}, {}, {}, None, "eu"
+        rows = {"__13PalTextReaderPUsP4Fonti": "func_eu_0015DCB8"}
+        with mock.patch.object(check, "generated_functions", return_value=rows):
+            self.assertEqual(r.address("__13PalTextReaderPUsP4Fonti"), 0x15DCB8)
+            r.key = "us"
+            self.assertIsNone(r.address("__13PalTextReaderPUsP4Fonti"))
+
+    def test_a_global_paired_by_hand_reaches_its_version_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            table = Path(tmp) / "data_map.tsv"
+            table.write_text("us\teu\tevidence\nD_00262258\t00263564\tthe same word, read the same way\n")
+            pairs = check.data_pairs("eu", table)
+        self.assertEqual(pairs, {0x262258: 0x263564})
+        r = check.Resolver.__new__(check.Resolver)
+        # The code pairs the word before it; the hand pair outranks that pair's offset for its own
+        # word, and places nothing around it: the next word stays with the code's pair.
+        r.functions, r.symbols, r.paired, r.key, r.placed, r.extent = {}, {}, None, "eu", {}, {}
+        r.translation = {0x262250: 0x263550, 0x262300: 0x263600}
+        self.assertEqual(r.address("D_00262258"), 0x263558)
+        r.hand = pairs
+        self.assertEqual(r.address("D_00262258"), 0x263564)
+        self.assertEqual(r.address("D_0026225C"), 0x26355C)
+        self.assertEqual(r.place(0x262258, 4), 0x263564)
 
 
 class BlockerTest(unittest.TestCase):
@@ -1071,6 +1101,13 @@ class GeneratedNameTest(unittest.TestCase):
     def test_a_name_the_compiler_did_not_make_is_an_error(self):
         with self.assertRaises(compile.CompileError):
             compile.rename_generated(self.ASM, {"_GLOBAL_$D$*": "func_00100000"})
+
+    def test_a_function_only_one_version_has_is_renamed_where_that_version_builds_it(self):
+        ctor = "__13PalTextReaderPUcP4Fonti"
+        self.assertEqual(compile.rename_generated(self.ASM, {ctor: "func_eu_0015DC58"}), self.ASM)
+        asm = "\t.globl\t%s\n%s:\n" % (ctor, ctor)
+        self.assertEqual(compile.rename_generated(asm, {ctor: "func_eu_0015DC58"}),
+                         "\t.globl\tfunc_eu_0015DC58\nfunc_eu_0015DC58:\n")
 
 
 class StaticNamesTest(unittest.TestCase):

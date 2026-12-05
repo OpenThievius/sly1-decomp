@@ -112,11 +112,14 @@ def generated_functions():
 class Resolver:
     """Names and addresses of the US build, translated to another version's when asked."""
 
+    hand = {}   # the data paired by hand (config/<key>/data_map.tsv): each pair holds for its own address
+
     def __init__(self, key):
         self.key = key
         self.functions = load_functions("us")
         self.symbols = load_symbols("us")
         self.translation = translation(key) if key != "us" else None
+        self.hand = data_pairs(key) if key != "us" else {}
         self.paired = None
         self.placed = {}
         self.extent = {}
@@ -140,18 +143,23 @@ class Resolver:
         return None
 
     def address(self, sym):
-        m = VERSION_NAME.match(sym)
+        # A compiler's symbol config/us/generated.tsv gives a function only one version has (a
+        # PAL constructor another file calls) is that function.
+        m = VERSION_NAME.match(generated_functions().get(sym, sym))
         if m:
             # Code or data only one version has (tools/version_src.py): its own address, there alone.
             return int(m.group(2), 16) if m.group(1) == self.key else None
         return self.translate(self.us_address(sym))
 
     def translate(self, a):
-        """The version's address of a US address (None if it has none)."""
+        """The version's address of a US address (None if it has none). A hand pair gives its own
+        address alone: it never places the bytes around it, which the code's pairs place."""
         if a is None or self.translation is None:
             return a
         if a in self.translation:
             return self.translation[a]
+        if a in self.hand:
+            return self.hand[a]
         if a < LOAD_ADDRESS:
             return a    # an absolute address below the executable (D_00000FA0) is the same in every version
         return self.inside(a)
@@ -171,7 +179,7 @@ class Resolver:
                 self.paired = sorted(self.translation)
             lo, hi = bisect.bisect_left(self.paired, a), bisect.bisect_left(self.paired, a + size)
             implied = {self.translation[p] - (p - a) for p in self.paired[lo:hi]}
-            if len(implied) == 1 and hi - lo >= 2 and a not in self.translation:
+            if len(implied) == 1 and hi - lo >= 2 and a not in self.translation and a not in self.hand:
                 guess = implied.pop()
         if guess is not None:
             self.placed[a] = guess
@@ -193,6 +201,22 @@ class Resolver:
         if self.translation[lo] + (a - lo) < self.translation[hi]:
             return self.translation[lo] + (a - lo)
         return None
+
+
+def data_pairs(key, path=None):
+    """{US address: the version's} of the data config/<key>/data_map.tsv pairs by hand: a global
+    both versions have that no paired code names in both (the code that reads it differs, or the
+    datum moved against its neighbours), each row with the evidence that the two are one datum.
+    A pair holds for that address alone (Resolver.translate)."""
+    path = ROOT / "config" / key / "data_map.tsv" if path is None else Path(path)
+    if not path.exists():
+        return {}
+    out = {}
+    for line in path.read_text().splitlines()[1:]:
+        if line.strip():
+            us, other = line.split("\t")[:2]
+            out[int(ADDR_NAME.match(us).group(1), 16)] = int(other, 16)
+    return out
 
 
 def translation(key):

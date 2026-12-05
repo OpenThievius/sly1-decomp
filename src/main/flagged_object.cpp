@@ -179,7 +179,7 @@ s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point)
 {
     Vec4 localPoint;
     ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
-    return IsPointInsideFaceTree((FaceTreeNode*)self->f8C, (FacePoint*)&localPoint);
+    return IsPointInsideFaceTree(self->faceTree, (FacePoint*)&localPoint);
 }
 
 // Initialises the collider, gives it a flag-table index and the next ordinal of the world's

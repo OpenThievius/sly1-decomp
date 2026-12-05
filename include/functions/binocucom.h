@@ -9,12 +9,12 @@
 struct BaseObject;
 struct BinocucomScreen;
 struct MarkerCandidate;
-struct MarkerPosition;
 struct MarkerTarget;
 struct NotchedEdge;
 struct PacketWriter;
 struct PadRecord;
 struct Parabola;
+struct Vec4;
 
 void InitNotchedEdge(NotchedEdge* edge, const Parabola* parabola, f32 notchWidth, f32 notchDepth, s32 steps);
 f32 EvaluateNotchedEdge(const NotchedEdge* edge, s32 step);
@@ -32,8 +32,8 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode);
 void SetBinocucomState(BinocucomScreen* self, s32 state);
 s32 CompareMarkerCandidates(MarkerCandidate* a, MarkerCandidate* b);
 s32 CompareClueBottleCandidates(MarkerCandidate* a, MarkerCandidate* b);
-void ReadMarkerTargetPosition(MarkerTarget* self, MarkerPosition* position, f32* radius);
-s32 ReadMarkerEffectPoint(MarkerTarget* self, s32 maxPoints, MarkerPosition* points);
+void ReadMarkerTargetPosition(MarkerTarget* self, Vec4* position, f32* radius);
+s32 ReadMarkerEffectPoint(MarkerTarget* self, s32 maxPoints, Vec4* points);
 void ReleaseBinocucomMarkers(BinocucomScreen* self, s32 markersOn, s32 removeNow);
 void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad);
 void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad);

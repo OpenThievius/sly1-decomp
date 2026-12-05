@@ -33,11 +33,6 @@ struct Collider;        // the body some records follow (include/collider.h)
 struct Effect;
 struct Oscillator;  // class 0x8D (include/oscillator.h)
 
-// A 16-byte, 16-aligned block moved as one quadword.
-struct __attribute__((aligned(16))) EffectQuad {
-    s32 a, b, c, d;
-};
-
 // The 8 slots of a kind's table. Slot 0 is the kind's set-up (the creator calls it right after
 // CreateEffect with the place); 3, 4, 5, 6 and 7 are mostly the shared MoveEffect,
 // UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
@@ -89,26 +84,20 @@ struct Effect {
     Collider* target;       // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 pad28[0x30 - 0x28];  // 0x28
     union {
-        EffectQuad scaleCurveQuad; // 0x30
+        Vec4 scaleCurveQuad;  // 0x30
         f32 scaleCurve[3];  // 0x30: its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
     };
-    EffectQuad alphaCurve;    // 0x40
+    Vec4 alphaCurve;          // 0x40
     Vec4 rotation[3];         // 0x50: the placement (DrawEffect reads it with the one at +0x80)
-    EffectQuad pos;           // 0x80: the effect's current point
-    EffectQuad prevPos;       // 0x90: the point it was at last frame
-    union {
-        EffectQuad velocity;       // 0xA0
-        u8 padA0[0xB0 - 0xA0];     // 0xA0
-    };
+    Vec4 pos;                 // 0x80: the effect's current point
+    Vec4 prevPos;             // 0x90: the point it was at last frame
+    Vec4 velocity;            // 0xA0
     union {
         f32 drag;           // 0xB0: its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block TurnMatrixBySpin reads (MoveEffect)
         s32 dragBits;       // 0xB0
     };
     u8 padB4[0xC0 - 0xB4];  // 0xB4
-    union {
-        EffectQuad accelerationQuad; // 0xC0
-        Vec4 acceleration;  // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 3, 7 and 26
-    };
+    Vec4 acceleration;      // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 3, 7 and 26
     u8 padD0[0x100 - 0xD0]; // 0xD0
     Vec4 spin;             // 0x100: a spin the effect turns by (MoveEffect)
     union {
@@ -154,7 +143,6 @@ struct Effect {
     u8 pad138[0x140 - 0x138];   // 0x138
 };
 
-typedef char check_EffectQuad[sizeof(EffectQuad) == 0x10 ? 1 : -1];
 typedef char check_EffectEndHook[sizeof(EffectEndHook) == 0x14 ? 1 : -1];
 typedef char check_T219C_Params[sizeof(T219C_Params) == 0x70 && __alignof__(T219C_Params) == 16 ? 1 : -1];
 typedef char check_Effect[sizeof(Effect) == 0x140 ? 1 : -1];

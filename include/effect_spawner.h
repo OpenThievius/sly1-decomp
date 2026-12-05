@@ -47,7 +47,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     void* target;           // 0x7C
     s32 secondVelocityMode; // 0x80: how the second end of a setup pair takes its velocity (1, 2 or 3)
     u8 pad84[0x110 - 0x84];
-    Quad16 q110;            // 0x110: copied to the start of each effect it makes (SpawnRecordEffects)
+    Quad16 effectAlphaCurve; // 0x110: copied into the alpha curve of each effect it makes (SpawnRecordEffects)
     s32 effectMode;         // 0x120: 1 when the record spawns individual effects
     u8 pad124[0x130 - 0x124];
     union {

@@ -3,12 +3,10 @@
 // Only in PAL (US RebuildPromptText): builds the prompt's 16-bit text on the stack from PAL's text
 // table (a line, a separator, an optional third), sets the colour at +0x518 (grey with a
 // controller, red without) and passes the text to the element's setText (slot 8).
-extern s32 D_eu_0027DBC8[];
-extern u8 D_eu_0024E358[];
-extern s32 D_eu_002636EC;
+#include "pal_language.h"
 const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
-u16* AppendStringToWide(u16* dst, const u8* src);
+u16* AppendStringToWide(u16* dst, const char* src);
 u16* AppendWideString(u16* dst, const char* src);
 
 void RebuildPromptWideText(PalPromptElement* self)
@@ -21,11 +19,11 @@ void RebuildPromptWideText(PalPromptElement* self)
         c.b = 0x6F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(text, GetTextTableEntry(D_eu_0027DBC8[self->offersResume != 0]));     // new game or resume
-        AppendStringToWide(text, D_eu_0024E358);   // the line break
-        AppendWideString(text, GetTextTableEntry(D_eu_0027DBC8[PROMPT_TEXT_MENU]));
-        if (D_eu_002636EC >= 2) {
-            AppendStringToWide(text, D_eu_0024E358);
+        CopyWideString(text, GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
+        AppendStringToWide(text, "\n");
+        AppendWideString(text, GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
+        if (g_languageCount >= 2) {
+            AppendStringToWide(text, "\n");
             AppendWideString(text, GetTextTableEntry(5));
         }
     } else {

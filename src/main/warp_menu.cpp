@@ -143,7 +143,7 @@ typedef void (*AttachNotifyFn)(void* self, void* arg);
 // Other files' data.
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
 extern s32 g_displayMode;
-extern s32 D_002701B8;
+extern s32 g_pauseMenuMode;
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
@@ -347,7 +347,7 @@ s32 g_memoryChecksumFailed = 0;
 Quad16 g_zeroQuad = {0};
 f32 g_unitXQuad[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
 ValueRange g_unitRange = { 0.0f, 1.0f };
-ValueRange D_00275C68 = { -1.0f, 1.0f };
+ValueRange g_signedUnitRange = { -1.0f, 1.0f };
 f32 g_mzRubyTimingWindowRange[4] = { 0.5f, 0.8f, 0.0f, 0.0f };
 f32 g_mzRubyTimingWindowCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 ObjectLink g_mzRubyDodgeColliderLoadLinks[1] = { { 0, 0x4C9, 0x610 } };
@@ -394,7 +394,7 @@ void InitRaleighBoss(RaleighBoss* self)
 }
 
 // The file's first read-only data, for FindNearestRaleighPlatform.
-extern const f32 D_0024E600[4] = {F32_MAX, 0.0f, 0.0f, 0.0f};
+extern const f32 g_platformSearchStartDistance[4] = {F32_MAX, 0.0f, 0.0f, 0.0f};
 
 // Slot 16 of Sir Raleigh: resolves his links, makes himself the world's active follower, creates
 // his phase walker, sets four phases left (the four hits of his power meter) with a flag table
@@ -701,7 +701,7 @@ void UpdateElementStack(ElementStack* self)
     // Once the memory card dialogue comes up, the active object sub-group finishes.
     case ELEMENT_STACK_MEMORY_CARD: {
         s32 cardDialogShown = 0;
-        if (D_002701B8 == 0) {
+        if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {
             s32 cardDisplay = g_memoryCard.displayMode;
             if (cardDisplay == 2 || (cardDisplay == 1 && g_memoryCard.state == 5)) {
                 cardDialogShown = 1;
@@ -2253,14 +2253,8 @@ s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4]
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
 INCLUDE_DATA(D_0027663C);
-#ifdef VERSION_EU
-// PAL's own addresses for these two, which the tools do not pair with US's (VERSION_NAME).
-f32 D_eu_0027FDAC = 24.0f;
-f32 D_eu_0027FDB0 = D_eu_0027FDAC * 0.75f;
-#else
 f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
-#endif
 s32 g_pendingWarpEntryAtEnd = 0;
 char D_00276658[8] = "jojo";
 char D_00276660[16] = "08/24/02 22:06";
@@ -3009,9 +3003,7 @@ void FindSegmentClosestParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32
     f32 len2 = Vu0::ToFloat(Vu0::Dot(n.q, n.q));
     // Parallel lines: no single closest pair; measure along the offset between them instead.
     if (len2 < 0.0001f) {
-        f32 zero = 0.0f;
-        out2[1] = zero;
-        out2[0] = zero;
+        out2[0] = out2[1] = 0.0f;
         n.q = u;
     } else {
         // Otherwise solve for both parameters and turn the normal toward the second line.
@@ -3096,16 +3088,16 @@ void RotateVectorByTwoAngles(Vec3* angles, Vec3* b, Vec3* out)
     out->z = -turns.aboutY.sine * b->x + b->z;
 }
 
-// The launch velocity from from to to under the gravity of rec (the world's when null),
+// The launch velocity from from to to under the gravity of body (the world's when null),
 // its angle above the straight line by angle's sine of the way to vertical.
-s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec)
+s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     Vec4 d;
     f32 h;
     f32 steepness = Sine(angle);
     Vec4* gravity;
-    if (rec != 0) {
-        gravity = &((Collider*)rec)->gravity;
+    if (body != 0) {
+        gravity = &body->gravity;
     } else {
         gravity = &g_currentWorld->gravity;
     }
@@ -3135,14 +3127,14 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u
 }
 
 // The launch velocity that throws an object from `from` to `to` at the given speed under the
-// gravity of rec (the world's when null), into out: straight at the target when there is almost
+// gravity of body (the world's when null), into out: straight at the target when there is almost
 // no gravity; else 0 when the speed cannot reach it.
-s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8* rec)
+s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     Vec4 d;
     Vec4* gravity;
-    if (rec != 0) {
-        gravity = &((Collider*)rec)->gravity;
+    if (body != 0) {
+        gravity = &body->gravity;
     } else {
         gravity = &g_currentWorld->gravity;
     }
@@ -3155,15 +3147,15 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
         return 1;
     }
     // Solve for the squared flight time at this speed; the shorter flight (flatter arc) wins.
-    f32 zero = 0.0f;
+    f32 minRise = 0.0f;
     f32 h = d.z;
     f32 speedSq = speed * speed;
-    d.z = zero;
-    f32 up = h >? zero;
+    d.z = 0.0f;
+    f32 up = h >? minRise;
     f32 gu = grav * up;
     u128 lv = Vu0::Length(Vu0::Q(d));
     f32 up2 = up * up;
-    f32 half = grav * 0.25f;
+    f32 quarterGrav = grav * 0.25f;
     f32 dist = Vu0::ToFloatMoved(lv);
     f32 b = gu + speedSq;
     f32 dd = dist * dist;
@@ -3172,9 +3164,9 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
         Vu0::Q(flat) = Vu0::Q(d);
         Vu0::Q(d) = Vu0::DivX(Vu0::Q(flat), lv);
     }
-    f32 c = grav * half;
+    f32 c = grav * quarterGrav;
     f32 disc = (-b) * (-b) - c * ((dd + up2) * 4.0f);
-    if (disc < zero) {
+    if (disc < 0.0f) {
         return 0;
     }
     disc = Fpu::Sqrt(disc);
@@ -3184,10 +3176,10 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
     f32 firstRoot = shorter / den;
     f32 secondRoot = longer / den;
     f32 t;
-    if (zero < firstRoot) {
+    if (0.0f < firstRoot) {
         t = firstRoot;
     } else {
-        if (!(zero < secondRoot)) {
+        if (!(0.0f < secondRoot)) {
             return 0;
         }
         t = secondRoot;
@@ -3204,9 +3196,9 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
 }
 
 // Forwards to ComputeBallisticLaunchVelocity.
-void ForwardBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec)
+void ForwardBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
-    ComputeBallisticLaunchVelocity(angle, from, to, out, rec);
+    ComputeBallisticLaunchVelocity(angle, from, to, out, body);
 }
 
 // Writes v to out, scaled down to length max when it is longer.
@@ -3550,26 +3542,26 @@ void StartAttachedSet(AttachedSet* self)
 // attached set has, by taking it into the set's frame and moving it with the set's state up the
 // frames to the ancestor (and, if the set has an oscillator, adding the oscillator's displacement
 // at the point).
-void GetAttachedSetPointMotion(AttachedSet* self, void* in, Quad16* outA, Quad16* outB)
+void GetAttachedSetPointMotion(AttachedSet* self, Vec4* in, Vec4* outA, Vec4* outB)
 {
     Vec4 local;
     Vec4 velocity;
     Vec4 spin;
     Vec4 wave;
-    TransformDirectionBetweenFrames(0, self, (Vec4*)in, &local);
+    TransformDirectionBetweenFrames(0, self, in, &local);
     velocity = self->baseVelocity;
     local.z = 0.0f;
     spin = g_zeroVector;
     TransformStateToAncestorFrame(self, 0, &local, 0, &velocity, &spin);
     if (self->oscillatorPart != 0) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, (Vec4*)in, 0, 0, 0, &wave);
+        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, in, 0, 0, 0, &wave);
         Vu0::Q(velocity) = Vu0::Add(Vu0::Q(velocity), Vu0::Q(wave));
     }
     if (outA != 0) {
-        *(Vec4*)outA = velocity;
+        *outA = velocity;
     }
     if (outB != 0) {
-        *(Vec4*)outB = spin;
+        *outB = spin;
     }
 }
 
@@ -3691,8 +3683,8 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
             continue;
         }
         f32 speed = c->velocity.z;
-        f32 fullSpeed = 6.0f;
-        f32 strength = (-speed <? fullSpeed) * 0.16666667f;
+        f32 fullStrengthSpeed = 6.0f;
+        f32 strength = (-speed <? fullStrengthSpeed) * 0.16666667f;
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
         if (speed < 0.0f) {
             StartSoundEffect(0x22, 0, c, 0, 10.0f, 1.0f, strength, 0.0f, 0.0f, 0, 0);
@@ -3839,7 +3831,7 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
         return 0.0f;
     }
     if (nOut != 0) {
-        *nOut = *(Vec4*)&spans[0].q[1];
+        *nOut = spans[0].q[1];
     }
     if (hitOut != 0) {
         if (spans[0].exitFace != 0) {
@@ -3947,13 +3939,13 @@ void SetStateAndNotify(StateResetObject* self, s32 state)
     }
 }
 
-// Slot 13 of the state-reset object: base handling, then a RESET notification naming its id
-// switches it OFF.
-void HandleStateResetNotification(StateResetObject* self, s32 kind, StateResetMsg* msg)
+// Slot 13 of the state-reset object: base handling, then a player of its animation reaching its end
+// (OBJECT_NOTIFY_ANIMATION_ENDED, whose message is the player) switches it OFF.
+void HandleStateResetNotification(StateResetObject* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_ANIMATION_ENDED) {
-        if (msg->id == self->id2DC) {
+        if (((AnimationPlayer*)msg)->anim == self->animation) {
             SetStateAndNotify(self, STATE_RESET_OFF);
         }
     }
@@ -3992,8 +3984,8 @@ void RemoveFromSmallList(StateResetGroup* self, StateResetObject* value)
 }
 
 // Queued by ScheduleItemTimeouts. When the group's keeper has selected the group's id and every
-// item is READY, every item goes ON and the selection is cleared; otherwise each ON item with no
-// hold (id2DC 0) that has been on longer than its duration goes back OFF.
+// item is READY, every item goes ON and the selection is cleared; otherwise each ON item without an
+// animation that has been on longer than its duration goes back OFF.
 void UpdateItemTimeouts(StateResetGroup* group)
 {
     group->scheduled = 0;
@@ -4013,7 +4005,7 @@ void UpdateItemTimeouts(StateResetGroup* group)
     for (s32 i = 0; i < group->count; i++) {
         StateResetObject* item = group->items[i];
         if (item->state != STATE_RESET_ON) continue;
-        if (item->id2DC != 0) continue;
+        if (item->animation != 0) continue;
         f32 timeOn = g_gameClock.time - item->stateTime;
         if (item->stateDuration < timeOn) {
             SetStateAndNotify(item, STATE_RESET_OFF);
@@ -4418,10 +4410,8 @@ void PostLoadWarpPage(WarpPage* self)
     }
     WarpEntry* entry = self->entries;
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
-        f32 zero = 0.0f;
-        entry->dimTarget = zero;
-        entry->dim = zero;
-        entry->phase = RandomFloatInRange(zero, TWO_PI);
+        entry->dim = entry->dimTarget = 0.0f;
+        entry->phase = RandomFloatInRange(0.0f, TWO_PI);
         entry->speed = RandomFloatInRange(0.5f, 0.7f);
         entry++;
     }
@@ -4594,7 +4584,7 @@ void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
     f32 savedZoomGoal = camera->zoomGoal;
     SnapCameraZoom(camera, 1.0f);
     BuildPlacedObjectTransform(obj, (Quad16*)xf, &transform);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)cam->position, &cam->rotationMatrix, (Mat4A*)&transform);
+    BuildMatrixFromRotationAndTranslation(&cam->position, &cam->rotationMatrix, (Mat4A*)&transform);
     ApplyPlacedObjectTransform(obj, cam, &transform);
     SnapCameraZoom(g_camera, savedZoom);
     g_camera->zoomGoal = savedZoomGoal;
@@ -4880,7 +4870,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
     if (anchor != 0) {
         TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, (Vec4*)&((TransformObject*)anchor)->pos, &point);
         Camera* camera = g_camera;
-        Vu0::Q(point) = Vu0::Rotate(camera->rotation, Vu0::Q(point));
+        Vu0::Q(point) = Vu0::Rotate(camera->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
         ProjectPointToCamera(camera, &point, out);
         // From -1..1 (y up) to pixels (y down).
@@ -5111,7 +5101,7 @@ void DrawWarpMenu(WarpPageList* self)
         f32 fade = self->blend * self->blend;
         Vu0::Q(v) = Vu0::Q(self->current->smoothPoint);
         Camera* view = g_camera;
-        Vu0::Q(v) = Vu0::Rotate(view->rotation, Vu0::Q(v));
+        Vu0::Q(v) = Vu0::Rotate(view->rotationMatrix, Vu0::Q(v));
         Vu0::Q(v) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(v));
         ProjectPointToCamera(view, &v, out);
         out[0] = out[0] * 320.0f + 320.0f;

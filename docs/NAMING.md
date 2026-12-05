@@ -54,6 +54,17 @@ names. Where a PAL-only function is PAL's version of something US does another w
 says so. The leftovers of stripped functions (`remnant` in `config/us/original_asm.tsv` and
 `config/eu/original_asm.tsv`) have no role and keep their address names, in both versions.
 
+The globals only PAL has (`D_eu_XXXXXXXX`, docs/VERSIONS.md) are named the same way too, in
+`config/names/data.tsv` with the other globals (`D_eu_00263710` is `g_languageIndex`). `check` requires
+the version in the symbol to be one paired with US (`config/<version>/map.tsv`), and the name follows
+every rule of a global. Only PAL's own data takes such a row: a datum PAL has as a copy of a US
+global is written under the US global's name (or as a field of a PAL view of a US object,
+`((PalCopiedTextCaption*)&g_copiedTextCaption)->announce`), and where the tools do not pair its PAL
+address, `config/eu/data_map.tsv` pairs it by hand (docs/VERSIONS.md). Where PAL keeps a table of
+another kind in place of a US one (text ids where US has records), the PAL table has its own name
+and its evidence names the US table. A PAL global written but never read keeps its address name and
+its `config/unnamed.tsv` row (`D_eu_00263624`).
+
 ### Writing the readable name everywhere
 
 `python3 tools/names.py apply [--dry-run] [FILE ...]` rewrites the address name of every named

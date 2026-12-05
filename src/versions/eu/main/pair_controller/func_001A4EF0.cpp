@@ -39,7 +39,7 @@ void SetPairControllerState(PairController* self, s32 state)
     case PAIR_STATE_INTRO: {
         if (self->entryVariant < 3) {
             if (self->entryVariant >= 0) {
-                if (g_currentLevel->f14) {
+                if (g_currentLevel->skipsPairIntro) {
                     self->link = 0;
                 } else {
                     self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PAIR_SEQUENCE_INTRO, 0);

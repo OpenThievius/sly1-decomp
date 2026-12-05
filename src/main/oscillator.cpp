@@ -185,9 +185,9 @@ struct AddGathererContact {
 };
 
 extern u8 g_hideoutLevelKey[];
-extern s32 D_0026FA64;
-extern s32 D_002701C4;
-extern s32 D_0026F388;
+extern s32 g_mapScreenListOpen;
+extern s32 g_pauseMenuOpen;
+extern s32 g_copiedTextCaptionMode;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -1075,12 +1075,12 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 // Reads an exit (object sub-group, class 0x7D slot 10) from the level data: the level entry it
 // leads to and its alternative, rotation and position, its zone's mesh tables and its property
 // records, then creates and loads each of its animations, outside any parent until it plays.
-void LoadObjectSubGroup(ObjectSubGroup* self, void* stream)
+void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream)
 {
-    ReadOptionalBufferedBlock((BufferedStream*)stream, (u8**)&self->levelEntry);
-    ReadOptionalBufferedBlock((BufferedStream*)stream, (u8**)&self->flaggedFadeText);
-    ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
-    ReadBufferedVector3((BufferedStream*)stream, &self->pos);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->levelEntry);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->flaggedFadeText);
+    ReadBufferedRotation3(stream, &self->rot);
+    ReadBufferedVector3(stream, &self->pos);
     void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;
     if (recomputeFrame != 0) {
         recomputeFrame(self);
@@ -1088,13 +1088,13 @@ void LoadObjectSubGroup(ObjectSubGroup* self, void* stream)
     self->state = OBJECT_SUB_GROUP_STATE_STARTED_INSIDE;
     ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
-    s32 count = ReadBufferedS16((BufferedStream*)stream);
+    s32 count = ReadBufferedS16(stream);
     self->count = count;
     self->items = (BaseObject**)AllocateFrontMemory(count * 4);
     for (s32 i = 0; i < self->count; i++) {
-        s32 classId = ReadBufferedS16((BufferedStream*)stream);
-        s32 id = ReadBufferedS16((BufferedStream*)stream);
-        s32 secondId = ReadBufferedS16((BufferedStream*)stream);
+        s32 classId = ReadBufferedS16(stream);
+        s32 id = ReadBufferedS16(stream);
+        s32 secondId = ReadBufferedS16(stream);
         BaseObject* item = (BaseObject*)CreateTypedRecord(classId, self->world, self->parent, id, secondId);
         self->items[i] = item;
         item->desc->load(item, stream);
@@ -1250,11 +1250,11 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
             self->fadeTime = 0.0f;
         }
         return;
-    // Announcing: the caption shows (while D_0026FA64, whose role is not known, is clear) unless
-    // the Binocucom or a conversation's text box is up; then on as the other states.
+    // Announcing: the caption shows (while the map screen is closed) unless the pause menu, the
+    // Binocucom or a conversation's text box is up; then on as the other states.
     case OBJECT_SUB_GROUP_STATE_ANNOUNCING:
-        if (D_0026FA64 == 0) {
-            if (D_002701C4 != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+        if (g_mapScreenListOpen == 0) {
+            if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
                 || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
@@ -1285,13 +1285,13 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         }
     }
     switch (self->state) {
-    // Armed: entering leaves; coming near with the exit in view (while D_0026F388, whose role is
-    // not known, is clear) announces.
+    // Armed: entering leaves; coming near with the exit in view (while the copied-text caption is
+    // hidden) announces.
     case OBJECT_SUB_GROUP_STATE_ARMED:
         if (inside != 0) {
             StartObjectSubGroupFinish(self);
         } else if (near != 0) {
-            if (D_0026F388 == 0) {
+            if (g_copiedTextCaptionMode == SCREEN_ELEMENT_MODE_HIDDEN) {
                 Camera* camera = g_camera;
                 u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
                 u128 ones = Vu0::Ones();
@@ -1454,7 +1454,7 @@ struct TrackerHit {
 void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
 {
     TrackerHit hit;
-    PooledContact* contacts;
+    BodyContact* contacts;
     UpdateCollider(self, dt);
     Collider* player = (Collider*)GetActiveSwitchedCollider();
     if (player == 0) {
@@ -1490,7 +1490,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             return;
         }
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            if (CollectMeshHits(playerPos, player->sphereRadius, (s32)self->tree.count2, (FaceRef*)self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
+            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.count2, self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
                 return;
             }
         } else {
@@ -1525,14 +1525,14 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
                 if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.count2, (FaceRef*)self->tree.nodes, 0, &contacts);
+                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.count2, self->tree.nodes, 0, &contacts);
                 }
             } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.count2, (FaceRef*)player->tree.nodes, 0, &contacts);
+                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.count2, player->tree.nodes, 0, &contacts);
             } else {
-                FaceRef* nodes = (FaceRef*)self->tree.nodes;
+                FaceTreeNode* nodes = self->tree.nodes;
                 if (nodes != 0) {
-                    CreateMeshPairContacts(player, self, self->tree.count2, nodes, (u8*)nodes, &contacts);
+                    CreateMeshPairContacts(player, self, self->tree.count2, nodes, nodes, &contacts);
                 }
             }
             if (contacts == 0) {
@@ -1542,9 +1542,9 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     }
     // Hit the player with the tracker's kind.
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
-    PrepareTrackedNodeHit(&self->rec, (void*)contacts, (HitRequest*)&hit);
+    PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
     ((SwitchedCollider*)player)->desc05()->applyHit((SwitchedCollider*)player, &hit);
-    FreePooledContactChain((World*)self->world, (BodyContact*)contacts);
+    FreePooledContactChain((World*)self->world, contacts);
 }
 
 // Sets up a tracker's record: its owner, a knockback hit kind and f08 = 150.
@@ -1587,8 +1587,8 @@ void ReturnPlayerToTrackedNode(TrackedTargetChoice* record, Player* player)
     if (record->dropsPlayer != 0) {
         ComputeTargetArc(player, (TargetArcSource*)frame.target, 0.0f, 0, (Vec4*)frame.landing, 0);
         player->desc02()->setPosition(player, (Vec4*)frame.landing);
-        player->desc02()->setVelocity(player, (Vec4*)&g_zeroVector);
-        player->desc02()->setSpin(player, (Vec4*)&g_zeroVector);
+        player->desc02()->setVelocity(player, &g_zeroVector);
+        player->desc02()->setSpin(player, &g_zeroVector);
         BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, player->heading, (Mat3*)frame.rotation);
         player->desc02()->setRotation(player, (Mat3*)frame.rotation);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);

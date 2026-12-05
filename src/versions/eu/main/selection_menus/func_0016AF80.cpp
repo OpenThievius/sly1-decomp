@@ -3,12 +3,11 @@
 // Updates the two captions for the current choice (ShowCurrentObjectCaptions in
 // selection_menus.cpp). PAL: the names come from the text table (GetTextTableEntry ids 0x16,
 // 0x18, 0x17), and the empty label and the done episode go through PAL-only
-// SetScreenElementByteText (with PAL's own empty string D_eu_0024CC20) and
-// SetEpisodeSummaryWideText. The caption's announce flag is at +0x974 (PalCopiedTextCaption).
+// SetScreenElementByteText and SetEpisodeSummaryWideText. The caption's announce flag is at +0x974
+// (PalCopiedTextCaption).
 const char* GetTextTableEntry(s32 id);
 void SetScreenElementByteText(void* self, const char* s);
 void SetEpisodeSummaryWideText(void* self);
-extern char D_eu_0024CC20[];
 
 void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 {
@@ -17,7 +16,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 
     // The name caption, once the walker has arrived.
     if (walker->currentEntry != walker->index) {
-        SetScreenElementByteText((&g_copiedTextCaption), D_eu_0024CC20);
+        SetScreenElementByteText(&g_copiedTextCaption, "");
     } else if (self->choice == CHOICE_MOVIES) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x16));
     } else {
@@ -28,7 +27,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x18));
         } else {
             canStart = 1;
-            SetScreenElementByteText((&g_copiedTextCaption), D_eu_0024CC20);
+            SetScreenElementByteText(&g_copiedTextCaption, "");
         }
     }
 

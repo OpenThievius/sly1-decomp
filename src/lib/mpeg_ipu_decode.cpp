@@ -963,7 +963,7 @@ s32 UpdatePictureOrder(MpegDecoder* self, s32 temporalReference)
 // the highest so far.
 void ReadGroupOfPicturesHeader(MpegDecoder* self)
 {
-    self->fE8 = 0;
+    self->olderReferenceLost = 0;
     self->orderBase = self->maxOrder + 1;
     self->gopStart = 1;
     ReadIpuBits(self, 1);
@@ -1141,16 +1141,16 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 secondField)
     if (self->pictureType == MPEG_PICTURE_B) {
         MPEG_SET_SLOT_IN_EACH_SET(self, MPEG_SLOT_CURRENT, MPEG_SLOT_SPARE);
         if (self->pictureCount[0] + self->pictureCount[1] >= referencesForGroup) {
-            self->fE8 = 0;
+            self->olderReferenceLost = 0;
             self->brokenLink = 0;
             self->closedGop = 0;
         }
-        if ((self->fE8 || self->brokenLink) && !self->closedGop) {
+        if ((self->olderReferenceLost || self->brokenLink) && !self->closedGop) {
             self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE]->decoded = 0;
             self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_OLDER_REFERENCE]->decoded = 0;
             self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_OLDER_REFERENCE]->decoded = 0;
         }
-        self->fE8 = 0;
+        self->olderReferenceLost = 0;
         self->brokenLink = 0;
         if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
             if ((self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE]->decoded == 1 || self->closedGop)
@@ -1315,7 +1315,7 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
     // With running time stamps, a picture without one gets the last one plus the last
     // picture's display length: its fields times half a frame, an odd half frame of an odd
     // frame duration rounded up every other time.
-    if (self->f70 != 0) {
+    if (self->runningTimeStamps != 0) {
         value = picture->pts;
         if (value >= 0) {
             *pts = value;

@@ -471,9 +471,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             case PLAYER_CONTEXT_MODE_VAULT:
-                self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setVelocity(self, &g_zeroVector);
                 loud = 1;
-                self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setSpin(self, &g_zeroVector);
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 ActivateSwitchedCollider(self->targetSwitch);
                 break;
@@ -940,15 +940,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         } else {
                             TakeOwnSneakOnOffObject(self, self->targetPoint);
                             self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->orbitCentre = *(Vec4*)&self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitCentre = self->targetPoint->pos;
                             self->forcedOnOffObject->orbitRadius = self->targetPoint->circleRadius;
                         }
                     }
                     if (self->forcedOnOffObject == self->ownOnOffObject) {
-                        self->forcedOnOffObject->desc02()->setPosition(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setPosition(self->forcedOnOffObject, &g_zeroVector);
                         self->forcedOnOffObject->desc02()->setRotation(self->forcedOnOffObject, (Mat3*)&g_identityMatrix);
-                        self->forcedOnOffObject->desc02()->setVelocity(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
-                        self->forcedOnOffObject->desc02()->setSpin(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setVelocity(self->forcedOnOffObject, &g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setSpin(self->forcedOnOffObject, &g_zeroVector);
                     }
                     if (self->forcedOnOffObject != 0) {
                         self->forcedOnOffObject->switchedCollider = self;
@@ -1045,7 +1045,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             entrySound = PLAYER_SOUND_DIVE;
             break;
         case PLAYER_SUBSTATE_DIVE_32:
-            stateAnim = self->f25BC;
+            stateAnim = self->diveAnim32;
             break;
         // Binocucom up: raise clip and the Binocucom camera.
         case PLAYER_SUBSTATE_BINOCUCOM_RAISE:
@@ -1128,7 +1128,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Sinking: no spin, facing the way he faces.
         case PLAYER_SUBSTATE_SINK_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_SINK:
-            self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+            self->desc02()->setSpin(self, &g_zeroVector);
             self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
             stateAnim = self->subStateAnims[sub];
             break;

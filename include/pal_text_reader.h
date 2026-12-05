@@ -10,10 +10,16 @@
 #include "font.h"
 #include "shapes.h"
 
-// The reader (US TextReader), 0xC0 bytes: filled from a byte string (InitByteTextReader,
-// func_eu_0015DC58), a 16-bit string (InitWideTextReader, func_eu_0015DCB8) or a text id
-// (InitTextReaderFromTextTable, func_eu_0015DD18), then measured or drawn.
+// The reader (US TextReader), 0xC0 bytes: built on a byte string (func_eu_0015DC58), a 16-bit
+// string (func_eu_0015DCB8) or a text id (func_eu_0015DD18), then measured or drawn.
 struct PalTextReader {
+    // Each sets the reader up with the default font, every colour at the starting colour and
+    // the plain flag, and rewinds it: on a string of bytes (kind 0), of 16-bit characters (kind
+    // 1), or on the text of an id (GetTextTableEntry, kind 1).
+    PalTextReader(u8* string, Font* font, s32 plainText);
+    PalTextReader(u16* string, Font* font, s32 plainText);
+    PalTextReader(s32 id, Font* font, s32 plainText);
+
     s32 kind;                   // 0x00: 0 byte characters, 1 16-bit (PeekTextReaderChar)
     u8* start;                  // 0x04: the text's start
     u8* cur;                    // 0x08: the next character (RewindTextReader, AdvanceTextReader)
@@ -22,8 +28,7 @@ struct PalTextReader {
     u8 pad14[4];
     Font inlineFont;            // 0x18: the font a `&` code copies in (ReadTextCharAnyWidth)
     s32 fontChanged;            // 0xA0: set when a code changes the font; the draw flushes then
-    // The colours are plain byte records, written as words through casts: a union with a word
-    // (as US's TextReader has) changes ReadTextCharAnyWidth's code.
+    // The colours are byte records, read and written as whole words.
     Rgba4 color;                // 0xA4: the colour characters are drawn in
     Rgba4 baseColor;            // 0xA8: the colour a ~RRGGBB code set
     Rgba4 defaultColor;         // 0xAC: the colour ~. and the end of a code go back to
@@ -31,8 +36,6 @@ struct PalTextReader {
     s32 plain;                  // 0xB4: nonzero, codes are read as plain characters (ReadTextCharAnyWidth)
     u8 padB8[0xC0 - 0xB8];
 };
-
-typedef char check_PalTextReader[sizeof(PalTextReader) == 0xC0 ? 1 : -1];
 
 // A line of a laid-out text.
 struct PalTextLine {

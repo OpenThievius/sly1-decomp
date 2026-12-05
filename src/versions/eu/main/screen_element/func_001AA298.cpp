@@ -2,7 +2,6 @@
 #include "pal_screen_element.h"
 // PAL: the screen element's fields lie 0x310 later. The slide-in's clamp is written with ifs and
 // the slide-out's as a ternary.
-extern Quadratic16 D_eu_0027DAF0;   // PAL's g_slideEaseOutCoefficients
 void PlaceAnchoredScreenElements(void* self);
 
 // Clamps v to lo..hi, written as a ternary (the slide-out's form).
@@ -69,7 +68,7 @@ void UpdateScreenElementSlide(PalScreenElement* self)
     // Still in the same mode: move along the eased slide
     if (mode == self->mode) {
         f32 blend = self->blend;
-        f32 eased = D_eu_0027DAF0.x + blend * (D_eu_0027DAF0.y + blend * D_eu_0027DAF0.z);
+        f32 eased = g_slideEaseOutCoefficients.x + blend * (g_slideEaseOutCoefficients.y + blend * g_slideEaseOutCoefficients.z);
         self->x = self->hiddenX + eased * (self->shownX - self->hiddenX);
         self->y = self->hiddenY + eased * (self->shownY - self->hiddenY);
         PlaceAnchoredScreenElements(self);

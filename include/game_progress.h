@@ -94,7 +94,7 @@ struct LevelRecord {
     f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetBestTimeState)
     f32 assistLevel;        // 0x0C: the level's assist level, 0 to 1 (assist_controller.h)
     f32 extraLifeMeter;     // 0x10: 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
-    void* f14;              // 0x14: SetPairControllerState
+    void* skipsPairIntro;   // 0x14: nonzero: a pair controller's intro does not look up its intro sequence (SetPairControllerState)
     u8 pad18[0x64 - 0x18];
     s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number

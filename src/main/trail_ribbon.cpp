@@ -191,8 +191,8 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
         request.group = 0xD;
         Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
         request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));
-        // The transform block's word at 0x50 is 1 (DrawTrailRibbon itself does not read it).
-        *(f32*)&request.block.q[4] = 1.0f;
+        // The transform block's outer fade (its word at 0x50 of the request) is 1 (DrawTrailRibbon itself does not read it).
+        request.block.outerFade = 1.0f;
         request.arg = self;
         QueueDeferredRequest(&request);
     }
@@ -223,13 +223,13 @@ void DrawTrailRibbon(TrailOwner* self)
     index = ring->oldest;
     if (index != ring->next) {
         do {
-            f32 zero = 0.0f;
-            f32 alphaMax = 255.0f;
+            f32 invisible = 0.0f;
             TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);
             f32 age = g_gameClock.time - point->time;
             f32 ageFade = g_unitRange.Clamp(ring->ageAlpha.Eval(age));
             f32 alpha = self->alphaScale * point->alpha * ageFade;
-            if (zero < alpha) {
+            if (invisible < alpha) {
+                f32 alphaMax = 255.0f;
                 alpha = alpha * alphaMax;
                 if (firstVisible < 0)
                     firstVisible = index;

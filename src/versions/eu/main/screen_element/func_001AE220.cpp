@@ -3,10 +3,8 @@
 // PAL's DrawPromptElement (US DrawPromptElement): the element's fields 0x310 further on for its wide
 // text, the layout linked to the record at +0x408 with the alignments one setter later and the
 // extra func_eu_001374E0 call, and the text drawn through PAL's func_eu_0015DCB8 and
-// func_eu_0015E7E0. D_eu_0027A42C is PAL's g_elementBlendLimit (the blend's upper limit).
-extern f32 D_eu_0027A42C;
+// func_eu_0015E7E0.
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
-void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
 void DrawPromptElement(PalPromptElement* self)
@@ -14,13 +12,12 @@ void DrawPromptElement(PalPromptElement* self)
     LayoutBuilder layout;
     S32P pulsingColor;
     S32P color;
-    PalTextReader reader;
     PalTextLines* lines = &self->lines;
 
     f32 pulse = Sine(g_elapsedTime * 3.0f);
     pulsingColor = self->colorWord;
     ((u8*)&pulsingColor)[3] = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
-    f32 shown = D_eu_0027A42C <? self->blend;
+    f32 shown = g_elementBlendLimit <? self->blend;
     f32 hidden = 1.0f - shown;
     f32 width = self->w;
     f32 height = self->h;
@@ -37,7 +34,7 @@ void DrawPromptElement(PalPromptElement* self)
         StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
-    InitWideTextReader(&reader, &self->text[0], self->font, 0);
+    PalTextReader reader(&self->text[0], self->font, 0);
     DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

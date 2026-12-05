@@ -215,7 +215,7 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
     for (;;) {
         Vec4 toPos, edgeCopy;
         *(Vu0::Vec*)&toPos = Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(points[segment]));
-        *(Vu0::Vec*)&edge = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
+        Vu0::Q(edge) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
         if (anchor != 0) {
             ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, 0);
             ConstrainVectorByAnchor((VectorConstraint*)anchor, &edge, &edge, 0);
@@ -284,12 +284,12 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
 
 // Transforms count points in place as positions (w = 1) by the matrix that takes the frame from
 // into that of the object to (TransformMatrixByObject); TransformPathCurvePoints calls it.
-void TransformPointArray(s32 count, Quad16* points, void* from, void* to)
+void TransformPointArray(s32 count, Quad16* points, Mat4A* from, Mat4A* to)
 {
     Quad16 matrix[4];
     Quad16 transformed;
 
-    TransformMatrixByObject((u8*)to, from, matrix);
+    TransformMatrixByObject(to, from, matrix);
     for (s32 i = 0; i < count; i++) {
         TransformByMatrixWithW(matrix, (Vec4*)points, 1.0f, (Vec4*)&transformed);
         *points = transformed;
@@ -642,7 +642,7 @@ void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
 {
     Vec4 matrix[4];
     s32 i;
-    TransformMatrixByObject((u8*)to, from, (Quad16*)matrix);
+    TransformMatrixByObject(to, from, (Quad16*)matrix);
     Mat3* rotation = (Mat3*)matrix;
     for (i = 0; i < self->count; i++) {
         Vec4* point = &((Vec4*)self->points)[i];

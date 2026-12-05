@@ -4,8 +4,6 @@
 // PAL's layout is a word longer (PalTextBoxLayout): the base's horizontalAlign is PAL's line record,
 // its verticalAlign PAL's horizontal alignment, and the word added PAL's vertical one.
 void SetTextLayoutVerticalPlacement(PalTextBoxLayout* out, s32 v);
-PalTextReader* InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
-PalTextReader* InitWideTextReader(PalTextReader* out, void* str, Font* font, s32 zero);
 // PAL hands the layout's word at 0x14 the lines it wraps where the US build passes flags: left as
 // the free function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(PalTextBoxLayout* out, PalTextLines* lines);
@@ -60,14 +58,14 @@ void DrawPauseMenu(PalPauseMenu* self)
         boxY = self->shownY * slide + centerY * (1.0f - slide);
         boxHeight = fullHeight * slide;
     }
-    // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades by
-    // D_00262CEC.
+    // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
+    // second stick is pushed (g_padSecondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
     page = self->page;
     menu = &((PalMenuPage*)&g_pauseMenuPages)[page];
     targetFade = 1.0f;
     if (page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
-        targetFade = 1.0f - D_00262CEC;
+        targetFade = 1.0f - g_padSecondStickMagnitude;
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
@@ -108,12 +106,11 @@ void DrawPauseMenu(PalPauseMenu* self)
     // The title (a text id, -1 for none), wrapped into the element's lines and centred at the
     // top; the items start under it.
     if (menu->title != -1) {
-        PalTextReader reader;
         PalTextBoxLayout layout;
         Rgba4 titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
-        InitTextReaderFromTextTable(&reader, menu->title, self->font, 0);
+        PalTextReader reader(menu->title, self->font, 0);
         BreakTextIntoLines(&reader, &self->lines, self->blend * 500.0f);
         titleColor.r = PAUSE_MENU_TITLE_GREY;
         titleColor.g = PAUSE_MENU_TITLE_GREY;
@@ -135,12 +132,11 @@ void DrawPauseMenu(PalPauseMenu* self)
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
         for (s32 item = 0; item < menu->count; item++) {
-            PalTextReader reader;
             if (item != 0) {
                 rowWidth += PauseMenuItemGap::Of(self->font);
             }
             void* label = GetMenuChoiceLabel(page, menu->items[item]);
-            InitWideTextReader(&reader, label, self->font, 0);
+            PalTextReader reader((u16*)label, self->font, 0);
             rowWidth += SumTextWidth(&reader);
         }
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
@@ -169,10 +165,11 @@ void DrawPauseMenu(PalPauseMenu* self)
             grow = 1.0f;
         }
         // The label's width at the items' scale places it; grown, it stays centred on that place.
-        PalTextReader reader;
         label = GetMenuChoiceLabel(page, menu->items[i]);
-        InitWideTextReader(&reader, label, self->font, 0);
-        width = SumTextWidth(&reader);
+        {
+            PalTextReader reader((u16*)label, self->font, 0);
+            width = SumTextWidth(&reader);
+        }
         if (menu->vertical != 0) {
             itemX = boxX + (boxWidth - width) * 0.5f;
         }
@@ -180,7 +177,7 @@ void DrawPauseMenu(PalPauseMenu* self)
             f32 scale = menu->itemScale * self->blend * grow;
             PushFontScale(self->font, scale, scale);
         }
-        InitWideTextReader(&reader, label, self->font, 0);
+        PalTextReader reader((u16*)label, self->font, 0);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight::Of(self->font);
         PalTextBoxLayout layout;

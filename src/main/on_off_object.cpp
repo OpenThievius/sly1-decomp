@@ -133,7 +133,7 @@ struct OwnedStream : BufferedStream {
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
 extern u8 g_activeStateTriggerCounter[];
 extern f32 g_frameStep;
-extern s32 D_0026FA64;
+extern s32 g_mapScreenListOpen;
 extern f32 g_cameraAimSpringStiffness;
 extern f32 g_cameraAimSpringDamping;
 
@@ -229,27 +229,27 @@ void UnregisterOnOffObject(OnOffObject* self)
 // Reads an on/off object: rotation, position, its mesh tables, then either a rail curve (created
 // from an index, with its total length kept) or an own frame (rotation and position), and its
 // property records.
-void LoadOnOffObject(OnOffObject* self, void* stream)
+void LoadOnOffObject(OnOffObject* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
-    ReadBufferedVector3((BufferedStream*)stream, &self->pos);
+    ReadBufferedRotation3(stream, &self->rot);
+    ReadBufferedVector3(stream, &self->pos);
     const BaseObjectDescriptor* desc = self->desc;
     if (desc->recomputeFrame != 0) {
         desc->recomputeFrame(self);
     }
     ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
-    s32 curveIndex = ReadBufferedS8((BufferedStream*)stream);
+    s32 curveIndex = ReadBufferedS8(stream);
     if (curveIndex != -1) {
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->curve = curve;
         void (*read)(PathCurve*, BufferedStream*) = curve->vt->read;
         if (read != 0) {
-            read(curve, (BufferedStream*)stream);
+            read(curve, stream);
         }
         self->lastCurveValue = self->curve->lengths[self->curve->count - 1];
     } else {
-        ReadBufferedRotation3((BufferedStream*)stream, &self->fixedFrame);
-        ReadBufferedVector3((BufferedStream*)stream, &self->frameOrigin);
+        ReadBufferedRotation3(stream, &self->fixedFrame);
+        ReadBufferedVector3(stream, &self->frameOrigin);
         self->lastCurveValue = 0.0f;
     }
     // A curve rail has both sides; the object's own frame only side 1 (both allow free turning).
@@ -497,7 +497,7 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     // Keep the camera where it is: its angle, distance and height around the look point, pulled in
     // by the near distance.
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
-    ConvertOffsetToCylindrical((const Vec4*)cam->position, &lookPoint, &self->angle, &self->distance, &self->height);
+    ConvertOffsetToCylindrical(&cam->position, &lookPoint, &self->angle, &self->distance, &self->height);
     f32 reach = Fpu::Sqrt(self->distance * self->distance + self->height * self->height);
     f32 scale = (reach - cam->nearDistance) / reach;
     f32 distance = self->distance * scale;
@@ -591,9 +591,9 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
 void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
     f32 step;
-    // The step the stick turns by: the scaled game step when D_0026FA64 is set, else the clock's
-    // real step.
-    if (D_0026FA64 != 0) {
+    // The step the stick turns by: the scaled game step while the map screen is open, else the
+    // clock's real step.
+    if (g_mapScreenListOpen != 0) {
         step = g_gameClock.dt;
     } else {
         step = g_gameClock.step;
@@ -642,7 +642,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     if (object != 0 && (allowedModes & ON_OFF_CAMERA_MODE_SIDES)) {
         PlaceOnOffCameraFrame(object, &blended, &frame, &dir);
         if (object->usesCylindricalFrame != 0) {
-            ConvertOffsetToCylindrical(&frame, (Vec4*)&g_zeroVector, &frame.x, &frame.y, &frame.z);
+            ConvertOffsetToCylindrical(&frame, &g_zeroVector, &frame.x, &frame.y, &frame.z);
             if (self->active == 0) {
                 frame.x += ClampToMagnitude(WrapAngle(self->frameAngle - frame.x), object->frameAngleStepLimit);
             }
@@ -698,11 +698,11 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
         Vec4 toObject;
         Vu0::Q(toObject) = Vu0::Sub(Vu0::Q((object->lookAtObject)->worldPos), Vu0::Q(placement->pose.position));
         toObject.z = 0.0f;
-        const u128& zero = Vu0::Q(g_zeroVector);
+        const u128& noDirection = Vu0::Q(g_zeroVector);
         Vu0::Vec flat = Vu0::Vec::Of(toObject);
         Vu0::Vec length = Vu0::Length(flat);
         if (Vu0::ToFloat(length) < 0.0001f) {
-            Vu0::Set(toObject, zero);
+            Vu0::Set(toObject, noDirection);
         } else {
             Vu0::Set(toObject, Vu0::DivX(flat, length).q);
         }
@@ -1043,16 +1043,16 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
     }
     // Five probe points around the target in a frame facing the camera, and the box around them and
     // the camera (the box's top grows from its bottom, not from the top so far).
-    lo = hi = *(Vec4*)cam->position;
+    lo = hi = cam->position;
     *(Vu0::Vec*)&basis.r[2] = Vu0::Vec::Of(g_unitZVector);
     Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
-    *(Vu0::Vec*)&basis.r[1] = side;
+    Vu0::Q(basis.r[1]) = side.q;
     *(Vu0::Vec*)&basis.r[0] = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
     for (i = 0; i < 5; i++) {
         Vu0::Vec probe = Vu0::Add(Vu0::Vec::Of(target->worldPos), Vu0::Rotate(basis, Vu0::Vec::Of(g_onOffCameraProbeOffsets[i])));
         *(Vu0::Vec*)&lo = Vu0::Min(Vu0::Vec::Of(lo), probe);
         *(Vu0::Vec*)&hi = Vu0::Max(Vu0::Vec::Of(lo), probe);
-        *(Vu0::Vec*)&probes[i] = probe;
+        Vu0::Q(probes[i]) = probe.q;
     }
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, 0, &lo, &hi, (s32 (*)(void*, Collider*))HasColliderSecondTree, 0, &count, &list);
@@ -1165,22 +1165,21 @@ static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 index
 // and a vector each) and a table of links between them (a point and two child link ids, laid out
 // as FaceTreeNode), allocated from front memory; gives the counts and tables through the four out
 // pointers.
-void ReadMeshTables(void* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut)
+void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut)
 {
-    BufferedStream* buffered = (BufferedStream*)stream;
-    s32 pointCount = ReadBufferedU16(buffered);
+    s32 pointCount = ReadBufferedU16(stream);
     MeshPoint* points = (MeshPoint*)AllocateFrontMemory(pointCount * sizeof(MeshPoint));
     for (s32 i = 0; i < pointCount; i++) {
-        points[i].f = ReadBufferedFloat(buffered);
-        ReadBufferedVector3(buffered, &points[i].v);
+        points[i].f = ReadBufferedFloat(stream);
+        ReadBufferedVector3(stream, &points[i].v);
     }
-    s32 linkCount = ReadBufferedU16(buffered);
+    s32 linkCount = ReadBufferedU16(stream);
     MeshLink* links = (MeshLink*)AllocateFrontMemory(linkCount * sizeof(MeshLink));
     for (s32 i = 0; i < linkCount; i++) {
         MeshLink* link = &links[i];
-        link->point = &points[ReadBufferedU16(buffered)];
-        SetLink(link, 0, links, ReadBufferedS16(buffered));
-        SetLink(link, 1, links, ReadBufferedS16(buffered));
+        link->point = &points[ReadBufferedU16(stream)];
+        SetLink(link, 0, links, ReadBufferedS16(stream));
+        SetLink(link, 1, links, ReadBufferedS16(stream));
     }
     *pointCountOut = pointCount;
     *pointsOut = points;

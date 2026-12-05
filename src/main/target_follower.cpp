@@ -418,8 +418,8 @@ void PlaceTargetFollowerOnFollowed(TargetFollower* self)
 {
     Vec3 anchorPos;
     SetColliderAnchors(self, 3, 0, 3, 0);
-    self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-    self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+    self->desc02()->setVelocity(self, &g_zeroVector);
+    self->desc02()->setSpin(self, &g_zeroVector);
     ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, (Vec4*)&anchorPos);
     anchorPos.z = anchorPos.z + self->heightOffset;
     self->desc02()->setPosition(self, (Vec4*)&anchorPos);
@@ -435,7 +435,7 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     Vec4 toTarget;
     ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, &target);
     target.z = target.z + self->heightOffset;
-    ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, (u8*)self);
+    ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
     SetColliderAnchors(self, 0, 0, 3, 0);
     self->desc02()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));

@@ -4,7 +4,6 @@
 // function that takes a fourth word (func_eu_0015DCB8). PAL never sets the size it hands to
 // SetTextLayoutSize: its two floats are read before they are written (they sit in $f20 and $f21).
 
-void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void SetTextLayoutVerticalPlacement(void* layout, s32 flag);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
@@ -19,8 +18,6 @@ struct PalLetterGlyphLayout : PalLayoutBuilder {
 void DrawLetterGlyphElement(PalScreenElement* self)
 {
     PopCurve curve;
-    PalTextReader reader;
-    PalLetterGlyphLayout layout;
     s32 color;
     f32 width;      // never set: PAL passes whatever $f20 and $f21 hold
     f32 height;
@@ -37,7 +34,8 @@ void DrawLetterGlyphElement(PalScreenElement* self)
     size *= self->scale;
     if (!(size <= 0.0f)) {
         PushFontScale(self->font, size, size);
-        InitWideTextReader(&reader, self->text, self->font, 0);
+        PalTextReader reader(self->text, self->font, 0);
+        PalLetterGlyphLayout layout;
         s32 colorBits = self->color;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);

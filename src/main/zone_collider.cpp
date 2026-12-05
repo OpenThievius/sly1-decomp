@@ -22,6 +22,7 @@
 #include "object_finder.h"
 #include "list_walk.h"
 #include "pad_record.h"
+#include "mesh_collision.h"
 #include "globals.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -125,13 +126,14 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arccosine(f32 x);
 s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 
-// The file's data: two boxes (the corners 0 and the size -1e8 or 1e8) and the records that point
-// at them, which QueryPlaneTreePoint reads, then the disc code's sector check state (disc_access.cpp
-// uses it).
-f32 g_planeTreeBelowBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, -100000000.0f, 0.0f, 0.0f, 0.0f };
-f32 g_planeTreeAboveBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 100000000.0f, 0.0f, 0.0f, 0.0f };
-f32* g_planeTreeEmptyBelow[4] = { g_planeTreeBelowBounds, 0, 0, 0 };
-f32* g_planeTreeEmptyAbove[3] = { g_planeTreeAboveBounds, 0, 0 };
+// The file's data: two faces with no normal, whose plane every point lies 1e8 in front of (below's)
+// or behind (above's), and the stand-in nodes QueryPlaneTreePoint gives an empty side of a cut
+// (the first word of each, its face), then the disc code's sector check state (disc_access.cpp uses
+// it).
+MeshFace g_planeTreeBelowBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
+MeshFace g_planeTreeAboveBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
+MeshFace* g_planeTreeEmptyBelow[4] = { &g_planeTreeBelowBounds, 0, 0, 0 };
+FaceTreeNode g_planeTreeEmptyAbove = { &g_planeTreeAboveBounds, 0, 0 };
 s32 g_discSectorCheckState = 0;
 
 // Slot 0: a masked collider breaks between 0.8 and 1.2 times its spread, after one hit, with
@@ -415,13 +417,13 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             // Stopped dead, or a flung clue bottle or pickup turned upright with no spin.
             if (node->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 if (IsReleasedAtRest(slot->kind)) {
-                    node->desc02()->setVelocity(node, (Vec4*)&g_zeroVector);
-                    node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
+                    node->desc02()->setVelocity(node, &g_zeroVector);
+                    node->desc02()->setSpin(node, &g_zeroVector);
                 } else if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE) || IsObjectOfKind(node, CLASS_PICKUP)) {
                     Mat3 upright;
                     RotateMatrixUpright(&node->rot, 0, &upright);
                     node->desc02()->setRotation(node, &upright);
-                    node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
+                    node->desc02()->setSpin(node, &g_zeroVector);
                     if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
                     } else if (IsObjectOfKind(node, CLASS_TREASURE_KEY)) {
@@ -443,7 +445,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             BaseObject* receiver;
             switch (self->radiusKind) {
             case 0:
-                radius = MaxF(self->f2A4, self->sphereRadius);
+                radius = MaxF(self->extentRadius, self->sphereRadius);
                 break;
             case 1:
                 radius = MaxF(self->boundRadius, self->outerRadius);
@@ -680,8 +682,8 @@ s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
 void SetTimedState(TimedStateObject* self, s32 state)
 {
     if (state != self->state) {
-        *&self->state = state;
-        self->stamp = g_gameTime;
+        self->state = state;
+        self->stamp = g_gameClock.time;
         if (state == 2) {
             FadeOutPlacedObject(self, self->param);
         }
@@ -759,18 +761,12 @@ void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
     }
 }
 
-// A face of a mesh's tree as the walk reads it: its plane.
-struct TreeFace {
-    Vec4 normal;            // 0x00
-    f32 offset;             // 0x10
-};
-
 // An entry of the tree walk's stack: the part of the segment from start on, in a subtree.
 struct TreeWalkEntry {
     FaceTreeNode* node;     // 0x00: the subtree still to walk (0: the segment is in a leaf)
     f32 start;              // 0x04: where the part starts
     FaceTreeNode* solid;    // 0x08: the node behind whose face the part lies (0: in front)
-    TreeFace* face;         // 0x0C: the face crossed at start
+    MeshFace* face;         // 0x0C: the face crossed at start
 };
 
 // The point a fraction t along the segment from segStart to segEnd.
@@ -808,9 +804,9 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                     (groups == 0 || span->group == groups[cur.solid - root])) {
                     Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->exitFace = top->face;
-                    Quad16* exitNormal = (Quad16*)top->face;
+                    const Vec4* exitNormal = &top->face->normal;
                     if (exitNormal == 0) {
-                        exitNormal = (Quad16*)&g_zeroVector;
+                        exitNormal = &g_zeroVector;
                     }
                     span->q[3] = *exitNormal;
                     span->time[1] = top->start;
@@ -825,10 +821,10 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                     span->entryFace = cur.face;
                     span->exitFace = top->face;
                     if (cur.face != 0) {
-                        span->q[2] = *(Quad16*)cur.face;
+                        span->q[2] = cur.face->normal;
                     }
                     if (top->face != 0) {
-                        span->q[3] = *(Quad16*)top->face;
+                        span->q[3] = top->face->normal;
                     }
                     span->time[0] = cur.start;
                     span->time[1] = top->start;
@@ -846,9 +842,9 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         // A node: both ends on one side follow that side; a crossing within the part splits it,
         // the far piece pushed for later.
         FaceTreeNode* node = cur.node;
-        TreeFace* face = (TreeFace*)node->face;
-        f32 startDistance = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->offset;
-        f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->offset;
+        MeshFace* face = node->face;
+        f32 startDistance = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
+        f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->dist;
         if (startDistance <= 0.0f && endDistance <= 0.0f) {
             cur.solid = node;
             cur.node = node->back;
@@ -866,7 +862,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         if (cur.start < crossAt && crossAt < top->start) {
             top++;
             top->start = crossAt;
-            top->face = (TreeFace*)cur.node->face;
+            top->face = cur.node->face;
             if (partStartDistance <= 0.0f) {
                 top->solid = 0;
                 top->node = cur.node->front;
@@ -885,57 +881,41 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     }
 }
 
-// A node of a plane tree: its plane and the two sides (the boxes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove are
-// such nodes, with a box for a plane); QueryPlaneTreePoint appends the nodes of the pieces it cuts.
-struct PlaneTreePlane {
-    Vec4 normal;            // 0x00
-    f32 offset;             // 0x10
-};
-
-struct PlaneTreeNode {
-    PlaneTreePlane* plane;  // 0x00
-    PlaneTreeNode* below;   // 0x04
-    PlaneTreeNode* above;   // 0x08
-};
-
-struct PlaneTreeOutput {
-    PlaneTreeNode* cur;     // 0x00: the next node to write
-};
-
-// Classifies a point against a tree of planes within eps: follows the one side while the point
-// is more than eps from a plane and both sides when it is within eps. Two sides that answer
-// differently are joined by a copy of the node appended to output (empty sides replaced by the
-// boxes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove), and the answer is PLANE_TREE_CUT.
-s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutput* output)
+// Classifies a point against a face tree within eps: follows the one side while the point is more
+// than eps from a node's plane (below is back, above front) and both sides when it is within eps.
+// Two sides that answer differently are joined by a copy of the node appended at *output (empty
+// sides replaced by the stand-in nodes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove), and the
+// answer is PLANE_TREE_CUT.
+s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output)
 {
     f32 distance;
     s32 answer;
     while (node != 0) {
-        PlaneTreePlane* plane = node->plane;
-        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal)));
-        distance = dot - plane->offset;
+        MeshFace* face = node->face;
+        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
+        distance = dot - face->dist;
         if (eps < distance) {
-            node = node->above;
+            node = node->front;
             continue;
         }
         if (distance < -eps) {
-            node = node->below;
+            node = node->back;
             continue;
         }
         s32 belowAnswer;
         s32 aboveAnswer;
-        PlaneTreeNode* belowCut;
-        PlaneTreeNode* aboveCut;
+        FaceTreeNode* belowCut;
+        FaceTreeNode* aboveCut;
         // Near the plane: classify both sides, and copy a node for the cut when they differ.
-        if (node->below != 0) {
-            belowAnswer = QueryPlaneTreePoint(node->below, point, eps, output);
-            belowCut = output->cur - 1;
+        if (node->back != 0) {
+            belowAnswer = QueryPlaneTreePoint(node->back, point, eps, output);
+            belowCut = *output - 1;
         } else {
             belowAnswer = PLANE_TREE_BELOW;
         }
-        if (node->above != 0) {
-            aboveAnswer = QueryPlaneTreePoint(node->above, point, eps, output);
-            aboveCut = output->cur - 1;
+        if (node->front != 0) {
+            aboveAnswer = QueryPlaneTreePoint(node->front, point, eps, output);
+            aboveCut = *output - 1;
         } else {
             aboveAnswer = PLANE_TREE_ABOVE;
         }
@@ -943,31 +923,31 @@ s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutp
             answer = aboveAnswer;
             goto done;
         }
-        output->cur->plane = node->plane;
+        (*output)->face = node->face;
         switch (belowAnswer) {
         case PLANE_TREE_BELOW:
-            output->cur->below = 0;
+            (*output)->back = 0;
             break;
         case PLANE_TREE_ABOVE:
-            output->cur->below = (PlaneTreeNode*)g_planeTreeEmptyBelow;
+            (*output)->back = (FaceTreeNode*)g_planeTreeEmptyBelow;
             break;
         case PLANE_TREE_CUT:
-            output->cur->below = belowCut;
+            (*output)->back = belowCut;
             break;
         }
         switch (aboveAnswer) {
         case PLANE_TREE_BELOW:
-            output->cur->above = (PlaneTreeNode*)g_planeTreeEmptyAbove;
+            (*output)->front = &g_planeTreeEmptyAbove;
             break;
         case PLANE_TREE_ABOVE:
-            output->cur->above = 0;
+            (*output)->front = 0;
             break;
         case PLANE_TREE_CUT:
-            output->cur->above = aboveCut;
+            (*output)->front = aboveCut;
             break;
         }
         answer = PLANE_TREE_CUT;
-        output->cur++;
+        (*output)++;
         goto done;
     }
     // A leaf: the side it is on.
@@ -981,9 +961,9 @@ LINKER_REMNANT(func_0013E650);
 ASM_FUNC(func_0013E658);
 
 // A pointer into one block moved to the same place in a copy of the block.
-static inline void* RelocatePointer(void* pointer, void* oldBase, void* newBase)
+template <class T> static inline T* RelocatePointer(T* pointer, void* oldBase, void* newBase)
 {
-    return (void*)((s32)newBase + ((s32)pointer - (s32)oldBase));
+    return (T*)((s32)newBase + ((s32)pointer - (s32)oldBase));
 }
 
 // Copies a mesh's BSP tree for a copy of the mesh (base): the counts, and a new node array (from
@@ -997,8 +977,8 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
         FaceTreeNode* srcNode = &src->nodes[i];
         FaceTreeNode* dstNode = &dst->nodes[i];
         dstNode->face = RelocatePointer(srcNode->face, self->faces, base->faces);
-        dstNode->back = srcNode->back != 0 ? (FaceTreeNode*)RelocatePointer(srcNode->back, src->nodes, dst->nodes) : 0;
-        dstNode->front = srcNode->front != 0 ? (FaceTreeNode*)RelocatePointer(srcNode->front, src->nodes, dst->nodes) : 0;
+        dstNode->back = srcNode->back != 0 ? RelocatePointer(srcNode->back, src->nodes, dst->nodes) : 0;
+        dstNode->front = srcNode->front != 0 ? RelocatePointer(srcNode->front, src->nodes, dst->nodes) : 0;
     }
 }
 
@@ -1137,8 +1117,8 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
             deactivate = 1;
         }
     }
-    *&self->mode = mode;
-    self->stamp = g_gameTime;
+    self->mode = mode;
+    self->stamp = g_gameClock.time;
     ClearRootTries(self->owner);
     if (activate != 0) {
         ActivateZoneRecord(self, 0, 0);
@@ -1559,7 +1539,7 @@ s32 PassesTriggerFilters(TriggerZone* self, void* object)
 }
 
 // The vector FindNearestStoredPoint loads.
-extern const Vec4 D_00249DD0 = { F32_MAX, 0.0f, 0.0f, 0.0f };
+extern const Vec4 g_storedPointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
 
 ASM_FUNC(func_0013F8A0);
 
@@ -1602,7 +1582,7 @@ void StepTriggerZone(TriggerZone* self, f32 dt)
             if (self->zone.mode != ZONE_MODE_RESETTING) {
                 target += self->chosenIndex;
             }
-            SteerColliderTowardPosition(self, (Vec4*)target, (f32*)self->positionSpring, (Vec4*)&g_zeroVector, (f32*)self->velocitySpring, dt);
+            SteerColliderTowardPosition(self, (Vec4*)target, self->positionSpring->gains, &g_zeroVector, self->velocitySpring->gains, dt);
         }
         break;
     case TRIGGER_ZONE_TURN:
@@ -1611,7 +1591,7 @@ void StepTriggerZone(TriggerZone* self, f32 dt)
             if (self->zone.mode != ZONE_MODE_RESETTING) {
                 target += self->chosenIndex;
             }
-            SteerColliderTowardRotation(self, &target->rot, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
+            SteerColliderTowardRotation(self, &target->rot, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
         }
         break;
     }
@@ -1666,12 +1646,12 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
     // Past a limit: a contact that stops it there.
     f32 gap = firstAlong - firstLimit;
     if (gap < -TRIGGER_ZONE_WALL_SLACK) {
-        BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &limitNormals[0], gap, TRIGGER_ZONE_WALL_CONTACT, 0, 0, &self->extraContacts);
+        BodyContact* contact = CreatePooledContact(self, 0, where, &limitNormals[0], gap, TRIGGER_ZONE_WALL_CONTACT, 0, 0, &self->extraContacts);
         contact->bounce = 0.0f;
     } else {
         gap = secondAlong - secondLimit;
         if (gap < -TRIGGER_ZONE_WALL_SLACK) {
-            BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &limitNormals[1], gap, TRIGGER_ZONE_WALL_CONTACT, 0, 0, &self->extraContacts);
+            BodyContact* contact = CreatePooledContact(self, 0, where, &limitNormals[1], gap, TRIGGER_ZONE_WALL_CONTACT, 0, 0, &self->extraContacts);
             contact->bounce = 0.0f;
         }
     }

@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BufferedStream;
 struct CameraController;
 struct CameraPlacement;
 struct OnOffCameraController;
@@ -20,7 +21,7 @@ void* GetOnOffObjectBlock(OnOffObject* self);
 void BlendOnOffCameraPoint(void* block, CameraPlacement* placement, Vec4* out, OnOffObject* object);
 void InitOnOffObject(OnOffObject* self);
 void UnregisterOnOffObject(OnOffObject* self);
-void LoadOnOffObject(OnOffObject* self, void* stream);
+void LoadOnOffObject(OnOffObject* self, BufferedStream* stream);
 void StartOnOffObject(OnOffObject* self);
 void SetOnOffObjectState(void* selfv, s32 state);
 void SetOnOffObjectForcedState(void* selfv, s32 value);
@@ -40,7 +41,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
 void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center);
 f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate);
 void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
-void ReadMeshTables(void* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut);
+void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut);
 void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
 void ReloadLevel(s32 mode);

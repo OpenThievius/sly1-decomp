@@ -89,7 +89,7 @@ enum ListedParticleMode {
 // The particle microprograms' VU memory (quadword addresses), as WriteListedObjectParticlePacket fills it.
 enum ListedVuAddress {
     LISTED_VU_LAYOUT = 0x00,            // the points' start, the output's start, the count
-    LISTED_VU_CURVES = 0x01,            // the four quadratic curves (curve2F0, curve2E0, q300, curve310)
+    LISTED_VU_CURVES = 0x01,            // the four quadratic curves (curve2F0, curve2E0, registerCurve, curve310)
     LISTED_VU_VIEW = 0x05,              // the projection's x and y scales, f61C, the time
     LISTED_VU_DRAW = 0x06,              // paired colours, colour count, register count, the frame step
     LISTED_VU_FRAME = 0x07,             // the matrix of the frame drawn at
@@ -348,7 +348,7 @@ struct LookSourceTail {
     u8 pad18[0x20 - 0x18];
     Vec3 curve140;      // 0x140: quadratic coefficients (RemapQuadraticParameter)
     u8 pad2C[0x30 - 0x2C];
-    Quad16 q150;        // 0x150
+    Quad16 registerCurve; // 0x150: the texture register curve a listed object takes when no rate is set
     Vec3 curve160;      // 0x160
     u8 pad4C[0x50 - 0x4C];
     s32 rateOverDuration; // 0x170: non-zero: the rate is the register count over the source's duration
@@ -368,9 +368,10 @@ struct LookSource {
     u8 pad00[0xB0];
     Vec4 acceleration;      // 0xB0: FillLookDirectionBlock copies it to the block's 0x10, an effect's
                             // Effect::acceleration (SpawnRecordEffects fills the block at Effect::drag);
-                            // the source is still when it, drag and fC4 are 0
+                            // the source is still when it, drag and spinRate are 0
     f32 drag;               // 0xC0: copied to the block's 0x00, an effect's Effect::drag
-    f32 fC4;                // 0xC4: copied to the block's 0x20 (an effect's 0xD0)
+    f32 spinRate;           // 0xC4: copied to the block's 0x20, the rate the spin block turns at
+                            // (EffectSpinRecord::rate, TurnMatrixBySpin)
     u8 padC8[0xF4 - 0xC8];
     f32 duration;           // 0xF4: a time the curves and the rate are taken over
     u8 padF8[0x110 - 0xF8];
@@ -383,7 +384,7 @@ struct LookSource {
 // first), anim record, a rate to step through the texture registers, and the three quadratic
 // curves over the source's duration. The object is moving (LISTED_MODE_MOVING, and takes the
 // source's spin block) unless the source is still: flagged so, or with no acceleration, drag
-// or fC4.
+// or spin rate.
 void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
 {
     LookSourceTail* tail = &src->tail;
@@ -401,7 +402,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     AssignAnimRecord(self, tail->anim);
     // With several texture registers: a rate to step through them (over the span, or over the
     // duration), or the source's fixed values.
-    FillMemory(&self->q300, 0, sizeof(self->q300));
+    FillMemory(&self->registerCurve, 0, sizeof(self->registerCurve));
     s32 registerCount = self->regCount;
     if (registerCount >= 2) {
         if (tail->rateSpan != 0.0f) {
@@ -409,7 +410,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
         } else if (tail->rateOverDuration != 0) {
             self->registerRate = (f32)registerCount / src->duration;
         } else {
-            self->q300 = tail->q150;
+            self->registerCurve = tail->registerCurve;
         }
     }
     RemapQuadraticParameter(&src->curve110, 1.0f / src->duration, 0.0f, (Vec3*)self->curve2F0);
@@ -427,7 +428,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
             && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->acceleration))) < 0.0001f) {
             unaccelerated = 1;
         }
-        if (unaccelerated && src->drag == 0.0f && src->fC4 == 0.0f) {
+        if (unaccelerated && src->drag == 0.0f && src->spinRate == 0.0f) {
             still = 1;
         }
     }
@@ -568,7 +569,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
         self->desc02()->setPosition(self, &center);
-        self->f2A4 = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
+        self->extentRadius = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
     }
 }
 
@@ -654,7 +655,7 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
         self->desc02()->setPosition(self, &center);
-        self->f2A4 = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
+        self->extentRadius = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
     }
 }
 
@@ -771,7 +772,7 @@ void WriteListedObjectParticlePacket(void* self)
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_8, owner->colorCount, (u32*)owner->color, LISTED_VU_GS_STATE - owner->colorCount);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->curve2F0, LISTED_VU_CURVES);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->curve2E0, LISTED_VU_CURVES + 1);
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->q300, LISTED_VU_CURVES + 2);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->registerCurve, LISTED_VU_CURVES + 2);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->curve310, LISTED_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->flagRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1), LISTED_VU_GS_STATE);

@@ -7,7 +7,6 @@ void SetTextLayoutVerticalPlacement(PalTextBoxLayout* out, s32 flag);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(PalTextBoxLayout* out, void* p);
-void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void DrawWrappedAlignedText(PalTextReader* reader, PalTextBoxLayout* out, s32 zero, PacketWriter* gs);
 
 // Draws the counter caption's text, faded by the pause menu's fade when that is up.
@@ -16,7 +15,6 @@ void DrawCounterCaption(PalCounterCaption* self)
     PalTextBoxLayout layout;
     PackedColor faded;
     Quad4 color;    // its first word is the colour Color reads
-    PalTextReader reader;
 
     if (self->text[0] == 0) {
         return;
@@ -40,7 +38,7 @@ void DrawCounterCaption(PalCounterCaption* self)
     layout.SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(&layout, 0);
     PushFontScale(self->font, self->scale, self->scale);
-    InitWideTextReader(&reader, self->text, self->font, 0);
+    PalTextReader reader(self->text, self->font, 0);
     DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

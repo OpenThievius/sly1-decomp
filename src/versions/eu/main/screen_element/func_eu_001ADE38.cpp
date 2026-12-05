@@ -3,8 +3,6 @@
 // Only in PAL (US SetElementTextFromEntry): looks up a level's record and name by its episode and
 // level, builds the 16-bit name followed by a space and the glyphs of its goals, if any, and
 // passes it to the element's setText (slot 8).
-extern char D_eu_0024E2E0[];
-
 // The two buffers the text is built in.
 struct LevelEntryText {
     u16 name[0x80];             // 0x00: the level's name, then the glyphs
@@ -26,7 +24,7 @@ void SetElementWideTextFromEntry(PalScreenElement* self, s32 episode, s32 level)
     char* glyphs = buffers.glyphs;
     FormatFlagGlyphs(glyphs, record, levelHas);
     if (GetStringLength(glyphs) != 0) {
-        AppendStringToWide(buffers.name, D_eu_0024E2E0);    // " "
+        AppendStringToWide(buffers.name, " ");
         AppendStringToWide(buffers.name, glyphs);
     }
     self->vt->setText((ScreenElement*)self, (const char*)buffers.name);

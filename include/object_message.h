@@ -26,18 +26,12 @@ struct ObjectMessage {
 struct SlotMessage {
     union {
         s32 kind;           // 0x00
-        s32 flags;          // 0x00: what RunAnimationEvent fills (1 owner, 4 qb, 8|0x10 scale, 0x20 linkedObject)
+        s32 flags;          // 0x00: what RunAnimationEvent fills (1 owner, 4 vb, 8|0x10 scale, 0x20 linkedObject)
     };
     void* owner;            // 0x04
     u8 pad08[0x10 - 0x08];
-    union {
-        Quad16 qa;          // 0x10
-        Vec4 va;            // 0x10: as floats (kind 6: HandlePairedHit, ApplyHitTargetHit)
-    };
-    union {
-        Quad16 qb;          // 0x20
-        Vec4 vb;            // 0x20
-    };
+    Vec4 va;                // 0x10: as floats (kind 6: HandlePairedHit, ApplyHitTargetHit)
+    Vec4 vb;                // 0x20
     f32 scale;              // 0x30: a scale (flags 8 and 0x10): RunAnimationEvent's event 48; an effect spawner
                             // takes it as its effects' scale (SpawnMessage::scale); a zone's releaseScale (kind 9,
                             // HandleMaskedColliderActivation)

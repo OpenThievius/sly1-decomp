@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's UpdatePromptElement: when the element stack resumes state 1 (D_eu_0027F360) and its two
-// display flags have changed (D_eu_00263EEC equal to 3, and a nonzero field of the object
-// D_eu_0026ABE8 holds), rebuilds its 16-bit text (func_eu_001AED58); then updates the slide.
-extern s32 D_eu_0027F360;
-extern s32 D_eu_00263EEC;
-extern ResumePromptSource* D_eu_0026ABE8[];
+// PAL's UpdatePromptElement: when the element stack resumes the title and its two display flags
+// have changed (the pads' connection mode equal to 3, and a nonzero field of the resume prompt's
+// source), rebuilds its 16-bit text (func_eu_001AED58); then updates the slide.
 void RebuildPromptWideText(PalPromptElement* self);
 void UpdateScreenElementSlide(PalScreenElement* self);
 
@@ -14,11 +11,11 @@ void UpdatePromptElement(PalPromptElement* self)
     s32 controllerConnected = 0;
     s32 offersResume;
 
-    if (ELEMENT_STACK_TITLE == D_eu_0027F360) {
-        controllerConnected = (D_eu_00263EEC == PAD_CONNECTION_READY);
+    if (ELEMENT_STACK_TITLE == g_elementStack.resumeState) {
+        controllerConnected = (g_padConnectionMode == PAD_CONNECTION_READY);
         offersResume = 0;
-        if (D_eu_0026ABE8[0] != 0) {
-            if (D_eu_0026ABE8[0]->offersResume != 0.0f) {
+        if (g_resumePromptSource != 0) {
+            if (g_resumePromptSource->offersResume != 0.0f) {
                 offersResume = 1;
             }
         }

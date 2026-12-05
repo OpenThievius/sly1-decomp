@@ -521,7 +521,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         GatherCollidersInBox(self->world, 0, &boxTop, &boxBottom, AcceptColliderOfOtherRoot, self, &colliderCount, &colliders);
         Collider* hit = FindNearestSpanObject(1, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != 0) {
-            *(Quad16*)&normal = span.q[2];
+            normal = span.q[2];
             if (IsObjectOfKind(hit, CLASS_ATTACHED_SET) != 0 && ((PlacedObject*)hit)->oscillatorPart != 0) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
@@ -689,7 +689,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
                 Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPos), Vu0::Q(self->worldPos));
                 self->heading = ArctangentOfRatio(toAim.y, toAim.x);
                 ((AimAttachment*)self->poseSource)->target = self->targetTorch->aimPoint->parent;
-                ((AimAttachment*)self->poseSource)->point = *(Vec4*)&self->targetTorch->aimPoint->pos;
+                ((AimAttachment*)self->poseSource)->point = self->targetTorch->aimPoint->pos;
                 self->carrier->rec->member = (RecordMember*)self->targetTorch->flameMember;
             }
         }
@@ -755,8 +755,8 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     piranha->desc->addToParent(piranha);
     piranha->desc02()->setPosition(piranha, &node->worldPos);
     piranha->desc02()->setRotation(piranha, &node->worldRot);
-    piranha->desc02()->setVelocity(piranha, (Vec4*)&g_zeroVector);
-    piranha->desc02()->setSpin(piranha, (Vec4*)&g_zeroVector);
+    piranha->desc02()->setVelocity(piranha, &g_zeroVector);
+    piranha->desc02()->setSpin(piranha, &g_zeroVector);
     ChangeAgentState(piranha, PIRANHA_STATE_AT_SPAWN_NODE, 0);
     piranha->node = node;
     SetSoundStateObjectState(node, 1);
@@ -822,7 +822,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         Vec4 targetSpinAlong;
         Vec4 targetSpinAcross;
         s32 i;
-        GetAttachedSetPointMotion(set, &self->worldPos, (Quad16*)&surfaceVel, (Quad16*)&surfaceSpin);
+        GetAttachedSetPointMotion(set, &self->worldPos, &surfaceVel, &surfaceSpin);
         Vu0::Q(force) = Vu0::Sub(Vu0::Q(surfaceVel), Vu0::Q(self->velocity));
         SplitVectorAlongAxis(&force, &normal, &velAlong, &velAcross);
         // Along the normal the pull grows with the depth plus a bias
@@ -853,7 +853,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     }
     // A shallow contact on a flat surface makes its effects [inference: the wake]
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
-        SpawnSurfaceContactEffects(self, (u8*)set, (Quad16*)&surfaceVel, dt, (Quad16*)&point, 0.1f,
+        SpawnSurfaceContactEffects(self, set, &surfaceVel, dt, &point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {
         StopSoundRecord(self->playingSound, 0);

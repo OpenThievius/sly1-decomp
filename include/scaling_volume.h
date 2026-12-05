@@ -10,6 +10,7 @@
 #define SCALING_VOLUME_H
 
 #include "placed_object.h"
+struct BufferedStream;
 struct ScalingVolume;
 
 struct ScalingVolume : PlacedObject {
@@ -26,7 +27,7 @@ struct ScalingVolume : PlacedObject {
 typedef char check_ScalingVolume[sizeof(ScalingVolume) == 0x300 ? 1 : -1];
 
 void InitScalingVolume(ScalingVolume* self);                       // slot 0
-void LoadScalingVolume(ScalingVolume* self,void* other);           // slot 10
+void LoadScalingVolume(ScalingVolume* self, BufferedStream* stream); // slot 10
 void UpdateScalingVolume(ScalingVolume* self, f32 dt);             // slot 17
 void DrawScalingVolume(ScalingVolume* self, void* arg1, void* arg2); // slot 37
 

@@ -124,7 +124,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->outputWidth = 0;
     decoder->outputHeight = 0;
     decoder->outputMacroblocks = 0;
-    decoder->fE8 = 0;
+    decoder->olderReferenceLost = 0;
     decoder->overridePhase = 0;
     decoder->callbacks[MPEG_MESSAGE_ERROR].fn = 0;
     decoder->callbacks[MPEG_MESSAGE_STALL].fn = 0;
@@ -140,7 +140,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->frameBuffer[0] = 0;
     decoder->frameBuffer[1] = 0;
     decoder->frameBuffer[2] = 0;
-    decoder->f70 = 0;
+    decoder->runningTimeStamps = 0;
     decoder->frameDuration = 0;
     decoder->lastPts = -1;
     decoder->lastFieldUnits = 0;

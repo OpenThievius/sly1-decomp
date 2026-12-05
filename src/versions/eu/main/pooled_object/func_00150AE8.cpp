@@ -84,8 +84,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case SEQUENCE_STATE_CLOSING:
         // Idle once the captions are gone.
-        if (D_00270B30 == 0) {
-            if (D_002717A8 == 0) nextState = SEQUENCE_STATE_IDLE;
+        if (g_leftArcMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_rightArcMode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     }

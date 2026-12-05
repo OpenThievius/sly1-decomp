@@ -4,26 +4,16 @@ D_00217380	no reader	24 zero bytes defined as a ClassDescriptor<2>, nothing read
 D_00219260	role not shown	class descriptor of class 0x4F, which has no methods of its own (config/us/classes.tsv)
 D_00219330	role not shown	class descriptor of class 0x2B, which has no methods of its own (config/us/classes.tsv)
 D_002194E0	role not shown	class descriptor of class 0x85, which has no methods of its own (config/us/classes.tsv)
-D_002198F0	role not shown	class descriptor of class 0x35 (DrawForwardingCollider), whose only own method is a draw forwarder
-D_00219A20	role not shown	class descriptor of class 0x52 (DrawForwardingObject), whose only own method is a draw forwarder
 D_0022F690	role not shown	property list of class 0x2B, whose descriptor D_00219330 stays unnamed
-D_00232868	role not shown	property list of class 0x35, whose descriptor D_002198F0 stays unnamed
 D_0023A6B8	role not shown	property list of class 0x4F, whose descriptor D_00219260 stays unnamed
-D_0023B598	role not shown	property list of class 0x52, whose descriptor D_00219A20 stays unnamed
 D_00243CC8	role not shown	property list of class 0x85, whose descriptor D_002194E0 stays unnamed
-D_00245024	role not shown	second word of the sounds table, read only by assembly)
-D_00248D50	value only	largest-float vector, defined, no C reader)
-D_00248D60	value only	eight float words, no C reader)
-D_00249DD0	value only	largest float vector)
-D_00249E48	value only	largest float)
+D_00249E48	no reader	largest float; defined, no code of US or PAL reads it)
 D_00249FB0	no reader	largest float at setup, only a declaration/comment)
 D_00249FB8	no reader	declared only)
 D_0024A218	value only	largest float start for a minimum search)
-D_0024A7E0	value only	largest float)
-D_0024A7E4	value only	largest float)
-D_0024AFA0	value only	a float constant, initial best time)
+D_0024A7E0	no reader	-F32_MAX, the lowest float; defined, no code of US or PAL reads it)
+D_0024A7E4	no reader	-F32_MAX, the lowest float; defined, no code of US or PAL reads it)
 D_0024D278	no reader	the string ".Kanji.", defined only)
-D_0024E600	value only	largest-float vector read by assembly)
 D_0024EB88	no reader	the string "all", a string no code reads)
 D_0024F560	no reader	debug string of libcdvd, only defined)
 D_0024F588	no reader	debug string of libcdvd, only defined)
@@ -32,11 +22,6 @@ D_0024F5C0	no reader	debug string of libcdvd, only defined)
 D_0024F5D0	no reader	debug string of libcdvd, only defined)
 D_0024F5E0	no reader	debug string of libcdvd, only defined)
 D_00250580	no reader	56 zero bytes, defined only)
-D_0025C268	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
-D_0025C288	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
-D_0025C2A8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
-D_0025C2C8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
-D_0025C2E8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
 D_00261118	no reader	a BinocucomColor 0x2F,0x72,0x3E,0x80 only defined)
 D_00261F70	no reader	defined or declared, never read in C)
 D_00261F74	no reader	defined or declared, never read in C)
@@ -47,69 +32,33 @@ D_0026297C	no reader	defined or declared, never read in C)
 D_00262980	no reader	defined or declared, never read in C)
 D_00262984	no reader	defined or declared, never read in C)
 D_002629A4	no reader	defined or declared, never read in C)
-D_002629C0	role not shown	tuning value or table used in selection_menus.cpp; the use does not show what it controls)
-D_00262CEC	role not shown	tuning value or table used in pause_menu.cpp; the use does not show what it controls)
 D_00263708	no reader	defined or declared, never read in C)
 D_0026370C	no reader	defined or declared, never read in C)
 D_002639BC	no reader	defined or declared, never read in C)
-D_00263C00	no reader	defined or declared, never read in C)
-D_00263C10	no reader	defined or declared, never read in C)
 D_002649A8	no reader	defined or declared, never read in C)
 D_0026B530	no reader	defined or declared, never read in C)
-D_0026F388	role not shown	tuning value or table used in oscillator.cpp; the use does not show what it controls)
-D_0026FA64	role not shown	tuning value or table used in on_off_object.cpp, oscillator.cpp; the use does not show what it controls)
-D_002701B8	role not shown	tuning value or table used in disc_access.cpp, warp_menu.cpp; the use does not show what it controls)
-D_002701C4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00270448	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00270454	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00270518	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00270B30	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00270B54	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_002717A8	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_002717CC	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00274B78	value only	a literal constant or table with no role the uses show)
-D_00274B7C	value only	a literal constant or table with no role the uses show)
-D_00274FB0	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00274FB8	role not shown	used as a flag, state word or table whose meaning the callers do not show)
+D_00274B78	no reader	the float 2.0; defined, no code of US or PAL reads it)
+D_00274B7C	no reader	the float 1/30; defined, no code of US or PAL reads it)
 D_00275068	value only	a literal constant or table with no role the uses show)
 D_00275250	value only	a literal constant or table with no role the uses show)
-D_00275BC4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00275BEC	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00275BF0	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275BF4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00275C68	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275DB4	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_00276658	no reader	defined or declared, never read in C)
 D_00276660	no reader	defined or declared, never read in C)
 D_00276670	no reader	defined or declared, never read in C)
-D_002771C8	no reader	defined or declared, never read in C)
 D_002793F0	no reader	defined or declared, never read in C)
-D_00279414	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00279440	no reader	defined or declared, never read in C)
 D_0027AEB4	no reader	defined or declared, never read in C)
 D_0027B0A8	no reader	defined or declared, never read in C)
 D_0027B180	no reader	only mentioned in comments; the code does not use it or names the object locally)
-D_0027B184	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_0027B380	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_002C2A10	no reader	defined or declared, never read in C)
 D_002C2A24	no reader	defined or declared, never read in C)
-D_00626000	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00626800	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00627000	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_0062A740	no reader	defined or declared, never read in C)
-D_0062A748	no reader	defined or declared, never read in C)
-D_0062A750	no reader	defined or declared, never read in C)
-D_0062A758	no reader	defined or declared, never read in C)
-D_0062A760	no reader	defined or declared, never read in C)
-D_0062A768	no reader	defined or declared, never read in C)
-D_0062A7C0	role not shown	used as a flag, state word or table whose meaning the callers do not show)
+D_0062A7C0	role not shown	a .bss word nothing writes (always 0), tested only with g_discCallbackPending in EndDiscCommand
 D_0062AD80	no reader	defined or declared, never read in C)
 D_BC23D70A	no reader	defined or declared, never read in C)
-include/aim_blend_grid.h:AimBlendGrid.f50	no reader	set to 1 at the end of start)
-include/aim_blend_grid.h:AimBlendGrid.fD4	no reader	copy of nodeCount)
+D_eu_00263624	no reader	PAL only: set to 1 by PAL's ActivatePauseMenuSelection on its page 34; no PAL code reads it)
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	float read last from the stream)
-include/attachment.h:AimAttachment.f80	no reader	union alias of pitchLimits)
-include/attachment.h:AimAttachment.f84	no reader	union alias of pitchLimits)
 include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
 include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (config/us/classes.tsv) and never called
 include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (config/us/classes.tsv) and never called
@@ -135,34 +84,18 @@ include/cursor_animator.h:AnimatorParams.f8	role not shown	a block word each ani
 include/cursor_animator.h:AnimatorParams.fC	role not shown	a block word each animator type reads differently in its Load function)
 include/flag_table.h:FlagTable.f000	no reader	no use found)
 include/font.h:Font.f00	no reader	the header's fifth byte, stored by LoadFont and copied by CopyFontMetrics, never read
-include/game_progress.h:LevelRecord.f14	role not shown	read through extern views in other files)
 include/group_marker.h:GroupMarker.f04	no reader	no C reads or writes it
 include/group_marker.h:GroupMarker.f08	no reader	only set to -1 at start; never read in C
-include/id_linked_object.h:IdLinkedObject.f2D4	role not shown	0.5 at set-up, no reader)
-include/id_linked_object.h:IdLinkedObject.f2DC	role not shown	a pair with f2E0 scaled by the hit-count collider; meaning unclear)
-include/id_linked_object.h:IdLinkedObject.f2E0	role not shown	pair with f2DC)
-include/id_linked_object.h:IdLinkedObject.v2F0	no reader	(0, 0, 50) at set-up (InitIdLinkedObject), never read
-include/id_linked_object.h:IdLinkedObject.v300	no reader	(100, 80, 50) at set-up (InitIdLinkedObject), never read
 include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (config/us/classes.tsv), never called through this type
 include/memory_card.h:MemoryCard.f00	no reader	
 include/model_part.h:ModelLink.f24	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f28	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f2C	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f30	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
-include/model_part.h:ModelStrip.f14	role not shown	a byte read from the stream, scaled into a packet word)
-include/mpeg_decoder.h:MpegDecoder.f70	role not shown	read as a timestamp-synthesis switch, only ever 0)
 include/mpeg_decoder.h:MpegDecoder.f814	no reader	cleared only)
-include/mpeg_decoder.h:MpegDecoder.fE8	role not shown	cleared flag read with brokenLink in SelectPictureBuffer)
 include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
-include/object_cycler.h:ObjectCycler.f5DC	role not shown	a packed float pair kept across the copy)
 include/object_set.h:ObjectSet.f558	role not shown	set when a found object has animation event kind 19; no reader found)
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (config/us/tables.tsv) and never called
-include/placed_model_parts.h:BatchVertexWords.f20	role not shown	a packet word)
-include/placed_model_parts.h:StripUnpack.f12	role not shown	packet word computed from the strip header byte)
-include/placed_object.h:PlacedObject.f2A4	role not shown	a radius set with boundRadius; zone_collider takes the max with sphereRadius)
-include/placed_object.h:PlacedObject.f8C	role not shown	read as a face tree by TestPointAgainstObjectShape; no writer found)
-include/placed_object.h:PlacedObject.f98	role not shown	
-include/placed_object.h:PlacedObjectElement.f14	role not shown	
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService)
 include/remote_call_client.h:RemoteCallClient.f18	no reader	word of the bind reply, never read)
 include/remote_call_client.h:RemoteCallClient.fC	no reader	
@@ -177,16 +110,10 @@ include/sound_record.h:SoundRecord.p00	no reader	a pointer view of soundId, not 
 include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
 include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ or include/
 include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (config/us/classes.tsv) and never called
-include/switched_collider.h:EffectSpawnData.f40	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PathFollower.fB98	no reader	set to the same random pitch offset as the three engine and slide sounds' at start (StartPathFollower), never read
 include/switched_collider.h:Player.f23DC	no reader	only set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState)
 include/switched_collider.h:Player.f249C	no reader	only set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState)
-include/switched_collider.h:Player.f25BC	role not shown	link 0x106: the animation of sub-state 32 of PLAYER_STATE_DIVE, which nothing in C enters
 include/switched_collider.h:Player.f2BD4	role not shown	ControlPlayer's step-sequence skip reads it with the pad's 0xC bits; no writer by name
-include/switched_collider.h:Player.fB28	role not shown	link 0xA9: the animation SetPlayerState plays for sub-state 18 in PLAYER_CONTEXT_MODE_SNEAK; nothing in C enters sub-state 18, so what it is is not shown
-include/switched_collider.h:Player.fB2C	role not shown	link 0xA8: the same for sub-state 19 in SNEAK; nothing in C enters sub-state 19
-include/switched_collider.h:Player.fC38	role not shown	link 0xB4: the animation of sub-state 18 in SNEAK_REVERSED (see fB28)
-include/switched_collider.h:Player.fC3C	role not shown	link 0xB3: the animation of sub-state 19 in SNEAK_REVERSED (see fB2C)
 include/switched_collider.h:TurningCollider.f698	role not shown	read in a few places, none shows what it holds
 include/target_follower.h:FollowerStateGraph.f38	no reader	
 include/target_follower.h:TargetFollower.f57C	no reader	loaded by id only)
@@ -196,10 +123,7 @@ include/target_follower.h:TargetFollower.f588	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only)
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read)
 include/timed_state_object.h:TimedStateFilterObject.f694	role not shown	tested by func_0013DD08)
-include/vertex_batch.h:VertexBatch.f0AC	no reader	1.0 at set-up)
-include/vertex_batch.h:VertexBatch.f94	no reader	1 at set-up, 4 once lights are selected)
 include/vertex_batch.h:VertexBatch.f98	no reader	set to 1 in one place)
-include/world_listed_object.h:WorldListedObject.f300	no reader	zeroed with q300 and uploaded whole)
 include/world_listed_object.h:WorldListedObject.f61C	role not shown	copied from the source's +0x194 and uploaded as a VU1 word)
 src/lib/command_channel.cpp:CommandChannel.f20	no reader	
 src/lib/command_channel.cpp:CommandChannel.f24	no reader	
@@ -247,12 +171,9 @@ src/lib/remote_call.cpp:ServiceRecord.f4	no reader
 src/lib/remote_call.cpp:ServiceRecord.fC	no reader	
 src/lib/throw.c:ExceptionBlock.f10	no reader	block zeroed, field never used)
 src/lib/throw.c:ExceptionBlock.f14	no reader	block zeroed, field never used)
-src/lib/tlb.cpp:TlbSetup.f1C	no reader	
 src/main/arc_element.cpp:ArcQueueRequest.f04	no reader	
 src/main/effect_spawner.cpp:*	role not shown	SplashTail, SpawnSoundParams, SpawnRecordView fA0/fA4 (scaled by the message's scale ratio), MemberTargetObject.f20: brace-initialised or positional values whose meaning the code does not show)
 src/main/effect_spawner.cpp:*	role not shown	remaining SplashTail fields; SpawnSoundParams was named from the sound call)
-src/main/game_progress.cpp:LightedVertexBatch.f94	no reader	VertexBatch.f94 in SelectVertexBatchLights: -1 or 4, never read
-src/main/object_pool.cpp:ReleasedObject.fC3C	role not shown	a Player view in a local struct: set to 1 for kind 0xA objects, same field as Player.fC3C, role not shown
 src/main/oscillator.cpp:TrackerHit.f80	role not shown	tested after the span call; looks like part of the collision span result
 src/main/oscillator.cpp:TrackerHit.f84	role not shown	same as f80
 src/main/path_curve.cpp:f13,f14 (4 hits)	value only	the hits are locals and parameters named like registers, not fields)
@@ -261,19 +182,15 @@ src/main/placed_object_model.cpp:ModelPacket.f08	no reader	never accessed by nam
 src/main/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
 src/main/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
 src/main/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
-src/main/placed_object_model.cpp:PartHeaderBatch.fAC	role not shown	1.0 or the world's value (World::value), uploaded in the header at VertexBatch.f0AC's place
 src/main/placed_object_model.cpp:PartLightCache.f18	role not shown	nonzero allows the cached path of DrawModelPart; no writer by name
 src/main/placed_object_model.cpp:PartOwner.f410	role not shown	nonzero (with the class flag 2) lets DrawModelPart use the part's light cache
 src/main/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
 src/main/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
 src/main/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
 src/main/player_request.cpp:PlayerBlendCurve.f10	no reader	only written)
-src/main/pooled_object.cpp:f20	role not shown	not a field (a local variable)
 src/main/script_machine.cpp:MarkEntry.f10	no reader	
 src/main/target_follower.cpp:ChaseObject.f6F0	role not shown	end speed for class 0x3D, flight time for class 0x3E)
 src/main/target_follower.cpp:FollowTune.f334	role not shown	negated into a vector along Z of a class 0x3E item; velocity or acceleration unclear)
-src/main/tint_blend_collider.cpp:f20	role not shown	not a field (a local variable)
-src/main/world_listed_object.cpp:LookSource.fC4	role not shown	copied with drag and acceleration into the look block's 0x20 (an effect's 0xD0); the stillness test wants it 0)
 src/main/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)
 type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
 type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)

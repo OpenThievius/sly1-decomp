@@ -16,8 +16,13 @@
 
 struct Collider;
 struct ActiveSetItem;   // active_set_solver.h
+struct BodyContact;
+struct HitRequest;      // hit_request.h
+struct MeshFace;        // mesh_collision.h
 // A collider's slot 62 at 0x108 (ColliderDescriptor::clampContactLimit): told of a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
+// A collider's slots 59, 60, 61 and 65: told of one of its contacts and which end is its own.
+typedef void (*ColliderContactFn)(Collider* self, BodyContact* contact, s32 end);
 
 // What a vector is constrained by: an axis, and how (0 none, 1 the part along the axis removed,
 // 2 only the part along it kept, 3 zero) (ConstrainVectorByAnchor; the anchor of the path
@@ -42,9 +47,12 @@ struct CollisionMesh {
     void* words;            // 0x20: faceCount words (CopyMeshTransformed)
 };
 
-// A node of a mesh's BSP tree (ReadFaceTree): its face, then its back and front children.
+// A node of a mesh's BSP tree (ReadFaceTree): its face, whose plane splits space, then its back
+// (behind the plane, the solid side) and front children. QueryPlaneTreePoint copies nodes into a
+// list of the ones a sphere cuts, whose last node is the root of the cut tree; CollectTreeNodeSpans
+// walks a tree, CreateMeshPairContacts and CollectMeshHits read the faces of such a list.
 struct FaceTreeNode {
-    void* face;             // 0x00
+    MeshFace* face;         // 0x00
     FaceTreeNode* back;     // 0x04
     FaceTreeNode* front;    // 0x08
 };
@@ -63,11 +71,13 @@ struct CollisionRefPair {
     s32 b;                  // 0x04
 };
 
-// One end of a contact: the body and the part of it that touches.
+// One end of a contact: the body and the part of it that touches, and the part's surface kind
+// (CreatePooledContact).
 struct ContactEnd {
     Collider* body;              // 0x00
     Collider* part;              // 0x04
-    u8 pad08[0x10 - 0x08];
+    s32 surface;                 // 0x08: the part's surface kind, which picks the contact's friction and bounce
+    u8 pad0C[0x10 - 0x0C];
     Vec4 point;            // 0x10: handed on with the contact's normal by CollectTouchingObjects
     Vec4 localPoint;       // 0x20: the point in the part's frame, which RefreshContactEndPoints carries
                             // into point (CreatePooledContact sets it from point)
@@ -81,7 +91,7 @@ struct ContactEnd {
 // fills up to n of them, and KeepNearestPartSpan keeps the one with the least entry time, skipping a
 // first one at 0): entry and exit points (q[0..1]), their normals (q[2..3]), the two times and a kind.
 struct ColliderSpan {
-    Quad16 q[4];            // 0x00
+    Vec4 q[4];              // 0x00
     f32 time[2];            // 0x40: entry, exit
     s32 spanKind;           // 0x48
     s32 group;              // 0x4C: the collider's group the span is in, negative for none (FadeCameraObstructingParts)
@@ -110,35 +120,32 @@ enum ContactKind {
 };
 
 // A contact between two bodies (0xE0 bytes, the world's pool at +0x1AFC: InitWorldPools sets it
-// up for 0xE0-byte records, ExtractContactsByPartMode copies one whole; FreePooledContactChain gives a chain of them
-// back). Each body's table lists the contacts it is an end of.
+// up for 0xE0-byte records, CreatePooledContact fills one, ExtractContactsByPartMode copies one
+// whole; FreePooledContactChain gives a chain of them back). Each body's table lists the contacts
+// it is an end of.
 struct BodyContact {
     ContactEnd end[2];      // 0x00
     Vec4 normal;            // 0x80: CollectTouchingObjects; its z, signed by the end, is how much end 0 faces up (IsTurningColliderGroundContact)
-    f32 depth;              // 0x90: PlaceColliderClearOfContacts moves on while it is below -2
-    f32 friction;           // 0x94: set by a body's slot 60 (ComputeTurningColliderContactValue: 1.5 or 0)
-    f32 bounce;             // 0x98: cleared with it (ComputeAgentContactValue sets a float); class 0x43's slot 60
+    f32 depth;              // 0x90: how far the two ends are pressed into each other; PlaceColliderClearOfContacts moves on while it is below -2
+    f32 friction;           // 0x94: the surface pair's friction; set by a body's slot 60 (ComputeTurningColliderContactValue: 1.5 or 0)
+    f32 bounce;             // 0x98: the surface pair's bounce; cleared with it (ComputeAgentContactValue sets a float); class 0x43's slot 60
                             // scales it by 0.6 (ComputeHitTargetContactValue)
     s32 kind;               // 0x9C: 8 and 9 are dropped when a part stops colliding (DropColliderContacts)
-    s32 featureEnd0;        // 0xA0: compared with TurningCollider::probeVertex at end 0 (kinds 1, 10; IsTurningColliderGroundContact)
-    s32 featureEnd1;        // 0xA4: the same at end 1 (kind 4)
+    union {
+        void* featureEnd0;  // 0xA0: the mesh feature end 0 touches (a vertex for kinds 1 and 10, an edge for 2 and 3);
+                            // compared with TurningCollider::probeVertex (IsTurningColliderGroundContact)
+        f32 limit;          // 0xA0: for CONTACT_KIND_BOUNDED, the most it may push (ApplyColliderImpulseEvent)
+    };
+    void* featureEnd1;      // 0xA4: the feature end 1 touches (a vertex for kind 4, an edge for 3 and 5, a face for 1, 2, 6 and 8)
     u8 padA8[0xB0 - 0xA8];
     Vec4 relativeVelocity; // 0xB0: the ends' relative velocity (NotifyContactEnds); AddFrictionItemsAndSolve limits it
-    u8 padC0[0xC4 - 0xC0];
-    f32 timer;              // 0xC4: slot 67 tells both ends' slot 65 while it is positive
-    u8 padC8[0xCC - 0xC8];
-    s32 axesIndex;          // 0xCC: the index of its axes in ActiveSetItem::axes (AddActiveSetItem)
+    f32 push;               // 0xC0: the push of the last half-step solve (SolveColliderGroupContacts)
+    f32 impulse;            // 0xC4: the impulse of the last velocity solve; slot 67 tells both ends' slot 65
+                            // while it is positive, then clears it (NotifyContactHandlers)
+    f32 closingSpeed;       // 0xC8: the speed along the normal the velocity solve aims at
+    s32 axesIndex;          // 0xCC: its place in the group solve, the index of its axes in ActiveSetItem::axes (AddActiveSetItem)
     BodyContact* next;      // 0xD0
     u8 fD4[0x0C];           // 0xD4: the tail ExtractContactsByPartMode copies with the rest
-};
-
-// What a body's slot 66 (0x108) is handed to limit a contact (ClampTurningColliderContactLimit for colliders,
-// ClampPlayerContactLimit for the player, ClampAgentContactLimit for agents): the contact, and a limit the player
-// lowers and an agent clears when the contact faces up (its normal.z above 0.7).
-struct ContactLimit {
-    BodyContact* contact;     // 0x00
-    u8 pad04[0x30 - 0x04];
-    f32 limit;              // 0x30
 };
 
 // A row of a body's contact table: its contacts with one other body (CollectGroupItems,
@@ -200,14 +207,14 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     s32 (*testMayContact)(Collider* self, Collider* other);          // 0xF0: slot 56, whether the two may touch (TestCollidersMayContact and 11 overrides)
     // 0xF4: slot 57, collide this object with a part of another body (CollideColliderParts);
     // BuildObjectPairContacts hands it the part, the caller's argument, the number of nodes
-    // the query found, the node list, its last node and the result.
-    s32 (*collideParts)(Collider* self, Collider* part, s32 arg, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, s32* result);
+    // the query found, the node list, its last node and the contact list the new contacts join.
+    s32 (*collideParts)(Collider* self, Collider* part, s32 arg, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
     // 0xF8: slot 58, the same without the argument, run after slot 57 when set
     // (CollideTurningColliderWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...).
-    s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, s32* result);
-    void* addContactVertexBlendVelocity;    // 0xFC: slot 59 (AddContactVertexBlendVelocity)
-    void* computeContactValue;              // 0x100: slot 60 (ComputeTurningColliderContactValue, ComputeAgentContactValue, LatchContactObject, ...)
-    void* resolveContact;                   // 0x104: slot 61 (ResolveTurningColliderContact, ResolvePlayerContact, ...)
+    s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
+    ColliderContactFn addContactVertexBlendVelocity; // 0xFC: slot 59 (AddContactVertexBlendVelocity)
+    ColliderContactFn computeContactValue;  // 0x100: slot 60 (ComputeTurningColliderContactValue, ComputeAgentContactValue, LatchContactObject, ...)
+    ColliderContactFn resolveContact;       // 0x104: slot 61 (ResolveTurningColliderContact, ResolvePlayerContact, ...)
     // 0x108: slot 62, told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction
     // pass's flags | 0x10) and the contact's end that is its own: ClampTurningColliderContactLimit
     // (class 0x06) and the player's and agents' overrides limit the item (ProcessColliderGroup,
@@ -215,13 +222,15 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     ColliderContactItemFn clampContactLimit;
     void* collectContacts;                  // 0x10C: slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...)
     void* releaseContacts;                  // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, ReleaseTriggerZoneContacts)
-    void (*handleContact)(Collider* self, BodyContact* c, s32 end); // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
+    ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
     void* m42;                              // 0x118: slot 66, 0 in every class
     void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, run slot 65 of both ends of each contact (NotifyContactHandlers)
     void (*savePreviousPosition)(Collider* self); // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
     void (*capturePose)(Collider* self, void* out); // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
     void* applyAttachedSetContact;          // 0x128: slot 70, push and steer it by the attached set it is in (ApplyColliderAttachedSetContact)
-    s32 (*prepareHit)(Collider* self);      // 0x12C: slot 71, fill in the hit a contacted part deals; 0 for none (PrepareColliderHit)
+    // 0x12C: slot 71, fill in the hit a contacted part deals through the contact (none for a
+    // part that contains the object); 0 for none (PrepareColliderHit)
+    s32 (*prepareHit)(Collider* self, BodyContact* contact, HitRequest* hit);
 };
 
 struct Collider : PlacedObject {
@@ -311,8 +320,9 @@ typedef char check_Collider[sizeof(Collider) == 0x550 ? 1 : -1];
 // Collider::colliderFlags from bit 32 up, as bit numbers (the code shifts by some); the masks
 // below are made from them.
 enum ColliderFlagBit {
-    COLLIDER_FLAG_FIELD32_SHIFT = 32,       // a 4-bit field at 32-35, role unknown (SetColliderFlagNibble32)
-    COLLIDER_FLAG_LEDGE_CLASS_SHIFT = 36,   // a 4-bit field at 36-39: the ledge class (SetColliderFlagNibble36);
+    COLLIDER_FLAG_CAMERA_CLASS_SHIFT = 32,  // a 4-bit field at 32-35: the camera class (SetColliderCameraClass);
+                                            // IsCameraObstacle takes class 1 as an obstacle
+    COLLIDER_FLAG_LEDGE_CLASS_SHIFT = 36,   // a 4-bit field at 36-39: the ledge class (SetColliderLedgeClass);
                                             // the nearest owner with one decides, 2 refuses hanging [inference]
     COLLIDER_FLAG_SPHERE_BIT = 40,          // collides as a sphere of sphereRadius, not a mesh
                                             // (SetColliderOverrideRadius; the player while rolling)
@@ -328,10 +338,11 @@ enum ColliderFlagBit {
                                             // the camera follows: a jump makes it cut
     COLLIDER_FLAG_CONTACT_SOURCE_BIT = 47,  // may touch a tree-locked collider (TestCollidersMayContact);
                                             // with bit 56 a contact group of parts [inference]
-    COLLIDER_FLAG_BIT48_BIT = 48,           // role unknown (SetColliderFlagBit48)
+    COLLIDER_FLAG_BIT48_BIT = 48,           // set by SetColliderFlagBit48, read by nothing
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
     COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
-    COLLIDER_FLAG_BIT52_BIT = 52,           // role unknown (SetColliderFlagBit52; the player tests it on his ground)
+    COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT = 52, // the player's memo of places does not record a ground on it
+                                            // (SetColliderSkipsTargetMemo, RecordPlayerTargetMemo)
     COLLIDER_FLAG_SWEPT_CONTACT_BIT = 53,   // a swept contact was made for it this frame
     COLLIDER_FLAG_ANCHORS_LOCKED_BIT = 54,  // both anchors ANCHOR_LOCKED: it never rides a set
     COLLIDER_FLAG_TREE_LOCKED_BIT = 55,     // locked, and so are all its children: releasing its contacts
@@ -348,7 +359,8 @@ enum ColliderFlagBit {
                                             // UpdateTouchingParts for it
 };
 
-#define COLLIDER_FLAG_FIELD32_MASK (0xFULL << COLLIDER_FLAG_FIELD32_SHIFT)
+#define COLLIDER_FLAG_CAMERA_CLASS_MASK (0xFULL << COLLIDER_FLAG_CAMERA_CLASS_SHIFT)
+#define COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE (1ULL << COLLIDER_FLAG_CAMERA_CLASS_SHIFT)
 #define COLLIDER_FLAG_LEDGE_CLASS_MASK (0xFULL << COLLIDER_FLAG_LEDGE_CLASS_SHIFT)
 #define COLLIDER_FLAG_LEDGE_CLASS_NO_HANG (2ULL << COLLIDER_FLAG_LEDGE_CLASS_SHIFT)
 #define COLLIDER_FLAG_SPHERE (1ULL << COLLIDER_FLAG_SPHERE_BIT)
@@ -361,7 +373,7 @@ enum ColliderFlagBit {
 #define COLLIDER_FLAG_BIT48 (1ULL << COLLIDER_FLAG_BIT48_BIT)
 #define COLLIDER_FLAG_PART_LISTED (1ULL << COLLIDER_FLAG_PART_LISTED_BIT)
 #define COLLIDER_FLAG_GRAVITY_OFF (1ULL << COLLIDER_FLAG_GRAVITY_OFF_BIT)
-#define COLLIDER_FLAG_BIT52 (1ULL << COLLIDER_FLAG_BIT52_BIT)
+#define COLLIDER_FLAG_SKIPS_TARGET_MEMO (1ULL << COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT)
 #define COLLIDER_FLAG_SWEPT_CONTACT (1ULL << COLLIDER_FLAG_SWEPT_CONTACT_BIT)
 #define COLLIDER_FLAG_ANCHORS_LOCKED (1ULL << COLLIDER_FLAG_ANCHORS_LOCKED_BIT)
 #define COLLIDER_FLAG_TREE_LOCKED (1ULL << COLLIDER_FLAG_TREE_LOCKED_BIT)

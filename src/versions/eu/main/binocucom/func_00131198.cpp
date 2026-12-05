@@ -7,7 +7,6 @@
 void SetupScreenElementText(PalScreenElement* self);
 void ClearBinocucomScreen(PalBinocucomScreen* self);
 void SetBinocucomState(PalBinocucomScreen* self, s32 mode);
-void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 f32 SumTextWidth(PalTextReader* reader);
 
 void SetupBinocucomScreen(PalBinocucomScreen* self)
@@ -29,8 +28,7 @@ void SetupBinocucomScreen(PalBinocucomScreen* self)
     // The widest compass point (read from the text table) sets the compass's label width.
     g_binocucomCompassLabelWidth = 0.0f;
     for (u32 i = 0; i < 8; i++) {
-        PalTextReader reader;
-        InitTextReaderFromTextTable(&reader, ((s32*)g_binocucomCompassPoints)[i], self->compassFont, 0);
+        PalTextReader reader(((s32*)g_binocucomCompassPoints)[i], self->compassFont, 0);
         g_binocucomCompassLabelWidth = SumTextWidth(&reader) >? g_binocucomCompassLabelWidth;
     }
     self->state = -1;

@@ -8,8 +8,8 @@
 
 void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
-    Quad16 target = GetCameraControllerTargetPoint(self);
-    Quad16 eye;
+    Vec4 target = GetCameraControllerTargetPoint(self);
+    Vec4 eye;
     Camera* cam = self->owner;
     f32 ease = g_cameraPlacementEase;
     s32 mode;
@@ -62,7 +62,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             f32 reach = size + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(span))) * 0.5f;
             // The middle in the camera's frame: x across the screen, y up it, z ahead.
             Vu0::Q(toMid) = Vu0::Sub(Vu0::Vec::Of(mid), Vu0::Vec::Of(gc->position)).q;
-            Vu0::Q(toMid) = Vu0::RotateTransposed(*(Mat3*)gc->rotation, Vu0::Vec::Of(toMid)).q;
+            Vu0::Q(toMid) = Vu0::RotateTransposed(gc->rotationMatrix, Vu0::Vec::Of(toMid)).q;
             inView.x = -toMid.y;
             inView.y = toMid.z;
             inView.z = toMid.x;
@@ -81,7 +81,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         } else {
             zoom = 0.0f;
         }
-        if ((D_00270518 != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
+        if ((g_cameraZoomOutLocked != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
             || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
             RampProfile* profile;
             RampProfile scaled;
@@ -196,7 +196,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // screen, held within the collider's yaw and pitch ranges.
     case TARGET_CAMERA_MODE_AIM: {
         ease = 0.0f;
-        Quad16 pt;
+        Vec4 pt;
         pt = GetCameraControllerTargetPoint(self);
         PlayerLinkedCollider* coll = (PlayerLinkedCollider*)GetActiveSwitchedCollider();
         Mat3 basis;
@@ -209,7 +209,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vec4 ahead;
             Vec4 world;
             Vec4 push;
-            const u128* rows = (const u128*)cam->rotation;
+            const u128* rows = (const u128*)&cam->rotation;
             Vu0::Vec row0, row1, row2;
             row0.q = rows[0];
             row1.q = rows[1];
@@ -230,7 +230,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         BuildBasisFromX(&dir, &basis);
         f32 yaw;
         f32 pitch;
-        VectorToAngles((Vec3*)&basis, &yaw, &pitch);
+        VectorToAngles(&basis.r[0], &yaw, &pitch);
         orbitFlag = 1;
         orbitDistance = 20.0f;
         orbitHeight = -7.0f;
@@ -275,14 +275,14 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (s == 0 || s->target == 0 || obj == 0) {
             return;
         }
-        Quad16 pos = *(Quad16*)&obj->worldPos;
+        Vec4 pos = obj->worldPos;
         // The arc's target is a caption speaker (pooled_object.cpp's CaptionSpeaker)
         f32 sy = ((IdLinkedObject*)s->target)->closeUpScreenY * 2.0f - 1.0f;
         f32 sx = ((IdLinkedObject*)s->target)->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = ((IdLinkedObject*)s->target)->closeUpDistance * 0.22222222f;
         Vec4 dir;
         if (self->anchorObject != 0) {
-            ConvertPositionToWorld((BaseObject*)self->anchorObject, (Vec4*)&target);
+            ConvertPositionToWorld((BaseObject*)self->anchorObject, &target);
             Vu0::Q(dir) = Normalized(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
         } else {
             Vu0::Vec fwd = Vu0::Vec::Of(obj->worldRot.r[0]);
@@ -294,7 +294,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 heading;
         f32 tilt;
         f32 length;
-        ConvertOffsetToSpherical((const Vec4*)&target, (const Vec4*)&pos, &heading, &tilt, &length);
+        ConvertOffsetToSpherical(&target, &pos, &heading, &tilt, &length);
         // Face back at the speaker, turned so it sits at its close-up place on screen.
         f32 viewZoom = cam->zoom;
         f32 yawAngle = heading + PI + sx * viewZoom * cam->aspectScale * 0.5f;
@@ -313,12 +313,12 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         MulRotationThenCopy(&yawPitch, yawMatrix, pitchMatrix);
         MulRotationThenCopyVia(&cam->rotationMatrix, rot, yawPitch, rollMatrix);
         UpdateCameraMatrices(cam);
-        *(Quad16*)cam->lookFocus = pos;
+        cam->lookFocus = pos;
         return;
     }
     }
     // Orbit the target from the eye point; the blend takes the spring settings from the defaults
     // to the mode's.
-    UpdateOrbitCameraPlacement(cam, orbitFlag, (const Vec4*)&eye, (const Vec4*)&target, 0, Blend(blend, 20.0f, orbitDistance), Blend(blend, -7.0f, orbitHeight),
+    UpdateOrbitCameraPlacement(cam, orbitFlag, &eye, &target, 0, Blend(blend, 20.0f, orbitDistance), Blend(blend, -7.0f, orbitHeight),
                   Blend(blend, 1.0f, 0.25f), 0.0f, ease, dt);
 }

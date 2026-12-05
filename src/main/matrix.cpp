@@ -354,17 +354,17 @@ void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
 
 // Multiplies matrix by the inverse of the object's rigid transform and writes the result to
 // out.
-void TransformMatrixByObject(u8* self, void* matrix, Quad16* out)
+void TransformMatrixByObject(Mat4A* frame, Mat4A* matrix, Quad16* out)
 {
     Quad16 inverse[4];
 
-    InvertRigidTransform(self + 0x30, self, inverse);
-    *(Mat4A*)out = MultiplyMatrices(*(Mat4A*)matrix, *(Mat4A*)inverse);
+    InvertRigidTransform(frame->m[3], frame, inverse);
+    *(Mat4A*)out = MultiplyMatrices(*matrix, *(Mat4A*)inverse);
 }
 
 // The angle of a vector in the xy plane and its elevation, in radians, written through the two out
 // pointers.
-void VectorToAngles(Vec3* v, f32* heading, f32* elevation)
+void VectorToAngles(const Vec4* v, f32* heading, f32* elevation)
 {
     *heading = ArctangentOfRatio(v->y, v->x);
     *elevation = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));

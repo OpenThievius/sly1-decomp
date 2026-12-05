@@ -1,34 +1,25 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's InitPromptElement: a copy of the font at PAL's prompt scales (D_eu_0027DBBC, D_eu_0027DBC0),
-// the frame font, the two display flags (D_eu_00263EEC equal to 3, and a nonzero field of the
-// object D_eu_0026ABE8 holds: US D_00262C84 and D_00269988) and the 16-bit text built by
-// func_eu_001AED58.
-extern f32 D_eu_0027DBBC;
-extern f32 D_eu_0027DBC0;
-extern s32 D_eu_00263EEC;
-// PAL's g_resumePromptSource, the first word of an aggregate with its neighbours at 0x26ABE4 and
-// 0x26ABEC.
-extern ResumePromptSource* D_eu_0026ABE8[];
+// PAL's InitPromptElement: a copy of the font at the prompt's scales, the frame font, the two
+// display flags (the pads' connection mode equal to 3, and a nonzero field of the resume prompt's
+// source) and the 16-bit text built by func_eu_001AED58.
 void SetupScreenElementText(PalScreenElement* self);
 void RebuildPromptWideText(PalPromptElement* self);
 
 void InitPromptElement(PalPromptElement* self)
 {
     SetupScreenElementText(self);
-    Font* font = self->font;
-    const FontVt* vt = font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)font + vt->adj1), D_eu_0027DBBC, D_eu_0027DBC0);
+    self->font = self->font->Clone(g_promptFontScaleX, g_promptFontScaleY[0]);
     if (GetFontById(FONT_ID_COUNTER) != 0) {
         self->frame = &g_promptStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
-    self->controllerConnected = D_eu_00263EEC == PAD_CONNECTION_READY;
+    self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
     self->offersResume = 0;
     s32 offersResume = 0;
-    if (D_eu_0026ABE8[0] != 0) {
-        if (D_eu_0026ABE8[0]->offersResume != 0.0f) {
+    ResumePromptSource** source = &g_resumePromptSource;
+    if (*source != 0) {
+        if ((*source)->offersResume != 0.0f) {
             offersResume = 1;
         }
     }

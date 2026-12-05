@@ -11,7 +11,7 @@
 
 struct MessageBody {
     s32 sourceId;           // 0x00
-    s32 f4;                 // 0x04: HandleJetpackNotification, HandleTintBlendColliderNotification, HandlePlayerLinkedColliderNotification
+    f32 markerTime;         // 0x04: the time of the marker in its clip (an animation marker's message, placed_object.cpp ANIM_EVENT_MARKER)
     s32 code;               // 0x08
 };
 

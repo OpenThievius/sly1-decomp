@@ -36,10 +36,11 @@ struct WorldListedObject : PlacedObject {
     u8 curve2E0[0x10];      // 0x2E0: remapped from the source's +0x140 (ApplyLookSourceToListedObject)
     u8 curve2F0[0x10];      // 0x2F0: remapped from the source's +0x110
     union {
-        Quad16 q300;        // 0x300: zeroed, then the source's +0x150 or a rate in f304 (ApplyLookSourceToListedObject)
+        Quad16 registerCurve; // 0x300: the curve the texture register is stepped by: zeroed, then the
+                              // source's (LookSourceTail::registerCurve) or a rate (ApplyLookSourceToListedObject)
         struct {
-            f32 f300;
-            f32 registerRate;
+            f32 registerStart;  // 0x300: its constant term
+            f32 registerRate;   // 0x304: its rate
         };
     };
     u8 curve310[0x10];      // 0x310: remapped from the source's +0x160

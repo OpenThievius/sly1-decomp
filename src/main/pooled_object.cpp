@@ -182,8 +182,8 @@ enum {
 // Other files' data, and this file's, defined at its end.
 extern s32 g_screenFadeMode;
 extern s32 g_worldLoadFlags;
-extern s32 D_00270B30;
-extern s32 D_002717A8;
+extern s32 g_leftArcMode;
+extern s32 g_rightArcMode;
 extern ObjectLink g_pooledObjectLinks[1];
 extern ObjectLink g_takerLinks[3];
 extern f32 g_launchHorizontalSpeed;
@@ -399,8 +399,8 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
                 }
             }
             self->desc->reparent(self, touched);
-            self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
-            self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
+            self->desc02()->setVelocity(self, &g_zeroVector);
+            self->desc02()->setSpin(self, &g_zeroVector);
             SetColliderAnchors(self, 3, 0, 3, 0);
             SetPooledObjectState(self, POOLED_STATE_LANDED);
             if (self->landingClip != 0) {
@@ -690,7 +690,7 @@ void UpdatePooledHolderAim(PooledHolder* self, s32* key)
     if (self->targetObject == 0) {
         return;
     }
-    AssignAimTarget((AimAttachment*)self->aimPart->aimAttachment, self->targetObject, (Vec4*)&g_zeroVector);
+    AssignAimTarget((AimAttachment*)self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
     if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
         if (AcquirePooledObject(self)) {
             *key = HOLDER_KEY_THROW_AT_ITEM;
@@ -725,8 +725,8 @@ s32 AcquirePooledObject(PooledHolder* self)
     SetColliderAnchors(object, 3, 0, 3, 0);
     object->desc03()->setPosition(object, &self->savedPos);
     object->desc03()->setRotation(object, &self->savedRot);
-    object->desc03()->setVelocity(object, (Vec4*)&g_zeroVector);
-    object->desc03()->setSpin(object, (Vec4*)&g_zeroVector);
+    object->desc03()->setVelocity(object, &g_zeroVector);
+    object->desc03()->setSpin(object, &g_zeroVector);
     SetPooledObjectState(object, POOLED_STATE_HELD);
     self->heldObject = object;
     self->acquireTime = g_gameClock.time;
@@ -1151,8 +1151,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case SEQUENCE_STATE_CLOSING:
         // Idle once the captions are gone.
-        if (D_00270B30 == 0) {
-            if (D_002717A8 == 0) nextState = SEQUENCE_STATE_IDLE;
+        if (g_leftArcMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_rightArcMode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     }

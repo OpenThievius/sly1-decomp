@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BodyContact;
 struct ChainLink;
 struct HitRequest;
 struct MessageBody;
@@ -30,7 +31,7 @@ s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 kind);
 void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other);
 s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req);
 void CollectTintBlendColliderContacts(TintBlendCollider* self);
-void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s32 end);
+void ComputeTintBlendColliderContactValue(TintBlendCollider* self, BodyContact* contact, s32 end);
 void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, MessageBody* rec);
 s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self);
 void SetTintBlendColliderState(TintBlendCollider* self, s32 state);

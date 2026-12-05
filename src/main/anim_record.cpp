@@ -113,13 +113,12 @@ union GifWord {
     } clamp;
 };
 
-struct FacingXY { f32 x; f32 y; };
 struct PartFacingSource { u8 pad0[0x34]; s32 cameraFacing; };
 
 // A queued draw whose function is DrawModelPart, as its facing is read: PartDrawRequest's layout
 // (placed_object_model.cpp), its matrix's first row at 0x10 and its part at 0x78.
 struct DrawnPart {
-    void* vt; u8 pad0[0xC]; FacingXY vec; u8 pad1[0x60];
+    void* vt; u8 pad0[0xC]; Vec4 vec; u8 pad1[0x58];
     PartFacingSource* part; // 0x78: PartDrawRequest::part, the model part drawn
 };
 
@@ -147,14 +146,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" f32 RoundDown(f32 x);
-void* AllocateOrThrow(u32 size);
 void ConvertRgbToHsv(ColorQuad* p, f32* dst);
-
-// A font of the level's table (g_fontRecords), built with the font's table in place.
-struct LoadedFont : Font {
-    LoadedFont() { vt = (const FontVt*)g_fontMethods; }
-    void* operator new[](__SIZE_TYPE__ size) { return AllocateOrThrow(size); }
-};
 
 // The level's screen image records and their animators.
 s32 g_animRecordCount = 0;
@@ -301,7 +293,7 @@ void LoadImageRecordsA(void* stream)
 void LoadFonts(BufferedStream* self)
 {
     g_fontCount = ReadBufferedU16(self);
-    g_fontRecords = new LoadedFont[g_fontCount];
+    g_fontRecords = new Font[g_fontCount];
     for (s32 i = 0; i < g_fontCount; i++) {
         LoadFont(&g_fontRecords[i], self);
         g_fontRecords[i].mask = 1 << i;
@@ -591,7 +583,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor);
+                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 CloseDmaTag(&packet);
                 break;
@@ -606,7 +598,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                    AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor);
+                    AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                     SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 } else {
                     ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, 0);
@@ -630,7 +622,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 1, 0, 1, GS_ZTEST_GREATER));
                 blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                 AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor);
+                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                 AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
                 halfColor[0] = (record->color[0] + 1) >> 1;
                 halfColor[1] = (record->color[1] + 1) >> 1;
@@ -686,7 +678,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
                 entry++;
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor);
+                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 StartNextFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
@@ -1264,11 +1256,11 @@ void FollowObjectAngle(AngleFrameAnimator* self, void* unused, DrawnPart* drawn)
     if (drawn->vt != (void*)DrawModelPart) {
         return;
     }
-    FacingXY* facing;
+    const Vec4* facing;
     if (drawn->part->cameraFacing != 0) {
         facing = &drawn->vec;
     } else {
-        facing = (FacingXY*)g_camera->forward;
+        facing = &g_camera->forward;
     }
     f32 angle = ArctangentOfRatio(facing->y, facing->x);
     f32 intoSector = WrapModulo(self->phase - angle, self->sector);

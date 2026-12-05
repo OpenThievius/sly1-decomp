@@ -54,6 +54,23 @@ class SymbolsTest(unittest.TestCase):
         with mock.patch.object(symbols, "load", return_value=table()):
             self.assertEqual([m.group(1) for m in todo.definitions(text)], ["func_0016F588"])
 
+    def test_a_class_member_is_found_by_the_symbol_the_compiler_gives_it(self):
+        import check
+        text = ("class Font : public FontBase {\n    f32 Width(s32 c);\n};\n\n"
+                "void FontBase::Begin(Vec4U* clip)\n{\n}\n\n"
+                "f32 Font::Width(s32 c)\n{\n    return 0.0f;\n}\n\n"
+                "TextReader::TextReader(char* text, Font* font) : start(text)\n{\n    Rewind(this);\n}\n")
+        rows = {"Width__4Fonti": "func_0015CA60", "Begin__8FontBaseP5Vec4U": "func_0015C2E8",
+                "__10TextReaderPcP4Font": "func_0015DB28"}
+        with mock.patch.object(symbols, "load", return_value=table()), \
+                mock.patch.object(check, "generated_functions", return_value=rows):
+            span = lambda name: text[slice(*version_src.definition_span(text, name))]
+            self.assertEqual(span("func_0015CA60"), "f32 Font::Width(s32 c)\n{\n    return 0.0f;\n}")
+            self.assertEqual(span("func_0015C2E8"), "void FontBase::Begin(Vec4U* clip)\n{\n}")
+            self.assertTrue(span("func_0015DB28").startswith("TextReader::TextReader(char* text"))
+            with self.assertRaises(version_src.VersionSourceError):
+                version_src.definition_span(text, "func_00100000")
+
 
 class ConvertTest(unittest.TestCase):
     def test_every_use_changes_but_markers_comments_strings_and_includes(self):

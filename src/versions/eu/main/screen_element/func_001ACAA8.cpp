@@ -50,21 +50,20 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
         SetTextLayoutVerticalPlacement(&layout, 0);
         Font* frameFont = self->frame->font;
         if (frameFont != 0) {
-            // the class's this-adjustment from its vtable, not a field
-            frameFont->vt->drawBox((Font*)((u8*)frameFont + frameFont->vt->adj9), self->frame, &layout, &g_gsPacketWriter);
+            frameFont->DrawFrame(self->frame, &layout, &g_gsPacketWriter);
         }
     }
     // Each character slides in a step after the one before it
-    FontCalls::Begin(self->font, 0, &g_gsPacketWriter);
+    self->font->Begin(0, &g_gsPacketWriter);
     for (i = 0; i < length; i++) {
         s32 ch = self->text[i];
         f32 advance;
         progress = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;
-        FontCalls::Glyph(self->font, ch, self->color, &g_gsPacketWriter, progress * shownX + rest * hiddenX, self->shownY);
-        advance = FontCalls::Advance(self->font, ch);
+        self->font->Draw(progress * shownX + rest * hiddenX, self->shownY, ch, self->color, &g_gsPacketWriter);
+        advance = self->font->Width(ch);
         shownX += advance;
         hiddenX += advance;
     }
-    FontCalls::End(self->font, 0, &g_gsPacketWriter);
+    self->font->End(0, &g_gsPacketWriter);
 }

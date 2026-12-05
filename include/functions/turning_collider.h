@@ -6,10 +6,11 @@
 
 #include "common.h"
 
+struct ActiveSetItem;
 struct BodyContact;
 struct Collider;
 struct ContactEnd;
-struct ContactLimit;
+struct FaceTreeNode;
 struct FootProbe;
 struct ImpulseRow;
 struct Mat3;
@@ -23,7 +24,7 @@ void InitTurningCollider(TurningCollider* self);
 void StartTurningCollider(TurningCollider* self);
 void SetTurningColliderLinkFlag(TurningCollider* self, s32 set);
 void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, PlacedObject* obj, f32 radius, FootProbe* out);
-void KeepNearestPartSpan(void* unused, void* collider, void* node, FootProbe* probe);
+void KeepNearestPartSpan(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe);
 void PlacePartAtProbeSpan(void* unused0, PlacedObject* frameObject, PlacedObject* part, FootProbe* probe);
 void DrawTurningCollider(TurningCollider* self, void* unused1, void* unused2);
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad);
@@ -39,15 +40,15 @@ void StepTurningCollider(TurningCollider* self, f32 dt);
 void ApplyTurningColliderDrive(TurningCollider* self);
 s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side);
 void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out, s32 end);
-void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ContactLimit* limit);
-void ClampColliderContactLimit(Collider* self, s32 flags, ContactLimit* limit);
+void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ActiveSetItem* item);
+void ClampColliderContactLimit(Collider* self, s32 flags, ActiveSetItem* item);
 void BuildTurningColliderHeadingMatrix(TurningCollider* self);
-void ResolveTurningColliderContact(TurningCollider* self, void* contact, s32 end);
+void ResolveTurningColliderContact(TurningCollider* self, BodyContact* contact, s32 end);
 void RecomputeTurningColliderFrame(TurningCollider* self);
 void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side);
 void CollectTurningColliderContacts(TurningCollider* self);
-void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, void* unused2, void* unused3, void* filter, void* out);
-void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, void* filter, void* out);
+void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 unusedCount, FaceTreeNode* unusedNodes, FaceTreeNode* tree, BodyContact** contacts);
+void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts);
 void TurnColliderTowardHeading(TurningCollider* self);
 void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 limit);
 void ScaleTurningColliderRamp(TurningCollider* self, f32 scale);

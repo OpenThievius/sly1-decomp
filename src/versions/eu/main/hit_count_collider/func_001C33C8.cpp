@@ -20,7 +20,7 @@ void StartHitCountCollider(HitCountCollider* self)
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->f2DC;
+    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->arcBoxU;
     u8* collectedCaption = (u8*)&g_hitCountCaptionA;
     ((UnalignedPointer*)(collectedCaption + PAL_COUNTER_CAPTION_TARGET))->p = &self->collectedCount;
     u8* hitsCaption = (u8*)&g_hitCountCaptionB;

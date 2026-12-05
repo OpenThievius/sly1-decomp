@@ -32,22 +32,6 @@
 #include "math_constants.h"
 #include "screen_to_gs.h"
 
-// Built at startup: the compiler's initialiser and constructor for this file are ConstructCameraStaticColor
-// and ConstructCameraStaticColorAtStartup (config/us/generated.tsv).
-struct PackedRgba
-{
-    union {
-        struct { u8 r, g, b, a; };
-        u32 rgba;
-    };
-    PackedRgba(u32 v) { rgba = v; }
-};
-
-// A colour word copied whole, byte by byte (the camera's fog colour).
-struct __attribute__((packed)) FogColorWord {
-    s32 a;
-};
-
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 
@@ -137,11 +121,11 @@ void UpdateCameraLocation(Camera* self);
 void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Quad16* out);
 void UpdateCameraMatrices(Camera* self);
 void WriteCameraMatricesPacket(Camera* self);
-void SetCameraPlacement(Camera* self, Quad16* position, Quad16* orientation);
+void SetCameraPlacement(Camera* self, const Vec4* position, const Mat3* orientation);
 void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
-void ComputeLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32* x, f32* y, f32* z);
-void ApplyLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32 x, f32 y, f32 z);
-void SetCameraLookAnchor(Camera* self, Quad16* anchor);
+void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* in, f32* x, f32* y, f32* z);
+void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 x, f32 y, f32 z);
+void SetCameraLookAnchor(Camera* self, const Vec4* anchor);
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
                    f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
@@ -166,7 +150,9 @@ f32 g_cameraResetTarget[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 5e+02f;
 f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
-PackedRgba g_cameraDefaultFogColor(0x80303030);
+// Built at startup: the compiler's initialiser and constructor for this file are ConstructCameraStaticColor
+// and ConstructCameraStaticColorAtStartup (config/us/generated.tsv).
+ColorWord g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraSwingDuration = 0.5f;
 f32 g_cameraSwingRate = 50.0f;
@@ -200,7 +186,7 @@ void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* pl
 // One step of a damped spring pulling pos toward target: the velocity gains
 // (target - pos) * stiffness + vel * damping over dt, and pos moves by the velocity over dt. While
 // the camera snaps, pos is placed at target at rest.
-void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 stiffness, f32 damping, f32 dt)
+void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, f32 stiffness, f32 damping, f32 dt)
 {
     if (self->snapping != 0) {
         *pos = *target;
@@ -228,7 +214,7 @@ void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacem
         switch (g_player->cameraSpringMode) {
         case CAMERA_SPRING_NORMAL:
             SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &behind, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
-            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, (Vec4*)&g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
             break;
         case CAMERA_SPRING_SLOW:
             // The look offset is its own target: it only loses its speed.
@@ -241,7 +227,7 @@ void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacem
         }
     } else {
         SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &behind, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
-        SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, (Vec4*)&g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+        SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
     }
     Vu0::Q(placement->trackedPosition) = Vu0::Add(Vu0::Q(placement->pose.position), Vu0::Q(self->trackingOffset));
 }
@@ -289,17 +275,17 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 // matrices.
 void UpdateCameraProjection(Camera* self)
 {
-    f32 one = 1.0f;
+    f32 minRangeScale = 1.0f;
     f32 halfTan = Tangent(self->zoom * 0.5f);
-    f32 inverseZoom = one / self->zoom;
+    f32 inverseZoom = 1.0f / self->zoom;
     f32 aspect = self->aspectScale;
     self->projectionScaleY = halfTan;
     self->projectionScaleX = halfTan * aspect;
-    self->rangeScale = (one >? self->distanceScale * inverseZoom);
+    self->rangeScale = (minRangeScale >? self->distanceScale * inverseZoom);
     // The near plane's corner distance: the tangent to the frustum's corner times the distance.
-    self->nearClearance = halfTan * Fpu::Sqrt(aspect * aspect + one) * self->nearDistance + one;
+    self->nearClearance = halfTan * Fpu::Sqrt(aspect * aspect + 1.0f) * self->nearDistance + 1.0f;
     BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
-    ComputeCameraFogTerms(self, self->fogTerms, one);
+    ComputeCameraFogTerms(self, self->fogTerms, 1.0f);
     UpdateCameraMatrices(self);
 }
 
@@ -322,7 +308,7 @@ void InitCamera(Camera* self)
     self->fogNear = g_cameraDefaultFogNear;
     self->fogFar = g_cameraDefaultFogFar;
     self->fogStrength = g_cameraDefaultFogStrength;
-    *(struct FogColorWord*)&self->fogColor = *(struct FogColorWord*)&g_cameraDefaultFogColor;
+    self->fogColor = g_cameraDefaultFogColor.color;
     self->rotationMatrix = g_identityMatrix;
     UpdateCameraProjection(self);
     // The five controllers the camera owns.
@@ -378,11 +364,11 @@ void SetCurrentCameraDistanceScale(void* object, f32 scale)
 // Sets only the camera's position (see SetCameraPlacement).
 void SetCameraPosition(void* self, void* value)
 {
-    SetCameraPlacement((Camera*)self, (Quad16*)value, 0);
+    SetCameraPlacement((Camera*)self, (const Vec4*)value, 0);
 }
 
 // Sets only the camera's orientation (see SetCameraPlacement).
-void SetCameraOrientation(void* self, void* orientation) { SetCameraPlacement((Camera*)self, 0, (Quad16*)orientation); }
+void SetCameraOrientation(void* self, void* orientation) { SetCameraPlacement((Camera*)self, 0, (const Mat3*)orientation); }
 
 // Sets the zoom and its goal to zoom, so there is no easing, and updates the projection.
 void SnapCameraZoom(void* self, f32 zoom)
@@ -434,7 +420,7 @@ void SetCameraFogStrength(void* self, f32 value)
 // Sets the camera's fog colour and updates the projection.
 void SetCameraFogColor(void* self, void* value)
 {
-    *(FogColorWord*)&((Camera*)self)->fogColor = *(FogColorWord*)value;
+    ((Camera*)self)->fogColor = *(Rgba4*)value;
     UpdateCameraProjection((Camera*)self);
 }
 
@@ -489,11 +475,11 @@ void RemoveCameraObject(Camera* self, void* object)
     }
 }
 
-// Collider filter for the camera: a collider is an obstacle when bits 32..35 of its flags hold
-// 1 or it has node groups.
+// Collider filter for the camera: a collider is an obstacle when its camera class is 1 or it has
+// node groups.
 s32 IsCameraObstacle(void* context, Collider* collider)
 {
-    return (collider->colliderFlags & 0xF00000000LL) == 0x100000000LL || collider->nodeGroups != 0;
+    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeGroups != 0;
 }
 
 // A part's state as FadeCameraObstructingParts writes it (0x28 bytes, PlacedObject::partStates): the time
@@ -518,7 +504,7 @@ void FadeCameraObstructingParts(Camera* self)
     Collider** colliders;
     PushBackMemoryMark();
     // The box spanning the camera and every flagged object.
-    boxMin = boxMax = *(Vec4*)self->position;
+    boxMin = boxMax = self->position;
     for (s32 i = 0; i < self->objectCount; i++) {
         PlacedObject* object = (PlacedObject*)self->objects[i];
         if (object->flags & CAMERA_OBJECT_FADES_OBSTACLES) {
@@ -535,7 +521,7 @@ void FadeCameraObstructingParts(Camera* self)
             if (!(object->flags & CAMERA_OBJECT_FADES_OBSTACLES)) {
                 continue;
             }
-            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, (Vec4*)self->position, &object->worldPos, collider->nodeGroups, 0x20, spans);
+            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos, collider->nodeGroups, 0x20, spans);
             ColliderSpan* end = &spans[spanCount];
             for (ColliderSpan* span = spans; span < end; span++) {
                 if (span->group < 0) {
@@ -660,7 +646,7 @@ void UpdateCameraLocation(Camera* self)
     BuildCameraGroundFrame(self);
     World* world = g_currentWorld;
     if (world != 0) {
-        Quad16 position = *(Quad16*)self->position;
+        Vec4 position = self->position;
         s32 areaMask;
         LookupValueTreeLeaf(world->valueListObject, &position, &areaMask);
         if (areaMask != 0) {
@@ -721,17 +707,17 @@ void UpdateCameraMatrices(Camera* self)
     Mat3 rotation;
     f32 elapsed = g_gameTime - self->swingStartTime;
     if (g_cameraSwingDuration < elapsed) {
-        BuildViewProjectionMatrix((f32*)self->position, (f32*)self->rotation, &self->projection, (Quad16*)&self->viewProjection);
+        BuildViewProjectionMatrix(&self->position.x, &self->rotation.x, &self->projection, (Quad16*)&self->viewProjection);
     } else {
         // Swinging: offset the position, turn the view and skew the projection by the swing.
         f32 progress = elapsed / g_cameraSwingDuration;
         f32 amount = g_unitRange.Limit(g_cameraSwingFalloffCurve[0] + progress * (g_cameraSwingFalloffCurve[1] + progress * g_cameraSwingFalloffCurve[2]));
         f32 swing = Sine(elapsed * g_cameraSwingRate) * amount;
-        u128 turn = Vu0::Rotate(*(Mat3*)self->rotation, Vu0::Q(*(Vec4*)g_cameraSwingOffset));
-        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(*(Vec4*)self->position), turn, Vu0::Scalar(swing));
+        u128 turn = Vu0::Rotate(self->rotationMatrix, Vu0::Q(*(Vec4*)g_cameraSwingOffset));
+        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), turn, Vu0::Scalar(swing));
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTurn), Vu0::Scalar(swing));
         BuildRotationFromVector(&dir, &rotation);
-        MulRotationRowsX(&rotation, *(Mat3*)self->rotation, rotation);
+        MulRotationRowsX(&rotation, self->rotationMatrix, rotation);
         Vec4 corner;
         Vec4 tilt;
         Mat4 proj;
@@ -742,7 +728,7 @@ void UpdateCameraMatrices(Camera* self)
     }
     // The inverse, and the side planes transposed into four plane rows for the visibility test.
     InvertMatrix4x4((u8*)&self->viewProjection, (u8*)&self->inverseViewProjection);
-    BuildFrustumSideNormals((Mat3*)self->rotation, self->frustum, self->projectionScaleX, self->projectionScaleY);
+    BuildFrustumSideNormals(&self->rotationMatrix, self->frustum, self->projectionScaleX, self->projectionScaleY);
     // planes[i] gathers component i of the four side normals, for IsSphereInCameraView's test.
     f32* normal3 = (f32*)&self->frustum[3];
     f32* row = self->planes[0];
@@ -771,23 +757,18 @@ void WriteCameraMatricesPacket(Camera* self)
 
 // Sets the camera's position and/or its three orientation vectors (either may be 0 to keep it),
 // updates its matrices and clears the look-frame offsets.
-void SetCameraPlacement(Camera* self, Quad16* position, Quad16* orientation)
+void SetCameraPlacement(Camera* self, const Vec4* position, const Mat3* orientation)
 {
     if (position != 0) {
-        *(Quad16*)self->position = *position;
+        self->position = *position;
     }
     if (orientation != 0) {
-        *(Quad16*)self->rotation = orientation[0];
-        *(Quad16*)self->rotationRow1 = orientation[1];
-        *(Quad16*)self->rotationRow2 = orientation[2];
+        self->rotation = orientation->r[0];
+        self->rotationRow1 = orientation->r[1];
+        self->rotationRow2 = orientation->r[2];
     }
     UpdateCameraMatrices(self);
-    f32 zero = 0.0f;
-    self->tiltRate = zero;
-    self->yawRate = zero;
-    self->pitchRate = zero;
-    self->headingRate = zero;
-    self->distanceRate = zero;
+    self->distanceRate = self->headingRate = self->pitchRate = self->yawRate = self->tiltRate = 0.0f;
 }
 
 // Places the camera at target looking at focus, through the orbit camera placement.
@@ -799,7 +780,7 @@ void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus)
 // Gives the coordinates of the point in, in a frame that looks from from to to: z is the distance along
 // the look direction and x and y the sideways and up offsets divided by the look distance (at least
 // 100). All three are 0 when from and to are almost the same point.
-void ComputeLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* in, f32* x, f32* y, f32* z)
+void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* in, f32* x, f32* y, f32* z)
 {
     Mat3 m;
     Vec4 d;
@@ -823,7 +804,7 @@ void ComputeLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* in, f32* x, f
 // Turns look-frame coordinates (x, y, z) into a point: the frame has its x axis from from to to and a
 // basis built from it; the point is (z, len*x, len*y) in that frame, with len the distance between them,
 // rotated into world space into *out. The inverse of ComputeLookFrameCoordinates.
-void ApplyLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32 x, f32 y, f32 z)
+void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 x, f32 y, f32 z)
 {
     Mat3 m;
     Vec4 d;
@@ -837,12 +818,12 @@ void ApplyLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32 x, f32
 
 // Moves the camera's look anchor to anchor without moving the view: the look-frame coordinates
 // (headingRate, pitchRate, distanceRate) are recomputed against the new anchor.
-void SetCameraLookAnchor(Camera* self, Quad16* anchor)
+void SetCameraLookAnchor(Camera* self, const Vec4* anchor)
 {
-    Quad16 lookPoint;
-    ApplyLookFrameCoordinates((Quad16*)self->lookFocus, (Quad16*)self->position, &lookPoint, self->headingRate, self->pitchRate, self->distanceRate);
-    ComputeLookFrameCoordinates(anchor, (Quad16*)self->position, &lookPoint, &self->headingRate, &self->pitchRate, &self->distanceRate);
-    *(Quad16*)self->lookFocus = *anchor;
+    Vec4 lookPoint;
+    ApplyLookFrameCoordinates(&self->lookFocus, &self->position, &lookPoint, self->headingRate, self->pitchRate, self->distanceRate);
+    ComputeLookFrameCoordinates(anchor, &self->position, &lookPoint, &self->headingRate, &self->pitchRate, &self->distanceRate);
+    self->lookFocus = *anchor;
 }
 
 // The most an orbit camera eases in one go, as the reciprocals of the limits: turns (heading and
@@ -882,8 +863,8 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
     ConvertOffsetToSpherical(target, focus, &heading, &pitch, &dist);
     f32 yaw = heading + PI + yawOffset * self->zoom * self->aspectScale * 0.5f;
     f32 tilt = -pitch - pitchOffset * self->zoom * 0.5f;
-    ConvertOffsetToSpherical((Vec4*)self->position, (Vec4*)self->lookFocus, &curHeading, &curPitch, &curDist);
-    VectorToAngles((Vec3*)self->rotation, &curYaw, &curTilt);
+    ConvertOffsetToSpherical(&self->position, &self->lookFocus, &curHeading, &curPitch, &curDist);
+    VectorToAngles(&self->rotation, &curYaw, &curTilt);
     // Without easing (flag 1 clear, or snapping): take the wanted values as they are.
     if ((flags & 1) == 0) {
         newYaw = yaw;
@@ -958,12 +939,12 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
     ComputeDirectionFromAngles((Vec3*)&offset, newHeading, newPitch, newDist);
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(*focus), Vu0::Q(offset));
     BuildYawPitchMatrix(newYaw, newTilt, &m);
-    *(Vec4*)self->position = pos;
-    *(Vec4*)self->rotation = m.r[0];
-    *(Vec4*)self->rotationRow1 = m.r[1];
-    *(Vec4*)self->rotationRow2 = m.r[2];
+    self->position = pos;
+    self->rotation = m.r[0];
+    self->rotationRow1 = m.r[1];
+    self->rotationRow2 = m.r[2];
     UpdateCameraMatrices(self);
-    *(Vec4*)self->lookFocus = *focus;
+    self->lookFocus = *focus;
 }
 
 // Gives in *out the world heading the stick points to when the camera's view is taken into account:
@@ -983,7 +964,7 @@ void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, 
         stickAngle = 0.0f;
         break;
     }
-    *out = WrapAngle(stickAngle + ArctangentOfRatio(self->forward[1], self->forward[0]));
+    *out = WrapAngle(stickAngle + ArctangentOfRatio(self->forward.y, self->forward.x));
 }
 
 LINKER_REMNANT(func_00145080);
@@ -1165,8 +1146,8 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* point, f32 screenX, f
     dir.x = 1.0f;
     dir.y = -screenX * self->projectionScaleX;
     dir.z = screenY * self->projectionScaleY;
-    Vu0::Q(rayPoint) = Vu0::MulAddX(Vu0::Q(self->position), Vu0::Rotate(self->rotation, Vu0::Q(dir)), Vu0::Scalar(100.0f));
-    MeasurePointToLine(point, (Vec4*)self->position, &rayPoint, &along, &dist);
+    Vu0::Q(rayPoint) = Vu0::MulAddX(Vu0::Q(self->position), Vu0::Rotate(self->rotationMatrix, Vu0::Q(dir)), Vu0::Scalar(100.0f));
+    MeasurePointToLine(point, &self->position, &rayPoint, &along, &dist);
     Vu0::Q(rayPoint) = Vu0::MulXSum(Vu0::Q(self->position), Vu0::Scalar(1.0f - along), Vu0::Q(rayPoint), Vu0::Scalar(along));
     Vu0::Q(self->aimOffset) = Vu0::Sub(Vu0::Q(rayPoint), Vu0::Q(*point));
 }
@@ -1181,13 +1162,13 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* focus, f32 tur
     f32 pitch;
     f32 dist;
 
-    *(Vec4*)self->position = *focus;
-    SpringCameraVector(self, &self->aimOffset, &self->aimOffsetVelocity, (Vec4*)&g_zeroVector, g_cameraAimSpringStiffness, g_cameraAimSpringDamping, g_gameClock.dt);
+    self->position = *focus;
+    SpringCameraVector(self, &self->aimOffset, &self->aimOffsetVelocity, &g_zeroVector, g_cameraAimSpringStiffness, g_cameraAimSpringDamping, g_gameClock.dt);
     Vu0::Q(aimed) = Vu0::Add(Vu0::Q(*target), Vu0::Q(self->aimOffset));
     ConvertOffsetToSpherical(&aimed, focus, &yaw, &pitch, &dist);
     yaw = yaw + Arctangent(turnYaw * self->projectionScaleX);
     pitch = pitch - Arctangent(turnPitch * self->projectionScaleY);
-    BuildYawPitchMatrix(yaw, pitch, (Mat3*)self->rotation);
+    BuildYawPitchMatrix(yaw, pitch, &self->rotationMatrix);
     UpdateCameraMatrices(self);
 }
 
@@ -1276,7 +1257,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->tree2.nodes != 0) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.count2, (FaceRef*)collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, (MeshHitEntry*)&hits[total]);
+            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.count2, collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, (MeshHitEntry*)&hits[total]);
         }
     }
     if (total == 0) {
@@ -1300,7 +1281,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (i = 0; i < total; i++) {
         *cursor++ = weigh(context, center, origin, &hits[i]);
     }
-    SolveActiveSetSystem(total, (u8*)dots, rhs, weights);
+    SolveActiveSetSystem(total, dots, rhs, weights);
     sum = g_zeroVector;
     cursor = weights;
     for (i = 0; i < total; i++) {

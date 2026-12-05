@@ -15,8 +15,8 @@ struct KeyRecord {
     s32 wordB;             // 0x04: OpenKeyRecord (xor maskB; only its non-zero is tested)
     s32 idA;               // 0x08: with idB, what identifies the key (identity_key.h: w[2] ^ w[6];
                            // RequestStagedBank compares two banks' idA ^ idB)
-    s32 word0C;            // 0x0C
-    s32 word10;            // 0x10
+    s32 noiseA;            // 0x0C: a random word between the masked ones; nothing reads it
+    s32 noiseB;            // 0x10: the same
     s32 maskA;             // 0x14: OpenKeyRecord
     s32 idB;               // 0x18
     s32 maskB;             // 0x1C: OpenKeyRecord

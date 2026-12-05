@@ -2,19 +2,16 @@
 #include "pal_screen_element.h"
 #include "gs_registers.h"
 // PAL's DrawMessageElement: the copied caption's text with a slide-in offset while it announces
-// (0x974); when it does not, a translucent backdrop box first. D_eu_00275E98 is PAL's
-// g_binocucomScreen, D_eu_00274868 its g_mapScreenList and D_eu_0027939C its D_0027240C; the
-// screen is PAL's 512 lines high and the layout has a fourth word (func_eu_001374E0).
+// (0x974); when it does not, a translucent backdrop box first. The Binocucom screen and the map
+// screen's list are read in PAL's layout; the screen is PAL's 512 lines high and the layout has a
+// fourth word (func_eu_001374E0).
 struct PalMessageLayout;
 void SetTextLayoutVerticalPlacement(PalMessageLayout* out, s32 v);
 // PAL's layout (PalLayoutBuilder) with PAL's setter of its vertical alignment.
 struct PalMessageLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
-extern PalBinocucomScreen D_eu_00275E98;
-extern PalWarpPageList D_eu_00274868;
-extern f32 D_eu_0027939C;
-void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
+extern f32 g_letterboxBlend;
 void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, void* d);
 
 void DrawMessageElement(PalCopiedTextCaption* self)
@@ -22,7 +19,6 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     S32P textColor;
     PalMessageLayout layout;
     S32P color;
-    PalTextReader reader;
     f32 fade;
     f32 dropY;
     f32 textScale;
@@ -30,15 +26,16 @@ void DrawMessageElement(PalCopiedTextCaption* self)
         return;
     }
     // Hidden under the Binocucom's view
-    if (D_eu_00275E98.mode != 0) {
-        if ((u32)(D_eu_00275E98.state - BINOCUCOM_STATE_LOOK) < 2) {
+    PalBinocucomScreen* binocucom = (PalBinocucomScreen*)&g_binocucomScreen;
+    if (binocucom->mode != 0) {
+        if ((u32)(binocucom->state - BINOCUCOM_STATE_LOOK) < 2) {
             return;
         }
     }
     // An announcement drops with the letterbox's bar; a message fades with its blend
     if (self->announce != 0) {
         fade = 1.0f;
-        dropY = (fade - D_eu_0027939C) * PAL_LETTERBOX_HEIGHT;
+        dropY = (fade - g_letterboxBlend) * PAL_LETTERBOX_HEIGHT;
     } else {
         fade = self->blend;
         dropY = 0.0f;
@@ -61,7 +58,8 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     if (self->announce == 0) {
         PacketWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
-        if (D_eu_00274868.open != 0 && D_eu_00274868.current != 0 && D_eu_00274868.current->mode == 2) {
+        PalWarpPageList* mapScreens = (PalWarpPageList*)&g_mapScreenList;
+        if (mapScreens->open != 0 && mapScreens->current != 0 && mapScreens->current->mode == 2) {
             barFade = 1.0f;
         }
         ((u8*)&color)[0] = 0;
@@ -78,7 +76,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     }
     textScale = self->scale;
     PushFontScale(self->font, textScale, textScale);
-    InitWideTextReader(&reader, self->text, self->font, 0);
+    PalTextReader reader(self->text, self->font, 0);
     DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

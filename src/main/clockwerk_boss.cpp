@@ -51,8 +51,8 @@
 // at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34.
 
 extern s32 g_displayMode;
-extern s32 D_00270B54;
-extern s32 D_002717CC;
+extern s32 g_leftArcHeldObject;
+extern s32 g_rightArcHeldObject;
 
 void SetJetpackMode(Jetpack* self, s32 mode);
 extern "C" f32 Cosine(f32 x);
@@ -92,8 +92,8 @@ ObjectLink g_jetpackLinks[26] = {
     { 5, 0x45E, 0x664 },
     { 5, 0x460, 0x668 }
 };
-f32 D_00263C00[4] = { 0.0f, -600.0f, 0.0f, 0.0f };
-f32 D_00263C10[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
+f32 g_jetpackAnchorHeightCurve[4] = { 0.0f, -600.0f, 0.0f, 0.0f };
+f32 g_jetpackAnchorDepthCurve[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
 
 f32 g_jetpackAnchorPositionGain[4] = { 0.0f, 20.0f, 0.0f, 0.0f };
 f32 g_jetpackAnchorVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
@@ -220,7 +220,7 @@ towardAnchor:
     TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
     goto steer;
 holdPosition:
-    anchor = *(Vec4*)&self->pos;
+    anchor = self->pos;
     anchorVel = g_zeroVector;
 steer:
     SteerColliderTowardPosition(self, &anchor, g_jetpackAnchorPositionGain, &anchorVel, g_jetpackAnchorVelocityGain, dt);
@@ -845,9 +845,9 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     }
 }
 
-// Whether nothing covers the power meter: unless g_displayMode is 3, or it is and neither
-// D_00270B54 nor D_002717CC is set.
-#define IS_GAUGE_BAR_UNCOVERED() (g_displayMode != 3 || (D_00270B54 == 0 && D_002717CC == 0))
+// Whether nothing covers the power meter: unless g_displayMode is 3, or it is and neither caption
+// arc holds an object.
+#define IS_GAUGE_BAR_UNCOVERED() (g_displayMode != 3 || (g_leftArcHeldObject == 0 && g_rightArcHeldObject == 0))
 
 // Shows his power meter while he flies or hovers and nothing (menus, a fade) covers the screen,
 // otherwise hides it (each frame, before drawing).
@@ -913,8 +913,8 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
         }
     }
     ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
-    *&self->mode = mode;
-    self->modeTime = g_gameTime;
+    self->mode = mode;
+    self->modeTime = g_gameClock.time;
 }
 
 // Turns his look blend on (or, with enabled 0, off) on its own player.

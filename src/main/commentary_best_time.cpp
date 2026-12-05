@@ -34,7 +34,7 @@
 // The buffer the best time is written into.
 struct BestTimeTextBuffer { char c[0x40]; };
 
-extern s32 D_002701C4;
+extern s32 g_pauseMenuOpen;
 extern s32 g_timerRateExponent;
 extern f32 g_letterboxBlend;
 
@@ -222,7 +222,7 @@ void UpdateBestTimeState(SprintCaption* self)
         }
         if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
             s32 showBest = 0;
-            if (visible && D_002701C4 == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) {
+            if (visible && g_pauseMenuOpen == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) {
                 showBest = 1;
             }
             if (showBest) {
@@ -335,14 +335,12 @@ void SetBestTimeState(SprintCaption* self, s32 newState)
     self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
 }
 
-// Draws a frame style's box through its font's drawBox method, when the style has a font.
+// Draws a frame style's box through its font, when the style has a font.
 struct FrameFont {
-    static void Draw(FrameStyle* style, LayoutBuilder* layout, void* packet)
+    static void Draw(FrameStyle* style, LayoutBuilder* layout, PacketWriter* packet)
     {
         if (style->font != 0) {
-            const FontVt* vt = style->font->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)style->font + vt->adj9), style, layout, packet);
+            style->font->DrawFrame(style, layout, packet);
         }
     }
 };
@@ -362,7 +360,6 @@ void DrawFramedText(SprintCaption* self)
     S32P color;
     LayoutBuilder layout;
     S32P savedColor;
-    TextReader reader;
 
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
@@ -386,7 +383,7 @@ void DrawFramedText(SprintCaption* self)
             FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = savedColor;
         }
-        InitTextReader(&reader, &self->text[0], self->font);
+        TextReader reader(&self->text[0], self->font);
         DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL picks an id from a word table and resolves it with a PAL-only function instead of indexing 32-byte slots.
-extern s32 D_eu_0024AFD8[];
+extern s32 g_randomVoiceIds[];
 KeyRecord* GetLoadedKeyRecord(s32 id);
 
 // With a 20 in 100 chance, when voices are enabled and none is playing, opens one of six stream
@@ -20,7 +20,7 @@ void StartRandomStreamVoice(TargetFollower* self)
     if (roll >= 20) {
         return;
     }
-    voiceIds = D_eu_0024AFD8;
+    voiceIds = g_randomVoiceIds;
     roll = RandomIntInRange(0, 6);
     OpenKeyRecord(GetLoadedKeyRecord(voiceIds[roll]));
     self->voicePending = 1;

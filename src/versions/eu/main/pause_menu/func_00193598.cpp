@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the text lookup grew a switch: each row of D_eu_0026B308 holds a mode and two text ids, and mode 2 picks one by the index (a flag, a pad state bit) before the id is turned into text.
-// A menu choice's label in PAL (D_eu_0026B308, by choice): how many text ids it has and the ids.
+// PAL: the text lookup grew a switch: each row of g_choiceTextIds holds a mode and two text ids, and mode 2 picks one by the index (a flag, a pad state bit) before the id is turned into text.
+// A menu choice's label in PAL (g_choiceTextIds, by choice): how many text ids it has and the ids.
 // 0 ids: a save slot's summary, built here; 1: that text; 2: one of the two, by a setting.
 struct MenuChoiceTexts {
     s32 count;
     s32 textIds[2];
 };
-extern MenuChoiceTexts D_eu_0026B308[];
-extern s32 D_eu_0026ABE4;
-extern CardSlot D_eu_00265CD0[];     // the card's slots from the tenth, the save slots' choices 10 to 12
-extern u16 D_eu_0026B530[][0x100];   // a 16-bit summary per save slot
+extern MenuChoiceTexts g_choiceTextIds[];
+extern u16 g_wideSaveSlotLabels[][0x100];   // a 16-bit summary per save slot
 void FormatGameSummary(GameProgress* self, u16* dst);
 const char* GetTextTableEntry(s32 i);
 #define PAL_TEXT_NEW_GAME_SLOT 0x86   // "New Game"
@@ -22,7 +20,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     s32 textId = -1;
     MenuChoiceTexts* texts;
     void* label = 0;
-    texts = &D_eu_0026B308[choice];
+    texts = &g_choiceTextIds[choice];
 
     switch (texts->count) {
     case 1:
@@ -31,7 +29,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     case 2:
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            textId = D_eu_0026ABE4 != 0 ? texts->textIds[1] : texts->textIds[0];
+            textId = g_showSaveAndQuit != 0 ? texts->textIds[1] : texts->textIds[0];
             break;
         case PAUSE_MENU_CHOICE_VIBRATION:
             textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
@@ -57,9 +55,9 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     // (PAL text ids PAL_TEXT_NEW_GAME_SLOT, PAL_TEXT_EMPTY_SLOT), "Empty" elsewhere.
     case 0: {
         s32 slotIndex = choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0;
-        CardSlot* slot = &D_eu_00265CD0[slotIndex];
+        CardSlot* slot = &g_memoryCard.slots[slotIndex];
         if (slot->totalTime != 0.0f) {
-            label = D_eu_0026B530[slotIndex];
+            label = g_wideSaveSlotLabels[slotIndex];
             FormatGameSummary(&slot->data, (u16*)label);
         } else {
             textId = PAL_TEXT_EMPTY_SLOT;

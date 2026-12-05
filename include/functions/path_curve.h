@@ -21,7 +21,7 @@ s32 FindPathCurveSegment(f32 time, s32 count, f32* keys, s32 wrap, f32* outOffse
 void InterpolatePathCurvePoint(f32 time, s32 count, Vec4* points, f32* times, s32 wrap, Vec4* pos, Vec4* tan);
 void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction);
 void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction);
-void TransformPointArray(s32 count, Quad16* points, void* from, void* to);
+void TransformPointArray(s32 count, Quad16* points, Mat4A* from, Mat4A* to);
 PathCurve* CreatePathCurve(s32 kind);
 f32 GetBaseCurveLengthAtTime(void);
 f32 GetBaseCurveTimeAtLength(void);

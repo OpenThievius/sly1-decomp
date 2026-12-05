@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Runs the startup initialisers behind a load-progress display (RunStartupInitializers in
 // main_loop.cpp). PAL starts the steps left at 29 (every initialiser counted) and updates the bar
-// only while D_eu_0026321C is non-zero.
+// only once the GIF channel is set up (g_gifChannel non-zero).
 struct DmaChannel;
-extern DmaChannel* D_eu_0026321C;
+extern DmaChannel* g_gifChannel;
 void RunStartupInitializers(void)
 {
     ProgressFrame frame;
@@ -22,7 +22,7 @@ void RunStartupInitializers(void)
     BeginLoadProgress(&frame.progress);
     i = 0;
     do {
-        if (D_eu_0026321C != 0) {
+        if (g_gifChannel != 0) {
             UpdateLoadProgress(&frame.progress, stepsLeft);
         }
         g_startupInitializers[i]();

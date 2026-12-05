@@ -10,11 +10,10 @@
 #define POINT_OBJECT_H
 
 #include "base_object.h"
+#include "placed_object.h"
 struct PointObject;
 struct TextPointObject;
 struct OnOffObject;    // class 0x63 (on_off_object.h)
-
-struct __attribute__((aligned(16))) ObjectPoint { f32 x, y, z, w; };
 
 // The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50
 // (g_targetPointList, g_pointObjects, World::listedPoints), which a copy keeps (slot 9: saved, the
@@ -27,7 +26,7 @@ struct __attribute__((packed)) PointObjectLink { u64 bits; };
 // ConvertPointObjectPosition through TransformPointBetweenFrames).
 struct PointObject : BaseObject {
     u8 pad34[0x40 - 0x34];
-    ObjectPoint pos;        // 0x40
+    Vec4 pos;               // 0x40
 };
 
 // 0x7F: registers itself in the table g_targetPointList (slots 6, 7); an object id (-1 for none)

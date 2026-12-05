@@ -415,7 +415,7 @@
      "address": "5672",
      "metadata": {
       "virtual_address": "1054448",
-      "demangled_name": "SetScriptColliderFlagNibble36"
+      "demangled_name": "SetScriptColliderLedgeClass"
      }
     },
     {
@@ -34642,7 +34642,7 @@
      "address": "14288",
      "metadata": {
       "virtual_address": "1814840",
-      "demangled_name": "SetColliderFlagNibble32"
+      "demangled_name": "SetColliderCameraClass"
      }
     },
     {
@@ -34652,7 +34652,7 @@
      "address": "14336",
      "metadata": {
       "virtual_address": "1814888",
-      "demangled_name": "SetColliderFlagBit47"
+      "demangled_name": "SetColliderContactSource"
      }
     },
     {
@@ -34682,7 +34682,7 @@
      "address": "14456",
      "metadata": {
       "virtual_address": "1815008",
-      "demangled_name": "SetColliderFlagNibble36"
+      "demangled_name": "SetColliderLedgeClass"
      }
     },
     {
@@ -34922,7 +34922,7 @@
      "address": "19880",
      "metadata": {
       "virtual_address": "1820432",
-      "demangled_name": "SetColliderFlagBit52"
+      "demangled_name": "SetColliderSkipsTargetMemo"
      }
     },
     {
@@ -34932,7 +34932,7 @@
      "address": "19936",
      "metadata": {
       "virtual_address": "1820488",
-      "demangled_name": "GetColliderFlagBit52"
+      "demangled_name": "GetColliderSkipsTargetMemo"
      }
     },
     {

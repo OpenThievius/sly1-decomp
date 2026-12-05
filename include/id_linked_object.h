@@ -20,15 +20,16 @@ struct IdLinkedObject : PlacedObject {
         Rgba4 colorBytes;   // 0x2D0: the same colour by channel, as a caption step copies it to the
                             //       Binocucom screen's text colour when the object speaks (HandleStepSequenceMessage)
     };
-    f32 f2D4;               // 0x2D4: 0.5 at set-up
+    f32 arcZoom;            // 0x2D4: 0.5 at set-up; the camera zoom a caption arc draws it at (arc_element.cpp ArcHeld::zoom)
     f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; 4/9 of it is how far the camera stands from
                             //       it in a caption close-up (UpdateTargetCameraController's mode 4,
                             //       where it is an arc's target, a caption speaker [inference])
-    f32 f2DC;               // 0x2DC: 0.5 at set-up
-    f32 f2E0;               // 0x2E0: 0.5 at set-up
+    f32 arcBoxU;            // 0x2DC: 0.5 at set-up; where across the arc's box it stands, 0 to 1 (ArcHeld::u);
+                            //       a hit-count collider drives it by the stick
+    f32 arcBoxV;            // 0x2E0: 0.5 at set-up; and down the box (ArcHeld::v)
     u8 pad2E4[0x2F0 - 0x2E4];
-    Vec4 v2F0;              // 0x2F0: (0, 0, 50) at set-up
-    Vec4 v300;              // 0x300: (100, 80, 50) at set-up
+    Vec4 arcOffset;         // 0x2F0: (0, 0, 50) at set-up; its offset in the camera's frame in an arc (ArcHeld::offset)
+    Vec4 arcPoint;          // 0x300: (100, 80, 50) at set-up; its point in the arc's special object's frame (ArcHeld::point)
     Vec4 closeUpOffset;     // 0x310: added to the close-up camera's point (mode 4)
     f32 closeUpScreenX;     // 0x320: 0.3 at set-up; where it sits across the close-up's screen
                             //       (0 left, 1 right: the view turns by twice it less one)

@@ -4,7 +4,6 @@
 // is a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
 // (SumTextWidth) and drawn (func_eu_0015E7E0); the layout has a fourth word to clear
 // (func_eu_001374E0) and the screen is PAL's 512 lines high.
-void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 f32 SumTextWidth(PalTextReader* reader);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
@@ -33,10 +32,6 @@ struct CompassStripLayout {
 // As US's (DrawBinocucomCompass), on PAL's screen: the window at y 8 to 42.2 is lines 4 to 22.
 void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs)
 {
-    PalTextReader facedText;
-    PalTextReader previousText;
-    PalTextReader nextText;
-    PalTextBoxLayout layout;
     s32 i;
     f32 windowLeft = 273.0f;
     f32 tickBottom = 42.181820f;
@@ -81,7 +76,7 @@ void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs)
     // The faced compass point and its neighbours, each centred in its slot, sliding with the
     // heading (US's comment).
     s32 grey = 0xFF808080;
-    f32 half = 0.5f;
+    f32 leftShare = 0.5f;
     f32 labelTop = 6.0f;
     f32 heading = WrapModulo(g_camera->targetController.yaw + PI / 8.0f, 2.0f * PI);
     f32 slotWidth = g_binocucomCompassLabelWidth + 4.0f;
@@ -89,16 +84,17 @@ void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs)
     s32 previous = (faced + 7) & 7;
     s32 next = (faced + 1) & 7;
     f32 acrossSector = WrapModulo(heading, PI / 4.0f) / (PI / 4.0f);
-    InitTextReaderFromTextTable(&facedText, ((s32*)g_binocucomCompassPoints)[faced], self->compassFont, 0);
-    InitTextReaderFromTextTable(&previousText, ((s32*)g_binocucomCompassPoints)[previous], self->compassFont, 0);
-    InitTextReaderFromTextTable(&nextText, ((s32*)g_binocucomCompassPoints)[next], self->compassFont, 0);
+    PalTextReader facedText(((s32*)g_binocucomCompassPoints)[faced], self->compassFont, 0);
+    PalTextReader previousText(((s32*)g_binocucomCompassPoints)[previous], self->compassFont, 0);
+    PalTextReader nextText(((s32*)g_binocucomCompassPoints)[next], self->compassFont, 0);
+    PalTextBoxLayout layout;
     f32 facedWidth = SumTextWidth(&facedText);
     f32 slide = acrossSector * slotWidth;
     f32 previousWidth = SumTextWidth(&previousText);
     f32 nextWidth = SumTextWidth(&nextText);
-    f32 previousMargin = (slotWidth - previousWidth) * half;
-    f32 facedMargin = (slotWidth - facedWidth) * half;
-    f32 nextMargin = (slotWidth - nextWidth) * half;
+    f32 previousMargin = (slotWidth - previousWidth) * leftShare;
+    f32 facedMargin = (slotWidth - facedWidth) * leftShare;
+    f32 nextMargin = (slotWidth - nextWidth) * leftShare;
     f32 facedX = SCREEN_CENTER_X - (slide - facedMargin);
     f32 previousX = (SCREEN_CENTER_X - slotWidth) - (slide - previousMargin);
     f32 nextX = (slotWidth + SCREEN_CENTER_X) - (slide - nextMargin);

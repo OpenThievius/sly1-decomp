@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The text reader InitTextReader(reader, text, font) sets up (font.cpp): the text, the
-// cursor in it, the current font and the default one, an inline font (Font, font.h) the
-// text's font codes change, and four colours (0xFF808080 at set-up). ReadTextChar reads
+// The text reader (font.cpp): the text, the cursor in it, the current font and the default one,
+// an inline font (Font, font.h) the text's font codes change, and four colours (0xFF808080 at
+// set-up). It is built on a text and a default font (its constructor); ReadTextChar reads
 // the next character, acting on the codes in the text (~ colour, & font, ^ scale);
 // RewindTextReader, SetTextDefaultColor, SumTextWidth, MeasureTextHeight, MeasureText and DrawAlignedText
 // take it as the first parameter; SetScreenElementText, UpdateCounterCaption and DrawPauseMenu keep one on
@@ -18,18 +18,22 @@
 #include "font.h"
 
 struct TextReader {
+    // Sets the reader up on the string with the default font, every colour at the starting
+    // colour, and rewinds it.
+    TextReader(char* string, Font* font);
+
     union {
-        s32 text;           // 0x00: the second argument (InitTextReader), RewindTextReader
+        s32 text;           // 0x00: the string the reader was built on, RewindTextReader
         u32 u00;            // 0x00
         char* start;        // 0x00: the text's start, as WrapTextLines backs up to it
     };
     char* cur;              // 0x04: ReadTextChar
     Font* font;             // 0x08: ReadTextChar, SumTextWidth, DrawAlignedText
-    Font* defaultFont;      // 0x0C: the third argument; ReadTextChar, MeasureTextHeight, MeasureText
-    Font inlineFont;        // 0x10: ReadTextChar, DrawAlignedText; InitTextReader sets its word 0x4C
+    Font* defaultFont;      // 0x0C: the font the reader was built with; ReadTextChar, MeasureTextHeight, MeasureText
+    Font inlineFont;        // 0x10: ReadTextChar, DrawAlignedText
     s32 fontChanged;        // 0x98: RewindTextReader, ReadTextChar, DrawAlignedText
     union {
-        u32 colorBits;      // 0x9C: the colour characters are drawn in (InitTextReader, ReadTextChar)
+        u32 colorBits;      // 0x9C: the colour characters are drawn in (ReadTextChar)
         Rgba4 color;        // 0x9C
     };
     union {

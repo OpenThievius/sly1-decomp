@@ -13,19 +13,16 @@ struct PalFadedFrameLayout : PalLayoutBuilder {
     void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
-// Draws a frame style's box behind a layout through its font's drawBox (US StyleDrawerBuilder).
+// Draws a frame style's box behind a layout through its font (US StyleDrawerBuilder).
 struct PalFrameStyleDrawer {
-    static void Draw(FrameStyle* frame, PalFadedFrameLayout* layout, void* writer)
+    static void Draw(FrameStyle* frame, PalFadedFrameLayout* layout, PacketWriter* writer)
     {
         Font* frameFont = frame->font;
         if (frameFont != 0) {
-            const FontVt* vt = frameFont->vt;
-            // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)frameFont + vt->adj9), frame, (void*)layout, writer);
+            frameFont->DrawFrame(frame, (TextBoxLayout*)layout, writer);
         }
     }
 };
-void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
 void DrawWrappedAlignedText(void* buf, PalFadedFrameLayout* out, s32 zero, void* d);
 
 void DrawElementWithFadedFrame(PalScreenElement* self)
@@ -59,8 +56,7 @@ void DrawElementWithFadedFrame(PalScreenElement* self)
         }
         scale = self->scale;
         PushFontScale(self->font, scale, scale);
-        PalTextReader reader;
-        InitWideTextReader(&reader, self->text, self->font, 0);
+        PalTextReader reader(self->text, self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

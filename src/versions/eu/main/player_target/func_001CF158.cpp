@@ -61,7 +61,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if (bestCost <= cost) {
                 continue;
             }
-            if (AddTargetObstructionCost(leapTime, self, 0, 0, (void*)self->probeVertex, &launchVel, &landPoint, &landVel, 0)) {
+            if (AddTargetObstructionCost(leapTime, self, 0, 0, self->probeVertex, &launchVel, &landPoint, &landVel, 0)) {
                 continue;
             }
         }
@@ -78,7 +78,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         Vec4 nearestPos;
         CostContext ctx;
         Vec4 railOffset;
-        TransformPointBetweenFrames(0, (PlacedObject*)rail->parent, (Vec4*)self->probeVertex, &targetPos);
+        TransformPointBetweenFrames(0, (PlacedObject*)rail->parent, self->probeVertex, &targetPos);
         if (rail->curve->vt->findNearestPoint) {
             rail->curve->vt->findNearestPoint(rail->curve, &targetPos, 0, &nearestPos, 0, &railStartT, 0);
         }
@@ -108,7 +108,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         PlaceOnRail(self, rail, &nearestPos, &railOffset, railBestT);
         ScorePlayerTargetPlacement(self, &launchVel, rail->parent, &nearestPos, &railOffset, &leapTime, 0, &landPoint, &landVel);
         landVel.z = launchVel.z + leapTime * self->gravity.z;
-        if (rail != keep && AddTargetObstructionCost(leapTime, self, 0, 0, (void*)self->probeVertex, &launchVel, &landPoint, &landVel, 0)) {
+        if (rail != keep && AddTargetObstructionCost(leapTime, self, 0, 0, self->probeVertex, &launchVel, &landPoint, &landVel, 0)) {
             continue;
         }
         bestLandPoint = landPoint;
@@ -260,7 +260,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         PlaceOnTargetPoint(candidate, &targetPos, 0, pointBestPlace);
         ScorePlayerTargetPlacement(self, &self->velocity, candidate->parent, &targetPos, 0, &leapTime, 0, &landPoint, &landVel);
         landVel.z = self->velocity.z + leapTime * self->gravity.z;
-        if (candidate != keep && AddTargetObstructionCost(leapTime, self, 0, 0, (void*)self->probeVertex, &self->velocity, &landPoint, &landVel, 0)) {
+        if (candidate != keep && AddTargetObstructionCost(leapTime, self, 0, 0, self->probeVertex, &self->velocity, &landPoint, &landVel, 0)) {
             continue;
         }
         bestLandPoint = landPoint;
@@ -277,7 +277,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         CostContext ctx;
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
-        TransformPointBetweenFrames(0, (PlacedObject*)candidate->parent, (Vec4*)self->probeVertex, &targetPos);
+        TransformPointBetweenFrames(0, (PlacedObject*)candidate->parent, self->probeVertex, &targetPos);
         if (candidate->curve->vt->findNearestPoint) {
             candidate->curve->vt->findNearestPoint(candidate->curve, &targetPos, 0, &nearestPos, 0, 0, &curveStartLength);
         }
@@ -303,7 +303,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         PlaceOnTargetCurve(candidate, &nearestPos, 0, curveBestLength);
         ScorePlayerTargetPlacement(self, &self->velocity, candidate->parent, &nearestPos, 0, &leapTime, 0, &landPoint, &landVel);
         landVel.z = self->velocity.z + leapTime * self->gravity.z;
-        if (candidate != keep && AddTargetObstructionCost(leapTime, self, 0, 0, (void*)self->probeVertex, &self->velocity, &landPoint, &landVel, 0)) {
+        if (candidate != keep && AddTargetObstructionCost(leapTime, self, 0, 0, self->probeVertex, &self->velocity, &landPoint, &landVel, 0)) {
             continue;
         }
         bestCost = cost <? bestCost;

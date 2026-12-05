@@ -6,12 +6,13 @@
 
 #include "common.h"
 
+struct ActiveSetItem;
 struct BaseObject;
 struct BodyContact;
 struct BufferedStream;
 struct Collider;
 struct ColliderPose;
-struct ContactLimit;
+struct FaceTreeNode;
 struct InteractTarget;
 struct Mat3;
 struct ObjectEvent;
@@ -32,7 +33,7 @@ void StartPlayer(Player* self);
 void ApplyPlayerDefaultSteering(Player* self);
 void StepPlayer(Player* self, f32 dt);
 void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end);
-void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit* out);
+void ClampPlayerContactLimit(Player* self, s32 flags, ActiveSetItem* item);
 void ApplyPendingPlayerStateRequest(Player* self);
 void ReleasePlayerContacts(Player* self);
 s32 IsPlayerGroundContact(Player* self, BodyContact* contact, s32 side);
@@ -55,7 +56,7 @@ void SavePlayerPreviousPosition(Player* self);
 void SetPlayerBoundsPoints(Player* self);
 void UpdatePlayerBounds(Player* self);
 Collider* FindFirstAttachedAttackVolume(Player* self, s32* outGroup);
-void CollidePlayerWithObject(Player* self, Collider* part, s32 count, void* nodes, void* last, void* result);
+void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
 s32 GetPlayerContactMode(Player* self);
 void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt);
 void FillPlayerPushRecord(Player* self, PushRecord* out);
@@ -77,7 +78,7 @@ s32 IsPlayerCameraFree(Player* self);
 void StartPlayerEffect(Player* self, s32 mode, PlacedObject* other);
 void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out);
 void ReceivePlayerNode(Player* self, InteractTarget* node);
-void SetPlayerPosition(Player* self, Vec4* pos);
+void SetPlayerPosition(Player* self, const Vec4* pos);
 void RegisterPlayer(Player* self);
 void RunPlayerQueuedActivations(Player* self);
 void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other);

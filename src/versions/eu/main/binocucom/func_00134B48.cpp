@@ -7,7 +7,6 @@
 // places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
 // word to clear (func_eu_001374E0); the reader is drawn (func_eu_0015E7E0), and the screen is PAL's
 // 512 lines high.
-void InitWideTextReader(PalTextReader* out, u8* text, Font* font, s32 zero);
 void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
@@ -74,7 +73,6 @@ void DrawBinocucomPointLabels(PalBinocucomScreen* self, PacketWriter* gs)
         ConvertPositionToWorld(point, &position);
         PalTextBoxLayout layout;
         FrameStyle style;
-        PalTextReader reader;
         const f32* alphaCurve = g_pointLabelAlphaParabola;
         const ValueRange* unitRange = &g_unitRange;
         ProjectPointToCamera(g_camera, &position, (f32*)&projected);
@@ -89,7 +87,7 @@ void DrawBinocucomPointLabels(PalBinocucomScreen* self, PacketWriter* gs)
         point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, 0);
         PushFontScale(self->font, point->labelScale, point->labelScale);
         MarkerLabelLayout::Reset(&layout);
-        InitWideTextReader(&reader, point->text, self->font, 0);
+        PalTextReader reader((u16*)point->text, self->font, 0);
         BreakTextIntoLines(&reader, &self->lines, g_pointLabelWidth * point->labelScale);
         f32 height = self->lines.height;
         f32 x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X + g_pointLabelOffsetX * point->labelScale;

@@ -9,7 +9,7 @@ D_00249428	0024BC48	1096	differs	first difference at +0x200; 162 text, 26 other 
 D_00249870	0024C0F0	372	match	
 D_002499F0	0024C270	672	match	
 D_00249C90	0024C510	4	match	
-D_00249CA0	0024C520	195	differs	first difference at +0x4; 8 text, 8 pointer, 10 other words differ
+D_00249CA0	0024C520	195	differs	first difference at +0x4; 8 text, 8 pointer, 11 other words differ
 D_00249D64	0024C594	16	match	
 D_00249D74	0024C5A4	8	match	
 D_00249D80	0024C5B0	48	match	
@@ -30,7 +30,7 @@ D_0024A220	0024CA50	176	match
 D_0024A2D0	0024C750	1088	differs	first difference at +0x0; 208 text, 16 other words differ
 D_0024A710	0024CB90	132	match	
 D_0024A794	0024CC14	12	match	
-D_0024A7A0	0024CC20	60	differs	the object has no .rodata
+D_0024A7A0	0024CC20	60	match	
 D_0024A7DC	0024CC24	12	match	
 D_0024A7F0	0024CC30	88	match	
 D_0024A848	0024CC88	24	match	
@@ -47,13 +47,13 @@ D_0024B270	0024D6B0	4	match
 D_0024B280	0024D6C0	436	differs	first difference at +0xCA; 53 text, 13 pointer, 3 other words differ
 D_0024B438	0024D878	416	differs	first difference at +0x2C; 1 pointer words differ
 D_0024B5E0	0024D8C0	116	match	
-D_0024B660	0024D940	4608	differs	first difference at +0x0; 765 text, 232 pointer, 121 other words differ
+D_0024B660	0024D940	4608	differs	first difference at +0x0; 767 text, 232 pointer, 119 other words differ
 D_0024C860	0024DD28	12	match	
 D_0024C870	0024DD40	180	match	
 D_0024C930	0024DE00	144	match	
 D_0024C9C0	0024DE90	516	match	
 D_0024CBC4	0024E094	4	match	
-D_0024CBD0	0024E0A0	1003	differs	first difference at +0x0; 70 text, 51 pointer, 16 other words differ
+D_0024CBD0	0024E0A0	1003	differs	first difference at +0x240; 35 text, 3 other words differ
 D_0024CFC0	0024E380	420	match	
 D_0024D164	0024E524	8	match	
 D_0024D170	0024E530	244	match	
@@ -74,7 +74,7 @@ D_0024DCA8	0024EFF8	4	match
 D_0024DCB0	0024F000	1287	match	
 D_0024E1C0	0024F4B0	1072	match	
 D_0024E5F0	0024F8E0	4	match	
-D_0024E600	0024F8F0	570	differs	first difference at +0x208; 8 text, 2 other words differ
+D_0024E600	0024F8F0	570	differs	first difference at +0x208; 9 text, 3 other words differ
 D_0024E840	0024FB10	56	match	
 D_0024E878	0024FB48	257	match	
 D_0024E980	0024FC50	2	match	

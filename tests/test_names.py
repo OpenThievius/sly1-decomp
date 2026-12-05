@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import names  # noqa: E402
+import symbols  # noqa: E402
 
 FUNCS = {"func_0016F588", "func_0016F188"}
 
@@ -100,6 +101,35 @@ class OwnFunctionsTest(unittest.TestCase):
         own = names.own_tables(names.proved_files())
         self.assertEqual(own.get("func_eu_0015DF58"), "config/names/main/font.tsv")
         self.assertTrue(all(t.startswith("config/names/") and t != "config/names/other.tsv" for t in own.values()))
+
+
+class OwnDataTest(unittest.TestCase):
+    """A global only PAL has (D_eu_XXXXXXXX) is named like any other global, in data.tsv."""
+
+    def test_a_pal_only_global_takes_a_row_and_a_macro(self):
+        rows = [row("D_eu_00263710", "g_languageIndex")]
+        self.assertEqual(names.problems(rows, FUNCS, keys={"eu"}), [])
+        self.assertIn("#define g_languageIndex D_eu_00263710", names.header_text(rows))
+        self.assertEqual(names.table_for("D_eu_00263710", TablesTest.FILES, {}), "config/names/data.tsv")
+
+    def test_its_version_must_have_data_of_its_own(self):
+        errs = names.problems([row("D_xx_00263710", "g_languageIndex")], FUNCS, keys={"eu"})
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("does not name a version", errs[0])
+        errs = names.problems([row("D_eu_0026371", "g_languageIndex")], FUNCS, keys={"eu"})
+        self.assertTrue(any("not an address name" in e for e in errs), errs)
+
+    def test_it_follows_the_rules_of_a_global(self):
+        errs = names.problems([row("D_eu_00263710", "LanguageIndex")], FUNCS, keys={"eu"})
+        self.assertTrue(any("g_ then camelCase" in e for e in errs), errs)
+
+    def test_the_tools_map_it_both_ways_and_apply_writes_it(self):
+        table = symbols.Symbols(symbols.read_pairs(names.TABLES))
+        self.assertEqual(table.canonical("g_languageIndex"), "D_eu_00263710")
+        text = 'extern s32 D_eu_00263710;\nvoid f(void)\n{\n    D_eu_00263710 = 0;\n}\n'
+        new, done, _ = names.convert(text, {"D_eu_00263710": "g_languageIndex"})
+        self.assertEqual(new, 'extern s32 g_languageIndex;\nvoid f(void)\n{\n    g_languageIndex = 0;\n}\n')
+        self.assertEqual(len(done), 2)
 
 
 class UseOrDefinitionTest(unittest.TestCase):

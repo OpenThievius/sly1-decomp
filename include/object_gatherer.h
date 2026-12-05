@@ -11,8 +11,8 @@
 
 #include "collider.h"
 
-// The eight bytes CopyObjectGatherer (slot 9) keeps across the copy, read as one unaligned
-// doubleword.
+// A list link (next and previous) as CopyObjectGatherer (slot 9) keeps it across the copy, read as
+// one unaligned doubleword.
 struct __attribute__((packed)) PackedS64 {
     s64 v;
 };
@@ -43,7 +43,7 @@ struct ObjectGatherer : Collider {
     void* group;            // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
                             //        object HandleObjectGathererObjectEvent sends a message to
     void* companionObject;  // 0x5FC: the object turned on and off with the gatherer
-    PackedS64 q600;         // 0x600: kept by slot 9 (CopyObjectGatherer)
+    PackedS64 gathererLink; // 0x600: its link in the world's list of gatherers (World::objectGatherers' link offset)
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
     f32 idleTimeMax;        // 0x60C: 1.0 at set-up
     f32 wanderRadius;       // 0x610: the radius mode 1 picks its point within

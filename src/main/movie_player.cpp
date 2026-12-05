@@ -465,7 +465,7 @@ void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target,
         Vu0::Q(halfBack) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         ClampVectorLength(&halfBack, &halfBack, self->turnRate * 0.75f);
         Vu0::Q(reach) = Vu0::MulAddX(Vu0::Q(halfBack), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));
-        FindSegmentSphereSpan((Vec4*)&g_zeroVector, &halfBack, &reach, self->turnRate, 1, &hit);
+        FindSegmentSphereSpan(&g_zeroVector, &halfBack, &reach, self->turnRate, 1, &hit);
         f32 exitTime = hit.time[1];
         f32 rate = 0.25f;
         rate = rate >? exitTime;

@@ -672,8 +672,8 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         GetObjectWorldRotation(spawn->anchor, rotation);
         rooster->desc02()->setPosition(rooster, position);
         rooster->desc02()->setRotation(rooster, rotation);
-        rooster->desc02()->setVelocity(rooster, (Vec4*)&g_zeroVector);
-        rooster->desc02()->setSpin(rooster, (Vec4*)&g_zeroVector);
+        rooster->desc02()->setVelocity(rooster, &g_zeroVector);
+        rooster->desc02()->setSpin(rooster, &g_zeroVector);
         if (released == 0) {
             firstSpawnPos = pos;
         }
@@ -719,8 +719,8 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     GetObjectWorldRotation(spawn->anchor, &rotation);
     chicken->desc02()->setPosition(chicken, &position);
     chicken->desc02()->setRotation(chicken, &rotation);
-    chicken->desc02()->setVelocity(chicken, (Vec4*)&g_zeroVector);
-    chicken->desc02()->setSpin(chicken, (Vec4*)&g_zeroVector);
+    chicken->desc02()->setVelocity(chicken, &g_zeroVector);
+    chicken->desc02()->setSpin(chicken, &g_zeroVector);
     CreateAnimationPlayerWithoutPresetTargets(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
     AddAnimationPlayerRecordCallback(spawn->key, (PlacedObject**)self);
     self->chickensOut = self->chickensOut + 1;

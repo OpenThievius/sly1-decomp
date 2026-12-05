@@ -56,7 +56,7 @@ void UpdateBestTimeState(PalSprintCaption* self)
         }
         if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
             s32 showBest = 0;
-            if (visible && D_002701C4 == 0 && g_currentLevel->sprintBestTimeLeft < ((PalTimerElement*)&g_timerElement)->time) {
+            if (visible && g_pauseMenuOpen == 0 && g_currentLevel->sprintBestTimeLeft < ((PalTimerElement*)&g_timerElement)->time) {
                 showBest = 1;
             }
             if (showBest) {

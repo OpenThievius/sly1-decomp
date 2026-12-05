@@ -5,8 +5,8 @@
   "matched_code": "1117652",
   "matched_code_percent": 100.0,
   "total_data": "464563",
-  "matched_data": "398558",
-  "matched_data_percent": 85.79202390203267,
+  "matched_data": "398618",
+  "matched_data_percent": 85.80493926550328,
   "total_functions": 4831,
   "matched_functions": 4831,
   "matched_functions_percent": 100.0,
@@ -415,7 +415,7 @@
      "address": "5672",
      "metadata": {
       "virtual_address": "1054448",
-      "demangled_name": "SetScriptColliderFlagNibble36"
+      "demangled_name": "SetScriptColliderLedgeClass"
      }
     },
     {
@@ -34695,7 +34695,7 @@
      "address": "14288",
      "metadata": {
       "virtual_address": "1818152",
-      "demangled_name": "SetColliderFlagNibble32"
+      "demangled_name": "SetColliderCameraClass"
      }
     },
     {
@@ -34705,7 +34705,7 @@
      "address": "14336",
      "metadata": {
       "virtual_address": "1818200",
-      "demangled_name": "SetColliderFlagBit47"
+      "demangled_name": "SetColliderContactSource"
      }
     },
     {
@@ -34735,7 +34735,7 @@
      "address": "14456",
      "metadata": {
       "virtual_address": "1818320",
-      "demangled_name": "SetColliderFlagNibble36"
+      "demangled_name": "SetColliderLedgeClass"
      }
     },
     {
@@ -34975,7 +34975,7 @@
      "address": "19880",
      "metadata": {
       "virtual_address": "1823744",
-      "demangled_name": "SetColliderFlagBit52"
+      "demangled_name": "SetColliderSkipsTargetMemo"
      }
     },
     {
@@ -34985,7 +34985,7 @@
      "address": "19936",
      "metadata": {
       "virtual_address": "1823800",
-      "demangled_name": "GetColliderFlagBit52"
+      "demangled_name": "GetColliderSkipsTargetMemo"
      }
     },
     {
@@ -53804,8 +53804,8 @@
     "matched_code": "0",
     "matched_code_percent": 100.0,
     "total_data": "233435",
-    "matched_data": "208214",
-    "matched_data_percent": 89.19570758455245,
+    "matched_data": "208274",
+    "matched_data_percent": 89.22141067106475,
     "total_functions": 0,
     "matched_functions": 0,
     "matched_functions_percent": 100.0,
@@ -53933,8 +53933,8 @@
     "matched_code": "0",
     "matched_code_percent": 100.0,
     "total_data": "464563",
-    "matched_data": "398558",
-    "matched_data_percent": 85.79202390203267,
+    "matched_data": "398618",
+    "matched_data_percent": 85.80493926550328,
     "total_functions": 0,
     "matched_functions": 0,
     "matched_functions_percent": 100.0,

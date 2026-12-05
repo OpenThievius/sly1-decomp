@@ -175,7 +175,7 @@ BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s
     object->parent = parent;
     object->world = (World*)world;
     object->scriptScope = GetScriptEntryScope(scriptId, (World*)world);
-    AppendToList((ObjectList*)(GetHashedSlot((u8*)object->world, object->id)), object);
+    AppendToList(GetHashedSlot(object->world, object->id), object);
     // Push it on the front of its class's chain.
     object->nextById = (BaseObject*)object->world->objectsById[classIndex];
     object->world->objectsById[classIndex] = object;
@@ -1596,7 +1596,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
             ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, 0);
             owner->desc02()->setVelocity(owner, &constrained);
         } else {
-            SetPlacedObjectVelocity(owner, (Vec4*)&g_zeroVector);
+            SetPlacedObjectVelocity(owner, &g_zeroVector);
         }
     }
     if (self == orientationSource && owner->orientationAttachment == 0 && (flags & RELEASE_KEEP_SPIN) != 0) {
@@ -1604,7 +1604,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
             ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, 0);
             owner->desc02()->setSpin(owner, &constrained);
         } else {
-            SetPlacedObjectSpin(owner, (Vec4*)&g_zeroVector);
+            SetPlacedObjectSpin(owner, &g_zeroVector);
         }
     }
     PushFreeSlot(&owner->world->attachmentPool, self);
@@ -1707,7 +1707,7 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
 {
     Vec4 force = g_zeroVector;
     Vec4 offset;
-    f32* spring = (f32*)self->positionSpring;
+    f32* spring = self->positionSpring->gains;
     f32* damping;
     if (spring != 0) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetPos), Vu0::Q(self->pos));
@@ -1717,7 +1717,7 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(strength));
         }
     }
-    damping = (f32*)self->velocitySpring;
+    damping = self->velocitySpring->gains;
     if (damping != 0) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
@@ -1798,9 +1798,9 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         Vu0::Q(dir) = direction.q;
         f32 alongSpeed = SplitVectorAlongAxis(&sourceVelocity, &dir, 0, &sideVelocity);
         // The owner's position ramp, raised by the source's own speed along the way.
-        ramp.maxSpeed = ((RampProfile*)owner->positionRamp)->maxSpeed + alongSpeed;
-        ramp.endSpeed = ((RampProfile*)owner->positionRamp)->endSpeed + alongSpeed;
-        ramp.rampTime = ((RampProfile*)owner->positionRamp)->rampTime;
+        ramp.maxSpeed = owner->positionRamp->maxSpeed + alongSpeed;
+        ramp.endSpeed = owner->positionRamp->endSpeed + alongSpeed;
+        ramp.rampTime = owner->positionRamp->rampTime;
         f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &ramp, &speed);
         if (self->positionMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the distance that arrives on time.
@@ -1863,7 +1863,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         MultiplyMatrices3x3(&self->rot, targetRot, &turn);
         MatrixToAxisAngle(&turn, &angle, &axis);
         if (POSE_EPSILON < angle) {
-            f32* spring = (f32*)self->rotationSpring;
+            f32* spring = self->rotationSpring->gains;
             f32 strength = spring[2] * angle * angle + spring[1] * angle + spring[0];
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(strength));
         }
@@ -1873,7 +1873,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->angularVelocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
         if (POSE_EPSILON < len) {
-            f32* spring = (f32*)self->spinSpring;
+            f32* spring = self->spinSpring->gains;
             f32 strength = spring[2] * len + spring[1] + spring[0] / len;
             f32 limit = 1.0f / dt;
             if (limit < strength) {
@@ -1945,7 +1945,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(accel), Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, (RampProfile*)owner->rotationRamp, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, owner->rotationRamp, &owner->linkRecord->angleSlope);
         }
         break;
     }
@@ -1965,9 +1965,9 @@ void ApplyPoseSourceRotation(Attachment* self)
         MatrixToAxisAngle(&turn, &angle, &axis);
         f32 alongRate = SplitVectorAlongAxis(&sourceSpin, &axis, 0, &sideSpin);
         // The owner's rotation ramp, raised by the source's own turning rate about the axis.
-        ramp.maxSpeed = ((RampProfile*)owner->rotationRamp)->maxSpeed + alongRate;
-        ramp.endSpeed = ((RampProfile*)owner->rotationRamp)->endSpeed + alongRate;
-        ramp.rampTime = ((RampProfile*)owner->rotationRamp)->rampTime;
+        ramp.maxSpeed = owner->rotationRamp->maxSpeed + alongRate;
+        ramp.endSpeed = owner->rotationRamp->endSpeed + alongRate;
+        ramp.rampTime = owner->rotationRamp->rampTime;
         f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &ramp, &rate);
         if (self->rotationMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the angle that arrives on time.
@@ -1994,7 +1994,7 @@ void ApplyPoseSourceRotation(Attachment* self)
             Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::ScalarAt(rate));
         }
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, (RampProfile*)owner->rotationRamp, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, owner->rotationRamp, &owner->linkRecord->angleSlope);
             if (owner->linkRecord->angle != value) {
                 settle = 0;
             }

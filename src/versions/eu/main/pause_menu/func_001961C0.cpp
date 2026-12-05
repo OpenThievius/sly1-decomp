@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the page is at +0x570, a case 33 (same as case 0) is added, and the two floats are PAL's own D_eu_0026BB38/3C.
-extern f32 D_eu_0026BB38; // PAL's g_screenAdjustSavedX
-extern f32 D_eu_0026BB3C; // PAL's g_screenAdjustSavedY
+// PAL: the page is at +0x570 and a case 33 (same as case 0) is added.
 #define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
 
 // Backs out of the page on view, as US's; the language page closes the menu.
@@ -23,14 +21,14 @@ void CancelPauseMenuPage(PalPauseMenu* self)
     // registers get the saved x, then the saved y).
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         DisplayPositionRegs* regs = &g_displayRegisters;
-        s32 savedX = ConvertFloatToU32(D_eu_0026BB38);
+        s32 savedX = ConvertFloatToU32(g_screenAdjustSavedX);
         DisplayReg64 displayB = regs->displayRegB;
         DisplayReg32 displayA = regs->displayRegA;
         displayB.x = savedX;
         displayA.x = savedX;
         regs->displayRegB = displayB;
         regs->displayRegA = displayA;
-        s32 savedY = ConvertFloatToU32(D_eu_0026BB3C);
+        s32 savedY = ConvertFloatToU32(g_screenAdjustSavedY);
         displayB.y = savedY;
         displayA.y = savedY;
         regs->displayRegB = displayB;
