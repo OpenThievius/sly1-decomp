@@ -4,8 +4,8 @@
 void InitScreenElement(PalScreenElement* self, s32 index);
 void InitBinocucomScreen(PalBinocucomScreen* self, s32 index)
 {
-    self->w = 640.0f;
-    self->h = 468.610168f;
+    self->w = SCREEN_WIDTH;
+    self->h = PAL_SCREEN_HEIGHT;
     self->charsPerSecond = 15.0f;
     self->textColor = 0x80FFFFFF;
     InitScreenElement(self, index);

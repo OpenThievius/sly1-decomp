@@ -6,13 +6,13 @@ void* InitWideTextReader(void* buf, void* name, Font* font, s32 zero);  // retur
 
 s32 IsBinocucomTextTyped(PalBinocucomScreen* self)
 {
-    PalTextReader buf;
+    PalTextReader reader;
 
     if (self->text[0] == 0) {
         return 1;
     }
-    InitWideTextReader(&buf, self->text, self->font, 0);
-    s32 n = CountTextChars(&buf);
-    s32 v = (s32)((g_gameTime - self->textSince) * self->charsPerSecond);
-    return v >= n;
+    InitWideTextReader(&reader, self->text, self->font, 0);
+    s32 length = CountTextChars(&reader);
+    s32 typed = (s32)((g_gameTime - self->textSince) * self->charsPerSecond);
+    return typed >= length;
 }

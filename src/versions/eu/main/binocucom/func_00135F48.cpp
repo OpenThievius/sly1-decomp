@@ -1,24 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: markersOn is at 0x5B4 (US 0x328).
-extern const f32 D_00249CFC;  // the FLT_MAX US writes as a literal, at its PAL address
+extern const f32 D_00249CFC;  // the largest float, which US writes as a literal, at its PAL address
 
-void ReleaseBinocucomMarkers(PalBinocucomScreen* self, s32 state, s32 flag);
-void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, void* readPosition, void* effectParams, s32 limit, s32 effectObject, f32 range);
+void ReleaseBinocucomMarkers(PalBinocucomScreen* self, s32 markersOn, s32 removeNow);
+void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPositionReader readPosition, MarkerPointsReader readPoints, s32 limit, BaseObject* markerObject, f32 range);
 
 void UpdateBinocucomMarkers(PalBinocucomScreen* self, PadRecord* pad)
 {
-    EpisodeRewardMask flag;
-    GetEpisodeBlueprintsReward((u32*)&flag);
-    if ((GetUsableVaultRewards() & flag.mask) == 0) {
+    EpisodeRewardMask blueprints;
+    GetEpisodeBlueprintsReward((u32*)&blueprints);
+    if ((GetUsableVaultRewards() & blueprints.mask) == 0) {
         ReleaseBinocucomMarkers(self, 0, 1);
         return;
     }
     ReleaseBinocucomMarkers(self, 1, 0);
     if (self->markersOn == 1) {
-        f32 k = D_00249CFC;
+        f32 anyDistance = D_00249CFC;
         World* world = g_currentWorld;
-        UpdateBinocucomMarkersOfKind(self, 0x2E, func_00135E20 + 0x10, func_00135E40 + 8, 5, (s32)world->keyedObjects[23], k);
-        UpdateBinocucomMarkersOfKind(self, 0x21, func_00135E20 + 0x10, func_00135E40 + 8, 5, (s32)(g_currentWorld)->keyedObjects[27], k);
+        UpdateBinocucomMarkersOfKind(self, MARKED_KIND_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+                                     MARKERS_PER_KIND, world->keyedObjects[KEYED_CLUE_BOTTLE_MARKER], anyDistance);
+        UpdateBinocucomMarkersOfKind(self, MARKED_KIND_BREAKABLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+                                     MARKERS_PER_KIND, g_currentWorld->keyedObjects[KEYED_BREAKABLE_MARKER], anyDistance);
     }
 }

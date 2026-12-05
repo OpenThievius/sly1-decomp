@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the stick offset at 0x590/0x594 and y offset 168.305f
+// PAL: the aim at 0x590/0x594, and the centre 66 above the middle of PAL's 468.6-unit screen.
 void GetBinocucomReticleCenter(PalBinocucomScreen* self, f32* x, f32* y)
 {
-    *x = self->aimX + 320.0f;
-    *y = self->aimY + 168.30508422851562f;
+    *x = self->aimX + SCREEN_CENTER_X;
+    *y = self->aimY + (PAL_SCREEN_HEIGHT / 2 - 66.0f);
 }

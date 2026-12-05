@@ -51,6 +51,11 @@ struct PalPlacedLayout {
     }
 };
 
+// The text box's top and the glyph's y, 106 and 20 above the bottom of PAL's screen (US's
+// TEXT_BOX_TOP and GLYPH_Y); state 4's box is 54 lower (US 40).
+#define PAL_TEXT_BOX_TOP (PAL_SCREEN_HEIGHT - 106.0f)
+#define PAL_GLYPH_Y (PAL_SCREEN_HEIGHT - 20.0f)
+
 void DrawBinocucomScreen(PalBinocucomScreen* self)
 {
     if (AreMenusClosed() == 0) {
@@ -73,11 +78,10 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         DrawBinocucomReticle(self, &g_gsPacketWriter);
         break;
     }
-    // The text box: three lines 280 wide, two lines 380 wide in state 4, and faded out while the
-    // arc elements blend in.
+    // The text box, at the text's size (state 3 draws nothing without a text).
     f32 scale = 1.0f;
     if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        scale = 0.8f;
+        scale = TEXT_SCALE_CUTSCENE;
     }
     if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->text[0] == 0) {
         return;
@@ -90,25 +94,26 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
     } else {
         *(u32*)&frameColor = 0;
     }
-    f32 offY = 0.0f;
-    f32 offX = offY;
-    f32 line = (f32)self->font->height * self->font->sy;
-    f32 width = 280.0f;
-    f32 height = line * 3.0f;
+    f32 shiftY = 0.0f;
+    f32 shiftX = shiftY;
+    f32 lineHeight = (f32)self->font->height * self->font->sy;
+    f32 width = TEXT_WIDTH;
+    f32 height = lineHeight * 3.0f;
     switch (self->state) {
     case BINOCUCOM_STATE_FRAMED_CAPTION:
-        offY = -8.0f;
+        shiftY = -8.0f;
         break;
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
-        height = line + line;
-        width = 380.0f;
-        offX = -50.0f;
-        offY = 54.0f;
+        height = lineHeight + lineHeight;
+        width = TEXT_WIDTH_CUTSCENE;
+        shiftX = -50.0f;
+        shiftY = 54.0f;
         break;
     }
-    s32 grey = 0xFF808080;
+    s32 boxColor = TEXT_BOX_GREY;
     PalTextBoxLayout box;
-    PalPlacedLayout::Set(&box, offX + 180.0f, offY + 362.610168f, width, height, grey, 0);
+    PalPlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + PAL_TEXT_BOX_TOP, width, height, boxColor, 0);
+    // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
     if (((PalHeldItemSparkle*)&g_leftArcElement)->target != 0) {
         fade = ((PalHeldItemSparkle*)&g_leftArcElement)->blend <? fade;
@@ -117,14 +122,14 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         fade = ((PalHeldItemSparkle*)&g_rightArcElement)->blend <? fade;
     }
     if (fade < 1.0f) {
-        u8 a = ByteLerp::Of(0, color.a, fade);
-        Rgba4 t = color;
-        t.a = a;
-        color = t;
-        a = ByteLerp::Of(0, frameColor.a, fade);
-        Rgba4 u = frameColor;
-        u.a = a;
-        frameColor = u;
+        u8 alpha = ByteLerp::Of(0, color.a, fade);
+        Rgba4 faded = color;
+        faded.a = alpha;
+        color = faded;
+        alpha = ByteLerp::Of(0, frameColor.a, fade);
+        Rgba4 fadedFrame = frameColor;
+        fadedFrame.a = alpha;
+        frameColor = fadedFrame;
     }
     // State 3 frames the box.
     if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != 0) {
@@ -179,12 +184,12 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
             cursor = (s32)(g_gameClock.time * 4.0f) & 1;
         }
         if (cursor != 0) {
-            AppendStringToWide(text, (const u8*)"&.~ffffff|");
+            AppendStringToWide(text, (const u8*)TEXT_CURSOR);
         }
         f32 y = ((f32)lines.count + scroll) * ((f32)self->font->height * self->font->sy);
         PalTextBoxLayout layout;
         f32 noScroll = 0.0f;
-        PalPlacedLayout::Set(&layout, offX + 180.0f, (offY + 362.610168f) - (noScroll >? (y - height)),
+        PalPlacedLayout::Set(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + PAL_TEXT_BOX_TOP) - (noScroll >? (y - height)),
                                    width, y, *(s32*)&color, (s32)&lines);
         DrawWrappedAlignedText(&typed, &layout, &box, &g_gsPacketWriter);
     }
@@ -192,20 +197,20 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
     // The button glyph, pulsing in size.
     if (self->buttonGlyph != 0) {
         char glyph[2] = { self->buttonGlyph, 0 };
-        f32 s = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
-        f32 size = (1.0f - s) * 0.3f + s * 0.4f;
+        f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
+        f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
         Font* font = GetFontById(1);
         f32 x;
         f32 y;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-            x = 532.0f;
-            y = 448.610168f;
+            x = GLYPH_X_CUTSCENE;
+            y = PAL_GLYPH_Y;
         } else {
-            x = offX + 482.0f;
-            y = offY + 448.610168f;
+            x = shiftX + GLYPH_X;
+            y = shiftY + PAL_GLYPH_Y;
         }
         PushFontScale(font, size, size);
-        s32 glyphColor = 0xFF808080;
+        s32 glyphColor = TEXT_BOX_GREY;
         PalTextBoxLayout at;
         PalTextBoxLayout* l = (PalTextBoxLayout*)PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;

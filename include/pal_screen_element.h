@@ -13,8 +13,11 @@
 #include "layout_builder.h"
 #include "pal_text_reader.h"
 
+// PAL's screen height in layout units (US's SCREEN_HEIGHT is 492.8).
+#define PAL_SCREEN_HEIGHT 468.610168f
+
 // A point of PAL's 640 by 468.6 screen in the GS's fixed-point coordinates: x from 1728, y from
-// 1920 and scaled to the 256 lines of a field (US's ScreenMath::ScreenX and ScreenY).
+// 1920 and scaled to the 256 lines of a field (US's ScreenToGs::X and Y).
 struct PalScreenToGs {
     static s32 X(f32 x)
     {
@@ -196,16 +199,13 @@ struct PalBinocucomScreen : PalScreenElement {
     s32 savedMarkersOn;         // 0x5B8
     s32 arrowWanted[4];         // 0x5BC
     f32 arrowGlow[4];           // 0x5CC
-    s32 lastMarkerTime;         // 0x5DC
+    f32 lastMarkerTime;         // 0x5DC
     s32 markerCount;            // 0x5E0
-    union {
-        struct {
-            u8 pad5E4[0x5E8 - 0x5E4];
-            BinocucomMarkerEffect slots[31];  // 0x5E8
-        } effectView;
-        BinocucomMarker markers[31];      // 0x5E4
-    };
+    BinocucomMarker markers[31];    // 0x5E4
+    u8 pad6DC[0x6E0 - 0x6DC];
 };
+
+typedef char check_PalBinocucomScreen[sizeof(PalBinocucomScreen) == 0x6E0 ? 1 : -1];
 
 // US PauseMenu.
 struct PalPauseMenu : PalScreenElement {

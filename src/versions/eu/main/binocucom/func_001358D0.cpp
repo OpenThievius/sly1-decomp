@@ -4,92 +4,95 @@
 // PAL: the Binocucom screen's fields are later (state at 0x570, arrowWanted at 0x5BC, lastMarkerTime at 0x5DC,
 // count at 0x5E0, the markers at 0x5E4); the code is US's.
 
-void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, void* readPosition, void* effectParams, s32 limit, s32 effectObject, f32 range)
+void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPositionReader readPosition, MarkerPointsReader readPoints, s32 limit, BaseObject* markerObject, f32 range)
 {
-    MarkerCandidate entries[0x80];
-    void* objs[0x80];
-    Vec4 d;
-    s32 want;
-    s32 i = 0;
-    // Each object's place and its distance from the camera (less its radius); found clue bottles,
-    // or detached objects, sort last.
-    s32 n = GatherObjectsById(g_currentWorld, 0x105, kind, 0, 0x80, objs);
-    MarkerCandidate* e;
-    for (; i < n; i++) {
-        e = &entries[i];
-        e->target = objs[i];
-        ((void (*)(void*, MarkerPosition*, f32*))readPosition)(e->target, &e->position, &e->radius);
-        e->distance = Vu0::Distance(e->position, *(MarkerPosition*)g_camera->position) - e->radius;
+    MarkerCandidate candidates[MAX_MARKER_CANDIDATES];
+    void* objects[MAX_MARKER_CANDIDATES];
+    Vec4 offset;
+    s32 wanted;
+    s32 i;
+    // Each object's place and its distance from the camera (less its radius), sorted nearest
+    // first; found clue bottles, or detached objects, sort last.
+    s32 count = GatherObjectsById(g_currentWorld, MARKED_OBJECTS_SEARCH, kind, 0, MAX_MARKER_CANDIDATES, objects);
+    MarkerCandidate* candidate;
+    for (i = 0; i < count; i++) {
+        candidate = &candidates[i];
+        candidate->target = objects[i];
+        readPosition(candidate->target, &candidate->position, &candidate->radius);
+        candidate->distance = Vu0::Distance(candidate->position, *(MarkerPosition*)g_camera->position) - candidate->radius;
     }
-    HeapSortRecords(entries, n, 0x20, (s32 (*)(void*, void*))(kind == 0x2E ? CompareClueBottleCandidates : CompareMarkerCandidates));
-    // A new marker may start only a quarter second after the last.
+    HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == MARKED_KIND_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
+    // A new marker may start only g_binocucomMarkerInterval (a quarter second) after the last.
     s32 mayStart = 1;
-    FillMemory(self->arrowWanted, 0, 0x10);
-    if (!(g_binocucomMarkerInterval < g_gameClock.time - *(f32*)&self->lastMarkerTime)) {
+    FillMemory(self->arrowWanted, 0, sizeof(self->arrowWanted));
+    if (!(g_binocucomMarkerInterval < g_gameClock.time - self->lastMarkerTime)) {
         mayStart = 0;
     }
-    for (i = 0; i < n;) {
-        e = &entries[i];
-        // Wanted: in state 1, among the nearest limit, within range and (a clue bottle) not found
-        // yet. One off screen lights the arrow toward it.
-        if (kind == 0x2E) {
-            GetClueBottleFound((ClueBottle*)e->target, &want);
-            want = want == 0 && self->state == BINOCUCOM_STATE_LOOK && i < limit && e->distance < range;
+    for (i = 0; i < count; i++) {
+        candidate = &candidates[i];
+        // Wanted: in state 1, among the nearest `limit`, within range and still to be dealt with.
+        if (kind == MARKED_KIND_CLUE_BOTTLE) {
+            GetClueBottleFound((ClueBottle*)candidate->target, &wanted);
+            wanted = wanted == 0 && self->state == BINOCUCOM_STATE_LOOK && i < limit && candidate->distance < range;
         } else {
-            want = self->state == BINOCUCOM_STATE_LOOK && IsObjectAttached((BaseObject*)e->target) && i < limit && e->distance < range;
+            wanted = self->state == BINOCUCOM_STATE_LOOK && IsObjectAttached((BaseObject*)candidate->target) && i < limit && candidate->distance < range;
         }
-        Camera* cam = g_camera;
+        // In view when its sphere is inside the camera's side planes.
+        Camera* camera = g_camera;
         u128 ones = Vu0::Ones();
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(e->position), Vu0::Q(cam->position));
-        u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), Vu0::Q(d), ones, Vu0::ScalarAt(e->radius)) ^ 0xF0;
-        s32 visible = signs == 0;
-        if (want && !visible) {
-            f32 yaw = ArctangentOfRatio(d.y, d.x);
-            u128 v = Vu0::Q(d);
-            f32 rise = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(v, v))));
-            yaw = WrapAngle(yaw - g_camera->targetController.yaw);
-            f32 pitch = WrapAngle(rise - g_camera->targetController.pitch);
-            if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < yaw) {
-                self->arrowWanted[0] = 1;
-            } else if (yaw < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
-                self->arrowWanted[1] = 1;
-            } else if (g_camera->zoom * 0.45f < pitch) {
-                self->arrowWanted[2] = 1;
-            } else if (pitch < g_camera->zoom * -0.45f) {
-                self->arrowWanted[3] = 1;
+        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(candidate->position), Vu0::Q(camera->position));
+        u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), Vu0::Q(offset), ones, Vu0::ScalarAt(candidate->radius)) ^ 0xF0;
+        s32 inView = outside == 0;
+        // A wanted object off screen lights the arrow of the side it lies on: its heading and
+        // elevation from the camera's, against the view's half width (0.45 of the zoom, times the
+        // aspect) and half height.
+        if (wanted && !inView) {
+            f32 heading = ArctangentOfRatio(offset.y, offset.x);
+            u128 flat = Vu0::Q(offset);
+            f32 worldElevation = ArctangentOfRatio(offset.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(flat, flat))));
+            heading = WrapAngle(heading - g_camera->targetController.yaw);
+            f32 elevation = WrapAngle(worldElevation - g_camera->targetController.pitch);
+            if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < heading) {
+                self->arrowWanted[ARROW_LEFT] = 1;
+            } else if (heading < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
+                self->arrowWanted[ARROW_RIGHT] = 1;
+            } else if (g_camera->zoom * 0.45f < elevation) {
+                self->arrowWanted[ARROW_UP] = 1;
+            } else if (elevation < g_camera->zoom * -0.45f) {
+                self->arrowWanted[ARROW_DOWN] = 1;
             }
         }
-        // A wanted object in view gets a marker effect; one no longer wanted ends its marker.
-        s32 next = i + 1;
+        // The object's marker, if it has one.
         void* effect = 0;
-        s32 j;
-        for (j = 0; j < self->markerCount; j++) {
-            if (self->markers[j].target == e->target) {
-                effect = self->markers[j].effect;
+        s32 slot;
+        for (slot = 0; slot < self->markerCount; slot++) {
+            if (self->markers[slot].target == candidate->target) {
+                effect = self->markers[slot].effect;
                 break;
             }
         }
         if (effect != 0) {
-            if (!want) {
-                SetEffectPhase((Effect*)effect, 2);
-                CopyMemory(&self->markers[j], &self->markers[j + 1], (self->markerCount - j - 1) * 8);
+            // One no longer wanted fades out and leaves the list.
+            if (!wanted) {
+                SetEffectPhase((Effect*)effect, EFFECT_PHASE_FADE_OUT);
+                CopyMemory(&self->markers[slot], &self->markers[slot + 1], (self->markerCount - slot - 1) * sizeof(BinocucomMarker));
                 self->markerCount--;
             }
-        } else if (want && mayStart && visible) {
-            void* fx = CreateEffect(0x12, 0);
-            if (fx != 0) {
+        } else if (wanted && mayStart && inView) {
+            // A wanted object in view gets a marker, fading in.
+            Effect* marker = CreateEffect(MARKER_EFFECT_KIND, 0);
+            if (marker != 0) {
                 mayStart = 0;
-                (*(void (**)(void*, MarkerPosition*, s32, f32))*(void**)fx)(fx, &e->position, 0, 1.0f);
-                *(s32*)((u8*)fx + 0x20) = effectObject;
-                *(void**)((u8*)fx + 0x130) = effectParams;
-                *(void**)((u8*)fx + 0x134) = e->target;
-                SetEffectPhase((Effect*)fx, 0);
-                *(f32*)&self->lastMarkerTime = g_gameClock.time;
-                self->markers[self->markerCount].target = e->target;
-                self->markers[self->markerCount].effect = fx;
+                marker->vt->init(marker, &candidate->position, 1.0f, 0);
+                marker->object = markerObject;
+                marker->points = readPoints;
+                marker->source = candidate->target;
+                SetEffectPhase(marker, EFFECT_PHASE_FADE_IN);
+                self->lastMarkerTime = g_gameClock.time;
+                self->markers[self->markerCount].target = candidate->target;
+                self->markers[self->markerCount].effect = marker;
                 self->markerCount++;
             }
         }
-        i = next;
     }
 }

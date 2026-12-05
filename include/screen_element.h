@@ -279,13 +279,6 @@ struct BinocucomMarker {
     void* effect;               // 0x04: its Effect
 };
 
-// The same markers read four bytes on (BinocucomScreen::effectView): a marker's effect, then the
-// next marker's object. ReleaseBinocucomMarkers walks them this way.
-struct BinocucomMarkerEffect {
-    void* effect;               // 0x00: what RemoveEffect / SetEffectPhase take
-    s32 nextTarget;             // 0x04: the next marker's target
-};
-
 // What the Binocucom screen shows (BinocucomScreen::state). States 1 and 2 are the Binocucom's
 // view itself; 3 and 4 use only its text box, for conversations held without it; 5 only its
 // reticle.
@@ -334,16 +327,13 @@ struct BinocucomScreen : ScreenElement {
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
     s32 arrowWanted[4];         // 0x330: 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
     f32 arrowGlow[4];           // 0x340: each side's arrow brightness, ramped toward arrowWanted (DrawBinocucomRewardOverlays)
-    s32 lastMarkerTime;         // 0x350: the clock (a float's bits) when the last marker started
+    f32 lastMarkerTime;         // 0x350: the clock when the last marker started (0 once they end)
     s32 markerCount;            // 0x354: the markers below
-    union {
-        struct {
-            u8 pad358[0x35C - 0x358];
-            BinocucomMarkerEffect slots[31]; // 0x35C: `markerCount` of them; 31 fill the object to g_spinningSpriteElement (0x458 bytes)
-        } effectView;           // named: Sony's compiler, which builds the libraries, rejects an anonymous struct
-        BinocucomMarker markers[31]; // 0x358: `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
-    };
+    BinocucomMarker markers[31]; // 0x358: `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
+    u8 pad450[0x458 - 0x450];   // up to g_spinningSpriteElement, the next object
 };
+
+typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
 
 // The pause menu (g_pauseMenuElementMethods, g_pauseMenuElement): three layers each ask for a screen, the lowest answer
 // shown (SetPauseMenuLayerPage); it slides in and out like the other elements.

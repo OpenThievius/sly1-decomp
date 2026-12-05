@@ -25,7 +25,7 @@ struct MarkerLabelLayout {
     {
         Quad4 col;
         l->Pos(0.0f, 0.0f);
-        l->Size(640.0f, 468.610168f);
+        l->Size(SCREEN_WIDTH, PAL_SCREEN_HEIGHT);
         Words(col)[0] = 0xFF808080;
         l->Color(Words(col));
         l->SetHorizontalAlign(0);
@@ -36,55 +36,55 @@ struct MarkerLabelLayout {
 
 void DrawBinocucomPointLabels(PalBinocucomScreen* self, PacketWriter* gs)
 {
-    TextPointObject* objs[32];
-    Vec4 pos;
-    Vec4 screen;
+    TextPointObject* points[32];
+    Vec4 position;
+    Vec4 projected;
     s32 i;
     s32 shown = 0;
     TextPointObject* nearest = 0;
-    // The text points within 4000 and in view, farthest first; the one nearest the screen's focus
-    // point is the main one.
-    s32 count = GatherObjectsById(g_currentWorld, 5, 0x82, 0, 0x20, objs);
-    SortElements(objs, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
-    f32 best = 3.4028235e+38f;
+    // The text points within 4000 and in view, farthest first; the one nearest the projected's focus
+    // projected nearest the focus point the main one.
+    s32 count = GatherObjectsById(g_currentWorld, 5, 0x82, 0, 0x20, points);
+    SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
+    f32 nearestDistance = 3.4028235e+38f;
     for (i = 0; i < count; i++) {
-        TextPointObject* point = objs[i];
-        ConvertPositionToWorld(point, &pos);
-        Camera* cam = g_camera;
-        Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(cam->position));
-        if (4000.0f < Vu0::ToFloat(Vu0::Length(d))) {
+        TextPointObject* point = points[i];
+        ConvertPositionToWorld(point, &position);
+        Camera* camera = g_camera;
+        Vu0::Vec fromCamera = Vu0::Sub(Vu0::Vec::Of(position), Vu0::Vec::Of(camera->position));
+        if (4000.0f < Vu0::ToFloat(Vu0::Length(fromCamera))) {
             continue;
         }
         u128 ones = Vu0::Ones();
-        Vu0::Vec r = Vu0::Vec::Scalar(0.0f);
-        if ((Vu0::PlaneSigns(Vu0::Vec::Of(cam->planes[0]).q, Vu0::Vec::Of(cam->planes[1]).q, Vu0::Vec::Of(cam->planes[2]).q, d.q, ones, r.q) ^ 0xF0) != 0) {
+        Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
+        if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ 0xF0) != 0) {
             ResetTextPointToHalf(point);
         } else {
-            objs[shown++] = point;
-            ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
-            Vu0::Vec e = Vu0::Sub(Vu0::Vec::Of(screen), Vu0::Vec::Of(g_pointLabelFocusPoint));
-            f32 c = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(e, e)));
-            if (c < best) {
+            points[shown++] = point;
+            ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+            Vu0::Vec fromFocus = Vu0::Sub(Vu0::Vec::Of(projected), Vu0::Vec::Of(g_pointLabelFocusPoint));
+            f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromFocus, fromFocus)));
+            if (distance < nearestDistance) {
                 nearest = point;
-                best = c;
+                nearestDistance = distance;
             }
         }
     }
-    // Each label: its text with spaces for underscores, faded and shrunk away from the screen's
+    // Each label: its text with spaces for underscores, faded and shrunk away from the projected's
     // centre (the others more), framed, with a pointer line down to the point.
     for (i = 0; i < shown; i++) {
-        TextPointObject* point = objs[i];
-        ConvertPositionToWorld(point, &pos);
+        TextPointObject* point = points[i];
+        ConvertPositionToWorld(point, &position);
         PalTextBoxLayout layout;
         FrameStyle style;
         PalTextReader reader;
-        const f32* k = g_pointLabelAlphaParabola;
-        const ValueRange* lim = &g_unitRange;
-        ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
-        Vu0::Vec e = Vu0::Vec::Of(screen);
-        f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(e.q, e.q)));
-        f32 scale = k[0] + len * (k[1] + len * k[2]);
-        f32 alpha = lim->Limit(scale);
+        const f32* alphaCurve = g_pointLabelAlphaParabola;
+        const ValueRange* unitRange = &g_unitRange;
+        ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+        Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
+        f32 distance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
+        f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);
+        f32 alpha = unitRange->Limit(curve);
         if (point != nearest) {
             alpha *= g_pointLabelOtherAlpha;
         }
@@ -94,28 +94,28 @@ void DrawBinocucomPointLabels(PalBinocucomScreen* self, PacketWriter* gs)
         MarkerLabelLayout::Reset(&layout);
         InitWideTextReader(&reader, point->text, self->font, 0);
         BreakTextIntoLines(&reader, &self->lines, g_pointLabelWidth * point->labelScale);
-        f32 h = self->lines.height;
-        f32 x = screen.x * 320.0f + 320.0f + g_pointLabelOffsetX * point->labelScale;
-        f32 y = screen.y * -234.305084f + 234.305084f + g_pointLabelOffsetY * point->labelScale - h;
+        f32 height = self->lines.height;
+        f32 x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X + g_pointLabelOffsetX * point->labelScale;
+        f32 y = projected.y * -234.305084f + 234.305084f + g_pointLabelOffsetY * point->labelScale - height;
         layout.x = x;
         layout.y = y;
         layout.w = g_pointLabelWidth * point->labelScale;
-        layout.h = h;
+        layout.h = height;
         layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
         style = g_binocucomPointLabelStyle;
-        Font* font = GetFontById(2);
-        style.font = font;
+        Font* frameFont = GetFontById(2);
+        style.font = frameFont;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
         style.paddingX *= point->labelScale;
         style.paddingY *= point->labelScale;
         StyleDrawer::Draw(&style, &layout, gs);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawWrappedAlignedText(&reader, &layout, 0, gs);
-        BeginGifTag(gs, 0xC1, 3, 0x441);
+        BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRgbaEntry(gs, self->frame->color);
         AddGifXyzfEntry(gs, PalScreenToGs::X(x + g_pointLabelLeaderOffsetX * point->labelScale), PalScreenToGs::Y(y + self->lines.height + g_pointLabelLeaderOffsetY * point->labelScale), 0, 0);
-        y = screen.y * -234.305084f + 234.305084f;
-        x = screen.x * 320.0f + 320.0f;
+        y = projected.y * -234.305084f + 234.305084f;
+        x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X;
         AddGifXyzfEntry(gs, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
         PopFontScale(self->font);
     }

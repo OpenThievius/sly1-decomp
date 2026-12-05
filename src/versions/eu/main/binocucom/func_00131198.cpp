@@ -10,21 +10,24 @@ void SetBinocucomState(PalBinocucomScreen* self, s32 mode);
 void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 f32 SumTextWidth(PalTextReader* reader);
 
+
 void SetupBinocucomScreen(PalBinocucomScreen* self)
 {
-    // Two smaller clones of the font, and the frame style when its font is loaded.
+    // The compass's smaller clone of the font, drawn only inside the compass's window, the text's
+    // clone, and the frame style when its font is loaded.
     SetupScreenElementText(self);
     ClearBinocucomScreen(self);
-    f32 sy = 0.8f;
-    Font* small = self->font->Clone(0.7f, sy);
-    self->compassFont = small;
-    small->useTestWord = 1;
-    small->testWord = 0x3F001;
-    self->font = self->font->Clone(0.75f, sy);
+    f32 heightScale = 0.8f;
+    Font* compassFont = self->font->Clone(0.7f, heightScale);
+    self->compassFont = compassFont;
+    compassFont->useTestWord = 1;
+    compassFont->testWord = BINOCUCOM_TEST_COMPASS_WINDOW;
+    self->font = self->font->Clone(0.75f, heightScale);
     if (IsFontLoaded(2) != 0) {
         self->frame = &g_binocucomTextFrameStyle;
         self->frame->font = GetFontById(2);
     }
+    // The widest compass point (read from the text table) sets the compass's label width.
     g_binocucomCompassLabelWidth = 0.0f;
     for (u32 i = 0; i < 8; i++) {
         PalTextReader reader;
@@ -34,50 +37,52 @@ void SetupBinocucomScreen(PalBinocucomScreen* self)
     self->state = -1;
     self->sequence = 0;
     SetBinocucomState(self, BINOCUCOM_STATE_OFF);
-    // The GS packet of the darkened bands, in the mask colour: one from the top of the screen down
-    // to the top notched edge, one from the bottom up to the bottom notched edge.
+
+    // The lens mask, as US builds it (SetupBinocucomScreen) on PAL's screen.
     PushBackMemoryMark();
-    f32 step = 1.0f / 24.0f;
+    f32 stepWidth = 1.0f / 24.0f;
     PacketWriter gs;
     InitGifPacket(&gs);
     UsePacketBufferMemory(&gs, 0x800, AllocateBackMemory(0x8000));
-    BeginGifTag(&gs, 0, 3, 0x1EE);
-    AddGifRegisterWrite(&gs, 0x47, 0x70000);
-    AddGifRegisterWrite(&gs, 0x42, 0x44);
-    BinocucomColor c = g_binocucomMaskColor;
-    c.a = 0x60;
-    AddGifRgbaEntry(&gs, *(u32*)&c);
-    BeginGifTag(&gs, 0x44, 1, 4);
-    InitNotchedEdge(&g_binocucomTopEdge, (const Parabola*)g_binocucomTopEdgeParabola, 0.171875f, 40.0f, 0x18);
-    InitNotchedEdge(&g_binocucomBottomEdge, (const Parabola*)g_binocucomBottomEdgeParabola, 0.171875f, -60.0f, 0x18);
-    InitNotchedEdge(&g_binocucomReticleEdge, (const Parabola*)g_binocucomReticleParabola, 0.2857143f, 8.0f, 0x18);
+    BeginGifTag(&gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
+    AddGifRegisterWrite(&gs, GS_TEST_1, GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
+    AddGifRegisterWrite(&gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    BinocucomColor maskColor = g_binocucomMaskColor;
+    maskColor.a = 0x60;
+    AddGifRgbaEntry(&gs, *(u32*)&maskColor);
+    BeginGifTag(&gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
+    InitNotchedEdge(&g_binocucomTopEdge, &g_binocucomTopEdgeParabola, 0.171875f, 40.0f, 24);
+    InitNotchedEdge(&g_binocucomBottomEdge, &g_binocucomBottomEdgeParabola, 0.171875f, -60.0f, 24);
+    InitNotchedEdge(&g_binocucomReticleEdge, &g_binocucomReticleParabola, 0.2857143f, 8.0f, 24);
     s32 i;
-    f32 t;
-    AddGifXyzfNoDrawEntry(&gs, 0x6C00, 0x7800, 0x0FFFFFF0, 0);
-    AddGifXyzfNoDrawEntry(&gs, 0x6C00, 0x7ABB, 0x0FFFFFF0, 0);
-    for (t = step, i = 1; i < 24; i++) {
-        f32 u = t * 640.0f;
+    f32 u;
+    // The top band: from the screen's top down to the top edge (its ends at y 80).
+    AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), PalScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), PalScreenToGs::Y(80.0f), GS_DEPTH_NEAREST, 0);
+    for (u = stepWidth, i = 1; i < 24; i++) {
+        f32 x = u * SCREEN_WIDTH;
         f32 y = EvaluateNotchedEdge(&g_binocucomTopEdge, i);
-        t += step;
-        s32 x = (s32)((u + 1728.0f) * 16.0f);
-        AddGifXyzfEntry(&gs, x, 0x7800, 0x0FFFFFF0, 0);
-        AddGifXyzfEntry(&gs, x, (s32)((y * 0.546296298f + 1920.0f) * 16.0f), 0x0FFFFFF0, 0);
+        u += stepWidth;
+        s32 gsX = ScreenToGs::X(x);
+        AddGifXyzfEntry(&gs, gsX, PalScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
+        AddGifXyzfEntry(&gs, gsX, PalScreenToGs::Y(y), GS_DEPTH_NEAREST, 0);
     }
-    AddGifXyzfEntry(&gs, 0x9400, 0x7800, 0x0FFFFFF0, 0);
-    AddGifXyzfEntry(&gs, 0x9400, 0x7ABB, 0x0FFFFFF0, 0);
-    AddGifXyzfNoDrawEntry(&gs, 0x6C00, 0x8800, 0x0FFFFFF0, 0);
-    AddGifXyzfNoDrawEntry(&gs, 0x6C00, 0x80C2, 0x0FFFFFF0, 0);
-    t = 1.0f / 24.0f;
+    AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(80.0f), GS_DEPTH_NEAREST, 0);
+    // The bottom band: from the screen's bottom up to the bottom edge (its ends at y 256.6).
+    AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), PalScreenToGs::Y(256.61017f), GS_DEPTH_NEAREST, 0);
+    u = 1.0f / 24.0f;
     for (i = 1; i < 24; i++) {
-        f32 u = t * 640.0f;
+        f32 x = u * SCREEN_WIDTH;
         f32 y = EvaluateNotchedEdge(&g_binocucomBottomEdge, i);
-        t += step;
-        s32 x = (s32)((u + 1728.0f) * 16.0f);
-        AddGifXyzfEntry(&gs, x, 0x8800, 0x0FFFFFF0, 0);
-        AddGifXyzfEntry(&gs, x, (s32)((y * 0.546296298f + 1920.0f) * 16.0f), 0x0FFFFFF0, 0);
+        u += stepWidth;
+        s32 gsX = ScreenToGs::X(x);
+        AddGifXyzfEntry(&gs, gsX, PalScreenToGs::Y(PAL_SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
+        AddGifXyzfEntry(&gs, gsX, PalScreenToGs::Y(y), GS_DEPTH_NEAREST, 0);
     }
-    AddGifXyzfEntry(&gs, 0x9400, 0x8800, 0x0FFFFFF0, 0);
-    AddGifXyzfEntry(&gs, 0x9400, 0x80C2, 0x0FFFFFF0, 0);
+    AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(256.61017f), GS_DEPTH_NEAREST, 0);
     DetachPacketBufferCopy(&gs, &self->lensMaskQwc, 0, &self->lensMaskPacket, 0x15);
     PopBackMemoryMark();
 }

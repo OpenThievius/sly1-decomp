@@ -7,31 +7,25 @@ s32 CopyWideString(void* dst, const char* src);
 void* InitWideTextReader(void* buf, void* name, Font* v, s32 zero);  // returns buf
 void BreakTextIntoLines(void* buf, void* list, f32 lim);
 
-void SetBinocucomText(PalBinocucomScreen* self, const char* name)
+void SetBinocucomText(PalBinocucomScreen* self, const char* text)
 {
-    PalTextReader buf;
-    s32 wide;
-    s32 r;
+    PalTextReader reader;
     f32 scale;
-    f32 lim;
-    GameClock* tab;
+    f32 width;
 
-    if (name == 0) goto fail;
-    if ((r = GetWideStringLength(name)) == 0) goto fail;
-    CopyWideString(self->text, name);
-    wide = 4;
-    scale = 1.0f;
-    if (self->state == wide) scale = 0.8f;
-    PushFontScale(self->font, scale, scale);
-    InitWideTextReader(&buf, self->text, self->font, 0);
-    lim = 280.0f;
-    if (self->state == wide) lim = 380.0f;
-    BreakTextIntoLines(&buf, &self->lines, lim);
-    PopFontScale(self->font);
-    goto tail;
-fail:
-    self->text[0] = 0;
-tail:
-    tab = &g_gameClock;
-    self->textSince = tab->time;
+    if (text != 0 && GetWideStringLength(text) != 0) {
+        CopyWideString(self->text, text);
+        // Wrap it at the size it is drawn at, into the line record.
+        scale = 1.0f;
+        if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) scale = TEXT_SCALE_CUTSCENE;
+        PushFontScale(self->font, scale, scale);
+        InitWideTextReader(&reader, self->text, self->font, 0);
+        width = TEXT_WIDTH;
+        if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) width = TEXT_WIDTH_CUTSCENE;
+        BreakTextIntoLines(&reader, &self->lines, width);
+        PopFontScale(self->font);
+    } else {
+        self->text[0] = 0;
+    }
+    self->textSince = g_gameClock.time;
 }

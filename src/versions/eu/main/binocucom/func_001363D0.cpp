@@ -7,6 +7,6 @@ void ResetBinocucomScreen(PalBinocucomScreen* self)
 {
     ResetScreenElement(self);
     if (self->sequence != 0) {
-        SetStepSequenceState((StepSequence*)self->sequence, 2);
+        SetStepSequenceState((StepSequence*)self->sequence, SEQUENCE_STATE_STOPPED);
     }
 }

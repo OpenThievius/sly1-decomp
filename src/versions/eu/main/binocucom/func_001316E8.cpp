@@ -25,7 +25,7 @@ struct CompassStripLayout {
     {
         Quad4 col;
         l->Pos(0.0f, 0.0f);
-        l->Size(640.0f, 468.610168f);
+        l->Size(SCREEN_WIDTH, PAL_SCREEN_HEIGHT);
         col.w[0] = color;
         l->Color(Words(col));
         l->SetHorizontalAlign(0);
@@ -34,98 +34,103 @@ struct CompassStripLayout {
     }
 };
 
+// As US's (DrawBinocucomCompass), on PAL's screen: the window at y 8 to 42.2 is lines 4 to 22.
 void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs)
 {
-    PalTextReader sCur;
-    PalTextReader sPrev;
-    PalTextReader sNext;
-    PalTextBoxLayout L;
+    PalTextReader facedText;
+    PalTextReader previousText;
+    PalTextReader nextText;
+    PalTextBoxLayout layout;
     s32 i;
-    f32 left = 273.0f;
-    f32 bottom = 42.181820f;
-    f32 top = 8.0f;
-    f32 span = 94.0f;
-    f32 step = 0.1f;
-    f32 tick = 7.52000046f;
+    f32 windowLeft = 273.0f;
+    f32 tickBottom = 42.181820f;
+    f32 tickTop = 8.0f;
+    f32 windowWidth = 94.0f;
+    f32 tickSpacing = 0.1f;     // of the window's width
+    f32 tickWidth = 7.52000046f;
 
-    // The strip's backdrop: a dark sprite and a triangle pointing down at its middle.
-    BeginGifTag(gs, 0x46, 6, 0x441EEE);
-    AddGifRegisterWrite(gs, 0x47, 0x31001);
-    AddGifRegisterWrite(gs, 0x42, 0x5A);
-    AddGifRegisterWrite(gs, 0x40, 0x160004016E0111);
+    // The window: the compass's strip, its destination alpha cleared, then set inside a triangle
+    // pointing down; what follows is drawn only there.
+    BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 6, GIF_REGS6(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST));
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(273, 366, 4, 22));
     AddGifRgbaEntry(gs, 0);
-    AddGifXyzfEntry(gs, 0x7D10, 0x7845, 0, 0);
-    AddGifXyzfEntry(gs, 0x82F0, 0x7970, 0, 0);
-    BeginGifTag(gs, 0x43, 4, 0x4441);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(273.0f), PalScreenToGs::Y(8.0f), 0, 0);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(367.0f), PalScreenToGs::Y(42.181820f), 0, 0);
+    BeginGifTag(gs, GS_PRIM_TRIANGLE | GS_PRIM_BLEND, 4, GIF_REGS4(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRgbaEntry(gs, 0x80000000);
-    AddGifXyzfEntry(gs, 0x7D10, 0x7845, 0, 0);
-    AddGifXyzfEntry(gs, 0x82F0, 0x7845, 0, 0);
-    AddGifXyzfEntry(gs, 0x8000, 0x7970, 0, 0);
-    BeginGifTag(gs, 0, 3, 0x1EE);
-    AddGifRegisterWrite(gs, 0x47, 0x3F001);
-    AddGifRegisterWrite(gs, 0x42, 0x44);
-    AddGifRgbaEntry(gs, *(u32*)&g_binocucomDarkBlue);
-    BeginGifTag(gs, 0x84, 1, 4);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(273.0f), PalScreenToGs::Y(8.0f), 0, 0);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(367.0f), PalScreenToGs::Y(8.0f), 0, 0);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(SCREEN_CENTER_X), PalScreenToGs::Y(42.181820f), 0, 0);
 
-    // Eleven tick marks, scrolled by compassScroll.
+    // Eleven tick marks in the dark blue, scrolled left by compassScroll spacings.
+    BeginGifTag(gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
+    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COMPASS_WINDOW);
+    AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRgbaEntry(gs, *(u32*)&g_binocucomDarkBlue);
+    BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_ANTIALIAS, 1, GIF_REG_XYZF2);
     for (i = 0; i < 11; i++) {
-        f32 x = left + ((f32)i - self->compassScroll) * step * span;
+        f32 x = windowLeft + ((f32)i - self->compassScroll) * tickSpacing * windowWidth;
         s32 tickLeft = PalScreenToGs::X(x);
-        x += tick;
-        AddGifXyzfNoDrawEntry(gs, tickLeft, PalScreenToGs::Y(top), 0, 0);
+        x += tickWidth;
+        AddGifXyzfNoDrawEntry(gs, tickLeft, PalScreenToGs::Y(tickTop), 0, 0);
         s32 tickRight = PalScreenToGs::X(x);
-        AddGifXyzfNoDrawEntry(gs, tickRight, PalScreenToGs::Y(top), 0, 0);
-        s32 y = PalScreenToGs::Y(bottom);
-        AddGifXyzfEntry(gs, tickLeft, y, 0, 0);
-        AddGifXyzfEntry(gs, tickRight, y, 0, 0);
+        AddGifXyzfNoDrawEntry(gs, tickRight, PalScreenToGs::Y(tickTop), 0, 0);
+        s32 bottomY = PalScreenToGs::Y(tickBottom);
+        AddGifXyzfEntry(gs, tickLeft, bottomY, 0, 0);
+        AddGifXyzfEntry(gs, tickRight, bottomY, 0, 0);
     }
 
-    // The three compass points around the camera's heading, sliding with it; the middle one
-    // brightens as it comes to the centre.
+    // The faced compass point and its neighbours, each centred in its slot, sliding with the
+    // heading (US's comment).
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
-    f32 row = 6.0f;
-    f32 heading = WrapModulo(g_camera->targetController.yaw + 0.39269909f, 6.2831855f);
+    f32 labelTop = 6.0f;
+    f32 heading = WrapModulo(g_camera->targetController.yaw + PI / 8.0f, 2.0f * PI);
     f32 slotWidth = g_binocucomCompassLabelWidth + 4.0f;
-    s32 cur = (s32)(heading / 0.78539819f);
-    s32 prev = (cur + 7) & 7;
-    s32 next = (cur + 1) & 7;
-    f32 frac = WrapModulo(heading, 0.78539819f) / 0.78539819f;
-    InitTextReaderFromTextTable(&sCur, ((s32*)g_binocucomCompassPoints)[cur], self->compassFont, 0);
-    InitTextReaderFromTextTable(&sPrev, ((s32*)g_binocucomCompassPoints)[prev], self->compassFont, 0);
-    InitTextReaderFromTextTable(&sNext, ((s32*)g_binocucomCompassPoints)[next], self->compassFont, 0);
-    f32 wCur = SumTextWidth(&sCur);
-    f32 off = frac * slotWidth;
-    f32 wPrev = SumTextWidth(&sPrev);
-    f32 wNext = SumTextWidth(&sNext);
-    f32 hPrev = (slotWidth - wPrev) * half;
-    f32 hCur = (slotWidth - wCur) * half;
-    f32 hNext = (slotWidth - wNext) * half;
-    f32 xCur = 320.0f - (off - hCur);
-    f32 xPrev = (320.0f - slotWidth) - (off - hPrev);
-    f32 xNext = (slotWidth + 320.0f) - (off - hNext);
+    s32 faced = (s32)(heading / (PI / 4.0f));
+    s32 previous = (faced + 7) & 7;
+    s32 next = (faced + 1) & 7;
+    f32 acrossSector = WrapModulo(heading, PI / 4.0f) / (PI / 4.0f);
+    InitTextReaderFromTextTable(&facedText, ((s32*)g_binocucomCompassPoints)[faced], self->compassFont, 0);
+    InitTextReaderFromTextTable(&previousText, ((s32*)g_binocucomCompassPoints)[previous], self->compassFont, 0);
+    InitTextReaderFromTextTable(&nextText, ((s32*)g_binocucomCompassPoints)[next], self->compassFont, 0);
+    f32 facedWidth = SumTextWidth(&facedText);
+    f32 slide = acrossSector * slotWidth;
+    f32 previousWidth = SumTextWidth(&previousText);
+    f32 nextWidth = SumTextWidth(&nextText);
+    f32 previousMargin = (slotWidth - previousWidth) * half;
+    f32 facedMargin = (slotWidth - facedWidth) * half;
+    f32 nextMargin = (slotWidth - nextWidth) * half;
+    f32 facedX = SCREEN_CENTER_X - (slide - facedMargin);
+    f32 previousX = (SCREEN_CENTER_X - slotWidth) - (slide - previousMargin);
+    f32 nextX = (slotWidth + SCREEN_CENTER_X) - (slide - nextMargin);
 
-    CompassStripLayout::Reset(&L, grey);
+    CompassStripLayout::Reset(&layout, grey);
 
-    L.h = (f32)self->compassFont->height * self->compassFont->sy;
-    L.w = g_binocucomCompassLabelWidth;
-    *(BinocucomColor*)&L.color = BinocucomColor(g_binocucomBlue);
-    L.x = xPrev;
-    L.y = row;
-    DrawWrappedAlignedText(&sPrev, &L, 0, gs);
-    L.x = xNext;
-    L.y = row;
-    DrawWrappedAlignedText(&sNext, &L, 0, gs);
+    // The neighbours in blue.
+    layout.h = (f32)self->compassFont->height * self->compassFont->sy;
+    layout.w = g_binocucomCompassLabelWidth;
+    *(BinocucomColor*)&layout.color = BinocucomColor(g_binocucomBlue);
+    layout.x = previousX;
+    layout.y = labelTop;
+    DrawWrappedAlignedText(&previousText, &layout, 0, gs);
+    layout.x = nextX;
+    layout.y = labelTop;
+    DrawWrappedAlignedText(&nextText, &layout, 0, gs);
 
+    // The faced point from blue toward light blue along 4f - 4f^2 (written out, as US's).
     {
-        Parabola fadeCurve = { 0.0f, 4.0f, -4.0f };
-        f32 t = fadeCurve.constant + frac * (fadeCurve.linear + frac * fadeCurve.quadratic);
-        *(BinocucomColor*)&L.color = RimColorMix::Mix(g_binocucomBlue, BinocucomColor(0x32, 0x84, 0xB0, 0x80), t);
+        Parabola brightness = { 0.0f, 4.0f, -4.0f };
+        f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
+        *(BinocucomColor*)&layout.color = BinocucomColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
     }
-    L.x = xCur;
-    L.y = row;
-    DrawWrappedAlignedText(&sCur, &L, 0, gs);
+    layout.x = facedX;
+    layout.y = labelTop;
+    DrawWrappedAlignedText(&facedText, &layout, 0, gs);
 
-    BeginGifTag(gs, 0, 1, 0xE);
-    AddGifRegisterWrite(gs, 0x40, 0xFF0000027F0000);
+    // The drawing rectangle back over PAL's whole field.
+    BeginGifTag(gs, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(0, 639, 0, 255));
 }
