@@ -475,10 +475,10 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         CyclicRanges* a;
         m = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, (BaseObject*)self->linkPartA))->mover;
         a = m->ranges;
-        s32 offFirst = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->blendedDuration, a->count, (BlendTimeScale*)a->pairs, 0) == 0;
+        s32 offFirst = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, a->count, (BlendTimeScale*)a->pairs, 0) == 0;
         m = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, (BaseObject*)self->linkPartB))->mover;
         a = m->ranges;
-        s32 offSecond = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->blendedDuration, a->count, (BlendTimeScale*)a->pairs, 0) == 0;
+        s32 offSecond = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, a->count, (BlendTimeScale*)a->pairs, 0) == 0;
         if (offFirst && self->firstInRange == 0) {
             RecordCameraTimestamp(g_camera);
             StartSoundEffect(0x1CC, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);

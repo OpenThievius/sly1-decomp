@@ -174,11 +174,16 @@ struct FileReplyCopy {
     u8 buf1[0x40];
 };
 
-struct ReplyBlock144 {
+// The block a reply of type 11 carries (0x144 bytes, copied whole to where the request asked): a
+// status block of type 12's size and 0x104 bytes after it [inference: a name, as a directory
+// entry has].
+struct NamedFileStatusReply {
     u8 bytes[0x144];
 };
 
-struct ReplyBlock40 {
+// The status block a reply of type 12 carries (0x40 bytes, copied whole to where the request
+// asked).
+struct FileStatusReply {
     u8 bytes[0x40];
 };
 
@@ -226,11 +231,11 @@ void HandleFileReply(void)
     }
     case 11:
         UnalignedWord::Read(&replyDst, g_fileReplyBuffer + 20);
-        *(struct ReplyBlock144 *)replyDst = *(struct ReplyBlock144 *)UNCACHED(g_fileReplyBuffer + 24);
+        *(struct NamedFileStatusReply *)replyDst = *(struct NamedFileStatusReply *)UNCACHED(g_fileReplyBuffer + 24);
         break;
     case 12:
         UnalignedWord::Read(&replyDst, g_fileReplyBuffer + 20);
-        *(struct ReplyBlock40 *)replyDst = *(struct ReplyBlock40 *)UNCACHED(g_fileReplyBuffer + 24);
+        *(struct FileStatusReply *)replyDst = *(struct FileStatusReply *)UNCACHED(g_fileReplyBuffer + 24);
         break;
     case 23:
     case 25:

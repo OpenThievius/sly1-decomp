@@ -330,7 +330,7 @@ void LatchObjectSetContact(ObjectSet* self, BodyContact* elems, s32 idx)
     if (r->pickupReachObject == 0) return;
     {
         s32 one = 1;
-        ContactEnd03* e = (ContactEnd03*)((u8*)elems + ((one - idx) << 6));
+        ContactEnd* e = (ContactEnd*)((u8*)elems + ((one - idx) << 6));
         if (IsObjectDescendantOf(e->part, r->pickupReachObject) != 0) {
             self->contactLatched = one;
         }
@@ -1911,7 +1911,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         if (n != 0) n->vtbl[7](n);
     }
     ComputeWrappedDeltas(0x20, 0x18, (u8*)self->slots, 0x10, 2, D_0026ABD0);
-    BuildCombinedBlendAnimation((Collider*)self->rootObject, 0x20, 0x18, (u8*)self->slots, 1, D_0026ABE0, D_0026ABD8, (BlendAnimation**)&self->blendAnimation);
+    BuildCombinedBlendAnimation((Collider*)self->rootObject, 0x20, 0x18, (u8*)self->slots, 1, D_0026ABE0, D_0026ABD8, (RuntimeAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* nd = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
     if (nd != 0) SetBlendEntryRecordFlag(self->blendAnimation, nd);
@@ -1922,16 +1922,16 @@ void StartAimBlendGrid(AimBlendGrid* self)
     f32* src = buf;
     for (i = 0; i < 24; i++, d++) *(f32*)d = *src++;
     SetBlendItemWeights(self->blendAnimation, 0x20, 0x18, self->slots);
-    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->p8->f8, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
+    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
                   (Vec4*)&self->blendPoint, 0, 0, 0);
-    self->sampleTime = self->blendAnimation->sequences->p8->f8;
+    self->sampleTime = self->blendAnimation->sequences->pairs[1].a;
     if (self->hasSecondVector != 0) {
         ComputeGridBlendWeights(self, buf, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
         d = self->slots;
         src = buf;
         for (i = 0; i < 24; i++, d++) *(f32*)d = *src++;
         SetBlendItemWeights(self->blendAnimation, 0x20, 0x18, self->slots);
-        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->p8->f8, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
+        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
                       (Vec4*)&self->originPoint, 0, 0, 0);
     } else {
         self->originPoint = self->blendPoint;
@@ -2094,20 +2094,15 @@ void PlaceFramePointAtTime(void* self, FramePoint* p, Vec4* out, f32 t)
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(p->point)), Vu0::Q(pos));
 }
 
-// What PlaceFramePointInOwnerFrame reads of its first argument: the object whose frame it measures in.
-struct FrameOwnerView {
-    u8 pad0[0x3C];
-    void* object;           // 0x3C
-};
-
-// The point PlaceFramePointAtTime places at time t, in the frame of self's object at that time.
+// The point PlaceFramePointAtTime places at time t, in the frame of the aim blend grid's root
+// object at that time.
 void PlaceFramePointInOwnerFrame(void* self, void* p, void* out, f32 t)
 {
     Vec4 pos;
     Vec4 point;
     Mat3 rot;
     PlaceFramePointAtTime(self, (FramePoint*)p, &point, t);
-    ComputeObjectFrameAtTime((PlacedObject*)(((FrameOwnerView*)self)->object), 0, t, &pos, &rot, 0, 0);
+    ComputeObjectFrameAtTime((PlacedObject*)((AimBlendGrid*)self)->rootObject, 0, t, &pos, &rot, 0, 0);
     Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(pos));
     Vu0::Q(*(Vec4*)out) = Vu0::RotateTransposed(rot, Vu0::Q(point));
 }

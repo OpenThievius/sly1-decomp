@@ -57,16 +57,6 @@
 #include "functions/world.h"
 #include "sin_cos_pair.h"
 
-// An agent of the world's list at +0x1CCC (linked at +0xC10), seen as its table of slots:
-// slot 0x50 takes a hit request (ChooseBombRoosterState, HandleBombRoosterObjectEvent).
-typedef void (*AgentMessageFn)(void* self, void* request);
-
-struct ListedAgentView {
-    AgentMessageFn* vtbl;
-    u8 pad0[0xC10 - 4];
-    ListedAgentView* next;
-};
-
 // The 32-byte block ChooseBombRoosterState builds its hit request in (InitHitRequest fills the
 // first 16 bytes; the frame has room for 32).
 struct HitRequestBuffer {
@@ -351,20 +341,21 @@ void EnterChickenState(Chicken* self, s32 evt, Animation* arg)
 }
 
 // Chooses an agent's next state; when the agent is in contact with the active switched collider
-// it sends it a message and goes to state 0xB, and puts every other agent of kind 0x12 that
-// touches it into state 0xB too.
+// it sends it a hit request (its slot 76, applyHit) and goes to state 0xB, and puts every other
+// agent of kind 0x12 of the world's list of agents that touches it into state 0xB too.
 s32 ChooseBombRoosterState(BombRooster* self)
 {
     s32 result = ChooseAgentState(self);
     if (result == 0xB) return result;
-    ListedAgentView* n = (ListedAgentView*)GetActiveSwitchedCollider();
+    SwitchedCollider* n = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (n != 0 && IsContactBetweenParts(self, n) != 0) {
         HitRequestBuffer buf;
         InitHitRequest((HitRequest*)&buf, HIT_KIND_KNOCKBACK, self);
         result = 0xB;
-        n->vtbl[0x50](n, &buf);
+        n->desc05()->applyHit(n, &buf);
     }
-    for (ListedAgentView* x = (ListedAgentView*)self->world->listedAgents.head; x != 0; x = x->next) {
+    for (WorldListedAgent* x = (WorldListedAgent*)self->world->listedAgents.head; x != 0;
+         x = *(WorldListedAgent**)&x->listLink) {
         if (x != (void*)self && IsObjectOfKind((BaseObject*)x, 0x12) != 0 && IsContactBetweenParts(self, x) != 0) {
             ChangeAgentState((Agent*)x, 0xB, 0);
         }
@@ -383,17 +374,17 @@ s32 CanBombRoosterSeeTarget(BombRooster* self)
 
 // Event handler of a bomb rooster: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, and when the event came from the active switched collider it sends that a hit request
-// (slot 0x50).
+// (its slot 76, applyHit).
 s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
 {
     if (self->state == 0x10 || self->state == 0xB) return 1;
     if (HandleAgentObjectEvent(self, ev) == 0) return 0;
-    ListedAgentView* found = (ListedAgentView*)GetActiveSwitchedCollider();
-    ListedAgentView* n = (ListedAgentView*)ev->source;
+    SwitchedCollider* found = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* n = (SwitchedCollider*)ev->source;
     if (n == found) {
         HitRequest buf;
         InitHitRequest(&buf, HIT_KIND_KNOCKBACK, self);
-        n->vtbl[0x50](n, &buf);
+        n->desc05()->applyHit(n, &buf);
     }
     return 1;
 }

@@ -43,17 +43,17 @@ struct CollisionMesh {
 };
 
 // A node of a mesh's BSP tree (ReadFaceTree): its face, then its back and front children.
-struct TreeNode03 {
+struct FaceTreeNode {
     void* face;             // 0x00
-    TreeNode03* back;       // 0x04
-    TreeNode03* front;      // 0x08
+    FaceTreeNode* back;     // 0x04
+    FaceTreeNode* front;    // 0x08
 };
 
 // A mesh's BSP tree (ReadFaceTree reads it, CloneTreeNodes copies it).
 struct MeshTree {
     s32 count;              // 0x00
     s32 count2;             // 0x04: the same count in the stream
-    TreeNode03* nodes;      // 0x08
+    FaceTreeNode* nodes;    // 0x08
 };
 
 // A pair of values read with the collision prefix: a group (s16, u16 geometry entry) or a
@@ -64,7 +64,7 @@ struct CollisionRefPair {
 };
 
 // One end of a contact: the body and the part of it that touches.
-struct ContactEnd03 {
+struct ContactEnd {
     Collider* body;              // 0x00
     Collider* part;              // 0x04
     u8 pad08[0x10 - 0x08];
@@ -99,7 +99,7 @@ struct ColliderSpan {
 // up for 0xE0-byte records, ExtractContactsByPartMode copies one whole; FreePooledContactChain gives a chain of them
 // back). Each body's table lists the contacts it is an end of.
 struct BodyContact {
-    ContactEnd03 end[2];    // 0x00
+    ContactEnd end[2];      // 0x00
     Vec4 normal;            // 0x80: CollectTouchingObjects; its z, signed by the end, is how much end 0 faces up (IsTurningColliderGroundContact)
     f32 depth;              // 0x90: PlaceColliderClearOfContacts moves on while it is below -2
     f32 friction;           // 0x94: set by a body's slot 60 (ComputeTurningColliderContactValue: 1.5 or 0)
@@ -121,7 +121,7 @@ struct BodyContact {
 // What a body's slot 66 (0x108) is handed to limit a contact (ClampTurningColliderContactLimit for colliders,
 // ClampPlayerContactLimit for the player, ClampAgentContactLimit for agents): the contact, and a limit the player
 // lowers and an agent clears when the contact faces up (its normal.z above 0.7).
-struct ContactLimit03 {
+struct ContactLimit {
     BodyContact* contact;     // 0x00
     u8 pad04[0x30 - 0x04];
     f32 limit;              // 0x30
@@ -129,9 +129,9 @@ struct ContactLimit03 {
 
 // A row of a body's contact table: its contacts with one other body (CollectGroupItems,
 // CollectConnectedColliders) and where its last link is kept.
-struct ContactRow03 {
+struct ContactRow {
     BodyContact* head;      // 0x00
-    ContactRow03* next;     // 0x04
+    ContactRow* next;       // 0x04
     BodyContact** link;     // 0x08
     Collider* other;        // 0x0C: the other body
 };
@@ -140,7 +140,7 @@ struct ContactRow03 {
 // takes it back (ReleaseContactTable), moving it between its free and used lists (World +0x1AE4,
 // +0x1AE8; UnlinkContactTable takes one out, PushContactTable puts one in).
 struct BodyContactTable {
-    ContactRow03* head;     // 0x00
+    ContactRow* head;       // 0x00
     Collider* owner;        // 0x04
     BodyContactTable* next; // 0x08: in the world's free or used list
     BodyContactTable* prev; // 0x0C
@@ -187,10 +187,10 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     // 0xF4: slot 57, collide this object with a part of another body (CollideColliderParts);
     // BuildObjectPairContacts hands it the part, the caller's argument, the number of nodes
     // the query found, the node list, its last node and the result.
-    s32 (*collideParts)(Collider* self, Collider* part, s32 arg, s32 count, TreeNode03* nodes, TreeNode03* last, s32* result);
+    s32 (*collideParts)(Collider* self, Collider* part, s32 arg, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, s32* result);
     // 0xF8: slot 58, the same without the argument, run after slot 57 when set
     // (CollideTurningColliderWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...).
-    s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, TreeNode03* nodes, TreeNode03* last, s32* result);
+    s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, s32* result);
     void* addContactVertexBlendVelocity;    // 0xFC: slot 59 (AddContactVertexBlendVelocity)
     void* computeContactValue;              // 0x100: slot 60 (ComputeTurningColliderContactValue, ComputeAgentContactValue, LatchContactObject, ...)
     void* resolveContact;                   // 0x104: slot 61 (ResolveTurningColliderContact, ResolvePlayerContact, ...)

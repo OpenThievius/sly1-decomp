@@ -3957,8 +3957,8 @@
 #define ConstructBoxStylesAtStartup                       func_0016C450
 #define InitHookSpot                                      func_0016C470
 #define LoadHookSpot                                      func_0016C4B8
-#define DrawC35Collider                                   func_0016C4E8
-#define DrawC52Object                                     func_0016C508
+#define ForwardColliderDraw                               func_0016C4E8
+#define ForwardPlacedObjectDraw                           func_0016C508
 #define ApplyLinkConstraint                               func_0016C528
 #define InitTargetFollower                                func_0016CE00
 #define LoadTargetFollowerRecords                         func_0016CE80

@@ -226,11 +226,11 @@ void SetPlayerCaneMode(Player* self, s32 state)
         anim = self->climbReleaseAnim;
         break;
     case PLAYER_CANE_MODE_REACH: {
-        BlendAnimationView* g = self->aimGrid->blendAnimation;
+        RuntimeAnimation* g = self->aimGrid->blendAnimation;
         anim = g;
         sound = 13;
         speed = 0.0f;
-        start = g->sequences->p8->f8;
+        start = g->sequences->pairs[1].a;
         self->stateBits = 0;
         self->previousBoundObject = 0;
         self->previousAimCurve = 0;
@@ -588,7 +588,7 @@ void AimPlayerCaneAttackAhead(Player* s, TwoBlendWeights* out, void* ctx)
     }
     out->a = 1.0f - t;
     out->b = t;
-    SetBlendItemWeights((BlendAnimationView*)ctx, 0xC, 2, out);
+    SetBlendItemWeights((RuntimeAnimation*)ctx, 0xC, 2, out);
     s->boundObject = 0;
     s->aimTarget = fr.found;
     s->aimCurve = 0;

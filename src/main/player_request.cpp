@@ -94,11 +94,11 @@ struct PlayerBlendCurve { u8 pad00[0x10]; void* sequence; };
 // FillOuterProductTable): for each item it reads the animation's motion over its duration (a
 // velocity vector) and the midpoint of two key positions, builds the blend, clears the curve
 // fields of its entries and sets the item weights. Gives the blend in *out.
-void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView** out)
+void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation** out)
 {
     Vec4 startPos;
     Vec4 endPos;
-    BlendAnimationView* blend;
+    RuntimeAnimation* blend;
     s32 i;
 
     if (items[0].anim == 0) {
@@ -121,10 +121,10 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
             (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, one, 0, &endPos, 0);
             *(Vu0::Vec*)&item->velocity = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration));
             Vec4 firstKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)item->anim, (BaseObject*)self->linkPartA)->mover;
+            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartA)->mover;
             (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, one, 0, &firstKeyPos, 0);
             Vec4 secondKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)item->anim, (BaseObject*)self->linkPartB)->mover;
+            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartB)->mover;
             (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, one, 0, &secondKeyPos, 0);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             *(Vu0::Vec*)&item->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half);
@@ -132,9 +132,9 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     }
     // Build the blend: the sources keyed 0x37 to 0x39 keep their curves, 0x3A to 0x3C take the
     // blend's second sequence, all others none
-    BuildCombinedBlendAnimation((TurningCollider*)self, 0x50, 6, (u8*)items, 2, D_00274FB8, D_00274FB0, (BlendAnimation**)&blend);
-    for (s32 j = 0; j < blend->sourceCount; j++) {
-        BlendSourceEntry* entry = (BlendSourceEntry*)(blend->sourceTable + j * 0x1C);
+    BuildCombinedBlendAnimation((TurningCollider*)self, 0x50, 6, (u8*)items, 2, D_00274FB8, D_00274FB0, &blend);
+    for (s32 j = 0; j < blend->trackCount; j++) {
+        BlendSourceEntry* entry = (BlendSourceEntry*)((u8*)blend->tracks + j * 0x1C);
         s32 key = entry->key;
         if (key >= 0x37) {
             if (key < 0x3A) {
@@ -248,7 +248,7 @@ struct BlendSpans { u8 pad0[8]; BlendSpan* first; u8 padC[8]; BlendSpan* second;
 // stands against the entries' positions and whether the segments between them hit a collider
 // (FindObjectAlongSegment), turns them into the weights of a 3 by 2 grid (FillOuterProductTable)
 // and, when any weight changed, sets them and the player's heading velocity.
-void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView* blend, void* player)
+void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend, void* player)
 {
     f32 t;
     f32 lo;
@@ -283,12 +283,12 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         f32 now = ((AnimationPlayer*)player)->time;
         f32 untilFirst = spans->first->time - now;
         if (untilFirst <= 0.0f) {
-            untilFirst += blend->blendedDuration;
+            untilFirst += blend->length;
         }
         f32 firstFraction = untilFirst / spans->first->length;
         f32 untilSecond = spans->second->time - now;
         if (untilSecond <= 0.0f) {
-            untilSecond += blend->blendedDuration;
+            untilSecond += blend->length;
         }
         f32 secondFraction = untilSecond / spans->first->length;
         hi = firstFraction;
@@ -318,7 +318,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     double tv = ConvertFloatToDouble(t);
     if (FillOuterProductTable(0x50, 3, 2, (char*)items, hv, lv, tv)) {
         SetBlendItemWeights(blend, 0x50, 6, items);
-        SumBlendEntryVectors(6, items, (f32*)blend->sequences->p8, &self->headingVelocity);
+        SumBlendEntryVectors(6, items, (f32*)blend->sequences->pairs, &self->headingVelocity);
     }
 }
 
@@ -328,7 +328,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
 // Stores the heading and sets the six blend weights: 1 and 0 for the first two when the second
 // item has no animation, else 1-amount and amount, the rest 0; applies them to the blend and sums
 // the items' vectors into the collider's heading velocity.
-void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimationView* blend)
+void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend)
 {
     self->heading = heading;
     if (items[1].anim == 0) {
@@ -344,13 +344,13 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
     items[3].weight = 0.0f;
     items[5].weight = 0.0f;
     SetBlendItemWeights(blend, 0x50, 6, items);
-    SumBlendEntryVectors(6, items, (f32*)blend->sequences->p8, (Vec4*)&self->headingVelocity);
+    SumBlendEntryVectors(6, items, (f32*)blend->sequences->pairs, (Vec4*)&self->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's
 // velocity vector (from the animation's motion over its duration or from the key object) and then
 // sets the weights, with slot 6 starting at 1.0. Gives the blend in *out.
-void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimationView** out)
+void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnimation** out)
 {
     Vec4 here;
     Vec4 there;
@@ -377,7 +377,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 2:
             case 4:
             case 6: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)slot->anim, (BaseObject*)self->linkPartA)->mover;
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, (BaseObject*)self->linkPartA)->mover;
                 (*mover->vtbl)((PoseSource*)mover, self->linkPartA, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
@@ -385,14 +385,14 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 3:
             case 5:
             case 7: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)slot->anim, (BaseObject*)self->linkPartB)->mover;
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, (BaseObject*)self->linkPartB)->mover;
                 (*mover->vtbl)((PoseSource*)mover, self->linkPartB, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             }
         }
     }
-    BuildCombinedBlendAnimation(self, 0x20, 8, (u8*)slots, 0, 0, 0, (BlendAnimation**)out);
+    BuildCombinedBlendAnimation(self, 0x20, 8, (u8*)slots, 0, 0, 0, out);
     SetBlendItemWeights(*out, 0x20, 8, slots);
 }
 // The three weights of the slots slots[half], slots[half + 2] and slots[half + 4] that follow
@@ -435,7 +435,7 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
 // heading velocity): picks the half (forward or back) from the sign of the velocity against the
 // first slot's direction, sets the weights for it, and sets the heading velocity to the blend of
 // the slots' vectors scaled by the animation's rate.
-void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimationView* blend)
+void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, RuntimeAnimation* blend)
 {
     Vec4 acc;
     f32 scale = ((AnimationPlayer*)self->stateAnimPlayer)->speed;
@@ -475,7 +475,7 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // The velocity of a heading and speed, from six of the slots' velocities: forward (y) by the
 // heading's length ahead, and right or left by its side (x), the set picked by the walk mode.
-void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimationView* blend, f32 heading, f32 speed)
+void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, RuntimeAnimation* blend, f32 heading, f32 speed)
 {
     Vec4 local;
     // The heading in the player's frame: its y picks the half, unless the half is held the other

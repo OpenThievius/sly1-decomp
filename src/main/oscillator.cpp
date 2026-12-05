@@ -1237,7 +1237,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         return;
     }
     TransformPointBetweenFrames(0, self, &player->worldPos, &local);
-    s32 inside = IsPointInsideFaceTree((TreeNode03*)self->faceTree, (FacePoint*)&local);
+    s32 inside = IsPointInsideFaceTree((FaceTreeNode*)self->faceTree, (FacePoint*)&local);
     s32 near = 0;
     if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < 300.0f) {
         if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(local), Vu0::Q(local)))) <= 1000.0f) {
@@ -1336,12 +1336,12 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
     UpdateCollider(self, dt);
     self->count = 0;
     Collider* owner = self->root03();
-    for (ContactRow03* g = owner->contacts->head; g; g = g->next) {
+    for (ContactRow* g = owner->contacts->head; g; g = g->next) {
         for (BodyContact* it = g->head; it; it = it->next) {
             s32 side = (owner != it->end[0].body);
             Collider* near = it->end[side].part;
             if (IsObjectDescendantOf(near, self)) {
-                ContactEnd03* far = &it->end[1 - side];
+                ContactEnd* far = &it->end[1 - side];
                 Collider* o = far->part;
                 if (IsObjectOfKind(o, 0x41)) {
                     p = (ObjectGatherer*)o; AddGathererContact::Of(self, p, &far->point, &it->normal);

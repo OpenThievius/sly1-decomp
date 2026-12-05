@@ -312,7 +312,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
             break;
         }
         if (0.15f < g_gameClock.time - self->stateStart) {
-            ContactRow03* n = self->contacts->head;
+            ContactRow* n = self->contacts->head;
             if (n != 0) {
                 for (; n != 0; n = n->next) {
                     if (n->head != 0) {
@@ -607,7 +607,7 @@ s32 ChooseObjectCyclerNextState(ObjectCycler* self)
 {
     s32 touching = 0;
     s32 next;
-    for (ContactRow03* n = self->contacts->head; n != 0; n = n->next) {
+    for (ContactRow* n = self->contacts->head; n != 0; n = n->next) {
         if (n->head != 0) {
             touching = 1;
             break;

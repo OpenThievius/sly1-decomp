@@ -8,9 +8,9 @@ void StartJetpack(Jetpack* self)
     SetFollowObjects((PlacedObject*)self->follower, self->followTarget, self->followTarget);
     ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->leanBlend);
+    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (RuntimeAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
-    SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
+    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, 0xC, 5, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     u8* base = (u8*)&g_spinningSpriteElement;
     ((F32P*)(base + 0x598))->v = 0.0f;

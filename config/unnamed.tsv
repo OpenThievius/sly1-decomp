@@ -4,8 +4,8 @@ D_00217380	no reader	24 zero bytes defined as a ClassDescriptor<2>, nothing read
 D_00219260	role not shown	class descriptor of class 0x4F, which has no methods of its own (config/us/classes.tsv)
 D_00219330	role not shown	class descriptor of class 0x2B, which has no methods of its own (config/us/classes.tsv)
 D_002194E0	role not shown	class descriptor of class 0x85, which has no methods of its own (config/us/classes.tsv)
-D_002198F0	role not shown	class descriptor of class 0x35 (C35), whose only own method is a draw forwarder
-D_00219A20	role not shown	class descriptor of class 0x52 (C52), whose only own method is a draw forwarder
+D_002198F0	role not shown	class descriptor of class 0x35 (DrawForwardingCollider), whose only own method is a draw forwarder
+D_00219A20	role not shown	class descriptor of class 0x52 (DrawForwardingObject), whose only own method is a draw forwarder
 D_0022F690	role not shown	property list of class 0x2B, whose descriptor D_00219330 stays unnamed
 D_00232868	role not shown	property list of class 0x35, whose descriptor D_002198F0 stays unnamed
 D_0023A6B8	role not shown	property list of class 0x4F, whose descriptor D_00219260 stays unnamed
@@ -307,8 +307,6 @@ src/main/target_follower.cpp:FollowTune.f334	role not shown	negated into a vecto
 src/main/tint_blend_collider.cpp:f20	role not shown	not a field (a local variable)
 src/main/world_listed_object.cpp:LookSource.fC4	role not shown	copied with drag and acceleration into the look block's 0x20 (an effect's 0xD0); the stillness test wants it 0)
 src/main/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)
-type C35	role not shown	role not shown (only a draw method forwarding to Collider)
-type C52	role not shown	role not shown (only a draw method forwarding to PlacedObject)
 type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
 type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)
 type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes (four words moved as one quadword)

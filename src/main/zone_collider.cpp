@@ -698,16 +698,16 @@ struct TreeFace {
 
 // An entry of the tree walk's stack: the part of the segment from start on, in a subtree.
 struct TreeWalkEntry {
-    TreeNode03* node;       // 0x00: the subtree still to walk (0: the segment is in a leaf)
+    FaceTreeNode* node;     // 0x00: the subtree still to walk (0: the segment is in a leaf)
     f32 start;              // 0x04: where the part starts
-    TreeNode03* solid;      // 0x08: the node behind whose face the part lies (0: in front)
+    FaceTreeNode* solid;    // 0x08: the node behind whose face the part lies (0: in front)
     TreeFace* face;         // 0x0C: the face crossed at start
 };
 
 // The spans of the segment segStart-segEnd behind the faces of the tree at root, at most max of them, into
 // spans: each run of the segment behind one solid node (of the group groups gives it, when given),
 // from the point it enters to the point it leaves and the faces crossed there.
-s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
+s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
 {
     TreeWalkEntry cur;
     TreeWalkEntry stack[32];
@@ -775,7 +775,7 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* segStart, Vec4* segEnd, s32* gr
         }
         // A node: both ends on one side follow that side; a crossing within the part splits it,
         // the far piece pushed for later.
-        TreeNode03* node = cur.node;
+        FaceTreeNode* node = cur.node;
         TreeFace* face = (TreeFace*)node->face;
         f32 da = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->offset;
         f32 db = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->offset;
@@ -915,13 +915,13 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
 {
     dst->count = src->count;
     dst->count2 = src->count2;
-    dst->nodes = (TreeNode03*)AllocateFrontMemory(src->count * 12);
+    dst->nodes = (FaceTreeNode*)AllocateFrontMemory(src->count * 12);
     for (s32 i = 0; i < dst->count; i++) {
-        TreeNode03* srcNode = &src->nodes[i];
-        TreeNode03* dstNode = &dst->nodes[i];
+        FaceTreeNode* srcNode = &src->nodes[i];
+        FaceTreeNode* dstNode = &dst->nodes[i];
         dstNode->face = (void*)((s32)base->faces + ((s32)srcNode->face - (s32)self->faces));
-        dstNode->back = srcNode->back != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)srcNode->back - (s32)src->nodes)) : 0;
-        dstNode->front = srcNode->front != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)srcNode->front - (s32)src->nodes)) : 0;
+        dstNode->back = srcNode->back != 0 ? (FaceTreeNode*)((s32)dst->nodes + ((s32)srcNode->back - (s32)src->nodes)) : 0;
+        dstNode->front = srcNode->front != 0 ? (FaceTreeNode*)((s32)dst->nodes + ((s32)srcNode->front - (s32)src->nodes)) : 0;
     }
 }
 
@@ -1656,13 +1656,13 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
         }
         case 2: {
             Collider* root = self->root03();
-            ContactRow03* row = root->contacts->head;
+            ContactRow* row = root->contacts->head;
             nextMode = 0;
             for (; row; row = row->next) {
                 BodyContact* contact = row->head;
                 for (; contact; contact = contact->next) {
                     s32 side = contact->end[0].body != root;
-                    if (((ContactEnd03*)((u8*)contact + (side << 6)))->part == self) {
+                    if (((ContactEnd*)((u8*)contact + (side << 6)))->part == self) {
                         if (PassesTriggerFilters(self, contact->end[1 - side].body)) { nextMode = 1; goto done; }
                     }
                 }

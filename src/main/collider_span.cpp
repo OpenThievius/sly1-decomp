@@ -121,7 +121,7 @@ s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 m
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes != 0) {
-        return CollectTreeNodeSpans((TreeNode03*)self->tree.nodes, (Vec4*)from, (Vec4*)to, 0, max, (ColliderSpan*)out);
+        return CollectTreeNodeSpans((FaceTreeNode*)self->tree.nodes, (Vec4*)from, (Vec4*)to, 0, max, (ColliderSpan*)out);
     }
     if (self->colliderFlags & ((u64)0x8000 << 25)) {
         return CollectBoundsSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
@@ -135,7 +135,7 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
 s32 CollectColliderSpansInTree(Collider* self, void* node, void* from, void* to, s32 max, ColliderSpan* out)
 {
     if (node != 0) {
-        return CollectTreeNodeSpans((TreeNode03*)node, (Vec4*)from, (Vec4*)to, 0, max, (ColliderSpan*)out);
+        return CollectTreeNodeSpans((FaceTreeNode*)node, (Vec4*)from, (Vec4*)to, 0, max, (ColliderSpan*)out);
     }
     if (self->colliderFlags & ((u64)0x8000 << 25)) {
         return CollectBoundsSpans(&self->worldPos, (Vec4*)from, (Vec4*)to, self->sphereRadius, max, out);
@@ -523,7 +523,7 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32
     case 2:
     default:
         n = end - recs;
-        total = CollectTreeNodeSpans((TreeNode03*)((void*)(end - 1)), from, to, 0, max, out);
+        total = CollectTreeNodeSpans((FaceTreeNode*)((void*)(end - 1)), from, to, 0, max, out);
         for (i = 0; i < n; i++) {
             recs[i].obj->flags |= 0x100;
         }

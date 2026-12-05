@@ -73,17 +73,6 @@ struct AgentLinks {
 // What a state change tells the script (event 15): the old state and where the new one is.
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
 
-// What HandleAgentNotification is handed with a notification: the sender first, then a time or
-// an object, then an event code.
-struct AgentNotification {
-    void* source;           // 0x00
-    union {
-        f32 time;           // 0x04
-        void* obj;          // 0x04
-    };
-    s32 code;               // 0x08
-};
-
 // The 48-byte record CreateStateResetGroup makes for a group of StateResetObject objects: the keeper at +0x2C.
 struct ItemTimeoutGroup {
     u8 pad0[0x2C];
@@ -1095,7 +1084,7 @@ void UpdateAgentGoal(Agent* self, s32 flag)
                     break;
                 case 1: {
                     self->resumeTime = self->savedClipTime;
-                    PoseSource* mover = FindEntryByObjectId((BlendAnimationView*)self->mainClip, self)->mover;
+                    PoseSource* mover = FindEntryByObjectId((Animation*)self->mainClip, self)->mover;
                     mover->vtbl[0](mover, self, self->resumeTime, 1.0f, 0, &goal, 0);
                     break;
                 }
@@ -2176,7 +2165,7 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
 
 // Slot 62 of the agent: the turning collider's limit, and with contacts disabled a contact flagged
 // 0x12 whose surface normal points up (z above 0.7) gets no limit.
-void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit03* out)
+void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit* out)
 { ClampTurningColliderContactLimit(self, flags, out);
     if (self->contactsDisabled != 0) { if ((flags & 0x12) == 0x12) { if (0.7f < out->contact->normal.z) { out->limit = 0; } } } }
 
@@ -2303,7 +2292,7 @@ void DeliverAgentAttackHits(Agent* self)
                 }
             }
             if (i < self->attackPartCount) {
-                ContactEnd03* other = &c->end[1 - j];
+                ContactEnd* other = &c->end[1 - j];
                 Collider* part = other->part;
                 HitRequest msg;
                 Vec4 vel;

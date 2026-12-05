@@ -376,7 +376,7 @@ void CollideEffects(EffectOwner* self)
 {
     if (self->exclusive != 1) return;
     // Each part of each object in contact, unless the object or the part is marked to be skipped.
-    ContactRow03* l;
+    ContactRow* l;
     for (l = self->contacts->head; l != 0; l = l->next) {
         ListFrame it0;
         BeginListWalk::Of(&it0, &l->other->parts);

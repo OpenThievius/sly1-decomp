@@ -1395,37 +1395,16 @@ void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* 
 // The DMA chain StartBlockChainToScratchpad builds, which only it reads.
 static u8 g_blockChainTags[0x200];
 
-// The decoder's two macroblocks as the DMA chain reads them: the addresses their predictions fetch
-// from as numbers, where MpegMacroblock holds them as pointers (a pointer is what the prediction's
-// code wants, and a number what the chain's).
-struct MacroblockAddresses {
-    u32 work;               // 0x00
-    u8 pad04[4];
-    u32 src0[4];            // 0x08
-    u32 src1[4];            // 0x18
-    u8 pad28[0x12C - 0x28];
-    s32 count;              // 0x12C
-    u8 pad130[0x140 - 0x130];
-};
-
-struct ChainView {
-    u8 pad000[0x590];
-    MacroblockAddresses macroblock[2];  // 0x590
-    u8 pad810[0x810 - 0x590 - 2 * 0x140];
-    s32 current;            // 0x810
-};
-
 // Builds the DMA chain of the current picture's blocks in uncached memory (two REF tags a
 // block, the last REFE) and starts it on channel 9 (to the scratchpad): its address, its tag
 // and the channel's control word, with interrupts disabled.
-void StartBlockChainToScratchpad(MpegDecoder* decoder)
+void StartBlockChainToScratchpad(MpegDecoder* self)
 {
-    ChainView* self = (ChainView*)decoder;
     u64* tag = (u64*)(((u32)g_blockChainTags & 0x0FFFFFFF) | 0x20000000);
-    s32 blockCount = self->macroblock[self->current].count;
+    s32 blockCount = self->macroblock[self->currentMacroblock].count;
     for (s32 i = 0; i < blockCount; i++) {
-        u64 first = (u64)(self->macroblock[self->current].src0[i] & 0x0FFFFFFF) << 32;
-        u64 second = (u64)(self->macroblock[self->current].src1[i] & 0x0FFFFFFF) << 32;
+        u64 first = (u64)((uptr)self->macroblock[self->currentMacroblock].src0[i] & 0x0FFFFFFF) << 32;
+        u64 second = (u64)((uptr)self->macroblock[self->currentMacroblock].src1[i] & 0x0FFFFFFF) << 32;
         u64 id = (i == blockCount - 1) ? 0 : 3;
         tag[0] = first | 0x30000030;
         tag[2] = second | (id << 28) | 0x30;
@@ -1433,7 +1412,7 @@ void StartBlockChainToScratchpad(MpegDecoder* decoder)
     }
     DisableInterrupts();
     Sync();
-    *(volatile u32*)0x1000D480 = self->macroblock[self->current].work;
+    *(volatile u32*)0x1000D480 = self->macroblock[self->currentMacroblock].work;
     *(volatile u32*)0x1000D430 = (u32)g_blockChainTags;
     *(volatile u32*)0x1000D420 = 0;
     *(volatile u32*)0x1000D400 = 0x105;

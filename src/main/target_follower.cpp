@@ -4,7 +4,7 @@
 // Its name is ours, after the follower that most of its code serves.
 #include "common.h"
 #include "switched_collider.h"
-#include "c52.h"
+#include "draw_forwarding_object.h"
 #include "entry_table_object.h"
 #include "zone_collider.h"
 #include "child_group_object.h"

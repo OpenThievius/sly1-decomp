@@ -7,7 +7,8 @@
 #include "common.h"
 #include "placed_object.h"
 
-// An edge of a collision mesh (CollisionMesh::edges): its two vertex indices first.
+// An edge of a collision mesh (CollisionMesh::edges): its two vertex indices first. ReadMeshFromStream
+// builds them: each one in its face's list (next) and in the list of the face across it (link).
 struct MeshEdge {
     union {
         struct {
@@ -16,20 +17,23 @@ struct MeshEdge {
         };
         s16 v[2];           // 0x00
     };
-    s16 face[2];            // 0x04: the faces on either side (CreateMeshPairContacts)
+    s16 face[2];            // 0x04: its own face, then the face across it (CreateMeshPairContacts)
     MeshEdge* next;         // 0x08: the next edge of a face's list (CollectMeshEdgeHitsFromFaces)
-    u8 pad0C[0x10 - 0xC];
+    MeshEdge* link;         // 0x0C: the next edge of the list of the face across it (ReadMeshFromStream)
 };
 
 // A face of a collision mesh (CollisionMesh::faces, 0x20 bytes): its plane, then flags (8 marks a face
-// CreateMeshPairContacts has tried).
+// CreateMeshPairContacts has tried). ReadMeshFromStream builds it, CopyMeshTransformed and
+// AdvanceColliderMeshMotion recompute its plane.
 struct MeshFace {
     Vec4 normal;            // 0x00
-    f32 dist;               // 0x10
+    f32 dist;               // 0x10: the plane's distance from the origin, the normal's dot product
+                            // with the vertex ref (stored as its bits)
     MeshEdge* edges;        // 0x14: the edges that bound it, linked by next (CollectMeshEdgeHitsFromFaces)
-    u8 pad18[0x1C - 0x18];
+    MeshEdge* acrossEdges;  // 0x18: the edges whose face across is this one, linked by link (ReadMeshFromStream)
     u16 flags;              // 0x1C: 1 the face may be hit, 2 its edges are collected (CollectMeshEdgeHitsFromFaces)
-    u16 ref;                // 0x1E: the point (of the mesh's points) the plane passes through
+    u16 ref;                // 0x1E: the vertex the plane passes through (the first of the three
+                            // ReadMeshFromStream reads)
 };
 
 // A 0x70-byte hit CollectTreeNodeSpans fills (CollectEdgeContacts, AddSweptPartMeshContact) and GroupEdgesByKey

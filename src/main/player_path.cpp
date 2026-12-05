@@ -59,14 +59,14 @@ void CreatePlayerTwoEntryBlend(Player* self)
     PlayerBlendEntry* e = self->pathBlendEntries;
     s32 i = 1;
     do {
-        SampleAnimationFrameChain((BlendAnimationView*)e->anim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)out, 0);
+        SampleAnimationFrameChain((Animation*)e->anim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)out, 0);
         e->speed = out[2];
         e++;
         i--;
     } while (i >= 0);
-    BuildCombinedBlendAnimation(self, 0x10, 2, (u8*)self->pathBlendEntries, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
-    SampleAnimationFrameChain((BlendAnimationView*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
-    SampleAnimationFrameChain((BlendAnimationView*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
+    BuildCombinedBlendAnimation(self, 0x10, 2, (u8*)self->pathBlendEntries, 0, 0, 0, (RuntimeAnimation**)&self->pathBlendItem);
+    SampleAnimationFrameChain((Animation*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
+    SampleAnimationFrameChain((Animation*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
     f32 avg = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
     self->climbFootPoint.y = 0.0f;
     self->climbHandPoint.y = 0.0f;
@@ -427,7 +427,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         amount = ClampBetween(amount, 0.0f, 1.0f);
         self->pathBlendEntries[1].weight = amount;
         self->pathBlendEntries[0].weight = 1.0f - amount;
-        SetBlendItemWeights((BlendAnimationView*)self->pathBlendItem, 0x10, 2, self->pathBlendEntries);
+        SetBlendItemWeights((RuntimeAnimation*)self->pathBlendItem, 0x10, 2, self->pathBlendEntries);
     }
     SetPlayerState(self, PLAYER_STATE_CLIMB, state);
 }
@@ -447,10 +447,10 @@ void PinPlayerToPath(Player* self)
     Vec4 perp[2];
     TargetVector* path = self->aimCurve;
     BodyContact** link;
-    ContactRow03* row;
+    ContactRow* row;
     // The contact row of the path's root, or the player's own list.
     if (path->parent != 0 && (path->parent->desc->flags & 2) != 0) {
-        ContactRow03* r = self->contacts->head;
+        ContactRow* r = self->contacts->head;
         Collider* key = (Collider*)((PlacedObject*)path->parent)->root;
         while (r != 0 && r->other != key) {
             r = r->next;
@@ -459,7 +459,7 @@ void PinPlayerToPath(Player* self)
         link = row->link;
     } else {
         link = &self->extraContacts;
-        row = (ContactRow03*)link;
+        row = (ContactRow*)link;
     }
     // The path's point and direction at the player, in world space, and the two directions across
     // it.

@@ -393,7 +393,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
 - **Two copies of one address: an argument read first.** Retail's `addu a0,s3,s2; move a1,a0`
   (loads through a0, the store through a1) is the address expanded inside each memory reference
   (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].v10);` at the
-  block's top; `ContactEnd03* end = &c->end[e]` gives `addu a0,s2,s3` and one register. The read
+  block's top; `ContactEnd* end = &c->end[e]` gives `addu a0,s2,s3` and one register. The read
   first also puts the load before the weight's computation, which gives the block's VU0
   registers.
 - **A store of a vector's x from a GPR of reload's choosing.** The separation stored as bits:

@@ -21,7 +21,7 @@ struct RangeRecord;
 struct SequenceMessage;
 struct SequenceStep;
 struct StepSequence;
-struct StepSequenceHost;
+struct SwitchedCollider;
 struct TextureRenderObject;
 
 void InitPooledObject(PooledObject* self);
@@ -67,7 +67,7 @@ void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);
-void ShowStepSequenceText(StepSequence* sequence, StepSequenceHost* host);
+void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
 void ChooseStepSequenceState(StepSequence* self);
 void ResetStepSequence(StepSequence* self);
 void AddSequenceExtraTarget(StepSequence* self, s32 key, u32 kind);

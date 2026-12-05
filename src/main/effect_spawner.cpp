@@ -3139,7 +3139,7 @@ s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point)
     TransformPointBetweenFrames(0, self, (Vec4*)point, &localPoint);
     Vu0::Q(inverseScale) = Vu0::FromFloat(1.0f / self->currentScale);
     Vu0::Q(localPoint) = Vu0::MulX(Vu0::Q(localPoint), Vu0::Q(inverseScale));
-    return IsPointInsideFaceTree((TreeNode03*)self->links, (FacePoint*)&localPoint);
+    return IsPointInsideFaceTree((FaceTreeNode*)self->links, (FacePoint*)&localPoint);
 }
 
 // The file's .data, 0x261F70 to 0x262180, in retail's order. The two packet streams

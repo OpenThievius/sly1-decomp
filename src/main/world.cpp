@@ -1508,12 +1508,12 @@ BodyContactTable* TakeContactTable(World* owner, Collider* self)
 void ReleaseContactTable(World* owner, BodyContactTable* handle)
 {
     // Each row: unlink the other body's mirror row and free the contacts between the two bodies
-    ContactRow03* row = handle->head;
+    ContactRow* row = handle->head;
     if (row != 0) {
         void* freeList = &owner->contactRowPool;
         do {
-            ContactRow03* next = row->next;
-            ContactRow03* mirror = UnlinkContactRow(owner, &row->other->contacts->head, handle);
+            ContactRow* next = row->next;
+            ContactRow* mirror = UnlinkContactRow(owner, &row->other->contacts->head, handle);
             if (row->head != 0) {
                 FreePooledContactChain(owner, row->head);
                 if (!(row->other->colliderFlags & (1ULL << 55))) {

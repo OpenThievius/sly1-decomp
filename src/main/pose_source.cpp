@@ -589,18 +589,18 @@ void GetNoWeightCurveTimes(WeightCurve* self, s32* outCount, s32* outTimes)
 
 // Reads the keys of a Hermite weight curve from the stream: count, then per key the time (in 1/60
 // s, stored in seconds), the value, two bytes and two slope values.
-void ReadTangentWeightCurve(TangentWeightCurve* self, Stream83* src)
+void ReadTangentWeightCurve(TangentWeightCurve* self, BufferedStream* src)
 {
-    self->count = ReadBufferedU16((BufferedStream*)src);
+    self->count = ReadBufferedU16(src);
     self->keys = (TangentWeightKey*)AllocateFrontMemory(0x18 * self->count);
     for (s32 i = 0; i < self->count; i++) {
         TangentWeightKey* entry = self->keys + i;
-        entry->time = (f32)ReadBufferedS16((BufferedStream*)src) * 0.016666668f;
-        entry->value = ReadBufferedFloat((BufferedStream*)src);
-        entry->c = ReadBufferedS8((BufferedStream*)src);
-        entry->kind = ReadBufferedS8((BufferedStream*)src);
-        entry->d = ReadBufferedFloat((BufferedStream*)src);
-        entry->f = ReadBufferedFloat((BufferedStream*)src);
+        entry->time = (f32)ReadBufferedS16(src) * 0.016666668f;
+        entry->value = ReadBufferedFloat(src);
+        entry->c = ReadBufferedS8(src);
+        entry->kind = ReadBufferedS8(src);
+        entry->d = ReadBufferedFloat(src);
+        entry->f = ReadBufferedFloat(src);
     }
 }
 
@@ -641,21 +641,21 @@ void GetTangentWeightCurveTimes(TangentWeightCurve* self, s32* outCount, f32** o
 // Reads the keys of a Bezier weight curve from the stream: count, then per key the time (stored in
 // 1/60 s, converted to seconds), the value, two bytes, a slope and the two control points as
 // offsets from the value (before and after).
-void ReadControlPointWeightCurve(ControlPointWeightCurve* self, Stream83* src)
+void ReadControlPointWeightCurve(ControlPointWeightCurve* self, BufferedStream* src)
 {
-    self->count = ReadBufferedU16((BufferedStream*)src);
+    self->count = ReadBufferedU16(src);
     self->keys = (ControlPointWeightKey*)AllocateFrontMemory(0x20 * self->count);
     for (s32 i = 0; i < self->count; i++) {
         ControlPointWeightKey* entry = self->keys + i;
-        entry->time = (f32)ReadBufferedS16((BufferedStream*)src) * 0.016666668f;
-        entry->value = ReadBufferedFloat((BufferedStream*)src);
-        entry->c = ReadBufferedS8((BufferedStream*)src);
-        entry->kind = ReadBufferedS8((BufferedStream*)src);
-        entry->inHandleTime = ReadBufferedFloat((BufferedStream*)src);
-        f32 inOffset = ReadBufferedFloat((BufferedStream*)src);
+        entry->time = (f32)ReadBufferedS16(src) * 0.016666668f;
+        entry->value = ReadBufferedFloat(src);
+        entry->c = ReadBufferedS8(src);
+        entry->kind = ReadBufferedS8(src);
+        entry->inHandleTime = ReadBufferedFloat(src);
+        f32 inOffset = ReadBufferedFloat(src);
         entry->inHandleValue = entry->value - inOffset;
-        entry->outHandleTime = ReadBufferedFloat((BufferedStream*)src);
-        f32 outOffset = ReadBufferedFloat((BufferedStream*)src);
+        entry->outHandleTime = ReadBufferedFloat(src);
+        f32 outOffset = ReadBufferedFloat(src);
         entry->outHandleValue = entry->value + outOffset;
     }
 }
@@ -728,14 +728,14 @@ void EvaluateLinearWeightCurve(LinearWeightCurve* self, s32 owner, s32 flags, f3
 
 // Reads a count and that many (time, value) keys from the stream; times are stored in 1/60 s ticks
 // and converted to seconds.
-void ReadLinearWeightCurve(LinearWeightCurve* self, Stream83* src)
+void ReadLinearWeightCurve(LinearWeightCurve* self, BufferedStream* src)
 {
-    self->count = ReadBufferedU16((BufferedStream*)src);
+    self->count = ReadBufferedU16(src);
     self->keys = (LinearWeightKey*)AllocateFrontMemory(self->count << 3);
     for (s32 i = 0; i < self->count; i++) {
         LinearWeightKey* entry = self->keys + i;
-        entry->time = (f32)ReadBufferedS16((BufferedStream*)src) * 0.016666668f;
-        entry->value = ReadBufferedFloat((BufferedStream*)src);
+        entry->time = (f32)ReadBufferedS16(src) * 0.016666668f;
+        entry->value = ReadBufferedFloat(src);
     }
 }
 
@@ -769,18 +769,18 @@ void EvaluateAxisCurves(WeightCurve** axis, PlacedObject* owner, s32 flags, Vec4
 
 // Reads a vector and a 3-bit mask, then for each set bit one weight curve (kind byte, then the
 // curve's own read) into curves[0..2], one per axis.
-void ReadAxisCurves(WeightCurve** curves, Vec4* base, Stream83* src)
+void ReadAxisCurves(WeightCurve** curves, Vec4* base, BufferedStream* src)
 {
-    s32 mask = ReadBufferedU8((BufferedStream*)src);
+    s32 mask = ReadBufferedU8(src);
     WeightCurve** slot = curves;
-    ReadBufferedVector3((BufferedStream*)src, base);
+    ReadBufferedVector3(src, base);
     s32 i = 2;
     do {
         s32 bit = mask & 1;
         mask >>= 1;
         if (bit) {
-            WeightCurve* curve = CreateWeightCurve(ReadBufferedU8((BufferedStream*)src));
-            void (*fn)(WeightCurve*, Stream83*) = curve->vt->read;
+            WeightCurve* curve = CreateWeightCurve(ReadBufferedU8(src));
+            void (*fn)(WeightCurve*, BufferedStream*) = curve->vt->read;
             if (fn)
                 fn(curve, src);
             *slot = curve;
@@ -843,9 +843,9 @@ void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, s32 flags, f32* values, 
 
 // Reads a list of vector keys from the stream: a count, then per key the time (in 1/60 s, stored in
 // seconds) and three vectors. Gives the count and the allocated array.
-void ReadVectorKeys(s32* outCount, VectorKey** outItems, Stream83* src)
+void ReadVectorKeys(s32* outCount, VectorKey** outItems, BufferedStream* src)
 {
-    s32 count = ReadBufferedU16((BufferedStream*)src);
+    s32 count = ReadBufferedU16(src);
     VectorKey* items = (VectorKey*)AllocateFrontMemory(count << 6);
     if (count > 0) {
         u8* outTangentSlot = (u8*)&items->v2;
@@ -855,12 +855,12 @@ void ReadVectorKeys(s32* outCount, VectorKey** outItems, Stream83* src)
         s32 left = count;
         do {
             left--;
-            key->time = (f32)ReadBufferedS16((BufferedStream*)src) * 0.016666668f;
-            ReadBufferedVector3((BufferedStream*)src, valueSlot);
+            key->time = (f32)ReadBufferedS16(src) * 0.016666668f;
+            ReadBufferedVector3(src, valueSlot);
             valueSlot += 0x40;
-            ReadBufferedVector3((BufferedStream*)src, inTangentSlot);
+            ReadBufferedVector3(src, inTangentSlot);
             inTangentSlot += 0x40;
-            ReadBufferedVector3((BufferedStream*)src, outTangentSlot);
+            ReadBufferedVector3(src, outTangentSlot);
             outTangentSlot += 0x40;
             key++;
         } while (left != 0);
@@ -899,7 +899,7 @@ void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, s32
 // Reads the three axis curves of a position curve from the stream and works out whether it is
 // closed: the curve is marked closed when its first and last key positions are less than 1 unit
 // apart (or it has no keys).
-void ReadAxisPositionCurve(AxisPositionCurve* self, Stream83* stream)
+void ReadAxisPositionCurve(AxisPositionCurve* self, BufferedStream* stream)
 {
     Vec4 ends[2];
     s32 count;
@@ -936,7 +936,7 @@ void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* 
 
 // Reads the position keys from the stream and sets closed when the last key is within 1 unit of the
 // first (a single key counts as closed).
-void ReadVectorKeyPositionCurve(VectorKeyPositionCurve* self, Stream83* stream)
+void ReadVectorKeyPositionCurve(VectorKeyPositionCurve* self, BufferedStream* stream)
 {
     ReadVectorKeys(&self->count, &self->keys, stream);
     if (self->count < 2) {
@@ -977,7 +977,7 @@ void GetAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32 flag
 // Reads the three axis curves of a rotation curve from the stream and works out whether it is
 // closed: the rotations at its first and last key are compared and the curve is marked closed when
 // they differ by less than 0.01 in angle (or it has no keys).
-void ReadAxisRotationCurve(AxisRotationCurve* self, Stream83* stream)
+void ReadAxisRotationCurve(AxisRotationCurve* self, BufferedStream* stream)
 {
     AxisCurveClosure ends;
     s32 result;
@@ -1032,7 +1032,7 @@ void GetKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s32 fl
 
 // Reads the rotation keys from the stream and sets closed when the curve loops: the rotation from
 // the first key to the last is under 0.01 in angle (a single key counts as closed).
-void ReadKeyedRotationCurve(KeyedRotationCurve* self, Stream83* stream)
+void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
 {
     KeyedCurveClosure ends;
     s32 result;
@@ -1072,7 +1072,7 @@ void EvaluateAxisScaleCurve(AxisScaleCurve* self, PlacedObject* owner, s32 flags
 }
 
 // Reads the three per-axis scale curves from the stream.
-void ReadAxisScaleCurve(AxisScaleCurve* self, Stream83* stream)
+void ReadAxisScaleCurve(AxisScaleCurve* self, BufferedStream* stream)
 {
     ReadAxisCurves(self->axis, &self->base, stream);
 }
@@ -1099,7 +1099,7 @@ void EvaluateKeyedScaleCurve(KeyedScaleCurve* self, PlacedObject* owner, s32 fla
 }
 
 // Reads the scale keys from the stream.
-void ReadKeyedScaleCurve(KeyedScaleCurve* self, Stream83* stream)
+void ReadKeyedScaleCurve(KeyedScaleCurve* self, BufferedStream* stream)
 {
     ReadVectorKeys(&self->count, &self->keys, stream);
 }

@@ -182,7 +182,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);
-void ShowStepSequenceText(StepSequence* sequence, StepSequenceHost* host);
+void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
 void ChooseStepSequenceState(StepSequence* self);
 void SetAssistLevel(AssistController* self, f32 level);
 void AppendToList(ObjectList* self, void* item);
@@ -1048,7 +1048,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 {
     s32 interact[2];
     s32 nextState;
-    StepSequenceHost* host;
+    SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
     // A timer caption, a locked voice or a fade-out sends a waiting sequence back to idle.
@@ -1064,12 +1064,12 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     // What the active collider (Sly) allows: interact[0] to show the hint, [1] to start.
     FillMemory(interact, 0, 8);
-    host = (StepSequenceHost*)GetActiveSwitchedCollider();
+    host = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&g_camera->baseController) != 0) {
         interact[1] = 0;
         interact[0] = 0;
     } else if (host != 0) {
-        host->vt->getInteractFlags(host, self, interact);
+        host->desc05()->getInteractFlags(host, self, interact);
     } else {
         interact[1] = 1;
     }
@@ -1459,10 +1459,10 @@ void RunStepSequence(StepSequence* self)
 
 // Shows the text step: through the given host's method if there is one, else by pushing the
 // typed-text caption box on the element stack.
-void ShowStepSequenceText(StepSequence* sequence, StepSequenceHost* host)
+void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
     if (host != 0) {
-        host->vt->receiveNode(host, sequence);
+        host->desc05()->receiveNode(host, sequence);
     } else {
         g_typedTextCaptionBox.child = sequence;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);

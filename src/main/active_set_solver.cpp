@@ -212,7 +212,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
     item->axes = (u8(*)[16])axes;
     Vec4 out[2];
     for (s32 i = 0; i < contactCount; i++, axes++) {
-        ContactEnd03* ends = contacts[i]->end;
+        ContactEnd* ends = contacts[i]->end;
         for (s32 j = 0; j < 2; j++) {
             Collider* body = ends[j].body;
             if (body == 0 || body->solverIndex < 0) {
@@ -498,7 +498,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         twin->twin = frictionItem;
         f32 mag = -Fpu::Sqrt(top);
         frictionItem->owner = bestContact;
-        ContactEnd03* end = bestContact->end;
+        ContactEnd* end = bestContact->end;
         frictionItem->val = mag;
         Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(best), Vu0::Scalar(1.0f / mag));
         frictionItem->kind = 1;

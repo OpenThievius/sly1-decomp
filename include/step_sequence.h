@@ -16,15 +16,6 @@ struct StepSequence;
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct IdLinkedObject;   // id_linked_object.h
 
-// The entry GetActiveSwitchedCollider returns; its slot at 0x154 gives the state of the controls.
-struct StepSequenceHost;
-struct VtEnt65 {
-    u8 pad[0x154];
-    void (*getInteractFlags)(void* o, StepSequence* self, s32* q); // 0x154: slot 81 of the switched collider's descriptor (SwitchedColliderDescriptor::getInteractFlags): the two flags of the controls (UpdateStepSequence)
-    void (*receiveNode)(StepSequenceHost* o, void* value);    // 0x158: slot 82 (SwitchedColliderDescriptor::receiveNode): shows a step's text (ShowStepSequenceText)
-};
-struct StepSequenceHost { VtEnt65* vt; };
-
 // A step (0x28 bytes): ReadSequenceSteps reads `type` and then, by type, the words after it
 // (0 and 7: an optional block at +4; 1, 2: two shorts; 3: two floats, two bytes, a string at
 // +0x14 and four shorts; 4: a short). SkipRemainingSteps plays them; TestStepWaitConditions looks ahead.

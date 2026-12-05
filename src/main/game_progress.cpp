@@ -36,7 +36,7 @@
 #include "camera.h"
 #include "object_finder.h"
 #include "element_stack.h"
-#include "mesh_face03.h"
+#include "mesh_collision.h"
 #include "screen_element.h"
 #include "globals.h"
 #include "functions/anim_record.h"
@@ -1270,10 +1270,10 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
             TransformByMatrixWithW((const Quad16*)matrix, v, 1.0f, v);
         }
         for (s32 i = 0; i < dst->faceCount; i++) {
-            MeshFace03* face = &((MeshFace03*)dst->faces)[i];
+            MeshFace* face = &((MeshFace*)dst->faces)[i];
             TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
-            Vec4* vert = (Vec4*)((face->vert << 4) + (uptr)dst->verts);
-            face->offset = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vert)));
+            Vec4* vert = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
+            *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vert)));
             Vec4* p = &((Vec4*)dst->points)[i];
             TransformByMatrixWithW((const Quad16*)matrix, p, 1.0f, p);
         }
@@ -1592,7 +1592,7 @@ u8* InitVertexBatch(VertexBatch* batch)
     Camera* camera = g_camera;
     batch->f98 = 1;
     batch->scale = 1.0f;
-    batch->fogTerms = *(CameraBlock16*)camera->fogTerms;
+    batch->fogTerms = *(FogTermBytes*)camera->fogTerms;
     batch->flaggedLightCount = 0;
     batch->lightCount = 0;
     batch->f94 = -1;

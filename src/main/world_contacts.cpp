@@ -107,9 +107,9 @@ ContactRowNode* PushContactRow(World* self, ContactRowList* list, ContactRowSour
 
 // Removes from the singly linked list the row whose other collider is the table's owner and
 // gives it back, or 0 when there is none.
-ContactRow03* UnlinkContactRow(void* context, ContactRow03** head, BodyContactTable* key)
+ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable* key)
 {
-    ContactRow03* node = *head;
+    ContactRow* node = *head;
     Collider* wanted = key->owner;
     while (node) {
         if (node->other == wanted) {
@@ -125,7 +125,7 @@ ContactRow03* UnlinkContactRow(void* context, ContactRow03** head, BodyContactTa
 // The contact row of this collider's root that is about the other collider's root, or 0.
 void* FindContactRow(Collider* self, Collider* other)
 {
-    ContactRow03* cur = self->root03()->contacts->head;
+    ContactRow* cur = self->root03()->contacts->head;
     PlacedObject* key = other->root;
     if (cur != 0) {
         do {

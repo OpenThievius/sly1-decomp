@@ -1671,9 +1671,9 @@ Three other differences closed the near miss, each shrinking the size gap first:
 
 Matched 2026-11-10. The near miss was 8 bytes short, with no rodata at fault: retail's blend
 loop has `move a2, v1` before it (and the loop label's 8-byte alignment then adds a `nop`).
-That copy is loop.c's: the loop body read `self->hook` again (`((VertexBlend03*)self->hook)
-->vectors[idx[j]]`), loop.c moved that load to the preheader as a pseudo of its own, and cse2
-turned the preheader's load into a copy of the register the `vectors == 0` test had loaded.
+That copy is loop.c's: the loop body read `self->hook` again (`((MeshMotion*)self->hook)
+->velocity[idx[j]]`), loop.c moved that load to the preheader as a pseudo of its own, and cse2
+turned the preheader's load into a copy of the register the `velocity == 0` test had loaded.
 A local `h` read in the loop is one pseudo and no copy. Spot it: a `move` of a just-tested
 pointer into the register a loop reads it through.
 

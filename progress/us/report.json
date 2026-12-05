@@ -20597,7 +20597,7 @@
      "address": "120",
      "metadata": {
       "virtual_address": "1492200",
-      "demangled_name": "DrawC35Collider"
+      "demangled_name": "ForwardColliderDraw"
      }
     },
     {
@@ -20607,7 +20607,7 @@
      "address": "152",
      "metadata": {
       "virtual_address": "1492232",
-      "demangled_name": "DrawC52Object"
+      "demangled_name": "ForwardPlacedObjectDraw"
      }
     },
     {

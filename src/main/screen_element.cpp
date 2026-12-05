@@ -68,8 +68,12 @@ struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
 struct GlyphCycleTable { s8* p; s32 pad; };
 
+// The gauge's font (Font, font.h) as DrawGauge calls its table's entry 8 (DrawFontGlyphTurned):
+// the position's two floats declared before the glyph, the colour and the writer. FontVt's own
+// order (the method's, floats last) loads the colour after the floats, where retail loads it
+// before them, so DrawGauge keeps this form of the entry.
 struct FontMethodEntry { s16 delta; s16 index; void (*fn)(void* self, f32 x, f32 y, s32 a, s32 b, void* c); };
-struct ElementFontView { u8 pad[0x4C]; FontMethodEntry* vtbl; };
+struct GaugeIconFont { u8 pad[0x4C]; FontMethodEntry* vtbl; };
 
 // The curve DrawLetterGlyphElement keeps in memory: where it starts, a floor stored as the word 0, and a rate.
 struct PopCurve {
@@ -1233,7 +1237,7 @@ void DrawGauge(GaugeBar* self)
     }
     // The gauge's icon (glyph 0x7A), then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
-    ElementFontView* text = (ElementFontView*)self->font;
+    GaugeIconFont* text = (GaugeIconFont*)self->font;
     FontMethodEntry* ve = &text->vtbl[8];
     // the class's this-adjustment from its vtable, not a field
     ve->fn((u8*)self->font + ve->delta, self->x, self->y, 0x7A, out.color.value, &g_gsPacketWriter);

@@ -12,7 +12,7 @@
 #include "trail_ring.h"
 
 struct PointGraphObject;
-struct BlendAnimationView;
+struct RuntimeAnimation;
 struct SwitchedCollider;
 struct TurningCollider;
 struct MemberObject;     // class 0x77 (transform_object.h)
@@ -228,8 +228,8 @@ struct SwitchedColliderDescriptor : ColliderDescriptor {
     void (*startEffect)(SwitchedCollider* self, s32 mode, PlacedObject* other); // 0x148: slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...)
     void (*setMode)(SwitchedCollider* self, s32 state);          // 0x14C: slot 79, the mode at +0x600 (SetSwitchedColliderMode)
     void (*finishHit)(SwitchedCollider* self);                   // 0x150: slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...)
-    void* getInteractFlags;                                      // 0x154: slot 81, fill two flags (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags)
-    void* receiveNode;                                           // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowTypedTextCaptionBox) [inference]
+    void (*getInteractFlags)(SwitchedCollider* self, void* other, s32* flags); // 0x154: slot 81, fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider)
+    void (*receiveNode)(SwitchedCollider* self, void* node);     // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowTypedTextCaptionBox) [inference]; ShowStepSequenceText hands it a step sequence's text
     SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // 0x15C: slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetPlayerLinkedColliderTarget)
 };
 
@@ -368,29 +368,29 @@ enum AttackVolume {
 
 struct Player : TurningCollider {
     PlayerBlendItem sixWayItems[6]; // 0x720: the six items of state 1's blend (CreateSixEntryBlend)
-    BlendAnimationView* sixWayBlend; // 0x900: the blend of state 1, six entries
+    RuntimeAnimation* sixWayBlend; // 0x900: the blend of state 1, six entries
     u8 pad904[0x910 - 0x904];
     BlendSlot eightWaySlots[8]; // 0x910: the eight slots of state 5's blend, and of the invisible sneak
-    BlendAnimationView* eightWayBlend; // 0xA10: the blend of state 5, eight entries
+    RuntimeAnimation* eightWayBlend; // 0xA10: the blend of state 5, eight entries
     s32 eightWayHalf;       // 0xA14: -1, 0 or 1: which three of the blend slots take the weights (UpdateEightEntryBlendWeights)
     u8 padA18[0xA20 - 0xA18];
     BlendSlot sneakSlots[8]; // 0xA20: the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
-    BlendAnimationView* sneakBlend; // 0xB20
+    RuntimeAnimation* sneakBlend; // 0xB20
     void* sneakIdleAnim;    // 0xB24: link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
     void* fB28;             // 0xB28
     void* fB2C;             // 0xB2C
     BlendSlot sneakReversedSlots[8]; // 0xB30: the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
-    BlendAnimationView* sneakReversedBlend; // 0xC30
+    RuntimeAnimation* sneakReversedBlend; // 0xC30
     void* sneakReversedIdleAnim; // 0xC34: link 0xB2; the same for SNEAK_REVERSED and INVISIBLE
     void* fC38;             // 0xC38
     void* fC3C;             // 0xC3C
     PlayerBlendItem barrelItems[6]; // 0xC40: the six items of PLAYER_CONTEXT_MODE_BARREL's blend
-    BlendAnimationView* barrelBlend; // 0xE20
+    RuntimeAnimation* barrelBlend; // 0xE20
     void* barrelIdleAnim;   // 0xE24: link 0xBB; the animation of CONTEXT_IDLE and CONTEXT_ENTER in a barrel
     u8 padE28[0xE2C - 0xE28];
     void* barrelExitAnim;   // 0xE2C: link 0xBD; SetPlayerState plays it in PLAYER_SUBSTATE_BARREL_EXIT
     PlayerBlendItem railItems[6]; // 0xE30: the six items of PLAYER_CONTEXT_MODE_RAIL's blend
-    BlendAnimationView* railBlend; // 0x1010
+    RuntimeAnimation* railBlend; // 0x1010
     void* reachIdleAnim;    // 0x1014: link 0xC4; the animation of CONTEXT_IDLE and CONTEXT_ENTER in REACH
     void* climbGrabAnim;    // 0x1018: the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
     void* climbReleaseAnim; // 0x101C: that of PLAYER_CANE_MODE_CLIMB_RELEASE
@@ -636,6 +636,18 @@ struct Player : TurningCollider {
     u8 pad2BEC[0x2BF0 - 0x2BEC];
 };
 
+// What an agent's notification handler (HandleAgentNotification, slot 13, and its overrides:
+// HandleMzRubyBossNotification) is handed with a notification: the sender first, then a time or
+// an object, then an event code (kind 0x13: an animation marker's, such as 0x1A5).
+struct AgentNotification {
+    void* source;           // 0x00
+    union {
+        f32 time;           // 0x04
+        void* obj;          // 0x04
+    };
+    s32 code;               // 0x08
+};
+
 // Class 0x08: a character the AI drives (state machine, path, targets, attacks). The base of the
 // guards (FlashlightGuard, ConeGuard), the bosses and the minigame creatures (Piranha, Chicken,
 // BombRooster); its squad, alert and search fields serve the guards.
@@ -824,7 +836,7 @@ struct MuggshotBoss : Agent {
     s32 busy;               // 0xC10
     u8 padC14[0xC20 - 0xC14];
     PlayerBlendItem blendItems[6]; // 0xC20: the six entries of the clip blend (CreateSixEntryBlend)
-    BlendAnimationView* blendView; // 0xE00
+    RuntimeAnimation* blendView; // 0xE00
     s32 firstInRange;       // 0xE04: its first clip was in range last frame (UpdateMuggshotBossState)
     s32 secondInRange;      // 0xE08: the second's
     void* walkerGraph;      // 0xE0C

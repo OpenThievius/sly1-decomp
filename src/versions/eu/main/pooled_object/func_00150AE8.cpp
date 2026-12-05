@@ -6,7 +6,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 {
     s32 interact[2];
     s32 nextState;
-    StepSequenceHost* host;
+    SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
     if (!(((PalSprintCaption*)&g_timerCaption)->state < 2 && ((PalSprintCaption*)&g_timerCaption)->pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
@@ -21,12 +21,12 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     // What the active collider (Sly) allows: interact[0] to show the hint, [1] to start.
     FillMemory(interact, 0, 8);
-    host = (StepSequenceHost*)GetActiveSwitchedCollider();
+    host = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&(g_camera)->baseController) != 0) {
         interact[1] = 0;
         interact[0] = 0;
     } else if (host != 0) {
-        host->vt->getInteractFlags(host, self, interact);
+        host->desc05()->getInteractFlags(host, self, interact);
     } else {
         interact[1] = 1;
     }

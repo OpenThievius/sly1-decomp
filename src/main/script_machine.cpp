@@ -3538,7 +3538,7 @@ ScriptValue* SampleScriptAnimation(ScriptValue* ret, s32 count, ScriptValue* arg
     if (mask & 8) {
         q8 = (u8*)AllocateBackMemory(n * sizeof(ScriptSampleQuad));
     }
-    SampleAnimationFrameChain((BlendAnimationView*)anim, a, b, (PlacedObject*)from, (PlacedObject*)to, n, (Vec4*)positions, (Mat3*)rotations,
+    SampleAnimationFrameChain((Animation*)anim, a, b, (PlacedObject*)from, (PlacedObject*)to, n, (Vec4*)positions, (Mat3*)rotations,
                   (Vec4*)q4, (Vec4*)q8);
     ScriptValueNode* head = 0;
     ScriptValueNode* tail = 0;

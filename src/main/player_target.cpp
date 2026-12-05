@@ -1308,7 +1308,7 @@ void UpdatePlayerTargetPhase(Player* self)
     switch (self->subState) {
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
         BlendSlot* slots;
-        BlendAnimationView* n;
+        RuntimeAnimation* n;
         void* sounds;
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:

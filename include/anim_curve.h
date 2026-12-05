@@ -17,7 +17,7 @@
 
 #include "placed_object.h"
 
-struct Stream83;     // the level stream a curve is read from (ReadBufferedS16 and friends)
+struct BufferedStream;     // the level stream a curve is read from (ReadBufferedS16 and friends)
 struct Animation;
 struct PositionCurve;
 struct RotationCurve;
@@ -38,7 +38,7 @@ struct AnimCurve {
 // array, which may be 0). The floats come right after the owner: retail's callers set $f12
 // and $f13 before $a2 (EvaluateAxisCurves).
 typedef void (*WeightCurveEval)(WeightCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope);
-typedef void (*WeightCurveRead)(WeightCurve* self, Stream83* stream);
+typedef void (*WeightCurveRead)(WeightCurve* self, BufferedStream* stream);
 typedef void (*WeightCurveTimes)(WeightCurve* self, s32* outCount, f32** outTimes);
 struct WeightCurveVt {
     WeightCurveEval eval;      // 0x00
@@ -143,7 +143,7 @@ struct ValueBlendWeightCurve : AngleBlendWeightCurve {
 // and $f12 or $f13 before the mode's $a2 where nothing else orders them (RefineNearestAnimationPathTime,
 // HandleAgentNotification; docs/TOOLCHAIN.md, "A prototype's parameter order").
 typedef void (*PositionCurveEval)(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope);
-typedef void (*PositionCurveRead)(PositionCurve* self, Stream83* stream);
+typedef void (*PositionCurveRead)(PositionCurve* self, BufferedStream* stream);
 typedef void (*PositionCurveTimes)(PositionCurve* self, s32* outCount, f32** outTimes);
 struct PositionCurveVt {
     PositionCurveEval eval;         // 0x00
@@ -155,6 +155,8 @@ struct PositionCurveVt {
 struct PositionCurve {
     const PositionCurveVt* vt;      // 0x00
     s32 kind;                       // 0x04: 0..2
+    s32 closed;                     // 0x08: the curve ends where it began (each kind sets it as it
+                                    // reads; a blend, kind 2, only when all its targets are)
 };
 
 // A key of a kind 1 curve: a time and three vectors (ReadVectorKeys reads it, EvaluateVectorKeyCurve
@@ -169,8 +171,8 @@ struct __attribute__((aligned(16))) VectorKey {
 
 // Kind 0 (g_positionCurveKind0Methods, 0x30 bytes): a base vector and a weight curve for each axis (ReadAxisCurves
 // reads them, GatherAxisCurveTimes gathers their key times).
+// closed: the first and last values are under 1.0 apart (or there are none).
 struct AxisPositionCurve : PositionCurve {
-    s32 closed;                // 0x08: the first and last values are under 1.0 apart (or there are none)
     u8 pad0C[0x10 - 0x0C];     // 0x0C
     Vec4 base;                 // 0x10
     WeightCurve* axis[3];      // 0x20
@@ -178,15 +180,14 @@ struct AxisPositionCurve : PositionCurve {
 };
 
 // Kind 1 (g_positionCurveKind1Methods, 0x14 bytes).
+// closed: the last key is within 1.0 of the first (squared) or there is one key.
 struct VectorKeyPositionCurve : PositionCurve {
-    s32 closed;                 // 0x08: the last key is within 1.0 of the first (squared) or there is one key
     s32 count;                  // 0x0C
     VectorKey* keys;            // 0x10
 };
 
 // Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): nothing read yet.
 struct PositionCurveKind2 : PositionCurve {
-    s32 closed;             // 0x8
     BlendConfig* cfg;       // 0xC: the records it mixes (EvaluateBlendedPositionCurve)
     BlendSequence* seq;     // 0x10: the time map, or 0
     PositionCurve** targets; // 0x14: one for each record of cfg
@@ -200,7 +201,7 @@ typedef void (*RotationCurveEval)(RotationCurve* self, PlacedObject* owner, s32 
 // Slot 1 gives the angles (and the state vector) of the same evaluation, without the matrix:
 // the kind 2 blend (EvaluateBlendedRotationCurve) mixes its targets' angles by it.
 typedef void (*RotationCurveGet)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outAngles, void* outVec, f32 key, f32 scale);
-typedef void (*RotationCurveRead)(RotationCurve* self, Stream83* stream);
+typedef void (*RotationCurveRead)(RotationCurve* self, BufferedStream* stream);
 typedef void (*RotationCurveTimes)(RotationCurve* self, s32* outCount, f32** outTimes);
 struct RotationCurveVt {
     RotationCurveEval eval;         // 0x00
@@ -212,12 +213,12 @@ struct RotationCurveVt {
 struct RotationCurve {
     const RotationCurveVt* vt;      // 0x00
     s32 kind;                       // 0x04: 0..2
+    s32 closed;                     // 0x08: the curve ends where it began, as PositionCurve::closed
 };
 
 // Kind 0 (g_rotationCurveKind0Methods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
 // curve ends where it began (ReadAxisRotationCurve).
 struct AxisRotationCurve : RotationCurve {
-    s32 closed;                // 0x08
     u8 pad0C[0x10 - 0x0C];     // 0x0C
     Vec4 base;                 // 0x10
     WeightCurve* axis[3];      // 0x20
@@ -225,15 +226,14 @@ struct AxisRotationCurve : RotationCurve {
 };
 
 // Kind 1 (g_rotationCurveKind1Methods, 0x14 bytes): keys as the position curves' kind 1.
+// closed: set by ReadKeyedRotationCurve as ReadAxisRotationCurve does.
 struct KeyedRotationCurve : RotationCurve {
-    s32 closed;                 // 0x08: set by ReadKeyedRotationCurve as ReadAxisRotationCurve does
     s32 count;                  // 0x0C
     VectorKey* keys;            // 0x10
 };
 
 // Kind 2 (g_rotationCurveKind2Methods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
 struct RotationCurveKind2 : RotationCurve {
-    s32 closed;             // 0x08
     BlendConfig* cfg;       // 0x0C: the records it mixes
     BlendSequence* seq;     // 0x10: the time map, or 0
     RotationCurve** targets; // 0x14: one for each record of cfg
@@ -243,7 +243,7 @@ struct RotationCurveKind2 : RotationCurve {
 // ---------------------------------------------------------------------------------------------
 // The scale curves: CreateScaleCurve makes them, by kind 0..1.
 typedef void (*ScaleCurveEval)(ScaleCurve* self, PlacedObject* owner, void* mode, void* out, f32 factor);
-typedef void (*ScaleCurveRead)(ScaleCurve* self, Stream83* stream);
+typedef void (*ScaleCurveRead)(ScaleCurve* self, BufferedStream* stream);
 typedef void (*ScaleCurveTimes)(ScaleCurve* self, s32* outCount, f32** outTimes);
 struct ScaleCurveVt {
     ScaleCurveEval eval;       // 0x00

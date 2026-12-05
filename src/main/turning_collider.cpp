@@ -331,7 +331,7 @@ s32 GetTurningColliderContactMode(void) { return 3; }
 
 // Computes the collider's impulse response with its mode (angularAnchorMode) temporarily set to the one
 // the class's method 55 gives.
-void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ContactEnd03* hit, ImpulseRow* rows)
+void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ContactEnd* hit, ImpulseRow* rows)
 {
     s32 old = self->angularAnchorMode;
     self->angularAnchorMode = self->desc06()->getContactMode(self);
@@ -473,13 +473,13 @@ void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out,
 
 // Slot 0x108 of class 0x06: the base collider's limit, which is none; the player and the agents
 // override it.
-void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ContactLimit03* limit)
+void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ContactLimit* limit)
 {
     ClampColliderContactLimit(self, flags, limit);
 }
 
 // Does nothing; the base collider puts no extra limit on a contact.
-void ClampColliderContactLimit(Collider* self, s32 flags, ContactLimit03* limit)
+void ClampColliderContactLimit(Collider* self, s32 flags, ContactLimit* limit)
 {
 }
 
@@ -590,7 +590,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
 apply:
     // The end's velocity gains the push along the up axis and the heading's velocity across the
     // normal
-    ContactEnd03* end = &contact->end[side];
+    ContactEnd* end = &contact->end[side];
     Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
 }
 
@@ -618,7 +618,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
     f32 bestHeight = 3.40282347e+38f;
     self->groundContact = 0;
     // Pass 1: the ground contact is the one the collider stands the lowest above
-    ContactRow03* row = self->contacts->head;
+    ContactRow* row = self->contacts->head;
     for (;;) {
         BodyContact* contact = row != 0 ? row->head : self->extraContacts;
         for (; contact != 0; contact = contact->next) {

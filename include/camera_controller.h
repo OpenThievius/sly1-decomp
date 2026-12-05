@@ -107,12 +107,30 @@ struct FrameCameraController : CameraController {
 };
 
 // g_onOffCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
+// ActivateOnOffCameraController sets it up and UpdateOnOffCameraController (on_off_object.cpp)
+// moves the camera with it.
 struct OnOffCameraController : CameraController {
-    u8 pad0C[0x20 - 0x0C];  // 0x0C
-    s32 mode;               // 0x20: the view's mode (OnOffCameraView, on_off_object.cpp): 0 at start, 1
-                            // or 2 the orbit side, 4 free; set to 4 when no free span is found
+    f32 angle;              // 0x0C: the camera's angle around the point it looks at
+    f32 distance;           // 0x10: its distance from that point, across
+    f32 height;             // 0x14: and its height above it
+    s32 turningToGoal;      // 0x18: set while the angle turns to goalAngle
+    f32 goalAngle;          // 0x1C
+    s32 mode;               // 0x20: the view's mode: 0 at start, 1 or 2 the orbit side, 4 free;
+                            // set to 4 when no free span is found
     s32 active;             // 0x24: ActivateOnOffCameraController sets it to 1
-    u8 pad28[0x60 - 0x28];  // 0x28
+    s32 userTurned;         // 0x28: set when the stick turned the camera
+    f32 angleVelocity;      // 0x2C
+    f32 lastTurnTime;       // 0x30: the game time the stick last turned it
+    f32 frameAngle;         // 0x34
+    f32 lastAngle1;         // 0x38
+    f32 lastAngle2;         // 0x3C
+    f32 holdStartTime;      // 0x40: the latest of the start, a snap and the target pose's stamp time;
+                            // the limit branch ramps in from 0.75 s after it
+    f32 turnScale;          // 0x44
+    f32 distanceVelocity;   // 0x48
+    f32 heightVelocity;     // 0x4C
+    Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
+                            // of geometry
     f32 lastMoveTime;       // 0x60: the game time the camera last moved or was held
     u8 pad64[0x70 - 0x64];  // 0x64
 };

@@ -159,7 +159,7 @@ extern void EnsureBaseAttachment(void*);
 extern void SortAttachments(void*);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
-void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out);
+void ReadAnimationEvents(void* unused, BufferedStream* r, s32 flag, s32* count, AnimEvent** out);
 void SetRotationSpring(PlacedObject* self, Quad16* src);
 void SetSpinSpring(PlacedObject* self, Quad16* src);
 s32 IsReadPending(StreamReader* self);
@@ -188,7 +188,7 @@ void OrthonormalizeMatrix(Mat3* m);
 void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
 extern "C" f32 Sine(f32 x);
 void LoadFollowRecord(PlacedObject* self, void* stream);
-BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
+BlendSourceEntry* FindEntryByObjectId(Animation* self, BaseObject* key);
 void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
                    Vec4* outPos, Vec4* outDir);
 extern "C" f32 Arccosine(f32 x);
@@ -2761,7 +2761,7 @@ void LoadPlacedObject(PlacedObject* self, void* r)
         f32 c = 2000.0f;
         self->fadeDistanceNear = c <? m;
     }
-    ReadPropertyRecords((Animation*)self, (Stream83*)r);
+    ReadPropertyRecords((Animation*)self, (BufferedStream*)r);
     ReadPlacedObjectModel((ModelRecord*)self->model, r, self);
     LoadFollowRecord(self, r);
     if (self->desc->recomputeFrame != 0) {
@@ -4299,7 +4299,7 @@ void InitAnimation(Animation* self)
 // Reads an animation from the stream: id, length (16-bit, 1/60 s ticks), the target ids, then each
 // track's target and flag bits that say which position, rotation, scale and weight curves it has.
 // Each curve is created by its type byte and reads its own keys.
-void LoadAnimation(Animation* self, Stream83* other)
+void LoadAnimation(Animation* self, BufferedStream* other)
 {
     s32 k;
     AnimationTrack* sel = 0;
@@ -4314,50 +4314,50 @@ void LoadAnimation(Animation* self, Stream83* other)
     s32 flags;
 
     // The id, the length and the target ids
-    t = ReadBufferedS16((BufferedStream*)other);
+    t = ReadBufferedS16(other);
     self->id = t;
-    t = ReadBufferedS16((BufferedStream*)other);
+    t = ReadBufferedS16(other);
     self->length = (f32)t * 0.01666666753590107f;
-    t = ReadBufferedU16((BufferedStream*)other);
+    t = ReadBufferedU16(other);
     self->targetCount = t;
     self->targets = (s32*)AllocateFrontMemory(t << 2);
     for (k = 0; k < self->targetCount; k++) {
-        self->targets[k] = ReadBufferedS16((BufferedStream*)other);
+        self->targets[k] = ReadBufferedS16(other);
     }
     // Each track: its target and the curves its flags say it has, each made by its type and
     // reading its own keys
-    t = ReadBufferedS8((BufferedStream*)other);
+    t = ReadBufferedS8(other);
     self->trackCount = t;
     self->tracks = (AnimationTrack*)AllocateZeroedFrontMemory(t * 28);
     for (i = 0; i < self->trackCount; i++) {
         e = &self->tracks[i];
-        e->target = ReadBufferedS16((BufferedStream*)other);
-        flags = ReadBufferedS8((BufferedStream*)other);
+        e->target = ReadBufferedS16(other);
+        flags = ReadBufferedS8(other);
         if (flags & 1) {
-            qp = CreatePositionCurve(ReadBufferedS8((BufferedStream*)other));
+            qp = CreatePositionCurve(ReadBufferedS8(other));
             e->pos = qp;
             if (qp->vt->read) qp->vt->read(qp, other);
         }
         if (flags & 2) {
-            qr = CreateRotationCurve(ReadBufferedS8((BufferedStream*)other));
+            qr = CreateRotationCurve(ReadBufferedS8(other));
             e->rot = qr;
             if (qr->vt->read) qr->vt->read(qr, other);
         }
         if (flags & 4) {
-            qs = CreateScaleCurve(ReadBufferedS8((BufferedStream*)other));
+            qs = CreateScaleCurve(ReadBufferedS8(other));
             e->scale = qs;
             if (qs->vt->read) qs->vt->read(qs, other);
         }
         if (flags & 8) {
-            qw = CreateWeightCurve(ReadBufferedS8((BufferedStream*)other));
+            qw = CreateWeightCurve(ReadBufferedS8(other));
             e->weight = qw;
             if (qw->vt->read) qw->vt->read(qw, other);
         }
         if (flags & 0x10) {
-            e->morphCount = ReadBufferedU8((BufferedStream*)other);
+            e->morphCount = ReadBufferedU8(other);
             e->morph = (WeightCurve**)AllocateZeroedFrontMemory(e->morphCount << 2);
             for (j = 0; j < e->morphCount; j++) {
-                t = ReadBufferedS8((BufferedStream*)other);
+                t = ReadBufferedS8(other);
                 if (t != -1) {
                     e->morph[j] = CreateWeightCurve(t);
                     qw = e->morph[j];
@@ -4379,22 +4379,22 @@ void LoadAnimation(Animation* self, Stream83* other)
 // Reads an animation's event list from the stream: a count, then per event a kind byte, a time
 // (16-bit, 1/60 s ticks, when flag is set) and a kind-specific payload. Consecutive sound events
 // (kind 0) with the same parameters are merged into one SoundChoice that holds several sound ids.
-void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out)
+void ReadAnimationEvents(void* unused, BufferedStream* r, s32 flag, s32* count, AnimEvent** out)
 {
     AnimEvent* e;
     s32 i;
     s32 merged;
-    *count = ReadBufferedS8((BufferedStream*)r);
+    *count = ReadBufferedS8(r);
     *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * 16);
     for (i = 0; i < *count; i++) {
         e = &(*out)[i];
         // Each event: its kind, its time when the list is timed, and its kind's payload
-        e->kind = ReadBufferedS8((BufferedStream*)r);
-        if (flag) e->time.f = (f32)ReadBufferedS16((BufferedStream*)r) * 0.016666668f;
+        e->kind = ReadBufferedS8(r);
+        if (flag) e->time.f = (f32)ReadBufferedS16(r) * 0.016666668f;
         switch (e->kind) {
         case 44:
         case 51:
-            ReadOptionalBufferedBlock((BufferedStream*)r, (u8**)&e->firstArg.i);
+            ReadOptionalBufferedBlock(r, (u8**)&e->firstArg.i);
             break;
         case 0: {
             SoundChoice t;
@@ -4405,13 +4405,13 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
             merged = 0;
             // A sound: its id joins the nearest earlier sound event at the same time (while that
             // one holds fewer than six), and this event is dropped
-            t.ids[0] = ReadBufferedS16((BufferedStream*)r);
-            t.target = ReadBufferedS16((BufferedStream*)r);
-            t.nearRange = ReadBufferedS32((BufferedStream*)r);
-            t.farRange = ReadBufferedS32((BufferedStream*)r);
-            t.baseVolume = ReadBufferedFloat((BufferedStream*)r);
-            t.pitch = ReadBufferedFloat((BufferedStream*)r);
-            t.startParam = ReadBufferedFloat((BufferedStream*)r);
+            t.ids[0] = ReadBufferedS16(r);
+            t.target = ReadBufferedS16(r);
+            t.nearRange = ReadBufferedS32(r);
+            t.farRange = ReadBufferedS32(r);
+            t.baseVolume = ReadBufferedFloat(r);
+            t.pitch = ReadBufferedFloat(r);
+            t.startParam = ReadBufferedFloat(r);
             t.count = 1;
             t.cur = 0;
             k = i - 1;
@@ -4444,60 +4444,60 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
         }
         case 4:
         case 7:
-            F32(e->firstArg.i) = (f32)ReadBufferedS16((BufferedStream*)r) * 0.016666668f;
-            F32(e->secondArg.i) = ReadBufferedFloat((BufferedStream*)r);
+            F32(e->firstArg.i) = (f32)ReadBufferedS16(r) * 0.016666668f;
+            F32(e->secondArg.i) = ReadBufferedFloat(r);
             break;
         case 19:
         case 20:
-            e->firstArg.i = ReadBufferedS16((BufferedStream*)r);
-            e->secondArg.i = ReadBufferedU8((BufferedStream*)r);
+            e->firstArg.i = ReadBufferedS16(r);
+            e->secondArg.i = ReadBufferedU8(r);
             break;
         case 16:
-            e->firstArg.i = ReadBufferedS16((BufferedStream*)r);
-            H0(e->secondArg.i) = ReadBufferedS8((BufferedStream*)r);
-            H2(e->secondArg.i) = ReadBufferedS8((BufferedStream*)r);
+            e->firstArg.i = ReadBufferedS16(r);
+            H0(e->secondArg.i) = ReadBufferedS8(r);
+            H2(e->secondArg.i) = ReadBufferedS8(r);
             break;
         case 21:
         case 23:
             e->firstArg.i = (s32)AllocateZeroedFrontMemory(0xC);
-            ((EventAttachmentDrive*)e->firstArg.i)->owner = ReadBufferedS16((BufferedStream*)r);
-            ((EventAttachmentDrive*)e->firstArg.i)->f4 = ReadBufferedFloat((BufferedStream*)r);
-            ((EventAttachmentDrive*)e->firstArg.i)->f8 = ReadBufferedFloat((BufferedStream*)r);
+            ((EventAttachmentDrive*)e->firstArg.i)->owner = ReadBufferedS16(r);
+            ((EventAttachmentDrive*)e->firstArg.i)->f4 = ReadBufferedFloat(r);
+            ((EventAttachmentDrive*)e->firstArg.i)->f8 = ReadBufferedFloat(r);
             break;
         case 25:
         case 26:
-            H0(e->firstArg.i) = ReadBufferedS16((BufferedStream*)r);
+            H0(e->firstArg.i) = ReadBufferedS16(r);
             e->secondArg.i = (s32)AllocateZeroedFrontMemory(0x14);
             // A level load: the fade request to the arrival key, with its 32 bytes of text
             ((FadeRequest*)e->secondArg.i)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            ((FadeRequest*)e->secondArg.i)->arrivalKeyA = ReadBufferedS16((BufferedStream*)r);
+            ((FadeRequest*)e->secondArg.i)->arrivalKeyA = ReadBufferedS16(r);
             ((FadeRequest*)e->secondArg.i)->arrivalKeyB = -1;
             ((FadeRequest*)e->secondArg.i)->flags = 0;
             ((FadeRequest*)e->secondArg.i)->text = (u8*)AllocateZeroedFrontMemory(0x20);
-            ReadBufferedStreamBytes((BufferedStream*)r, 0x20, ((FadeRequest*)e->secondArg.i)->text);
+            ReadBufferedStreamBytes(r, 0x20, ((FadeRequest*)e->secondArg.i)->text);
             break;
         case 27:
-            e->firstArg.i = ReadBufferedU8((BufferedStream*)r);
-            e->secondArg.i = ReadBufferedS16((BufferedStream*)r);
+            e->firstArg.i = ReadBufferedU8(r);
+            e->secondArg.i = ReadBufferedS16(r);
             break;
         case 28:
             e->firstArg.i = (s32)AllocateZeroedFrontMemory(0x10);
-            ((EventObjectPair*)e->firstArg.i)->animationId = ReadBufferedS16((BufferedStream*)r);
-            ((EventObjectPair*)e->firstArg.i)->targetId = ReadBufferedS16((BufferedStream*)r);
-            F32(((EventObjectPair*)e->firstArg.i)->f8) = ReadBufferedFloat((BufferedStream*)r);
-            ((EventObjectPair*)e->firstArg.i)->fC = ReadBufferedFloat((BufferedStream*)r);
+            ((EventObjectPair*)e->firstArg.i)->animationId = ReadBufferedS16(r);
+            ((EventObjectPair*)e->firstArg.i)->targetId = ReadBufferedS16(r);
+            F32(((EventObjectPair*)e->firstArg.i)->f8) = ReadBufferedFloat(r);
+            ((EventObjectPair*)e->firstArg.i)->fC = ReadBufferedFloat(r);
             break;
         case 37:
-            H0(e->firstArg.i) = ReadBufferedS16((BufferedStream*)r);
-            H2(e->firstArg.i) = ReadBufferedS16((BufferedStream*)r);
+            H0(e->firstArg.i) = ReadBufferedS16(r);
+            H2(e->firstArg.i) = ReadBufferedS16(r);
             break;
         case 6: case 12: case 13: case 17: case 18: case 22: case 24:
         case 29: case 30: case 31: case 32: case 35: case 36: case 39:
         case 41: case 59:
-            e->firstArg.i = ReadBufferedS16((BufferedStream*)r);
+            e->firstArg.i = ReadBufferedS16(r);
             break;
         case 40:
-            e->firstArg.i = ReadBufferedU16((BufferedStream*)r);
+            e->firstArg.i = ReadBufferedU16(r);
             break;
         case 38:
         case 45:
@@ -4795,7 +4795,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     f32 limit = self->length;
     f32 tenth = limit * 0.1f;
     f32 step = tenth >? 0.5f;
-    AnimationTrack* track = (AnimationTrack*)FindEntryByObjectId((BlendAnimationView*)self, owner);
+    AnimationTrack* track = (AnimationTrack*)FindEntryByObjectId((Animation*)self, owner);
     if (track->pos == 0) {
         if (outT != 0) {
             *outT = 0.0f;
@@ -4867,11 +4867,11 @@ f32 GetAnimationMarkerTime(Animation* self, s32 key)
     return r;
 }
 
-// The entry of the blend view's list (0x1C bytes each) whose key matches the object id, or 0.
-BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key)
+// The track of the animation (0x1C bytes each) whose target matches the object id, or 0.
+BlendSourceEntry* FindEntryByObjectId(Animation* self, BaseObject* key)
 {
-    for (s32 i = 0; i < self->sourceCount; i++) {
-        BlendSourceEntry* e = (BlendSourceEntry*)(self->sourceTable + i * 0x1C);
+    for (s32 i = 0; i < self->trackCount; i++) {
+        BlendSourceEntry* e = (BlendSourceEntry*)((u8*)self->tracks + i * 0x1C);
         if (MatchesObjectId(key, e->key) != 0) {
             return e;
         }
@@ -4882,7 +4882,7 @@ BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key)
 // Fills per-depth arrays (position, rotation, velocity, spin; any may be null) of the frame chain
 // from o up to top at animation time t, composing each ancestor's pose, scaled by the player's
 // speed factors. Ancestors whose link record has flags 0xC are skipped.
-void SampleAnimationFrameChain(BlendAnimationView* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
+void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
                    Vec4* vel, Vec4* spin)
 {
     typedef Vu0::Vec Vec;
@@ -5060,7 +5060,7 @@ void MoveAnimationTrackToEnd(Animation* self, AnimationTrack* track)
 void MoveObjectAnimationTrackToEnd(Animation* self, BaseObject* owner)
 {
     if (self->movedTrack == 0) {
-        void* track = FindEntryByObjectId((BlendAnimationView*)self, owner);
+        void* track = FindEntryByObjectId((Animation*)self, owner);
         if (track) MoveAnimationTrackToEnd(self, (AnimationTrack*)track);
     }
 }

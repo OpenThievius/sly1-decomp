@@ -2422,17 +2422,11 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
     AppendMzRubyExpectedPress(self->dodgeCollider, (const U64P*)&entry);
 }
 
-struct TempoNoticeRec {
-    void* object;           // 0x00
-    u8 pad04[4];
-    s32 id;                 // 0x08
-};
-
 // Handles Mz. Ruby's notifications: 0x13 with id 0x1A5 from its state player launches
 // the next note of the current direction's line from the frame point toward the player's press
 // collider, with a speed that arrives on the beat; 6 removes a finished player's entry; 0x14 from
 // her stage maps to a music section (0 to 10) for the cached voice parameter.
-void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* rec)
+void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification* rec)
 {
     Vec4 a;
     Mat3 b;
@@ -2444,7 +2438,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
     switch (kind) {
     // Her cast reaches the throw: launch the note so that it reaches its target on Sly's beat.
     case 0x13:
-        if (rec->object == self->statePlayer && rec->id == 0x1A5) {
+        if (rec->source == self->statePlayer && rec->code == 0x1A5) {
             ObjectPool* line = self->notePools[self->castNote];
             ChooseObjectPoolItem(line);
             ObjectPoolLaunch* sub = &line->launch;
@@ -2505,7 +2499,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
         break;
     }
 done:
-    HandleAgentNotification(self, kind, (AgentNotification*)rec);
+    HandleAgentNotification(self, kind, rec);
 }
 
 // Sets each tempo entry's animation speed so its animation reaches its next beat division exactly
@@ -3648,7 +3642,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
     for (link = self->links; link != 0; link = link->nextOwn) {
         link->target->colliderFlags |= 1ULL << 59;
     }
-    for (ContactRow03* r = ((Collider*)self->root)->contacts->head; r != 0; r = r->next) {
+    for (ContactRow* r = ((Collider*)self->root)->contacts->head; r != 0; r = r->next) {
         c = r->other;
         if (c->pushFactor < 0.0001f) {
             continue;

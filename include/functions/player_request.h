@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct BlendAnimationView;
 struct BlendSlot;
 struct DeferredRequest;
 struct HitRequest;
@@ -17,18 +16,19 @@ struct Point2;
 struct RingAnchor;
 struct RingEntry;
 struct RingParams;
+struct RuntimeAnimation;
 struct TurningCollider;
 struct Vec4;
 
-void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView** out);
+void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation** out);
 void SumBlendEntryVectors(s32 n, PlayerBlendItem* items, f32* scale, Vec4* out);
 s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
 s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...);
-void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView* blend, void* player);
-void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimationView* blend);
-void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimationView** out);
-void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimationView* blend);
-void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimationView* blend, f32 heading, f32 speed);
+void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend, void* player);
+void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend);
+void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnimation** out);
+void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, RuntimeAnimation* blend);
+void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, RuntimeAnimation* blend, f32 heading, f32 speed);
 void ResolvePlayerTableObjects(Player* self);
 void StepPlayerHurt(Player* self);
 void UpdatePlayerHurt(Player* self);

@@ -75,8 +75,8 @@ void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, void** out)
     record->weight0 = 0;
     record->weight1 = 0;
     record->weight2 = 1.0f;
-    BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, 0, 0, (BlendAnimation**)&blend);
-    SetBlendItemWeights((BlendAnimationView*)blend, 12, 3, record);
+    BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, 0, 0, (RuntimeAnimation**)&blend);
+    SetBlendItemWeights((RuntimeAnimation*)blend, 12, 3, record);
     if (out != 0) {
         *out = blend;
     }
@@ -494,7 +494,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     self->linkTowardWeight = a * b;
     self->linkAwayWeight = a * (1.0f - b);
     self->linkIdleWeight = 1.0f - a;
-    SetBlendItemWeights((BlendAnimationView*)self->linkBlend, 0xC, 3, &self->linkTowardWeight);
+    SetBlendItemWeights((RuntimeAnimation*)self->linkBlend, 0xC, 3, &self->linkTowardWeight);
     f32 c = ClampBetween(angle / g_linkAngleScale, -1.0f, 1.0f);
     ((LinkAimMessage*)self->stateAnimPlayer)->speed = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->length * (c + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }
@@ -567,7 +567,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     BodyContact** last;
     BodyContact** head;
     if (n != 0) {
-        ContactRow03* row = self->contacts->head;
+        ContactRow* row = self->contacts->head;
         void* want = ((PlacedObject*)n)->root;
         while (row != 0 && (void*)row->other != want) {
             row = row->next;

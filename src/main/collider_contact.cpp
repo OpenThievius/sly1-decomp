@@ -95,9 +95,9 @@ struct PooledEnd {
     Collider* part;         // 0x04
     s32 surface;            // 0x08
     u8 pad0C[4];
-    Vec4 point;            // 0x10: ContactEnd03::point
-    Vec4 localPoint;       // 0x20: ContactEnd03::localPoint: point in the part's frame
-    Vec4 velocity;         // 0x30: ContactEnd03::velocity, zeroed here
+    Vec4 point;            // 0x10: ContactEnd::point
+    Vec4 localPoint;       // 0x20: ContactEnd::localPoint: point in the part's frame
+    Vec4 velocity;         // 0x30: ContactEnd::velocity, zeroed here
 };
 struct PooledContact {
     PooledEnd end[2];       // 0x00
@@ -191,7 +191,7 @@ void RefreshContactEndPoints(World* world, s32 n, BodyContact** list)
     for (s32 i = 0; i < n; i++) {
         BodyContact* c = list[i];
         for (s32 e = 0; e < 2; e++) {
-            ContactEnd03* end = &c->end[e];
+            ContactEnd* end = &c->end[e];
             Collider* part = end->part;
             if (part == 0) {
                 continue;
@@ -331,7 +331,7 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, u8* ctx, s32 cap, MeshH
 
     while (i >= 0) {
         MeshEdge* edge = &table[i];
-        total += CollectTreeNodeSpans((TreeNode03*)ctx, (Vec4*)(base + edge->x * 16), (Vec4*)(base + edge->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);
+        total += CollectTreeNodeSpans((FaceTreeNode*)ctx, (Vec4*)(base + edge->x * 16), (Vec4*)(base + edge->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);
         if (filled < total) {
             for (; filled < total; filled++)
                 out[filled].edge = edge;
@@ -383,7 +383,7 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceRef
                 if (!(far->flags & 1)) {
                     continue;
                 }
-                total += CollectTreeNodeSpans((TreeNode03*)self->tree.nodes, (Vec4*)(verts + edge->x * 16), (Vec4*)(verts + edge->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);
+                total += CollectTreeNodeSpans((FaceTreeNode*)self->tree.nodes, (Vec4*)(verts + edge->x * 16), (Vec4*)(verts + edge->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);
                 if (filled < total) {
                     for (; filled < total; filled++) {
                         out[filled].edge = edge;
@@ -825,7 +825,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceRef* list, FaceRef*
         Vec4 pt;
         Vu0::Set(top, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(radius)));
         Vu0::Set(bottom, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(-radius)));
-        s32 spanCount = CollectTreeNodeSpans((TreeNode03*)cursor, &top, &bottom, 0, 0x10, (ColliderSpan*)spans);
+        s32 spanCount = CollectTreeNodeSpans((FaceTreeNode*)cursor, &top, &bottom, 0, 0x10, (ColliderSpan*)spans);
         s32 index;
         for (index = 0; index < spanCount; index++) {
             MeshHit* span = &spans[index];
@@ -1060,7 +1060,7 @@ s32 AddSweptPartMeshContact(void* part, void* other, s32 faceCount, void* faceLi
     MeshHit spans[2];
     Vec4U support;
     Vec4U supportDot;
-    s32 count = CollectTreeNodeSpans((TreeNode03*)tree, &((Collider*)part)->previousPos, &((PlacedObject*)part)->worldPos, 0, 2, (ColliderSpan*)spans);
+    s32 count = CollectTreeNodeSpans((FaceTreeNode*)tree, &((Collider*)part)->previousPos, &((PlacedObject*)part)->worldPos, 0, 2, (ColliderSpan*)spans);
     s32 idx = 0;
     if (count > 0) {
         idx = (spans[0].entryFace == 0);
@@ -1243,7 +1243,7 @@ struct BackMemoryScope {
 s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep)
 {
     ColliderPair ord;
-    TreeNode03* cur;
+    FaceTreeNode* cur;
     s32 res;
     Collider* pa = pair->first;
     Collider* pb = pair->second;
@@ -1267,7 +1267,7 @@ s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep)
     }
     {
         BackMemoryScope mark;
-        TreeNode03* buf = (TreeNode03*)AllocateBackMemory(most * 12);
+        FaceTreeNode* buf = (FaceTreeNode*)AllocateBackMemory(most * 12);
         s32 idx;
         // Each part of the larger collider (a sphere, or a plane tree that holds the smaller's
         // bounds) against the smaller collider (slots 57 and 58)
@@ -1278,7 +1278,7 @@ s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep)
             if (part->colliderFlags & 0x10000000000ULL) {
                 cur = 0;
             } else {
-                TreeNode03* tree = part->tree.nodes;
+                FaceTreeNode* tree = part->tree.nodes;
                 if (tree == 0) {
                     continue;
                 }

@@ -52,7 +52,7 @@ s32 SignalPictureReady(MpegDecoder* self);
 void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s64* dts, s64* flags);
 void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 count);
 void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* second, s32 count);
-void StartBlockChainToScratchpad(MpegDecoder* decoder);
+void StartBlockChainToScratchpad(MpegDecoder* self);
 void StartIpuOutputDma(u32 address, s32 size);
 void ConvertSmallPictureColours(MpegDecoder* self, u32 output, u32 macroblocks);
 s32 ContinueColourConversionOutput(s32 channel, void* context);

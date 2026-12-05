@@ -29,7 +29,7 @@
 #include "placed_object.h"
 #include "collider.h"
 #include "object_finder.h"
-#include "mesh_face03.h"
+#include "mesh_collision.h"
 #include "min_of.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
@@ -623,9 +623,9 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     mesh->edgeCount = ec;
     void* edges = AllocateZeroedFrontMemory(ec << 4);
     mesh->edges = edges;
-    MeshEdge03* nextEdge = (MeshEdge03*)edges;
+    MeshEdge* nextEdge = (MeshEdge*)edges;
     while (face < mesh->faceCount) {
-        MeshFace03* f = (MeshFace03*)((u8*)mesh->faces + (face << 5));
+        MeshFace* f = (MeshFace*)((u8*)mesh->faces + (face << 5));
         s32 k = 0;
         s32 idx[3];
         idx[0] = ReadBufferedU16(in);
@@ -638,27 +638,27 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
         u128 nrm = Vu0::Cross(Vu0::Q(e1), Vu0::Q(e2));
         u128 unit = Vu0::DivX(nrm, Vu0::Length(nrm));
         Vu0::Q(f->normal) = unit;
-        f->vert = idx[0];
-        Vu0::StoreX(f->offset, Vu0::Dot(unit, Vu0::Q(((Vec4*)mesh->verts)[f->vert])));
+        f->ref = idx[0];
+        Vu0::StoreX(f->dist, Vu0::Dot(unit, Vu0::Q(((Vec4*)mesh->verts)[f->ref])));
         ((f32*)mesh->words)[face] = ReadBufferedFloat(in);
         ReadBufferedVector3(in, (u8*)mesh->points + (face << 4));
         s32 cnt = ReadBufferedU8(in);
         while (k < cnt) {
-            MeshEdge03* e = nextEdge;
+            MeshEdge* e = nextEdge;
             nextEdge = e + 1;
-            e->a = ReadBufferedU16(in);
-            e->b = ReadBufferedU16(in);
-            e->face = face;
-            e->other = ReadBufferedU16(in);
+            e->v[0] = ReadBufferedU16(in);
+            e->v[1] = ReadBufferedU16(in);
+            e->face[0] = face;
+            e->face[1] = ReadBufferedU16(in);
             if (k == 0) {
-                f->first = e;
+                f->edges = e;
             } else {
                 e[-1].next = e;
             }
-            MeshFace03* g = (MeshFace03*)((u8*)mesh->faces + (e->other << 5));
+            MeshFace* g = (MeshFace*)((u8*)mesh->faces + (e->face[1] << 5));
             k++;
-            e->link = g->edges;
-            g->edges = e;
+            e->link = g->acrossEdges;
+            g->acrossEdges = e;
         }
         face++;
     }
@@ -673,9 +673,9 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* in, MeshTree* out)
     out->count = x;
     s32 y = ReadBufferedU16(self);
     out->count2 = y;
-    out->nodes = (TreeNode03*)AllocateZeroedFrontMemory(12 * out->count);
+    out->nodes = (FaceTreeNode*)AllocateZeroedFrontMemory(12 * out->count);
     for (s32 i = 0; i < out->count; i++) {
-        TreeNode03* e = out->nodes + i;
+        FaceTreeNode* e = out->nodes + i;
         s32 v = ReadBufferedU16(self);
         e->face = (u8*)in->faces + (v << 5);
         s32 w = ReadBufferedU16(self);

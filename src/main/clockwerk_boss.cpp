@@ -175,9 +175,9 @@ void StartJetpack(Jetpack* self)
     SetFollowObjects((PlacedObject*)self->follower, self->followTarget, self->followTarget);
     ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->leanBlend);
+    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (RuntimeAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
-    SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
+    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, 0xC, 5, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* base = &g_spinningSpriteElement;
     ((F32P*)&base->alphaScale)->v = 0.0f;
@@ -304,7 +304,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     self->negYWeight = ClampBetween(-wy, 0.0f, 1.0f);
     self->posYWeight = ClampBetween(wy, 0.0f, 1.0f);
     self->restWeight = 1.0f - self->negXWeight - self->posXWeight - self->negYWeight - self->posYWeight;
-    SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
+    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, 0xC, 5, &self->restWeight);
 }
 
 // The three floats of a ramp profile ApproachValueWithRamp reads, copied whole.
@@ -728,17 +728,17 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     f32 one = 1.0f;
     ResolveObjectLinks(self, 13, g_clockwerkBossLinks);
 
-    BuildCombinedBlendAnimation(self, 12, 4, self->grpA, 0, 0, 0, (BlendAnimation**)&self->flightBlend);
+    BuildCombinedBlendAnimation(self, 12, 4, self->grpA, 0, 0, 0, (RuntimeAnimation**)&self->flightBlend);
     self->fA = one;
-    SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->grpA);
+    SetBlendItemWeights((RuntimeAnimation*)self->flightBlend, 12, 4, self->grpA);
 
-    BuildCombinedBlendAnimation(self, 12, 4, (u8*)&self->fB, 0, 0, 0, (BlendAnimation**)&self->hoverBlend);
+    BuildCombinedBlendAnimation(self, 12, 4, (u8*)&self->fB, 0, 0, 0, (RuntimeAnimation**)&self->hoverBlend);
     self->fB = one;
-    SetBlendItemWeights((BlendAnimationView*)self->hoverBlend, 12, 4, &self->fB);
+    SetBlendItemWeights((RuntimeAnimation*)self->hoverBlend, 12, 4, &self->fB);
 
-    BuildCombinedBlendAnimation(self, 12, 5, (u8*)&self->fC, 0, 0, 0, (BlendAnimation**)&self->lookBlend);
+    BuildCombinedBlendAnimation(self, 12, 5, (u8*)&self->fC, 0, 0, 0, (RuntimeAnimation**)&self->lookBlend);
     self->fC = one;
-    SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, &self->fC);
+    SetBlendItemWeights((RuntimeAnimation*)self->lookBlend, 12, 5, &self->fC);
 
     SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
     SetClockwerkBossLookEnabled(self, 1);
@@ -782,7 +782,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
             self->flightWeights[0].w *= flyScale;
             self->flightWeights[2].w *= flyScale;
             self->flightWeights[1].w *= flyScale;
-            SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->flightWeights);
+            SetBlendItemWeights((RuntimeAnimation*)self->flightBlend, 12, 4, self->flightWeights);
         } else {
             // Hovering: lean forward and sideways by the speed ahead.
             f32 forwardWeight = ClampBetween(lookaheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
@@ -795,7 +795,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
             self->hoverWeights[2].w = ClampBetween(sideWeight, 0.0f, 1.0f);
             self->hoverWeights[3].w = ClampBetween(-sideWeight, 0.0f, 1.0f);
             self->hoverWeights[0].w = 1.0f - forwardWeight - __builtin_fabsf(sideWeight);
-            SetBlendItemWeights((BlendAnimationView*)self->hoverBlend, 12, 4, self->hoverWeights);
+            SetBlendItemWeights((RuntimeAnimation*)self->hoverBlend, 12, 4, self->hoverWeights);
         }
     }
     }
@@ -816,7 +816,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         self->lookWeights[4].w = zn;
         self->lookWeights[2].w = yn;
         self->lookWeights[0].w = 1.0f - yp - yn - zp - zn;
-        SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, self->lookWeights);
+        SetBlendItemWeights((RuntimeAnimation*)self->lookBlend, 12, 5, self->lookWeights);
     }
     AnimationPlayer* hit = self->hitPlayer;
     if (hit != 0) {

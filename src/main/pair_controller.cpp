@@ -117,12 +117,8 @@ struct __attribute__((aligned(16))) PairPose {
     AlignedQuad q[12];
 };
 
-// What ResolveWalkerColliderContact moves: a walker's point (+0x630), and a contact record's normal (+0x80)
-// with its entries of 0x40 bytes, each with a point at +0x30.
-struct WalkerPointView {
-    u8 pad0[0x630];
-    Vec4 point;            // 0x630
-};
+// What ResolveWalkerColliderContact moves: a contact record's normal (+0x80) with its entries of
+// 0x40 bytes, each with a point at +0x30.
 
 struct ContactPointEntry {
     u8 pad0[0x30];
@@ -558,15 +554,15 @@ void StepWalkerCollider(WalkerCollider* self, f32 dt)
 }
 
 // Slot 0x104 of the walker collider: unless its attachment is animation-driven, removes from the
-// contact point the part of its drive along the contact normal.
-void ResolveWalkerColliderContact(WalkerPointView* self, ContactPoints* c, s32 i)
+// contact point the part of its move offset (its drive) along the contact normal.
+void ResolveWalkerColliderContact(WalkerCollider* self, ContactPoints* c, s32 i)
 {
-    if (HasAnimationDrivenAttachment((SwitchedCollider*)self) == 0) {
+    if (HasAnimationDrivenAttachment(self) == 0) {
         Vec4* p = &c->entries[i].point;
         Vec4 d;
         Vu0::Vec e = Vu0::Vec::Of(*p);
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->point),
-                             Vu0::MulX(Vu0::Q(c->normal), Vu0::Dot(Vu0::Q(self->point), Vu0::Q(c->normal))));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->moveOffset),
+                             Vu0::MulX(Vu0::Q(c->normal), Vu0::Dot(Vu0::Q(self->moveOffset), Vu0::Q(c->normal))));
         Vu0::Q(*p) = Vu0::Sub(e.q, Vu0::Q(d));
     }
 }
@@ -586,7 +582,7 @@ void ComputeWalkerColliderContactValue(WalkerCollider* ctx, BodyContact* obj)
 // Computes the collision response as the collider's does, but when the other object of the contact
 // is of kind 0x43 or 0x42 it first sets the mode at +0x450 to 1 and the up vector to the z axis for
 // that call, then restores both.
-void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd03* end, ImpulseRow* row)
+void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd* end, ImpulseRow* row)
 {
     Vec4 savedAnchor;
     Vec4 savedAnchorMode;
@@ -1767,7 +1763,7 @@ s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev)
 // 0x43); 0 if none.
 void* FindHitTargetChild(Collider* self)
 {
-    ContactRow03* cur = self->contacts->head;
+    ContactRow* cur = self->contacts->head;
     while (cur) {
         if (cur->head != 0 && IsObjectOfKind(cur->other, 0x43) != 0)
             return cur->other;

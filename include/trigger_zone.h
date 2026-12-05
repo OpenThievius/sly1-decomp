@@ -18,7 +18,7 @@ struct IdQueue {
 };
 
 // The objects queued for one side of the zone (AppendToQueuedObjects appends, func_0013EDC8 runs them).
-struct ObjectQueue28 {
+struct ZoneObjectQueue {
     s32 count;              // 0x00
     BaseObject* values[16]; // 0x04
 };
@@ -26,7 +26,7 @@ struct ObjectQueue28 {
 // The ids one side of the zone has seen and the objects queued for it.
 struct ZoneSideRecord {
     IdQueue seen;           // 0x00: IsObjectInIdList looks an object up in it
-    ObjectQueue28 queued;   // 0x44: AppendToQueuedObjects appends
+    ZoneObjectQueue queued; // 0x44: AppendToQueuedObjects appends
 };
 
 // The zone record (0x1CC bytes) the zone classes embed, at +0x554 in 0x28 (and +0x5C0 in the

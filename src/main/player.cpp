@@ -584,10 +584,10 @@ void StartPlayer(Player* self)
     TransformPointBetweenFrames(0, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->worldPos, &self->trail.edgeOffsets[0]);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((len + self->boundsRadius) / len));
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendA, 0, 0, 0, (BlendAnimation**)&self->attackAnimA);
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendB, 0, 0, 0, (BlendAnimation**)&self->attackAnimB);
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendAStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimAStanding);
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendBStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimBStanding);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendA, 0, 0, 0, (RuntimeAnimation**)&self->attackAnimA);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendB, 0, 0, 0, (RuntimeAnimation**)&self->attackAnimB);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendAStanding, 0, 0, 0, (RuntimeAnimation**)&self->attackAnimAStanding);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendBStanding, 0, 0, 0, (RuntimeAnimation**)&self->attackAnimBStanding);
     BaseObject* texture = (BaseObject*)self->textureObject;
     if (texture != 0) {
         texture->desc->addToParent(texture);
@@ -643,10 +643,10 @@ void StartPlayer(Player* self)
     InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
     self->flags &= ~(u64)0x0C000000;
     self->flags &= ~(u64)0x30000000;
-    BuildCombinedBlendAnimation(self, 12, 3, (u8*)&self->pathLeanRight, 0, 0, 0, (BlendAnimation**)&self->pathLeanBlend);
+    BuildCombinedBlendAnimation(self, 12, 3, (u8*)&self->pathLeanRight, 0, 0, 0, (RuntimeAnimation**)&self->pathLeanBlend);
     self->pathLeanCentre = 1.0f;
     if (self->pathLeanBlend != 0) {
-        SetBlendItemWeights((BlendAnimationView*)(self->pathLeanBlend), 12, 3, (u8*)&self->pathLeanRight);
+        SetBlendItemWeights((RuntimeAnimation*)(self->pathLeanBlend), 12, 3, (u8*)&self->pathLeanRight);
     }
     ChainLink* tail = self->tailChain;
     if (tail != 0) {
@@ -898,7 +898,7 @@ divide:
 
 // In state 4 with flag 0x10, lowers the contact limit to the weight (mass times gravity), scaled by
 // the frame time with flag 1; in other states uses the collider's clamp.
-void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit03* out)
+void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit* out)
 {
     if (self->state == PLAYER_STATE_HURT) {
         if (flags & 0x10) {
@@ -996,7 +996,7 @@ s32 IsPlayerGroundContact(Player* self, BodyContact* contact, s32 idx)
 // velocity of the player's spin at the point subtracted.
 void ResolvePlayerContact(Player* self, BodyContact* contact, s32 idx)
 {
-    ContactEnd03* end = &contact->end[idx];
+    ContactEnd* end = &contact->end[idx];
     if (self->state == PLAYER_STATE_HURT) {
         if (contact->kind == 1 && idx == 0 && (Vec4*)contact->featureEnd0 == self->lowestVertex) {
             Vec4 tangential;
@@ -1446,7 +1446,7 @@ void PosePlayerTargetPart(Player* self)
                         self->pathLeanRight = right;
                         self->pathLeanLeft = left;
                         self->pathLeanCentre = 1.0f - right - left;
-                        SetBlendItemWeights((BlendAnimationView*)self->pathLeanBlend, 0xC, 3, &self->pathLeanRight);
+                        SetBlendItemWeights((RuntimeAnimation*)self->pathLeanBlend, 0xC, 3, &self->pathLeanRight);
                     }
                     goto motion;
                 }
@@ -1554,11 +1554,11 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     ColliderSpan span;
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
-    SampleAnimationFrameChain((BlendAnimationView*)node->animation, markerTime, sampleScale, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, 0, 0, 0);
+    SampleAnimationFrameChain((Animation*)node->animation, markerTime, sampleScale, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, 0, 0, 0);
     ProbeBody* legBody = leg->body;
     footPoint.z = footPoint.z - footLift;
-    SampleAnimationFrameChain((BlendAnimationView*)node->animation, markerTime, sampleScale, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, 0, 0, 0);
-    SampleAnimationFrameChain((BlendAnimationView*)node->animation, markerTime, sampleScale, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, 0, 0);
+    SampleAnimationFrameChain((Animation*)node->animation, markerTime, sampleScale, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, 0, 0, 0);
+    SampleAnimationFrameChain((Animation*)node->animation, markerTime, sampleScale, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, 0, 0);
     *(Vu0::Vec*)&partPoint = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->body->partOffset)));
     *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     ProbeBody* body = leg->body;
@@ -1883,7 +1883,7 @@ void UpdatePlayerSpin(Player* self)
 // contact and drops the contacts with the ledge's root, except kind 0xB.
 void PrunePlayerContacts(Player* self)
 {
-    ContactRow03* row;
+    ContactRow* row;
     BodyContact** slot;
     BodyContact* contact;
     BodyContact* head = 0;

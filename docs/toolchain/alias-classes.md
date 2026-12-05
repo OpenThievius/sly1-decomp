@@ -2068,7 +2068,7 @@ variable set before the guards is needed. The notes below are kept as they were 
 
 - Retail's four walks of the contact rows (a count, the Gram matrix, the right-hand sides,
   the weighted sum) keep the row in a2 and the contact in a0 in every one, with the
-  count loop's `move a2,v0` from row->next: one `ContactRow03* row; BodyContact* c;` declared at
+  count loop's `move a2,v0` from row->next: one `ContactRow* row; BodyContact* c;` declared at
   the top and reused by each loop (one pseudo each, which global-alloc places once over all
   the loops), as camera.cpp's sibling func_00145B68 reuses `i` and `j`. A variable per loop
   gave other caller-saved registers in each (t0, a1, v1). The Gram loop's inner pair (the

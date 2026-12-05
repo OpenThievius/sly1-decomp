@@ -7,6 +7,7 @@
 #include "common.h"
 #include <vu0.h>
 
+struct AgentNotification;
 struct Animation;
 struct AnimationPlayer;
 struct AttachedSet;
@@ -36,7 +37,6 @@ struct ScreenFade;
 struct StateResetGroup;
 struct StateResetMsg;
 struct StateResetObject;
-struct TempoNoticeRec;
 struct TimelineEntry;
 struct TurningCollider;
 struct U64P;
@@ -130,7 +130,7 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 mode);
 void DecrementMzRubyBossGauge(MzRubyBoss* self);
 void EnterMzRubyBossState(MzRubyBoss* self, s32 a, Animation* b);
 void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e);
-void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* rec);
+void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification* rec);
 void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self);
 void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt);
 void ShowMzRubyBossGauge(MzRubyBoss* self);

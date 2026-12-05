@@ -543,7 +543,7 @@ Observed in the `.rtl`, `.cse` and `.lreg` dumps of func_001C3C98 (three accesse
 - **Index first means no pointer local.** An address expanded as an inline's reference argument
   or inside a memory reference (`Vu0::Q(c->end[end].v10)`, `Vec::Of`, `*(Vu0::Vec*)&...`) is
   `(plus index c)`, retail's `addu v0, v1, a1`. A reference or pointer local
-  (`ContactEnd03& e = c->end[end]`) folds `&c->end[end]` into pointer arithmetic: `(plus c index)`.
+  (`ContactEnd& e = c->end[end]`) folds `&c->end[end]` into pointer arithmetic: `(plus c index)`.
 - **CSE never reuses a user variable's address for a later one.** Q's and Of's reference
   parameter is a user variable; a later equal sum (a cast's temporary, or another Q) stays an add
   of its own (three Qs: three adds). reload_cse then turns each later add into `move`, the copy
@@ -882,7 +882,7 @@ the world, with a part's frame or, for some kinds, from the part's centre along 
 The near miss (indexing `c->end[e]` in every statement, nested ifs for kinds 4 to 6) was 376
 bytes against 348. Three source properties gave retail's code:
 
-- **A pointer to the end, `ContactEnd03* end = &c->end[e];`.** Under `if (e == 0)` CSE records
+- **A pointer to the end, `ContactEnd* end = &c->end[e];`.** Under `if (e == 0)` CSE records
   e = 0 (record_jump_equiv) and folds `&c->end[e].v20` to c + 32, so our end-0 calls used fixed
   addresses from c. CSE does not refold the value of a register already set from e, so through
   `end` the end-0 arm keeps `end + 32` and `end + 16`, and loop.c gives each call site its own

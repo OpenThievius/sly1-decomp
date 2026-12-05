@@ -85,30 +85,6 @@ struct OnOffCameraParams {
     f32 springDamping;
     u8 pad88[0x8];
 };
-struct OnOffCameraView {
-    u8 pad00[0x0C];
-    f32 angle;
-    f32 distance;
-    f32 height;
-    s32 turningToGoal;
-    f32 goalAngle;
-    s32 mode;
-    s32 active24;
-    s32 userTurned;
-    f32 angleVelocity;
-    f32 lastTurnTime;
-    f32 frameAngle;
-    f32 lastAngle1;
-    f32 lastAngle2;
-    f32 holdStartTime;      // 0x40: the latest of the start, a snap and the target pose's stamp time;
-                            // the limit branch ramps in from 0.75 s after it
-    f32 turnScale;
-    f32 distanceVelocity;
-    f32 heightVelocity;
-    Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
-                            // of geometry
-    f32 lastMoveTime;       // 0x60: OnOffCameraController::lastMoveTime
-};
 
 typedef f32 (*MeshHitWeigh)(void* ctx, void* a, void* b, MeshHitSample* hit);
 
@@ -337,7 +313,7 @@ void UpdateOnOffObjectState(OnOffObject* self, s32 ignoredA, s32 ignoredB)
     s32 st;
     if (self->forcedState == -1) {
         TransformPointBetweenFrames(0, self, &((PlacedObject*)p)->worldPos, (Vec4*)&loc);
-        s32 r = IsPointInsideFaceTree((TreeNode03*)self->faceTree, &loc);
+        s32 r = IsPointInsideFaceTree((FaceTreeNode*)self->faceTree, &loc);
         st = (0u < (u32)r);
     } else {
         st = self->forcedState;
@@ -487,7 +463,6 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
 // override.
 void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* object)
 {
-    OnOffCameraView* view = (OnOffCameraView*)self;
     CameraPlacement place;
     Vec4 blended;
     Vec4 here;
@@ -516,24 +491,24 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     // Keep the camera where it is: its angle, distance and height around the look point, pulled in
     // by the near distance.
     Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
-    ConvertOffsetToCylindrical((const Vec4*)cam->position, &sum, &view->angle, &view->distance, &view->height);
-    f32 reach = Fpu::Sqrt(view->distance * view->distance + view->height * view->height);
+    ConvertOffsetToCylindrical((const Vec4*)cam->position, &sum, &self->angle, &self->distance, &self->height);
+    f32 reach = Fpu::Sqrt(self->distance * self->distance + self->height * self->height);
     f32 scale = (reach - cam->nearDistance) / reach;
-    f32 lateral = view->distance * scale;
-    f32 radial = view->height * scale;
-    view->height = radial;
-    view->distance = lateral;
-    ComputePolarOffset((Vec3*)&polar, view->angle, lateral, radial);
-    Vu0::Q(view->placedPosition) = Vu0::Add(Vu0::Q(sum), Vu0::Q(polar));
+    f32 lateral = self->distance * scale;
+    f32 radial = self->height * scale;
+    self->height = radial;
+    self->distance = lateral;
+    ComputePolarOffset((Vec3*)&polar, self->angle, lateral, radial);
+    Vu0::Q(self->placedPosition) = Vu0::Add(Vu0::Q(sum), Vu0::Q(polar));
     // Reset the timers and take the object's zoom over.
-    view->mode = 0;
+    self->mode = 0;
     if (object != 0 && object->snapsCamera != 0) {
         RequestCameraSnap(cam, 0);
     }
-    view->lastMoveTime = g_gameClock.time;
-    view->holdStartTime = g_gameClock.time;
-    view->lastTurnTime = g_gameClock.time - 10.0f;
-    view->userTurned = 0;
+    self->lastMoveTime = g_gameClock.time;
+    self->holdStartTime = g_gameClock.time;
+    self->lastTurnTime = g_gameClock.time - 10.0f;
+    self->userTurned = 0;
     if (object != 0) {
         f32 fov = object->zoomOverride;
         if (fov != 0.0f) {
@@ -600,7 +575,6 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
 // wants and places the camera. Modes 1 and 2 are the rail's two sides, 4 is free turning.
 void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
-    OnOffCameraView* view = (OnOffCameraView*)self;
     f32 step;
     // The step the stick turns by: the scaled game step when D_0026FA64 is set, else the clock's
     // real step.
@@ -640,8 +614,8 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     }
     Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
     // The free turn fades out while the placement's flag 1 is set.
-    view->turnScale = ApproachValueWithRamp(view->turnScale, (placement->pose.flags & 1) ? 0.0f : block->turnRate, dt, &g_onOffCameraFadeRamp, 0);
-    view->holdStartTime = placement->pose.stampTime >? view->holdStartTime;
+    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & 1) ? 0.0f : block->turnRate, dt, &g_onOffCameraFadeRamp, 0);
+    self->holdStartTime = placement->pose.stampTime >? self->holdStartTime;
     Vec4 frame;
     Vec4 dir;
     Vec4 orbit1;
@@ -654,10 +628,10 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
         PlaceOnOffCameraFrame(object, &blended, &frame, &dir);
         if (object->usesCylindricalFrame != 0) {
             ConvertOffsetToCylindrical(&frame, (Vec4*)&g_zeroVector, &frame.x, &frame.y, &frame.z);
-            if (view->active24 == 0) {
-                frame.x += ClampToMagnitude(WrapAngle(view->frameAngle - frame.x), *(f32*)&object->frameAngleStepLimit);
+            if (self->active == 0) {
+                frame.x += ClampToMagnitude(WrapAngle(self->frameAngle - frame.x), *(f32*)&object->frameAngleStepLimit);
             }
-            view->frameAngle = frame.x;
+            self->frameAngle = frame.x;
         }
         if (flags & 1) {
             PlaceOnOffCameraOrbit(object->orbitAngle, *(f32*)&object->cameraBlock, object, &frame.x,
@@ -672,35 +646,35 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     }
     // A snap picks the mode: a given angle or the target's heading turns freely; otherwise the side
     // whose angle is nearer the target's heading.
-    if (view->active24 != 0) {
-        view->mode = 4;
+    if (self->active != 0) {
+        self->mode = 4;
     }
     if (cam->snapping != 0) {
         if (cam->hasSnapValue != 0) {
-            view->mode = 4;
-            view->angle = cam->snapValue;
+            self->mode = 4;
+            self->angle = cam->snapValue;
         } else if (!(flags & 3)) {
-            view->mode = 4;
-            view->angle = placement->pose.heading;
+            self->mode = 4;
+            self->angle = placement->pose.heading;
         } else if (!(flags & 2)) {
-            view->mode = 1;
+            self->mode = 1;
         } else if (flags & 1) {
             f32 a = WrapAngle(angle1 - placement->pose.heading);
             f32 b = WrapAngle(angle2 - placement->pose.heading);
             if (__builtin_fabsf(a) < __builtin_fabsf(b)) {
-                view->mode = 1;
+                self->mode = 1;
             } else {
-                view->mode = 2;
+                self->mode = 2;
             }
         } else {
-            view->mode = 2;
+            self->mode = 2;
         }
-        view->holdStartTime = g_gameClock.time;
-        view->lastTurnTime = g_gameClock.time - 10.0f;
+        self->holdStartTime = g_gameClock.time;
+        self->lastTurnTime = g_gameClock.time - 10.0f;
     }
     // A side the object does not allow falls back to free turning.
-    if ((view->mode & flags) == 0 && 0 < view->mode && view->mode < 3) {
-        view->mode = 4;
+    if ((self->mode & flags) == 0 && 0 < self->mode && self->mode < 3) {
+        self->mode = 4;
     }
     Vec4 offset;
     // The offset that leads the turn: toward the look-at object, scaled by a curve of its distance,
@@ -725,53 +699,53 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     } else {
         offset = placement->pose.dir;
     }
-    f32 angle = view->angle;
+    f32 angle = self->angle;
     // The second stick: its button (0x400) turns the camera to the target's heading; moving it
     // turns the camera by hand (or carries on a turn to that heading).
     if (pad->flags & 0x400) {
         if (flags & 4) {
             ClearPadPressedBits(pad, 0x400);
             StartSoundEffect(3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-            view->turningToGoal = 1;
-            view->goalAngle = WrapAngle(placement->pose.heading);
-            view->lastTurnTime = g_gameClock.time;
-            view->userTurned = 1;
+            self->turningToGoal = 1;
+            self->goalAngle = WrapAngle(placement->pose.heading);
+            self->lastTurnTime = g_gameClock.time;
+            self->userTurned = 1;
             goto done;
         }
     } else if (flags & 4) {
-        if (0.0f < pad->secondStickMagnitude || view->angleVelocity != 0.0f || view->turningToGoal != 0) {
-            if (view->mode != 4) {
+        if (0.0f < pad->secondStickMagnitude || self->angleVelocity != 0.0f || self->turningToGoal != 0) {
+            if (self->mode != 4) {
                 StartSoundEffect(3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
             if (0.0f < pad->secondStickMagnitude) {
-                view->turningToGoal = 0;
+                self->turningToGoal = 0;
             }
-            if (view->turningToGoal != 0) {
-                angle = ApproachAngleClampingVelocity(view->angle, view->angleVelocity, view->goalAngle, step, &g_onOffCameraAngleRamp, &view->angleVelocity);
-                if (angle == view->goalAngle) {
-                    view->turningToGoal = 0;
+            if (self->turningToGoal != 0) {
+                angle = ApproachAngleClampingVelocity(self->angle, self->angleVelocity, self->goalAngle, step, &g_onOffCameraAngleRamp, &self->angleVelocity);
+                if (angle == self->goalAngle) {
+                    self->turningToGoal = 0;
                 }
             } else {
                 f32 x = pad->secondStickX;
                 f32 lim = g_onOffCameraStepRate[0] * step;
-                f32 v = view->angleVelocity;
+                f32 v = self->angleVelocity;
                 f32 lo = v - lim;
                 f32 hi = v + lim;
                 f32 want = x * __builtin_fabsf(x) * g_onOffCameraAimGain;
                 f32 nv = (want < lo) ? lo : ((hi < want) ? hi : want);
-                view->angleVelocity = nv;
-                angle = WrapAngle(view->angle + nv * step);
+                self->angleVelocity = nv;
+                angle = WrapAngle(self->angle + nv * step);
             }
-            view->mode = 4;
-            view->lastTurnTime = g_gameClock.time;
-            view->userTurned = 1;
+            self->mode = 4;
+            self->lastTurnTime = g_gameClock.time;
+            self->userTurned = 1;
             goto done;
         }
     }
     // Free turning: the camera swings round with the lead offset's sideways part (about the
     // object's or the placement's turn axis), less as the stick tilts and just after a turn by
     // hand.
-    if (view->mode == 4) {
+    if (self->mode == 4) {
         Vec4 stick;
         Vu0::Vec n;
         n.q = Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f);
@@ -802,10 +776,10 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
             axis = toCam;
             break;
         }
-        f32 turn = ClampToMagnitude(Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(axis))) / dist, g_onOffCameraTurnLimit) * view->turnScale;
+        f32 turn = ClampToMagnitude(Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(axis))) / dist, g_onOffCameraTurnLimit) * self->turnScale;
         f32 y = stick.y;
         turn *= ((ValueRange*)g_onOffCameraTurnTiltLimits)->Clamp(g_onOffCameraTurnTiltCoefficients[0] + y * (g_onOffCameraTurnTiltCoefficients[1] + y * g_onOffCameraTurnTiltCoefficients[2]));
-        f32 t = g_gameClock.time - view->lastTurnTime;
+        f32 t = g_gameClock.time - self->lastTurnTime;
         turn *= g_unitRange.Limit(g_onOffCameraTurnBlendCoefficients[0] + t * (g_onOffCameraTurnBlendCoefficients[1] + t * g_onOffCameraTurnBlendCoefficients[2]));
         f32 next = WrapAngle(angle + turn * dt);
         if (!(flags & 3)) {
@@ -822,10 +796,10 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
         } else if (target == g_player && object == target->ownOnOffObject) {
             weight = 3.0f;
             goal = angle1;
-        } else if (view->mode == 1) {
+        } else if (self->mode == 1) {
             weight = 1.0f;
             goal = angle1;
-        } else if (view->mode == 2) {
+        } else if (self->mode == 2) {
             weight = 1.0f;
             goal = angle2;
         } else {
@@ -866,8 +840,8 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
         }
         speed *= block->followSpeed;
         if (limit != 0) {
-            f32 sinceHold = g_gameClock.time - (view->holdStartTime + 0.75f);
-            f32 sinceTurn = g_gameClock.time - (view->lastTurnTime + 10.0f);
+            f32 sinceHold = g_gameClock.time - (self->holdStartTime + 0.75f);
+            f32 sinceTurn = g_gameClock.time - (self->lastTurnTime + 10.0f);
             f32 ramp = object->limitRampTime;
             f32 s = 0.0f;
             if (0.0f < ramp) {
@@ -882,7 +856,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
                 speed = s;
             }
         }
-        if (hold != 0 && view->userTurned == 0) {
+        if (hold != 0 && self->userTurned == 0) {
             f32 s;
             if (0.0f < object->holdRampTime) {
                 s = ClampToRange(&g_unitRange, (g_gameClock.time - object->stateChangeTime) / object->holdRampTime);
@@ -909,19 +883,19 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
         f32 e1 = WrapAngle(next - angle);
         f32 e2 = WrapAngle(a - angle);
         angle = WrapAngle(angle + (1.0f - weight) * e1 + weight * e2);
-        if (view->active24 == 0) {
+        if (self->active == 0) {
             if ((flags & 1) &&
-                (WrapAngle(view->angle - view->lastAngle1) * WrapAngle(angle - angle1) <= 0.0f ||
+                (WrapAngle(self->angle - self->lastAngle1) * WrapAngle(angle - angle1) <= 0.0f ||
                  __builtin_fabsf(WrapAngle(angle - angle1)) < 0.0001f) &&
                 __builtin_fabsf(WrapAngle(angle - angle1)) < 1.5707964f) {
-                view->mode = 1;
-                view->userTurned = 1;
+                self->mode = 1;
+                self->userTurned = 1;
             } else if ((flags & 2) &&
-                       (WrapAngle(view->angle - view->lastAngle2) * WrapAngle(angle - angle2) <= 0.0f ||
+                       (WrapAngle(self->angle - self->lastAngle2) * WrapAngle(angle - angle2) <= 0.0f ||
                         __builtin_fabsf(WrapAngle(angle - angle2)) < 0.0001f) &&
                        __builtin_fabsf(WrapAngle(angle - angle2)) < 1.5707964f) {
-                view->mode = 2;
-                view->userTurned = 1;
+                self->mode = 2;
+                self->userTurned = 1;
             }
         }
     }
@@ -931,7 +905,7 @@ done:
     f32 pitch;
     // Where to place the camera: at a side's place, or when turning freely at the block's place
     // (without a rail) or a smooth blend of the two sides' places by angle.
-    switch (view->mode) {
+    switch (self->mode) {
     case 1:
         placeAngle = angle1;
         placeDist = dist1;
@@ -960,20 +934,20 @@ done:
             } else if ((flags & 1) == 0) {
                 blend = 0.0f;
             } else {
-                if (angle1 > view->angle && angle2 > view->angle) {
+                if (angle1 > self->angle && angle2 > self->angle) {
                     if (angle2 < angle1) {
                         angle1 -= 6.2831855f;
                     } else {
                         angle2 -= 6.2831855f;
                     }
-                } else if (angle1 < view->angle && angle2 < view->angle) {
+                } else if (angle1 < self->angle && angle2 < self->angle) {
                     if (angle1 < angle2) {
                         angle1 += 6.2831855f;
                     } else {
                         angle2 += 6.2831855f;
                     }
                 }
-                blend = (view->angle - angle2) / (angle1 - angle2);
+                blend = (self->angle - angle2) / (angle1 - angle2);
                 blend = blend * blend * (3.0f - (blend + blend));
             }
             f32 otherBlend = 1.0f - blend;
@@ -987,12 +961,12 @@ done:
     }
     // Spring the distance and height toward the place, unless snapping.
     if (cam->snapping == 0) {
-        view->distanceVelocity = (block->springDamping * g_cameraAimSpringDamping * dt + 1.0f) * view->distanceVelocity + (placeDist - view->distance) * block->springStiffness * g_cameraAimSpringStiffness * dt;
-        placeDist = view->distance + view->distanceVelocity * dt;
-        view->heightVelocity = (block->springDamping * g_cameraAimSpringDamping * dt + 1.0f) * view->heightVelocity + (placeHeight - view->height) * block->springStiffness * g_cameraAimSpringStiffness * dt;
-        placeHeight = view->height + view->heightVelocity * dt;
+        self->distanceVelocity = (block->springDamping * g_cameraAimSpringDamping * dt + 1.0f) * self->distanceVelocity + (placeDist - self->distance) * block->springStiffness * g_cameraAimSpringStiffness * dt;
+        placeDist = self->distance + self->distanceVelocity * dt;
+        self->heightVelocity = (block->springDamping * g_cameraAimSpringDamping * dt + 1.0f) * self->heightVelocity + (placeHeight - self->height) * block->springStiffness * g_cameraAimSpringStiffness * dt;
+        placeHeight = self->height + self->heightVelocity * dt;
     } else {
-        view->distanceVelocity = view->heightVelocity = 0.0f;
+        self->distanceVelocity = self->heightVelocity = 0.0f;
     }
     Vec4 polar;
     ComputePolarOffset((Vec3*)&polar, placeAngle, placeDist, placeHeight);
@@ -1005,25 +979,25 @@ done:
                 FindFreeOnOffCameraAngle(self, &sum, &pos, &pos);
             }
         } else if (g_onOffCameraPushDisabled == 0) {
-            PushCameraOutOfGeometry(cam, (Quad16*)&view->placedPosition, (Quad16*)&pos, &pos);
+            PushCameraOutOfGeometry(cam, (Quad16*)&self->placedPosition, (Quad16*)&pos, &pos);
         }
     }
     // Keep the place, aim the camera from beyond the near distance, fade the parts in the way and
     // check the target stays in sight.
     ConvertOffsetToCylindrical(&pos, &sum, &placeAngle, &placeDist, &placeHeight);
-    view->placedPosition = pos;
+    self->placedPosition = pos;
     ComputePolarOffset((Vec3*)&polar, placeAngle, placeDist, placeHeight);
     u128 len = Vu0::Length(Vu0::Q(polar));
     f32 l = Vu0::ToFloatMoved(len);
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(sum), Vu0::MulX(Vu0::Q(polar), Vu0::Scalar((l + cam->nearDistance) / l)));
     AimCameraAtPointWithSpring(cam, &sum, &pos, roll, pitch);
-    view->angle = placeAngle;
-    view->distance = placeDist;
-    view->height = placeHeight;
-    view->lastAngle1 = angle1;
-    view->lastAngle2 = angle2;
+    self->angle = placeAngle;
+    self->distance = placeDist;
+    self->height = placeHeight;
+    self->lastAngle1 = angle1;
+    self->lastAngle2 = angle2;
     FadeCameraObstructingParts(cam);
-    view->active24 = 0;
+    self->active = 0;
     FindFreeOnOffCameraScreenSpan(self, &sum);
 }
 

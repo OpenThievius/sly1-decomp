@@ -5,13 +5,13 @@
 #include "attack_kind.h"
 #include "transform_object.h"
 #include "asm_functions.h"
-#include "c52.h"
+#include "draw_forwarding_object.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "attachment.h"
 #include "fpu.h"
 #include "asm_func.h"
-#include "c35.h"
+#include "draw_forwarding_collider.h"
 #include "globals.h"
 #include "functions/aim_spot.h"
 #include "functions/collider.h"
@@ -53,13 +53,13 @@ void LoadHookSpot(TransformObject* self, void* stream)
 LINKER_REMNANT(func_0016C4D8);
 
 // Class 0x35's draw: the collider's.
-void DrawC35Collider(C35* self, void* camera, void* quads)
+void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, void* quads)
 {
     DrawCollider(self, camera, quads);
 }
 
 // Class 0x52's draw: the placed object's.
-void DrawC52Object(C52* self, void* camera, void* quads)
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, void* quads)
 {
     DrawPlacedObject(self, camera, quads);
 }

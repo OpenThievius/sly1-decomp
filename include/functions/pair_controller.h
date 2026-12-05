@@ -9,7 +9,7 @@
 struct BodyContact;
 struct BufferedStream;
 struct Collider;
-struct ContactEnd03;
+struct ContactEnd;
 union ContactPoints;
 struct GameProgress;
 struct HitTarget;
@@ -25,7 +25,6 @@ struct PairedObject;
 struct SoundStateObject;
 struct Vec4;
 struct WalkerCollider;
-struct WalkerPointView;
 
 void InitWalkerCollider(WalkerCollider* self);
 void LoadWalkerCollider(WalkerCollider* self, BufferedStream* stream);
@@ -39,9 +38,9 @@ s32 ChooseWalkerColliderSubState(WalkerCollider* self);
 void SetWalkerColliderSubState(WalkerCollider* self, s32 state);
 void HandleWalkerColliderNotification(WalkerCollider* self, s32 code, MessageBody* rec);
 void StepWalkerCollider(WalkerCollider* self, f32 dt);
-void ResolveWalkerColliderContact(WalkerPointView* self, ContactPoints* c, s32 i);
+void ResolveWalkerColliderContact(WalkerCollider* self, ContactPoints* c, s32 i);
 void ComputeWalkerColliderContactValue(WalkerCollider* ctx, BodyContact* obj);
-void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd03* end, ImpulseRow* row);
+void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd* end, ImpulseRow* row);
 s32 IsWalkerColliderCameraFree(void);
 void InitPairController(PairController* self);
 void SetPairControllerFirstTemplateId(PairController* obj, s32 value);

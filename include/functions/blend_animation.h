@@ -6,17 +6,17 @@
 
 #include "common.h"
 
-struct BlendAnimation;
-struct BlendAnimationView;
+struct Animation;
 struct BlendTimeScale;
 struct Collider;
+struct RuntimeAnimation;
 
-void LoopOverMinCountNoOp(s32 a, s32 b, s32 c, s32 d);
-void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items, s32 nkeys, s32* keyA, s32* keyB, BlendAnimation** out);
+void LoopOverMinCountNoOp(s32 a, const void* b, s32 c, const void* d);
+void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items, s32 nkeys, s32* keyA, s32* keyB, RuntimeAnimation** out);
 void ComputeWrappedDeltas(s32 stride, s32 count, u8* base, s32 off, s32 keyCount, s32* keys);
 void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 offset, s32 nKeys, BlendTimeScale* pairs, void* out);
 s32 FindCyclicRangeIndex(f32 x, f32 period, s32 count, BlendTimeScale* p, f32* out);
-void SetBlendItemWeights(BlendAnimationView* self, s32 stride, s32 itemCount, void* items);
-void SetBlendEntryRecordFlag(BlendAnimationView* blend, void* key);
+void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void* items);
+void SetBlendEntryRecordFlag(Animation* blend, void* key);
 
 #endif

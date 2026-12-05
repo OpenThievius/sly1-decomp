@@ -471,7 +471,7 @@ s32 TestProbeSegmentsAgainstColliders(Collider* self, void* point, Quad16* src)
     for (s32 i = 0; (u32)i < 0x16; i += 2) {
         TransformByMatrixWithW((const Quad16*)(scratch + 0x30), &g_probeSegmentEndpoints[i], 1.0f, (Vec4*)(scratch + 0x70));
         TransformByMatrixWithW((const Quad16*)(scratch + 0x30), &g_probeSegmentEndpoints[i + 1], 1.0f, (Vec4*)(scratch + 0x80));
-        ContactRow03* row = self->contacts->head;
+        ContactRow* row = self->contacts->head;
         while (row) {
             Collider* other = row->other;
             if (!(other->colliderFlags & 0x40000000000ULL)) {
@@ -591,7 +591,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
         return 0;
     }
     BodyContact* best = 0;
-    for (ContactRow03* row = self->contacts->head; row != 0; row = row->next) {
+    for (ContactRow* row = self->contacts->head; row != 0; row = row->next) {
         for (contact = row->head; contact != 0; contact = contact->next) {
             s32 side = (Collider*)self != contact->end[0].body;
             Collider* other = contact->end[1 - side].part;
@@ -838,7 +838,7 @@ void SendDiveLandingEvents(Player* self)
 s32 ShouldPlayerLaunchAtTarget(Player* self)
 {
     Vec4 acc;
-    ContactRow03* row;
+    ContactRow* row;
     BodyContact* contact;
     s32 n = 0;
     f32 now = g_gameTime;
@@ -875,7 +875,7 @@ s32 ShouldPlayerLaunchAtTarget(Player* self)
             if (contact->end[0].body != (Collider*)self) {
                 na = Vu0::MulX(na, Vu0::Vec::Scalar(-1.0f));
             }
-            for (ContactRow03* rb = self->contacts->head; rb != 0; rb = rb->next) {
+            for (ContactRow* rb = self->contacts->head; rb != 0; rb = rb->next) {
                 for (BodyContact* other = rb->head; other != 0; other = other->next) {
                     Vu0::Vec nb = Vu0::Vec::Of(other->normal);
                     if (other->end[0].body != (Collider*)self) {
@@ -976,7 +976,7 @@ void UpdatePlayerInAir(Player* self)
     }
     BodyContact* hit = FindPlayerLedgeContact(self, &end, &ledgeOffset);
     if (hit != 0) {
-        ContactEnd03* hitEnd = &hit->end[1 - end];
+        ContactEnd* hitEnd = &hit->end[1 - end];
         void* part = hitEnd->part;
         self->ledgeCollider = part;
         TransformPointBetweenFrames(0, (PlacedObject*)part, &hitEnd->point, (Vec4*)self->ledgeLocalPoint);

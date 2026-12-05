@@ -280,7 +280,7 @@ void StepHitCountCollider(HitCountCollider* self, f32 dt)
 // body with id 0x52F is kept as collectedObject.
 void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end)
 {
-    ContactEnd03* e = &c->end[1 - end];
+    ContactEnd* e = &c->end[1 - end];
     if (IsObjectOfKind(e->body, 0x21)) {
         if (self->hitsLeft > 0) {
             self->hitPending = 1;

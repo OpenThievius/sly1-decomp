@@ -86,7 +86,8 @@ struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
 
 // The collider's hook as InitColliderMeshMotion builds it: two vectors per vertex, and the three
-// vertex indices of each face.
+// vertex indices of each face. AdvanceColliderMeshMotion moves the vertices by them, and
+// AddContactVertexBlendVelocity blends a contact's vertices' velocities (none to skip).
 struct MeshMotion {
     Vec4* velocity;
     Vec4* accel;
@@ -423,7 +424,7 @@ s32 TestCollidersMayContact(Collider* a, Collider* b)
 // 65 of the class) of the object at each end, if it has one, and clears the timer.
 void NotifyContactHandlers(Collider* self)
 {
-    ContactRow03* node = self->contacts->head;
+    ContactRow* node = self->contacts->head;
     while (node != 0) {
         BodyContact* it = node->head;
         while (it != 0) {
@@ -458,14 +459,6 @@ f32 ComputeSegmentParameter(const Vec4* start, const Vec4* end, const Vec4* p)
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ap), Vu0::Q(ab))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
 }
 
-// What Collider::hook points at for a mesh that blends per-vertex vectors (AddContactVertexBlendVelocity): a
-// vector for each vertex, and the three vertex indices of each face.
-struct VertexBlend03 {
-    Vec4* vectors;         // 0x00: one per vertex of the mesh copy, none to skip
-    u8 pad04[0x08 - 0x04];
-    s32 (*faceVerts)[3];    // 0x08: one triple per face
-};
-
 // For a contact on a mesh that moves per vertex (hook), works out which vertex, edge or face the
 // contact touches, blends that feature's per-vertex vectors by barycentric weights and adds the
 // result, brought into the world frame, to the contact end's velocity (v30).
@@ -478,7 +471,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* c, s32 which)
     s32 idx[3];
     f32 w[3];
     Vec4 sum;
-    ContactEnd03* end = &c->end[which];
+    ContactEnd* end = &c->end[which];
     // Which feature of this mesh the contact's end touches: a vertex (one index), an edge (two)
     // or, for the far end, a face (its three corners).
     s32 kind = 0;
@@ -512,7 +505,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* c, s32 which)
         case 6:
         case 8:
             kind = 3;
-            CopyMemory(idx, ((VertexBlend03*)self->hook)->faceVerts[(c->featureEnd1 - (s32)self->meshCopy.faces) >> 5], 12);
+            CopyMemory(idx, ((MeshMotion*)self->hook)->tris[(c->featureEnd1 - (s32)self->meshCopy.faces) >> 5].i, 12);
             break;
         }
     }
@@ -584,12 +577,12 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* c, s32 which)
     }
     }
     // Blend the per-vertex vectors by the weights and add the sum, in world terms, to the end.
-    if (((VertexBlend03*)self->hook)->vectors == 0) {
+    if (((MeshMotion*)self->hook)->velocity == 0) {
         return;
     }
     Vu0::Q(sum) = Vec::Zero().q;
     for (s32 j = 0; j < kind; j++) {
-        Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(((VertexBlend03*)self->hook)->vectors[idx[j]]), Vu0::ScalarAt(w[j]));
+        Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(((MeshMotion*)self->hook)->velocity[idx[j]]), Vu0::ScalarAt(w[j]));
     }
     TransformDirectionBetweenFrames(self, 0, &sum, &sum);
     Vu0::Q(end->velocity) = Vu0::Add(Vec::Of(end->velocity), Vec::Of(sum)).q;
@@ -749,12 +742,12 @@ void DropColliderContacts(Collider* self, s32 mode)
         BodyContact* freed = 0;
         // Unlink each matching contact from its row onto a free chain; give the chain back to the
         // world's pool at the end.
-        for (ContactRow03* o = ctx->contacts->head; o != 0; o = o->next) {
+        for (ContactRow* o = ctx->contacts->head; o != 0; o = o->next) {
             BodyContact** pp = &o->head;
             BodyContact* it;
             while ((it = *pp) != 0) {
                 s32 other = it->end[0].body != ctx;
-                ContactEnd03* p = &it->end[other];
+                ContactEnd* p = &it->end[other];
                 s32 hit;
                 switch (mode) {
                 case 1:
@@ -868,7 +861,7 @@ void PlaceColliderClearOfContacts(Collider* self, Vec4* start, Vec4* step)
     do {
         self->desc02()->setPosition(self, &pos);
         UpdateWorldContacts(self->world, 0);
-        for (ContactRow03* node = self->contacts->head; node != 0; node = node->next) {
+        for (ContactRow* node = self->contacts->head; node != 0; node = node->next) {
             for (BodyContact* c = node->head; c != 0; c = c->next) {
                 if (c->depth < -2.0f) {
                     goto moved;
@@ -1080,7 +1073,7 @@ s32 IsContactBetweenParts(Collider* self, void* other)
 void* FindContactingPart(Collider* self)
 {
     Collider* root = self->root03();
-    ContactRow03* row = root->contacts->head;
+    ContactRow* row = root->contacts->head;
     for (; row != 0; row = row->next) {
         BodyContact* contact = row->head;
         while (contact != 0) {
@@ -1555,12 +1548,12 @@ void* FindColliderFloorContact(void* self, s32 key, s32* out)
 {
     // Among the contacts (with key's part only, when given), the ground-like one whose own end's
     // point lies lowest.
-    ContactRow03* n = ((Collider*)self)->contacts->head;
+    ContactRow* n = ((Collider*)self)->contacts->head;
     BodyContact* bestIt = 0;
     s32 bestSel = 0;
     f32 bestF = 3.4028235e38f;
     while (n) {
-        ContactRow03* nxt = n->next;
+        ContactRow* nxt = n->next;
         for (BodyContact* it = n->head; it; it = it->next) {
             s32 sel = (u32)it->end[0].body != (u32)self;
             if (key != 0) {
@@ -1696,12 +1689,12 @@ void UpdateAnchorModeFlags(Collider* self)
 s32 CollectContactingPartsToScriptList(Collider* self, void* value)
 {
     Collider* ctx = self->root03();
-    ContactRow03* n = ctx->contacts->head;
+    ContactRow* n = ctx->contacts->head;
     while (n != 0) {
         BodyContact* e = n->head;
         while (e != 0) {
             s32 idx = ((u32)e->end[0].body ^ (u32)ctx) != 0;
-            ContactEnd03* s = &e->end[idx];
+            ContactEnd* s = &e->end[idx];
             if (s->part == self) {
                 void* part = e->end[1 - idx].part;
                 if (ScriptListContainsValue((ScriptValueFilter*)value, &part) == 0) {
@@ -1720,7 +1713,7 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* value)
 s32 CollectContactingParts(Collider* obj, s32* outCount, void*** outArr)
 {
     Collider* own = obj->root03();
-    ContactRow03* nd;
+    ContactRow* nd;
     BodyContact* it;
     s32 n = 0;
     // Count the contacts at the collider or its descendants to size the array...
@@ -1771,7 +1764,7 @@ s32 IsInTouchingList(TouchedObjectLink* node, Collider* value)
 void UpdateTouchingParts(Collider* self)
 {
     Collider* core = self->root03();
-    ContactRow03* o;
+    ContactRow* o;
     BodyContact* e;
     TouchedObjectLink* m;
     TouchedObjectLink* prev;
@@ -1781,8 +1774,8 @@ void UpdateTouchingParts(Collider* self)
     for (o = core->contacts->head; o != 0; o = o->next) {
         for (e = o->head; e != 0; e = e->next) {
             s32 i = e->end[0].body != core;
-            if (((ContactEnd03*)((u32)e + (i << 6)))->part == self) {
-                other = ((ContactEnd03*)((u32)e + ((1 - i) << 6)))->part;
+            if (((ContactEnd*)((u32)e + (i << 6)))->part == self) {
+                other = ((ContactEnd*)((u32)e + ((1 - i) << 6)))->part;
                 if (!IsInTouchingList(self->touching, other)) {
                     args = &other;
                     TriggerScriptEvent(self, 6, 1, &args);
@@ -1796,8 +1789,8 @@ void UpdateTouchingParts(Collider* self)
         for (o = core->contacts->head; o != 0 && !found; o = o->next) {
             for (e = o->head; e != 0 && !found; e = e->next) {
                 s32 i = e->end[0].body != core;
-                if (((ContactEnd03*)((u32)e + (i << 6)))->part == self) {
-                    other = ((ContactEnd03*)((u32)e + ((1 - i) << 6)))->part;
+                if (((ContactEnd*)((u32)e + (i << 6)))->part == self) {
+                    other = ((ContactEnd*)((u32)e + ((1 - i) << 6)))->part;
                     if (other == m->obj) found = 1;
                 }
             }
@@ -1813,8 +1806,8 @@ void UpdateTouchingParts(Collider* self)
     for (o = core->contacts->head; o != 0; o = o->next) {
         for (e = o->head; e != 0; e = e->next) {
             s32 i = e->end[0].body != core;
-            if (((ContactEnd03*)((u32)e + (i << 6)))->part == self) {
-                other = ((ContactEnd03*)((u32)e + ((1 - i) << 6)))->part;
+            if (((ContactEnd*)((u32)e + (i << 6)))->part == self) {
+                other = ((ContactEnd*)((u32)e + ((1 - i) << 6)))->part;
                 TouchedObjectLink* n = AllocateTouchNode(self->world);
                 n->obj = other;
                 if (self->touching != 0) prev->next = n; else self->touching = n;
@@ -2027,7 +2020,7 @@ void ExtractContactsByPartMode(Collider* self, BodyContact** out)
 {
     BodyContact* freed = 0;
     if (self->root == self) {
-        ContactRow03* h = self->contacts->head;
+        ContactRow* h = self->contacts->head;
         if (h) {
             do {
                 BodyContact** pp = (BodyContact**)h;
@@ -2116,13 +2109,13 @@ ASM_FUNC(func_001BC7F8);
 // For one end of a contact, fills the rows (indexed by part) with the change of velocity and spin
 // the unit impulse along the contact makes on that part and each of its ancestors, up to a rigid
 // one, honouring each part's anchor constraints.
-void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ContactEnd03* hit, ImpulseRow* rows)
+void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ContactEnd* hit, ImpulseRow* rows)
 {
     Vec4 dir;
     Vec4 v;
     Vec4 arm;
     Vec4 k;
-    ContactEnd03* e = &c->end[idx];
+    ContactEnd* e = &c->end[idx];
     // The impulse acts along the contact point's direction, reversed at end 1 [inference].
     if (idx == 0) {
         dir = hit->point;
@@ -2211,7 +2204,7 @@ void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider*
 
 // A BodyContact with the fields the group solve reads and writes.
 struct GroupSolveContact {
-    ContactEnd03 end[2];            // 0x00
+    ContactEnd end[2];              // 0x00
     Vec4 normal;                    // 0x80
     f32 depth;                      // 0x90
     u8 pad94[0x98 - 0x94];
@@ -2425,7 +2418,7 @@ s32 CollectGroupItems(s32 count, Collider** roots, s32 cap, BodyContact** out)
         }
         // Then the contacts of each row with a body not already taken.
         BodyContactTable* gh = root->contacts;
-        for (ContactRow03* g = gh->head; g; g = g->next) {
+        for (ContactRow* g = gh->head; g; g = g->next) {
             if (g->other->colliderFlags & ((u64)1 << 58)) continue;
             for (BodyContact* item = g->head; item; item = item->next) {
                 if (n >= cap) goto done;
@@ -2462,7 +2455,7 @@ void CollectConnectedColliders(Collider* self, s32* outQueued, Collider** queue,
     // Breadth-first over the contact rows; flag 57 marks what has been seen.
     for (qi = 0; qi < nq; qi++) {
         Collider* x = queue[qi];
-        ContactRow03* node = x->contacts->head;
+        ContactRow* node = x->contacts->head;
         while (node != 0) {
             Collider* y = node->other;
             if ((y->colliderFlags & ((u64)1 << 57)) == 0 && node->head != 0) {
@@ -2548,7 +2541,7 @@ void SortCollidersByContactCount(s32 n, Collider** objs)
     for (i = 0; i < n; i++) {
         Collider* o = objs[i];
         u32 cnt = 0;
-        ContactRow03* p = o->contacts->head;
+        ContactRow* p = o->contacts->head;
         while (p != 0) {
             if (p->head != 0 && (o->colliderFlags & 0x0080000000000000ULL) != 0) {
                 cnt++;

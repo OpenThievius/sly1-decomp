@@ -1338,15 +1338,15 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* out)
     ObjectEvent req;
     Collider* owner = (Collider*)self->root;
     s32 lastSide = 1;       // a contact has two ends: end[lastSide - x] is the other one
-    ContactRow03* l = owner->contacts->head;
+    ContactRow* l = owner->contacts->head;
     if (l != 0) {
         do {
             BodyContact* n = l->head;
             if (n != 0) {
                 do {
                     s32 x = owner != n->end[0].body;
-                    ContactEnd03* b = &n->end[lastSide - x];
-                    ContactEnd03* a = &n->end[x];
+                    ContactEnd* b = &n->end[lastSide - x];
+                    ContactEnd* a = &n->end[x];
                     Collider* o = b->body;
                     if (a->part == self && IsObjectInAcceptLists(self, o) != 0) {
                         if (self->resuming == 0) {

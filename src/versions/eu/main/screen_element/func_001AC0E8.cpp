@@ -54,7 +54,7 @@ void DrawGauge(PalGaugeBar* self)
     }
     // The gauge's icon (glyph 0x7A), then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
-    ElementFontView* text = (ElementFontView*)self->font;
+    GaugeIconFont* text = (GaugeIconFont*)self->font;
     FontMethodEntry* ve = &text->vtbl[8];
     // the class's this-adjustment from its vtable, not a field
     ve->fn((u8*)self->font + ve->delta, self->x, self->y, 0x7A, out.color.value, &g_gsPacketWriter);
