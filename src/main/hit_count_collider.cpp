@@ -39,7 +39,6 @@ struct MemberObject;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ObjectLink;
 
@@ -64,7 +63,6 @@ f32 g_hitCountPushSpeed = 1000.0f;
 f32 g_hitCountItemSpeedRange[2] = { 0.0f, 300.0f };
 PaddedQuadratic g_hitCountItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
 
-
 // Initialises a hit-count collider: the switched collider's defaults, state -1 and 5 hits left.
 void InitHitCountCollider(HitCountCollider* self)
 {
@@ -77,7 +75,6 @@ void InitHitCountCollider(HitCountCollider* self)
 // unaligned into a screen element.
 struct __attribute__((packed)) UnalignedFloatPair { u64 v; };
 struct __attribute__((packed)) UnalignedPointer { void* p; };
-
 
 struct StateGraph;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -208,7 +205,6 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     ((IdLinkedObject*)self->drivenObject)->linkId = 0;
 }
 
-
 // Shows the two counter captions (method 0x14) while the menus and fade are clear and hides them
 // (method 0x15) otherwise.
 void ShowHitCountColliderCounters()
@@ -221,7 +217,6 @@ void ShowHitCountColliderCounters()
         g_hitCountCaptionB.vt->hide(&g_hitCountCaptionB);
     }
 }
-
 
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
@@ -267,7 +262,6 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
     ClearRootTries(self);
 }
 
-
 // Per-frame step: steps the collider, turns it toward its heading (yaw only) with the turn ramp,
 // and applies a force that pulls its velocity toward the target velocity at 0x650, limited to a
 // maximum acceleration, divided by dt.
@@ -285,7 +279,6 @@ void StepHitCountCollider(HitCountCollider* self, f32 dt)
     Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Q(t));
     AddColliderForce(self, &accel);
 }
-
 
 // Contact method: notes what touched the collider (the other end of the contact): a kind-0x21 body
 // sets hitPending while hits are left, else is kept as touchedObject unless hitPlayer is set; a
@@ -381,7 +374,6 @@ void PushRequesterAwayFromSender(void* c, void* receiver)
     to->desc02()->setVelocity(to, &v);
 }
 
-
 // Sends the collider a request message from value, with PushRequesterAwayFromSender as its reply,
 // through the collider's method 0x4C.
 void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
@@ -451,7 +443,6 @@ void AddHitCountColliderId(HitCountCollider* self, BaseObject* value)
     self->placePoints[n] = value;
     self->placePointCount = n + 1;
 }
-
 
 // Puts an item object back into play: when it is not attached, picks the place point farthest from
 // the attached items (in x and y), fades the item in there and, for a class 0x21 item, gives it a

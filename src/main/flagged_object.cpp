@@ -33,7 +33,6 @@ struct BaseObject;
 struct TransformObject;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ObjectLink;
 struct AnimationPlayer;
@@ -76,7 +75,6 @@ void SaveFlagTableSnapshot(FlagTable* r, s32 a, s32 b)
     r->checkpointArrivalKeyB = b;
     r->hasCheckpointArrival = 1;
 }
-
 
 // Starts a screen fade, using the fade values the table saved (flags 0x11) or none (flags
 // 0x10).
@@ -180,7 +178,6 @@ s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* value)
     return IsPointInsideFaceTree((TreeNode03*)self->f8C, (FacePoint*)&local);
 }
 
-
 // Initialises the collider, gives it a flag-table index and the next ordinal of the world's
 // count at +0x2304, no child id and anchors of 3.
 void InitFlaggedObject(FlaggedObject* self)
@@ -195,8 +192,6 @@ void InitFlaggedObject(FlaggedObject* self)
     in->count2304 = n;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
-
-
 
 // Loads the flagged object (as a collider), resolves its links, and sorts its children into two
 // lists: those of kind 0x7B into the B list and those of kind 0x83 into the A list, each resolved
@@ -234,7 +229,6 @@ skip:
     }
 }
 
-
 // After loading, appends to the A list and the B list the objects found by the ids stored for
 // each (those that exist).
 void ResolveListIds(FlaggedObject* self)
@@ -261,7 +255,6 @@ void ResolveListIds(FlaggedObject* self)
         i++;
     }
 }
-
 
 struct StateGraph;
 
@@ -298,7 +291,6 @@ void StartFlaggedObject(FlaggedObject* self)
             SetStateWalkerTarget(self->handle, 0x547);
     }
 }
-
 
 // Copies the collider but keeps its own flag index and ordinal, and gives the copy its own
 // copies of the objects in both of its lists.

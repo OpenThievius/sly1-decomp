@@ -432,7 +432,6 @@ s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src)
     return ok;
 }
 
-
 /* Sends the pad module command 8 with six bytes for a slot and marks the request running on
  * success (UpdatePadConnection calls it). */
 s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src)
@@ -472,7 +471,6 @@ s32 GetPadButtonMask(s32 port, s32 slot)
         return 0;
     return frame->maskByte0 + ((u64)frame->maskByte1 << 8) + ((u64)frame->maskByte2 << 16) + ((u64)frame->maskByte3 << 24);
 }
-
 
 /* Sends the pad module command 10 with a mask for a slot and marks the request running on
  * success. */

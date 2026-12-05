@@ -8,7 +8,6 @@
 #include "new.h"
 #include "functions/heap.h"
 
-
 // The C++ runtime's operator new: returns a block of size bytes from the game's allocator
 // (AllocateObjectMemory), with an exception specification allowing only bad_alloc; the function
 // itself has no failure path.

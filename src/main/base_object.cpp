@@ -41,7 +41,6 @@
 #include "color_quad.h"
 struct Mat3;
 
-
 // Declared void on purpose, although the definition (object_properties.cpp) returns self. The
 // original returned a ScriptValue by value: retail's callers here construct the argument
 // (func_0011B008), pass a temporary as the hidden first argument and destroy both after the call
@@ -56,65 +55,18 @@ void SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptVal
 
 ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 struct ValueRange;
 
-
-
 struct __attribute__((packed)) PairValuePayload { u64 v; };
-
-
-
-
-
 
 extern u8 g_markStacks[];
 
 struct MarkStacks;
 
-
-
-
-
-
-
-
 struct MarkEntry;
-
-
-
-
-
-
-
-
-
-
-
 
 struct EffectEndHook;
 struct World;
-
-
-
-
-
-
-
 
 // The script function func_001834A0 calls (the value of a script variable): the scope it was
 // made in, its parameters, its body.
@@ -124,36 +76,16 @@ struct ScriptParams { s32 pad0; s32 selfName; ScriptParam* head; };
 
 struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 pad8; s32 padC; void* body; };
 
-
-
-
-
-
 extern const s32 g_scriptEventOffsets[];
 extern s32 g_scriptEventPairs[];
-
-
-
-
-
-
-
-
 
 extern "C" f32 Cosine(f32 x);
 
 struct LinePoints { f32 x; f32 y; };
 
-
-
-
-
-
 extern "C" f32 Tangent(f32 x);
 
-
 extern "C" f32 Cosine(f32 x);
-
 
 // Runs the class's methods 1 and 2 in turn.
 void InitObject(BaseObject* self)

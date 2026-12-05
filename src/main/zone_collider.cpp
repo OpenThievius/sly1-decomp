@@ -48,7 +48,6 @@
 struct BufferedStream;
 struct Quad16;
 
-
 // The file's .data, in retail's order: two boxes (the corners 0 and the size -1e8 or 1e8) and
 // the records that point at them, which func_0013E430 reads, then the disc code's sector check
 // state (disc_access.cpp uses it; its own .data must start 8-aligned).
@@ -79,7 +78,6 @@ void InitMaskedCollider(MaskedCollider* self)
     o->receiverKey = -1;
 }
 
-
 // Loads the collider; resolves its receiver from the receiver key (lookup mode 0x101) and
 // starts it, or builds the member group when the key is -1.
 void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
@@ -95,7 +93,6 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
         ResolveAndStartObject(v);
     }
 }
-
 
 // Copies the collider but keeps its own flag-table index, and gives the copy its own 0x24-byte
 // copy of the sound parameters.
@@ -128,12 +125,7 @@ struct Vec4;
 
 struct Mat3;
 
-
-
-
-
 typedef void (*Hook_CE40)(void* self);
-
 
 // Starts the placed object and queues AttachMaskedColliderChildren for it.
 void StartMaskedCollider(MaskedCollider* self)
@@ -211,7 +203,6 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     *(s32*)&g_activeListFrames = fr.prev;
 }
 
-
 // Updates the collider; a busy collider is cleared and told through slot 0x48 of its class that
 // its contact ended.
 void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
@@ -224,7 +215,6 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
 }
 
 struct PathFollower;
-
 
 // The masked collider's reaction to an event from another object: ignored while it holds something
 // or if the source is not one of its kinds or accepted (IsObjectAccepted), and taken without effect
@@ -425,7 +415,6 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     }
 }
 
-
 // Sets the hold flag and mirrors it in the collider's flag-table bit.
 void SetObjectHold(MaskedCollider* self, s32 v)
 {
@@ -456,8 +445,6 @@ void AddMaskedColliderKeyKind1(MaskedCollider* q, s32 value)
         q->count550++;
     }
 }
-
-
 
 // Appends a key of kind 2 to the collider's list of 16 key slots (ignored when full).
 void AddMaskedColliderKeyKind2(MaskedCollider* self, s32 value)
@@ -491,8 +478,9 @@ void SetAcceptsPlayer(MaskedCollider* self, s32 enabled)
     }
 }
 
-void GetAcceptsPlayer(MaskedCollider* state, s32* result) {
-	*result = state->mask & 1;
+void GetAcceptsPlayer(MaskedCollider* state, s32* result)
+{
+    *result = state->mask & 1;
 }
 
 // Turns the flagged-objects bit (4) of the collider's accept mask on or off; the mask becomes 8
@@ -507,8 +495,9 @@ void SetAcceptsFlaggedObjects(MaskedCollider* self, s32 enabled)
     }
 }
 
-void GetAcceptsFlaggedObjects(MaskedCollider* state, s32* result) {
-	*result = (state->mask >> 2) & 1;
+void GetAcceptsFlaggedObjects(MaskedCollider* state, s32* result)
+{
+    *result = (state->mask >> 2) & 1;
 }
 
 // Adds an object id to the collider's list of 4 accepted ids and turns on the list bit (2) of
@@ -537,14 +526,11 @@ void* GetMaskedColliderSoundParams(MaskedCollider* self)
     return self->soundParams;
 }
 
-
 // Whether a masked collider accepts an object by its mask: no mask accepts everything; bit 0
 // accepts the active switched collider, bit 4 any object of flag 0x20, and bit 2 an object whose id
 // or kind is in the collider's id list or kind list.
 s32 IsObjectAccepted(MaskedCollider* self, BaseObject* msg)
 {
-
-
     if (self->mask == 0) {
         return 1;
     }
@@ -592,7 +578,6 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
     SetTimedState(self, next);
 }
 
-
 // After the base handling, notification 0xF about this object starts the timed state 1.
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessage* msg)
 {
@@ -619,7 +604,6 @@ s32 TestTimedStateContact(TimedStateObject* node, Collider* src)
     return 1;
 }
 
-
 // Changes the timed state and stamps the time; entering state 2 fades the object out.
 void SetTimedState(TimedStateObject* self, s32 state)
 {
@@ -634,7 +618,6 @@ void SetTimedState(TimedStateObject* self, s32 state)
         }
     }
 }
-
 
 // Initialises the masked collider to accept the player and flagged objects (mask 5).
 void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
@@ -673,7 +656,6 @@ void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
     self->cur = value;
     self->mass = self->mass * self->scale;
 }
-
 
 // After LatchContactObject, remembers the other object of the contact pair as the collider's
 // switched collider when it is of kind 5 and accepted.
@@ -926,7 +908,6 @@ LINKER_REMNANT(func_0013E650);
 
 ASM_FUNC(func_0013E658);
 
-
 // Copies a collision tree for a copy of its mesh: the counts, and a new node array (from front
 // memory) in which every face and node pointer is moved by the offset between the old mesh and the
 // new one.
@@ -941,10 +922,8 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
         d->face = (void*)((s32)base->faces + ((s32)s->face - (s32)self->faces));
         d->back = s->back != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)s->back - (s32)src->nodes)) : 0;
         d->front = s->front != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)s->front - (s32)src->nodes)) : 0;
-
     }
 }
-
 
 // Looks up each id of the pair's list under its owner and, for each object found, adds it to
 // the queued objects and starts it.
@@ -960,7 +939,6 @@ void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
         }
     }
 }
-
 
 // Whether the object matches any id of the list.
 s32 IsObjectInIdList(IdQueue* set, void* key)
@@ -981,15 +959,17 @@ s32 IsObjectInIdList(IdQueue* set, void* key)
 }
 
 // Adds an object to the pair's list of queued objects; false once the list has 16.
-bool AppendToQueuedObjects(ZoneSideRecord* pair, BaseObject* value) {
-	pair->queued.values[pair->queued.count++] = value;
-	return pair->queued.count < 16;
+bool AppendToQueuedObjects(ZoneSideRecord* pair, BaseObject* value)
+{
+    pair->queued.values[pair->queued.count++] = value;
+    return pair->queued.count < 16;
 }
 
 // Adds a value to a queue of at most 16; false once it is full.
-bool AppendToObjectQueue(IdQueue* queue, s32 value) {
-	queue->values[queue->count++] = value;
-	return queue->count < 16;
+bool AppendToObjectQueue(IdQueue* queue, s32 value)
+{
+    queue->values[queue->count++] = value;
+    return queue->count < 16;
 }
 
 // Gives the zone record a flag-table index and no sequence.
@@ -998,12 +978,6 @@ void InitZoneRecord(TriggerZoneRecord* s)
     s->id120 = TakeFlagTableIndex(&g_flagTable);
     s->sequenceId = -1;
 }
-
-
-
-
-
-
 
 // Takes the children of a collider that are of flag 0x40 into the zone record's first queue (and
 // records the collider as its owner), skipping the ones already seen in either of its queues.
@@ -1024,7 +998,6 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* a1)
     }
     g_activeListFrames = (ListFrame*)it.prev;
 }
-
 
 // Starts a zone record: mode -1, resolves the objects of both pairs, and, for a persistent
 // record whose flag-table bit is set, queues DeferZoneRecordActivation.
@@ -1049,7 +1022,6 @@ void StartZoneRecord(TriggerZoneRecord* self)
     }
 }
 
-
 // Queued call: the first run (mode 0) queues itself once more with mode 0xC, and the run after
 // that activates the zone record, so the activation is deferred by a queue pass.
 void DeferZoneRecordActivation(void* selfp, s32 mode)
@@ -1068,7 +1040,6 @@ void SetZoneEntry(TriggerZoneRecord* self, s32 a, s32 b, s32 c, s32 d)
 {
     UpsertKeyedEntry((ZoneTargetEntry*)self->table14C, 8, &self->count148, a, b, c, d);
 }
-
 
 // Changes the zone record's mode and stamps the time; going from 0 to 1 activates the record,
 // going to 0 from any mode but -1 deactivates it.
@@ -1142,7 +1113,6 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* tab, s32 cap, s32* count, s32 flag, s32 k1
     }
     return 1;
 }
-
 
 // For each of n entries, gathers the object with the entry's id, finds the walker handle with the
 // entry's key on it and sets that walker's target to the entry's on-state (flag set) or off-state
@@ -1259,7 +1229,6 @@ void ActivateZoneRecord(TriggerZoneRecord* self, s32 p, s32 q)
     self->owner->desc->sendNotification(self->owner, 0xC, self);
 }
 
-
 // Triggers script event 3, runs the record's off entries and tells the owner (message 13).
 void DeactivateZoneRecord(TriggerZoneRecord* self, s32 p)
 {
@@ -1269,7 +1238,6 @@ void DeactivateZoneRecord(TriggerZoneRecord* self, s32 p)
     o->desc->sendNotification(o, 13, self);
 }
 
-
 // Initialises the collider and its zone record.
 void InitTriggerZone(TriggerZone* self)
 {
@@ -1277,14 +1245,12 @@ void InitTriggerZone(TriggerZone* self)
     InitZoneRecord(&self->zone);
 }
 
-
 // Loads the collider and collects the zone's children.
 void LoadTriggerZone(TriggerZone* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     CollectZoneChildren(&self->zone, self);
 }
-
 
 // Adds a quad to the trigger zone; an object matching id 0x200 puts its quad first (shifting
 // the others up), any other goes last.
@@ -1332,7 +1298,6 @@ void AddTriggerZoneRotation(TriggerZone* self, BaseObject* a1, Mat3* e)
     self->count7E0++;
 }
 
-
 struct ZoneListFrame {
     void* list;
     void* cursor;
@@ -1349,7 +1314,6 @@ struct ZoneListFrame {
     }
     ~ZoneListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
-
 
 static inline Vec4* RowOf(Mat3* m, s32 i)
 {
@@ -1456,7 +1420,6 @@ void StartTriggerZone(TriggerZone* self)
     }
 }
 
-
 // Copies the collider but keeps the zone's own flag-table index and points the zone's owner at
 // itself.
 void CopyTriggerZone(TriggerZone* self, TriggerZone* src)
@@ -1467,11 +1430,10 @@ void CopyTriggerZone(TriggerZone* self, TriggerZone* src)
     self->zone.owner = self;
 }
 
-
-void SetTriggerZoneMode(TriggerZone* state, s32 mode) {
-	SetZoneMode(&state->zone, mode);
+void SetTriggerZoneMode(TriggerZone* state, s32 mode)
+{
+    SetZoneMode(&state->zone, mode);
 }
-
 
 // Whether an object may set a trigger zone off: if the zone lists ids to accept, the object must
 // match one, otherwise it must match none of the ids to refuse; the same then for the lists of
@@ -1644,7 +1606,6 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
     }
 }
 
-
 s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 
 // The trigger zone's per-frame update: after the collider's, sets the zone mode by its state. Mode
@@ -1742,7 +1703,6 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
     }
 }
 
-
 // After the base event handling, a handled event the zone does not absorb
 // (OBJECT_EVENT_FLAG_ABSORB) sets mode 1 on a zone that is in state 3 and in mode 0.
 s32 HandleTriggerZoneEvent(TriggerZone* a0, ObjectEvent* ev)
@@ -1753,7 +1713,6 @@ s32 HandleTriggerZoneEvent(TriggerZone* a0, ObjectEvent* ev)
     }
     return r;
 }
-
 
 // Initialises the collider and its zone record, sets flag bit 43 and sets both anchors to 3.
 void InitZoneCollider(ZoneCollider* self)
@@ -1766,7 +1725,6 @@ void InitZoneCollider(ZoneCollider* self)
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
-
 // Loads the collider and collects its zone's children; a collider that reports what is inside
 // keeps its zone active.
 void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream)
@@ -1777,8 +1735,6 @@ void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream)
         self->zone.staysActive = 1;
     }
 }
-
-
 
 // Starts the placed object and its zone record, sets mode 0, resolves each listed id to its
 // first object (mode 4 lookup) into the object list, and, when no ids were listed, makes it
@@ -1801,8 +1757,6 @@ void StartZoneCollider(ZoneCollider* self)
     }
 }
 
-
-
 // Copies the collider but keeps the zone's own flag-table index and points the zone's owner at
 // itself.
 void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src)
@@ -1813,13 +1767,10 @@ void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src)
     self->zone.owner = self;
 }
 
-
-
 void SetZoneColliderMode(ZoneCollider* self, s32 flag)
 {
     SetZoneMode(&self->zone, flag);
 }
-
 
 // The zone collider's per-frame update: after the collider's, a timed mode (2) ends when its
 // duration is over. Otherwise it tests whether any of its objects (or the active switched collider)
@@ -1918,9 +1869,6 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
 #include "object_event.h"
 struct ScriptListBuilder;
 
-
-
-
 // Appends each of the collider's listed inside entries to the script list; 0 as soon as one is
 // refused, else 1.
 s32 TestListedEntriesAccepted(ZoneCollider* self, void* arg)
@@ -1933,38 +1881,30 @@ s32 TestListedEntriesAccepted(ZoneCollider* self, void* arg)
     return 1;
 }
 
-
-
 void AppendZoneFirstQueue(void* a, void* b, s32 c)
 {
     AppendToObjectQueue(&((TriggerZoneRecord*)a)->pairs[0].seen, c);
 }
-
-
 
 void AppendTriggerZoneFirstQueue(TriggerZone* self, s32 value)
 {
     AppendZoneFirstQueue(&self->zone, self, value);
 }
 
-
 void AppendZoneColliderFirstQueue(void* self, int value)
 {
     AppendZoneFirstQueue(&((ZoneCollider*)self)->zone, self, value);
 }
-
 
 void AppendZoneSecondQueue(void* self, void* unused, int value)
 {
     AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[1].seen, value);
 }
 
-
 void AppendTriggerZoneSecondQueue(TriggerZone* self, int value)
 {
     AppendZoneSecondQueue(&self->zone, self, value);
 }
-
 
 void AppendZoneColliderSecondQueue(ZoneCollider* self, s32 b)
 {

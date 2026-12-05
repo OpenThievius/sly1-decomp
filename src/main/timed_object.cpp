@@ -42,15 +42,9 @@ struct ScaledTransform;
 struct BufferedStream;
 struct EffectSpawner;
 
-
-
 ObjectLink g_timedGroupLinks[2] = { { 2, 0x28A, 0xAE4 }, { 2, 0x28B, 0xAE8 } };
 
-
-
 s32 g_groupStaggerDirty = 0;
-
-
 
 ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28C, 0x5D0 },
@@ -64,15 +58,13 @@ struct TimedAimRecord {
     s32 nearKey;            // 0x44: AimAttachment::nearKey
 };
 
-
 struct PlayingSound;
-
 
 struct AnimCursor;
 
-
 // Initialiser of the timed object: a collider that does not repeat, with no state yet (-1).
-void InitTimedObject(TimedObject* a0) {
+void InitTimedObject(TimedObject* a0)
+{
     InitCollider(a0);
     a0->repeating = 0;
     a0->state = -1;
@@ -103,7 +95,6 @@ void EnterTimedObjectState(TimedObject* self, s32 state)
 // not excluded and matches one of the accepted ids or accepted classes.
 s32 IsObjectInAcceptLists(TimedObject* self, void* value)
 {
-
     if (self->acceptsAll != 0) {
         return 1;
     }
@@ -478,7 +469,6 @@ struct DrawPoints {
     Vec4* points;
 };
 
-
 // Draws the group's collider and, in states 0 to 7, for each child group a chain of beam segments
 // through its points (in this object's frame), cut off at the length ComputeTimedGroupRamp gives;
 // records the drawn length in fallScale for the states that use it. The beam object comes from one
@@ -570,9 +560,7 @@ s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
     }
     s64 t = (s64)a1->flagsHi;
     return ((s32)t ^ 1) & 1;
-
 }
-
 
 // Slot 72 of class 0x31: walks each group's points (its child's curve, in the world) in pieces,
 // looks for the nearest object across each piece that is in view (the player first when the
@@ -859,7 +847,8 @@ void SetupSequencedObject(SequencedObject* self)
 // to 8 after endDuration, 4 to 5, 2 to 3), lets method 0x48 change it in 1 and 5, restarts from 0
 // or 4 in 8 once the trigger is not held, and in 6 steps its substates (wait for the player, 1,
 // then 2, then state 5). The result goes to method 0x4D.
-void UpdateSequencedObject(SequencedObject* self, f32 dt) {
+void UpdateSequencedObject(SequencedObject* self, f32 dt)
+{
     s32 st;
     s32 s1;
     UpdateTimedObject(self, dt);
@@ -1061,7 +1050,6 @@ s32 IsSequencedObjectCandidate(TimedObject* self, Collider* other)
     s64 t = (s64)other->flagsHi;
     return ((s32)t ^ 1) & 1;
 }
-
 
 // Slot 72 of class 0x32: picks the state from the player's place (inside the object or not, and
 // which way it faces by the mode), writing 2 or 6 into state when nothing stands between.
@@ -1329,7 +1317,6 @@ inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* s, Collider* o, c
     ev->pos = o->worldPos;
     ev->velocity = *k;
 }
-
 
 // Looks through the owner's contacts for those whose part is this object and whose other body is
 // accepted by its accept lists; unless it is resuming, sets the new state to 2 (or 6 when

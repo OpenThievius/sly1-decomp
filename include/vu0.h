@@ -1061,7 +1061,6 @@ struct Vu0 {
         return r;
     }
 
-
     // Computes: Vu0::Min on the wrapped values: xyz = the lane-wise minimum.
     static Vec Min(Vec a, Vec b)
     {
@@ -1085,7 +1084,6 @@ struct Vu0 {
         r.q = Cross(a.q, b.q);
         return r;
     }
-
 
     // Computes: Vu0::MulAddX on the wrapped values: a + b*s.x.
     static Vec MulAddX(Vec a, Vec b, Vec s)
@@ -1167,7 +1165,6 @@ struct Vu0 {
         return r;
     }
 
-
     // Computes: Vu0::RotateTransposed on the wrapped value: x, y, z = the dots of the rows with v.
     template <class M> static Vec RotateTransposed(const M& m, Vec v)
     {
@@ -1193,10 +1190,6 @@ struct Vu0 {
     {
         return ToFloatZ(a.q);
     }
-
-
-
-
 
     // Computes: Vu0::ToFloat on the wrapped value: a.x as a float.
     static f32 ToFloat(Vec a)

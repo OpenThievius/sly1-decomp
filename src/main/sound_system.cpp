@@ -121,7 +121,6 @@ s32 EnsureSoundEntryBankLoaded(s32 idx);
 void ComputeSoundRecordDoppler(PlayingSound* self);
 void SetSoundRecordPitch(PlayingSound* self, f32 x);
 
-
 extern const KeyRecord g_soundBankKeys[7];
 extern "C" s32 WaitDiscReady(s32 mode);
 s32 IsSoundEntryLooping(s32 id);
@@ -634,7 +633,6 @@ void ClearSoundLevels(void)
     g_activeListFrames = it.prev;
     g_previousSoundLevel = 0;
     g_currentSoundLevel = 0;
-
 }
 
 // Adds a sound level entry holding x (clamped to -20..0x6B); when it is higher than the current
@@ -811,7 +809,6 @@ void* GetSoundListenerPosition(void)
     }
     return r;
 }
-
 
 // Sets the pitch offset of a playing sound for the Doppler shift: from the speed of the source
 // relative to the listener (the active switched collider) along the line between them, scaled by
@@ -1464,7 +1461,8 @@ extern const RandomWalkRows g_randomWalkRows = { { 6, 6, 6, 6, 6, 5, 5, 5, 5, 5,
 // One step of a biased random walk: from the current position (-12 to 12) it adds one of six steps
 // chosen at random from the row of that position (seven rows of six), and gives the new position.
 // PlaySoundWithWanderingPitch uses it as the pitch of a sound.
-s32 StepBiasedRandomWalk() {
+s32 StepBiasedRandomWalk()
+{
     RandomWalkSteps a = g_randomWalkSteps;
     RandomWalkRows b = g_randomWalkRows;
     s32 r = RandomIntInRange(0, 5);

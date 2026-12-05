@@ -62,73 +62,25 @@ struct BaseObject;
 
 struct Mat3;
 
-
 struct ScaledTransform;
 // Types other files define, named by the parameters of their functions declared here.
 
-
-
 void SetModeWalkerMode(ModeWalker* self, s32 n);
 
-
-
-
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 struct CountedNotice;
 struct PathFollower;
 
-
-
 typedef void (*LaunchFn)(void* unused, void* obj);
-
-
-
-
 
 struct HitRequest;
 
 void LaunchPlayerFromModeWalker(void* unused, void* obj_);
 
-
-
-
-
-
-
-
-
-
-
-
-
 struct AnimRecord;
 
-
-
-
 extern "C" f32 Cosine(f32 x);
-
-
 
 extern "C" f32 Cosine(f32 x);
 
@@ -376,7 +328,6 @@ void RecomputeModeWalker(ModeWalker* self)
     }
 }
 
-
 // Activates the path follower, then switches the spinning sprite element to its active look and
 // aims it at (0, 0, 2000); on deactivation it resets the element and clears the pulse flag.
 void HandleModeWalkerActivation(ModeWalker* self, void* active)
@@ -590,7 +541,6 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
     self->walkerMode = mode;
     self->walkerModeTime = g_gameClock.time;
 }
-
 
 // Moves the element's aim point toward the nearest candidate: each object of the class 75 list that
 // is in front of the camera (depth at least 100) is projected to the screen, scored by its distance

@@ -29,8 +29,6 @@ struct Mat4A;
 struct Quad16;
 struct Vec4;
 
-
-
 // The file's .data, in retail's order.
 f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
 ObjectLink g_turningColliderLinks[6] = { {6, 0x36, 0x61C}, {6, 0x35, 0x618}, {6, 0x37, 0x628}, {6, 0x3A, 0x62C}, {6, 0x38, 0x620}, {6, 0x3B, 0x624} };
@@ -52,7 +50,6 @@ f32 g_turningColliderTurnRampDefaults[3] = { 25.0f, 0.0f, 0.25f };
 struct __attribute__((packed)) UnalignedPair { u64 v; };
 struct ThreeWords { UnalignedPair a; s32 b; };
 
-
 // Initialises the switched collider with a gravity scale of 1.0, its push factor, the ramp
 // scaled by 1.0 and its heading curve and rest and sink ramps taken from constants.
 void InitTurningCollider(TurningCollider* self)
@@ -65,7 +62,6 @@ void InitTurningCollider(TurningCollider* self)
     *(ThreeWords*)self->restRamp = *(ThreeWords*)g_turningColliderRestRamp;
     *(ThreeWords*)self->sinkRamp = *(ThreeWords*)g_turningColliderSinkRamp;
 }
-
 
 // Starts the placed object, resolves its six links and sets their link flag, picks its two link
 // values (f610, f614) from the second candidate when set and otherwise the first, and sets the
@@ -147,7 +143,6 @@ void BuildPartProbeTowardLink(void* unused0, PlacedObject* self, void* unused2, 
     }
 }
 
-
 // Collects up to 2 collider spans between the part's two points in the tree a1 (skipping one
 // that starts at time 0) and keeps the nearest one (smallest first time) in the part's span.
 void KeepNearestPartSpan(void* unused, void* a1, void* a2, FootProbe* self)
@@ -166,7 +161,6 @@ void KeepNearestPartSpan(void* unused, void* a1, void* a2, FootProbe* self)
         self->span = ents[idx];
     }
 }
-
 
 // If the probe record is valid, clears it and, when it recorded a hit, moves the part to the point
 // the probe found (converted into the part's parent frame), then removes from its velocity the
@@ -198,13 +192,10 @@ void PlacePartAtProbeSpan(void* unused0, PlacedObject* other, PlacedObject* self
     }
 }
 
-
-
 void DrawTurningCollider(TurningCollider* self, void* unused1, void* unused2)
 {
     DrawCollider(self, unused1, unused2);
 }
-
 
 // Takes the heading of the pad's stick relative to the camera when the stick is pushed harder
 // than it was a moment ago (the remembered level falls by 0.25 per call), otherwise keeps the
@@ -229,7 +220,8 @@ struct PlayingSound;
 // offsets in p (and the minimum interval since the last has passed), plays a step sound 0x47 to
 // 0x4A (never the same twice in a row) at the player with the volume p[2] or p[3], then varies the
 // pitch.
-void PlayPhaseCrossingSound(Player* self, f32* p, f32 f) {
+void PlayPhaseCrossingSound(Player* self, f32* p, f32 f)
+{
     f32 old = self->stepPhase;
     f32 ang;
     self->stepPhase = f;
@@ -250,7 +242,6 @@ void PlayPhaseCrossingSound(Player* self, f32* p, f32 f) {
     StartSoundEffect(idx, 0, 0, (Vec4*)&self->worldPos, 1000.0f, 200.0f, ang, 0.0f, 0.0f, 0, 0);
     PlaySoundWithWanderingPitch();
 }
-
 
 // Each vertex's velocity toward the other mesh's vertex in the world: the vertex moved by
 // the ramp over this frame, as a speed. The count runs down (`--i >= 0`) and the floats are
@@ -279,7 +270,6 @@ void TrackFollowedMeshVertexVelocities(TurningCollider* self)
 }
 
 // A face of a collision mesh as func_001C4D60 reads it: its plane, the normal and the distance.
-
 
 // The point is a Vu0::Vec value: its temporaries are stores in the plane loop when CSE runs,
 // so cse_around_loop keeps the loop's own read of the face count, which GCSE and loop.c turn
@@ -323,8 +313,6 @@ void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 
     self->followedMesh = other;
 }
 
-
-
 // Updates the switched collider and tracks the velocities of the mesh vertices it follows.
 void UpdateTurningCollider(TurningCollider* self, f32 dt)
 {
@@ -361,7 +349,6 @@ void SetTurningColliderRotation(TurningCollider* self, Mat3* rot)
     self->desc06()->buildHeadingMatrix(self);
 }
 
-
 // Copies the meshes as the base class does, then picks the vertex with the lowest z (stored as
 // lowestVertex) and replaces the last vertex by a probe vertex probeDepth below it, in the
 // collider's local frame; the probe vertex's index and its copy in world space are stored in
@@ -392,7 +379,6 @@ void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s3
         }
     }
 }
-
 
 // Steps the collider, then applies its drive.
 void StepTurningCollider(TurningCollider* self, f32 dt)
@@ -484,7 +470,6 @@ void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out,
     }
 }
 
-
 void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ContactLimit03* limit)
 {
     ClampColliderContactLimit(self, flags, limit);
@@ -495,13 +480,11 @@ void ClampColliderContactLimit(Collider* self, s32 flags, ContactLimit03* limit)
 {
 }
 
-
 // Builds the heading matrix: a rotation about Z by the heading.
 void BuildTurningColliderHeadingMatrix(TurningCollider* self)
 {
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
 }
-
 
 // Resolves the ground contact when the class's method 90 says it applies.
 void ResolveTurningColliderContact(TurningCollider* self, void* b, s32 c)
@@ -510,7 +493,6 @@ void ResolveTurningColliderContact(TurningCollider* self, void* b, s32 c)
         ResolveTurningColliderGroundContact(self, (BodyContact*)b, c);
     }
 }
-
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -539,7 +521,6 @@ union RampCopy {
     ThreeWords w;
     f32 f[3];
 };
-
 
 // v less its part along the unit vector n.
 static inline u128 RemoveAlong(u128 v, u128 n)
@@ -699,7 +680,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
                     }
                 }
             }
-        
+
             link = &c->next;
             continue;
         drop:
@@ -716,7 +697,6 @@ void CollectTurningColliderContacts(TurningCollider* self)
     FreePooledContactChain(self->world, freed);
 }
 
-
 // Adds a probe contact against the object (the filter and the output only; the other arguments
 // are unused).
 void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, void* unused2, void* unused3, void* filter,
@@ -724,7 +704,6 @@ void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, void
 {
     AddTurningColliderProbeContact(self, obj, filter, out);
 }
-
 
 // Tests the collider's probe vertex against another collider's tree and, if it hits, creates a
 // pooled contact of kind 1 (the probe vertex into the other's surface) or, for the other side of
@@ -782,7 +761,6 @@ void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 
     Vu0::Q(*out) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Q(k));
 }
 
-
 // Resets the turn ramp (turnGain and two more values) from constants and scales it by s (the
 // last by 1/sqrt(s)).
 void ScaleTurningColliderRamp(TurningCollider* self, f32 s)
@@ -792,7 +770,6 @@ void ScaleTurningColliderRamp(TurningCollider* self, f32 s)
     self->turnEndSpeed *= s;
     self->turnRampTime *= 1.0f / Fpu::Sqrt(s);
 }
-
 
 // Sets the gravity scale (at least 0.1), rescaling the collider's mass and gravity vector by
 // the change.

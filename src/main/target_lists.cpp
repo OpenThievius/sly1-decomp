@@ -60,17 +60,10 @@ struct Vec4;
 
 #include "texture_upload_packet.h"
 
-
-
 #include "gathered_event_object.h"
 
 struct StateResetObject;
 struct StateResetGroup;
-
-
-
-
-
 
 extern "C" void ResetGs(s16 mode, s16 x, s16 y, s16 flag);
 struct GsOffset;
@@ -89,17 +82,6 @@ extern s32 g_imageSlotsA;
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-
-
-
-
-
-
-
-
-
-
-
 extern u8 g_screenClearPacketA[];
 extern u8 g_screenClearPacketC[];
 extern u8 g_screenClearPacketB[];
@@ -116,25 +98,16 @@ struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
-
 s32 WaitGsPaths(s32 a0, s32 a1);
-
-
 
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
 
-
-
-
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-
 extern s32 g_imageRecordCountA;
 extern s32 g_imageRecordCountB;
-
-
 
 struct ChildListWalk {
     ObjectList* iter;
@@ -165,7 +138,6 @@ struct ChildListWalk {
     }
 };
 
-
 // What FindTargetCurveLengthNearCollider asks the curve (slot 10): a point in the curve's
 // parent's frame, the constraint that drops the part along the up axis from the difference, and
 // the arc length it answers.
@@ -174,7 +146,6 @@ struct CurveProbe {
     VectorConstraint anchor;
     f32 length;
 };
-
 
 struct HoldMatrices {
     u8 a[0x30];
@@ -187,24 +158,15 @@ struct HoldMatrices {
 // The start of what a queue entry copies: two GIF tags whose words func_001694A0 marks (bit
 // 15) when the entry has a flag.
 
-
-
 extern "C" s32 GetGsInterruptMask(void);
 extern "C" s32 SwapGsInterruptMask(s32 mask);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 AwaitSemaphore(s32 sema);
 
-
-
-
-
-
-
 extern s32 g_imageRecordCountB;
 extern s32 g_imageRecordCountA;
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
-
 
 // The file's .data, in retail's order (0x2626E8 to 0x262714): the three object lists.
 ObjectList g_targetCurveList = { 0 };
@@ -451,7 +413,6 @@ void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
     LoadCollider(self, stream);
     if (self->linkRecord == 0) {
         self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
-
     }
     b = self->linkRecord;
     b->flags |= 1;

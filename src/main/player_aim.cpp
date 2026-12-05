@@ -148,7 +148,6 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
     }
 }
 
-
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -392,7 +391,6 @@ void SetPlayerCaneMode(Player* self, s32 state)
     }
 }
 
-
 // Drops the aim target when it is no longer attached (leaving the cane mode with it when the
 // cane was reaching), then, while it reaches, keeps tracking the target object, or else the aim
 // curve's point, through the aim grid.
@@ -419,7 +417,6 @@ void UpdatePlayerAimTarget(Player* s)
         TrackAimTargetPoint(s, s->aimGrid, s->aimCurve, &s->aimCurvePos);
     }
 }
-
 
 // The player's reaction to Square: on a hook a press lets go (the player falls), standing turns a
 // moving attack into its standing counterpart; then a press less than 0.35 s ago starts a cane

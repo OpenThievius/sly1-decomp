@@ -89,7 +89,6 @@ void* FindLevelEntry(s32 key)
 // its two words at +4 and +0x1C differ while there is commentary to play.
 struct CommentaryRecord { u8 pad0[4]; s32 a; u8 pad1[0x1C - 8]; s32 b; static s32 differs(CommentaryRecord* r) { if (r == 0) return 0; return r->a != r->b; } };
 
-
 void* FindLevelEntry(s32 k);
 void SetBestTimeState(SprintCaption* self, s32 n);
 

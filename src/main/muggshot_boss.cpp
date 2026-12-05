@@ -42,7 +42,6 @@
 #include "functions/sound_system.h"
 struct BaseObject;
 
-
 // The methods of class 0x0C (0xE50 bytes, an agent): its links and clips, the search for the
 // object it acts on, its states and the notifications it answers.
 
@@ -71,8 +70,8 @@ struct AgentNotification;
 // Initialiser of the boss: an agent with its field at +0xE3C unset (-1).
 void InitMuggshotBoss(MuggshotBoss* self)
 {
-	InitAgent(self);
-	self->pendingWalkerTarget = -1;
+    InitAgent(self);
+    self->pendingWalkerTarget = -1;
 }
 
 // Loads the boss as an agent and resolves its two links.
@@ -237,7 +236,6 @@ s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
     return 1;
 }
 
-
 // Whether something that IsMuggshotBossBlocker accepts lies between points a1 and a2: gathers the
 // colliders in the box and tests for a nearest hit along the line.
 s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* a1, void* a2)
@@ -251,7 +249,6 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* a1, void* a2)
     PopBackMemoryMark();
     return r != 0;
 }
-
 
 // func_0018A9A8's locals: a point and the walker's current key.
 struct LineCheckFrame {
@@ -406,7 +403,6 @@ void ShowMuggshotBossBar(MuggshotBoss* self)
     else
         g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
-
 
 // Sets the boss's goal point each update. In state 4 it chases the object it holds (fE14) when it
 // has one, else the point its own state walker asks for: its own position in keys 0x438 and 0x439,

@@ -28,8 +28,6 @@
 #include "functions/texture_upload.h"
 #include "gs_display.h"
 
-
-
 void SendDisplayResetPacket(void);
 void SignalDisplaySync(void);
 extern "C" void ResetGs(s16 mode, s16 x, s16 y, s16 flag);
@@ -48,8 +46,6 @@ struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
 void SendGsPacketAndWait(DmaChannel* channel, void* b);
-
-
 
 extern u8 g_screenClearPacketA[];
 extern u8 g_screenClearPacketC[];
@@ -100,8 +96,6 @@ static s32 g_displayFlipPending;
 void ApplyFieldDisplayOffset(void);
 s32 WaitGsPaths(s32 a0, s32 a1);
 
-
-
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
@@ -112,13 +106,6 @@ extern "C" s32 GetGsInterruptMask(void);
 extern "C" s32 SwapGsInterruptMask(s32 mask);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 AwaitSemaphore(s32 sema);
-
-
-
-
-
-
-
 
 // Used when the field being shown is not the one the draw field parity expects: writes to the GS
 // display registers a display rectangle one line shorter and shifted by one line (the display
@@ -183,7 +170,8 @@ s32 HandleVblankStart(s32 cause)
 
 // Sets the vertical-blank wait flag and sleeps on the vertical-blank semaphore until the interrupt
 // handler posts it.
-void SignalDisplaySync(void) {
+void SignalDisplaySync(void)
+{
     g_vblankWaiting = 1;
     AwaitSemaphore(g_vblankSemaphore);
 }

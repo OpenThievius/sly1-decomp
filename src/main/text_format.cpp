@@ -38,24 +38,12 @@
 struct FormatSpec;
 struct PaddedOutput;
 
-
-
 s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2);
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 NewSemaphore(void* self);
 
-
-
-
-
-
-
 s32 PrintFormattedVa(const char* fmt, void* ap);
-
-
 
 // The stack room of an output buffer as the format functions declare one: its header and the
 // 0x400 bytes AppendToOutputBuffer fills before it flushes.
@@ -63,30 +51,15 @@ struct OutputBufferStorage { u8 bytes[0x420]; };
 
 s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2);
 
-
-
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
-
-
 
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* a, void* b);
 
-
-
-
 s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2);
 
-
-
 extern "C" s32 GetStringLength(const char* s);
 
-
-
 extern "C" s32 GetStringLength(const char* s);
-
-
-
-
 
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 
@@ -94,11 +67,7 @@ s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 // how many times its holder took it, the holder's thread id (-1 for none) and the semaphore.
 struct RecursiveLock { s32 count; s32 last; s32 sema; };
 
-
-
 extern "C" s32 PostSemaphore(s32 sema);
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -107,13 +76,8 @@ extern u8 g_hexDigits[0x18];
 extern "C" u64 DivideUnsigned64(u64 num, u64 den);
 extern "C" s64 RemainderUnsigned64(u64 num, u64 den);
 
-
-
-
 extern "C" s32 GetCurrentThreadId(void);
 extern "C" s32 AwaitSemaphore(s32 sema);
-
-
 
 // A conversion of the formatter (func_001E1DB8): func_001E0978 parses it from a '%' on, and
 // func_001E1A08 hands it to the writer of its kind (func_001E0CD0 strings, func_001E1028
@@ -135,9 +99,6 @@ struct FormatSpec {
     s32 upper;      // 0x30: the letter was upper case
 };
 
-
-
-
 // func_001E1DB8's frame: the conversion it parses, then the argument pointer.
 struct FormatFrame {
     FormatSpec spec;    // the conversion spec, at sp + 0
@@ -151,24 +112,11 @@ extern "C" s32 GetStringLength(const char* s);
 s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va);
 void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len);
 
-
-
 extern u8 g_charClassFlags[];
-
-
-
-
 
 struct IntegerArg {
     u64 v;
 };
-
-
-
-
-
-
-
 
 s32 ExtractIntegerSign(FormatSpec* self, void* dst);
 extern "C" s32 GetStringLength(const char* s);
@@ -176,17 +124,9 @@ s32 GetConversionRadix(s8 c);
 s32 WriteIntegerDigits(u8* buf, s32 len, u64 value, u32 radixArg);
 void UppercaseString(char* p);
 
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 ParseSignedDecimal(s8* s, s32* out);
 extern u8 g_charClassFlags[];
-
-
-
-
-
 
 extern "C" s32 GetStringLength(const char* s);
 void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str);
@@ -195,8 +135,6 @@ void FormatFloatArg(FormatSpec* sp, OutputBuffer* c, double value);
 s32 FormatFloatDigits(char* buf, s32 n, FormatSpec* sp, double value);
 void UppercaseString(char* p);
 extern "C" double ConvertFloatToDouble(f32 x);
-
-
 
 struct PaddedOutput : OutputBuffer {
     void Pad(u8 ch, s32 count)
@@ -210,26 +148,10 @@ struct PaddedOutput : OutputBuffer {
     }
 };
 
-
-
-
-
-
-
-
-
-
-
-
 extern "C" f32 Power(f32 x, f32 y);
 extern "C" double SubtractDoubles(double a, double b);
 
-
-
-
 extern u8 g_hexDigits[];
-
-
 
 void* CopyString(void* dst, const char* src);
 extern "C" s32 GetStringLength(const char* s);
@@ -242,9 +164,6 @@ extern "C" double AddDoubles(double a, double b);
 #include "double_bits.h"
 #include "functions/warp_menu.h"
 
-
-
-
 extern u8 g_renderThreadStack[];
 extern u8 g_globalPointer[];
 
@@ -253,16 +172,12 @@ void SetThreadPriority(s32 a, s32 b);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 MakeThread(ThreadParams* p);
 
-
-
 extern "C" s32 CompareDoubles(double a, double b);
 extern "C" f32 ConvertDoubleToFloat(double a);
 extern "C" f32 LogarithmBase10(f32 x);
 extern "C" double ConvertFloatToDouble(f32 x);
 extern "C" s32 ConvertDoubleToS32(double a);
 extern "C" double ConvertS32ToDouble(s32 a);
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -471,10 +386,10 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
     return p - at;
 }
 
-
 // Writes a %s argument: "(null)" for a null pointer, truncated to the precision, padded to the
 // width on the left (zeros if the zero flag is set) or on the right.
-void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str) {
+void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str)
+{
     s32 n;
     s32 right;
     s32 left;
@@ -504,7 +419,6 @@ void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str) {
     AppendToOutputBuffer(ctx, (void*)str, n);
     ctx->Pad(0x20, right);
 }
-
 
 // Prepares an integer argument for printing as an unsigned number: for the short length it
 // zero-extends the low 16 bits, and for d and i of the three lengths (16, 32, 64 bits) it negates a
@@ -586,7 +500,6 @@ s32 WriteIntegerDigits(u8* buf, s32 len, u64 value, u32 radixArg)
     }
     return count;
 }
-
 
 // Writes one integer conversion into the sink, honouring the spec: sign (d, i), the alternate
 // prefix (0b, 0, 0x), precision as minimum digits, width with left, zero or space padding, upper
@@ -695,7 +608,6 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
     }
 }
 
-
 // Gives the decimal exponent of v, the floor of its base 10 logarithm; 0 for a value that is not
 // positive.
 s32 GetDecimalExponent(double v)
@@ -731,7 +643,6 @@ s8 GetDecimalDigit(double self0, s32 a, s32 b)
     }
     return ((s8*)&g_hexDigits)[idx];
 }
-
 
 // Writes the digits of a float conversion (e, f or g, per spec) into buf, rounding by adding half a
 // unit of the last digit, and returns the length. Gives "(nan)" or "(inf)" for those values. For g
@@ -804,7 +715,6 @@ s32 FormatFloatDigits(char* buf, s32 unused, FormatSpec* sp, double v)
     return out - buf;
 }
 
-
 // Writes one floating-point conversion into the sink: default precision 6 (1 for g without one),
 // the sign (- + or space), the digits from FormatFloatDigits, then padding to the width with spaces
 // or zeros, or to the right when left-aligned.
@@ -866,12 +776,12 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* ctx, double value)
     }
 }
 
-
 // Writes one parsed conversion of a printf-style format: %% and %c directly, %s via
 // FormatStringArg, %p as hex with precision 8, b d i o u x via FormatIntegerArg, e f g via
 // FormatFloatArg (vectors and matrices as braces, one row per line, where vectorCount is set), %n
 // stores the count, an unknown conversion is copied as text. Arguments are 8-byte slots.
-void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len) {
+void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len)
+{
     u64 v;
     switch (sp->conv) {
     case '%':
@@ -955,7 +865,6 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
         return;
     }
 }
-
 
 // The core of the formatted output: copies the plain text between conversions to the sink and
 // handles each '%' conversion with ParseFormatSpec and FormatConversionArg, stopping if the sink

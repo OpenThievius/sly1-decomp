@@ -36,4 +36,3 @@ void InitDisplay(void)
     InitMeshQueue();
     ResetDisplayBuffers();
 }
-

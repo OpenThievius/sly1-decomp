@@ -361,7 +361,6 @@ void PushFreeSlot(FreeListPool* list, void* item)
 
 LINKER_REMNANT(func_001B5F48);
 
-
 // Reads a state graph from a stream: its states (a key and an extra link each, links resolved to
 // indexes), its edges (animation flag, the two states, flags and a weight), its property records,
 // and the animation object of each edge that has one (created, loaded and started).
@@ -561,7 +560,8 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
 }
 
 // Gives through *out the key of the state the walker is heading for, or -1.
-void GetStateWalkerTargetKey(StateWalker* a0, s32* out) {
+void GetStateWalkerTargetKey(StateWalker* a0, s32* out)
+{
     s32 idx = a0->index;
     s32 v;
     if (idx >= 0) {
@@ -573,7 +573,8 @@ void GetStateWalkerTargetKey(StateWalker* a0, s32* out) {
 }
 
 // Gives through *out the key of the state the walker is in, or -1.
-void GetStateWalkerCurrentKey(StateWalker* a0, s32* out) {
+void GetStateWalkerCurrentKey(StateWalker* a0, s32* out)
+{
     s32 idx = a0->currentEntry;
     s32 v;
     if (idx >= 0) {
@@ -623,7 +624,6 @@ void TeleportStateWalker(StateWalker* self, s32 key)
     self->nextEntry = -1;
     StartNextStateWalkerEdge(self);
 }
-
 
 // Moves a state walker toward its target state: a breadth-first search over the edges (flag 1
 // makes one two-way) gives the step count, then the path is walked choosing at random by weight
@@ -1039,8 +1039,6 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 
 struct ObjectGatherer;
 
-
-
 // Whether the beam can reach its target (slot 0x16C of class 0x09): not while select is
 // held or the agent is busy; the target must be near enough (or inside the agent's volume), the
 // player targetable, and no blocking collider may lie between the agent and each of the four
@@ -1133,8 +1131,6 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
     return 0;
 }
 
-
-
 // Updates the agent, then aims its pose.
 void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 {
@@ -1145,7 +1141,8 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 // Aims the beam's aim each frame: at its look target, or at itself, or at the
 // agent's own target depending on the agent's squad state, and sets the beam's scale-like
 // value (field 2F0) to 1.0, 1.3 or 0.1 for the state.
-void AimFlashlightBeam(FlashlightGuard *self) {
+void AimFlashlightBeam(FlashlightGuard *self)
+{
     AimAttachment *t;
     s32 r;
     s32 res;

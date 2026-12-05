@@ -5,7 +5,8 @@
 
 void PlaceAnchoredScreenElements(PalScreenElement* self);
 
-void PlaceScreenElement(PalScreenElement* self) {
+void PlaceScreenElement(PalScreenElement* self)
+{
     ElementPlace* r = self->place;
     f32 x0 = 0.0f;
     f32 x1 = 640.0f;

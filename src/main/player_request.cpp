@@ -85,7 +85,6 @@ struct BlendAnimation;
 struct Collider;
 struct PlayerBlendCurve { u8 pad00[0x10]; void* f10; };
 
-
 // Builds the combined animation blend of the six items (a 3 by 2 grid, see
 // FillOuterProductTable): for each item it reads the animation's motion over its duration (a
 // velocity vector) and the midpoint of two key positions, builds the blend, clears the curve
@@ -196,7 +195,8 @@ extern "C" f32 ConvertDoubleToFloat(double x);
 // Fills a table of n by m floats, spaced by stride bytes, with the products of two sets of
 // weights (rows[i] * cols[j]) given as doubles, where the first of each set is one minus the sum
 // of the others. Gives 1 when any entry changed.
-s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...) {
+s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...)
+{
     f32 rows[16];
     f32 cols[16];
     double* ap = (double*)((char*)__builtin_next_arg(out) - 32);
@@ -497,9 +497,6 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::ScalarAt(((AnimationPlayer*)self->stateAnimPlayer)->speed));
 }
 
-
-
-
 // Copies the 7-entry player object table (0x54 bytes) to the front heap and fills each entry's
 // object by looking its id up in the world.
 void ResolvePlayerTableObjects(Player* self)
@@ -511,8 +508,6 @@ void ResolvePlayerTableObjects(Player* self)
         it->object = FindFirstObjectById(self->world, 1, it->id, self);
     }
 }
-
-
 
 // Per-frame forces of the request sub states: in 0x25, 0x26, 0x29 and 0x30 it cancels gravity and
 // steers the position toward rest (holding the height in 0x29 and 0x30 from the heading
@@ -563,13 +558,13 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // and calls the callback after 0.25 s on the ground; in 0x2C it waits for the animation's end and
 // then calls the callback or, if it touches a target of the right kinds, picks a target by cost
 // and moves to its state; otherwise it recomputes the arc to the target.
-void UpdatePlayerHurt(Player* self) {
+void UpdatePlayerHurt(Player* self)
+{
     switch (self->subState) {
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 t = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         self->heading = ApproachAngleWithRamp(self->heading, t + 3.1415927f, g_gameClock.dt, g_requestTurnAwayRamp, 0);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
-
             RunPlayerCallback(self);
         }
         break;
@@ -603,7 +598,6 @@ void SetPlayerCallback(Player* self, void (*value)(Player* self))
     self->pendingCallback = value;
 }
 
-
 // Clears pending-flag bit 0x10, takes and clears the stored callback and runs it; with none, ends
 // the request state when the sub-state is one of 0x2D-0x31, else enters state 2 sub-state 2.
 void RunPlayerCallback(Player* self)
@@ -625,7 +619,6 @@ void RunPlayerCallback(Player* self)
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     }
 }
-
 
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
@@ -908,7 +901,6 @@ zero:
     return 0;
 }
 
-
 // Ends a death sub-state: sets the object's crossfade ratio to 1 through its tree and loses a life
 // (LoseLife).
 void FinishPlayerDeath(void* self)
@@ -928,7 +920,6 @@ struct __attribute__((aligned(16))) RingEntry {
 // The comparison for SortElements on ring entries: -1 when a's angle is lower than b's, else 1 (so
 // ascending by angle).
 s32 CompareSortedTargets(RingEntry* a, RingEntry* b) { if (a->angle < b->angle) return -1; return 1; }
-
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
@@ -1124,8 +1115,6 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     CloseDmaTag(&g_vifPacketWriter);
     DestroyVertexBatch(&batch, 2);
 }
-
-
 
 // The three rings each keep their parameter block as a function-local static with a brace
 // initialiser (include/ring_params.h); the textures are looked up at every call. Each is a

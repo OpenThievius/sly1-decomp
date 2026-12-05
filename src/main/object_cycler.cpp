@@ -60,7 +60,6 @@ struct Vec4;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
 
@@ -74,28 +73,22 @@ extern PackedFloatPair g_cyclerAdvanceDelayRange;
 extern PackedFloatPair g_cyclerWrapDelayRange;
 extern PackedFloatPair g_cyclerMessageIntervalRange;
 
-
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 #include "delayed_message_body.h"
 
-
 #include "object_event.h"
 #include "object_message.h"
-
-
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
 
 struct BufferedStream;
 
@@ -116,9 +109,6 @@ struct GroundFilterContext;
 
 struct GroundFilterContext { u8 pad[0x50]; s32 root; };
 struct GroundCandidate { u8 pad0[0x50]; s32 root; u8 pad1[0x278]; u32 flagsHigh; u8 pad2[0x268]; u64 flags; };
-
-
-
 
 // Initialises the collider part, sets the state to -1, points the cycler's random ranges (target
 // and tangent radii and heights, check delay, hold, advance, wrap and message intervals) at their
@@ -556,7 +546,6 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
 
 extern const f32 D_0024A218[2] = {3.4028235e+38f, 0.0f};
 
-
 // When the cycler has a receiver and its next-message time has come, sends it a type-6 message
 // holding the cycler's world position and its direction (the 0x150 vector negated in x, z zeroed),
 // then schedules the next one a random interval (messageIntervalRange) later.
@@ -652,7 +641,6 @@ s32 ChooseObjectCyclerNextState(ObjectCycler* self)
     }
     return next;
 }
-
 
 // The squared length of d. ToFloatMoved: the qmfc2 is the compiler's and the mtc1 the helper's
 // (one cycle each, where the compiler's mtc1 costs two), so in sched2 the difference's load has

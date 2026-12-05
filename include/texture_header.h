@@ -15,5 +15,4 @@ struct TextureHeader {
     u64 tex0;               // 0x18: func_00152E48, func_00169B18
 };
 
-
 #endif

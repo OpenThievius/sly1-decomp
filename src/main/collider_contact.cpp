@@ -75,8 +75,6 @@ f32 GetSurfacePairFriction(SurfacePair* p)
     return r;
 }
 
-
-
 // The bounce of two surface types together: the sum of their b values over the sum of their a
 // values, clamped to 0..1.
 f32 GetSurfacePairBounce(SurfacePair* p)
@@ -218,7 +216,6 @@ void RefreshContactEndPoints(World* world, s32 n, BodyContact** list)
     }
 }
 
-
 // For each contact of the list, works out the motion of each end's point and calls the part's
 // slot 59 for it, then each end's contact handler (slot 61, the one found by FindHandlerForSlot)
 // and stores the relative velocity of the ends (v B0).
@@ -245,7 +242,6 @@ void NotifyContactEnds(World* world, s32 n, BodyContact** list)
         Vu0::Q(c->relativeVelocity) = Vu0::Sub(Vu0::Q(c->end[0].velocity), Vu0::Q(c->end[1].velocity));
     }
 }
-
 
 // Returns each contact of a chain to the world's contact pool.
 void FreePooledContactChain(World* world, BodyContact* head)
@@ -338,7 +334,6 @@ extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 typedef char check_MeshHit[sizeof(MeshHit) == 0x70 ? 1 : -1];
 
-
 // Casts each edge of self's mesh against the plane tree (ctx) of the other and collects up to cap
 // hits into out, each tagged with its edge; gives the count.
 s32 CollectEdgeContacts(Collider* other, Collider* self, u8* ctx, s32 cap, MeshHit* out)
@@ -417,7 +412,6 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceRef
     }
     return total;
 }
-
 
 // Sorts mesh hits (edge-versus-face hits of two meshes) into groups sharing a vertex key (groups,
 // keys, with the group count in *outCount) and a head list of the hits that cross from one face
@@ -557,7 +551,6 @@ done:
     }
     return n;
 }
-
 
 // The dot product of two vectors as a float, the vectors passed as values (each a movti copy
 // into the parameter, which the GCSE table's size counts: docs/TOOLCHAIN.md, "GCSE"). The
@@ -978,7 +971,6 @@ done:
     return n;
 }
 
-
 // Collects the mesh hits of a2 near a1 (up to 64) and creates a pooled contact for each, deepest
 // last.
 void AddMeshContacts(Collider* a0, f32 radius, Vec4* a1, Collider* a2, s32 a3, FaceRef* a4, FaceRef* a5, PooledContact** a6)
@@ -1054,8 +1046,6 @@ void FindPartSupportPoint(void* a0, void* a1, void* a2, void* a3, f32 f)
     *(f32*)a3 = best;
 }
 
-
-
 // Tests the segment a part moved along this frame (from its previous position, previousPos, to the
 // current one) against a plane tree; on a hit adds a contact of kind 8 at the part's support
 // point for the face hit. Gives 1 when it did.
@@ -1127,7 +1117,6 @@ s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOu
 
 // func_00187E88's locals: the support point, the sphere hit, its distance and the contact's.
 struct SphereHitFrame { s32 a[4]; s32 b[4]; f32 fa; f32 fb; s32 pad[2]; };
-
 
 // Contact of a part against a sphere: intersects the segment of the part's motion with the
 // sphere and, on a hit, makes a pooled contact (kind 9) at its support point. Gives 1 on a hit.
@@ -1224,7 +1213,6 @@ struct ColliderPair {
     Collider* a;
     Collider* b;
 };
-
 
 // A mark on the back memory for as long as it is in scope. Retail's frame has its one-byte
 // slot at 0x10, between the ordered pair and the two address-taken locals, and reads the result

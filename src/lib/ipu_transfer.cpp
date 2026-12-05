@@ -35,7 +35,6 @@ void StartIpuInputTransfer(u32 value)
     EnableInterrupts();
 }
 
-
 // Saves the state of the IPU's two DMA channels (SaveMpegDmaState calls it).
 void SaveIpuDmaChannels(IpuDmaState* out)
 {

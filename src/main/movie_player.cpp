@@ -49,7 +49,6 @@ struct MpegHandle;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
 
@@ -90,22 +89,10 @@ extern "C" void SyncDataCache(s32 a);
 extern "C" void* StartIopDma(IopDmaTransfer* span, s32 n);
 extern "C" s32 GetIopDmaStatus(void* obj);
 
-
-
-
-
-
-
 extern u8 g_movieDataRingBuffer[];
-
-
-
 
 // A block of data the decoder hands a stream callback.
 struct MovieDataBlock { u8 pad0[8]; u8* data; s32 size; };
-
-
-
 
 struct AttachedTransformFrame {
     Vec4 q00;
@@ -119,11 +106,6 @@ struct AttachedTransformFrame {
     Mat4A blkF0;
 };
 
-
-
-
-
-
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -133,9 +115,6 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern u8 g_movieCrcTable[];
 
 extern s32 g_fieldOffsetMode;
-
-
-
 
 extern const u32 g_movieKeys[128];
 
@@ -182,15 +161,11 @@ extern s32 g_movieDecodeThread;
 
 s32 MakeThread(ThreadParams* p);
 
-
-
 struct ReaderEmpty {
     static bool Of(StreamReaderWindow* b) { return b->readyLength == b->usedLength; }
 };
 
-
 extern "C" s32 PostSemaphore(s32 sema);
-
 
 extern u8 g_movieDecoderWork[];
 extern u8 g_moviePictureBuffer[];
@@ -198,7 +173,6 @@ extern u8 g_movieVideoRingBuffer[];
 extern u8 g_movieUploadPacket[];
 extern u8 g_movieDrawPacket[];
 extern u8 g_moviePlayerChecksumEnd[];
-
 
 s32 FindKeyIndex(IdentityKey* key);
 const char* GetMovieTitle(s32 index);
@@ -280,7 +254,6 @@ void MoveContactListObject(ContactListObject* self, s32 flag, f32 x)
     self->orientationAttachment = (Attachment*)s0;
 }
 
-
 // Attaches the object to an anchor object at an offset, starts its animation player if it has an
 // animation, and, when it is ready and moving, turns it to face its velocity.
 void LaunchContactListObject(ContactListObject* self, PlacedObject* a, Vec4* v)
@@ -323,7 +296,6 @@ void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2)
             }
             if (self->orientationAttachment != 0) {
                 self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &f.tbl30, &f.q20);
-
             } else {
                 f.tbl30 = g_identityMatrix;
             }
@@ -377,7 +349,6 @@ void AddContactListKind(ContactListObject* self, s32 value)
         self->count6D0 = n + 1;
     }
 }
-
 
 // Initialises the contact list object and sets its gravity to a fixed constant.
 void InitContactListObjectWithoutGravity(ContactListObject* self)
@@ -454,7 +425,6 @@ struct GliderListFrame {
     }
     ~GliderListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
-
 
 // Moves the glider-like contact list object one step of dt: until its end time it follows a Hermite
 // curve to the anchor object's position a short time ahead, afterwards it coasts. Once ready it

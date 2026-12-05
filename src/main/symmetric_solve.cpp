@@ -30,7 +30,6 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 
-
 // Factors the n by n symmetric matrix a into l (looks like an LDL-transpose decomposition: the
 // pivots and the scaled lower part are kept in one array), with pivots below 1e-8 treated as
 // zero. For SolveFactoredSystem.

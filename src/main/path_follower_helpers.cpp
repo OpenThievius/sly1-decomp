@@ -44,7 +44,6 @@ struct Mat3;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
 struct RampProfile;
 
 struct AssistController;

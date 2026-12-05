@@ -70,7 +70,6 @@ struct BaseObject;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct MemoryCard;
 
@@ -84,52 +83,29 @@ struct Vec4U;
 
 void ClearObjectPoolChoice(ObjectPool* p);
 
-
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 extern Font* g_defaultFont;
 
-
 extern GaugeBar g_gaugeBarElement;
-
-
-
 
 extern ElementPlaceTable g_elementPlaces;
 
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 
 void ClearObjectPoolChoice(ObjectPool* p);
-
-
 
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* table, s32 key);
 
 void* GetObjectPoolShare(void* self);
 
-
-
-
-
-
-
-
-
 extern void* const g_screenElements[];
 
 struct ScreenFade;
 
-
 extern void* const g_screenElements[];
-
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
@@ -169,42 +145,20 @@ extern const Fn_Table g_selectionCaptionMethods[];
 extern const Fn_Table g_movieSelectorMethods[];
 extern const Fn_Table g_timerCaptionMethods[];
 
-
-
 extern s8 g_fontEscapeKeys[];
 extern u8 g_charClassFlags[];
 
-
-
-
-
-
-
 void ChooseObjectPoolItem(ObjectPool* self);
 
-
-
-
-
 extern void* const g_screenElements[];
 
-
 extern void* const g_screenElements[];
-
 
 extern void* const g_screenElements[];
 
 extern ElementPlaceTable g_elementPlaces;
 
-
-
 // allocator puts the count in $s1 and the pointer in $s0; retail is the other way round.
-
-
-
-
-
-
 
 extern s32 D_002751D4;
 
@@ -213,15 +167,9 @@ extern s32 D_002751D4;
 void AdvanceObjectPoolEntry(ObjectPool* self);
 s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
 
-
-
 s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
 
-
-
-
 struct PlayingSound;
-
 
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
 void InitScreenElement();
@@ -238,13 +186,7 @@ void HandleWarpMenuInput();
 void SetWarpMenuOpen();
 void DrawWarpMenu();
 
-
-
-
-
-
 // The list walk (list_iter.h): push a frame, step through the elements, pop it.
-
 
 struct ListWalkEnd {
     static void Of(ListFrame* it)
@@ -252,7 +194,6 @@ struct ListWalkEnd {
         g_activeListFrames = it->prev;
     }
 };
-
 
 // Data defined by this file.
 ElementPlaceTable g_elementPlaces = {
@@ -338,13 +279,7 @@ BeatGlyphElement g_mzRubyResponseGlyphElement;
 CyclingGlyphElement g_cyclingGlyphElement;
 CounterCaption g_completionPercentCaption;
 
-
-
-
-
 void SpawnObjectPoolCopies(ObjectPool* self);
-
-
 
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no
@@ -1153,7 +1088,6 @@ void ShowPandaKingBossBar(void)
 #include "object_message.h"
 
 struct Agent;
-
 
 // Object event handler of the world 4 boss: on an event with flag 0x20 it counts the hit, lowers
 // the gauge, sends a message to its attached object and starts one of three animations (chosen by

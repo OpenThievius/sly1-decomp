@@ -12,7 +12,6 @@
 #include "common.h"
 #include "mpeg_bit_reader.h"
 
-
 // Sets the bit reader up over a ring buffer (DemultiplexPacks calls it).
 void InitBitReader(BitReader* self, u32 buf, u32 a, u32 b)
 {

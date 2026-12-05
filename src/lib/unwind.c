@@ -520,7 +520,6 @@ void RegisterFrameInfo(void* begin, FrameTable* ob)
     ob->sorted = (FrameDesc**)begin;
 }
 
-
 /* Removes an object's frame information from the runtime's list D_0062A7B8, freeing its sorted
  * table, and aborts when it is not there (ReleaseProgramFrameInfo calls it at exit). */
 FrameTable* DeregisterFrameInfo(void* value)

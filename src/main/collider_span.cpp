@@ -17,7 +17,6 @@
 struct SpanQuery;
 struct SpanSet;
 
-
 // Finds which of the colliders in list the segment a1 to a2 meets first and gives it, with the span
 // in *out when out is given; null when none. With flags bit 0 a segment that starts inside an
 // object counts its second span (where it leaves).
@@ -43,7 +42,6 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collid
     }
     return best;
 }
-
 
 // Collects the spans of the segment a0 to a1 against every collider of the list that is not flagged
 // to be skipped (flags538 bits 42 and 43), merging the overlapping ones, at most a4 in all, into
@@ -205,7 +203,6 @@ s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, Collide
     return 1;
 }
 
-
 // Whether the segment a-b, moved toward p's bounds by the offset from its nearest point to p
 // (at most fb long), hits them (CollectBoundsSpans).
 s32 TestBoundsSegmentHit(void* p, void* a, void* b, s32 d, ColliderSpan* e, f32 fa, f32 fb)
@@ -224,7 +221,6 @@ s32 TestBoundsSegmentHit(void* p, void* a, void* b, s32 d, ColliderSpan* e, f32 
     Vu0::Q(b2) = Vu0::Add(Vu0::Q(*(Vec4*)b), Vu0::Q(off));
     return CollectBoundsSpans((Vec4*)p, &a2, &b2, fa, d, e);
 }
-
 
 static inline u128 NormalizeOfCopy(u128 v, u128 vc, u128 fallback)
 {

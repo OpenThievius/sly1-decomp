@@ -141,7 +141,6 @@ void InstallExceptionContextGetter(void)
     f();
 }
 
-
 static EhContext g_staticExceptionContext;
 static s32 g_staticExceptionContextReady;
 static void* g_staticHandlerChain[2];
@@ -163,7 +162,6 @@ u8* GetHandlerChainSlot(void)
 {
     return (u8*)(*g_exceptionContextGetter)() + 4;
 }
-
 
 void ThrowToTopHandler(void) __attribute__((noreturn));
 

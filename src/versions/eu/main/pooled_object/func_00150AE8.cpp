@@ -96,4 +96,3 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     }
 }
-

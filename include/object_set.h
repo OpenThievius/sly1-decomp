@@ -51,4 +51,3 @@ struct ClueBottle : ObjectSet {
 typedef char check_NumberedItem[sizeof(ClueBottle) == 0x5C0 ? 1 : -1];
 
 #endif
-

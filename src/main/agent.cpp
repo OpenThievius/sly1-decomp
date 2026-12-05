@@ -60,7 +60,6 @@ struct GraphQueryOwner;
 
 struct World;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ObjectLink;
 struct TargetBinding;
@@ -167,7 +166,6 @@ void LoadAgent(Agent* self, void* a1)
     ResolveAgentSecondaryClips(self);
 }
 
-
 // Slot 9 of the agent: copies as a switched collider but keeps its own flag index and squad,
 // and remembers the object it was copied from.
 void CopyAgent(Agent* self, void* src)
@@ -179,7 +177,6 @@ void CopyAgent(Agent* self, void* src)
     self->squad = (void*)a;
     self->copySource = src;
 }
-
 
 // Slot 15 of the agent: after loading, looks up the path graph, the secondary target and the member
 // group by their ids (or builds the group when none is given).
@@ -209,7 +206,6 @@ void RemoveAgentFromParent(Agent* self)
 {
     self->desc->removeFromParent(self);
 }
-
 
 // The agent's start method: resolves its links and clips, creates a squad (adding itself)
 // when it has none, takes the first secondary clip as its followed mesh, resolves its mesh key
@@ -264,7 +260,6 @@ void StartAgent(Agent* self)
     }
 }
 
-
 // Slot 56 of the agent: true when the base test says so, when obj is in the target set, or in state
 // 0xB when obj lacks flag bit 55.
 s32 TestAgentMayContact(Agent* self, Collider* obj)
@@ -285,7 +280,6 @@ s32 TestAgentMayContact(Agent* self, Collider* obj)
     return 0;
 }
 
-
 // Slot 6 of the agent: registers as a switched collider and joins its squad.
 void RegisterAgent(Agent* self)
 {
@@ -294,8 +288,6 @@ void RegisterAgent(Agent* self)
         AddGuardSquadMember((GuardSquad*)self->squad, self);
     }
 }
-
-
 
 // Slot 7 of the agent: ends its two animation players, leaves its squad and clears its
 // requests and deadlines (to the largest float).
@@ -432,7 +424,6 @@ f32 ComputeAgentTargetBearing(Agent* self)
     return WrapAngle(a - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x));
 }
 
-
 // Sets the agent's heading and pitch and rebuilds its heading matrix from them (yaw and pitch, or a
 // turn about the up axis when it has no pitch), unless facing is blocked.
 void SetAgentFacingAngles(Agent* self, f32 x, f32 y)
@@ -448,7 +439,6 @@ void SetAgentFacingAngles(Agent* self, f32 x, f32 y)
     }
 }
 
-
 // Changes state until the guard's choice (slot 89, ChooseAgentState) equals the current state,
 // unless the state is locked or forced or the Stun power-up is on (Player::stunActive).
 void SettleAgentState(Agent* self)
@@ -462,7 +452,6 @@ void SettleAgentState(Agent* self)
         ChangeAgentState(self, v, 0);
     }
 }
-
 
 // Turns the agent the way its animation moves it: takes the heading (and pitch) from the clip's
 // motion, and scales the clip's speed by the ratio of the agent's real speed to the clip's so the
@@ -824,7 +813,6 @@ done:
     return s;
 }
 
-
 // Sets the point the agent heads for: snaps a copy to its path graph and takes it as the working
 // goal unless a valid path exists and the new point is still near the old one.
 void SetAgentGoalPoint(Agent* self, Vec4* p)
@@ -858,8 +846,6 @@ s32 HasAgentReachedPathEnd(Agent* self)
     return result;
 }
 
-
-
 // Filter of the agent's path search: refuses an object with flag bit 43 (unless it can be pushed)
 // and one of kinds 5, 0x40 or 0x41, and accepts the rest.
 s32 IsAgentPathBlocker(void* unused, Collider* self)
@@ -874,7 +860,6 @@ s32 IsAgentPathBlocker(void* unused, Collider* self)
         return 0;
     return 1;
 }
-
 
 // Whether two points are within reach of each other in the ground plane (x and y).
 static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
@@ -1020,7 +1005,6 @@ void FaceAgentAlongPath(Agent* self)
     SetAgentFacingAngles(self, yaw, pitch);
 }
 
-
 // Turns the agent toward its goal point: heading and pitch from the direction to it.
 void FaceAgentTowardGoalPoint(Agent* self)
 {
@@ -1029,7 +1013,6 @@ void FaceAgentTowardGoalPoint(Agent* self)
     ConvertOffsetToSpherical(&self->goalPoint, &self->worldPos, &x, &y, 0);
     SetAgentFacingAngles(self, x, y);
 }
-
 
 // Keeps the agent's goal point for its state: states 7, 10, 12, 13 and 14 aim at the position of
 // its target (method 0x62), and on flag, state 4 aims at the nearest point on the main clip's path
@@ -1077,7 +1060,6 @@ void UpdateAgentGoal(Agent* self, s32 flag)
 // Writes 1 to *out when the path is valid and the agent is within the last two points, else 0.
 void IsAgentNearPathEnd(Agent* self, s32* out) { if (self->pathValid && self->pathIndex >= self->pathCount - 2) { *out = 1; return; } *out = 0; }
 
-
 // Creates the agent's main animation player from its state object's clip, binds it to the object
 // and puts the agent's own position and orientation attachments, when it has them, into mode 5.
 void CreateAgentAnimationPlayer(Agent* self)
@@ -1098,7 +1080,6 @@ void CreateAgentAnimationPlayer(Agent* self)
         }
     }
 }
-
 
 // The per-frame facing of the agent by state: states 1 and 2 take it from the animation's motion
 // when an attachment drives it, state 3 from the animation's steering heading, states 4, 5 and 12
@@ -1161,7 +1142,6 @@ void ChangeAgentState(Agent* self, s32 state, void* context)
     TriggerScriptEvent(self, 15, 2, &frame);
 }
 
-
 // Forces a state: mode -1 releases the forced flag, any other mode sets it and changes to that
 // state.
 void ForceAgentState(Agent* self, s32 mode, void* value)
@@ -1173,7 +1153,6 @@ void ForceAgentState(Agent* self, s32 mode, void* value)
         ChangeAgentState(self, mode, value);
     }
 }
-
 
 // Cleans up when the agent leaves its state: remembers the clip's phase, clears the clip-motion,
 // facing, state-lock and loop-back flags and runs method 3 on the mesh key objects. Per state it
@@ -1232,8 +1211,6 @@ void LeaveAgentState(Agent* self, s32 mode)
         self->requestBits &= ~2;
     }
 }
-
-
 
 struct AssistController;
 
@@ -1487,12 +1464,10 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
 // Slot 75 of the agent: true while the agent's requests are blocked.
 s32 IsAgentImmuneToHit(Agent* self, s32 unused1) { return self->requestsBlocked != 0; }
 
-
-
-
 // Acts on the agent's request bits: bit 1 ends the state player (once defeated it parks it at its
 // end instead), bit 0 changes to the requested state.
-void ApplyPendingAgentChanges(Agent* self) {
+void ApplyPendingAgentChanges(Agent* self)
+{
     if (self->requestBits == 0) {
         return;
     }
@@ -1510,7 +1485,6 @@ void ApplyPendingAgentChanges(Agent* self) {
         self->requestBits &= m;
     }
     if (self->requestBits & 1) {
-
         ChangeAgentState(self, self->requestedState, 0);
     }
 }
@@ -1555,7 +1529,6 @@ void SteerAgentAlongPath(Agent* self)
     }
 }
 
-
 // Slot 96 of the agent: clears the loop-back arming, the path flag and arrival time, and seeks the
 // state player to the marker 0x1B1 of its clip.
 void RestartAgentClip(Agent* self)
@@ -1566,7 +1539,6 @@ void RestartAgentClip(Agent* self)
     SeekAnimationPlayer(self->statePlayer, 0, r, 1.0f);
     self->arrivalTime = 0;
 }
-
 
 // True when a contact with other counts for the agent's target: only for the target itself, never
 // in states 10, 11 and 16, always in 12 to 14, else for objects under its own root or in the target
@@ -1856,7 +1828,6 @@ s32 CanAgentAttackTarget(Agent* self)
     return 1;
 }
 
-
 void DrawAgent(Agent* self, void* unused1, void* unused2)
 {
     DrawTurningCollider(self, unused1, unused2);
@@ -1868,14 +1839,12 @@ s32 IsAgentSlotIndex(s32 index)
     return (u32)index < 17;
 }
 
-
 void SetAgentStateClipId(Agent* self, s32 index, s32 value)
 {
     if (IsAgentSlotIndex(index)) {
         self->stateClips[index].id = value;
     }
 }
-
 
 // Stores a clip id for a state slot and resolves its animation object (none for -1).
 void SetAgentStateClip(Agent* self, s32 index, s32 value)
@@ -1890,7 +1859,6 @@ void SetAgentStateClip(Agent* self, s32 index, s32 value)
         }
     }
 }
-
 
 void* GetAgentStateClip(Agent* self, s32 index)
 {
@@ -1909,10 +1877,8 @@ void AddAgentExtraClip(Agent* self, s32 a1, s32 a2)
         PendingAgentEntry* p = &self->extraClips[n];
         p->mask = a1;
         p->id = a2;
-
     }
 }
-
 
 // Finds the animation object with the id in the world and prepares it for this agent (disabled,
 // tracks moved to the end, started); returns it or 0.
@@ -1926,7 +1892,6 @@ void* ResolveAgentClip(Agent* self, s32 id)
     }
     return item;
 }
-
 
 // Looks up the animation objects of the 17 state clips and of the extra clip list by their ids and
 // marks each id used (-1).
@@ -1953,7 +1918,6 @@ void ResolveAgentClips(Agent* self)
             }
             j++;
         } while (j < self->extraClipCount);
-
     }
 }
 
@@ -1971,13 +1935,11 @@ void SetAgentProjectilePoolId(Agent* self, s32 v)
     self->hasProjectilePoolId = 1;
 }
 
-
 void SetAgentSecondaryClipId(Agent* self, s32 index, s32 value)
 {
     if (IsAgentSlotIndex(index))
         self->secondaryClips[index].id = value;
 }
-
 
 // Looks up the objects of the 17 secondary clips by id and starts each one that is found.
 void ResolveAgentSecondaryClips(Agent* self)
@@ -2005,7 +1967,6 @@ void AddAgentAttackPart(Agent* self, s32 a, s32 b)
     }
 }
 
-
 // Sets the path graph object by id (-1 for none); a different object invalidates the current path.
 // Does nothing when the id finds no object.
 void SetAgentPathObjectId(Agent* self, s32 index)
@@ -2023,7 +1984,6 @@ void SetAgentPathObjectId(Agent* self, s32 index)
     self->pathGraphId = index;
     self->pathGraph = v;
 }
-
 
 // Slot 98 of the agent: picks the target (the primary one, else the secondary, else the active
 // switched collider, dropped when the latter refuses it), tells the old target (slot 24) and the
@@ -2068,9 +2028,7 @@ void SetAgentSecondaryTarget(Agent* self, void* value)
 {
     self->secondaryTarget = value;
     self->hasSecondaryTarget = 1;
-
 }
-
 
 // Picks the agent's secondary target among the objects with its secondary target key: the one whose
 // position, led ahead by its horizontal velocity, is nearest the agent's own led position (the
@@ -2117,8 +2075,6 @@ void SetAgentDecoyTarget(Agent* self, void* value)
     self->decoyTarget = value;
 }
 
-
-
 // Slot 0x100 of the agent: the friction and bounce of a contact: fixed constants while contacts are
 // disabled, else its contact value as friction when slot 86 accepts, else zeros.
 void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
@@ -2140,7 +2096,6 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
     }
 }
 
-
 // Slot 62 of the agent: the turning collider's limit, and with contacts disabled a contact flagged
 // 0x12 whose surface normal points up (z above 0.7) gets no limit.
 void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit03* out)
@@ -2149,7 +2104,6 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit03* out)
 
 // Sets the target angle limit from degrees (stored in radians).
 void SetAgentAttackAngleDegrees(Agent* self, f32 value) { self->attackAngleLimit = value * 0.017453294f; }
-
 
 void AddAgentStateTrigger(Agent* self, StateTrigger* value)
 {
@@ -2193,7 +2147,6 @@ void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4
     }
 }
 
-
 // Gives the other object the agent's launch velocity (at +0xAB0) and, when it is the player, puts
 // the player into state 4 with 0x2B.
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
@@ -2203,7 +2156,6 @@ void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
         SetPlayerState((Player*)other, 4, 0x2B);
     }
 }
-
 
 // The event an agent's contact sends: the agent, the part it touched as target and where the
 // agent is.
@@ -2353,7 +2305,6 @@ s32 CanAgentSeeTarget(void)
     return 0;
 }
 
-
 // Whether the agent should leave the player alone: only when its target is the player in state 6,
 // by target mode: mode 3 under some world save bits, modes 0 and 1 by the side of the agent the
 // player's heading axis points to (unless the object it holds says otherwise), mode 2 in
@@ -2409,7 +2360,6 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
     return 0;
 }
 
-
 // True when facing is locked, facingHeld is set or the player is seeking; SetAgentFacingAngles tests
 // it.
 s32 IsAgentFacingBlocked(Agent* self)
@@ -2431,8 +2381,6 @@ set:
     return r;
 }
 
-
-
 // Creates a keeper record (class 0x89) and queues GroupAnimationEventObjects on it; StartAgent
 // calls it.
 void* CreateGuardSquad(void* a0)
@@ -2442,14 +2390,12 @@ void* CreateGuardSquad(void* a0)
     return obj;
 }
 
-
 // Slot 0 of the keeper: base init and the selected id set to -1.
 void InitGuardSquad(GuardSquad* self)
 {
     InitObject(self);
     self->selectedId = -1;
 }
-
 
 // Adds an agent to the keeper's list of at most 16, setting the keeper to state 0 when the list was
 // empty.
@@ -2473,7 +2419,6 @@ void AddGuardSquadMemberId(GuardSquad* self, s32 value) { u32 i = self->members.
 // Adds a wanted id to the keeper's listed group while it has fewer than 16.
 void AddGuardSquadSearchSpotId(GuardSquad* self, s32 value) { u32 i = self->searchSpots.wantedCount; if (i < 16) { self->searchSpots.wanted[i] = value; self->searchSpots.wantedCount = i + 1; } }
 
-
 // Removes an agent from the keeper's member list and sets the keeper to state 3 when none are left.
 void RemoveGuardSquadMember(GuardSquad* self, Agent* value)
 {
@@ -2495,8 +2440,6 @@ void RemoveGuardSquadMember(GuardSquad* self, Agent* value)
         }
     }
 }
-
-
 
 // Resolves the squad's lists of wanted ids into agents: each found object of the owned list
 // is added to its members and told its squad, and each of the listed list is added to the keeper's
@@ -2536,7 +2479,6 @@ struct GatheredStateResetObjects {
     s32 count;
     StateResetObject** items;
 };
-
 
 // Groups the state objects that the members' main clips refer to: for each member agent it gathers
 // the objects its clip triggers and gives each its own timeout group (owned by the keeper), putting
@@ -2583,8 +2525,6 @@ void GroupAnimationEventObjects(GuardSquad* self)
     PopBackMemoryMark();
 }
 
-
-
 // Queues UpdateGuardSquad on the world once, unless the keeper is in state 3 or already queued;
 // UpdateAgent calls it.
 void QueueGuardSquadUpdate(GuardSquad* a0)
@@ -2611,8 +2551,6 @@ void* GetGuardSquadTarget(GuardSquad* self)
     return item->desc08()->selectTarget(item);
 }
 
-
-
 // The keeper's queued update: unless in state 3, records whether any member is free and changes
 // state until ChooseGuardSquadState keeps the current one.
 void UpdateGuardSquad(GuardSquad* self)
@@ -2635,7 +2573,6 @@ void UpdateGuardSquad(GuardSquad* self)
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
 
 // Chooses the squad's next state (0, 1 or 2) from whether any member is free: state 0 goes to
 // 2 when one is (with a sound if no member is of kind 9), state 1 to 2 when one is free or to 0
@@ -2723,7 +2660,6 @@ s32 AreGuardSquadMembersDoneSearching(GuardSquad* a0)
 // Adds a trigger to the keeper's list of at most 4 unless it is already in it.
 void AddGuardSquadStateTrigger(GuardSquad* self, StateTrigger* value) { for (s32 i = 0; i < self->triggerCount; i++) if (value == self->triggers[i]) return; s32 i = self->triggerCount; if ((u32)i < 4) { s32 next = i + 1; self->triggers[i] = value; self->triggerCount = next; } }
 
-
 // Passes a mode to each of the keeper's state triggers; SetGuardSquadState sends 1, 0 and 2 on
 // entering states 0, 2 and 3.
 void SetGuardSquadTriggerStates(GuardSquad* self, s32 mode)
@@ -2810,7 +2746,6 @@ void SetGuardSquadState(GuardSquad* self, s32 ns)
     self->stateSince = g_gameClock.time;
 }
 
-
 static inline s32 MinOfCounts(s32 a, s32 b)
 {
     return a < b ? a : b;
@@ -2875,7 +2810,3 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
 }
 
 LINKER_REMNANT(func_001CC3F8);
-
-
-
-

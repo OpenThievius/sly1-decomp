@@ -326,7 +326,6 @@ void NotifyIopBanksChanged(void)
     QueueIopCommand(0x8, 0, 0, 0, 0);
 }
 
-
 // Queues IOP command 6: unloads a sound bank by handle.
 void UnloadSoundBank(s32 arg)
 {
@@ -349,7 +348,6 @@ s32 GetIopVolumeChannel(s32 arg)
     s32 local = arg;
     return SendIopCommandAndWait(10, 4, &local);
 }
-
 
 // Queues IOP command 11 with a flag taken from the save data's option bit 0x40.
 void SetIopSoundOptionFlag(s32 arg)

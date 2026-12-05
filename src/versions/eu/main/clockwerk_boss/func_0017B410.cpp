@@ -37,4 +37,3 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 done:
     return;
 }
-

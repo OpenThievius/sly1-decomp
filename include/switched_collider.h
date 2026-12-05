@@ -992,7 +992,6 @@ struct WalkerCollider : SwitchedCollider {
     u8 pad68C[0x690 - 0x68C];
 };
 
-
 struct PlayerLinkedCollider : SwitchedCollider {
     void* stateGraph;       // 0x610: the graph of the walker
     StateWalker* stateWalker; // 0x614: the walker on f610 (func_001E5428)

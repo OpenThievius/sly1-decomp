@@ -213,7 +213,6 @@ void ReadImageRecordA(void* self, ImageRecord* obj)
     s32 off = obj->dataOffset;
     obj->blockCount = (bytes + 0xF) >> 4;
     obj->data = base + off;
-
 }
 
 // Reads the table of A image records (0x20 bytes each) from a stream and works out the number of

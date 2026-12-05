@@ -24,7 +24,6 @@
 // of 0x52) and ApplyLinkConstraint, a two-bone IK solver on VU0. Its .rodata is
 // func_0016C470's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 
-
 // Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
 void InitHookSpot(void* a0)
@@ -52,12 +51,10 @@ void LoadHookSpot(TransformObject* self, void* stream)
 
 LINKER_REMNANT(func_0016C4D8);
 
-
 void DrawC35Collider(C35* self, void* arg1, void* arg2)
 {
     DrawCollider(self, arg1, arg2);
 }
-
 
 void DrawC52Object(C52* self, void* arg1, void* arg2)
 {

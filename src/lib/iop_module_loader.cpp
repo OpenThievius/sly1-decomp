@@ -36,7 +36,6 @@ s32 BindModuleLoader(void);
 // A word read at any alignment.
 struct __attribute__((packed)) UnalignedWord { u32 v; };
 
-
 // Binds g_moduleLoaderClient to the IOP's service 0x80000006 once, retrying until it is bound, and
 // keeps the service's version word in g_moduleLoaderVersion.
 s32 BindModuleLoader(void)

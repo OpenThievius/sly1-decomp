@@ -144,7 +144,6 @@ s32 g_clockwerkHeadStateRequest = 0;
 extern s32 g_clockwerkHeadStateRequest;
 s32 g_clockwerkHeadEndingStarted = 0;
 
-
 // Initialiser of the jetpack: a switched collider with no mode yet (-1).
 void InitJetpack(Jetpack* self)
 {
@@ -193,7 +192,6 @@ extern f32 g_jetpackAnchorPositionGain[];
 extern f32 g_jetpackAnchorVelocityGain[];
 extern f32 g_jetpackRotationGain[];
 
-
 // Per-frame forces of the jetpack: in modes 0 and 1 the ordinary collider step; in
 // modes 2 and 3 it steers toward the anchor point (taken to the frame of its parent object), in
 // mode 4 toward its own current position, and always turns toward its target rotation.
@@ -226,7 +224,6 @@ tail:
     SteerColliderTowardPosition(self, &a, g_jetpackAnchorPositionGain, &b, g_jetpackAnchorVelocityGain, f);
     TurnColliderTowardRotation(self, f, &self->targetRot, g_jetpackRotationGain);
 }
-
 
 // Moves the collider, then calls slot 0x12 of its descriptor if it has one.
 void MoveJetpack(Jetpack* self, f32 t, s32 flag)
@@ -598,7 +595,6 @@ zero:
     return 0;
 }
 
-
 void SetJetpackMode(Jetpack* self, s32 mode);
 
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
@@ -637,7 +633,6 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
     return 1;
 }
 
-
 // Notification handler: for a kind 0x13 message from its mode animation player, codes 0x15E and
 // 0x15F set and clear f6E0 and code 0x467 sets releasePending; then the switched collider's own
 // handler runs.
@@ -664,7 +659,6 @@ s32 HasJetpackAcceptedHit(Jetpack* self)
 {
     return self->pulseActive != 0;
 }
-
 
 // Changes the collider's mode (1 to 4) and starts the animation of the new mode (mode 2 the five-
 // way blend); mode 2 resets and shows the spinning sprite, modes 3 and 4 hold the pulse, and mode
@@ -706,7 +700,6 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
-
 // Computes the collider's two anchor points, converts them to the ancestor frame and passes them
 // to descriptor slots 0x1D and 0x20 of the collider.
 void PlaceJetpackAtAnchor(Jetpack* self)
@@ -718,7 +711,6 @@ void PlaceJetpackAtAnchor(Jetpack* self)
     self->desc02()->setPosition(self, (Vec4*)bufA);
     self->desc02()->setVelocity(self, (Vec4*)bufB);
 }
-
 
 // Initialiser of the boss object: a collider with no mode yet (-1).
 void InitClockwerkBoss(ClockwerkBoss* self)
@@ -753,7 +745,6 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
     SetClockwerkBossLookEnabled(self, 1);
 }
-
 
 static inline f32 MaxF(f32 a, f32 b) { return a >? b; }
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
@@ -909,7 +900,6 @@ done:
     return;
 }
 
-
 // Starts the boss's looping animation (or replaces it by none when flag is 0) on the loop player.
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag)
 {
@@ -919,7 +909,6 @@ void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag)
     }
     ReplaceAnimationPlayer((Animation*)p, self, 1, &self->lookPlayer, 0.0f, 1.0f);
 }
-
 
 // Sets his hit animation: the animation found by id index, or none for -1.
 void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 index)
@@ -945,7 +934,6 @@ void InitClockwerkHead(ClockwerkHead* self)
     g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_NONE;
     g_clockwerkHeadEndingStarted = 0;
 }
-
 
 // Start of Clockwerk's head: the placed object's start, then resolves its three hit animations.
 void StartClockwerkHead(ClockwerkHead* self)
@@ -1001,7 +989,6 @@ void ShowClockwerkHeadBar(ClockwerkHead* self)
 
 extern s32 g_clockwerkHeadStateRequest;
 
-
 // A hit on Clockwerk's head: on an event with flag 0x20 it decrements
 // its hits left and its power meter, requests CLOCKWERK_HEAD_STATE_DEFEATED when they reach 0, otherwise picks
 // one of three animations by the event's extra flags and the player's aim mode, plays it and
@@ -1042,7 +1029,6 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
     }
     return HandleObjectEvent(self, msg);
 }
-
 
 // Switches Clockwerk's head's state. The fight sets up his power meter (4 segments of 4 cells, 16
 // hits, empty) and makes him the world's active follower; defeat marks the boss of episode 5 beaten

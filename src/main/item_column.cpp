@@ -33,7 +33,6 @@
 
 extern f32 g_timeScale;
 
-
 // Initialiser of the item column: a screen element that owns four items of the item's method
 // table (D_00218330), each initialised.
 void InitItemColumn(StackedCaptionGroup* self)

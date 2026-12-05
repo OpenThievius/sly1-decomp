@@ -38,10 +38,6 @@
 #include "functions/pose_source.h"
 #include "functions/warp_menu.h"
 
-
-
-
-
 // Loops min(a, c) times doing nothing; probably what is left of a compiled-out loop.
 void LoopOverMinCountNoOp(s32 a, s32 b, s32 c, s32 d)
 {
@@ -93,7 +89,6 @@ struct BlendAnimation {
     u8 pad6C[0x78 - 0x6C]; s32 key; f32 speedScale;
     u8 pad80[0xB0 - 0x80]; s32 stride; s32 nitems; void* data; s32 nkeys; BlendSequence* keys;
 };
-
 
 // Builds one blend animation (a record of class 0x84) from count items a stride apart, each holding
 // a source animation: it makes the key table (nkeys sequences of keyA and keyB entries) and, for
@@ -223,7 +218,6 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     *out = anim;
     PopBackMemoryMark();
 }
-
 
 // For each blend item that has a clip, reads the times of the markers in vals (count2 of them) into
 // the item's key pairs at off and sets each pair's length to the time to the next marker, wrapping
@@ -365,8 +359,6 @@ s32 FindCyclicRangeIndex(f32 x, f32 period, s32 count, BlendTimeScale* p, f32* o
 LINKER_REMNANT(func_001399F0);
 
 #include "list_iter.h"
-
-
 
 // Sets the weights of a blend animation's items (a2 items a1 bytes apart at a3): copies them into
 // the blend, recomputes its duration for each key sequence (ComputeBlendedDuration) and rescales

@@ -2,7 +2,8 @@
 #include "pal_screen_element.h"
 // PAL has no sound-slot setup nor the virtual call, and its fields sit at 0x518, 0x570 and 0x574.
 
-void InitWarpMenu(PalWarpPageList* self) {
+void InitWarpMenu(PalWarpPageList* self)
+{
     SetupScreenElementText((ScreenElement*)self);
     SetScreenElementHoldTime((ScreenElement*)self, 0.0f);
     SetScreenElementScale((ScreenElement*)self, 0.6f);

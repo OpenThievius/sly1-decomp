@@ -51,7 +51,6 @@ struct BaseObject;
 
 struct BaseObject;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetHit;
 
@@ -406,7 +405,6 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
 
 // An edge of a mesh: the two vertices it joins and the two faces it lies between.
 
-
 // An edge of a mesh as the ledge test reads it: the two vertices it joins and the two faces it lies
 // between.
 struct MeshEdgePair {
@@ -449,8 +447,6 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* c, MeshEdgePair* e, Vec4* out
     *out = n;
     return 1;
 }
-
-
 
 // Probes the surroundings of a ledge point: builds a frame at ctx from the direction in src and
 // tests eleven fixed segments of it (g_probeSegmentEndpoints) against the contacted objects' parts.
@@ -1175,7 +1171,6 @@ void UpdatePlayerInAir(Player* p)
     }
 }
 
-
 // Solves for the time at which a ballistic path (start a with velocity b, the player's gravity)
 // reaches the height of c. Gives 1 and the larger root when it is positive, else 0.
 s32 SolveArrivalTimeAtHeight(Player* self, Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out)
@@ -1262,13 +1257,11 @@ void ComputeUpwardBoostVelocityUnitSlope(PlacedObject* self, Vec4* out)
     out->z = (z >? self->velocity.z);
 }
 
-
 // Sets the link offset (0x50) of the global point object list.
 void SetPointObjectListLinkOffset(void)
 {
     SetListLinkOffset(&g_pointObjects, 0x50);
 }
-
 
 // Empties the global point object list.
 void ClearPointObjectList(void)
@@ -1276,14 +1269,12 @@ void ClearPointObjectList(void)
     ClearList(&g_pointObjects);
 }
 
-
 // Registers the object and adds it to the global list of point objects.
 void RegisterPointObject(TargetFindingPoint* self)
 {
     RegisterObject(self);
     AppendToList(&g_pointObjects, self);
 }
-
 
 // Unregisters the object and removes it from the global list of point objects.
 void UnregisterPointObject(TargetFindingPoint* self)

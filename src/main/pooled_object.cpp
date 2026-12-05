@@ -101,34 +101,17 @@ struct Vec4;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
-
-
-
-
-
-
-
 
 s32 IsInList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
 extern ObjectLink g_pooledObjectLinks[1];
 
-
 extern ChickenHuntManager* g_chickenHuntManager;
-
-
-
-
 
 // Slot 2 of the held record's table, as func_0014FC38 calls it.
 typedef void (*Held23Slot2Fn)(void* self, s32 arg);
-
-
-
-
 
 struct ClipPoint;
 struct PackedColor;
@@ -137,32 +120,14 @@ struct CurvePoint;
 void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
                        CurvePoint* out, f32 start, f32 end);
 
-
-
-
-
-
-
-
-
 void AppendToList(ObjectList* self, void* item);
-
-
-
-
-
-
-
 
 extern ObjectLink g_takerLinks[3];
 
 void SyncPooledHolderWithPlayer(PooledHolder* self);
 struct StateGraph;
 
-
-
 extern ObjectLink g_chickenHuntManagerLinks[3];
-
 
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 
@@ -171,15 +136,11 @@ typedef void (*Fn_Table)();
 extern const Fn_Table g_pathCurveKind0Methods[];
 extern const Fn_Table g_pathCurveKind1Methods[];
 
-
 s32 AcquirePooledObject(PooledHolder* self);
 PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
 
-
 s32 IsListEmpty(ObjectList* p);
 void SelectEarliestPooledObject(PooledHolder* self);
-
-
 
 void UpdateHeldPooledObject(PooledObject* self, f32 f);
 
@@ -189,36 +150,19 @@ void SetPooledHolderWalkerState(PooledHolder* self, s32 state);
 
 extern const f32 D_00249FB8;
 
-
-
 void func_0014DB70(void);
-
-
 
 extern const ChickenHuntParams g_defaultChickenHuntParams;
 extern const f32 D_00249FB0;
-
-
 
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
 // Defined in src/main/path_curve.cpp.
 extern const Fn_Table g_pathCurveKind0Methods[14];
 extern const Fn_Table g_pathCurveKind1Methods[14];
 
-
-
 extern const ChickenHuntParams g_defaultChickenHuntParams;
 
-
-
-
-
-
 void ReadSequenceSteps(void* unused, BufferedStream* rd, s32* outCount, SequenceStep** outArr);
-
-
-
-
 
 // The caption box as func_00150790 clears its child (CaptionBox::child, +0x324): an unaligned
 // store (swl/swr), so a packed view.
@@ -226,11 +170,9 @@ struct __attribute__((packed)) CaptionBoxPacked { u8 pad0[0x324]; void* child; }
 
 void SetStepSequenceState(StepSequence* self, s32 arg);
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 void SetAssistLevel(AssistController* object, f32 level);
-
 
 // An item's link in a list (ObjectList::offset bytes into it): the next and the previous item.
 struct ListLink { void* next; void* prev; };
@@ -245,8 +187,6 @@ extern DmaChannel* g_vif0Channel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
 
-
-
 void CloseDmaTag(PacketWriter* self);
 
 void CloseDmaTag(PacketWriter* self);
@@ -255,7 +195,6 @@ extern "C" void SyncDataCache(s32 unused);
 struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 
-
 void CloseDmaTag(PacketWriter* self);
 
 struct SequenceMessage;
@@ -263,20 +202,15 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void SetListLinkOffset(ObjectList* self, s32 offset);
-
 
 extern s32 g_screenFadeMode;
 void SetStepSequenceState(StepSequence* self, s32 mode);
 
 void ClearList(ObjectList* node);
-
 
 extern s32 g_worldLoadFlags;
 void SetAssistLevel(void*, f32);
@@ -286,20 +220,14 @@ void SetAssistLevel(void*, f32);
 void SkipDisplayListWriterSlot();
 void ClearPacketBuffer(PacketWriter* p);
 
-
 extern s32 g_controlBlockingElementCount;
-
 
 void RemoveFromList(ObjectList* list, void* item);
 void AppendToList(ObjectList* self, void* item);
 extern f32 D_BC23D70A;
 
-
 void ClearList(ObjectList* p);
 void AppendToList(ObjectList* self, void* item);
-
-
-
 
 extern s32 g_screenFadeMode;
 extern s32 D_00270B30;
@@ -312,12 +240,8 @@ void ShowStepSequenceText(StepSequence* value, StepSequenceHost* object);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);
 
-
 extern u16 g_stepWaitButtonMasks[16];
 extern u8 g_stepWaitButtonGlyphs[16];
-
-
-
 
 void RemoveFromList(ObjectList* list, void* item);
 void AppendToList(ObjectList* self, void* item);
@@ -348,8 +272,6 @@ struct SequenceMessage {
 extern "C" u32 GetStringLength(const char* s);
 struct MoviePlayer;
 
-
-
 // Draws a count between two bounds by the level's assist level (0 gives the first, 1 the second).
 struct AssistLerp
 {
@@ -362,22 +284,14 @@ struct AssistLerp
     }
 };
 
-
 void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count);
 void ClearPacketBuffer(PacketWriter* p);
 void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
 void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** out, s32 flags);
 
-
-
-
-
 extern AssistTuning g_assistTuningNormal[2];
 extern AssistTuning g_assistTuningKeyFound;
 extern AssistTuning g_assistTuningNoCarryOver;
-
-
-
 
 void AppendToList(ObjectList* self, void* item);
 // Initialises the collider and puts the state at -1 (none).
@@ -865,7 +779,8 @@ void UpdatePooledHolderAim(PooledHolder* self, s32* state)
 // Takes the first object from the world's free pooled-object list for the holder: it is placed at
 // the holder's saved pose with zero velocity and made held (state 1). Returns 1 when the holder has
 // one already or now, 0 when none is free.
-s32 AcquirePooledObject(PooledHolder* self) {
+s32 AcquirePooledObject(PooledHolder* self)
+{
     PooledObject* s0;
 
     if (self->heldObject != 0) {
@@ -962,31 +877,31 @@ void ThrowHeldPooledObject(PooledHolder* self)
 // stateTime, puts it in state 5 and keeps it as the holder's reservedObject.
 void SelectEarliestPooledObject(PooledHolder* self)
 {
-	ListFrame frame;
-	if (self->reservedObject != 0) return;
-	PooledObject* current = (PooledObject*)g_partList.head;
-	PooledObject* best = 0;
-	f32 minimum = 3.4028235e+38f;
-	while (current != 0) {
-		PooledObject* candidate = FindEarliestPooledChild(current);
-		current = current->next;
+    ListFrame frame;
+    if (self->reservedObject != 0) return;
+    PooledObject* current = (PooledObject*)g_partList.head;
+    PooledObject* best = 0;
+    f32 minimum = 3.4028235e+38f;
+    while (current != 0) {
+        PooledObject* candidate = FindEarliestPooledChild(current);
+        current = current->next;
 
-		if (candidate != 0 && candidate->stateTime < minimum) { best = candidate; minimum = candidate->stateTime; }
-	}
-	if (best != 0) { SetPooledObjectState(best, 5); self->reservedObject = best; }
+        if (candidate != 0 && candidate->stateTime < minimum) { best = candidate; minimum = candidate->stateTime; }
+    }
+    if (best != 0) { SetPooledObjectState(best, 5); self->reservedObject = best; }
 }
 
 // Gives the first collected pooled object that is attached and not in state 3 or 4, or null.
 PooledObject* FindFirstAttachedPooledObject(PooledHolder* state)
 {
-	for (s32 i = 0; i < state->collectedCount; ++i) {
-		PooledObject* item = (PooledObject*)state->collected[i];
-		if (IsObjectAttached(item) == 0) continue;
-		if (item->state == 3) continue;
-		if (item->state == 4) continue;
-		return item;
-	}
-	return 0;
+    for (s32 i = 0; i < state->collectedCount; ++i) {
+        PooledObject* item = (PooledObject*)state->collected[i];
+        if (IsObjectAttached(item) == 0) continue;
+        if (item->state == 3) continue;
+        if (item->state == 4) continue;
+        return item;
+    }
+    return 0;
 }
 
 // Appends an item id to the holder's list (at most 8).
@@ -1036,10 +951,10 @@ void RecordCollectedItem(PooledHolder* self, void* event)
 // Initialises the placed object, sets a flag and puts both target ids at -1 (unset).
 void InitStepSequence(StepSequence* state)
 {
-	InitPlacedObject(state);
-	state->flags |= ((u64)0x8000u << 17);
-	state->second300 = -1;
-	state->first30C = -1;
+    InitPlacedObject(state);
+    state->flags |= ((u64)0x8000u << 17);
+    state->second300 = -1;
+    state->first30C = -1;
 }
 
 // Loads the placed object, then the step records into count and steps.
@@ -1480,13 +1395,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     }
 }
 
-
 // Passes the notification on and forgets the animation player when kind 6 reports it gone.
 void HandleStepSequenceNotification(StepSequence* state, s32 mode, void* value)
 {
-	HandlePlacedObjectNotification(state, mode, value);
-	if (mode == 6 && value == state->player2F8)
-		state->player2F8 = 0;
+    HandlePlacedObjectNotification(state, mode, value);
+    if (mode == 6 && value == state->player2F8)
+        state->player2F8 = 0;
 }
 
 // Tests what a step sequence is waiting for, as bits of waitFlags: 1 for a streamed voice still
@@ -1681,14 +1595,14 @@ void ResetStepSequence(StepSequence* self)
 // sequence's list of extra targets (at most 4).
 void AddSequenceExtraTarget(StepSequence* collection, s32 key, u32 kind)
 {
-	if ((u32)collection->extraTargetCount >= 4) return;
-	void* item = GetLevelRecord(key);
-	if (!item) return;
-	void* value = GetIndexedTargetSlot(item, kind);
-	if (!value) return;
-	u32 count = collection->extraTargetCount;
-	collection->extraTargets[count] = value;
-	collection->extraTargetCount = count + 1;
+    if ((u32)collection->extraTargetCount >= 4) return;
+    void* item = GetLevelRecord(key);
+    if (!item) return;
+    void* value = GetIndexedTargetSlot(item, kind);
+    if (!value) return;
+    u32 count = collection->extraTargetCount;
+    collection->extraTargets[count] = value;
+    collection->extraTargetCount = count + 1;
 }
 
 void* GetAssistController(void)
@@ -1699,7 +1613,7 @@ void* GetAssistController(void)
 // Zeroes the controller's 0x24 bytes.
 void ClearAssistController(void* state)
 {
-	FillMemory(state, 0, 0x24);
+    FillMemory(state, 0, 0x24);
 }
 
 // Resets the assist controller for a new level: the coin ranges to their defaults, the tuning by
@@ -1824,11 +1738,11 @@ have:
 // back to 0, and the progress marks cleared.
 void ResetAssist(AssistController* object)
 {
-	SetAssistLevel(object, 0.0f);
-	LevelRecord* manager = g_currentLevel;
-	manager->extraLifeMeter = 0.0f;
-	manager->progressMarkCount = 0;
-	FillMemory(manager->progressMarks, 0, 1);
+    SetAssistLevel(object, 0.0f);
+    LevelRecord* manager = g_currentLevel;
+    manager->extraLifeMeter = 0.0f;
+    manager->progressMarkCount = 0;
+    FillMemory(manager->progressMarks, 0, 1);
 }
 
 // What a defeated guard or a broken object drops at a point (while the world's coins are enabled):
@@ -1896,8 +1810,8 @@ void DropRewardPickups(AssistController* self, void* p, s32 n, s32 keepCountdown
 // Stores the assist level, clamped to the tuning's bounds.
 void SetAssistLevel(AssistController* object, f32 level)
 {
-	f32 value = ClampToRange((ValueRange*)object->table, level);
-	g_currentLevel->assistLevel = value;
+    f32 value = ClampToRange((ValueRange*)object->table, level);
+    g_currentLevel->assistLevel = value;
 }
 
 void SetListLinkOffset(ObjectList* self, s32 offset)
@@ -1908,20 +1822,20 @@ void SetListLinkOffset(ObjectList* self, s32 offset)
 // Empties the list (head and tail cleared).
 void ClearList(ObjectList* p)
 {
-	p->tail = 0;
-	p->head = 0;
+    p->tail = 0;
+    p->head = 0;
 }
 
 // Clears an item's next and previous links.
 void ClearListLinks(ListLink* p)
 {
-	p->prev = 0;
-	p->next = 0;
+    p->prev = 0;
+    p->next = 0;
 }
 
 ListLink* GetListLinks(ObjectList* p, void* item)
 {
-	return (ListLink*)((u8*)item + p->offset);
+    return (ListLink*)((u8*)item + p->offset);
 }
 
 // Puts item at the tail of the list.
@@ -2026,7 +1940,7 @@ done:
 
 s32 IsListEmpty(ObjectList* p)
 {
-	return p->head == 0;
+    return p->head == 0;
 }
 
 // Moves every item of src onto the end of dst and empties src.
@@ -2066,13 +1980,13 @@ s32 CountListItems(ObjectList* list)
 // and to-SPR (channels 0, 1, 2, 8 and 9).
 void InitDmaChannels()
 {
-	ResetDmaController(1);
-	ResetGsPaths();
-	g_vif0Channel = GetDmaChannel(0);
-	g_vif1Channel = GetDmaChannel(1);
-	g_gifChannel = GetDmaChannel(2);
-	g_fromSprChannel = GetDmaChannel(8);
-	g_toSprChannel = GetDmaChannel(9);
+    ResetDmaController(1);
+    ResetGsPaths();
+    g_vif0Channel = GetDmaChannel(0);
+    g_vif1Channel = GetDmaChannel(1);
+    g_gifChannel = GetDmaChannel(2);
+    g_fromSprChannel = GetDmaChannel(8);
+    g_toSprChannel = GetDmaChannel(9);
 }
 
 extern const VtableEntry g_packetWriterVtable[4] = {{0, 0}, {0, SkipDisplayListWriterSlot}, {0, 0}, {0, 0}};
@@ -2090,18 +2004,18 @@ PacketWriter* InitPacketBuffer(PacketWriter* self)
 // Forgets the buffer's memory: begin, cursor, end and open tag are zeroed.
 void ClearPacketBuffer(PacketWriter* p)
 {
-	p->end = 0;
-	p->begin = 0;
-	p->openHeader = 0;
-	p->cur = 0;
+    p->end = 0;
+    p->begin = 0;
+    p->openHeader = 0;
+    p->cur = 0;
 }
 
 // Moves the cursor back to the start and forgets the open tag.
 void RewindPacketBuffer(PacketWriter* p)
 {
-	u8* b = p->begin;
-	p->openHeader = 0;
-	p->cur = b;
+    u8* b = p->begin;
+    p->openHeader = 0;
+    p->cur = b;
 }
 
 // Reserves count quadwords of permanent memory for the buffer.
@@ -2117,21 +2031,21 @@ void AllocatePacketBuffer(PacketWriter* self, s32 count)
 // Takes count quadwords from front memory for the buffer.
 void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 kind)
 {
-	u32 bytes = count << 4;
-	u8* memory = (u8*)AllocateFrontMemory(bytes);
-	buffer->cur = memory;
-	buffer->end = memory + bytes;
-	buffer->begin = memory;
+    u32 bytes = count << 4;
+    u8* memory = (u8*)AllocateFrontMemory(bytes);
+    buffer->cur = memory;
+    buffer->end = memory + bytes;
+    buffer->begin = memory;
 }
 
 // Takes count quadwords from back (temporary) memory for the buffer.
 void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count)
 {
-	u32 bytes = count << 4;
-	u8* memory = (u8*)AllocateBackMemory(bytes);
-	buffer->cur = memory;
-	buffer->end = memory + bytes;
-	buffer->begin = memory;
+    u32 bytes = count << 4;
+    u8* memory = (u8*)AllocateBackMemory(bytes);
+    buffer->cur = memory;
+    buffer->end = memory + bytes;
+    buffer->begin = memory;
 }
 
 // Points the buffer at count quadwords of caller-provided memory.
@@ -2418,7 +2332,6 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* a2)
         QueueDeferredRequest(&f);
     }
 }
-
 
 // The file's .data, 0x261CC8 to 0x261F28, in retail's order: the globals its functions read
 // (D_00261EF0 and the DMA channel words are read by many files, which keep them extern).

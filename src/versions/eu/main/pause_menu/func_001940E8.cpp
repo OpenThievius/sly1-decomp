@@ -2,7 +2,8 @@
 #include "pal_screen_element.h"
 // PAL: opens or closes the pause menu (its open flag and page at 0x56C and 0x570 in PAL).
 
-void SetPauseMenuOpen(PalPauseMenu* self, s32 mode) {
+void SetPauseMenuOpen(PalPauseMenu* self, s32 mode)
+{
     if (self->open == mode) return;
     if (mode != 0) {
         s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
@@ -41,4 +42,3 @@ void SetPauseMenuOpen(PalPauseMenu* self, s32 mode) {
     }
     self->open = mode;
 }
-

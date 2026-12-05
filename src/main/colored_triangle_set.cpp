@@ -23,11 +23,6 @@
 #include "functions/anim_record.h"
 #include "functions/switched_collider.h"
 
-
-
-
-
-
 // Built at startup: the compiler's initialiser and constructor for this file are func_00180E38
 // and func_00180E90 (config/us/generated.tsv).
 // The colour of a group of triangles, made by the file's static initialiser.
@@ -39,22 +34,8 @@ TriangleGroupColor g_triangleGroupGrey(0xBF, 0xBF, 0xBF, 0x7F);
 TriangleGroupColor g_triangleGroupBlue(0x00, 0x87, 0xFF, 0x7F);
 ColoredTriangleSet* g_coloredTriangleSet;
 
-
-
-
-
-
-
 struct BufferedStream;
 struct AnimRecord;
-
-
-
-
-
-
-
-
 
 typedef int Quad128 __attribute__((mode(TI)));
 
@@ -62,7 +43,6 @@ union Quad128Floats {
     Quad128 v;
     f32 f[4];
 };
-
 
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 a, f32 b, f32 c, f32 d);
 
@@ -198,7 +178,6 @@ struct BlendColor {
         *this = r;
     }
 };
-
 
 // Draws the five coloured triangle lists of a set (the last first) as GS triangles, scaled about a
 // centre from full size at t = 0 to a small one at t = 1 and faded in over the first 0.4 of t; the

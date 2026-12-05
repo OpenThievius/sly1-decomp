@@ -30,13 +30,6 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 
-
-
-
-
-
-
-
 // Built at startup: the compiler's initialiser and constructor for this file are func_001460B8
 // and func_001460E0 (config/us/generated.tsv).
 struct PackedRgba
@@ -50,92 +43,30 @@ struct PackedRgba
 
 void UpdateCameraProjection(Camera* self);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void SnapCameraZoom(void* self, f32 x);
 
-
-
-
 void SetCameraFarDistance(Camera* self, f32 value);
-
-
-
-
-
-
-
 
 void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
 void PushCameraController(Camera* self, s32 key, CameraController* ctl, void* target, void* arg);
 
+typedef int s32;
+typedef unsigned char u8;
+typedef float f32;
 
-
-
-
-
-
-
-
-
-
-
+void UpdateCameraProjection(Camera* self);
 
 typedef int s32;
 typedef unsigned char u8;
 typedef float f32;
 
+void UpdateCameraProjection(Camera* self);
 
 void UpdateCameraProjection(Camera* self);
 
-
-
-typedef int s32;
-typedef unsigned char u8;
-typedef float f32;
-
-
 void UpdateCameraProjection(Camera* self);
-
-
-
-void UpdateCameraProjection(Camera* self);
-
-
-
-void UpdateCameraProjection(Camera* self);
-
-
-
-
-
-
-
-
-
-
-
-
 
 void SetCameraPlacement(Camera* self, Quad16* a, Quad16* b);
-
-
-
-
-
 
 // EXACT: float constants and .data floats as locals, 1.0f stores in source order 1C0,1C4,1C8
 
@@ -168,57 +99,29 @@ extern const Fn_Table g_frameCameraControllerMethods[];
 extern const Fn_Table g_valueCameraControllerMethods[];
 extern const Fn_Table g_onOffCameraControllerMethods[];
 
-
-
-
 void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
 void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
 void SnapCameraZoom(void* self, f32 x);
 void UpdateCameraProjection(Camera* c);
-
 
 // Slot 73 (+0x124) of a target's method table: CaptureColliderPose and its overrides fill the
 // placement's pose for the frame's time step. The time step is in $f12 whatever its place in
 // the list; UpdateCamera's call needs it written before the record.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
-
-
-
-
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 void BuildCameraGroundFrame(void* self);
 void LookupValueTreeLeaf(void* a, void* b, void* c);
 
-
-
-
-
-
-
 struct PacketWriter;
-
-
-
-
 
 void UpdateCameraMatrices(Camera* self);
 
-
-
-
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
-
-
 
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 e, f32 gain, f32 damp,
                    f32 unused, f32 yawOffset, f32 pitchOffset, f32 dt);
-
-
-
-
 
 void ApplyLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32 x, f32 y, f32 z);
 void ComputeLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32* x, f32* y, f32* z);
@@ -640,7 +543,6 @@ struct PartFade {
     f32 until;              // 0x14
     u8 pad18[0x28 - 0x18];
 };
-
 
 // Marks the parts of colliders that lie between the camera and the camera's objects (those with
 // flag bit 37) as faded for the next 0.1 s: it gathers the colliders in the box of those points
@@ -1134,11 +1036,9 @@ zero:
     t = 0.0f;
 store:
     *out = WrapAngle(t + ArctangentOfRatio(self->g80[1], self->g80[0]));
-
 }
 
 LINKER_REMNANT(func_00145080);
-
 
 // Moves the entries from the given one on up by one, to open a slot for a new entry.
 // Its parameter copies give retail its (i * 16 + self) base shared by both pointers
@@ -1301,7 +1201,6 @@ void RequestPlainCameraSnap(void* p)
     RequestCameraSnap((Camera*)p, 0);
 }
 
-
 // The view ray through the screen point (x, y): from the camera 100 units along the direction
 // (1, -x f1F0, y f1F4) in its frame, the point of it nearest p; aimOffset is that point less p.
 void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* p, f32 x, f32 y)
@@ -1373,7 +1272,6 @@ s32 FindFirstFreeSpan(s32 count, Collider** objs, void* a2, void* a3, f32 thresh
     return 1;
 }
 
-
 // Searches a sphere of radius r around origin for the nearest point the camera can take: samples
 // directions on nine latitude rings (counts in g_freePointRingSamples), tests the line from origin
 // to each with FindFirstFreeSpan and keeps the one with the smallest free fraction (plus a step);
@@ -1407,7 +1305,6 @@ void FindNearestFreePointAround(s32 count, Collider** objs, Vec4* origin, Vec4* 
     }
     *out = best;
 }
-
 
 typedef f32 (*MeshHitWeigh)(void* ctx, void* a, void* b, MeshHitSample* hit);
 struct FaceRef;
@@ -1543,5 +1440,3 @@ s32 IsSphereInCameraView(Camera* self, Vec4* p, f32 radius, f32 x)
     }
     return in;
 }
-
-

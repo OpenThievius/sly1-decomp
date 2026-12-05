@@ -350,4 +350,3 @@ slow:
         VifPacketWriter::Refs(&g_vifPacketWriter, s->qwc, s->addr);
     }
 }
-

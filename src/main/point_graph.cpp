@@ -94,7 +94,6 @@ s32 IsPointPathShortcutBlocked(void* self, Vec4* a, Vec4* b);
 // Up to d spans between two points of the graph (0xE0 bytes for d = 2: two ColliderSpans).
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans);
 
-
 f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
 ObjectLink g_pointGraphLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
@@ -130,11 +129,7 @@ struct __attribute__((aligned(16))) PartRequest {
 // One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
 #include "spr_block.h"
 
-
-
-
 // Block n of the current scratchpad transfer.
-
 
 struct PartDrawRequest;
 struct DmaChannel;
@@ -578,7 +573,6 @@ void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
     }
 }
 
-
 s32 GetSeekingAgentStateKind(SeekingAgent* self)
 {
     switch (self->state) {
@@ -825,7 +819,6 @@ s32 IsPointPathShortcutBlocked(void* a, Vec4* b, Vec4* c)
 
 // The index of the 32-byte graph point at address x in the graph's point array.
 s32 GetPointGraphItemIndex(PointGraph* p, s32 x) { return (x - (s32)p->points) >> 5; }
-
 
 struct SearchLink {
     GraphPoint* a;

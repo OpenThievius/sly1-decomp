@@ -27,14 +27,10 @@
 struct Mat3;
 struct Vec4;
 
-
-
-
 struct CurvePoint { u8 pad0[16]; };
 
 void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
                        CurvePoint* out, f32 start, f32 end);
-
 
 // Evaluates one cubic Bezier key segment of a value curve at time diff within a segment of length
 // delta. First it inverts the time polynomial by 16 bisection steps to find the curve parameter,
@@ -179,7 +175,6 @@ void EvaluateHermiteVectorSegment(f32 dur, f32 t, f32 k, const Vec4* p0, const V
     }
 }
 
-
 // v made unit length where it is, or fallback when shorter than 0.0001: its length.
 static inline f32 NormalizeAxis(Vec4& v, const Vec4& fallback)
 {
@@ -264,7 +259,6 @@ f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, co
     SampleCurvePoints(dur, p0, m0, p1, m1, 20, buf, 0.0f, end);
     return AccumulateSegmentLengths(20, buf, 0);
 }
-
 
 extern "C" f32 ConvertDoubleToFloat(double x);
 

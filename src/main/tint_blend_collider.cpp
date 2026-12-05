@@ -49,7 +49,6 @@
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ObjectLink;
 struct ScaledTransform;
@@ -58,7 +57,6 @@ struct ScaledTransform;
 // them that aligns the next table.
 struct ColliderLink { s32 flags, id, offset; };
 struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
-
 
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
 Quad16 g_tintBlendHeadingWeightCurve = { { 0x3F800000, 0, 0, 0 } };
@@ -93,16 +91,12 @@ f32 g_tintBodySpinSpeed = 5.0f;
 f32 D_002758B0[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
 f32 D_002758C0[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
-
-
-
 // Initialises the placed object and sets its tip offset (100 along x).
 void InitChainLink(ChainLink* self)
 {
     InitPlacedObject(self);
     self->tipOffset = g_chainLinkDefaultTipOffset;
 }
-
 
 // The start method of a chain link: starts the placed object and, unless its parent is a link
 // (the head of a chain starts the chain), counts the links (each link's first child of the class),
@@ -339,7 +333,6 @@ void SimulateChain(ChainLink* self)
     }
 }
 
-
 // Marks the chain for a resync when this link is its head (it was moved), and copies the other
 // object's frame.
 void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
@@ -349,7 +342,6 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
     }
     CopyPlacedObjectFrame(self, other);
 }
-
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -373,8 +365,6 @@ void InitTintBlendCollider(TintBlendCollider* self)
 struct AttachedEffect { void** vtbl; };
 typedef void (*LinkTargetFn)(void* self, void* a1, s32 a2);
 typedef void (*AttachedEffectFn)(void* self);
-
-
 
 // The start method of the tint collider: starts the turning collider, resolves its nine links and
 // its followed mesh, attaches matrix attachments to its two linked objects, makes its state walker
@@ -404,7 +394,6 @@ void StartTintBlendCollider(TintBlendCollider* self)
     s->data.pickupReachObject = self;
     s->data.pickupReachRadius = 150.0f;
 }
-
 
 struct TintGlowEffect;
 typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
@@ -487,7 +476,6 @@ void ResetTintBlendColliderOrientation(TintBlendCollider* self)
     BuildYawPitchMatrix(heading, pitch, &self->headingMatrix);
     Vu0::Q(self->headingVelocity) = Vu0::FromFloats(-speed, 0.0f, 0.0f);
 }
-
 
 // Finishes the switched collider and returns it to state 1.
 void FinishTintBlendColliderRequest(TintBlendCollider* self)
@@ -616,7 +604,6 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     }
 }
 
-
 // Applies the base activation and clears the tinted flag when the collider is deactivated.
 void SetTintBlendColliderTracked(TintBlendCollider* self, void* p)
 {
@@ -671,7 +658,6 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
     }
 }
 
-
 // The pending impulse of a tint-blend collider: its frame vector, taken into the attached
 // effect's frame and scaled by D_00275890, comes off the effect's velocity; then the collider's
 // own step, with the flag passed through.
@@ -687,7 +673,6 @@ void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
     Vu0::Q(effect->velocity) = Vu0::Sub(v, Vu0::MulX(Vu0::Q(local), s));
     ApplyColliderPendingImpulse(self, moved);
 }
-
 
 // Whether a request is refused: mode 5, states 0, 2 or 3, an object already tinted or a held
 // pad-select flag.
@@ -719,7 +704,6 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
     TurnColliderTowardHeading(other);
     SetPlayerState((Player*)other, 4, 0x2B);
 }
-
 
 // The collider's answer to a request: refused (0) when method 0x4B says so; otherwise it takes the
 // tint when a count allows (HasLuckyCharm), clears the root's state bits and, for a request of mode
@@ -786,7 +770,6 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
     return 1;
 }
 
-
 // Extracts the contacts by part mode into its list at +0x740, then collects the turning
 // collider's contacts.
 void CollectTintBlendColliderContacts(TintBlendCollider* self)
@@ -829,7 +812,6 @@ void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s3
         o->bounce = 0;
     }
 }
-
 
 // Tracks the walker: notification 0x13 from its player sets f738 to 1 for message 0x15E and 0
 // for 0x15F (0x14 only reads the walker's keys), then the base handling runs.

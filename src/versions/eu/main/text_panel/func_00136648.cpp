@@ -3,7 +3,8 @@
 // PAL: the state is at 0x570 (US 0x260).
 extern f32 GetScreenElementSlideOutTime(PalScreenElement* s);
 
-f32 GetTextPanelSlideOutTime(PalCaptionBox* s) {
+f32 GetTextPanelSlideOutTime(PalCaptionBox* s)
+{
     switch (s->state) {
     case 1:
     case 2:

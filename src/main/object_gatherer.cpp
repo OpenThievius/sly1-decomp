@@ -154,7 +154,6 @@ s32 D_0026ABD0[2] = { 0x130, 0x132 };
 s32 D_0026ABD8[2] = { 2, 0 };
 s32 D_0026ABE0[4] = { 0x10, 0, 0, 0 };
 
-
 // Initialises the collider and sets f554 to 1.
 void InitObjectSet(ObjectSet* self)
 {
@@ -446,7 +445,8 @@ void AddStateWalkerGroupId(StateWalkerGroup* queue, void* item)
 
 // Left with an integer: QueueWalkerActivationOnPlayer takes the walker as an s32.
 
-void QueueWalkerActivationOnPlayer(StateWalkerGroup* group) {
+void QueueWalkerActivationOnPlayer(StateWalkerGroup* group)
+{
     if (g_player != 0) {
         (void)QueuePlayerWalkerActivation(g_player, group);
     }
@@ -1385,8 +1385,6 @@ void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src)
     self->q600 = tmp;
 }
 
-
-
 struct GatherCandidate {
     u8 pad00[0x18];
     void* frame;            // 0x18
@@ -1433,8 +1431,6 @@ template <class T> struct NextInList {
         return obj;
     }
 };
-
-
 
 // Each update: the state's sound, push and speed.
 void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
@@ -1588,7 +1584,6 @@ ASM_FUNC(func_0019BB10);
 
 ASM_FUNC(func_0019BB90);
 
-
 // Draws the gatherer with the object that matches its state: the base object in state 0, one of the
 // low-detail ring in state 1 and one of the high-detail ring in state 2 (the ring index advancing
 // each time it has moved farther than a threshold since the last change); nothing while suspended
@@ -1657,7 +1652,6 @@ s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* ev)
     return 1;
 }
 
-
 // Picks, of the class 0x7C objects within reach, the one farthest from the active collider along
 // the segment to it, and keeps it in f660.
 void ChooseObjectGathererCandidate(ObjectGatherer* self)
@@ -1702,7 +1696,8 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
 // turned off) or resumes it (it rejoins the list, its object is turned on and it is placed clear of
 // contacts at the candidate's point). Sets the listed state of its collider and all its parts to
 // match and zeroes its velocities.
-void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1) {
+void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1)
+{
     if (a1 != 0) {
         RemoveFromList(&self->world->objectGatherers, self);
         ((BaseObject *)self->companionObject)->desc->removeFromParent((BaseObject *)self->companionObject);
@@ -2053,7 +2048,6 @@ struct FramePoint {
     u8 pad1C[0x40 - 0x1C];
     Vec4 point;            // 0x40
 };
-
 
 // Gives where a point fixed to an object's frame is at time t: the object's position and rotation
 // at t applied to the point.

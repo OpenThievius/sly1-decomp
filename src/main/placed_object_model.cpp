@@ -58,45 +58,27 @@
 struct NodeAttachment;
 struct Oscillator;
 
-
-
-
-
 #include "placed_model_parts.h"
 
-
-
-
-
-
-
-
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
-
 
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
 
-
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
-
 
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
 
-
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
 
-
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
-
 
 // EXACT: self->block store ahead of self->f20 store.
-
 
 // Built at startup: the compiler's initialiser and constructor for this file are func_00167D20
 // and func_00167D48 (config/us/generated.tsv).
@@ -108,15 +90,9 @@ extern u8 g_morphTargetEndProgram[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void WriteMorphTargetMscal(s32 mode, void* obj);
 
-
-
 extern u8 g_flushBatchProgram[];
 
 void FlipVifBaseOffset(void);
-
-
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern u8 g_unlitBatchProgram[];
@@ -124,14 +100,12 @@ extern u8 g_unlitBatchFinishProgram[];
 
 // A run of bytes, for the fill and copy calls.
 
-
 extern u8 g_litBatchProgram[];
 extern u8 g_litBatchSecondProgram[];
 extern u8 g_litBatchThirdProgram[];
 extern u8 g_litBatchFinishProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 
 // A vertex's indices into the position, normal and uv arrays, and its flags.
 
@@ -150,27 +124,12 @@ extern u8 g_unlitExtraStreamSecondProgram[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void WriteStripMeshMscal(s32 mode, void* obj);
 
-
-
-
 void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
 
 // Four quadwords: a matrix as the attachment code copies it.
 
-
-
-
-
-
-
-
-
-
-
-
 extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
-
 
 void CopyAttachmentPart(AttachmentCopy* o, void* a, void* b);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -178,8 +137,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // Index written (i << 4) * 9: a plain &items[i] gives a mult that loop.c does not strength-reduce (no s4 offset giv).
 
 // The lit strip builder's packets: 0x24-byte slots, written two apart.
-
-
 
 extern u8 g_litBatchProgram[];
 extern u8 g_litBatchThirdProgram[];
@@ -221,7 +178,6 @@ void FlipVifBaseOffset(void);
 struct LightObject;
 s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
                   LightObject** out);
-
 
 // A packet buffer this reader fills (0x24 bytes: the three are 0x24 apart).
 struct ModelPacket {
@@ -273,7 +229,6 @@ struct ModelRecord {
     ModelLink* head;        // 0x4C
     s32 nanimators;         // 0x50
 };
-
 
 // A packet buffer of the model reader, set up where it is declared.
 struct StripPacket : ModelPacket {

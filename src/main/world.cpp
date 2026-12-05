@@ -94,7 +94,6 @@ struct BaseObject;
 
 struct Mat3;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
 
@@ -108,12 +107,9 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void ResetPathFollower(PathFollower* self);
 
-
 void SetCachedVoiceParam(s32 index, s32 value);
 
-
 void RefreshCachedVoiceParam(s32 i, s32 unused1);
-
 
 void* TakeCallRecord(World* self);
 
@@ -127,9 +123,6 @@ void FindPathFollowerPathPosition(void* self);
 struct NoticeLink { u8 pad[0x50]; void* owner; };
 struct CountedNotice { u8 pad0[8]; s32 kind; u8 pad1[0x6CC - 0xC]; NoticeLink* link; };
 
-
-
-
 void UpdateColliderBounds(Collider* self);
 void ExpandColliderBoundsBySphere(void* self, void* p, f32 f);
 
@@ -138,18 +131,11 @@ extern u8 g_nitroCountCaptionTarget[];
 void SetWorldActiveFollower(World* self, void* v);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 
-
-
-
-
 struct MarkStacks;
 struct ScriptScope;
 struct ScriptValueNode;
 struct ScriptValue;
 extern u8 g_markStacks[];
-
-
-
 
 void ProcessPathFollowerContacts(PathFollower* self);
 
@@ -158,11 +144,9 @@ struct AssistController;
 // A quadratic by its three coefficients (func_001DB290).
 #include "quadratic_curve.h"
 
-
 void SetIopChannel2Setting(World* self, s32 a, s32 b);
 void InitContactTables(World* self);
 void SetWorldGravityZ(World* self, f32 x);
-
 
 typedef s32 VoiceParamIndex;
 
@@ -204,17 +188,11 @@ struct RangeClamp {
     }
 };
 
-
 // The four key/value slots after offset 0x44 of a level entry (SetEntrySlotValue, GetEntrySlotValue).
 struct EntrySlot { s32 key; s32 value; };
 struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
 
-
-
-
 void* PushSoundLevel(s32 level);
-
-
 
 struct AssistController;
 
@@ -228,15 +206,11 @@ struct ActiveFollowerChild { ActiveFollowerFn* vtbl; };
 void UnlinkContactTable(BodyContactTable* node, BodyContactTable** head);
 void PushContactTable(BodyContactTable* node, BodyContactTable** head);
 
-
 struct __attribute__((packed)) PackedPageWord { s32 v; };
 
 void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
 
-
-
 s32 HasStreamVoice(void);
-
 
 struct __attribute__((aligned(16))) CurveSample { s32 v[4]; };
 struct __attribute__((packed)) PackedCurveColor { s32 v; };
@@ -247,12 +221,9 @@ struct ClipPoint;
 struct PackedColor;
 void DrawProjectedLine(ClipPoint* a, ClipPoint* b, PackedColor* c, u8* obj, s32 k);
 
-
 void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
 
 s32 IsPadSelectFlagHeld(World* self);
-
-
 
 typedef u64 UQuadword __attribute__((mode(TI)));
 struct __attribute__((aligned(16))) ClipPoint { f32 x, y, z, w; };
@@ -265,13 +236,8 @@ extern SegmentEnd g_projectionOffset;
 
 s32 ClipSegmentToPlanes(ClipPoint* out);
 
-
-
 // How many copies func_001DCD28 makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
-
-
-
 
 struct ClipPlane { f32 x, y, z, w; };
 
@@ -303,7 +269,6 @@ s32 g_bufferedBlockLoad = 0;
 s32 g_bufferedBlockSize = 0;
 s32 g_bufferedBlockKey = 0;
 s32 g_bufferedBlockStart = 0;
-
 
 // For each contact of the follower with another body that it has not pushed yet, gives that body a
 // push (the g_pushVelocity turned into the follower's frame plus half its velocity, and a spin from
@@ -666,7 +631,6 @@ struct DrawScale {
     u8 pad00[0x40];
     f32 outerFade;          // 0x40: ScaledTransform::outerFade, which the beams are drawn with
 };
-
 
 // Draws the follower as a collider, then its body object (turned upright, scaled by the largest
 // axis lengths, placed at its own offset) and, if they exist, the front and rear beams.
@@ -1512,7 +1476,8 @@ done:
 }
 
 // Removes a contact table from the doubly linked list whose head is *a1.
-void UnlinkContactTable(BodyContactTable* a0, BodyContactTable** a1) {
+void UnlinkContactTable(BodyContactTable* a0, BodyContactTable** a1)
+{
     BodyContactTable* next;
     if (a0->next == 0) {
         next = a0->prev;
@@ -2101,7 +2066,8 @@ void GetScriptExtraLifeMeter(void* unused, f32* out)
 }
 
 // Counts one more hold on the pad-select flag; the first hold sets pad select flag 2.
-void AcquirePadSelectFlag(World* a0) {
+void AcquirePadSelectFlag(World* a0)
+{
     s32 n = a0->padSelectHolds + 1;
     a0->padSelectHolds = n;
     if (n == 1) {

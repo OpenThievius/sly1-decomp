@@ -50,8 +50,6 @@ struct PairController;
 
 void DrawLoadProgressBar(LoadProgress*);
 
-
-
 // The DISPLAY register pair at D_00262490 (0x18 and 0x40), read as func_00193EE8 reads them.
 struct DisplayRegRead {
     u8 pad[0x18];
@@ -68,25 +66,16 @@ extern f32 g_screenAdjustY;
 extern f32 g_screenAdjustSavedX;
 extern f32 g_screenAdjustSavedY;
 
-
-
 // The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
 struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
-
-
-
-
-
 
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
 void BuildPauseMenuPage(PauseMenu* self);
 void SetPauseMenuPage(void* self, s32 v);
 
-
 void ChangePauseMenuPage(void* self, s32 a, s32 b);
 void SetPauseMenuPage(void* self, s32 v);
-
 
 // The two DISPLAY registers at D_00262490 (the screen's position: 12 bits of x, 11 of y).
 // The register at +0x18 is described with 32-bit bit-fields, the one at +0x40 with 64-bit ones;
@@ -104,7 +93,6 @@ extern f32 g_screenAdjustSavedX;
 extern f32 g_screenAdjustSavedY;
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 extern "C" s32 ConvertFloatToU32(f32 value);
-
 
 extern u8 g_hideoutLevelKey[];
 extern CardSlot g_cardSlots[];
@@ -146,7 +134,6 @@ void StartPauseMenuExitFade(void);
 GlyphMark* FindSubstring(char* s, char* t);
 s32 GetCyclingGlyph(void);
 extern "C" s32 ConvertFloatToU32(f32 value);
-
 
 enum PadSelectBits {
     PAD_SELECT_NONE = 0
@@ -403,13 +390,13 @@ void BeginLoadProgress(LoadProgress* p) { p->active=0; p->stalls=0; p->current=0
 
 void UpdateLoadProgress(LoadProgress* self, s32 value)
 {
-	if (self->active != 0) {
-		if (self->total == 0) { self->scale = value << 1; self->total = value; SendDisplayResetPacket(); }
-		else if (self->current == value) self->stalls++;
-		else self->stalls = 0;
-		self->current = value;
-		DrawLoadProgressBar(self);
-	}
+    if (self->active != 0) {
+        if (self->total == 0) { self->scale = value << 1; self->total = value; SendDisplayResetPacket(); }
+        else if (self->current == value) self->stalls++;
+        else self->stalls = 0;
+        self->current = value;
+        DrawLoadProgressBar(self);
+    }
 }
 
 void EndLoadProgress(LoadProgress* p) { p->active=0; p->stalls=0; p->current=0; p->total=0; p->scale=0; }
@@ -775,7 +762,8 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
     }
 }
 
-void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
+void SetPauseMenuOpen(PauseMenu* self, s32 mode)
+{
     if (self->open == mode) return;
     if (mode != 0) {
         s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
@@ -1213,12 +1201,12 @@ void DrawPauseMenu(PauseMenu* self)
         f32 ww = self->w;
         f32 hh = self->h;
         f32 s = self->blend;
-        f32 x0 = self->shownX + ww * 0.5f; 
-        f32 y0 = self->shownY + hh * 0.5f; 
-        w = ww * s; 
-        cx = self->shownX * s + x0 * (1.0f - s); 
-        cy = self->shownY * s + y0 * (1.0f - s); 
-        h = hh * s; 
+        f32 x0 = self->shownX + ww * 0.5f;
+        f32 y0 = self->shownY + hh * 0.5f;
+        w = ww * s;
+        cx = self->shownX * s + x0 * (1.0f - s);
+        cy = self->shownY * s + y0 * (1.0f - s);
+        h = hh * s;
     }
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     menu = &g_pauseMenuPages[self->page];
@@ -1249,10 +1237,10 @@ void DrawPauseMenu(PauseMenu* self)
         if (menu->count == 0) {
             FrameStyle* cur = self->frame;
             Rgba4 gray;
-            gray.r = 0x6F; 
-            gray.g = 0x6F; 
-            gray.b = 0x6F; 
-            gray.a = alpha; 
+            gray.r = 0x6F;
+            gray.g = 0x6F;
+            gray.b = 0x6F;
+            gray.a = alpha;
             Rgba4 res;
             LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
             *(Rgba4*)&cur->color = res;

@@ -6,7 +6,6 @@
 #include "functions/text_format.h"
 struct RecursiveLock;
 
-
 // The game's memory: the heap's bounds, its permanent, front and back cursors (the back one
 // with a stack of marks, under a lock), the copy routines, and the allocation hooks the
 // libraries call.
@@ -28,9 +27,7 @@ extern u8 g_backMarks[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
 typedef u64 Q18D780 __attribute__((mode(TI)));
-
 
 // Zeroes an 8-byte key id.
 void ClearKeyId(KeyId* p)
@@ -98,7 +95,6 @@ void ResetFrontMemory(void)
 {
     g_frontCursor = g_frontResetMark;
 }
-
 
 // Allocates size bytes from the front of the heap and copies src into them; gives back the new
 // block, or 0 for a zero size.

@@ -15,7 +15,6 @@
 #include "functions/command_channel.h"
 #include "functions/request_thread.h"
 
-
 // A packet of the command channel: the channel's header, then the request. This is a request of
 // this side, taken from the pool of TakeRequestPacket: its self word is its own address, and a
 // pointer (CallRemoteService's code needs that store in a class of its own:
@@ -387,8 +386,6 @@ struct ServerRequestPacket {
     s32 wantsReply;
     ServerRequestEntry* serverEntry;
 };
-
-
 
 // Appends an incoming request to its server's list and, when the server's thread is idle, wakes it
 // with QueueThreadRequest.

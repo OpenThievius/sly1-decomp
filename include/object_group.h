@@ -14,7 +14,6 @@
 struct LoadStream;
 struct ObjectGroup;
 
-
 struct LoadStream;  // the level stream an object is loaded from
 
 // An intrusive list head (func_00152438 sets its element size, func_00152440 empties it):

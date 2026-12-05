@@ -65,9 +65,6 @@ struct BaseObject;
 struct Mat3;
 struct Vec4;
 
-
-
-
 // An agent of the world's list at +0x1CCC (linked at +0xC10), seen as its table of slots:
 // slot 0x50 takes a hit request (func_0014BDC8, func_0014BEF8).
 typedef void (*AgentMessageFn)(void* self, void* arg);
@@ -84,14 +81,10 @@ struct HitRequestBuffer {
     s32 words[8];
 };
 
-
-
 struct Agent;
-
 
 // What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
 #include "sin_cos_pair.h"
-
 
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
 
@@ -626,7 +619,6 @@ void AppendChickenHuntSpawn(ChickenHuntManager* self, s32 value)
     self->spawns[i].id = value;
 }
 
-
 // Picks a free spawn for each of up to two agents: the farthest from the player (and, for the
 // second, from the first's place) among the slots on screen, then any. The slot's size is a named
 // stride (as DrawTrailRibbon's): its constant then lives across the loop without a register and is
@@ -855,4 +847,3 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
         break;
     }
 }
-

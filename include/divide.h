@@ -9,7 +9,6 @@
 
 #include "mul_wide.h"
 
-
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
@@ -53,7 +52,6 @@ static const u8 bits_table[256] = {
         (high) = (high) - (sub_high) - (t_ > (low));                        \
         (low) = t_;                                                         \
     } while (0)
-
 
 #define LEAD_ZEROS(count, x)                                    \
     do {                                                        \

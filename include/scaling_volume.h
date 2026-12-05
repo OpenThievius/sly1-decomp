@@ -12,7 +12,6 @@
 #include "placed_object.h"
 struct ScalingVolume;
 
-
 struct ScalingVolume : PlacedObject {
     s32 out2D0;             // 0x2D0: written by func_001E4C48 (slot 10): the point count,
     void* out2D4;           // 0x2D4: the points,

@@ -471,7 +471,6 @@ void PinPlayerToPath(Player* self)
     *link = (BodyContact*)row->head;
 }
 
-
 // Changes the player's pad select mode; leaving -1 takes a pad-select hold and shows the
 // counted screen element, and going back to -1 releases and hides them.
 void SetPlayerPadSelectMode(Player* a0, s32 a1)
@@ -488,7 +487,6 @@ void SetPlayerPadSelectMode(Player* a0, s32 a1)
         }
     }
 }
-
 
 // Binds the player to a path object (or another): when the player was already on a path (state 7)
 // it sends the old one script event 3 and its leave method and the new one event 2 and its enter

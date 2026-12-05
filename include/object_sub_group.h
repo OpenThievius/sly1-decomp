@@ -12,7 +12,6 @@
 struct LevelInfo;
 struct ObjectSubGroup;
 
-
 // 0x7D: its own fields are read in two places only, the child table and what func_001F4500
 // reads from the stream.
 struct ObjectSubGroup : PlacedObject {

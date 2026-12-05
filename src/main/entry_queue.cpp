@@ -50,7 +50,6 @@ struct TransformSet;
 struct BaseObject;
 struct TransformSet;
 
-
 // The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
 // and the script commands that add entries. Its .rodata (0x24B000-0x24B054) is the jump tables
 // of func_0017BCD0 and func_0017C428; its .data (0x263E34-0x263E48) the five floats its VU0
@@ -61,7 +60,6 @@ f32 g_queueGoalReachDistance = 25.0f;
 f32 g_queuePathReachTolerance = 15.0f;
 f32 g_entrySubState2Delay = 0.200000003f;
 f32 g_entrySubState3Delay = 0.5f;
-
 
 // Initialises the object, allocates the entry buffer (0xA00 bytes, 0x80 entries) and sets flag68.
 void InitEntryQueue(EntryQueue* self)
@@ -157,8 +155,6 @@ void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target)
         self->aimTarget = target;
     }
 }
-
-
 
 // Releases the on/off object the queue was forcing (back to no forced state, restarting it if the
 // queue had set it up) and, if next is given, takes it over, forced to state 1 with the player as
@@ -459,7 +455,6 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
     return done;
 }
 
-
 // Moves the queue on: starts the first entry when none has started, then keeps starting the next
 // entry while the current one is done, and drops the pending entry once it is done.
 void AdvanceEntryQueue(EntryQueue* self)
@@ -620,7 +615,6 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
     }
 }
 
-
 // Advances the queue and tells whether there are entries and not all have finished.
 s32 IsEntryQueueRunning(EntryQueue* self)
 {
@@ -630,7 +624,6 @@ s32 IsEntryQueueRunning(EntryQueue* self)
     }
     return 0;
 }
-
 
 // Unbinds the queue if it is bound, empties it and sets the index to 0.
 void ResetEntryQueue(EntryQueue* self)
@@ -643,8 +636,6 @@ void ResetEntryQueue(EntryQueue* self)
     }
     self->entryIndex = 0;
 }
-
-
 
 // Connects the queue to the player: restarts it from the first entry, sends script event 0x17
 // and, if flag68 is set, takes a pad select flag.
@@ -659,8 +650,6 @@ void BindEntryQueueToObject(EntryQueue* self, Player* player)
         AcquirePadSelectFlag(self->world);
     }
 }
-
-
 
 // Detaches the queue from its player: releases the forced on/off object and the aim node, stops
 // the animation player, restores the clock scale to 1, marks the queue as finished (script event
@@ -728,7 +717,6 @@ void* AddQueueEntryKind10(void* self, s32 b)
 {
     return AddQueueEntry((EntryQueue*)self, 10, b, 1);
 }
-
 
 // Adds a kind 2 entry, which sends script event 0x18 with the given value when it starts.
 void AddQueueEntryKind2(void* self, s32 value)

@@ -28,7 +28,8 @@ extern "C" s32 EnableInterrupts(void);
 
 // Initialises the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before
 // it makes a decoder.
-void InitMpegLibrary(void) {
+void InitMpegLibrary(void)
+{
     DisableInterrupts();
     *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 | 0x10000;
     *(volatile u32*)0x1000B000 &= 0xFFFFFEFF;
@@ -138,12 +139,12 @@ s32 CreateMpegDecoder(MpegHandle* out, u8* mem, u32 size)
 }
 
 // Releases a decoder; it does nothing and always returns 1 (FinishMovie calls it).
-s32 DeleteMpegDecoder(MpegHandle* self) {
-	return 1;
+s32 DeleteMpegDecoder(MpegHandle* self)
+{
+    return 1;
 }
 
 LINKER_REMNANT(func_0020B050);
-
 
 s32 RunMpegPictureLoop(MpegHandle* self);
 
@@ -163,15 +164,17 @@ s32 DecodeMpegPicture(MpegHandle* obj, void* picture, s32 a2)
 LINKER_REMNANT(func_0020B0A0);
 
 // The first word of a decoder's state, its status (PlayMovie reads it).
-s32 GetMpegDecoderStatus(MpegHandle* device) {
-	return device->decoder->ended;
+s32 GetMpegDecoderStatus(MpegHandle* device)
+{
+    return device->decoder->ended;
 }
 
 void ResetMpegPictureMode(MpegDecoder* s);
 void ResetMpegDmaAndIpu(MpegDecoder* c);
 // Clears a decoder's state words and its pictures' bookkeeping so the next stream starts clean
 // (FinishMovie and CreateMpegDecoder call it).
-void ResetMpegDecoder(MpegHandle* d) {
+void ResetMpegDecoder(MpegHandle* d)
+{
     MpegDecoder* s = d->decoder;
     s->ended = 0;
     s->pending = 0;
@@ -186,17 +189,17 @@ void ResetMpegDecoder(MpegHandle* d) {
 
 // Clears the in-use word (+0x28) of each of the decoder's six picture records that is set, so
 // their buffers can be reused.
-s32 ReleaseMpegPictures(MpegHandle* device) {
-	MpegDecoder* state = device->decoder;
-	if (state->pictures[0]) state->pictures[0]->decoded = 0;
-	if (state->pictures[4]) state->pictures[4]->decoded = 0;
-	if (state->pictures[8]) state->pictures[8]->decoded = 0;
-	if (state->pictures[1]) state->pictures[1]->decoded = 0;
-	if (state->pictures[5]) state->pictures[5]->decoded = 0;
-	if (state->pictures[9]) state->pictures[9]->decoded = 0;
-	return 1;
+s32 ReleaseMpegPictures(MpegHandle* device)
+{
+    MpegDecoder* state = device->decoder;
+    if (state->pictures[0]) state->pictures[0]->decoded = 0;
+    if (state->pictures[4]) state->pictures[4]->decoded = 0;
+    if (state->pictures[8]) state->pictures[8]->decoded = 0;
+    if (state->pictures[1]) state->pictures[1]->decoded = 0;
+    if (state->pictures[5]) state->pictures[5]->decoded = 0;
+    if (state->pictures[9]) state->pictures[9]->decoded = 0;
+    return 1;
 }
-
 
 // Sets the callback of an index (func_0020B190 runs it) and returns the one it replaces. Retail
 // addresses the function and its argument from two bases (the table's start, and its start moved
@@ -218,7 +221,8 @@ void* SetMpegCallback(MpegHandle* obj, s32 index, void* fn, void* arg)
 // Runs the decoder's callback for the kind a message names (kinds 0 to 4: error text, stall,
 // quantiser matrix load, colour conversion start and end as the callers use them) with the
 // message's argument.
-s32 RunMpegCallback(MpegHandle* p, MpegMessage* idx) {
+s32 RunMpegCallback(MpegHandle* p, MpegMessage* idx)
+{
     s32 r = 0;
     if (p != 0) {
         MpegDecoder* t = p->decoder;
@@ -252,8 +256,9 @@ void InitMpegRing(MpegRing* ring, u32 start, u32 size)
     ring->mark = start;
 }
 
-void MarkMpegRing(MpegRing* ring) {
-	ring->mark = ring->cursor;
+void MarkMpegRing(MpegRing* ring)
+{
+    ring->mark = ring->cursor;
 }
 
 // Copies a ring buffer's word at +0xC into its word at +8, going back to the mark MarkMpegRing took
@@ -313,7 +318,7 @@ s32 RunMpegPictureLoop(MpegHandle* self)
         switch (s3) {
         case 0:
             (void)FlushPendingPicture(self);
-            c->ended = 1; 
+            c->ended = 1;
             break;
         case 1:
             c->pictureCount[2] = 0;
@@ -336,7 +341,6 @@ s32 RunMpegPictureLoop(MpegHandle* self)
     }
     return 1;
 }
-
 
 struct FramePictureStep {
     static s8 Ready(MpegDecoder* e)
@@ -476,7 +480,8 @@ s32 FlushPendingPicture(MpegHandle* self)
 
 // Clears the decoder state's word at +0x848 and puts the IPU in MPEG-1 mode (SetIpuMpeg1Mode(1));
 // ResetMpegDecoder calls it.
-void ResetMpegPictureMode(MpegDecoder* s) {
+void ResetMpegPictureMode(MpegDecoder* s)
+{
     s->mpeg2 = 0;
     SetIpuMpeg1Mode(1);
 }
@@ -498,7 +503,6 @@ void OutputPendingPicture(MpegDecoder *self)
     self->secondField = 0;
 }
 
-
 // Sets the IPU to MPEG-1 mode and points the decoder's two pictures' buffers at 0x70000000,
 // +0x1800, +0x1B00 and +0x3300 in the scratchpad (CreateMpegDecoder calls it).
 void SetUpMpegScratchpadBuffers(MpegDecoder* self)
@@ -517,7 +521,8 @@ extern "C" s32 EnableInterrupts(void);
 
 // With interrupts disabled, clears the control registers of the IPU's DMA channels 3, 4 and 8,
 // resets the IPU (0x40000000 into its control register) and waits for it with SyncIpu.
-void ResetMpegDmaAndIpu(MpegDecoder* c) {
+void ResetMpegDmaAndIpu(MpegDecoder* c)
+{
     c->windowInvalid = 1;
     c->dcReset = 0;
     DisableInterrupts();
@@ -534,13 +539,12 @@ void ResetMpegDmaAndIpu(MpegDecoder* c) {
     SyncIpu(0, 0);
 }
 
-
 // Prints a message after the prefix "[MPEG ERROR]"; the default when the decoder has no error
 // callback.
-void PrintMpegError(const char* msg) {
+void PrintMpegError(const char* msg)
+{
     PrintFormatted("[MPEG ERROR]%s\n", msg);
 }
-
 
 // Formats a message into a buffer and reports it with ReportMpegError.
 void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value)
@@ -582,7 +586,8 @@ void AllocatePictureBuffers(MpegHandle* handle);
 // Reads a sequence header (start code 0x1B3) and the extensions after it: the picture size, rate
 // and aspect, an optional intra and non-intra quantiser matrix (else the defaults, loaded with
 // LoadIpuQuantiserMatrix); ParseMpegHeaders calls it.
-void ReadSequenceHeader(MpegDecoder* d) {
+void ReadSequenceHeader(MpegDecoder* d)
+{
     d->firstStructure = 0;
     u32 v = ReadIpuBits(d, 0x20);
     d->width = v >> 20;
@@ -731,7 +736,6 @@ void LoadIpuQuantiserMatrix(MpegDecoder* obj, u32 value, u8* table)
     RunMpegCallback(obj->handle, &req);
 }
 
-
 void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Reads the sequence extension: the profile and level (reporting "Unsupported profile/level"), the
@@ -813,13 +817,11 @@ void RejectTemporalScalableExtension(MpegDecoder* self)
     ReportMpegError(self, "_pictureTemporalScalableExtension is not supported");
 }
 
-
 // Saves the IPU's two DMA channels before a picture (SaveIpuDmaChannels); a decoder's hook.
 void SaveMpegDmaState(MpegHandle* self)
 {
     SaveIpuDmaChannels(&self->decoder->dmaState);
 }
-
 
 // Restores the IPU's two DMA channels after a picture (RestoreIpuDmaChannels); a decoder's hook.
 void RestoreMpegDmaState(MpegHandle* self)

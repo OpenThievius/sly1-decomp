@@ -26,10 +26,8 @@ struct TrailOwner {
     TrailRing* ring;
 };
 
-
 u8 g_trailEdgeTexCoord[8] = { 0, 0, 0, 0, 0, 0, 0x80, 0x3F };
 u8 g_trailZeroTexCoord[16] = { 0 };
-
 
 // Empties the trail's ring buffer (both ends back to 0).
 void ResetTrailRing(TrailRing* o)
@@ -37,7 +35,6 @@ void ResetTrailRing(TrailRing* o)
     o->next = 0;
     o->oldest = 0;
 }
-
 
 // A point's frame as func_001C29F8 steps it from the last placement to the new one.
 struct TrailFrame { Mat3 rot; Vec4 pos; };

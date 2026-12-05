@@ -68,7 +68,8 @@ extern "C" void SyncDataCache(s32 a);
 
 // Copies g_thirdKernelPatchCode to 0x80075000 and sets the system calls that
 // g_thirdKernelPatchHandlers lists; InitKernelLibrary calls it.
-void InstallThirdKernelPatch() {
+void InstallThirdKernelPatch()
+{
     u32* s0 = g_thirdKernelPatchHandlers;
     u32* s1;
     u32 k = 3;

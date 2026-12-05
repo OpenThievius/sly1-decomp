@@ -54,35 +54,17 @@ struct Mat4A;
 
 struct DeferredRequest;
 
-
 // The file's .data: the two words func_00139C38 registers with func_00139B70 (4-aligned, so
 // the .data starts right after text_panel.cpp's; 0x26131C is padding before class 0x3B's).
 s32 g_alphaStatePacket1 = 0;
 s32 g_alphaStatePacket2 = 0;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
-
-
 struct ContactRowNode;
 struct ContactRowList;
 struct ContactRowSource;
 
 #include "contact_parts.h"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Builds a small GIF packet that sets the GS TEST_1 register to 0x7180B and ALPHA_1 from the index,
 // and hands its buffer over through arg.
@@ -99,8 +81,6 @@ void BuildAlphaStatePacket(s32 idx, void* arg)
     CloseDmaTag(&f);
     DetachPacketBuffer((PacketWriter*)&f, 0, (u8**)arg);
 }
-
-
 
 // Startup entry: builds the two alpha state packets (indices 1 and 2).
 void InitAlphaStatePackets(void)
@@ -137,9 +117,6 @@ OwnedRecord* AcquireOwnedRecord(WorldListedObject* o)
     return s;
 }
 
-
-
-
 // Takes a record out of its owner's member list and puts it on the deferred release list.
 void DetachOwnedRecord(OwnedRecord* o)
 {
@@ -163,9 +140,6 @@ WorldListedObject* ResetFirstListedObject(World* self)
     return s0;
 }
 
-
-
-
 // Slot 0 of the world-listed object: adds itself to the world's list, sets up its member list and
 // flags and a far fade distance of 1e10.
 void InitWorldListedObject(WorldListedObject* self)
@@ -182,7 +156,6 @@ void InitWorldListedObject(WorldListedObject* self)
     self->flags = b;
 }
 
-
 // Slot 6 of the world-listed object: moves itself from the world's list at +0x1CC0 to the one at
 // +0x1CB4 (the one ReleaseWorldListedObject takes it out of) and registers the placed object.
 void LeaveWorldLists(WorldListedObject* self)
@@ -191,7 +164,6 @@ void LeaveWorldLists(WorldListedObject* self)
     AppendToList(&self->world->registeredListedObjects, self);
     RegisterPlacedObject(self);
 }
-
 
 // Slot 7 of the world-listed object: detaches every record it owns, moves itself from the world's
 // active list to the deferred release list and unregisters it.
@@ -223,7 +195,6 @@ void ReleaseWorldListedObject(WorldListedObject* self)
     *(sptr*)&g_activeListFrames = fr.prev;
 }
 
-
 // Looks up the animation record x for the object (a default one when none is found), takes its four
 // colour bytes halved on the first call, and rebuilds its entries.
 void AssignAnimRecord(WorldListedObject* self, s32 x)
@@ -247,9 +218,6 @@ void AssignAnimRecord(WorldListedObject* self, s32 x)
 }
 
 struct PooledContact;
-
-
-
 
 // Rebuilds the object's texture register write list from its flag record's texture table: the entry
 // count is rounded up to a power of two (below 0x20) and stored in regCount, and each entry becomes
@@ -331,7 +299,6 @@ struct LookSource {
     LookSourceTail tail;    // 0x120
 };
 
-
 // Copies a look source's settings into the listed object: particle mode, colours (halved, in
 // reverse order), anim record, the three quadratic curves (over 1/duration) and a rate for the
 // register count. The mode is the source's still flag, forced to 1 when its acceleration, drag and
@@ -387,7 +354,6 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     }
 }
 
-
 // Slot 17 of the world-listed object: base update, then calls its own slot 3 unless its record's
 // mask matches the camera's.
 void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
@@ -405,7 +371,6 @@ void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
     if (hit == 0)
         self->desc->removeFromParent(self);
 }
-
 
 // Slot 23 of the world-listed object: copies as a listener of src and, when src is an effect
 // spawner (kind 0x50), takes it as its source with its fade distance.
@@ -456,12 +421,9 @@ s32 FilterParticleVerticesVu0(const f32* m, u128 scaleBits, Vec4* pos, Vec4* ext
 // One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
 #include "spr_block.h"
 
-
-
 #include "dma_channel.h"
 
 // Block n of the current scratchpad transfer.
-
 
 struct EffectSpinRecord;
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
@@ -832,9 +794,6 @@ void WriteListedObjectParticlePacket(void* self)
     CloseDmaTag(&g_vifPacketWriter);
     PopBackMemoryMark();
 }
-
-
-
 
 // For a nonzero mask, rebuilds the animation record entries of every listed object whose record's
 // mask has bit 0x10000000 or contains all of the mask's bits.

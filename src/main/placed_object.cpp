@@ -131,29 +131,13 @@ f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 AnimationPlayer* NewAnimationPlayer(World* pool);
 void CloseStreamReader(StreamReader* a0);
 
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
-
-
-
-
-
 
 s32 ApplyAnimationLoopMode(AnimationPlayer* t, f32* a, f32* b);
 
-
-
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
-
-
 s32 IsObjectOfKind(BaseObject* list, s32 key);
-
-
 
 // An entry of PlacedObject::partStates: its word at +8.
 struct PartState { u8 pad[8]; s32 value; };
@@ -162,9 +146,6 @@ extern f32 g_valueRampProfile[4];
 extern f32 g_frameStep;
 
 void StartPlacedObject(void* self);
-
-
-
 
 void SetCountedObjectCounter(CountedObject* node, StateTrigger* value);
 
@@ -181,15 +162,12 @@ extern const PositionCurveVt g_positionCurveKind2Methods;
 void SetPlacedObjectVelocity(void* a, void* b);
 void SetPlacedObjectSpin(void* a, void* b);
 
-
-
 extern const RotationCurveVt g_rotationCurveKind0Methods;
 extern const RotationCurveVt g_rotationCurveKind1Methods;
 extern const RotationCurveVt g_rotationCurveKind2Methods;
 
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
-
 
 // The dispatch tables func_00121160 gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
@@ -198,7 +176,6 @@ extern const WeightCurveVt g_weightCurveKind1Methods;
 extern const WeightCurveVt g_weightCurveKind2Methods;
 extern const WeightCurveVt g_weightCurveKind3Methods;
 extern const WeightCurveVt g_weightCurveKind4Methods;
-
 
 // Two stores of the set-up written as small inline helpers, the shape that matches: a value
 // passed as an int, and a matrix copied through its own pointer (as each copy's own register).
@@ -221,10 +198,6 @@ struct BufferedStream;
 
 void ClearRootTries(PlacedObject* self);
 
-
-
-
-
 // What slot 29 tells the object's listeners (kind 3): the position before, and the object.
 struct MoveNotice {
     void* self;
@@ -232,43 +205,25 @@ struct MoveNotice {
     Vec4 q;
 };
 
-
 s32 IsVelocityNegligible(void* a);
 void ClearRootTries(void* self);
 
 s32 IsSpinNegligible(void* a);
 
-
-
 void UpdateObjectTree(void* self, f32 f);
-
 
 void ResolveFollowRecordObjects(PlacedObject* self);
 void SavePlacedObjectInitialFrame(void* self);
 void SetAimTarget(PlacedObject* self, void* b);
 
-
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-
 
 void StartAnimationFromContext(PlacedObject* self);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 void InsertAttachment(PlacedObject* self, Attachment* src);
-
-
-
-
-
-
-
-
-
-
-
 
 void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt);
 
@@ -324,48 +279,26 @@ void SetOrientationSourceMode(PlacedObject* self, s32 value);
 
 void EnsureAimAttachment(void* self);
 
-
 extern RangeRecord g_sharedRangeRecord;
 void InitRangeRecord(void* p);
-
-
 
 void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
 
 void SetGroupActivityMode(PlacedObject* self, u32 value);
 
-
 AimSpot* FindOrCreateAimSpot(PlacedObject* self);
-
-
-
 
 extern ColorRecord g_colorPresets[4];
 
 void EnsureColorRecord(void* self);
 
-
-
-
-
 void InitRangeRecord(void* a0);
 
 void EnsureAimAttachment(PlacedObject* self);
 
-
 void* EnsureRangeRecord(PlacedObject* self);
 
-
-
-
-
-
 void EnsureSoundRecord(PlacedObject* self);
-
-
-
-
-
 
 // A quadword moved whole (lq/sq), and the frame of the four scaled-spring setters: the
 // default profile, the argument as a quadword and their product.
@@ -380,22 +313,11 @@ struct __attribute__((packed)) PackedRampProfile { f32 x, y, z, w; };
 
 void SetPositionRamp(PlacedObject* self, PackedRampProfile* src);
 
-
-
 extern void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
-
-
-
 
 RangeRecord* GetRangeRecord(PlacedObject* self);
 
-
-
-
-
-
 void SetPositionSpring(PlacedObject* self, Quad16* value);
-
 
 // Newly matched US functions from the small-function wave.
 extern void SetPositionSourceMode(PlacedObject* self, s32 value);
@@ -407,29 +329,20 @@ extern void EnsureColorRecord(void*);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-
-
 extern ColorRecord g_defaultColorRecord[2];
 
-
-
-
 struct EulerLocals { f32 tmp[4]; f32 out[4]; u8 pad[0x20]; };
-
-
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 s32 g_checksumMismatch[4];
 
-
 void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
 void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out);
 
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
-
 
 void SetRotationSpring(PlacedObject* self, Quad16* src);
 
@@ -441,11 +354,7 @@ extern u8 g_aimSwitchPoseSourceMethods[];
 
 extern const Fn_Table g_identityPoseSourceMethods[];
 
-
 extern const Fn_Table g_aimPoseSourceBases[];
-
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -466,7 +375,6 @@ struct SoundChoice {
     f32 startParam;
     f32 baseVolume;
 };
-
 
 #define F32(x) (*(f32*)&(x))
 #define H0(x) (*(s16*)&(x))
@@ -498,7 +406,6 @@ struct ListWalkNextPlaced {
     }
 };
 
-
 struct NextAttachment {
     static Attachment* Of(ListFrame* it)
     {
@@ -520,25 +427,16 @@ ColorRecord g_defaultColorRecord[2] = {
     { { 0x00000005, 0x00000000, 0x00000000, 0x00000000, 0x43960000, 0x437F0000, 0x437F0000, 0x00000000, 0x43960000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } }
 };
 
-
 extern u8 g_codeChecksumEnd[];
 void InitPlacedObject(void* self);
-
-
-
-
-
-
 
 s32 IsReadPending(StreamReader* self);
 extern "C" s32 SyncDiscNCommand(s32 mode);
 void CommitChunk(StreamReader* self);
 
-
 void StartLinkedObjectAnimation(Animation* self);
 
 void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 fa, f32 fb, s32 flags, AnimationPlayer** out);
-
 
 AnimationPlayer* FindAnimationPlayerByScope(Animation* self, s32 key);
 void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 fa, f32 fb, s32 flags, AnimationPlayer** out);
@@ -553,34 +451,21 @@ void RunSeekAnimationEvents(AnimationPlayer* self, Animation* sub, s32* out);
 void StopAnimationPlayer(AnimationPlayer* self);
 void SeekAnimationEventCursor(AnimationPlayer* self);
 
-
-
 TrackFollowAttachment* FindPlayerAttachmentByOwner(AnimationPlayer* a0, s32 owner);
 
 void SortAttachments(void* p);
 
-
-
-
-
-
 extern "C" s32 GetDiscError();
-
 
 s32 OpenSectorStream(StreamReader *self, s32 a1, s32 a2);
 
-
 void StopAnimationPlayer(AnimationPlayer* self);
-
-
 
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 void StartChunkRead(StreamReader* self);
 
 s32 PollChunkRead(StreamReader* a0);
-
-
 
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
@@ -591,10 +476,6 @@ void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 a1, void* a2);
 void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
 
 extern "C" f32 FloatRemainder(f32 x, f32 y);
-
-
-
-
 
 struct EventObjectPair {
     s32 animationId;
@@ -608,9 +489,6 @@ union EventScratch {
     void* p[3];
     s32 w[3];
 };
-
-
-
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -629,12 +507,8 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 struct FalloffRange { u32 field0; f32 minimum; f32 maximum; };
 struct RangeFalloffOwner { u8 pad0[8]; FalloffRange* range; };
 
-
-
-
 void StartPlacedObject(PlacedObject* self);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
-
 
 // kept: the bitfields make `n->f10 = n->f11 = 3` store from two registers, as retail does
 struct TrackAttachmentBits {
@@ -648,7 +522,6 @@ void InsertAttachment(PlacedObject* self, Attachment* src);
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
 void ApplyListedPoseSources(AnimationPlayer* a0, s32 flag);
 
-
 void StartChunkRead(StreamReader* self);
 void CommitChunk(StreamReader* self);
 
@@ -658,9 +531,9 @@ extern u8 g_markStacks[];
 // masked collider's activation handling.
 void ReleaseCountedObject(CountedObject* object)
 {
-	if (!object->hold)
-		CountStateTriggerDone(object->counter);
-	HandleMaskedColliderActivation(object);
+    if (!object->hold)
+        CountStateTriggerDone(object->counter);
+    HandleMaskedColliderActivation(object);
 }
 
 void SetCountedObjectCounter(CountedObject* state, StateTrigger* value)
@@ -717,9 +590,9 @@ void StartStateTrigger(StateTrigger* self)
 // Copies the collider but keeps the trigger's own flag-table index.
 void CopyStateTrigger(StateTrigger* object, StateTrigger* src)
 {
-	s32 value = object->id6B0;
-	CopyCollider(object, src);
-	object->id6B0 = value;
+    s32 value = object->id6B0;
+    CopyCollider(object, src);
+    object->id6B0 = value;
 }
 
 // Per-frame update of the trigger: while active (state 2) it falls back to state 0 when the timeout
@@ -883,7 +756,7 @@ void SetStateTriggerStateFromMessage(StateTrigger* object, s32 mode)
 
 void CountStateTriggerDone(StateTrigger* counter)
 {
-	counter->done++;
+    counter->done++;
 }
 
 // For each output item with no initial state (-1) that has method 0x49, calls it with 0.
@@ -956,8 +829,8 @@ void AddStateTriggerAgentId(StateTrigger* self, s32 value)
 // Adds or updates an entry (key a1 and values a2 to a4) in the trigger's table of up to 8 entries.
 void AddStateTriggerTableEntry(StateTrigger* object, s32 a1, s32 a2, s32 a3, s32 a4)
 {
-	UpsertKeyedEntry((ZoneTargetEntry*)object->table630, 8, &object->count62C,
-			  a1, a2, a3, a4);
+    UpsertKeyedEntry((ZoneTargetEntry*)object->table630, 8, &object->count62C,
+              a1, a2, a3, a4);
 }
 
 // Appends each output item to the script list being built; false as soon as one is refused.
@@ -1136,12 +1009,12 @@ void UnregisterPlacedObject(PlacedObject* self)
 // initial frame (0x190, 0x1A0, 0x1D0).
 void SavePlacedObjectInitialFrame(PlacedObject* object)
 {
-	object->initialPos = object->pos;
-	object->initialRot.r[0] = object->rot.r[0];
-	object->initialRot.r[1] = object->rot.r[1];
-	object->initialRot.r[2] = object->rot.r[2];
-	object->desc02()->removeFrameOffsetFromPose(object, &object->initialRot);
-	MatrixToEulerAngles((Mat4*)&object->initialRot, (Vec3*)&object->initialAngles);
+    object->initialPos = object->pos;
+    object->initialRot.r[0] = object->rot.r[0];
+    object->initialRot.r[1] = object->rot.r[1];
+    object->initialRot.r[2] = object->rot.r[2];
+    object->desc02()->removeFrameOffsetFromPose(object, &object->initialRot);
+    MatrixToEulerAngles((Mat4*)&object->initialRot, (Vec3*)&object->initialAngles);
 }
 
 // Moves the object under a new parent (or none) while keeping its world position, orientation,
@@ -2117,7 +1990,6 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
     }
 }
 
-
 // Draws a flat beam (a quad strip) from p to q: it builds a basis whose long axis is q - p and
 // whose width axis is perpendicular to the direction from the camera, scales it by sx and sy, and
 // draws it as a transform. Falls back to a fixed axis when the beam points at the camera.
@@ -2261,7 +2133,6 @@ void FadeOutPlacedObject(Collider* self, f32 time)
     }
 }
 
-
 // k, the vector the second rotation starts from, is written as a quadword at its own address:
 // a store through Vu0::Q or Set leaves the address in a pseudo that CSE keeps in a saved register
 // for the later &k, where retail forms it again for the call. Each product is a matrix made where
@@ -2361,7 +2232,6 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     }
     if (src->soundRecord) {
         self->soundRecord = (SoundRecord*)CopyToFrontMemory(0x24, src->soundRecord);
-
     }
     if (src->colorRecord) {
         self->colorRecord = (ColorRecord*)CopyToFrontMemory(0x40, src->colorRecord);
@@ -2595,7 +2465,6 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
     }
 }
 
-
 // Composes the position, rotation, velocity and spin of every frame from self up to top (following
 // a link record's linked object when flags 0xC are set, otherwise the parent), writing each depth's
 // accumulated value to the arrays at index 0..n-1 (any may be null).
@@ -2763,7 +2632,6 @@ void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4*
     *out = *in;
 }
 
-
 // The rotation in from's frame (the world's for none) in to's frame: through from's rotation,
 // then the product with the transpose of to's.
 void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out)
@@ -2786,7 +2654,8 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
 
 // True when the position attachment is in mode 5 or the orientation attachment is
 // (animation-driven).
-s32 HasAnimationDrivenAttachment(SwitchedCollider *self) {
+s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
+{
     Attachment *p = self->positionAttachment;
     if (p != 0 && p->mode0 == 5) {
         return 1;
@@ -2883,7 +2752,6 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, void* p
         TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &a[3], (Vec4*)k);
     }
 }
-
 
 // Works out a steering heading for the object from its position and orientation attachments (or its
 // own pose), the displacement and the speed. A small state machine on followState switches on thresholds
@@ -3130,7 +2998,6 @@ void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* m, Vec4* v)
         }
     }
 }
-
 
 // Applies the record's matrices (+0x224) to m: with its flag 1, the first one's transpose
 // times m; with flag 2, the second one (MultiplyByTransposedMatrix3x3, which returns a 3x3
@@ -4973,7 +4840,6 @@ void* FindOrCreateSeekedAnimationPlayer(void* self, BaseObject* key, s32 a2, s32
     return out;
 }
 
-
 // Stops and clears *out's player and, if anim is non-null, creates a new player for it without
 // preset targets.
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb)
@@ -5053,7 +4919,8 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
 
 // Searches an animation's start, timed and end event lists, in that order, for the first marker
 // event (kind 0x27) with the given key; 0 when there is none.
-AnimEvent* FindAnimationMarkerEvent(Animation* self, s32 key) {
+AnimEvent* FindAnimationMarkerEvent(Animation* self, s32 key)
+{
     s32 i;
     AnimEvent* p;
     for (i = 0; i < self->startCount; i++) {
@@ -6651,7 +6518,8 @@ LINKER_REMNANT(func_0012FD98);
 
 // Starts a stream of a bytes' worth of disc data beginning at sector a1 (total a2) and starts
 // reading its first chunk; always returns 1.
-s32 OpenSectorStream(StreamReader *self, s32 a1, s32 a2) {
+s32 OpenSectorStream(StreamReader *self, s32 a1, s32 a2)
+{
     self->sector = a1;
     sptr t = self->buffer;
     self->total = a2;
@@ -6809,7 +6677,6 @@ void EnsureKeyedList(BaseObject* self)
         void* v = NewKeyedList();
         self->keyedList = v;
         AddMarkRootList((MarkStacks*)g_markStacks, (KeyedScriptValueList*)v);
-
     }
 }
 

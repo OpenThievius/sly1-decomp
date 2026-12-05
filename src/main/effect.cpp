@@ -71,13 +71,6 @@
 #include "functions/zone_collider.h"
 #include "functions/player.h"
 
-
-
-
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
@@ -86,23 +79,7 @@ struct TreeNode03;
 
 struct Oscillator;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // A list walk whose frame pushes itself when it is made and pops itself when it goes out of scope.
-
-
 
 // An entry of the effect kinds' tables of functions (src/main/class_descriptors.cpp).
 typedef void (*Fn_Table)();
@@ -164,72 +141,6 @@ extern const Fn_Table g_messageEffectMethods[];
 // The loop walks an intrusive list with an iterator that registers itself on a global stack
 // (D_0027B314) for its lifetime and unregisters in its destructor.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // The next object of a list walk, and the walk moved past it.
 struct NextEffect {
     static Effect* Of(ListFrame* it)
@@ -258,49 +169,20 @@ struct EndListWalk {
     }
 };
 
-
-
-
 struct PlaneTreeNode;
 struct PlaneTreeOutput;
 
-
-
-
-
-
 extern EffectQuad g_unitXQuad;
-
-
-
 
 // A 0x30-byte point func_001A1F40 sorts by its angle about a centre (its position at 0x10, the
 // angle at 0x20).
 struct AngledPoint { u8 pad00[0x20]; f32 angle; };
 
-
-
 extern s32 g_effectImpactIgnoredKinds[4];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 extern f32 g_followUpEffectAlphaCurve[4];
 
 extern f32 g_followUpEffectAcceleration[4];
-
 
 extern f32 g_facingEffectAlphaCurve[4];
 
@@ -308,13 +190,7 @@ extern f32 g_facingEffectSizeCurve[4];
 
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 
-
-
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-
-
-
-
 
 extern f32 g_trailSegmentAlphaCurve[4];
 
@@ -324,7 +200,6 @@ extern f32 g_wideTrailAlphaCurve[4];
 
 extern f32 g_wideTrailSizeCurve[4];
 
-
 extern Vec4 g_scaledEffectSizeCurve;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -333,22 +208,9 @@ extern f32 g_phaseFadeInAlphaCurve[4];
 
 extern f32 g_phaseFadeOutAlphaCurve[4];
 
-
 extern f32 g_spawningEffectSizeCurve[4];
 
 extern f32 g_spawningEffectAlphaCurve[4];
-
-
-
-
-
-
-
-
-
-
-
-
 
 // A quadratic evaluated at t and clamped to a range (func_001A5760).
 #include "clamped_quadratic.h"
@@ -1181,7 +1043,6 @@ void UpdateDroppingEffect(Effect* self, f32 dt)
     UpdateEffect(self, dt);
 }
 
-
 // Draws a dropping effect, and a beam from its previous point to its current one when it has moved
 // more than 10 units since the last frame, with the width taken from its alpha curve.
 void DrawDroppingEffect(Effect* self, void* a1)
@@ -1279,7 +1140,6 @@ void DetachTrailSegment(Effect* self)
 {
     SetTrailSegmentAnchor(self, 0, 0);
 }
-
 
 // Sets what the far end of a trail segment follows: kind 0 a fixed point (its previous point), 1
 // another effect, 2 a placed object, 3 a following segment. It releases the old anchor's end
@@ -1589,7 +1449,6 @@ void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, s32 flags)
     self->q30 = *(const EffectQuad*)&p->rows[20];
 }
 
-
 // Moves a camera-space effect along a Hermite segment toward its target pose over the time left
 // of its life, then converts the result back to a world position.
 void MoveCameraSpaceEffect(Effect* self, f32 f)
@@ -1603,8 +1462,6 @@ void MoveCameraSpaceEffect(Effect* self, f32 f)
     self->qA0 = b;
     UnprojectCameraPoint(g_camera, (f32*)&a, (Vec4*)&self->pos);
 }
-
-
 
 // Draws the effect at its point seen from the camera, turned by the part of the camera's turn the
 // effect's age gives (twice its age times pi about the axis of its parameters, +0x40).
@@ -1686,7 +1543,6 @@ void MoveEmitterEffect(Effect* self, f32 dt)
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(vel), Vu0::Scalar(dt));
 }
 
-
 // The update of an emitter effect: turns its orientation about the vertical at its turn rate and,
 // when its first axis crosses the camera's view direction (and it is over half a second old), makes
 // a camera-space flash effect (kind 0x10, 0.25 s) at its turned position and counts down, removing
@@ -1722,7 +1578,6 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
     self->rotation[1] = m.r[1];
     self->rotation[2] = m.r[2];
 }
-
 
 // Draws an emitter effect at its position rotated and offset by the object it is tied to.
 void DrawEmitterEffect(Effect* self, void* a1)
@@ -2106,7 +1961,6 @@ void DrawProjectileEffect(Effect* self, void* a1)
     DrawEffectAt(self, (Camera*)a1, (Vec4*)&self->pos, (f32 (*)[4])&rot);
 }
 
-
 // Makes a hit-mark effect (kind 0x14) of a random size at a point on another object where the
 // effect hit, turned to lie on the surface normal with a random roll, and tied to that object.
 // Gives it through *out (null if target is 0 or no effect could be made). On steep surfaces it also
@@ -2209,7 +2063,6 @@ void DrawHitMarkEffect(Effect* self, void* a1)
     DrawEffectAt(self, (Camera*)a1, (Vec4*)scratch, (f32 (*)[4])(scratch + 0x10));
 }
 
-
 // Gives the effect a random orientation: a basis built around a random axis (x and y in -1..1,
 // z in 0.2..1.0).
 void SetRandomEffectSpin(Effect* self)
@@ -2221,7 +2074,6 @@ void SetRandomEffectSpin(Effect* self)
     Vu0::Q(axis) = Vu0::FromFloats(x, y, z);
     BuildBasisFromX((Vec4*)&axis, (Mat3*)self->rotation);
 }
-
 
 // A quadratic in z (poly[0] + poly[1] z + poly[2] z^2), clamped to range[0]..range[1]; the same
 // inline as player_state2.cpp's.
@@ -2302,7 +2154,6 @@ void MoveTumblingEffect(Effect* self, f32 dt)
     MoveEffect(self, dt);
     self->drag = drag;
 }
-
 
 // Impact handler of the tumbling effect: ignores objects of kinds 0x40 and 6, otherwise attaches a
 // hit mark, re-expresses its rotation in the struck object's frame and removes the effect.
@@ -2415,7 +2266,6 @@ void DrawStreakedEffect(Effect* self, void* a1)
         DrawEffectAt(self, (Camera*)a1, (Vec4*)&self->pos, (f32 (*)[4])&rot);
     }
 }
-
 
 // The contact method of a streaked effect: when it checks (i124) it first sends the object it hit
 // an event of ATTACK_KIND_PROJECTILE and removes itself if an object takes it. If it bounces (i120)
@@ -2553,7 +2403,6 @@ void InitDelayedEffect(Effect* self, void* pos, f32 x, s32 flags)
     self->scaleCurve[1] = 1.0f - x;
     *(s32*)&self->scaleCurve[2] = 0;
 }
-
 
 // Takes the source object's pose (+0x134) and lets it go: the effect starts there and moves
 // over its life to where its target object (+0x20) will be then, turning by the rotation

@@ -185,7 +185,8 @@ struct ReplyBlock40 {
 // reply buffer's uncached address into the waiting request's result and frees that waiter's slot
 // in g_semaphoreSlots, which wakes the thread blocked in CloseFile, ReadFile, WriteFile or
 // ControlFile.
-void HandleFileReply(void) {
+void HandleFileReply(void)
+{
     s32 sema;
     s32 type;
     void *dst;
@@ -381,7 +382,6 @@ s32 CloseFile(s32 a0)
     return MinOf::Of(out, 0);
 }
 
-
 // Sends a read request for a handle into a buffer and waits for its reply (StartChunkRead and
 // RefillBufferedStreamFromFile call it).
 s32 ReadFile(s32 fd, void* buf, s32 size)
@@ -451,7 +451,6 @@ s32 ReadFile(s32 fd, void* buf, s32 size)
     FreeSemaphore(h);
     return out;
 }
-
 
 // Sends a write request of a buffer to a handle and waits for its reply (FlushOutputBuffer calls
 // it).

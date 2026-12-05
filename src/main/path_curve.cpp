@@ -585,7 +585,6 @@ void SampleSplineSegment(SplinePathCurve* self, s32 i)
     }
 }
 
-
 // Evaluates the spline path at time t: finds its segment, evaluates the Hermite segment between its
 // points and tangents (outputs to pos), and writes the normalised direction (the x axis if zero) to
 // dir if given.

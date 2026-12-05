@@ -12,7 +12,6 @@
 struct PointGraphObject;
 struct Stream8A;
 
-
 struct Stream8A;  // the level stream the graph is read from (func_00137BE0 and friends)
 
 struct GraphLink { f32 pad[2]; };

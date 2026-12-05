@@ -3,7 +3,8 @@
 // PAL: w and h sit 784 (0x310) bytes further on than in US.
 void PlaceScreenElement(PalScreenElement* self);
 
-void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y) {
+void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y)
+{
     if (0.0f <= x) {
         self->w = x;
     }

@@ -63,14 +63,12 @@ extern f32 g_timeScale;
 
 void SetCameraControllerOwner(CameraController* self, Camera* owner);
 
-
 // What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
 #include "sin_cos_pair.h"
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -131,7 +129,6 @@ void SetCameraControllerValue(CameraController* self, s32 value)
 void UpdateIdleCameraController(CameraController* self, u8* eye, u8* tail, f32 dt)
 {
 }
-
 
 // Gives the point the camera looks at: the anchor object's position if there is one, else the
 // active switched collider's position raised by a fixed height, else the camera's own point.
@@ -288,8 +285,6 @@ static inline f32 RangeLerp(const f32* r, f32 t)
 {
     return (1.0f - t) * r[0] + t * r[1];
 }
-
-
 
 // v made unit length.
 static inline Vu0::Vec Normalized(Vu0::Vec v)
@@ -615,7 +610,6 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
                   Blend(blend, 1.0f, 0.25f), 0.0f, ease, dt);
 }
 
-
 // Ends the controller: stops its two sounds (the second fades over 500), puts the camera at the eye
 // point looking at the target point, restores the zoom and the near distance, and drops the anchor.
 void DeactivateTargetCameraController(TargetCameraController* self)
@@ -688,7 +682,6 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
 void ActivateValueCameraController(ValueCameraController* obj, void* target) { obj->ptr = target; }
 
 void DeactivateValueCameraController(ValueCameraController* obj) { obj->value = 0; }
-
 
 // Sets the camera's position and orientation from the lookup object (class 0x4E) that pushed the
 // controller: the position comes from a point in the object's frame, and the basis looks at the

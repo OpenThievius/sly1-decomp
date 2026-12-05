@@ -109,7 +109,6 @@ struct ContactTrackerRecord;
 
 struct Mat3;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct PadPatternPlayer;
 struct ScaledTransform;
@@ -472,7 +471,6 @@ extern char D_00276658[8];
 extern char D_00276660[16];
 extern char D_00276670[12];
 
-
 // Slot 0 of Sir Raleigh: a cone guard that sees all around (a full turn as the near angle) as far
 // as the arena reaches, starting in RALEIGH_PHASE_1.
 void InitRaleighBoss(RaleighBoss* self)
@@ -662,7 +660,6 @@ void SteerRaleighBossAlongPath(RaleighBoss* a0)
     }
     SteerAgentAlongPath(a0);
 }
-
 
 // Slot 96 of Sir Raleigh: in RALEIGH_PHASE_3, chasing and landed, a landing on a new platform is a
 // bounce and starts that platform sinking; then the clip restarts.
@@ -1094,7 +1091,8 @@ ok:
 // words at a time from the cursor (restarting from address 0x100004 when a pass is finished, unless
 // the check has already failed), and when a pass ends with a non-zero result it sets g_memoryChecksumFailed to
 // 1.
-void StepMemoryChecksum(void) {
+void StepMemoryChecksum(void)
+{
     if (g_memoryChecksumFailed == 0) {
         if (g_memoryChecksumRemaining == 0) {
             g_memoryChecksumCursor = (u32*)0x100004;
@@ -1440,7 +1438,6 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec
     }
     return to;
 }
-
 
 // Turns the rotation from toward to under a ramp profile for limit seconds: the remaining rotation
 // is taken as an axis and angle, ApproachValueWithRamp gives how far it turns this step, and the
@@ -1850,7 +1847,6 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* p)
     }
 }
 
-
 // Callback of the dodge collider's knockback (a missed note): turns the player to face the collider (heading is the atan2 of
 // the direction to it plus pi) and sets the player to state 4 with 0x2B.
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self)
@@ -2026,7 +2022,6 @@ void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* po
     Vu0::Q(*vel) = Vu0::Add(Vu0::Q(v), Vu0::Cross(Vu0::Q(w), Vu0::Q(((TransformObject*)self->frameAnchor)->pos)));
 }
 
-
 // Gives the press collider's rotation and spin at t seconds from now: those of a placed object when
 // it has no frame anchor, otherwise the anchor object's frame at that time composed with the
 // anchor's own rotation, and the object's spin.
@@ -2098,7 +2093,6 @@ void StartMzRubyBoss(MzRubyBoss* self)
         } while (i < self->keyedCount);
     }
 }
-
 
 void UnregisterMzRubyBoss(MzRubyBoss* self)
 {
@@ -2712,7 +2706,6 @@ void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 flag)
 tail:
     UpdateAgentGoal(self, flag);
 }
-
 
 // Per-frame facing of Mz. Ruby by her stage: in a cast stage she faces the active collider; in the
 // intro and after a hit (facing or attacking) the way her face object points; in a slam stage
@@ -3380,7 +3373,8 @@ void WriteVifStcycl(PacketWriter* b, u32 x, u32 y)
 }
 
 // Appends a VIF STROW code (0x30000000) with the four words of src, the row register.
-void WriteVifStrow(PacketWriter* b, u32* src){
+void WriteVifStrow(PacketWriter* b, u32* src)
+{
  u32 *p1,*p2,*p3,*p4,*p5;
  p1=(u32*)b->cur; b->cur = (u8*)(p1 + 1); *p1=0x30000000;
  p2=(u32*)b->cur; b->cur = (u8*)(p2 + 1); *p2=src[0];
@@ -3522,7 +3516,8 @@ void WriteVifDirectRef(PacketWriter* self, s32 a, void* b, s32 c)
 
 // Appends a DIRECT packet holding everything the second writer has written so far (its span in
 // quadwords).
-void WriteVifDirectFromWriter(PacketWriter* a0, PacketWriter* a1) {
+void WriteVifDirectFromWriter(PacketWriter* a0, PacketWriter* a1)
+{
     u32 span = a1->curU - (u32)a1->begin;
     WriteVifDirect(a0, span >> 4, (void*)a1->begin, 0);
 }
@@ -3902,7 +3897,6 @@ void RebuildAttachedSet(AttachedSet* self)
     }
 }
 
-
 // Measures how far collider o sinks into the set: a segment from below the collider (the player's
 // feet 75 below, else its lower bound) to its upper bound is tested against the set's tree
 // (displaced by its oscillator). Gives the first span's length as a fraction of the segment (0 for
@@ -4237,7 +4231,6 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
     }
 }
 
-
 // Stores a fade request and its style as the screen fade's skip request.
 void SetFadeSkipRequest(ScreenFade* dst, FadeRequestBlock* src, s32 style)
 {
@@ -4498,7 +4491,8 @@ s32 IsWarpEntryReachable(void* self, s32 code)
 // Starts the warp page object: sets its flag bits, links itself into the map screen list, and picks
 // its slot from its id (0x1C7 to 1, 0x1C8 to 2, 0x1C9 to 3, 0x1C6 to 4, 0x1CA to 5, else the
 // current level index), registering itself there.
-void StartWarpPage(WarpPage* o) {
+void StartWarpPage(WarpPage* o)
+{
     StartPlacedObject(o);
     o->flags = (o->flags & ~(3UL << 40)) | (1UL << 40);
     if (g_saveData->episodeIndex) {
@@ -4600,7 +4594,6 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     }
     g_pendingWarpEntry = -1;
 }
-
 
 // Every frame: by mode, closes the page's animations (0), moves the highlight to the cursor's
 // entry (2) or plays the opening of the chosen one (3); then eases every entry's values.
@@ -4984,7 +4977,6 @@ void MoveWarpCursor(WarpPage* self, s32 idx)
     }
 }
 
-
 // Gives in out the screen position (in 640x492.8 pixel units) of one of an entry's two anchor
 // objects (picked by flag): its point is taken into the camera's view and projected; the screen
 // centre if the entry has no such object.
@@ -5013,7 +5005,8 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 idx, s32 flag, f32* out)
 
 // Makes idx the selected warp page entry: stores the entry's placement relative to the page (or the
 // identity) at +0x550, zeroes its float and sets the previous selection's float to 1.0.
-void SetWarpPageSelectedEntry(WarpPage* self, s32 idx) {
+void SetWarpPageSelectedEntry(WarpPage* self, s32 idx)
+{
     // a field access here changes retail's code (it works on selected, entries[].f14 and dimTarget, targetPoint)
     u8* base = (u8*)self;
     if (*(s32*)(base + 0x534) == idx) {
@@ -5036,7 +5029,8 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 idx) {
 }
 
 extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
-void InitWarpMenu(WarpPageList* self) {
+void InitWarpMenu(WarpPageList* self)
+{
     SetupScreenElementText(self);
     if (IsFontLoaded(2) != 0) {
         self->frame = &g_warpTextStyle;
@@ -5202,8 +5196,6 @@ struct WarpColor {
         a = a_;
     }
 };
-
-
 
 void DrawWarpMenu(WarpPageList* self)
 {

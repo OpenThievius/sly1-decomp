@@ -113,7 +113,6 @@ struct ScriptValue;
 ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 extern u32 g_scriptStreamExtras;
 
-
 // Declared void on purpose, although the definition (script_machine.cpp) returns ret: as
 // SetExtraObjectProperty in base_object.cpp, the original returned a ScriptValue by value, a
 // call GCC 2.95 makes with no value register. Declared ScriptValue*, the call becomes a
@@ -152,7 +151,8 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // entry (skipping the extra blocks when the stream carries them), then makes the world's script
 // scope (a collector root), defines its variable scopeVariableId as the empty list and evaluates
 // each entry in turn.
-void LoadScriptEntryTable(World* self, BufferedStream* arg) {
+void LoadScriptEntryTable(World* self, BufferedStream* arg)
+{
     ScriptValue q0;
     ScriptValue q1;
     ScriptValue q2;
@@ -459,7 +459,8 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
 // Whether the value at val, read as the filter's property type (float, bool, int-like or pointer),
 // equals any element of the script list in the filter; no list, or a type that cannot be compared
 // (vectors, matrices and the like), gives 0.
-s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val) {
+s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
+{
     ScriptValue q;
     ScriptValueNode* l;
     InitScriptValue(&q);
@@ -801,7 +802,8 @@ void StartToSprChain(s32 size, ...)
 // (zero ends them): fills the tags of the transfer last prepared (StartToSprChain) with the
 // destination addresses, the last one ending the chain, and starts the channel; the other transfer
 // buffer is then marked free if it was being copied.
-void StartFromSprChain(void* first, ...) {
+void StartFromSprChain(void* first, ...)
+{
     s32 buf[8];
     SprTransfer* r = &g_sprTransfers[g_sprTransferIndex];
     s32 n = 0;

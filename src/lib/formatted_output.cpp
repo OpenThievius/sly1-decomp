@@ -15,7 +15,6 @@
 
 typedef void (*OutputCharFn)(s32 c);
 
-
 static u8 g_outputLine[0x80];
 s32 g_outputLineLength = 0;
 
@@ -28,7 +27,6 @@ s32 WriteSerialChar(s32 c)
     *(volatile u8*)0x1000F180 = c;
     return c;
 }
-
 
 // Gathers characters in g_outputLine and hands the line to PrintToDebugConsole at a newline or when
 // it is full (PrintBuffered's output).

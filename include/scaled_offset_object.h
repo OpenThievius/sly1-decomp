@@ -8,7 +8,6 @@
 #include "collider.h"
 struct ScaledOffsetObject;
 
-
 struct ScaledOffsetObject : Collider {
     f32 scale;              // 0x550: 100.0 at set-up (slot 0); func_00146240 changes it
     f32 factorX;            // 0x554: read after the collision prefix (slot 10)

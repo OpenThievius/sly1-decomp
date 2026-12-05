@@ -36,7 +36,6 @@ struct HomogeneousMatrix;
 
 struct BaseObject;
 
-
 // The script machine's built-in functions (the table D_00259958, which func_00119BB0 calls through,
 // lists them from func_00112698 on), their helpers and the collector's mark stacks: one source
 // file, 0x112698 to 0x11AE78 (.rodata from 0x248FE0, .data from 0x259938 to 0x25C250, no .bss).
@@ -90,7 +89,6 @@ struct MarkStacks {
 // func_001EA408).
 typedef f32 (*ScriptMathFn)(f32 x);
 
-
 // The pools (value.cpp).
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
@@ -109,7 +107,6 @@ struct PlayingSound;
 // label (func_00117668's, 0x259DE4), the one word func_00117668 reads.
 extern ScriptBuiltin g_scriptBuiltins[];
 extern s32 D_00259DE8;
-
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
 ScriptValue* IgnoreScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -3434,7 +3431,6 @@ struct __attribute__((aligned(16))) ScriptSampleRotation {
     f32 f[12];
 };
 
-
 // The script's animation-sampling built-in: samples the animation args[0] (two float arguments,
 // then the objects args[3] and args[4], through SampleAnimationFrameChain) for n entries and gives
 // back a list with one list of n values per bit set in the mask args[6]: 1 positions, 2 rotation
@@ -4523,7 +4519,8 @@ void DrainMarkStacks(MarkStacks* self)
 // marks and walks everything reachable from the registered roots, the root lists, and the queued
 // script event handlers of the current world (DrainMarkStacks), then releases every pool entry left
 // unmarked.
-void CollectScriptPools(MarkStacks* w) {
+void CollectScriptPools(MarkStacks* w)
+{
     ClearPoolLiveStates(&g_valueNodePool);
     ClearPoolLiveStates(&g_scopePool);
     ClearPoolLiveStates(&g_keyedValuePool);

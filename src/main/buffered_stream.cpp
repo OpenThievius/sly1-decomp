@@ -54,8 +54,6 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-
-
 // Initialises a stream over a buffer (a2, a1 bytes) rounded up to a 0x40 boundary, with no
 // mode, no data and the flags a3.
 BufferedStream* InitBufferedStream(BufferedStream* self, s32 a1, u8* a2, s32 a3)
@@ -121,10 +119,6 @@ struct TextPointObject;
 
 struct Effect;
 
-
-
-
-
 s32 OpenBufferedSectorStream(BufferedStream* r, s32 a1, s32 a2);
 
 // Opens a sector stream from a (sector, size) pair.
@@ -134,7 +128,6 @@ s32 OpenBufferedSectorStreamRange(BufferedStream* a, KeyId* pair)
 }
 
 struct TextReader;
-
 
 extern "C" s32 StopDiscRead();
 
@@ -169,7 +162,6 @@ void CloseBufferedStream(BufferedStream* self)
     self->unpackFlags = 0;
     self->unpackCarry = 0;
 }
-
 
 struct ClueBottle;
 
@@ -322,9 +314,6 @@ void RefillBufferedStream(BufferedStream* self)
     if (self->progress) UpdateLoadProgress((LoadProgress*)self->progress, value);
 }
 
-
-
-
 void RefillBufferedStream(BufferedStream* d);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
@@ -399,7 +388,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 
 extern u8 func_00135E20[];
 extern u8 func_00135E40[];
-
 
 void UnpackBufferedStream(BufferedStream* self);
 void RefillBufferedStream(BufferedStream* self);
@@ -530,7 +518,6 @@ s32 ReadBufferedS8(BufferedStream* self)
     return value;
 }
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
@@ -634,8 +621,6 @@ s32 ReadBufferedU8(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* r);
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 
-
-
 s32 ReadBufferedU8(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* r);
 
@@ -703,7 +688,6 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     }
 }
 
-
 u16 ReadBufferedU16(BufferedStream* self);
 
 // Reads a face tree (a binary tree over a mesh's faces) from the stream: the counts, then for each
@@ -730,7 +714,6 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* in, MeshTree* out)
         }
     }
 }
-
 
 // A plane of a tree read from the stream (the value list's, PlaneNode in warp_menu.cpp): its
 // normal, its offset and the two sides' links, each a node index or a leaf mask (bit 31).

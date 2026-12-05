@@ -14,7 +14,6 @@ struct PointObject;
 struct TextPointObject;
 struct OnOffObject;    // class 0x63 (on_off_object.h)
 
-
 struct __attribute__((aligned(16))) ObjectPoint { f32 x, y, z, w; };
 
 // The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50

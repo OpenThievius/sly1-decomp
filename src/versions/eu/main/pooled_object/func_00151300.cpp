@@ -78,4 +78,3 @@ s32 TestStepWaitConditions(StepSequence* self)
     self->waitFlags = flags;
     return flags != 0;
 }
-

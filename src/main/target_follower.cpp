@@ -148,7 +148,6 @@ void FollowObjectById(TargetFollower* self, s32 x)
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
 // Steps the collider and, unless stepping is halted, turns the collider toward a rotation about
 // the up axis by the follower's heading.
 void StepTargetFollower(TargetFollower* self, f32 t)
@@ -283,7 +282,6 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
     return mode;
 }
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Makes x the followed object (nothing if it is already); when its tune object differs it records
@@ -385,7 +383,8 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
 
 // Puts the follower on the followed object's anchor: clears the anchors and velocities, and moves
 // it to the anchor's world position raised by the height offset.
-void PlaceTargetFollowerOnFollowed(TargetFollower* self) {
+void PlaceTargetFollowerOnFollowed(TargetFollower* self)
+{
     Vec3 v;
     SetColliderAnchors(self, 3, 0, 3, 0);
     self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
@@ -417,7 +416,6 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
 }
 
 extern const KeyRecord g_streamVoiceKeys[7];
-
 
 // With a 20 in 100 chance, when voices are enabled and none is playing, opens one of six stream
 // voice keys at random and marks the voice pending.
@@ -607,7 +605,6 @@ void ClearCurrentTargetFollower(TargetFollower* follower)
     g_currentTargetFollower = 0;
 }
 
-
 // Initialises the placed object and sets its tuning values (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
 void InitEntryTableObject(EntryTableObject* self)
 {
@@ -621,7 +618,6 @@ void InitEntryTableObject(EntryTableObject* self)
     self->dropSpeed = 2000.0f;
 }
 
-
 // Loads the placed object and gathers up to 16 objects of the entry kind (0x201, 0x73) into its
 // entries, storing their count.
 void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
@@ -634,14 +630,12 @@ void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
     }
 }
 
-
 // Starts the placed object and then calls the class's method 3 on it.
 void StartEntryTableObject(EntryTableObject* self)
 {
     StartPlacedObject(self);
     self->desc->removeFromParent(self);
 }
-
 
 // Picks an object from the entry table by its mode at 0x314: mode 1 a random one, mode 0 the one
 // nearest the active switched collider (the player), any other mode gives 0.
@@ -686,7 +680,6 @@ void InitFollowableObject(FollowableObject* self)
     self->id7A8 = -1;
 }
 
-
 // Finishes loading the placed object and finds its anchor (by its own id, or the first gathered
 // object of the kind 0x7E when it has none) and its tune object.
 void ResolveFollowableObjectLinks(FollowableObject* self)
@@ -701,7 +694,6 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
 }
 
 extern TargetFollower* g_currentTargetFollower;
-
 
 // Handles the placed-object notification and keeps the current target follower's list of
 // followables in step: kind 0xC appends this object, kind 0xD removes it, and kind 2 removes it

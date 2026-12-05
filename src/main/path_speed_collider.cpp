@@ -44,20 +44,9 @@
 #include "functions/pose_source.h"
 struct Mat3;
 
-
-
-
-
-
 struct WeightCurve;
 
-
-
 struct HitRequest;
-
-
-
-
 
 // The file's .data, 0x264230 to 0x264260, in retail's order.
 ObjectLink g_pathSpeedColliderLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
@@ -90,9 +79,6 @@ void StartPathSpeedCollider(PathSpeedCollider* self)
     n->field8 = 0;
     self->curveTable->field_c = AllocateFrontMemory(0xC00);
 }
-
-
-
 
 // Per-frame update of the path-speed object: advances its level by levelRate (kept between 0 and
 // levelLimit), and when it reaches the limit (or the player is near the end, in state key 0x36F)
@@ -203,7 +189,6 @@ struct CurveEntry {
     s32 k2;                 // 0x10
     f32 d;                  // 0x14
 };
-
 
 // Builds the speed table for travelling a path curve in a set time: at each curve node the speed
 // is limited by the curve's sharpness (from points half a unit either side) and by a ramp toward

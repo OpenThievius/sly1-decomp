@@ -53,7 +53,6 @@ struct World;
 struct BaseObject;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetCurve;
 struct TargetPoint;
@@ -243,7 +242,6 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     }
     return r;
 }
-
 
 static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 // Scores landing on a moving target: when the player can reach the point's height, it builds a
@@ -517,7 +515,6 @@ struct TargetSpanHit {
 };
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-
 
 // Tests whether a leap arc is blocked: walks the Hermite arc in 0.1 s steps over the colliders in
 // its box and stops at the first span hit more than 100 units from the arc's start (a hit within 50
@@ -1260,7 +1257,6 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
 
 struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
 
-
 // For a foot probe, finds where the foot meets the track the player rides: takes the track point at
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
 // between the probe point and it, and stores the span's far end relative to the probe at +0x20 of
@@ -1298,7 +1294,6 @@ void CollectPlayerTargetSpans(Player* self, TargetProbe* t, u8* out)
         Vu0::Q(*(Vec4*)(out + 0x20)) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(t->point));
     }
 }
-
 
 extern f32 g_phaseTimeOffset;
 
@@ -1440,7 +1435,6 @@ void PinPlayerToTarget(Player* self)
     }
 }
 
-
 // Changes the player's on/off phase n (stamping the time): phases 1 and 2 set f268C to 2 when the
 // forced on/off object is the player's own and to 0 otherwise, phase 3 sets it to 1.
 void SetPlayerOnOffPhase(Player* self, s32 n)
@@ -1469,7 +1463,6 @@ void SetPlayerOnOffPhase(Player* self, s32 n)
         }
     }
 }
-
 
 // Puts the player's own on/off object back to its defaults (state 5, defaults block, no object)
 // and forces its state to 0.

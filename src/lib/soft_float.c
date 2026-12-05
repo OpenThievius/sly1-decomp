@@ -346,7 +346,6 @@ u64 MultiplyDoubles(u64 x, u64 y)
     return PackDouble((Unpacked*)Multiply(&a, &b, &tmp));
 }
 
-
 /* Divides one unpacked double by another (the soft-float divide core): NaN, infinity and zero
  * cases first (a zero or infinite pair gives the NaN record D_0062A770; a zero divisor gives kind
  * 4, infinity), then a restoring division of the fractions bit by bit with the exponents

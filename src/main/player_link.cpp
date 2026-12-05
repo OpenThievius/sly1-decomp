@@ -33,7 +33,6 @@ struct Vec4;
 struct Mat3;
 struct Vec4;
 
-
 // The file's .data, in retail's order: the constants of its assembly.
 float g_linkAlongDrag = -0.25f;
 float g_linkSwingAcrossDrag = -2.5f;
@@ -190,7 +189,6 @@ extern f32 g_linkLengthMax;
 static inline const f32& ClockDt(const GameClock* c) { return c->dt; }
 static inline f32 ClockTime(const GameClock* c) { return c->time; }
 struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
-
 
 // The player swinging on the link (states 0x32 and 0x34 pump it): the anchor's frame and
 // motion, the swing's turning about the anchor eased and damped, its length kept, and the
@@ -543,7 +541,6 @@ void ReleaseFarPlayerLinks(Player* self)
     }
 }
 
-
 // Walks up the parents to the first object whose class has flag bit 2.
 void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 flag)
 {
@@ -709,7 +706,6 @@ void UpdatePlayerLinkPose(Player* self)
     ApplyPoseSource((Attachment*)self->snapshotPoseFirst, 1);
     ApplyPoseSource((Attachment*)self->snapshotPoseSecond, 1);
 }
-
 
 // Gives the pose at time t: from the placed object's rotation in state 3, else from the turning
 // collider.

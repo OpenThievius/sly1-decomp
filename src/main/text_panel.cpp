@@ -46,7 +46,6 @@ struct BaseObject;
 struct Effect;
 struct PlacedObject;
 
-
 struct SpanHead {
     f32 c0, c1, c2, c3;
 } __attribute__((aligned(16)));
@@ -103,7 +102,6 @@ struct BorderColorMix
     }
 };
 
-
 extern "C" f32 Cosine(f32 x);
 void GetTextPanelCenter(CaptionBox* self, f32* x, f32* y);
 
@@ -145,14 +143,12 @@ struct CenterFrameMath {
     }
 };
 
-
 void SetTextPanelState(CaptionBox* self, s32 mode);
 
 struct SortEntry {
     void* obj;
     f32 key;
 };
-
 
 struct ClueBottle;
 
@@ -177,7 +173,6 @@ struct TextScratch {
     u8 bytes[0xB0];
 };
 
-
 struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 v; };
 
 void ClearTextPanel(CaptionBox* self);
@@ -188,8 +183,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 
 extern u8 func_00135E20[];
 extern u8 func_00135E40[];
-
-
 
 // The bit of the current level GetEpisodeBlueprintsReward (func_00160D30) gives back.
 struct LevelBit { s32 v; };
@@ -207,7 +200,6 @@ void RefreshPanelEntries(CaptionBox* self, PadRecord* p);
 struct __attribute__((aligned(16))) PanelEntryPosition { s32 a, b, c, d; };
 struct PanelEntrySource { char pad[0x140]; PanelEntryPosition v; };
 
-
 struct HullPoint;
 
 struct PlayerListHolder { u8 pad0[0x6C]; ObjectList list; };
@@ -220,9 +212,6 @@ struct ListWalkNextPlayer {
         return obj;
     }
 };
-
-
-
 
 void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag);
 
@@ -456,13 +445,9 @@ void SetupTextPanel(CaptionBox* self)
     PopBackMemoryMark();
 }
 
-
-
-
 struct PanelFont {
     static Font* Of(CaptionBox* self) { return self->smallFont; }
 };
-
 
 // Draws the compass strip at the top of the screen: a dark backdrop, a row of eleven scrolling tick
 // marks (shifted by tickScroll), and the names of the three compass directions nearest the camera's
@@ -563,7 +548,6 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     BeginGifTag(gs, 0, 1, 0xE);
     AddGifRegisterWrite(gs, 0x40, 0xDF0000027F0000);
 }
-
 
 extern const char g_characterFormat[8] = "%c";
 extern const char g_moveLabel[8] = "Move";
@@ -1597,7 +1581,8 @@ f32 GetTextPanelSlideInTime(CaptionBox* self)
 
 // The slide-out twin of GetTextPanelSlideInTime: 0 in states 1, 2 and 5, otherwise the element's
 // usual slide-out time.
-f32 GetTextPanelSlideOutTime(CaptionBox* s) {
+f32 GetTextPanelSlideOutTime(CaptionBox* s)
+{
     switch (s->state) {
     case 1:
     case 2:

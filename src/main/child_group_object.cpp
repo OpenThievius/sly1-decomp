@@ -43,7 +43,6 @@ struct Vec4;
 struct Mat3;
 struct Vec4;
 
-
 // The file's .data, in retail's order: class 0x3B's set-up values, then the constants of its
 // assembly functions.
 ChildGroupQuad g_childGroupMassRange = { 0x42480000, 0x459C4000, 0, 0 };
@@ -58,7 +57,6 @@ f32 g_childGroupKnockbackLift = 800.0f;
 // leaves after the knockback's upward weight, D_00261364.
 f32 g_childGroupApproachCurve[4] __attribute__((aligned(16))) = { 1.0f, -1.0f, 0.0f, 0.0f };
 f32 g_childGroupDistanceCurve[4] __attribute__((aligned(16))) = { 2.0f, -1.5f, 0.0f, 0.0f };
-
 
 // Constructor body of the child group: sets the defaults of its blast (never timed, radius 200 for
 // both group and player, mode 0), mass range, push strength 800, maximum mass 5000, and the speed
@@ -82,14 +80,12 @@ void InitChildGroupObject(ChildGroupObject* self)
     self->hitKind = HIT_KIND_KNOCKBACK;
 }
 
-
 // Loads the collider from the stream, then finds or builds the member group.
 void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup(&self->member5BC, self);
 }
-
 
 // Copies the collider and, if the source has a slot record (0x24 bytes), makes a copy of it in
 // front memory for this object.
@@ -112,7 +108,6 @@ struct ChildListFrame {
     }
     ~ChildListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
-
 
 // Start of a child group: starts the placed object and collects its children of class 0x27 (at most
 // 16) into the group's array, resolving and starting each.
@@ -142,7 +137,6 @@ void StartChildGroupObject(ChildGroupObject* self)
         self->entries = (ChildHitRecord*)AllocateFrontMemory(0xC0);
     }
 }
-
 
 // Handles the placed-object notification, and on kind 0xA aimed at this object starts the delay
 // with no offset unless a contact mode is already set.
@@ -225,7 +219,6 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
     }
 }
 
-
 struct PooledContact;
 
 // Looks up the entry with the given key among the object's entries and, if found and the object
@@ -257,7 +250,6 @@ struct ContactPair {
     ContactSide side[2];    // 0x00
     Vec4 normal;           // 0x80: BodyContact::normal, seen from side 0
 };
-
 
 // Called for a contact of the group with another collider (side which of the pair); unless a pose
 // is already recorded, it works from the group's contact mode (mode 1 ignores it) and the span of
@@ -308,7 +300,6 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     StartChildGroupDelay(self, 0.0f);
 }
 
-
 // Handles an event for the group: after the normal handling, a handled event with flag 0x10 records
 // the hit pose with the event's direction (normalised, z axis when zero) and starts the group's
 // delay at 0.
@@ -323,7 +314,6 @@ s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
     }
     return handled;
 }
-
 
 // The product of the turn a and the object's matrix b into the pose at +0x620: b's rows read by
 // index, each result stored to its vector local and to the matrix local, the last in the other
@@ -436,7 +426,6 @@ struct PlayingSound;
 struct TimedStateObject;
 
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-
 
 // The message a ChildGroupObject's member gets (kind 9): the object, then the blast's strength
 // (0x30, blastStrength) and radius (0x34, blastRadius).
@@ -613,7 +602,6 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     self->flag60C = 0;
     self->blastTime = 3.4028235e+38f;
 }
-
 
 // Gives back the object's sound parameters record, creating and initialising it on first use.
 s32 GetChildGroupSoundParams(ChildGroupObject* self)

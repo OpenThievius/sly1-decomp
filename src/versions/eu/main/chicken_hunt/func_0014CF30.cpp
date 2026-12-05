@@ -40,4 +40,3 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
         break;
     }
 }
-

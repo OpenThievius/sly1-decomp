@@ -26,4 +26,3 @@ void ResetDisplayBuffers(void)
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
 }
-

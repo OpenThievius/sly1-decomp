@@ -421,7 +421,6 @@ f32 g_searchBoxMargin[4] = { 200.0f, 200.0f, 200.0f, 0.0f };
 f32 g_landingCrowdCostCurve[4] = { 400.0f, -1.0f, 0.0f, 0.0f };
 f32 g_landingCrowdCostRange[4] = { 0.0f, 1000.0f, 0.0f, 0.0f };
 
-
 // Set-up of a new player object after the turning collider's: marks the state, aim mode, sub-state
 // and jump kind as none (-1), copies the five phase-sound tables, sets the bounds radius (15), the
 // gravity (0, 0, -1750), the ledge hand offset and the trail, and starts the blend scales at 1.
@@ -449,7 +448,6 @@ void InitPlayer(Player* self)
     self->pulseFadeDuration = 2.0f;
 }
 
-
 // Loads the collider, resolves the player's links, builds its member group, resets two timestamps
 // to -1 and makes this the current player.
 void LoadPlayer(Player* self, BufferedStream* stream)
@@ -465,7 +463,6 @@ void LoadPlayer(Player* self, BufferedStream* stream)
 extern u8 g_childSumPoseSourceMethods[];
 extern u8 g_snapshotPoseSourceMethods[];
 void SetPlayerState(Player* self, s32 state, s32 sub);
-
 
 // The player's start method, once its links are resolved: builds the animation blends (six-, eight-
 // and three-entry), the pose sources and matrix attachments on its rig object and parts, the trail
@@ -767,7 +764,6 @@ void StepPlayer(Player* self, f32 t)
     }
 }
 
-
 // Fills in the friction and bounce of a contact for the player from its state: state 13 uses two
 // fixed rates, state 7 none, a contact the player can stand on (virtual method 90) a fixed
 // friction, and state 4 other fixed rates for most sub-states. The friction is divided by the
@@ -813,7 +809,6 @@ divide:
     out->friction = out->friction / self->gravityScale;
 }
 extern f32 g_hurtContactLimitScale[3];
-
 
 // In state 4 with flag 0x10, lowers the contact limit to the weight (mass times gravity), scaled by
 // the frame time with flag 1; in other states uses the collider's clamp.
@@ -893,7 +888,6 @@ void ReleasePlayerContacts(Player* self)
 
 extern f32 g_contactSideSigns[];
 
-
 // Outside state 0xD uses the collider's test. In state 0xD a contact counts as ground when its
 // normal points up enough (z 0.7 or more on the side) and its kind is 4 to 6 on side 0.
 s32 IsPlayerGroundContact(Player* self, BodyContact* e, s32 idx)
@@ -913,7 +907,6 @@ s32 IsPlayerGroundContact(Player* self, BodyContact* e, s32 idx)
     }
     return 0;
 }
-
 
 // The player's contact resolution for one end of a contact. In state 4, the lowest-vertex contact
 // takes the heading velocity's part along the surface. In other states but 0xD, a ground contact
@@ -1259,7 +1252,6 @@ s32 AimPlayerAtTarget(Player* self)
 // for (0x11), its offset and its rotation (BuildEulerRotationMatrix).
 struct PosedPart { u8 pad00[0x10]; s8 state; s8 next; u8 pad12[0x20 - 0x12]; Vec4 offset; u8 pad30[0x40 - 0x30]; Mat3 rotation; };
 
-
 // The smaller of two floats (min.s; through an inline function the result takes b's register).
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
@@ -1511,7 +1503,6 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
 // The part's record ProbePlayerFootGround writes: the offset from the ground hit to the foot point.
 struct ProbeResult { u8 pad00[0x20]; Vec4 groundOffset; };
 
-
 // Checks one foot's ground with the probe MeasurePlayerFootProbe stored: casts the stored segment
 // against the colliders in its box, and on a hit writes the offset from the hit to the probe's
 // start into the part's record. Gives 0 only when nothing is hit while the player is on the ground
@@ -1552,7 +1543,6 @@ s32 AimPlayerAtTarget(void* self);
 
 void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, void* d);
 
-
 // The per-frame update of PLAYER_STATE_STAND: turns the heading toward the aim target or, standing on a moving
 // object, with its spin (limited to 10), then measures and tests both foot probes. The first time
 // one finds no ground, it moves the state walker to its entry 0x148 and latches that with edgeEntered.
@@ -1580,7 +1570,6 @@ void UpdatePlayerStanding(Player* self)
     if (FindStateEntryIndex((StateGraph*)self->stateGraph, PLAYER_WALKER_ENTRY_EDGE) >= 0) TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_EDGE);
     self->edgeEntered = 1;
 }
-
 
 // Launches the player along a ballistic arc to target (starting 75 units below its position, at the
 // given angle), unless it is in state 4; then goes to state 2 and scales the jump speed, clearing
@@ -1629,7 +1618,6 @@ void DropPlayerFromHold(Player* self)
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     }
 }
-
 
 // Builds the rotation of the spin part (armPartB) at a point in the frame: the player's rotation turned
 // by the spin angle minus the rate times the frame time times t (about the z axis in sub-state 8,
@@ -1729,7 +1717,6 @@ void BlendPlayerPose(Player* self, void* a, void* b)
     ((Collider*)self->armPartB)->flags &= ~(0x8000ULL << 17);
 }
 
-
 // Recomputes the collider frame, then the two follow probes toward the linked parts (f610 and
 // f614), or marks them invalid when there are none or the player is in state 6 with target mode 7.
 void RecomputePlayerFrame(Player* self)
@@ -1800,7 +1787,6 @@ void DrawPlayer(Player* self, void* a, void* b)
     QueuePlayerEffectRingDraw(self, (RingSource*)a, b);
 }
 
-
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 
 // Advances the player's spin angle (radians): at the target rate while one is set, wrapped at 2 pi;
@@ -1829,7 +1815,6 @@ void UpdatePlayerSpin(Player* self)
 }
 
 // EXACT: callee func_001300E8 declared with a third parameter and called with k, which puts k in a2
-
 
 // Filters the player's contact list after collision: contacts with the held object go back to the
 // pool unless the other side is of kind 0x46, and contacts with the decoy that method 56
@@ -1911,7 +1896,6 @@ void PrunePlayerContacts(Player* self)
     FreePooledContactChain((World*)self->world, head);
 }
 
-
 // Saves the collider's previous position and clears the bound point count.
 void SavePlayerPreviousPosition(Player* self)
 {
@@ -1920,8 +1904,6 @@ void SavePlayerPreviousPosition(Player* self)
 }
 
 // EXACT: declaring D_00261860 as an array (extern f32 D_00261860[], passed as D_00261860[0]) moved the float load into the jal delay slot.
-
-
 
 void SetPlayerBoundsPoints(Player* self)
 {
@@ -1957,7 +1939,6 @@ void UpdatePlayerBounds(Player* self)
     }
 }
 
-
 // Looks through the five attack volumes in the order cane, dive, jump attack, dive collection,
 // electric roll and gives back the first that is attached, with *out set to its group (0, 1, 2, 2,
 // 1 for those); null when none is.
@@ -1990,7 +1971,6 @@ Collider* FindFirstAttachedAttackVolume(Player* self, s32* out)
     }
     return 0;
 }
-
 
 // The player's collision callback for another collider: adds probe contacts (never in states 3, 7
 // and 0xD; in state 4 only for sub-states 0x24, 0x2A and 0x2B; not when probeContactsDisabled is
@@ -2337,8 +2317,6 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
     self->ownOnOffObject->block2F0.orbitPoly[0] = ApproachValueWithRamp(*slot, force, g_gameClock.dt, (RampProfile*)g_forceApproachRamp, 0);
 }
 
-
-
 // Does the switched collider's activation and selects again the power-up the save remembers
 // (none when b is null).
 void SetPlayerTracked(Player* a, void* b)
@@ -2349,7 +2327,6 @@ void SetPlayerTracked(Player* a, void* b)
     else id = -1;
     SelectPowerUp(id);
 }
-
 
 // Whether there is ground within offset of the player's lowest vertex: gathers the colliders in the
 // box from that vertex to vertex + offset and gives 1 if any span they give along that segment has
@@ -3097,8 +3074,6 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
     }
 }
 
-
-
 // Picks the animation node for the player's state and makes the turning collider follow its mesh:
 // state 6 by target mode, state 4 by sub-state (falling back along the D_00263930 chain when a node
 // is missing), state 2 sub-states 0xC and 0xD the special node, other states their own node, and
@@ -3179,11 +3154,6 @@ void SetPlayerPartLayers(Player* self, s32 flags)
         o->desc02()->chooseActiveAttachments(o);
     }
 }
-
-
-
-
-
 
 extern s32 D_00270454;
 extern f32 g_pathFinishMargin;
@@ -4516,7 +4486,8 @@ void SetPlayerProbeContactsDisabled(Player* self, s32 value)
 // excluded list of n is met. Each object gives the event its flags from its byte for the event's
 // kind of attack and is asked (slot 45) to take it; the first that does is returned, null when
 // the chain ends.
-PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list) {
+PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list)
+{
     PlacedObject* node;
     if (ev->target->desc->flags & 1) {
         node = (PlacedObject*)ev->target;
@@ -4685,7 +4656,6 @@ done:
     self->queryContacts = 0;
 }
 
-
 // False in state 12 with sub-state 0x22; otherwise true when the player's camera controller is not
 // the top one.
 s32 IsPlayerCameraFree(Player* self)
@@ -4766,8 +4736,6 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
         out[0] = 0;
 }
 
-
-
 // For an interact target of mode 1 or 2 shows it in the typed-text caption box. Otherwise, unless
 // in state 0xC, requests state 0xC (sub-state 0x21) with the target as its caption.
 void ReceivePlayerNode(Player* self, InteractTarget* node)
@@ -4786,7 +4754,6 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
     }
 }
 
-
 // Moves the collider, clears the trail ring and f2768.
 void SetPlayerPosition(Player* self, Vec4* pos)
 {
@@ -4794,12 +4761,6 @@ void SetPlayerPosition(Player* self, Vec4* pos)
     ResetTrailRing(&self->trail);
     self->targetMemoCount = 0;
 }
-
-
-
-
-
-
 
 // Clears the trail ring and registers the switched collider.
 void RegisterPlayer(Player* self)
@@ -4870,24 +4831,12 @@ walker:
     }
 }
 
-
-
-
-
-
-
-
 extern s32 g_clockwerkHeadStateRequest;
-
-
-
 
 // Matches retail's bytes (EXACT us and eu): the call result is tested directly with a goto to the zero return.
 
-
 // A walker's current and target keys (GetStateWalkerCurrentKey, GetStateWalkerTargetKey).
 struct WalkerKeys { s32 a, b; };
-
 
 // Remembers the group as the pending walker activation when the player is not in state 9 and the
 // group's state walker is at (or heading to) state 0x22E.
@@ -4903,27 +4852,7 @@ void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
     }
 }
 
-
-
-
-
-
-
-
-
-
 extern s32 g_clockwerkHeadStateRequest;
-
-
-
-
-
-
-
-
-
-
-
 
 // Remembers an interact target of mode 0 as the first pending activation (not in state 9).
 void QueuePlayerFirstActivation(Player* a0, InteractTarget* a1)
@@ -5012,13 +4941,6 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
     }
 }
 
-
-
-
-
-
-
-
 // A target the player may aim at: two quads (ScoreTargetCandidate's hit, ChooseBestTargetCandidate's
 // result, the pair the player keeps at 0x2B70).
 struct TargetHit {
@@ -5052,7 +4974,6 @@ void ChooseBestTargetCandidate(Player* self, s32 n, BaseObject** items, TargetHi
 void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
 void SetPlayerState(Player* self, s32 state, s32 sub);
 
-
 // Starts the player's leap at a target over f seconds: when s2 is null the best candidate is chosen
 // first (ChooseBestTargetCandidate). Computes the arc, records the landing time and the arc's ends
 // in the pose record, gives the player the launch velocity, keeps the target's quads and enters
@@ -5079,7 +5000,6 @@ void TossPlayerAtTarget(Player* self, TargetHit* s2, f32 f)
 
 INCLUDE_RODATA(D_0024AFA0);
 extern const f32 D_0024AFA0;
-
 
 // Picks the flight time of a leap to the target: for each of nine durations in g_targetArcDurations
 // it samples the arc in quarter-second steps, adds up the length of collider spans the arc passes
@@ -5211,20 +5131,12 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 n, TurningCollider**
 
 ASM_FUNC(func_00178D18);
 
-
-
-
-
-
 extern s32 g_clockwerkHeadStateRequest;
 extern s32 g_clockwerkHeadEndingStarted;
-
-
 
 extern s32 g_displayMode;
 extern s32 D_00270B54;
 extern s32 D_002717CC;
-
 
 extern s32 g_displayMode;
 extern s32 D_00270B54;
@@ -5232,12 +5144,9 @@ extern s32 D_002717CC;
 
 extern "C" f32 Cosine(f32 x);
 
-
 extern f32 g_jetpackAnchorPositionGain[];
 extern f32 g_jetpackAnchorVelocityGain[];
 extern f32 g_jetpackRotationGain[];
-
-
 
 // A 0x20-byte candidate: an object, its distance along its curve (class 0x6E) and the point
 // ComputeTargetArc gives. The player keeps f2768 of them at 0x2770.

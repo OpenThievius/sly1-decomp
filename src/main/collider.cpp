@@ -88,7 +88,6 @@ struct AnchorPreset { const Vec4* quad; s32 value; };
 extern AnchorPreset g_anchorPresets[8];
 // Matched by indexing the end as (u32)e + (i << 6).
 
-
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 // What class 0x03's slot 69 (func_001B9F30) writes of a collider.
 extern "C" void SyncDataCache(s32 a);
@@ -112,8 +111,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "script_list.h"
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // A type and a list of script values: func_001C1AD8 tells whether a value is among them.
-
-
 
 // The file's .data, in retail's order.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
@@ -224,7 +221,6 @@ void SetColliderPartListed(Collider* self, s32 flag)
     Collider* sub = self->root03();
     sub->desc03()->updateBounds(sub);
 }
-
 
 // Applies the move and the spin queued in pendingLinear and spin4A0 to the position and rotation (rotating
 // by the axis-times-angle vector), clears them, settles the attachments and tells each child.
@@ -459,7 +455,6 @@ f32 ComputeSegmentParameter(const Vec4* a, const Vec4* b, const Vec4* p)
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ap), Vu0::Q(ab))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
 }
 
-
 // What Collider::hook points at for a mesh that blends per-vertex vectors (func_001B8B90): a
 // vector for each vertex, and the three vertex indices of each face.
 struct VertexBlend03 {
@@ -595,7 +590,6 @@ LINKER_REMNANT(func_001B8FE0);
 
 ASM_FUNC(func_001B8FE8);
 
-
 // Adds a force that pulls the collider's position toward target and one that pulls its velocity
 // toward aim. Each uses a gain triple (c2*x + c1 + c0/x of the distance); the velocity pull is
 // capped at 1/limit.
@@ -628,7 +622,6 @@ void SteerColliderTowardPosition(Collider* self, Vec4* target, f32* pull, Vec4* 
     }
     AddColliderForce(self, &acc);
 }
-
 
 // Adds a torque that turns the collider toward the rotation target (the gain triple applied to
 // the angle) and one that pulls its spin toward aim (the velocity-style gain capped at 1/limit).
@@ -968,7 +961,6 @@ void ReparentCollider(Collider* self, BaseObject* p)
     ResolveContactHandler(self);
 }
 
-
 // Reframes the placed object against frame and rotates both anchor vectors by the frame's
 // rotation, keeping their modes.
 void ReframeColliderAnchors(Collider* self, PlacedObject* frame)
@@ -982,7 +974,6 @@ void ReframeColliderAnchors(Collider* self, PlacedObject* frame)
 }
 
 LINKER_REMNANT(func_001B9D08);
-
 
 // Adds a torque that turns the collider toward the target rotation without overshooting, in the
 // manner of a motor with a speed limit (gain[0]), a rate set by gain[1] and gain[2] and a braking
@@ -1783,15 +1774,11 @@ s32 PrepareColliderHit(Collider* self, void* source, HitRequest* offer)
     return 0;
 }
 
-
 struct MeshMotion {
     Vec4* velocity;
     Vec4* accel;
     struct Tri { s32 i[3]; } *tris;
 };
-
-
-
 
 // Builds the collider's hook: two zeroed vectors per vertex, and the three vertex indices of
 // each face gathered from the edges that bound it, then wound to face along the face's
@@ -1899,7 +1886,6 @@ void MoveCollider(Collider* self, f32 x, s32 flag)
     MovePlacedObject(self, x, flag);
 }
 
-
 // Applies an impulse event to the collider: builds a contact at origin pushing along the
 // direction from the object's velocity toward target, solves it for the collider's body
 // (SolveColliderGroupContacts) and frees it.
@@ -1926,7 +1912,6 @@ void ApplyColliderImpulseEvent(void* a0, f32 value, void* a1, void* a2)
     SolveColliderGroupContacts(self->world, 1, group, 1, &contact, zero, 2);
     FreePooledContactChain(self->world, contact);
 }
-
 
 // Works out the velocity that takes the collider from where it is to the point p, rising a above
 // the higher of the two heights under its own gravity: z from the height to climb, x and y from
@@ -2078,7 +2063,6 @@ struct ImpulseRow {
     Vec4 angular;          // 0x10
 };
 
-
 // For one end of a contact, fills the rows (indexed by part) with the change of velocity and spin
 // the unit impulse along the contact makes on that part and each of its ancestors, up to a rigid
 // one, honouring each part's anchor constraints.
@@ -2111,7 +2095,6 @@ void ComputeColliderImpulseResponse(void* self, s32 a1, BodyContact* c, s32 idx,
         ConstrainVectorByParentAnchor(b, (VectorConstraint*)&b->angularAnchor, &row->angular, &row->angular, 0);
     }
 }
-
 
 // For each part below the root, adds to its impulse row the motion it gets from its parent's row
 // (the point velocity at the part's position and the parent's spin), honouring the anchor

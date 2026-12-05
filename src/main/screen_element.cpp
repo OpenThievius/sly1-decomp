@@ -47,7 +47,6 @@
 struct BaseObject;
 struct Mat3;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct BackgroundJob;
 
@@ -66,10 +65,6 @@ extern Font* g_defaultFont;
 extern ElementPlaceTable g_elementPlaces;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
-
-
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
@@ -128,10 +123,7 @@ void DrawLetterGlyphElement();
 void InitCyclingGlyphElement();
 void SetElementModeClearingFlag();
 
-
 void FormatCounterCaption(CounterCaption* self);
-
-
 
 // A text reader and the size MeasureText gives for it.
 struct MeasuredText {
@@ -140,28 +132,19 @@ struct MeasuredText {
     f32 y;
 };
 
-
 void RebuildPromptText(PromptElement* self);
 
-
 extern FrameStyle g_framedElementStyle;
-
 
 extern FrameStyle g_pointerCaptionStyle;
 
 extern "C" s32 CompareStrings(const char* a, const char* b);
 
-
-
-
-
 extern FrameStyle g_copiedCaptionStyle;
-
 
 struct PromptFlagSource { u8 pad0[0xC]; f32 f0C; };
 extern s32 D_00262C84;
 extern PromptFlagSource* D_00269988;
-
 
 extern f32 g_cyclingGlyphElementScale;
 // The letter func_001AEA08 picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
@@ -181,15 +164,11 @@ extern FrameStyle g_promptStyle;
 extern f32 D_0027240C;
 extern s32 D_00272420;
 
-
-
 void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
-
 
 extern f32 g_titleFontScaleX;
 extern f32 g_titleFontScaleY;
 extern FrameStyle g_titleStyle;
-
 
 extern f32 g_letterGlyphScale;
 
@@ -199,10 +178,6 @@ struct ProgressEntry {
     f32 time;
 };
 
-
-
-
-
 extern "C" f32 Cosine(f32 x);
 
 extern const char* g_promptTexts[];
@@ -211,18 +186,10 @@ extern const char* g_noControllerText;
 // A colour and a text reader, one frame slot (func_001ADFF0).
 struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
-
-
 extern const char* g_episodeTitles[];
-
 
 struct GlyphCycleTable { s8* p; s32 pad; };
 extern GlyphCycleTable g_cyclingGlyphSet;
-
-
-
-
-
 
 extern s32 g_worldLoadFlags;
 
@@ -236,13 +203,6 @@ struct StyleDrawerBuilder {
         }
     }
 };
-
-
-
-
-
-
-
 
 struct FontCalls {
     // the class's this-adjustment from its vtable, not a field
@@ -312,7 +272,8 @@ Quadratic16 g_slideEaseOutCoefficients = { { 0.0f }, 2.0f, -1.0f, 0.0f };
 // (blend rising 0 to 1 over the time slot 17 gives), 2 holds (ends after the hold time of slot
 // 18), 3 slides out (time of slot 19); the position follows an ease-out curve of the blend. It
 // calls slot 22 with the new mode.
-void UpdateScreenElementSlide(ScreenElement* self) {
+void UpdateScreenElementSlide(ScreenElement* self)
+{
     f32 t = *self->clock;
     s32 s = self->mode;
     switch (s) {
@@ -374,7 +335,6 @@ void SetScreenElementText(ScreenElement* self, const char* arg)
     MeasureText(&m, 0.0f, &x, &y);
     SetScreenElementSize(self, x, y);
     PopFontScale(self->font);
-
 }
 
 // Rewrites the element's text: a character the element's font lacks is wrapped in an escape that
@@ -597,7 +557,8 @@ done:
 
 // Sets the element's width and height (a negative value leaves that one as it is) and places it
 // again.
-void SetScreenElementSize(ScreenElement *self, f32 x, f32 y) {
+void SetScreenElementSize(ScreenElement *self, f32 x, f32 y)
+{
     if (0.0f <= x) {
         self->w = x;
     }
@@ -611,7 +572,8 @@ void SetScreenElementSize(ScreenElement *self, f32 x, f32 y) {
 // after the other elements it is anchored to (relation 0 to 3 is right, left, below, above them),
 // with dx and dy as margins (0 centres; negative counts from the far edge). Then sets the hidden
 // position from the side it slides in from and moves the element to match its mode.
-void PlaceScreenElement(ScreenElement* self) {
+void PlaceScreenElement(ScreenElement* self)
+{
     ElementPlace* r = self->place;
     f32 x0 = 0.0f;
     f32 x1 = 640.0f;

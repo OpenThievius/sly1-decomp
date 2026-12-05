@@ -14,7 +14,6 @@ struct HomogeneousMatrix;
 struct Mat3;
 struct Vec4;
 
-
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
 // many of them VU0 assembly.
@@ -47,11 +46,11 @@ void ResetMatrixHomogeneous(HomogeneousMatrix* self)
 // destination.
 void* CopyRotationMatrix(Quad16* destination, const Quad16* source)
 {
-	destination[0] = source[0];
-	destination[1] = source[1];
-	destination[2] = source[2];
-	ResetMatrixHomogeneous((HomogeneousMatrix*)destination);
-	return destination;
+    destination[0] = source[0];
+    destination[1] = source[1];
+    destination[2] = source[2];
+    ResetMatrixHomogeneous((HomogeneousMatrix*)destination);
+    return destination;
 }
 
 ASM_FUNC(func_00188520);
@@ -90,7 +89,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b) return out
     ((Quad16*)&out)[3] = r[3];
 }
 
-
 LINKER_REMNANT(func_001886F8);
 
 // The point v through m, with w as its fourth coordinate.
@@ -121,10 +119,10 @@ void CopyTransposedMatrix(Quad16* src, Quad16* dst)
 // out = a + b, element by element, for 16 floats.
 void AddMatrices(f32* a, f32* b, f32* out)
 {
-	s32 count = 15;
-	do {
-		*out++ = *a++ + *b++;
-	} while (--count >= 0);
+    s32 count = 15;
+    do {
+        *out++ = *a++ + *b++;
+    } while (--count >= 0);
 }
 
 LINKER_REMNANT(func_00188848);
@@ -259,7 +257,7 @@ LINKER_REMNANT(func_00188CC8);
 // The cosine of the matrix's rotation angle: (trace - 1) / 2, limited to -1..1.
 f32 GetMatrixRotationCosine(f32* p)
 {
-	return ClampToMagnitude((p[0] + p[5] + p[10] - 1.0f) * 0.5f, 1.0f);
+    return ClampToMagnitude((p[0] + p[5] + p[10] - 1.0f) * 0.5f, 1.0f);
 }
 
 extern "C" f32 Arccosine(f32 x);
@@ -400,7 +398,6 @@ void BuildBasisFromX(Vec4* x, Mat3* out)
 {
     BuildBasisFromXAndZHint(x, &g_unitZVector, out);
 }
-
 
 // Builds the rotation that turns the matrix's third row onto the up (z) axis, into scratch when
 // given, and writes the matrix rotated by it to out when given.
@@ -561,9 +558,8 @@ done:
 // Inverts a 4x4 matrix (InvertSquareMatrix with size 4).
 s32 InvertMatrix4x4(void* a0, void* a1)
 {
-	return InvertSquareMatrix(4, (f32*)a0, (f32*)a1);
+    return InvertSquareMatrix(4, (f32*)a0, (f32*)a1);
 }
-
 
 // Builds a rotation basis whose x row is the direction x (normalised) and whose z row is
 // perpendicular to both it and the hint, so that the y row lies as near the hint as the x row
@@ -647,7 +643,6 @@ void BuildProjectionMatrix(Mat4* self, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f)
     self->m[3][2] = e * (1.0f - value);
     self->m[2][3] = 1.0f;
 }
-
 
 // Builds the transform that scales by s on all axes about a point, without rotation.
 void BuildUniformScaleAboutPoint(void* point, void* out, f32 s)

@@ -20,7 +20,6 @@ s32 g_triplePayloadCapacity[16] = { 32 };
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
 // Allocates the pool's memory (size entries of count + 8 bytes, the 8 being each entry's header)
 // from front memory and chains all entries into the free list.
 void InitEntryPool(EntryPool* p, s32 count, s32 size)
@@ -85,7 +84,6 @@ void* TakePoolEntry(EntryPool* self)
     FillMemory(result, 0, self->stride - 8);
     return result;
 }
-
 
 // The address of entry number index in the pool's memory.
 void* GetPoolEntry(EntryPool* self, s32 index)
@@ -234,7 +232,6 @@ s32 AddRefVectorAPayload(void* payload)
     *p = v;
     return v;
 }
-
 
 // Drops one reference of a vector A payload (16-byte slots) and frees its slot when none is left.
 void ReleaseVectorAPayload(void* payload)
@@ -412,7 +409,6 @@ struct SlotPool {
     s32 slotSize;           // 0x00
     u8* origin;             // 0x04
 };
-
 
 // Drops one reference of a triple payload and, when none is left, gives its slot back to the
 // pool.

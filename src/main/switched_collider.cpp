@@ -66,7 +66,6 @@ struct InteractFlags {
 typedef void (*ActivationHook)(void* self, s32 mode, void* other);
 // A record whose 16-bit flags sit at 0xAA.
 
-
 void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
 void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 mode);
 void* GetActiveSwitchedCollider(void);

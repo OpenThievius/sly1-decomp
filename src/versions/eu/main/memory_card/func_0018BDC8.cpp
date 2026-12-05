@@ -27,4 +27,3 @@ void UpdateMemoryCard(MemoryCard* self)
         }
     }
 }
-

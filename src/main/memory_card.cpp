@@ -79,9 +79,9 @@ s32 CreateMemoryCardFile(void* self, void* code, void* data, s32 version);
 // Starts the card client, the background job and the global memory card object (port 0, slot 0).
 void InitMemoryCardSystem(void)
 {
-	InitMemoryCardClient();
-	InitBackgroundJob(&g_backgroundJob);
-	InitMemoryCard(&g_memoryCard, 0, 0);
+    InitMemoryCardClient();
+    InitBackgroundJob(&g_backgroundJob);
+    InitMemoryCard(&g_memoryCard, 0, 0);
 }
 
 // Creates the job's lock semaphore (count 1) and sets no thread and result 0x22.
@@ -145,7 +145,7 @@ void WaitForBackgroundJob(BackgroundJob* job)
 // True while the job has a thread (its thread id is not -1).
 s32 IsBackgroundJobRunning(BackgroundJob* p)
 {
-	return *(s32*)((char*)p + 4) != -1;
+    return *(s32*)((char*)p + 4) != -1;
 }
 
 // A directory entry as the card returns it (0x40 bytes): two times, the size, the attributes
@@ -246,9 +246,9 @@ void ConvertMemoryCardDirEntry(CardDirEntry* s, CardFileInfo* d)
 // 30, negative to 31.
 s32 ClassifyMemoryCardCallResult(s32 value)
 {
-	if (value == 0) return 29;
-	if (value > 0) return 30;
-	return 31;
+    if (value == 0) return 29;
+    if (value > 0) return 30;
+    return 31;
 }
 
 // Two words a card call gives back (SyncCardRequest's command and result, a handle and a count).
@@ -435,10 +435,10 @@ s32 SyncMemoryCardResult(s32 noWait, s32 call, s32* out)
 // SyncMemoryCardResult.
 s32 FinishMemoryCardCall(s32 value, s32 call, s32* out)
 {
-	s32 result = ClassifyMemoryCardCallResult(value);
-	if (result == 29)
-		result = SyncMemoryCardResult(0, call, out);
-	return result;
+    s32 result = ClassifyMemoryCardCallResult(value);
+    if (result == 29)
+        result = SyncMemoryCardResult(0, call, out);
+    return result;
 }
 
 // Clears a card object (0x4F50 bytes), sets state -1, target state 0, display mode 0 and its port
@@ -499,19 +499,19 @@ struct CardEntryTimes {
 
 s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs)
 {
-	CardEntryTimes* l = (CardEntryTimes*)lhs;
-	CardEntryTimes* r = (CardEntryTimes*)rhs;
-	s32 difference = l->w54 - r->w54;
-	if (difference) return difference;
-	difference = l->b52 - r->b52;
-	if (difference) return difference;
-	difference = l->b53 - r->b53;
-	if (difference) return difference;
-	difference = l->b56 - r->b56;
-	if (difference) return difference;
-	difference = l->b57 - r->b57;
-	if (difference) return difference;
-	return l->b58 - r->b58;
+    CardEntryTimes* l = (CardEntryTimes*)lhs;
+    CardEntryTimes* r = (CardEntryTimes*)rhs;
+    s32 difference = l->w54 - r->w54;
+    if (difference) return difference;
+    difference = l->b52 - r->b52;
+    if (difference) return difference;
+    difference = l->b53 - r->b53;
+    if (difference) return difference;
+    difference = l->b56 - r->b56;
+    if (difference) return difference;
+    difference = l->b57 - r->b57;
+    if (difference) return difference;
+    return l->b58 - r->b58;
 }
 
 // Changes the memory card object's state (0 to 5): states 0 and 1 start a card poll job, 3 starts
@@ -659,7 +659,8 @@ struct CardFileName {
 // The background job that reads the save directory and its three slots into the object: with no
 // save directory it asks for state 4 (card full) when under 0xC400 bytes are free and gives 0xE;
 // otherwise it reads each slot file (ReadMemoryCardSlotFile) and raises the target state to 5.
-s32 LoadMemoryCardSaveSlots(void* p) {
+s32 LoadMemoryCardSaveSlots(void* p)
+{
     MemoryCard* self = (MemoryCard*)p;
     CardFileName buf;
     s32 r;
@@ -700,7 +701,6 @@ s32 ApplyMemoryCardImage(MemoryCard* self)
     return 0;
 }
 
-
 // Saves the game to the slot chosen (saveSlotBytes): applies the pad setting, copies the save data into the
 // slot's record, works out the slot's number and writes its file. Gives 0x2C when no slot is
 // chosen.
@@ -721,7 +721,6 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
     FormatToString((char*)&buf, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, n);
     return WriteMemoryCardSlotFile(self, &buf, self->saveSlotBytes);
 }
-
 
 // Writes the save slot whose data i4F4C (pickedSlot) points to: builds the slot's file name from its number (its
 // index in the slot array), then writes it with WriteMemoryCardSlot; 0x2C when no slot is selected.
@@ -744,7 +743,6 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
     return WriteMemoryCardSlot(self, &buf, (void*)g, (void*)(g + 0x1A00));
 }
 
-
 // When a save is wanted (i4F44, the save slot), either opens the pause menu's page 0x14 when the save option bit
 // 0x100 is not set, or starts SaveGameToMemoryCardSlot as a background job and shows the cycling
 // glyph.
@@ -762,7 +760,6 @@ void StartMemoryCardSave(MemoryCard* self)
         }
     }
 }
-
 
 // Lists a card directory: the entries of path b (or, with none, of the previous path, continuing
 // that listing), at most c of them (under 0x13), are converted into d's file info records and their
@@ -811,11 +808,11 @@ s32 ListMemoryCardDirectory(void* ctx, u8* b, s32 c, u8* d, s32* e)
 // error).
 s32 CheckMemoryCardFileExists(void* a0, void* a1, void* a2)
 {
-	s32 temp;
-	s32 result = ListMemoryCardDirectory(a0, (u8*)a1, 1, (u8*)a2, &temp);
-	if (result != 0)
-		return result;
-	return temp == 1 ? 0 : 14;
+    s32 temp;
+    s32 result = ListMemoryCardDirectory(a0, (u8*)a1, 1, (u8*)a2, &temp);
+    if (result != 0)
+        return result;
+    return temp == 1 ? 0 : 14;
 }
 
 LINKER_REMNANT(func_0018C9F8);
@@ -885,7 +882,6 @@ struct IconSysHeader {
     IconFileName deleteIconName;
     u8 pad18C[0x3C4 - 0x18C];
 };
-
 
 // The header and icon files' names.
 extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };
@@ -1014,7 +1010,6 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* k, const char* n
     return status;
 }
 
-
 // Reads one save slot file into *out (a game progress record, reset first): the file must exist, be
 // a plain file and be exactly 0x1A00 bytes, and its type must be 18 with matching size and
 // checksum. Gives 0 or a card error code (20 not a save file, 28 wrong size or type, 27 bad
@@ -1053,7 +1048,6 @@ s32 ReadMemoryCardSlotFile(void* a0, void* a1, GameProgress* out, void* i)
     CloseMemoryCardFile(a0, handle);
     return r;
 }
-
 
 // The first words of a save image (a GameProgress) as func_0018CFC0 stamps it.
 struct ProgressHeader { s32 type; s32 size; s32 handle; };
@@ -1129,27 +1123,27 @@ s32 GetMemoryCardFreeBytes(void* p, s32* a1)
 // Starts a format of the card and waits for it (call 0x10).
 s32 FormatMemoryCard(void* p)
 {
-	s32 result = RequestCardFormat(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8));
-	return FinishMemoryCardCall(result, 0x10, 0);
+    s32 result = RequestCardFormat(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8));
+    return FinishMemoryCardCall(result, 0x10, 0);
 }
 
 // Makes a directory on the card (call 0xB); an already-exists result (0x18) counts as success.
 s32 CreateMemoryCardDirectory(void* p, void* value)
 {
-	s32 result = FinishMemoryCardCall(MakeCardDirectory(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8), (const char*)value), 0xB, 0);
-	return result == 0x18 ? 0 : result;
+    s32 result = FinishMemoryCardCall(MakeCardDirectory(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8), (const char*)value), 0xB, 0);
+    return result == 0x18 ? 0 : result;
 }
 
 // Opens a file on the card's port and slot; the file handle goes to *fd. Call number 2.
 s32 OpenMemoryCardFile(void* p, const char* name, s32 mode, s32* fd)
 {
-	return FinishMemoryCardCall(OpenCardFile(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8), name, mode), 2, fd);
+    return FinishMemoryCardCall(OpenCardFile(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8), name, mode), 2, fd);
 }
 
 // Closes an open file (call 3).
 s32 CloseMemoryCardFile(void* unused, s32 fd)
 {
-	return FinishMemoryCardCall(CloseCardFile(fd), 3, 0);
+    return FinishMemoryCardCall(CloseCardFile(fd), 3, 0);
 }
 
 LINKER_REMNANT(func_0018D2E0);
@@ -1163,9 +1157,8 @@ s32 ReadMemoryCardFile(void* unused, s32 fd, void* buf, s32 size, s32* got)
 // Writes n bytes to an open file; *got is the count written. Call number 6.
 s32 WriteMemoryCardFile(void* unused, s32 fd, const void* data, s32 n, s32* got)
 {
-	return FinishMemoryCardCall(WriteCardFile(fd, data, n), 6, got);
+    return FinishMemoryCardCall(WriteCardFile(fd, data, n), 6, got);
 }
-
 
 // Creates a file on the card (open with mode 514), writes version bytes of data and closes it;
 // gives back the first error, or 7 when fewer bytes than that were written.

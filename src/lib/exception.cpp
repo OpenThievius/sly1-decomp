@@ -29,7 +29,7 @@ void InvokeTerminateHandler(void) __attribute__((noreturn));
 // Calls the terminate hook D_00278048 and never returns.
 void InvokeTerminateHandler(void)
 {
-	((TerminateHandler)g_terminateHandler)();
+    ((TerminateHandler)g_terminateHandler)();
 }
 
 void DefaultUnexpectedHandler(void) __attribute__((noreturn));
@@ -37,15 +37,15 @@ void DefaultUnexpectedHandler(void) __attribute__((noreturn));
 // The first value of the unexpected handler D_00278640: calls InvokeTerminateHandler.
 void DefaultUnexpectedHandler(void)
 {
-	InvokeTerminateHandler();
+    InvokeTerminateHandler();
 }
 
 // Stores a new terminate hook in D_00278048 and returns the old one.
 TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
 {
-	TerminateHandler old = (TerminateHandler)g_terminateHandler;
-	g_terminateHandler = (void (*)())handler;
-	return old;
+    TerminateHandler old = (TerminateHandler)g_terminateHandler;
+    g_terminateHandler = (void (*)())handler;
+    return old;
 }
 
 // Stores a new unexpected handler in D_00278640 and returns the old one.
@@ -61,19 +61,19 @@ void InvokeUnexpectedHandler(void) __attribute__((noreturn));
 // Calls the unexpected handler D_00278640 and never returns; CheckExceptionSpecification calls it.
 void InvokeUnexpectedHandler(void)
 {
-	((UnexpectedHandler)g_unexpectedHandler)();
+    ((UnexpectedHandler)g_unexpectedHandler)();
 }
 
 // Returns the thrown object's address: the active exception record's pointer plus 8.
 void* GetThrownObjectAddress(void)
 {
-	return *(u8**)GetActiveExceptionSlot() + 8;
+    return *(u8**)GetActiveExceptionSlot() + 8;
 }
 
 // Returns the active exception record from the exception context.
 void* GetActiveExceptionRecord(ExceptionLookupArg* self)
 {
-	return *(void**)GetActiveExceptionSlot();
+    return *(void**)GetActiveExceptionSlot();
 }
 
 // The 0x30-byte record of a thrown exception (PushThrownException makes it and puts it on the

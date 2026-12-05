@@ -50,12 +50,12 @@ void DrawPauseMenu(PalPauseMenu* self)
         f32 ww = self->w;
         f32 hh = self->h;
         f32 s = self->blend;
-        f32 x0 = self->shownX + ww * 0.5f; 
-        f32 y0 = self->shownY + hh * 0.5f; 
-        w = ww * s; 
-        cx = self->shownX * s + x0 * (1.0f - s); 
-        cy = self->shownY * s + y0 * (1.0f - s); 
-        h = hh * s; 
+        f32 x0 = self->shownX + ww * 0.5f;
+        f32 y0 = self->shownY + hh * 0.5f;
+        w = ww * s;
+        cx = self->shownX * s + x0 * (1.0f - s);
+        cy = self->shownY * s + y0 * (1.0f - s);
+        h = hh * s;
     }
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     page = self->page;
@@ -88,10 +88,10 @@ void DrawPauseMenu(PalPauseMenu* self)
         if (menu->count == 0) {
             FrameStyle* cur = self->frame;
             Rgba4 gray;
-            gray.r = 0x6F; 
-            gray.g = 0x6F; 
-            gray.b = 0x6F; 
-            gray.a = alpha; 
+            gray.r = 0x6F;
+            gray.g = 0x6F;
+            gray.b = 0x6F;
+            gray.a = alpha;
             Rgba4 res;
             LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
             *(Rgba4*)&cur->color = res;

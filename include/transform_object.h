@@ -16,7 +16,6 @@
 #include "shapes.h"
 struct MemberGroup;
 
-
 // 0x73: position and orientation; func_001F39F8 sets the orientation to identity
 // (D_002483D0), func_001F3A90/func_001F3AF0 move both into and out of the parent's frame.
 struct TransformObject : BaseObject {

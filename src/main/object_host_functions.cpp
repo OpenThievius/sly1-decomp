@@ -87,7 +87,6 @@ struct Agent;
 struct SeekingAgent;
 struct ColorFade;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct InteractTarget;
 
@@ -98,7 +97,6 @@ struct Kinds3 { s32 k[3]; };
 struct Kinds4 { s32 k[4]; };
 struct Kinds5 { s32 k[5]; };
 struct Kinds6 { s32 k[6]; };
-
 
 struct ObjectGatherer;
 struct TargetVector;
@@ -131,7 +129,6 @@ s32 PushSoundLevelBuiltin(void* self, s32 p);
 void RemoveSoundLevelBuiltin(void* unused, void* p);
 void SetWorldFlagBit(World* self, s32 bit);
 void ClearWorldFlagBit(World* self, s32 bit);
-
 
 // The file's .rodata: the argument signatures its functions copy, in retail's order.
 extern const s32 g_createScriptObjectCopyArgKinds[2] = { 0x2000, 0x2000 };
@@ -184,7 +181,6 @@ extern const s32 g_takeScriptCountedColliderTouchArgKinds[2] = { 0x2000, 0 };
 
 // The file's .data: the property descriptors, filled at startup by func_00109488.
 PropertyDescriptor g_objectPropertyDescriptors[1179];
-
 
 // Script function: whether the object is of the given kind (class or one of its parents), as a
 // bool.

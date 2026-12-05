@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL reads the %c argument as an unsigned byte (lbu where US has lb)
-void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len) {
+void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len)
+{
     u64 v;
     switch (sp->conv) {
     case '%':

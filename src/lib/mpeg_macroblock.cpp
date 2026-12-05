@@ -85,7 +85,6 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
 
 void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
 
-
 // Works out a macroblock's motion vectors from its position and flags and fetches its prediction
 // through PredictMacroblock; PrepareMacroblockPrediction calls it.
 void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec,

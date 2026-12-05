@@ -63,72 +63,25 @@
 struct Mat3;
 struct Vec4;
 
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
-
-
-
-
-
-
 
 extern f32 g_onOffObjectBlockDefaults[16];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
 
 extern f32 g_onOffObjectBlockDefaults[];
 extern f32 g_onOffObjectQuad450Default[4];
 extern f32 g_onOffObjectPackDefault[2];
-
-
-
-
-
 
 // A point as func_00128018 writes it and func_001E4DC0 tests it.
 struct FacePoint {
     s32 v[4];
 };
 
-
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 struct SpanCandidate { u8 pad[0x20]; f32 value; };
-
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -150,23 +103,7 @@ struct WorldLoadRequest {
     WorldLoadRequest();
 };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-
-
-
 
 struct SameWorldKey {
     static s32 Of(WorldKeyBlock* a, WorldKeyBlock* b)
@@ -342,7 +279,8 @@ void SetOnOffObjectForcedState(void* selfv, s32 value)
 // the collider's position is inside the object's face tree. A change of collider switches off
 // first. While the player is in state 2 with the camera not snapping, and no forced state, it
 // leaves the state as it is.
-void UpdateOnOffObjectState(OnOffObject* self, s32 unused1, s32 unused2) {
+void UpdateOnOffObjectState(OnOffObject* self, s32 unused1, s32 unused2)
+{
     FacePoint loc;
     void* p = GetActiveSwitchedCollider();
     if (p == 0) {
@@ -496,7 +434,6 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
     TransformPointBetweenFrames(self, 0, &t, out);
 }
 
-
 // The camera parameters of an on/off object, the 0x90 bytes at 0x2F0 (OnOffCameraBlock) that
 // GetOnOffObjectBlock returns: only the floats this function reads are named.
 struct OnOffCameraParams {
@@ -538,7 +475,6 @@ struct OnOffCameraView {
                             // of geometry
     f32 lastMoveTime;       // 0x60: OnOffCameraController::lastMoveTime
 };
-
 
 // Starts the controller on an object: reads the target's placement, computes the blended point
 // and, for a curved or circular rail, its angle, then stores the camera's angle, distance and
@@ -1069,7 +1005,6 @@ done:
     FindFreeOnOffCameraScreenSpan(self, &sum);
 }
 
-
 extern f32 g_onOffCameraMoveCooldown;
 extern f32 g_onOffCameraRetryDelay;
 // Checks whether the camera can see five probe points around the target; when it cannot for
@@ -1214,7 +1149,6 @@ struct MeshLink {
     MeshPoint* point;
     MeshLink* next[2];
 };
-
 
 // Sets a link's other link from its index in the table, -1 for none.
 static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 k)

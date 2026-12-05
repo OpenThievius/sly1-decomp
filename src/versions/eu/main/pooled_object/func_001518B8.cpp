@@ -29,4 +29,3 @@ void ChooseStepSequenceState(StepSequence* self)
     }
     SetStepSequenceState(self, mode);
 }
-

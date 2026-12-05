@@ -55,7 +55,6 @@ struct LoadProgress;
 #include "vu0.h"
 #include "functions/warp_menu.h"
 
-
 // The objects func_00184D78 orders: by the words at 0x304 and 0x308, then flag bit 38, then
 // the word at 0x2D0 (a placed object's subclass).
 struct SortKeyedObject : PlacedObject {
@@ -66,12 +65,6 @@ struct SortKeyedObject : PlacedObject {
     s32 sortKey;            // 0x308: the second sort key
 };
 
-
-
-
-
-
-
 struct DmaChannel;
 extern DmaChannel* g_vif0Channel;
 extern u8 g_vu0ProgramChain[];
@@ -79,8 +72,6 @@ extern "C" void SyncDataCache(s32 unused);
 struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-
-
 
 struct DmaChannel;
 extern DmaChannel* g_vif1Channel;
@@ -95,15 +86,11 @@ struct DmaChannelFlags {
     s32 flags;
 };
 
-
-
 extern s32 g_worldLoadRequest;
 
 void RunStartupInitializers(void);
 struct WorldLoadRequest;
 struct ElementStack;
-
-
 
 // func_00185B38's locals: the load progress record (load_progress.h) and the four colours
 // InitLoadProgress takes, in one frame.
@@ -118,14 +105,6 @@ void BeginLoadProgress(LoadProgress* p);
 void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);
 
-
-
-
-
-
-
-
-
 extern "C" s32 InitDiscLibrary(s32 mode);
 extern "C" s32 WaitDiscReady(s32 mode);
 struct ModuleBlob;
@@ -139,7 +118,6 @@ void LoadIopModules();
 void SendVif0StartupPacket(void);
 void SendVif1StartupPacket();
 void RunStartupInitializers(void);
-
 
 // A run of lights of one kind in g_sortedLights, as UploadLightVolumes groups them for
 // CollectLightsForSphere: the first light, the count, the flag bits a caller can mask out and
@@ -386,13 +364,13 @@ void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src)
 }
 
 // Gives the aim target, or the active switched collider when none was assigned.
-void* ResolveAimTarget(AimAttachment* a0) {
+void* ResolveAimTarget(AimAttachment* a0)
+{
     if (a0->hasTarget == 0) {
         return GetActiveSwitchedCollider();
     }
     return a0->target;
 }
-
 
 // The aim attachment's key from the owner's distance to the target: the far key beyond the
 // range at +0x40, else the near key, after clearing the root's tries. The owner is resorted in
@@ -432,7 +410,6 @@ struct AimAxis {
 };
 
 typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
-
 
 // The aim's rotation: the owner's own while the aim is held, its +0x1A0 matrix when the target
 // is beyond the range at +0x40, else a yaw and pitch toward the target, each through its axis's

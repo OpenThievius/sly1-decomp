@@ -11,4 +11,3 @@ void ShowStepSequenceText(void* value, StepSequenceHost* object)
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
     }
 }
-

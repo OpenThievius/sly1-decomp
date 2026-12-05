@@ -2,7 +2,8 @@
 #include "pal_screen_element.h"
 // PAL: in g_mapScreenList the current page is at 0x570 and the pages at 0x574 (US 0x260, 0x264).
 
-void StartWarpPage(WarpPage* o) {
+void StartWarpPage(WarpPage* o)
+{
     StartPlacedObject(o);
     o->flags = (o->flags & ~(3UL << 40)) | (1UL << 40);
     if (g_saveData->episodeIndex) {

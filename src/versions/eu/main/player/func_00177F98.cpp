@@ -17,4 +17,3 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
         self->pendingFlags = f | 1;
     }
 }
-

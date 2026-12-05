@@ -2,7 +2,6 @@
 #include "pal_screen_element.h"
 // PAL: the open flag and the mode of each element are at 0x56C and 0x560 (US 0x25C, 0x250).
 
-
 s32 AreArcMenusClosed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;

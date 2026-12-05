@@ -61,27 +61,19 @@
 struct NodeAttachment;
 struct Oscillator;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct AnimationPlayer;
 struct PauseMenu;
 
-
 void RegroupQueuedObjects(World* self);
 void UpdateGroupsNearCamera(World* self);
-
 
 void DissolveObjectLinkList(World* self, PlacedObject* owner);
 
 struct VisitClass { u8 pad0[8]; s32 flags; u8 pad1[0x54]; void (*visit)(void* self, void* arg); };
 struct VisitNode { VisitClass* cls; u8 pad0[0x18]; VisitNode* next; u8 pad1[0x14]; VisitNode* child; };
 
-
-
-
-
 void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
-
 
 void MergeObjectGroupMembers(World* self, FoundList* group);
 
@@ -92,14 +84,11 @@ struct CountedArray
 
 void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
 
-
-
 void MergeObjectGroupMembers(World* self, FoundList* group);
 
 struct PlayingSound;
 
 void RegisterObjectGroup(World* self, FoundList* group);
-
 
 struct LinkListWalk {
     ObjectList* list;
@@ -107,7 +96,6 @@ struct LinkListWalk {
     s32 offset;
     LinkListWalk* prev;
 };
-
 
 void QueueObjectForRegroup(World* owner, PlacedObject* obj);
 
@@ -131,17 +119,11 @@ struct NextInLinkList {
     }
 };
 
-
-
 struct RefCounted
 {
     u8 pad[4];
     s32 refs;
 };
-
-
-
-
 
 s32 ComputeCompletedGoals(void);
 
@@ -152,21 +134,13 @@ void ResetLivesAndCharms(void);
 struct FlagTable;
 void ResetGameSession(void);
 
-
-
 #include "placed_model_parts.h"
-
-
-
-
 
 struct Counter
 {
     u8 pad[4];
     s32 count;
 };
-
-
 
 void FlushVertexBatch(VertexBatch* batch);
 
@@ -178,8 +152,6 @@ struct ColoredVertexBatch {
 void FlushVertexBatch(VertexBatch* batch);
 void SetVertexColor(VertexBatch* batch, void* src);
 
-
-
 extern U32P D_00269984;
 extern s32 g_previousEpisodeIndex;
 
@@ -187,21 +159,11 @@ void ResetGameProgress(void* self);
 void ClearTwoWords(void* self);
 void ResetLivesAndCharms(void);
 
-
-
-
-
-
-
 void BeginGifTag(void* self, s32 a, s32 b, u64 c);
-
-
 
 void ResetGameSessionAndFade();
 
 typedef void* (*MemoryFillFn)(void*,s32,s32);
-
-
 
 struct KeyedPointSet { u8 pad0[4]; s32 count; u8* base; };
 struct KeyedEdge { s16 k0; s16 k1; u8 pad[4]; KeyedEdge* next; };
@@ -214,19 +176,14 @@ struct PlaneTreeOutput;
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
 
-
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
 
-
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
-
 
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
-
-
 
 // the key keeps the file's comparison (IdentityKey has no method of its own: the forms differ per file)
 struct SessionKey : IdentityKey {
@@ -284,23 +241,13 @@ struct ElementStack;
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
 
-
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
-
-
-
-
 
 struct AssistController;
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
-
-
-
 extern u8 g_hideoutLevelKey[];
-
-
 
 void ResetGameSession(void);
 
@@ -312,10 +259,8 @@ void UnlockGoalRewards(s32 mode);
 
 // EXACT: self->block store ahead of self->f20 store.
 
-
 // Built at startup: the compiler's initialiser and constructor for this file are func_00167D20
 // and func_00167D48 (config/us/generated.tsv).
-
 
 // The file's .data, in retail's order. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.
@@ -336,8 +281,6 @@ void AddGifRegisterWrite(PacketWriter* f, s32 a, u64 b);
 void CloseGifTag(PacketWriter* f, s32 n);
 void AddGifXyzfEntry(PacketWriter* f, s32 a1, s32 a2, s32 a3, s32 a4);
 
-
-
 struct PercentClampS32 {
     static s32 Of(s32 v, s32 lo, s32 hi)
     {
@@ -356,8 +299,6 @@ extern u8 g_flushBatchProgram[];
 void ResetVertexBatch(VertexBatch* batch);
 void BuildUnlitVertexPacket(VertexBatch* batch);
 void BuildLitVertexPacket(VertexBatch* batch);
-
-
 
 struct AppendVertexBatch {
     u8 pad0[0xF8];
@@ -384,7 +325,6 @@ struct UnlitVertexBatch {
     UnlitVertex e[1];
 };
 struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 frameOffsets[4]; u16 arrayCount; u8 pad3[6]; };
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern u8 g_unlitBatchProgram[];
@@ -436,7 +376,6 @@ extern u8 g_litBatchFinishProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
 // A vertex's indices into the position, normal and uv arrays, and its flags.
 
 // A weight's two index lists: the positions it moves, then the normals.
@@ -453,29 +392,12 @@ extern u8 g_unlitExtraStreamSecondProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
-
-
-
 // Four quadwords: a matrix as the attachment code copies it.
-
-
-
 
 struct TargetFrames { Quad16 a; u8 pad0[0x30]; Quad16 b; u8 pad1[0x30]; QuadMatrix m; };
 
-
-
-
-
-
-
-
 extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
-
-
-
 
 void CollectNonNullRefs(AttachmentCopy* o);
 
@@ -484,8 +406,6 @@ void CollectNonNullRefs(AttachmentCopy* o);
 QuadMatrix MultiplyMatrices(QuadMatrix a, void* q);
 
 // The lit strip builder's packets: 0x24-byte slots, written two apart.
-
-
 
 extern u8 g_litBatchProgram[];
 extern u8 g_litBatchThirdProgram[];
@@ -857,7 +777,6 @@ void SetColliderFrozen(Collider* self, s32 flag)
     }
 }
 
-
 // Marks each group active (bit 37 of its members' flags) when a member's mode bits force it or the
 // camera sees a member within its radius, and moves the members into or out of the world's lists.
 void UpdateGroupsNearCamera(World* self)
@@ -1059,7 +978,8 @@ void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
 // The goals reached over the whole game, as LevelFlag bits: a goal counts once every level that
 // has it has done it (every key found, every vault opened, every sprint beaten). The key goal is
 // the story: it also needs the bosses of episodes 1 to 5 beaten.
-s32 ComputeCompletedGoals(void) {
+s32 ComputeCompletedGoals(void)
+{
     u32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
     LevelInfo* level = (LevelInfo*)g_levelInfos;
     LevelInfo* end = (LevelInfo*)(g_levelInfos + 46);
@@ -2147,4 +2067,3 @@ void CollectNonNullRefs(RefOwner* owner)
             owner->refs[n++] = ref;
     }
 }
-

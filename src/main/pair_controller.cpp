@@ -79,37 +79,13 @@ struct BaseObject;
 // The loop walks an intrusive list with an iterator that registers itself on a global stack
 // (D_0027B314) for its lifetime and unregisters in its destructor.
 
-
-
-
-
-
-
-
-
-
-
-
 extern EffectQuad g_unitXQuad;
 
-
-
-
-
-
-
-
-
-
-
 struct StateGraph;
-
 
 void SetWalkerColliderState(WalkerCollider* self, s32 n);
 
 void SetWalkerColliderSubState(WalkerCollider* self, s32 state);
-
-
 
 // The three floats of ApproachAngleWithRamp's ramp (D_0024C9C0), copied as a doubleword and a word.
 struct RampParams { s64 a __attribute__((packed)); s32 b; };
@@ -127,31 +103,16 @@ void ReadWalkerColliderInput(WalkerCollider* self, PadRecord* src);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-
-
-
 void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-
-
 
 // Eight bytes kept across a copy, at any alignment.
 struct Bytes8 { u8 b[8]; };
 
-
-
 void SetPairedState(PairedObject* self, s32 mode);
-
-
-
-
 
 void SetHitTargetState(HitTarget* self, s32 value);
 
 extern f32 g_hitTargetTurnRamp[4];
-
-
-
-
 
 void SetObjectCreatorState(ObjectCreator* self, int flag);
 
@@ -184,28 +145,21 @@ struct PadPatternPlayer {
 
 int IsPadPatternEnabled(GameProgress* ctx);
 
-
-
 void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
 
 void DetachPairedPartner(void* self, void* obj);
 
 s32 PairWithNearestWaitingObject(void* self, void* child);
 
-
 void SetPairedState(PairedObject* self, s32 mode);
 
 s32 PairWithNearestFreeObject(void* self, void* child);
 
-
 extern f32 g_walkerTurnRamp[4];
-
-
 
 extern PadPattern g_padPatterns[11];
 
 extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
-
 
 extern s32 g_padPatternSetting;
 
@@ -215,54 +169,25 @@ void UpdatePairControllerTuning(PairController* self, f32 dt);
 
 void SetPairControllerState(void* self, void* p);
 
-
-
-
 void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-
 
 s32 GetSoundStateObjectState(SoundStateObject* self);
 
 void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
 
-
-
-
-
 s32 ChooseHitTargetState(HitTarget* self);
 
 void SetHitTargetState(HitTarget* self, s32 value);
 
-
-
-
 struct PlayingSound;
-
-
-
-
-
-
-
-
-
-
-
 
 extern s32 g_hitTargetStateIds[10];
 
 void RemoveFinishedHitTarget(PairController* self, HitTarget* obj);
 
-
-
 struct BodyContact;
 struct ContactEnd03;
 struct ImpulseRow;
-
-
-
-
-
 
 // A pair controller's pose (0xC0 bytes, twelve quadwords): the table func_001A4718 copies into
 // PairController::poseA and poseB (g_pairControllerPoseTable).
@@ -271,18 +196,6 @@ struct __attribute__((aligned(16))) PairPose {
 };
 
 extern const PairPose g_pairControllerPoseTable;
-
-
-
-
-
-
-
-
-
-
-
-
 
 s32 ChoosePairControllerState(PairController* self);
 
@@ -296,7 +209,6 @@ void SetObjectCreatorState(ObjectCreator* t, s32 flag);
 
 extern void SetPairedState(PairedObject* self, s32 mode);
 
-
 void StopPadPatternOutput(PadPatternPlayer* self);
 
 void SetPadPatternState(PadPatternPlayer* self, s32 state);
@@ -306,19 +218,13 @@ void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
 
 extern f32 g_frameStep;
 
-
-
-
 void SetPairedState(PairedObject* self, s32 mode);
 
 void SetWalkerColliderState(WalkerCollider* self, s32 n);
 
 struct AssistController;
 
-
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-
-
 
 void ReleasePairedAttachment(PairController* self, PairedObject* obj);
 
@@ -329,8 +235,6 @@ void FinishPairedObjectTransition(PairController* self, PairedObject* obj);
 void RemovePairedObject(PairController* self, PairedObject* obj);
 
 void AttachPairedPartner(void* a0, void* a1);
-
-
 
 // A quadratic evaluated at t and clamped to a range (func_001A5760).
 #include "clamped_quadratic.h"
@@ -386,10 +290,6 @@ PadPattern g_padPatterns[11] = {
 };
 
 s32 g_padPatternSetting = 0;
-
-
-
-
 
 // Slot 0 of the walker collider: switched-collider init, both states -1 and a speed scale of
 // 2000.0.
@@ -717,7 +617,6 @@ void StepWalkerCollider(WalkerCollider* self, f32 dt)
     TurnColliderTowardRotation(self, g_frameDt, (Mat3*)buf, g_walkerTurnRamp);
 }
 
-
 // What func_001A4538 moves: a walker's point (+0x630), and a contact record's normal (+0x80)
 // with its entries of 0x40 bytes, each with a point at +0x30.
 struct WalkerPointView {
@@ -886,7 +785,6 @@ s32 GetCurrentEntryVariant(void)
 // The larger of two floats (max.s; through an inline function, b >? a reads a first and gives
 // the result b's register, as retail's pose counts are).
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched object, two kinds of paired object, an optional target) and tells each its controller;
@@ -1144,7 +1042,6 @@ void SetPairControllerState(PairController* self, s32 state)
         break;
     }
 }
-
 
 // Whether the spot is within reach of n: the xy distance to its position is less than the two radii.
 static inline s32 IsNearSpot(const Vec4& pos, PairedObject* n, PairedObject* o)
@@ -1702,7 +1599,6 @@ static inline u128 Normalized(Vec4 v)
 // The smaller of two floats (min.s; through an inline function the result takes b's register).
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
-
 // Steers the object toward goal in the horizontal plane without leaving the controller's circular
 // area (a goal outside is moved to 1.5 radii from the centre on the line it crosses). Facing more
 // than 3 degrees off it stops and turns; otherwise it moves at up to maxSpeed (backwards if asked)
@@ -1901,7 +1797,8 @@ void SetPairedState(PairedObject* self, s32 mode)
 // (removal), from state 6 it takes its partner target to state 9 as well. When it has reached state
 // 9 it sends its notify record a message (kind 6, with the hit's vectors, 3000 above in z) and
 // plays sound 0x37. Gives whether the event had any flags.
-s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev) {
+s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev)
+{
     if (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
         switch (o->state) {
         case 1: case 2: case 3: case 4: case 5: case 7: case 8:

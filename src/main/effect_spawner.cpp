@@ -87,11 +87,8 @@ struct BumpAllocator;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
-
-
 
 void SetEffectSpawnerActiveForever(EffectSpawner* self);
 void SetEffectSpawnerInactive(EffectSpawner* self);
@@ -131,15 +128,12 @@ EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 struct CappedWordList;
 void ReadCappedWordList(CappedWordList* self, s32 count, void* unused, void* src);
 
-
 struct SpawnerLinkedObject { u8 pad00[0x18]; void* target; u8 pad1C[0x18]; s32 value; };
 
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 
-
 s32 IsEffectSpawnerActive(EffectSpawner* self);
-
 
 struct RangeEmitter;
 void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner);
@@ -148,9 +142,6 @@ struct LookSource;
 struct WorldListedObject;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
-
 
 struct EffectOwnerSlot { s32* particleOwnerCache; s32* effectOwnerCache; void* ownerArgument; };
 
@@ -168,8 +159,6 @@ struct SpawnRing {
     f32 phase;
     f32 out10;
 };
-
-
 
 struct BroadcastMessage {
     s32 kind;
@@ -190,13 +179,9 @@ struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 self_cop
 void InitSpawnRecord(void* mem);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* flags);
 
-
 typedef void (*EffectStartFn)(Effect* self, void* a, s32 z, f32 f);
 
-
-
 struct EmptyMessage { u8 data[0x50]; };
-
 
 struct TwoVectorMessage {
     s32 a;
@@ -208,7 +193,6 @@ struct TwoVectorMessage {
     f32 y;
     u8 pad1[0x50 - 0x38];
 };
-
 
 void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
 
@@ -223,7 +207,6 @@ extern PackedFloatPair g_cyclerAdvanceDelayRange;
 extern PackedFloatPair g_cyclerWrapDelayRange;
 extern PackedFloatPair g_cyclerMessageIntervalRange;
 
-
 struct MemberTargetObject;
 
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
@@ -233,9 +216,6 @@ struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body
 
 struct ListLink;
 void HandleSpawnMessage(void* self, void* body);
-
-
-
 
 struct MemberTargetObject {
     u8 pad0[0x18];
@@ -250,17 +230,7 @@ struct MemberTargetObject {
 
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 
-
-
-
 void InitSpawnRecord(void* p);
-
-
-
-
-
-
-
 
 struct RampProfile;
 
@@ -270,13 +240,7 @@ struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 transform[4]; u8 pad2[
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
-
-
-
-
-
 
 void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner);
 
@@ -288,10 +252,7 @@ struct __attribute__((aligned(16))) GroupForwardMessage {
     u8 pad1[0x50 - 0x30];
 };
 
-
-
 struct PlayingSound;
-
 
 // The colour UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
 // with that colour at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
@@ -318,17 +279,13 @@ struct RangeEmitter {
     RangeEntry* entries;
 };
 
-
-
 // A cell of a group's list (ObjectGroup::cells): the object and the next cell.
-
 
 struct ClassKindNode { ClassKindNode* next; s32 value; };
 
 extern u8 g_classDescriptorTable[];
 
 void HandleSpawnMessage(void* a, void* b);
-
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link.
@@ -353,8 +310,6 @@ s32 IsClassOfKind(s32 index, s32 value);
 void CollectObjectByMode(PlacedObject* obj, s32 kind, s32 all, s32 zero, PlacedObject* root, s32 max,
                    s32* countOut, PlacedObject** found, s32* minOut);
 
-
-
 // An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
 #include "vtable_entry.h"
 struct FloatPair2 { f32 x; f32 y; };
@@ -362,29 +317,17 @@ struct FloatPair2 { f32 x; f32 y; };
 extern Font* g_fonts[];
 extern Font* g_defaultFont;
 
-
-
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
 
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 
-
-
-
-
-
 extern Font* g_defaultFont;
-
-
 
 struct DmaChannel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
-
-
-
 
 typedef s32 (*ObjectFilterFn)(void* a, void* b);
 
@@ -398,8 +341,6 @@ extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern s32 g_frameReadySemaphore;
 
-
-
 extern s32 g_drawFrameData;
 extern void* g_maskedImagesPacket;
 struct DmaChannel;
@@ -408,28 +349,14 @@ extern DmaChannel* g_gifChannel;
 struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 
-
-
-
-
-
-
 extern s8 g_fontEscapeKeys[];
 extern Font* g_fonts[];
-
 
 #include "font_frame.h"
 
 // Matched: for loop over i with D_00262264 + i * 0x88.
 
 extern s32 g_fontCount;
-
-
-
-
-
-
-
 
 extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
@@ -441,20 +368,14 @@ extern s32 g_fieldOffsetMode;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
 
-
-
-
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
-
 
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
 void func_0015E678(void);
-
-
 
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
@@ -467,12 +388,6 @@ extern s32 g_fieldOffsetMode;
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
-
-
-
-
-
-
 struct TextBoxLayout;
 typedef signed char s8;
 typedef unsigned char u8;
@@ -481,9 +396,6 @@ typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
 typedef float f32;
-
-
-
 
 extern void* g_drawingFrame;
 extern s32 g_frameReadySemaphore;
@@ -844,7 +756,6 @@ void AddSpawnRangeEntry(EffectSpawner* self, s32 a, s32 b, f32 x, f32 y, f32 z, 
     u8* p=(u8*)GetOwnSpawnRecord(self,1);
     AddRangeEntry((RangeEmitter*)(p+16),a,b,x,y,z,w,self);
 }
-
 
 // Wraps the spawner's particles into a box of half-side `margin` around its target (or around
 // the origin): every coordinate outside the box comes back in on the other side.
@@ -1398,7 +1309,6 @@ struct SpawnShape {
     void* anchor;           // 0x6C
 };
 
-
 static inline f32 RandomInRange(const SpawnRange& r)
 {
     return RandomFloatInRange(r.lo, r.hi);
@@ -1574,7 +1484,6 @@ struct AnchoredSpawn {
     s32 mode;               // 0x70: 1, 2 and 3 take less of the anchor's motion
 };
 
-
 // Brings a spawn position and direction into the anchor's frame. Unless mode 3 the direction is
 // turned too, and unless mode 2 the anchor's own motion at that point is added to it.
 void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
@@ -1598,7 +1507,6 @@ void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
 // Sets up an evenly spaced ring of angles over the span lo..hi: at most k slots, the rate (2 pi per
 // slot), the step between rings, the first phase half a step in, and a random starting angle.
 void InitSpawnRing(s32 n, SpawnSpan* span, s32 k, SpawnRing* out) { if (n > 0) { out->count = n < k ? n : k; } else { out->count = k; } s32 steps = k - 1; steps += out->count; steps = steps / out->count; f32 w = WrapAngle(span->hi - span->lo); f32 rate = 6.2831855f / (f32)out->count; f32 step = w / (f32)steps; out->rate = rate; out->step = step; out->phase = span->lo + step * 0.5f; out->out10 = RandomFloatInRange(0.0f, 6.2831855f); }
-
 
 // Gives the direction of particle number index of a ring spawn: the index is split into a step
 // along the ring (index / count) and one across it (index % count), each adds an angle (with

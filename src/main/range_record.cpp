@@ -33,7 +33,6 @@
 struct Mat3;
 struct Vec4;
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern s32 g_meshQueueCount;
 struct BufferedStream;
@@ -72,7 +71,6 @@ void InvalidateRangeRecordPacket(RangeRecord* self)
 {
     self->packetValid = 0;
 }
-
 
 // Recomputes halfLength and the centre point v50 of the record's bounding sphere from its inner and
 // outer distances along its direction and its near and far ranges (the slab is a box when the
@@ -148,7 +146,6 @@ void StoreRangeRecordFar(RangeRecord* o, f32 v)
     InvalidateRangeRecordPacket(o);
 }
 
-
 // Two floats within 1e-4 of each other, as an inline function of its own: retail sets the
 // tolerance again before each of a vector's three tests, where the constant written at each call
 // is shared by CSE in one saved register (func_001B1DE0, func_001B1EC8).
@@ -207,7 +204,8 @@ void StoreRangeRecordOuter(RangeRecord* o, f32 v)
 
 // Sets the near and far ranges to tan(s/2) times the inner and outer distances, where s is an angle
 // in degrees (s times pi/360 is the half angle in radians), and invalidates the packet.
-void ScaleRangeRecordByAngle(RangeRecord* o, f32 s) {
+void ScaleRangeRecordByAngle(RangeRecord* o, f32 s)
+{
     f32 t = Tangent(s * 0.00872664712f);
     o->nearRange = t * o->innerDistance;
     o->farRange = t * o->outerDistance;

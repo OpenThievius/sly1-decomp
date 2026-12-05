@@ -28,18 +28,10 @@
 #include "functions/world.h"
 #include "functions/placed_object.h"
 
-
-
 #include "gathered_event_object.h"
 
 struct StateResetObject;
 struct StateResetGroup;
-
-
-
-
-
-
 
 // Initialises the agent with its sight cone: ranges 1000 and 1500, angles 45 and 180 degrees, a
 // leash of 2000 by 300, target range up to 300 and a limit of 60 degrees, and both zone ids unset.

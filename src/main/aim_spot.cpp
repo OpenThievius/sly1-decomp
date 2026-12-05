@@ -13,20 +13,15 @@
 
 AimSpotList g_aimSpotList = {0};
 
-
-
 void InitAimSpotList()
 {
     SetListLinkOffset(&g_aimSpotList.list, 0x80);
 }
 
-
-
 void ClearAimSpotList()
 {
     ClearList(&g_aimSpotList.list);
 }
-
 
 // Slot 0 of class 0x75, the aim spot: transform object init, answering to every attack but the
 // hook and the landing, with a radius of 25.
@@ -38,7 +33,6 @@ void InitAimSpot(void* self)
     o->radius = 25.0f;
 }
 
-
 // Slot 6 of class 0x75: registers the object and appends it to the class's list.
 void RegisterAimSpot(void* self)
 {
@@ -46,14 +40,12 @@ void RegisterAimSpot(void* self)
     AppendToList(&g_aimSpotList.list, self);
 }
 
-
 // Slot 7 of class 0x75: unregisters the object and removes it from the class's list.
 void UnregisterAimSpot(void* self)
 {
     UnregisterObject((BaseObject*)self);
     RemoveFromList(&g_aimSpotList.list, self);
 }
-
 
 // Slot 9 of class 0x75: copies the object data but keeps its own list link.
 void CopyAimSpotData(AimSpot* self, AimSpot* src)

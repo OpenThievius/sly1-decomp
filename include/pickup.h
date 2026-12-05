@@ -28,7 +28,6 @@ enum PickupClass {
 struct Camera;
 struct Pickup;
 
-
 // What a pickup tells when it is collected (collectListener) or counts (countListener): an object
 // that takes a message in its class's slot 31 (0x10 + 4 * 31 = 0x8C).
 struct PickupListener {

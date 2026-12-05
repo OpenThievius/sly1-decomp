@@ -79,67 +79,18 @@ struct Collider;
 struct Mat3;
 struct Vec4;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 struct AssistController;
-
-
 
 void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 
-
-
 extern u8 g_swampSkiffFuelCaptionTarget[];
 
-
 void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
-
-
-
-
-
-
-
-
-
-
-
 
 extern u8 g_aimSwitchPoseSourceMethods[];
 
 struct StateGraph;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-
-
 
 struct BufferedStream;
 struct ScriptScope;
@@ -149,31 +100,7 @@ struct NoId {
     static s32 None() { return -1; }
 };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx);
-
-
-
-
-
-
 
 // Notifications 10 and 11: a value and the agent they are for.
 struct AgentValueNotice {
@@ -183,15 +110,6 @@ struct AgentValueNotice {
 
 struct AgentNotification;
 struct Agent;
-
-
-
-
-
-
-
-
-
 
 struct ObjectGatherer;
 
@@ -503,7 +421,6 @@ void StartSwampSkiff(SwampSkiff* self)
     AddStateWalkerListener((StateWalker*)self->stageWalker, (PlacedObject**)self);
 }
 
-
 // Physics step of the swamp skiff: turns it toward the heading rotation tilted to the ground
 // normal, then adds a driving force along its forward axis (scaled by the push, by how far it has
 // to turn, and by the time since it last touched the ground) and a drag force against its
@@ -638,7 +555,6 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     Vu0::Q(self->groundNormal) = Vu0::DivX(Vu0::Q(sum), Vu0::Length(Vu0::Q(sum)));
     ClearRootTries(self);
 }
-
 
 // Gives the not yet taken object (of the ones found by id 0x48) that the collider is moving toward:
 // it tests each object's anchor segment against a point ahead of the collider, takes the one with
@@ -866,7 +782,6 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
-
 // Gives the agent's node back: sets its sound state object state to 0, moves it from the used
 // list (0x6A8) to the other list (0x69C) and clears the agent's node.
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx)
@@ -1010,7 +925,6 @@ void StartPiranha(Piranha* self)
     StartAgent(self);
 }
 
-
 // Physics step of an agent of the swamp skiff: when it has a notice value and its arrival time
 // has passed, it applies the turning collider's drive, an acceleration toward the heading velocity
 // (limited by a curve of the turn angle), gravity if it has no parent and the flag is clear, and
@@ -1068,7 +982,6 @@ s32 ChoosePiranhaState(Piranha* self)
     }
     return r;
 }
-
 
 // The agent's next goal by state: 800 on from the active collider, away on the ground (12
 // and 13); a random point of its graph at least D_0026A890 away (4); its own place on the

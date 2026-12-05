@@ -78,13 +78,7 @@ struct Mat3;
 
 typedef void (*VFnB)(void* self, void* arg);
 
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
 
 void FlushOutputBuffer(OutputBuffer* self);
 
@@ -100,18 +94,13 @@ f32 GetWrappedDifference(f32 x, f32 lim, f32 base);
 
 struct RampProfile;
 
-
-
 void UpdatePathFollowerPace(PathFollower* self);
 void AdvancePathFollowerAlongPath(PathFollower* self, s32* out);
 void ComputePathFollowerHeadingTarget(PathFollower* self);
 void SteerPathFollower(PathFollower* self);
 
-
 // A quadratic by its three coefficients (func_001D8578).
 #include "quadratic_curve.h"
-
-
 
 extern f32 g_steerAngleGain;
 extern f32 g_steerAngleLimit;
@@ -119,7 +108,6 @@ extern f32 g_steerAngleRamp[3];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x); f32 WrapAngle(f32 a); f32 ClampToMagnitude(f32 a, f32 b);
 
 typedef int Quadword __attribute__((mode(TI)));
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -292,7 +280,6 @@ s32 GetPlayerHurtPhase(Player* self)
     return 2;
 }
 
-
 // The player recovers from a hit: finishes the switched collider if one was active, then either
 // calls the hit's callback or, if there is none, launches the player with his own velocity (z at
 // least a minimum) into PLAYER_SUBSTATE_LAUNCHED; clears the jump speed.
@@ -419,7 +406,6 @@ void NotifyPlayerGroundObject(Player* self)
         }
     }
 }
-
 
 // Casts a short vertical segment at the player's position (shifted back through the collider's
 // oscillator motion) against the collider's plane tree; gives 1 and the hit point when it hits.
@@ -1098,7 +1084,6 @@ s32 IsPathFollowerAhead(PathFollower* self, PathFollower* other)
     return 0.0f < r;
 }
 
-
 // Chooses the side offset the follower aims for on its path: collects the lateral spans occupied
 // by the other followers on the same path that are not ahead (and the two outside the side
 // limit), takes a look-ahead point of the curve, and moves the target to the nearest free value
@@ -1178,7 +1163,6 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     }
     self->sideTarget = best;
 }
-
 
 // Works out where the follower should head: a point a fixed distance ahead on the path, shifted
 // sideways by the side target, gives the target heading; the target speed is the pace times the

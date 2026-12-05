@@ -52,7 +52,6 @@ struct PlacedObject;
 struct Mat3;
 struct Vec4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct MemoryCard;
 struct ScaledTransform;
@@ -101,9 +100,7 @@ struct __attribute__((packed)) CaptionBoxView {
 void AwardLuckyCharm(World* world);
 void AddLife(void);
 
-
 extern s32 g_timerCaptionState;
-
 
 extern s32 g_memoryChecksumFailed;
 struct AssistController;
@@ -130,7 +127,6 @@ extern f32 g_scatterStagger;
 s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
 struct ValueListObject;
 
-
 struct __attribute__((aligned(16))) PickupQuad {
     s32 a, b, c, d;
 };
@@ -145,7 +141,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 ObjectLink g_pickupLinks[5] = {
-
     { 0, 0x25F, 0x2E4 },
     { 2, 0x25B, 0x324 },
     { 2, 0x25C, 0x328 },
@@ -691,7 +686,6 @@ s32 HandlePickupContact(Pickup* self, ObjectEvent* ev)
     return 1;
 }
 
-
 extern f32 g_pickupGlintInterval;
 void BouncePickupOffSurfaces(Pickup* self);
 void CollectPickupNearPlayer(Pickup* self);
@@ -976,7 +970,6 @@ void SetPickupState(Pickup* self, s32 state)
         }
     }
 }
-
 
 // Initialises a coin: its radii, speeds and retention factors, and a dropped coin's life of 8 to
 // 10 seconds.
@@ -1614,4 +1607,3 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         self->desc02()->setState(self, PICKUP_STATE_GONE);
     }
 }
-

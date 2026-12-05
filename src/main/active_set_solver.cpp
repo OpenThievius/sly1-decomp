@@ -80,7 +80,6 @@ struct PartDrawFrame {
     Quad16 qC0[4];
 };
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 struct PartDrawRequest;
@@ -137,27 +136,26 @@ struct ListFrameWords {
     s32 prev;
 };
 
-
 // Sets up the solver for count constraints: clears the record, allocates (from back memory) room
 // for twice as many items of 0x60 bytes, the item lists linked at +0x4C, and the square matrices
 // and vectors the pivoting uses.
 void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
 {
-	(void)FillMemory(self, 0, 0x50);
-	s32 n = count << 1;
-	self->slots = n;
-	s32 size = 0x60 * n;
-	self->items = (u8*)AllocateBackMemory(size);
-	(void)FillMemory(self->items, 0, size);
-	SetListLinkOffset(&self->active, 0x4C);
-	SetListLinkOffset(&self->atLow, 0x4C);
-	SetListLinkOffset(&self->atHigh, 0x4C);
-	SetListLinkOffset(&self->pending, 0x4C);
-	s32 sq = (n * n) << 2;
-	self->matrix = (f32*)AllocateBackMemory(sq);
-	self->factor = (f32*)AllocateBackMemory(sq);
-	self->rhs = (f32*)AllocateBackMemory(count << 3);
-	self->solution = (f32*)AllocateBackMemory(count << 3);
+    (void)FillMemory(self, 0, 0x50);
+    s32 n = count << 1;
+    self->slots = n;
+    s32 size = 0x60 * n;
+    self->items = (u8*)AllocateBackMemory(size);
+    (void)FillMemory(self->items, 0, size);
+    SetListLinkOffset(&self->active, 0x4C);
+    SetListLinkOffset(&self->atLow, 0x4C);
+    SetListLinkOffset(&self->atHigh, 0x4C);
+    SetListLinkOffset(&self->pending, 0x4C);
+    s32 sq = (n * n) << 2;
+    self->matrix = (f32*)AllocateBackMemory(sq);
+    self->factor = (f32*)AllocateBackMemory(sq);
+    self->rhs = (f32*)AllocateBackMemory(count << 3);
+    self->solution = (f32*)AllocateBackMemory(count << 3);
 }
 
 // Empties the solver's lists, clears every item and puts all items back in the pending list.
@@ -509,7 +507,6 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 a1, s32 n, BodyContact*
     }
 }
 
-
 // A part's share of the solved impulses: a linear and an angular one.
 struct PartImpulse {
     Vec4 lin;              // 0x00
@@ -627,4 +624,3 @@ void SolveActiveSetSystem(s32 count, u8* data, f32* values, f32* out)
         out[i] = *(f32*)(loc.items + i * 0x60 + 0x34);
     PopBackMemoryMark();
 }
-

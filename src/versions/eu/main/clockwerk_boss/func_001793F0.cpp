@@ -16,4 +16,3 @@ void StartJetpack(Jetpack* self)
     ((F32P*)(base + 0x598))->v = 0.0f;
     *(AnimRecord**)(base + 0x594) = FindAnimRecord(0x36A);
 }
-

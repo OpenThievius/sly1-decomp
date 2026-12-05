@@ -51,7 +51,6 @@ struct Vec4;
 struct DeferredRequest;
 // Types other files define, named by the parameters of their functions declared here.
 
-
 // Initialises the collider: the switched collider's defaults, cameraMode = 1, two 0x40-byte front-heap
 // tables (linkedObjects, linkedIds) and the ranges -1.5 to 1.5 and -0.7 to 0.7 at 0x650-0x65C.
 void InitPlayerLinkedCollider(PlayerLinkedCollider* self)
@@ -119,7 +118,6 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     VectorToAngles((Vec3*)&self->worldRot, &self->baseYaw, &self->basePitch);
 }
 
-
 // Per-frame update: updates the switched collider and, when it has a target, checks the target's
 // method 0x4D: if true, every other object of id class 5 (up to 8) that is not in state 0xB is sent
 // to state 0xA and f580 is cleared; otherwise f580 is set to 1.
@@ -186,7 +184,6 @@ void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
     }
 }
 
-
 // Called when the collider is switched on (p non-zero) or off: on, pushes the caption box and a
 // camera controller (anchored on its object, using its own orientation if set) and sets the state
 // walker's target 0x359; off, pops the box and removes the controller.
@@ -214,7 +211,6 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
         SetStateWalkerTarget(self->stateWalker, 0x358);
     }
 }
-
 
 // Collider filter: rejects a collider with flag bit 43, one whose root is the collider itself, one
 // already in the pool, and one that either it or the pool's chosen item refuses (method 0x38);
@@ -322,7 +318,6 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
     }
 }
 
-
 // When the state walker's current and target keys are both 0x359 and the pool has a chosen object,
 // sets the walker's target to 0x35A.
 void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self)
@@ -337,8 +332,6 @@ void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self)
         }
     }
 }
-
-
 
 // Passes the notification to the switched collider and, for kind 0x13, reacts to the message code:
 // 0x35B from the state walker's player launches an object of the pool; from the agent's player code
@@ -366,7 +359,6 @@ void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind
     }
 }
 
-
 // A collider may contact arg when the ordinary collider test allows it or arg is in the collider's
 // pool.
 s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* arg)
@@ -382,8 +374,6 @@ s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* arg)
     }
     return 0;
 }
-
-
 
 // Starts an effect: through the linked agent's method 0x148 when there is an agent, else as a
 // switched collider's.
@@ -430,7 +420,6 @@ struct ArcPointStep {
     f32 rateB;
     f32 rateC;
 };
-
 
 // Initialises the arc element (its kinds 0x1A and the other one mirror each other): size 160 by
 // 125.4, the edge positions and the 57 points, each with an angular step of 1/57 and its start
@@ -652,8 +641,6 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
 extern Rgba4 g_arcTickColorFrom;
 extern Rgba4 g_arcTickColorTo;
 
-
-
 struct FadeClamp {
     static f32 Of(f32 x, f32 lo, f32 hi)
     {
@@ -724,7 +711,6 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(ya), 0, 0);
     AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(yb), 0, 0);
 }
-
 
 void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf);
 void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
@@ -1136,7 +1122,6 @@ struct ArcDrawRequest {
     u8 pad00[0x60];
     HeldItemSparkle* arc;         // 0x60
 };
-
 
 void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* buf, s32 a);
 

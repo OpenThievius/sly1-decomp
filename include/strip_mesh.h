@@ -30,5 +30,4 @@ struct StripMesh {
     void* hook;             // 0x24: an object whose first slot gives the node (CursorHook, placed_object_model.cpp)
 };
 
-
 #endif

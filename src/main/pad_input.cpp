@@ -95,7 +95,6 @@ void InitPadSystem(void)
     InitPadRecord(&g_padRecord, 0, 0);
 }
 
-
 void UpdatePadRouting();
 
 // Sets the given pad-select flags and updates the routing.
@@ -114,7 +113,6 @@ void ClearPadSelectFlags(u32 mask)
     g_padSelectFlags = g_padSelectFlags & mask;
     UpdatePadRouting();
 }
-
 
 // Chooses the pad routing from the pad-select flags: 0 when bit 0x84 is set, else 5 for bit 1,
 // 4 for bit 2, otherwise 7.
@@ -321,7 +319,6 @@ void UpdatePadConnection(PadRecord* self)
     }
     SetPadConnectionState(self, mode, n);
 }
-
 
 // Moves the pad's connection to mode and step n and stamps the time; does nothing if neither
 // changed. Step 0 forces mode 1 and clears the device type; reaching step 3 asks for the vibration
@@ -828,7 +825,6 @@ void SetButtonCodeFlags(s32 flags)
 LINKER_REMNANT(func_0016F470);
 
 extern const char g_scrambledPassword[24];
-
 
 // The code ending in Square, Square, Square: a test left in the game. In A Perilous Ascent (level
 // 0x400) with completion mask bits 2 and 4 (ComputeCompletedGoals), 99 coins and no lives left, it

@@ -87,16 +87,9 @@ typedef char check_VifWriterState[sizeof(VifWriterState) == 0x24 ? 1 : -1];
 extern GsWriterState g_gsPacketWriter;
 extern VifWriterState g_vifPacketWriter;
 
-
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 #include "delayed_message_body.h"
-
-
-
-
-
-
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link.
@@ -116,20 +109,15 @@ typedef u64 UQuadword128 __attribute__((mode(TI)));
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 
-
-
-
 struct DmaChannel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
 
 void ActivateRenderFrame(void* a, s32 b);
 
-
 void ConstructPacketWriters(s32 flag, s32 code);
 
 extern void* g_lastDmaRefStart;
-
 
 void WriteGsFinishPacket(void* self, void* p, u8** n);
 void CloseDrawBuffer(void* obj, void* a, u8** b);
@@ -140,8 +128,6 @@ extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern s32 g_frameReadySemaphore;
 
-
-
 extern s32 g_drawFrameData;
 extern void* g_maskedImagesPacket;
 struct DmaChannel;
@@ -149,8 +135,6 @@ extern DmaChannel* g_gifChannel;
 
 struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-
-
 
 extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
@@ -164,7 +148,6 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 void SendRenderFrameToDma(RenderFrame* self, s32 flag);
 void BlitFrameToDisplay(void);
 void ReleaseFrameNodes(RenderFrame* self);
-
 
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
@@ -186,14 +169,12 @@ void ActivateRenderFrame(RenderFrame* f);
 void BlitFrameToDisplay(void);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
-
 struct FrameNode {
     u8 pad0[0x14];
     World* owner;
     u8 pad18[0x1088 - 0x18];
     void* pooledSlot;
 };
-
 
 extern void* g_drawingFrame;
 extern s32 g_frameReadySemaphore;
@@ -203,7 +184,6 @@ extern s32 g_frameDoneSemaphore;
 extern s32 g_nextBuildFrameIndex;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
-
 
 // A frame's colour record, as func_0015E6A8 reads it: 64-byte entries whose quadwords at +0x10
 // and +0x20 hold colours as four words, a run of colour quadwords, and where the packed colours go.

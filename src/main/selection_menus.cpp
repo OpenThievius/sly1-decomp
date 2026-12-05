@@ -323,7 +323,6 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
     }
 }
 
-
 struct KeyRecord;
 // Selects choice a with key index b (does nothing if both are unchanged): plays a sound for a
 // choice that is not the walker's (the first-time one when it is done, otherwise a per-choice sound

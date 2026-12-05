@@ -14,12 +14,12 @@ typedef void (*Fn_Table)();
 extern const Fn_Table g_baseReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadNothing, 0, 0 };
 extern const Fn_Table g_memoryReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadMemoryReader, 0, 0 };
 
-
 // Sets the ring's size and buffer and resets it.
-void InitRingBuffer(RingBuffer* ring, s32 size, u8* buf) {
-	ring->size = size;
-	ring->buf = buf;
-	ResetRingBuffer(ring);
+void InitRingBuffer(RingBuffer* ring, s32 size, u8* buf)
+{
+    ring->size = size;
+    ring->buf = buf;
+    ResetRingBuffer(ring);
 }
 
 // Empties the ring: all its space free and its positions at 0.
@@ -146,8 +146,9 @@ s32 ReadMemoryReader(MemoryReader* self, s32 want, void* dst)
 }
 
 // A reader that gives back no data: always 0.
-int ReadNothing() {
-	return 0;
+int ReadNothing()
+{
+    return 0;
 }
 
 LINKER_REMNANT(func_0013CCF0);

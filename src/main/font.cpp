@@ -43,13 +43,8 @@
 #include "functions/game_progress.h"
 struct BumpAllocator;
 
-
-
-
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 
 // An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
 #include "vtable_entry.h"
@@ -59,33 +54,22 @@ void CopyFont(Font*, Font*);
 extern Font* g_fonts[];
 extern Font* g_defaultFont;
 
-
 void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
 
-
 void CopyFontMetrics(Font* self, Font* dst);
 FontGlyph* FindFontGlyph(Font* self, u8 key);
-
-
 
 void SetFontClipRect(Font* unused, Vec4U* v, PacketWriter* obj);
 s32 AddFontImagesToFrame(Font* self, void* obj);
 
 extern Font* g_defaultFont;
 
-
-
-
-
-
-
 void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
 
 void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
-
 
 void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
@@ -97,7 +81,6 @@ extern Font* g_fonts[];
 
 s32 WrapFontString(Font* self, u8* s, f32 w);
 
-
 #include "font_frame.h"
 
 // Matched: for loop over i with D_00262264 + i * 0x88.
@@ -105,9 +88,6 @@ s32 WrapFontString(Font* self, u8* s, f32 w);
 extern s32 g_fontCount;
 
 void UploadFontImages(Font* self, void* arg);
-
-
-
 
 s32 WrapTextLines(TextReader* self, f32 limit);
 f32 MeasureTextWidth(TextReader* self);
@@ -124,8 +104,6 @@ struct FontHeader {
     u16 padE;
 };
 
-
-
 struct BufferedStream;
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
@@ -135,11 +113,7 @@ void func_0015E678(void);
 
 void RewindTextReader(TextReader* self);
 
-
-
 struct TextBoxLayout;
-
-
 
 void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
@@ -151,14 +125,10 @@ void CopyFont(Font* font, Font* out);
 void PopFontScale(Font* font);
 void PushFontScale(Font* font, f32 a, f32 b);
 
-
-
-
 void PushFontScale(Font* p, f32 a, f32 b);
 void PopFontScale(Font* p);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                    f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* s);
-
 
 // Forgets the default font.
 void ClearDefaultFont(void)
@@ -423,12 +393,12 @@ void PopFontScale(Font* obj) { obj->depth--; FontScale* item = &obj->stack[obj->
 // Slot 1 of the font: allocates a copy of the font with its scales multiplied by x and y.
 Font* CloneFont(Font* owner, f32 x, f32 y)
 {
-	Font* out = (Font*)AllocateObjectMemory(0x88);
-	out->vt = (const FontVt*)&g_fontMethods;
-	CopyFont(owner, out);
-	out->sx *= x;
-	out->sy *= y;
-	return out;
+    Font* out = (Font*)AllocateObjectMemory(0x88);
+    out->vt = (const FontVt*)&g_fontMethods;
+    CopyFont(owner, out);
+    out->sx *= x;
+    out->sy *= y;
+    return out;
 }
 
 // Copies a font: its metrics plus its id, images, texture words, glyph table and mask.

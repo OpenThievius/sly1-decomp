@@ -36,12 +36,8 @@
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
 
-
 // What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
 #include "sin_cos_pair.h"
-
-
-
 
 // The file's statics (.bss from 0x27C008).
 static s32 g_chickenCounter;  // a running count, reset by func_0014B608

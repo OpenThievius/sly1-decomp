@@ -60,7 +60,6 @@ struct World;
 
 struct VectorList4;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetArcSource;
 struct TargetHit;
@@ -81,7 +80,6 @@ struct OscillatorEntryScale { u8 pad[0x64]; f32 scale; };
 
 void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode);
 
-
 void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode);
 
 void* GetOscillatorEntryForVectors(void* self, s32 mode);
@@ -92,21 +90,13 @@ void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
 
 struct BufferedStream;
 
-
-
-
-
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
 struct AttachmentElement { u8 pad0[0x20]; SlotPointers* sub20; u8 pad1[0x2C]; };
 struct NodeAttachment { u8 pad0[0x54]; OscPart* node54; s32 count58; AttachmentElement* elems5C; };
 
-
 struct BufferedStream;
 
-
-
 void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag);
-
 
 struct OscillatorAxisEntry {
     s32 kind;
@@ -116,7 +106,6 @@ struct OscillatorAxisEntry {
     u8 pad20[0x40];
     s32 row;
 };
-
 
 struct OscillatorPlaneEntry {
     s32 a;
@@ -129,16 +118,11 @@ struct OscillatorPlaneEntry {
     f32 firstBlendScale;
 };
 
-
 f32 HashToUnitFloat(s32 i);
-
-
 
 #include "min_of.h"
 
 extern s32 (*g_warpCursorTables[6])[4];
-
-
 
 #include "common.h"
 #include "functions/heap.h"
@@ -150,33 +134,15 @@ struct ScaledTransform;
 struct Mat3;
 struct Vec4;
 
-
 struct ContactTrackerRecord;
 void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
 struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
 
-
-
-
-
 struct ZoneTargetEntry;
 void FillTrackedNodes(ContactTrackerRecord* self);
 
-
-
 HoldingMember* FindArrivalPoint(s32 id, s32 parent);
 void PlaceAtArrivalPoint(TransformSet* self);
-
-
-
-
-
-
-
-
-
-
-
 
 extern u8 g_hideoutLevelKey[];
 
@@ -200,10 +166,7 @@ struct TargetLaunchFrame {
     f32 distance;       // 0x60: the distance of the best target candidate
 };
 
-
-
 struct BufferedStream;
-
 
 struct NextListed {
     static BaseObject* Of(ListFrame* it)
@@ -214,9 +177,7 @@ struct NextListed {
     }
 };
 
-
 void AddTrackedNode(ContactTrackerRecord* self, BaseObject* n);
-
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -235,8 +196,6 @@ struct AddGathererContact {
         }
     }
 };
-
-
 
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
 void BeginLevelExit(s32 flag, s32 fadeStyle);
@@ -440,7 +399,6 @@ struct OscillatorSweepEntry {
     f32 phaseOffset;        // 0x6C: the phase added to the clock term
     u8 pad70[0xD0 - 0x70];
 };
-
 
 // A weight already in a VU0 register, stored to a slot of its own as Scalar's is.
 static inline Vu0::Vec WeightOf(u128 w)
@@ -1408,7 +1366,8 @@ void StartContactTracker(ContactTracker* self) { StartPlacedObject(self); FillTr
 
 // Per-frame update of a contact tracker: collects the objects of kind 0x41 that touch it or its
 // children (with the contact point and normal), then sends each an event (DeliverObjectEvent).
-void CollectTouchingObjects(ContactTracker* self, f32 dt) {
+void CollectTouchingObjects(ContactTracker* self, f32 dt)
+{
     ObjectEvent ev;
     ObjectGatherer* p;
     UpdateCollider(self, dt);
@@ -1455,7 +1414,8 @@ void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
 
 // Initialiser of class 0x37: the contact tracker's, one more flag bit and collider anchors
 // (3, 0, 3, 0).
-void InitOverlapTracker(OverlapTracker* o) {
+void InitOverlapTracker(OverlapTracker* o)
+{
     InitContactTracker(o);
     o->flags538 |= ((u64)0x8000 << 28);
     SetColliderAnchors(o, 3, 0, 3, 0);
@@ -1642,7 +1602,8 @@ void AddTrackedKey(ContactTrackerRecord* self, s32 entry) { u32 n = self->count;
 
 // Adds e to the tracker's list of up to 32 nodes when it is one of the six accepted classes
 // (0x7E, 0x6E, 0x76, 0x70, 0x71, 0x81).
-void AddTrackedNode(ContactTrackerRecord* self, BaseObject* e) {
+void AddTrackedNode(ContactTrackerRecord* self, BaseObject* e)
+{
     if (self->found < 0x20) {
         if (IsObjectOfKind(e, 0x7E) || IsObjectOfKind(e, 0x6E) || IsObjectOfKind(e, 0x76) ||
             IsObjectOfKind(e, 0x70) || IsObjectOfKind(e, 0x71) || IsObjectOfKind(e, 0x81)) {

@@ -302,7 +302,6 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* t);
 void SetWarpMenuOpen(WarpPageList* self, s32 a1);
 void DrawWarpMenu(WarpPageList* self);
 
-
 extern const ClassDescriptor<2> D_00217380 = { 0x0, 0x0, 0x0, 0x0, {
     0, 0,
 } };

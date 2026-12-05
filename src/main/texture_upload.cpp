@@ -32,8 +32,6 @@ struct ImageRecord;
 #include "texture_upload_packet.h"
 struct PaletteRecord;
 
-
-
 #include "dma_chain_block.h"
 #include "functions/game_progress.h"
 #include "functions/warp_menu.h"
@@ -45,55 +43,35 @@ extern s32 g_imageSlotsA;
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-
-
 // The GS register TEX0 an image or palette record keeps (ImageRecord at 0x18, PaletteRecord
 // at 0x10), as func_00168E78 and func_00168FB0 fill it: the base, width and format, the size
 // as powers of two, then the palette's base, format and load mode.
 
-
-
 void BeginImageTransfer(u32 dbp, u32 dbw, u32 dpsm, u64 rrw, u32 rrh, s32 x, void* ctx);
-
 
 // The file's .data (0x2626D0 to 0x2626E8): the mesh queue's count and the bump allocator.
 s32 g_meshQueueCount = 0;
 BumpAllocator g_bumpAllocator = { 0 };
 
-
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
-
-
-
 
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
 
-
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-
 extern s32 g_imageRecordCountA;
 extern s32 g_imageRecordCountB;
-
 
 // The start of what a queue entry copies: two GIF tags whose words func_001694A0 marks (bit
 // 15) when the entry has a flag.
 
-
-
-
-
-
-
 extern s32 g_imageRecordCountB;
 extern s32 g_imageRecordCountA;
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
-
-
 
 // Sets up the bump allocator (0x1E00 to 0x4000) and empties the mesh queue.
 void InitMeshQueue()
@@ -135,7 +113,8 @@ void BeginImageTransfer(u32 dbp, u32 dbw, u32 dpsm, u64 rrw, u32 rrh, s32 x, voi
 
 // Sets a palette's TEX0 fields: its VRAM address, a pixel format by whether it has at most 16
 // colours, and the palette load flag.
-void BuildPaletteTexRegister(PaletteRecord* self, u32 a1){
+void BuildPaletteTexRegister(PaletteRecord* self, u32 a1)
+{
  GsTex0* bits = (GsTex0*)&self->texWordBits;
  bits->cbp = a1;
  bits->psm = (self->f4 <= 0x10) ? 0x14 : 0x13;

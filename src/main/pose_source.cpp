@@ -48,38 +48,18 @@
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 
-
-
-
 // The owner's slot 40 (PlacedObjectDescriptor::adjustAttachedPosition) is told what was asked.
 typedef void (*VectorCurveToldFn)(PlacedObject* self, f32* a, f32* b);
-
-
-
-
-
-
-
-
-
-
-
 
 // What FindCurveSegment (func_0011EE70) gives back: the segment's length and the time into it,
 // and the segment's first key.
 struct CurveSegment { f32 diff; f32 delta; u8* ptr; };
-
-
 
 // The owner's slot 41 (PlacedObjectDescriptor::applyFrameOffsetToPose) is told what was asked.
 typedef void (*AxisRotationToldFn)(PlacedObject* self, void* a, void* b);
 
 // The angles and their rates EvaluateAxisCurves gives an axis rotation curve (func_0011FF08).
 struct AngleSample { s32 a[4]; s32 b[4]; };
-
-
-
-
 
 struct AxisCurveClosure {
     u8 a[0x30];
@@ -91,61 +71,27 @@ struct AxisCurveClosure {
     f32 first;
 };
 
-
-
-
-
-
-
-
-
-
 // A class's property list (g_classPropertyLists) seen from its first descriptor pointer: the
 // descriptor, then the word before the next one.
 struct PropertyListSlot { void* node; s32 pad; };
-
-
-
-
-
 
 // EXACT: reuse parameter a1 directly instead of a local copy
 
 extern u8 g_classDescriptorTable[];
 
-
-
-
-
-
 // EXACT: dtor of the temp called before e = rp; array dtor written as while (buf != e) { e--; dtor(e,0); }
-
 
 typedef void (*PropertyMethodFn)(void);
 
 union PropertyValues { ScriptValue buf[32]; f32 f[8]; s32 i[2]; };
 
-
-
-
-
-
-
-
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-
 
 // The angles and their rates EvaluateVectorKeyCurve gives a keyed rotation curve (func_00120130).
 struct KeyedAngleSample { u8 bytes[0x20]; };
 typedef void (*KeyedRotationToldFn)(PlacedObject* self, void* output, void* state);
 
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
-
-
-
 
 // Gives the owner the position and the orientation this attachment gives (slots 29, 30, 32, 33).
 struct PoseLocals {
@@ -177,7 +123,6 @@ extern const PositionCurveVt g_positionCurveKind0Methods;
 extern const PositionCurveVt g_positionCurveKind1Methods;
 extern const PositionCurveVt g_positionCurveKind2Methods;
 
-
 extern const RotationCurveVt g_rotationCurveKind0Methods;
 extern const RotationCurveVt g_rotationCurveKind1Methods;
 extern const RotationCurveVt g_rotationCurveKind2Methods;
@@ -186,7 +131,6 @@ extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
 
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
-
 
 // The dispatch tables func_00121160 gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
@@ -1083,7 +1027,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* parent, 
 // Evaluates the keyed rotation curve's raw vector keys at key, giving values and slopes.
 void GetKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* other, s32 flags, f32* values, f32* slopes, f32 key, f32 scale)
 {
-	EvaluateVectorKeyCurve(self->count, self->keys, flags, values, slopes, key, scale);
+    EvaluateVectorKeyCurve(self->count, self->keys, flags, values, slopes, key, scale);
 }
 
 // Reads the rotation keys from the stream and sets closed when the curve loops: the rotation from
@@ -1109,7 +1053,7 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, Stream83* arg)
 // Gives the key count and times of the keyed rotation curve.
 void GetKeyedRotationCurveKeyTimes(KeyedRotationCurve* self, s32* outCount, f32** outTimes)
 {
-	GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
+    GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
 // Evaluates the three per-axis curves into a diagonal scale matrix (the rest zeroed).
@@ -1136,7 +1080,7 @@ void ReadAxisScaleCurve(AxisScaleCurve* self, Stream83* p)
 // Gives the key times of the three per-axis scale curves.
 void GetAxisScaleCurveKeyTimes(AxisScaleCurve* self, s32* outCount, f32** outTimes)
 {
-	GatherAxisCurveTimes(self->axis, outCount, outTimes);
+    GatherAxisCurveTimes(self->axis, outCount, outTimes);
 }
 
 // Evaluates the keyed curve into a diagonal scale matrix (the rest zeroed).
@@ -1157,13 +1101,13 @@ void EvaluateKeyedScaleCurve(KeyedScaleCurve* self, PlacedObject* unused, s32 mo
 // Reads the scale keys from the stream.
 void ReadKeyedScaleCurve(KeyedScaleCurve* self, Stream83* stream)
 {
-	ReadVectorKeys(&self->count, &self->keys, stream);
+    ReadVectorKeys(&self->count, &self->keys, stream);
 }
 
 // Gives the key count and times of the keyed scale curve.
 void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outTimes)
 {
-	GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
+    GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
 // Evaluates a weighted blend of position curves at time dt (through the cyclic ranges of its
@@ -1257,7 +1201,6 @@ static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
     r.r[2] = z;
     *out = r;
 }
-
 
 // Evaluates a weighted blend of rotation curves at time dt (through its sequence's cyclic ranges if
 // any): a rotation matrix to out0 and an angular velocity to out1 (either may be null). Targets of
@@ -1517,7 +1460,8 @@ PositionCurve* CreatePositionCurve(s32 kind)
 }
 
 // Allocates a rotation curve of the given kind (0 to 2) and sets its method table; null otherwise.
-RotationCurve* CreateRotationCurve(s32 kind) {
+RotationCurve* CreateRotationCurve(s32 kind)
+{
     RotationCurve* p;
     switch (kind) {
     case 0:
@@ -1603,10 +1547,10 @@ WeightCurve* CreateWeightCurve(u32 kind)
 // for the owner.
 Attachment* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table)
 {
-	Attachment* node = (Attachment*)PopZeroedFreeSlot(&root->attachmentPool);
-	node->vt = table;
-	table->init(node, value);
-	return node;
+    Attachment* node = (Attachment*)PopZeroedFreeSlot(&root->attachmentPool);
+    node->vt = table;
+    table->init(node, value);
+    return node;
 }
 
 // Creates an owner-type pose source on the given world and owner and copies this one into it.
@@ -1630,12 +1574,12 @@ void CopyPoseSource(Attachment* self, Attachment* src)
 // Sets the owner and puts all four mode bytes at -1 (unset).
 void InitPoseSource(Attachment* self, PlacedObject* value)
 {
-	s8 m = -1;
-	self->owner = value;
-	self->mode2 = m;
-	self->mode3 = -1;
-	self->mode1 = m;
-	self->mode0 = m;
+    s8 m = -1;
+    self->owner = value;
+    self->mode2 = m;
+    self->mode3 = -1;
+    self->mode1 = m;
+    self->mode0 = m;
 }
 
 // Removes the pose source from its owner's list and lets the owner's method 0x2B update; if it was
@@ -1691,9 +1635,9 @@ void GetOwnerRotation(Attachment* self, Mat3* out1, Vec4* out2)
 // Gives the owner's link record value and a slope of 0.
 void GetOwnerValue(Attachment* self, f32* value, f32* slope)
 {
-	LinkRecord* rec = (LinkRecord*)self->owner->linkRecord;
-	*value = rec->initialAngle;
-	*slope = 0.0f;
+    LinkRecord* rec = (LinkRecord*)self->owner->linkRecord;
+    *value = rec->initialAngle;
+    *slope = 0.0f;
 }
 
 // Copies the 3-row identity matrix into out.
@@ -1708,7 +1652,7 @@ void GetIdentityMatrix(Attachment* unused, Mat3* out)
 // Gives entry index of the owner's animation value array.
 f32 GetOwnerIndexedValue(Attachment* self, s32 index)
 {
-	return self->owner->defaultValues[index];
+    return self->owner->defaultValues[index];
 }
 
 // Picks the source's two modes from the owner: its own defaultPositionMode and defaultOrientationMode unless they are -1,
@@ -2220,16 +2164,16 @@ void GetSnapshotRotation(OwnerSnapshotAttachment* src, Mat3* d0, Vec4* d1)
 // Gives the two values saved in the snapshot.
 void GetSnapshotValue(OwnerSnapshotAttachment* self, f32* first, f32* second)
 {
-	*first = self->value;
-	*second = self->slope;
+    *first = self->value;
+    *second = self->slope;
 }
 
 // Copies the snapshot's second matrix (the identity set at init) into output.
 void GetSnapshotMatrix(OwnerSnapshotAttachment* self, Mat3* output)
 {
-	output->r[0] = self->matrix.r[0];
-	output->r[1] = self->matrix.r[1];
-	output->r[2] = self->matrix.r[2];
+    output->r[0] = self->matrix.r[0];
+    output->r[1] = self->matrix.r[1];
+    output->r[2] = self->matrix.r[2];
 }
 
 // Gives entry i of the snapshot's value array.
@@ -2262,11 +2206,11 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
 // Gives the linked position and vector, then calls the owner's slot 40 (adjustAttachedPosition) if it has one.
 void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* first, Vec4* second)
 {
-	*first = *self->pos;
-	*second = *self->vec;
-	OwnerToldFn callback = (OwnerToldFn)self->owner->desc02()->adjustAttachedPosition;
-	if (callback)
-		callback(self->owner);
+    *first = *self->pos;
+    *second = *self->vec;
+    OwnerToldFn callback = (OwnerToldFn)self->owner->desc02()->adjustAttachedPosition;
+    if (callback)
+        callback(self->owner);
 }
 
 // Gives the linked orientation and vector, then tells the owner through its slot 41 (applyFrameOffsetToPose).
@@ -2278,7 +2222,6 @@ void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* d1, Vec4* d2)
     d1->r[2] = s->r[2];
     *d2 = *self->vec2;
     self->owner->desc02()->applyFrameOffsetToPose(self->owner, d1, d2);
-
 }
 
 // Gives the two linked values, read through its value and slope pointers.
@@ -2407,7 +2350,6 @@ void InitAimPoseSource(TiltValueAttachment* self, PlacedObject* a1)
     self->tiltScale = 1.0f;
     self->sampleTime = 0.25f;
 }
-
 
 // Gives a rotation that points the owner along its velocity with up taken against gravity (the
 // collider's or the world's), tilted toward the change in velocity of the position source over f20

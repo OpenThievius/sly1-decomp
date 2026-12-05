@@ -15,7 +15,6 @@ struct ScaledTransform;
 struct Camera;
 struct OverlapTracker;
 
-
 struct ContactTracker;
 
 // The record at +0x550 (func_001F5590 sets it up, func_001F55A8 fills its two lists from the

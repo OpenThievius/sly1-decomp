@@ -51,20 +51,18 @@
 #include "functions/state_walker.h"
 #include "functions/world_contacts.h"
 
-
-
 struct ContactPairLink { BodyContact* f0; s32 f4; ContactPairLink* f8; Collider* fC; };
 
 struct ContactRowNode;
 struct ContactRowList;
 struct ContactRowSource;
 
-
 // Sets and clears flag bits (set, clr) of a pair of objects in the world's pair table (kept
 // symmetric for both orders). When the pair becomes active (all four low bits set, or bit 0x40) it
 // is linked in both objects' contact rows; when it stops being active the rows are unlinked, the
 // pair's contacts freed, the objects' root tries cleared and the row slots returned.
-void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clr) {
+void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clr)
+{
     ContactPairLink* n1;
     ContactPairLink* n2;
     s32 ia = a - w->tables;
@@ -103,7 +101,6 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
 struct ContactRowNode { s32 a0; ContactRowNode* next; void* a8; s32 value; };
 struct ContactRowList { ContactRowNode* head; };
 struct ContactRowSource { u8 pad0[4]; s32 value4; };
-
 
 // Takes a row from the world's pool, fills it from the source's value and pushes it on the
 // front of the list.
@@ -151,7 +148,6 @@ void* FindContactRow(Collider* self, Collider* other)
     return 0;
 }
 
-
 // The first word of the contact row between the two colliders, or 0 when there is none.
 s32 GetContactRowHead(Collider* self, Collider* other)
 {
@@ -168,7 +164,6 @@ struct SweepAxisSlot {
     void* owner;
     void* link;
 };
-
 
 // Adds two entries (the collider's start and end links) to each of the three sweep axes' tables
 // and marks the axes unsorted.
@@ -197,7 +192,6 @@ void AddColliderToSweepAxes(World* self, void* arg)
     } while (n >= 0);
     MarkSweepAxesUnsorted(self);
 }
-
 
 // Takes the collider's two entries out of each of the three axes: the scan passes the other
 // colliders' entries, remembers the collider's start entry (flag 0) and stops at its end entry,
@@ -250,7 +244,6 @@ void MarkSweepAxesUnsorted(World* a0)
 {
     a0->sweepSorted = 0;
 }
-
 
 // An entry of one of the three sweep axes (0x200 of them each in sweepAxes): a body's start (0)
 // or end (1) on the axis and the bound it reads.
@@ -317,24 +310,11 @@ void ClearRootObjectStateBits(void* a0, Collider* owner, u32 mask)
 
 #include "contact_parts.h"
 
-
-
-
-
-
 struct ContactCursor
 {
     BodyContact* prev;
     BodyContact* it;
 };
-
-
-
-
-
-
-
-
 
 struct ColliderPair;
 
@@ -440,7 +420,6 @@ void UpdateWorldContacts(World* w, s32 arg)
         o->kind = 7;
     }
 }
-
 
 // Clears the collider's state bits and sets contact pair flags against every collider that has
 // a contact table in use; flag 8 goes on one side or the other depending on whether either of

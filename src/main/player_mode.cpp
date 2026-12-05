@@ -34,7 +34,6 @@ struct World;
 
 struct Mat3;
 
-
 // Types other files define, named by the parameters of their functions declared here.
 struct ObjectLink;
 
@@ -56,7 +55,6 @@ float g_fastTimeScale = 1.5f;
 float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
-
 struct CountedTouchMessage {
     void* self;
     void* v;
@@ -66,9 +64,7 @@ struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-
 struct PooledContact;
-
 
 extern f32 g_stepScale;
 
@@ -364,7 +360,6 @@ void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag)
     TriggerScriptEvent(self, 2, 0, 0);
     self->desc->removeFromParent(self);
 }
-
 
 // Per-frame update of a counted collider: updates it as a collider, then counts a touch by the
 // player when the player is more than 2000 units away, or by the first object in its contacts when
