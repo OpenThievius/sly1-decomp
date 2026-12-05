@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the key is passed zero-extended to 16 bits
 FontGlyph* FindFontGlyph(Font* self, u16 key);
 f32 GetFontCharWidth(Font* self, s32 key)

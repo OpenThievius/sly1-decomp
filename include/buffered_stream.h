@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The reader func_00137290(rec, base, size, flags) sets up over a buffer (it aligns the end to
 // 64 bytes and returns rec): func_001372E0, func_00137398, func_001373B0, func_001373D0,
 // func_00137820, func_001378A0, func_00137A60 and the readers func_00137B90 .. func_00137DF8

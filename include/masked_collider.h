@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x20 (descriptor D_00218970, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
 // 0x24) and 0x25 (0x26). A collision object with a queue of commands (+0x550), a mask of the
 // objects it reacts to (+0x63C, with the lists it names) and a flag it sets while it is busy

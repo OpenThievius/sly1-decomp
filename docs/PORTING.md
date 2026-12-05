@@ -87,7 +87,7 @@ The game's sound runs on the IOP, in Sony's sound driver, which is not part of t
 executable and is not decompiled. The game's side is: it loads a bank by its start sector,
 starts a sound by bank handle and record number with a volume and pitch word, and adjusts and
 stops the voice the driver returns (docs/DISC.md, "Sound banks", lists the calls and the
-banks' layout). A port does as OpenRAC's port does: it answers those calls with its own sound
+banks' layout). A port answers those calls with its own sound
 engine, which reads the banks and decodes their SPU ADPCM samples itself, and it must answer
 every call the game waits on: src/main/iop_commands.cpp loops until a call is no longer
 pending or its reply word is no longer -1, and hangs on a call no one answers.

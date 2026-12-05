@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x6A (descriptor D_00221140, 0x300 bytes), a placed object (class 0x02) with nine
 // objects of its own, found through the table D_00262718 after loading. Written for this
 // project from what retail's code does (config/us/classes.tsv).

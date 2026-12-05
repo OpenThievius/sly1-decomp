@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x8F (descriptor D_0021B608, 0x6C bytes), a direct child of 0x01. Written for this
 // project from what retail's code does (config/us/classes.tsv). Fields follow the parent's
 // 0x34 bytes; pads keep each at its retail offset.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's lookup advances the pointer from FindEntryById by D_eu_00263710 32-byte entries, or 0.
 extern s32 D_eu_00263710;
 

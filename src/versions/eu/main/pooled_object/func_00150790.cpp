@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL: D_0026F5A0.f260 is at 0x570 (US 0x260) and D_002701F8.f324 at 0x5B0 (US 0x324).
 struct Glob_150790_eu { u8 pad0[0x570]; StepSequence* f260; };

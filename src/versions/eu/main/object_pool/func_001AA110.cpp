@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Walks the 37 object pointers of D_002486B0: each object whose field 0x560 is set gets its virtual slot 10 called on it.
 typedef void (*VFn_eu_001AAE58)(void* self);
 struct Obj_eu_001AAE58 { VFn_eu_001AAE58* vtbl; u8 pad[0x560 - 4]; s32 f560; };

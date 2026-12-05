@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the value is at 0x58C (US 0x300).
 struct State_001365A8_eu { u8 pad[0x58C]; f32 value;
     void set(f32 x, f32 lo, f32 hi) {

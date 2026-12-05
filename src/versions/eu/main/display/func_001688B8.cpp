@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: func_00201A18 is called with 3 (US 2) and func_00201D60 with 0x100 (US 0xE0).
 
 void InitDisplay(void)

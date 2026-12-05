@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The MPEG library's decoder (src/lib/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the
 // game's code calls it by, and the decoder state that handle keeps at +0x40. The fields are the
 // ones the library's functions read; the state's first words are also the table of callbacks

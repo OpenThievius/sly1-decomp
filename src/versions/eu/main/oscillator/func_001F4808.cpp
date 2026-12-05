@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL reads the state at offset 0x570 of the global block (US 0x260).
 struct Gl_eu_1F4808 { u8 pad[0x570]; s32 f570; };
 void StartObjectSubGroupFinish(ObjectSubGroup* self)

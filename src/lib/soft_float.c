@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The toolchain runtime's software floating point, double precision: the whole object,
  * 0x1FC910-0x1FD5D0 (pack, add, subtract, compare, multiply, divide, and the conversions to and
  * from integers and single precision). A double travels as its 64 bits. C, built by cc1

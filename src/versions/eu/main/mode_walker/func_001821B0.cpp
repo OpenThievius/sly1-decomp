@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the element's fields lie 0x310 later (aim at 0x580, icon 0x594, fade 0x598) and the
 // screen is 640 by 468.6 (scale 0.5463, centre 234.3 and 1920).
 struct SpinningSprite_eu {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's type information, second part, the whole object 0x200750-0x2014D0: the
 // ordering of two types, the match of a thrown type against a handler's, the routines the compiler
 // calls to fill in the type information of pointers, qualified types, functions, members and

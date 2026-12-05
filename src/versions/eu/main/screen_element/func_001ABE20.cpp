@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: state and timer sit 784 (0x310) bytes further on than in US.
 extern f32 g_gameTime;
 

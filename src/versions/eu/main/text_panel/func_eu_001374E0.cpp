@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: sets the word at 0x1C of a text layout (callers pass 0).
 struct Layout_eu_1374E0 {
     u8 pad0[0x1C];

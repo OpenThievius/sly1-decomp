@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x15F678 to 0x162890 (its .rodata from 0x24A2D0, its .data from 0x2623C0): the
 // level names, the game progress pointers and the code around them, the GIF packet writer with
 // its GCC vtable D_0024A6F8, and the vertex batch. Its .rodata ends with that vtable at 0x24A710:

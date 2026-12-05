@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's signals, its own object in retail: the table of 32 handlers a state record
  * keeps at +0x1D4, made on first use, and the raising of a signal through it (0 the default,
  * which sends the signal to this process; 1 ignored; -1 an error; else the handler, reset to

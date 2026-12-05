@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x1E (descriptor D_00219AF0, 0x570 bytes), a part with collision
 // that keeps a list of records of its own (+0x558: func_0019EA78 allocates one for an owner and
 // links it in, func_0019EBE8 takes it out; slot 17, func_0019E420, updates each and finds what

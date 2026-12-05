@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: sets up the 69 ring elements (50 Hz layout: fields 0x310 further on, tail 0x520 further on).
 struct Obj_1E5E70_eu {
     u8 pad0[0x524];

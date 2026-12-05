@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x45 (descriptor D_0021DAA8, 0x570 bytes), a direct child of class 0x03: a state
 // (0x550) with an object it creates (0x55C). Written for this project from what retail's code
 // does (config/us/classes.tsv); one struct. Its

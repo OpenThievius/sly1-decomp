@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: runs SetupScreenElementText on the object, then sets the float at 0x558 to 0.5.
 struct Obj_eu_1AE6A0 {
     u8 pad0[0x558];

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library from 0x1F9AD8 to 0x1F9EE8, built whole (config/us/files.tsv) as one file
 // between two exact edges; it could be several objects. func_001F9AD8 sends the IOP a reset
 // command (0x80000003) with its argument in the packet D_00628E40 and waits for the IOP to come

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1E08F8 to 0x1E2420 (its .rodata from 0x24E1C0, its .data from 0x275940): the
 // text formatter (ParseFormatSpec to FormatToStringBounded, its digits D_00275940, its jump
 // tables and strings), the string functions, the recursive lock and the render thread. It starts

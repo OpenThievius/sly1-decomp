@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A queued call: a function and three words, called once by RunQueuedCalls (func_001DBE48).
 // The 0x14-byte entries of the lists at World+0x1EC8 and World+0x1ECC: func_001DBBD8 takes one from
 // the world's pool at +0x1B14 (func_001B5EC0; func_001DB4C8 makes the pool of 0x400 entries of

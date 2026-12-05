@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: D_002701F8's mode and state are at 0x560 and 0x570 (US 0x250 and 0x260).
 struct CaptionBox_1D2BB8_eu { u8 pad0[0x560]; s32 mode; u8 pad564[0x570 - 0x564]; s32 state; };
 

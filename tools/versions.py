@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """The game versions this repository knows, from config/versions.json.
 
 Every tool takes its paths from here: a version's boot executable lives at

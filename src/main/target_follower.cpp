@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x16CE00 to 0x16E0B8: the target follower (class 0x47, include/target_follower.h),
 // the entry-table object (0x64) and the followable object (0x2A) that tells it what to follow.
 // Its name is ours, after the follower that most of its code serves.

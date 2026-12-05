@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The delayed message body record.
 #ifndef DELAYED_MESSAGE_BODY_H
 #define DELAYED_MESSAGE_BODY_H

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: opens a file on the IOP. Claims a handle of the file table (ClaimFreeFileHandle),
 // sends the open request (the flags without their top bits, the mode, the name up to 0x400
 // bytes) and waits for the reply; the handle's id and flags are set under the table's lock

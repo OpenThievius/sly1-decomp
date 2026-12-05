@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The source file from 0x19D410 to 0x19E040, built whole (config/us/files.tsv): the deferred
 // requests (func_0019D410 queues one in D_005E4700, func_0019D4B0 sorts them by group), the VIF
 // set-up each group's marker runs (func_0019DA30 ... func_0019DBB0), a GS sprite writer

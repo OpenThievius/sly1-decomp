@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the last choice open counts down while the record before it lacks 0x20 and its own lacks 1
 // (US looks one record lower), the start choice falls back one record at most, and the walkers
 // always start at choice 0.

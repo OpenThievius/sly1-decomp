@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The render frames, 0x15E6A8 to 0x15F678 (its .data from 0x262280; no .rodata or .bss of its
 // own): the two render frames and their lists, building, closing and submitting a frame's GS
 // and VIF buffers, the code checksum, the render thread and the blit to the display, ending with

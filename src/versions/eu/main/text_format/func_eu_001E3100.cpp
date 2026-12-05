@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Compares two zero-terminated u16 strings, returning the difference at the first unequal unit, or 0.
 s32 CompareWideStrings(u16* a, u16* b)
 {

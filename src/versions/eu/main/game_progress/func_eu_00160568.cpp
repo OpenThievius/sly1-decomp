@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Copies a 7-word table to the stack and stores in D_eu_00263710 the index of the first of five entries (via D_eu_002636D8) matching the argument.
 struct Table_eu_00160568 {
     s32 v[7];

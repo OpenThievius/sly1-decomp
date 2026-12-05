@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL lays Obj_11A338 out 0x310 bytes later from 0x208 on, no longer sets the current
 // entry here, takes the name from entry offset 8, and fetches the message with func_eu_001DDAB0(0xAA).
 void SetupScreenElementText(void* self);

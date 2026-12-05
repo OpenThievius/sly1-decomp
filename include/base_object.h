@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x01, the root of every object class (descriptor D_00217418, 0x34 bytes), and the
 // class descriptor every object points to. Written for this project from what retail's code
 // does (config/us/classes.tsv, docs/DISC.md "Objects").

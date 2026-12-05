@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The parameters a thread is made from (MakeThread, func_001F6A10): its entry, stack, stack size,
 // global pointer and priority. memory_card.cpp's background job (func_0018B670), movie_player.cpp's
 // decode thread and the render thread (func_001E2398) clear 0x30 bytes of one on the stack and fill

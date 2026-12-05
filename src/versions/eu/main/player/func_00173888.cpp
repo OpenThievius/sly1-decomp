@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL: the caption box's state and child sit at 0x570 and 0x5B0 (not 0x260 and 0x324).
 struct CaptionBox_eu {

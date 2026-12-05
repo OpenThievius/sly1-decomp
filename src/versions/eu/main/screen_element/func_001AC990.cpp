@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // When +0x570 is set and the argument is 0, calls func_eu_001AB2B0 with +0x574 and clears +0x570; then calls func_001AA998 (PAL 001AB790) on self.
 struct Obj_eu_001AD6E8 {
     u8 pad000[0x570];

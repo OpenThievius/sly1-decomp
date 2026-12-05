@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the warp map reads its label sizes from PAL's own addresses (D_eu_0027FDAC and D_eu_0027FDB0 are
 // US D_00276648 and D_00276650).
 // PAL's warp menu: its fields lie 0x2EC (blend, rgba) and 0x310 (current) later.

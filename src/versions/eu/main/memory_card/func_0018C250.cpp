@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the memory-card directory names carry SCES-50917, the title is "Sly Raccoon", and the save count is 11.
 s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 {

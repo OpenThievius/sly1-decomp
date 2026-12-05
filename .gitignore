@@ -1,6 +1,5 @@
-# Your own discs and everything read or generated from them never go into git
-# (LEGAL.md): disc images, the boot executables, splat's assembly and assets,
-# build output. tests/check_repository.py checks this.
+# Game data stays out of git (LEGAL.md; enforced by tests/check_repository.py):
+# disc images, extracted executables, splat output and anything built.
 /baserom/*
 !/baserom/README.md
 /asm/
@@ -12,20 +11,21 @@
 *.elf
 *.o
 
-# The proprietary compiler you supply (docs/TOOLCHAIN.md).
+# Compiler supplied by each contributor (see docs/TOOLCHAIN.md)
 /toolchain
 /toolchain/
 /wibo
 
-# Left in include/ by splat runs before its macro files were turned off (config/splat/,
-# generate_asm_macros_files); include/macro.inc is the project's own now.
+# Stale splat output from before its macro-file generation was disabled
+# (config/splat/, generate_asm_macros_files). The project maintains
+# include/macro.inc itself.
 /include/include_asm.h
 /include/labels.inc
 
-# Tools each contributor fetches for themselves, never distributed (decomp-permuter).
+# Third-party tools fetched locally and never redistributed (decomp-permuter)
 /tools/ext/
 
-# Python and editors
+# Python environments and caches, editor and OS files
 venv/
 .venv/
 __pycache__/
@@ -35,6 +35,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Agent worktrees and local settings
+# Local agent state
 .claude/worktrees/
 .claude/settings.local.json

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the object's fields are 0x28C later (f300..f314 at 0x58C..0x5A0).
 typedef void (*VFn_131140)(void* self, s32 arg);
 

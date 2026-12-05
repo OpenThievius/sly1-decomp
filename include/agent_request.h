@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A request an agent is asked to take (the agents' request slot: AcceptAgentRequest and its
 // overrides): a kind and the object it concerns. Written for this project from what retail's
 // code does.

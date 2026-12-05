@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Sums a float over a list: each step calls the node's info function at its offset.
 struct Info_eu_15E438 {
     u8 pad[0x18];

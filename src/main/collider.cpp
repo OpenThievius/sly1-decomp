@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1B7968 to 0x1BE1E8 (its .rodata from 0x24D280, its .data from 0x2746C0): the
 // collider (class 0x03): its registration, bounds, motion, anchors, attachments, contacts and the
 // solving of collider groups, then the heap sort of records (SwapSortRecords, HeapSortRecords)

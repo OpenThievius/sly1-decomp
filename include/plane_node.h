@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // One plane of a plane tree (the point graph's triangle tree, the value list's mask tree): a
 // normal and an offset, and the two children, below and above the plane. A child is a node's
 // address, or a leaf (a triangle, or a mask with bit 31 set).

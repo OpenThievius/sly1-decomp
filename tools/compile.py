@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Compile one C++ file (or C file) to an object the way the game was built.
 
     python3 tools/compile.py FILE.cpp OUT.o [--flags "-O2 ..."]
@@ -11,7 +11,7 @@ assembler matters: it expands `move` to `daddu`, where a modern GNU as writes
 `or`. A file's flags and compiler come from config/cflags.tsv: its own row
 (`file<TAB>flags<TAB>compiler`, the compiler optional), or the `default` row
 and the `compiler` row. The game is SN GCC 2.95.3; Sony's libraries are Sony's
-own 2.9-ee-991111, as OpenRAC builds its SDK objects. Every file also gets
+own 2.9-ee-991111. Every file also gets
 -ffunction-sections and -fdata-sections, so that the build can place each
 function and each global it defines at its address (tools/build.py). The
 functions the compiler makes for a file (a static initialiser, the constructor
@@ -24,7 +24,7 @@ driver's C predefines: the toolchain's own runtime (libgcc, compiled from C) has
 the C front end gives, such as __builtin_eh_return, which cc1plus lacks.
 
 A compiler that only exists as Sony's Linux build (2.9-ee-991111-01, the math
-library's) runs the way OpenRAC's rac1-decomp runs it: its own 32-bit Linux
+library's) runs as its own 32-bit Linux
 cc1plus with its own loader, from a folder of the toolchain directory, inside an
 i386 Linux container where the machine is not x86 Linux. Its preprocessor and
 assembler are the Windows ones of the same release.
@@ -65,7 +65,7 @@ LAYOUT_FLAGS = ["-ffunction-sections", "-fdata-sections"]
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
 # Sony's Linux compiler builds: the folder of the toolchain directory each may be unpacked to
-# (decomp.me's compilers release, as OpenRAC fetches them), and the Windows release whose
+# (decomp.me's compilers release), and the Windows release whose
 # preprocessor and assembler go with it.
 LINUX_TREES = ("ee-gcc-2.9-991111-01", "ee-gcc-2.9-dtls13010")
 LINUX_COMPANION = {"2.9-ee-991111-01": "2.9-ee-991111"}
@@ -347,7 +347,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
     release = compiler_for(source)
-    # Without the Linux build, its Windows companion builds the file, as rac1-decomp does: the
+    # Without the Linux build, its Windows companion builds the file: the
     # build still works, but what only the Linux build gives cannot match.
     is_c = src.suffix == ".c"
     linux = linux_cc1plus(release, "cc1" if is_c else "cc1plus") if release in LINUX_COMPANION else None

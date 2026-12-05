@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the arc's position and size 0x310 further on, and PAL's screen height, scale and centre.
 struct Arc_eu_1E83E0 {
     u8 pad0[0x52C]; f32 x; f32 y;

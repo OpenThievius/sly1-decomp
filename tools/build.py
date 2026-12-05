@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Build a version's executable and check it against retail.
 
     python3 tools/build.py [--version us] [-j N]

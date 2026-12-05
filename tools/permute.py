@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Try every order of some statements of a near miss, and keep the closest.
 
     python3 tools/permute.py FILE FUNC [--auto] [--version eu] [--unit SHARED.cpp] [--write OUT]
@@ -18,9 +18,6 @@ check.source_for(); with --unit, in that shared file's unit as PAL's own definit
 compared with retail as tools/check.py compares it. The score is the number of bytes that differ
 (another size counts every byte). It stops at the first EXACT order and prints it; --write saves
 the best candidate. Nothing it finds counts until tools/check.py says EXACT in the build.
-
-After OpenRAC's tools/permute.py (rac1-decomp, docs/agents/PERMUTER.md; credited in
-THIRD_PARTY_NOTICES.md); the code is ours.
 """
 
 import argparse

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Kind t2195: the attachments of a placed object (class 0x02, c02.h): a record that gives the
 // object a position, an orientation and values of its own, or takes them from somewhere else
 // (another object, a track of an animation, an aim). Written for this project from what

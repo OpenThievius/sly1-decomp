@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // How ApproachValueWithRamp (func_001EA4B8) moves a value to a target: at most maxSpeed a
 // second, slowing to endSpeed over the last rampTime seconds; func_001EA620 also limits the
 // change of speed to maxAccel. The 16-byte records of .data (D_00275C18, D_00276278 ...) are

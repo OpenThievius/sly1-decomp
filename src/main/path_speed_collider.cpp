@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The path-speed collider (class 0x24, under 0x21), 0x182470 to 0x182C18 (its .data from
 // 0x264230): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
 // travel-time table its motion steps through. Its end is base_object.cpp's proved start; its

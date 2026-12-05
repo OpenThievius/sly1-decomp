@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the aim's fields at 0x570 to 0x590 (US 0x260 to 0x280; PAL's ScreenElement is 0x310
 // bytes longer).
 

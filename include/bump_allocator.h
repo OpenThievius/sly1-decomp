@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Three words func_00168D68(allocator, start, limit) sets to { start, start, limit }
 // (texture_upload.cpp): func_00168D88 hands out the next size units and moves the cursor past them
 // (returning the old one), func_00168D78 puts the cursor back at the start, func_001690C0

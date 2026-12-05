@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x18F988 to 0x1921A8 (its .rodata from 0x24B5E0, its .data from 0x269B50): the
 // box collider (class 0x49), the seeking agent (class 0x0E), the point graph and its searches, the
 // screen owner, the target vectors (class 0x70) and the point objects. It starts at an exact edge

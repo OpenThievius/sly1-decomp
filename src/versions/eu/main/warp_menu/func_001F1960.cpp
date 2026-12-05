@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL has no sound-slot setup nor the virtual call, and its fields sit at 0x518, 0x570 and 0x574.
 typedef void (*VFn_1F1960)(void* self, void* arg);
 struct Obj_1F1960_eu {

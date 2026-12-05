@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x16E0B8 to 0x16F608: the pads (set-up, connection, polling, repeat steps and
 // analog values, include/pad_record.h) and the button codes (include/button_code.h). Its name
 // is ours, after the pad input it reads.

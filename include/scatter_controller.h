@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The scatter controller, the 0x24-byte record at D_00261EF0 (g_scatterController; pooled_object.cpp
 // defines it as zeros): ResetScatterController (func_00151A88) sets its count ranges and picks
 // its table of level bands, ScatterObjectsAtPoint (func_00152010) counts its two countdowns down

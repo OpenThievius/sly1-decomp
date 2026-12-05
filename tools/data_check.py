@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Check every global C defines at its PAL counterpart.
 
     python3 tools/data_check.py [--check]

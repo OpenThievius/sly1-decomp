@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the y scale and offset are 234.30508 where US has 246.4.
 void ProjectWarpEntryToScreen(WarpPage* self, s32 idx, s32 flag, f32* out)
 {

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Find game data and proprietary material in the files git would commit.
 
     python3 tools/proprietary.py            # scan this repository (tests/check_repository.py runs it)

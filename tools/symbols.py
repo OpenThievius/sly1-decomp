@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Address names and readable names, one mapping for every tool (docs/NAMING.md).
 
 A symbol is written in source either by its address name (func_XXXXXXXX, D_XXXXXXXX) or by the

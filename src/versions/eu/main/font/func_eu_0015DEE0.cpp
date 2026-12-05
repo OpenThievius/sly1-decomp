@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: stores a 16-bit value through a pointer, byte or half by the object's mode.
 struct Writer_eu_15DEE0 {
     s32 mode;

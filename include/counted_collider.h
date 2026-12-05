@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x4C (descriptor D_0021B9A8, 0x560 bytes), a counted collider: a part with collision
 // that counts its touches down and then goes away (TakeCountedColliderTouch sends its message,
 // lets go of its handle and removes it). Written for this project from what retail's code does

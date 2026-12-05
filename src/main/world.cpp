@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // From 0x1D9AC8 to 0x1DDCE0: the rest of class 0x19 (contacts, update, control, screen elements),
 // the world (class 0x6C) and its script functions. Its .data runs from 0x275600 to the zeroed
 // globals D_00275710 (g_currentWorld) to D_00275728 that close it; its .rodata is the pairs of

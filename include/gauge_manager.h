@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x68 (descriptor 0x6A0 bytes, parent 0x02), the manager of a menu-like screen: a count
 // and a table of 0x14-byte slots (+0x2E0), a device object (+0x42C), a timer, two parameter
 // sets and their blend. Written for this project from what retail's code does

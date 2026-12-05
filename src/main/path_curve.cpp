@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by func_0014D9A8,
 // with the method tables D_002176D0 and D_00217708), and the segment-length and lookup helpers.
 #include "common.h"

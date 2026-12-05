@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1549C8 to 0x15AAE0 (its .rodata from 0x24A120, its .data from 0x261F70): the
 // effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
 // and their delayed messages, the crossfade animator, the colour fade, the object gathering by

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x28 (descriptor D_002190B0, 0x890 bytes): a collision trigger. A zone record at +0x554
 // (TriggerZoneRecord: the objects that set it off, a mode, a clock) and four lists of ids and kinds that
 // say which objects count (func_0013F718); mode 4 is the last, then the state follows

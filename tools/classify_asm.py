@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Which functions of game code are original assembly, not C waiting to be matched.
 
     python3 tools/classify_asm.py           # writes config/us/original_asm.tsv and config/eu/'s
@@ -6,9 +6,8 @@
 
 Some retail code was written as assembly, and some words are what the linker left of a
 function it stripped. Matching those bytes by compiling C would misrepresent where they
-come from. This follows OpenRAC's classification (rac1-decomp, docs/ASM_CLASSIFICATION.md,
-credited in THIRD_PARTY_NOTICES.md): the rules below are ours, from the evidence in the
-bytes, and the table they write is committed so that CI needs no disc.
+come from. The rules below come from the evidence in the bytes, and the table they write is
+committed so that CI needs no disc.
 
 Three kinds, over game code and Sony's libraries; a function matched in C is C and is left out.
 
@@ -16,7 +15,7 @@ Three kinds, over game code and Sony's libraries; a function matched in C is C a
   made from C. A VU0 macro-mode instruction (COP2), a 128-bit multimedia instruction
   (MMI) that no function matched in C contains (COMPILER_EMITS), or the disassembler's own
   "handwritten" mark; or, in game code, a tail jump to another function, which SN GCC 2.95.3
-  never writes (OpenRAC finds the same: a tail jump means not SN 2.95.3).
+  never writes.
 - inline: C with inline assembly. The instruction that would make it hand-written sits in code
   the compiler shaped (GCC's own stack frame around it): the original developers wrote C that
   called small inline-assembly helpers, the way retail's bare sqrt.s comes from include/fpu.h's Fpu::Sqrt. It is C to
@@ -60,9 +59,9 @@ BRANCH = re.compile(r"^(j|jal|jr|jalr|b|bal|beq|bne|beqz|bnez|bgez|bgtz|blez|blt
 OWN_LINES = ("nonmatching", "glabel", "endlabel", "dlabel", "enddlabel")
 # Multimedia instructions the compiler is known to emit (tools/todo.py, COMPILER_EMITS).
 COMPILER_EMITS = todo.COMPILER_EMITS
-# Kernel, cache and system-control instructions, and the paired-pipeline and max/min floats: no
-# function matched in C holds one, and neither compiler emits them from plain C (docs/
-# ASM_CLASSIFICATION.md, "Kernel and system code"). sqrt.s is not here: __builtin_sqrtf gives it.
+# Kernel, cache and system-control instructions, and the paired-pipeline ones: no function
+# matched in C holds one, and neither compiler emits them from plain C (docs/ASM_CLASSIFICATION.md,
+# "handwritten"). sqrt.s is not here: __builtin_sqrtf gives it.
 SYSTEM = {"syscall", "eret", "ei", "di", "mfc0", "mtc0", "cache", "sync", "sync.l", "sync.p", "mtsa", "mfsa",
           "multu1", "div1", "divu1", "mfhi1", "mflo1", "mthi1", "mtlo1"}
 # max.s and min.s are not here: g++'s minimum and maximum operators (`a <? b`, `a >? b`) emit them
@@ -242,8 +241,8 @@ def sdk_assembly(funcs):
     was assembled from a .S file, as that member's debug section (.mdebug) names its source.
 
     The member's code is compared with retail's word for word, apart from the fields its
-    relocations fill in. Only the .S or .c of the source is used, as OpenRAC does (rac1-decomp,
-    docs/reference/ASM_CLASSIFICATION.md): no code, name or header of the archive is taken.
+    relocations fill in. Only the .S or .c of the source is used: no code, name or header of the
+    archive is taken.
     """
     import subprocess
     import tempfile

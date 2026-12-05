@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL adds a check after the switch: for 0 or 12, a state other than 2 forces 11 and f14 = 1.
 s32 PollMemoryCard(MemoryCard* o)
 {

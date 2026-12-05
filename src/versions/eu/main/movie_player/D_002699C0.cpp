@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the sixteen titles are string ids (0xAD to 0xBC), where US has pointers to the strings.
 const char* g_movieTitles[16] = {
     (const char*)0xAD,

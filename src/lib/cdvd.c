@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The CD/DVD library, one object in retail from 0x202D08 to the pad library (0x203FD0), as its
  * identification string names it: the remote calls to the IOP's CD/DVD modules (bind, the
  * commands of its two clients, the read and its end callback), the semaphores that keep one

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // For a 16-bit code below 0x80, returns the bit 8 of its PAL table D_eu_0024FB49 entry; otherwise returns 1 only for 0x3000.
 extern u8 D_eu_0024FB49[];
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The movie player's data sink: a C++ class with two virtuals (GCC vtables D_0024B598, for the
 // IPU's input DMA channel, and D_0024B5B8, for the ring buffer in the IOP's memory read through
 // the SIF; vptr at +0). Written for this project from what retail's code does

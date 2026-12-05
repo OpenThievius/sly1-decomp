@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library's system call stubs, their own object from 0x1F6900 to 0x1F6EE0, built whole
 // (config/us/files.tsv): 68 stubs of four instructions each (the call number into $v1, syscall,
 // return), func_001F6900 to func_001F6D30, and four wrappers, func_001F6D40 to func_001F6E78,

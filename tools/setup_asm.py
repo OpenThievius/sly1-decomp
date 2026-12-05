@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Generate asm/<version>/ from your boot executable with splat.
 
     python3 tools/setup_asm.py [--version us]

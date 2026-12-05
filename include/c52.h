@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x52 (descriptor D_00219A20, 0x2D0 bytes), a placed object that adds no fields of its
 // own to class 0x02. Written for this project from what retail's code does
 // (config/us/classes.tsv).

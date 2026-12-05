@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the child pointer is at 0x5B0 (US 0x324).
 struct Node_1363D0_eu { u8 pad0[0x5B0]; void* child; };
 void ResetScreenElement(void* self);

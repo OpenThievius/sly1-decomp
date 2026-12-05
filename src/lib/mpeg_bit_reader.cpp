@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The MPEG library's bit reader over a ring buffer, from 0x2115C0 to 0x2117D0, built whole
 // (config/us/files.tsv): its set-up (func_002115C0), the peek at the next bits
 // (func_002115F8), the advance that refills the 64-bit window a byte at a time, wrapping at the

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The movie player (D_00269A00): the stream its data comes through, the two sinks a transfer
 // goes to (a ring buffer in the IOP, and the IPU's DMA channel) and the player itself.
 // src/main/movie_player.cpp defines the sinks' methods and the player; main_loop.cpp reads

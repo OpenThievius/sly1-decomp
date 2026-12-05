@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's flag pair and the field at 8 are 16-bit.
 typedef void (*VFn_1AE758)(void* self, void* arg);
 void SetupScreenElementText(void* self);

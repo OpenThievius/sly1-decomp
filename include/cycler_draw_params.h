@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The cycler draw params record.
 #ifndef CYCLER_DRAW_PARAMS_H
 #define CYCLER_DRAW_PARAMS_H

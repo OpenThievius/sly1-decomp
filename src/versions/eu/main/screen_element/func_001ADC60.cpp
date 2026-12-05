@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Runs the sub-object's update with two table floats, stores the result, sets the pointer at 0x520, then stores a timer value and either moves the object or sets its text.
 extern f32 D_eu_0027DB98;
 extern f32 D_eu_0027DB9C;

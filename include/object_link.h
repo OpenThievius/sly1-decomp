@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An entry of the link tables ResolveObjectLinks (func_00124DF8)(self, count, table) walks when an object is set up:
 // for each entry it finds the object id `id` names (func_0015A418, kind 1, or 5 with flag 1,
 // | 0x100 with flag 0x20) and, unless flag 8, stores it at self + offset; unless flag 4 it calls

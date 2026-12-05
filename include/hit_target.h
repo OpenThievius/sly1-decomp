@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x43 (descriptor D_0021D848, 0x5B0 bytes), a direct child of class 0x03: a state
 // (0x550) that counts up through eight steps (0x568) as it is hit, then is done at 9. Written
 // for this project from what retail's code does (config/us/classes.tsv); one struct.

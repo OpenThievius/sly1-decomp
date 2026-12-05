@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the placement table's vertical offsets are 14.0f where US has 20.0f (and -14.0f for -20.0f),
 // and a few other entries differ: 36 of its 37 entries are US's shape with PAL's values.
 ElementPlaceTable g_elementPlaces = {

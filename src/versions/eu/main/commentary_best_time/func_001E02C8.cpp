@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the object fields sit 0x310 bytes later (0x568..0x57C); the best-time text is a
 // translated label (text id 0xAB) followed by the formatted time, built in a 16-bit string
 // on the stack, and the opening line is text id 0xA9.

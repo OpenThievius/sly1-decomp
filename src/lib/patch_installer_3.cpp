@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library's third patch installer, its own object from 0x1FA890 to 0x1FA9B0, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
 // (func_001FA890, func_001FA8D8, func_001FA8E8, original assembly: config/us/original_asm.tsv),

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's state change of a sliding UI object: picks the new position and speed for the mode and notifies.
 struct Obj_eu_1AA998;
 struct Vt_eu_1AA998 {

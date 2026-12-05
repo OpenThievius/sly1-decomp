@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Find declarations whose return type contradicts the function they declare.
 
     python3 tools/decls.py            # every declaration in src/ that looks wrong

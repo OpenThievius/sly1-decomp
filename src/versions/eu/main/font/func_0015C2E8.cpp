@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: SetFontClipRect's twin with PAL's vertical scale (0.546296 for NTSC's 0.454545):
 // packs the clip rectangle into a scissor register write.
 void SetFontClipRect(Font* unused, Vec4U* v, PacketWriter* obj)

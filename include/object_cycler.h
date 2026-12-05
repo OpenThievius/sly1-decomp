@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x40 (descriptor D_0021C598, 0x6A0 bytes), a part with collision that moves between
 // states (slot 20 and 45 set one, slot 17 steps it) and shows one of up to sixteen objects (or one
 // of eight, in mode 1) at a time. Written for this project from what retail's code does

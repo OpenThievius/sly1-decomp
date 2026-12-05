@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's DrawSlidingGlyphElement (US func_001ACAA8): the fields moved (+0x310) for a wide text at
 // +8, its length by func_eu_001E3018, and the extra func_eu_001374E0 call on the frame's layout.
 struct Element_eu_1AD800 {

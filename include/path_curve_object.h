@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x6E (descriptor D_00217740, 0x38 bytes), a path curve object: an object that keeps a
 // key-frame curve (include/path_curve.h) read from the level stream and moves it with its frame,
 // and the four classes under it: 0x6F (0x60), 0x70 (0x70), 0x71 (0x5C) and 0x72 (0x40).

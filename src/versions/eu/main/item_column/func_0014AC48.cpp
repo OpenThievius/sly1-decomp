@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's entries start at 0x574 with a 0x570 stride, call SetupScreenElementText and SetScreenElementScale(0.5) and skip the sub-object writes.
 typedef void (*VFn_14AC48)(void* self);
 void SetScreenElementSlideInTime(void* self, f32 v);

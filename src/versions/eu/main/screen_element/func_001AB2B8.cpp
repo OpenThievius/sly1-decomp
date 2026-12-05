@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields 0x310 further on, the text goes to a local buffer handed to SubstituteScreenElementGlyphs
 struct Self_1AB2B8_eu {
     u8 pad0[0x524];

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The constructor list D_0027B130 that RunConstructorsOnce walks: its count (0x12), the static
 // initialisers of the files that have one (their _GLOBAL_$I$ functions), then a zero; after it,
 // in the same run of words, the destructor list (its count, 3, the three exit functions, a zero)

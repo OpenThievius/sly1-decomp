@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // 0x14EE40 to 0x1533A8 (its .rodata from 0x249FE0, its .data from 0x261CC8 to 0x261F28): the
 // methods of classes 0x46, 0x23, 0x65 and 0x61, the threshold tables of ScatterController and the
 // display-list writer (PacketWriter, with its base vtable D_0024A0E0). Its .rodata ends with

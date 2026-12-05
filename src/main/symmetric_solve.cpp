@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The symmetric solve, 0x14B0C0 to 0x14B550 (no .rodata, .data or .bss of its own):
 // FactorSymmetricMatrix and SolveFactoredSystem, the factor and the forward and back
 // substitution the active-set solver (active_set_solver.cpp) runs each round. Its edges are not

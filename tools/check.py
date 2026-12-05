@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Compile C++ and compare one function with retail, byte for byte.
 
     python3 tools/check.py FILE.cpp FUNC [FUNC ...] [--version us|eu] [--diff]

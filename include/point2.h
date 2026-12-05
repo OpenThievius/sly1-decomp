@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A point of two floats: the ring's outline points, a sound's position on the map, a texture
 // coordinate pair.
 #ifndef POINT2_H

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """The alignment padding between the data C defines: config/us/padding.tsv.
 
     python3 tools/padding.py           # writes config/us/padding.tsv

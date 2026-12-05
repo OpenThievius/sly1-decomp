@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL runs at 50 Hz (50.0f) and uses a 468.61017f screen height.
 void FadeScreenToBlack(f32 t)
 {

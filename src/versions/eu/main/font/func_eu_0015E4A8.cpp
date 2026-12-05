@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: lays the reader's text out in lines no wider than the limit (0 for no limit),
 // breaking after the last space or hyphen that fits, and records each line's start and width (less
 // its trailing spaces), the widest line, the line count and the text's height, for func_eu_0015E7E0.

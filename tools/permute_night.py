@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Run decomp-permuter on near misses one after another, unattended, and keep what reaches zero.
 
     python3 tools/permute_night.py FUNC [FUNC ...] [--minutes 28] [--jobs 12]

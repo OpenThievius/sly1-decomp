@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // BYTES 625/628 (99.5%), checked 2026-11-01
 // Still differs: Draws a multi-line string aligned in a box; 3 lines differ: the load of halign before the ==2 compare uses v1/v0 swapped versus retail.
 // Draws a multi-line string aligned inside a box, glyph by glyph through the font's virtual calls.

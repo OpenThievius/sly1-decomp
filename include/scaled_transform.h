@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x50-byte transform BuildPlacedObjectTransform makes (func_0016A178's callers scale it before
 // ApplyPlacedObjectTransform and DrawCollider draw with it): a matrix of four quads, then the two
 // fades a part is drawn with at 0x40 and 0x44 (the outer one is also the fade a beam is drawn

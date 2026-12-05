@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The cone agent (class 0x0A), 0x167D68 to 0x168130 (no .rodata, .data or .bss of its own): its
 // set-up, start, draw and free test. Its start is placed_object_model.cpp's proved end (that
 // file's static initialiser); its end is not proved by retail, only by the change of role to

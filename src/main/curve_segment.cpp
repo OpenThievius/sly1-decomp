@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // 0x130168 to 0x130F48: the curve segment helpers (a Bezier segment solved for its parameter,
 // Hermite segments of values and of vectors, two rotations blended with their spins, points
 // sampled along a segment and its length, the earliest time within a set of curve limits). Built

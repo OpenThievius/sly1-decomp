@@ -4,7 +4,7 @@ struct TextPointObject;
 
 struct PlacedObject;
 struct World;
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields shifted (0x56C/0x5AC/0x5B0/0x5B4/0x5B8); toggles the menu state and its callbacks.
 struct Obj_136238_eu;
 struct VT_136238_eu { u8 pad0[0x40]; void (*f40)(Obj_136238_eu*, s32); };

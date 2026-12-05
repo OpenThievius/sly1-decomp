@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x42 (descriptor D_0021D718, 0x5C0 bytes), a direct child of class 0x03 with one state
 // (0x550) and the objects of that state. Written for this project from what retail's code does
 // (config/us/classes.tsv); one struct. Its descriptor

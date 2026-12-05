@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the count fields of the two counters are at 0x58C (US 0x27C).
 struct Counter_1DAF08_eu { u8 pad[0x58C]; s32 count; };
 

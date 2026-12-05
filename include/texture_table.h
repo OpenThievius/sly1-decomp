@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x14-byte texture table an AnimRecord keeps nelem of (func_001B2F00 reads them; func_001B2988
 // and func_001B29E0, src/main/anim_record.cpp, take one as the first parameter): flags, two counts,
 // the record it belongs to, then the entries (first image records) and cells (second image records). func_001ADD28 hands one on. Written for this project from what

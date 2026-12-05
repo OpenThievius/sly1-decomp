@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C library's overlapping memory copy, its own object from 0x1F5B08 to 0x1F5C0C
 // (config/us/files.tsv): one original assembly function (config/us/original_asm.tsv), word for
 // word a member of the toolchain's libc.a assembled from a .S source. No data of its own.

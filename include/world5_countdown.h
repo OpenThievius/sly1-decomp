@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x4B (descriptor D_00220828, 0x570 bytes), an object with collision that keeps up to
 // three handles (0x55C, 0x560, 0x564) and counts a number down from 0x10 (func_0017B7A8, slot
 // 45). Written for this project from what retail's code does (config/us/classes.tsv;

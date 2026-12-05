@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields moved (+0x310), u16 flag at +8, globals at 0x560/0x594, PAL-only callees, a pointer argument to func_00137260 and a 0xC0 byte buffer.
 struct Obj_1AB198_eu {
     u8 pad0[4];

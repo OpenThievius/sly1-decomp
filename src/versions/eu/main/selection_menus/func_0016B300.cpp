@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: picks a sound through func_eu_001DE018 (by id) where US takes a slot address from a table.
 // D_eu_00275374 is US D_0026FCF4, at an address the tools do not pair.
 

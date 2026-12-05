@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The texture upload packet records.
 #ifndef TEXTURE_UPLOAD_PACKET_H
 #define TEXTURE_UPLOAD_PACKET_H

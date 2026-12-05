@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL always increments the counter at 0x438 (no D_00275C34 check).
 void SetSaveNotifierState(SaveNotifier* self, s32 mode)
 {

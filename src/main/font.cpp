@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The fonts and text, 0x15C178 to 0x15E6A8 (its .rodata from 0x24A220, its .data from
 // 0x262250): the font registry, measuring, wrapping and drawing strings, the font's GCC vtables
 // (g_fontMethods, the font's and its abstract base's), glyph drawing and frames, loading and

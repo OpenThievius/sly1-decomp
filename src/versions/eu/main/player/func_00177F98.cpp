@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: D_002701F8.f324 is at 0x5B0 (US 0x324).
 struct Global_177F98_eu { u8 pad0[0x5B0]; void* f5B0; };
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* A double's positive infinity, which the checked functions return as an error's result. One
  * of the math library's files, each its own object in retail (config/us/files.tsv): this one
  * has no code, only its constant, between the tangent kernel's and the error mode's in .rodata.

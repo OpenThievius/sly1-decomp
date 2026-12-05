@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // BROKEN, checked 2026-11-01
 // Still differs: Builds key/record, calls helpers and virtual slot 8; only the delay-slot order of move a0,sp / move a1,v0 before the call to func_eu_001E3050 differs.
 // Looks up a record and a text by two keys, builds two local buffers from them, and passes the first to the object's virtual at slot 8.

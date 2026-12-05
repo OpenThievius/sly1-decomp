@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: f234 and f238 sit 784 (0x310) bytes further on than in US.
 struct Obj_001AAB20_eu {
     u8 pad[0x234 + 0x310];

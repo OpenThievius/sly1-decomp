@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x14-byte record at D_00269990 (memory_card.cpp defines it as zeros), read by func_0018B5C0,
 // func_0018B600 (memory_card.cpp) and func_001943E8, func_00195958 (pause_menu.cpp). Written for
 // this project from what retail's code does (globals.tsv). The size is the label's (0x14).

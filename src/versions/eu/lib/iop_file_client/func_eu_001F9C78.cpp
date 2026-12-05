@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: true when the file service's answer (D_00628B68, the word the client got from the
 // IOP) differs from both words this client knows: the library's version word (D_eu_002800DC,
 // "2430") and the word D_002771C8 points at, which also differ from each other. CompareMemory

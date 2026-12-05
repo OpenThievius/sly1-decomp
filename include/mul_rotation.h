@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The product of two rotation matrices as the game's inline code computes it: b's rows each
 // rotated by a, kept in vector locals and a matrix local, then copied to the result. The groups
 // of stack stores in retail's frames show the locals. Three forms are kept because retail's

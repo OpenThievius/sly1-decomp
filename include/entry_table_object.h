@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x64 (descriptor D_0021EF88, 0x340 bytes), a placed object with a table of up to
 // sixteen entries and seven tuning values. Written for this project from what retail's code
 // does (config/us/classes.tsv).

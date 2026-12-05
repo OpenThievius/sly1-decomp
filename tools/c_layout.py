@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Put the C of src/ into the US build, each function at its retail address.
 
 tools/build.py calls this for the primary version. Every src/**/*.cpp is

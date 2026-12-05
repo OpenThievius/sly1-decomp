@@ -33,10 +33,8 @@ way. A source may mix the two while a family is being named. The tools find a sy
 name: `tools/symbols.py` reads the tables once and maps a name to its address name and back
 (`canonical`, `readable`, `normalize`, `find_definition`). `tools/check.py`, `permute.py`,
 `permuter_setup.py`, `permute_night.py` and `regdiff.py` take either name as FUNC, and `todo.py`,
-`decls.py`, `version_check.py` and `version_src.py` read a definition written either way. This
-scheme follows OpenRAC's rac1-decomp (its `docs/NAMES.md`) without its sources of names: it reads
-names from symbol files and another decompilation of its game, which this project never does.
-Every name here is a name we gave.
+`decls.py`, `version_check.py` and `version_src.py` read a definition written either way. No
+name is read from symbol files or another decompilation. Every name here is a name we gave.
 
 Three things keep the address name always. The markers `INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA` and `INCLUDE_DATA` name the disassembly file they

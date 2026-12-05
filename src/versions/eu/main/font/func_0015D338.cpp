@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL changes the y scale (0.5462963f) and the y offset (1920.0f).
 
 void DrawFontQuad(Font* self, u32 color, PacketWriter* s, f32 x0, f32 y0, f32 x1, f32 y1,
