@@ -655,7 +655,7 @@
      "address": "10328",
      "metadata": {
       "virtual_address": "1059104",
-      "demangled_name": "SetScriptEffectSpawnerActiveFor"
+      "demangled_name": "HoldScriptEffectSpawnerFor"
      }
     },
     {
@@ -665,7 +665,7 @@
      "address": "10504",
      "metadata": {
       "virtual_address": "1059280",
-      "demangled_name": "SetScriptEffectSpawnerActiveForever"
+      "demangled_name": "StopScriptEffectSpawner"
      }
     },
     {
@@ -675,7 +675,7 @@
      "address": "10664",
      "metadata": {
       "virtual_address": "1059440",
-      "demangled_name": "SetScriptEffectSpawnerInactive"
+      "demangled_name": "ResumeScriptEffectSpawner"
      }
     },
     {
@@ -15559,7 +15559,7 @@
      "address": "1072",
      "metadata": {
       "virtual_address": "1373472",
-      "demangled_name": "UpdateHeldPooledObject"
+      "demangled_name": "UpdateThrownPooledObject"
      }
     },
     {
@@ -16726,7 +16726,7 @@
      "address": "5552",
      "metadata": {
       "virtual_address": "1401392",
-      "demangled_name": "SetEffectSpawnerActiveFor"
+      "demangled_name": "HoldEffectSpawnerFor"
      }
     },
     {
@@ -16736,7 +16736,7 @@
      "address": "5576",
      "metadata": {
       "virtual_address": "1401416",
-      "demangled_name": "SetEffectSpawnerActiveForever"
+      "demangled_name": "StopEffectSpawner"
      }
     },
     {
@@ -16746,7 +16746,7 @@
      "address": "5592",
      "metadata": {
       "virtual_address": "1401432",
-      "demangled_name": "SetEffectSpawnerInactive"
+      "demangled_name": "ResumeEffectSpawner"
      }
     },
     {
@@ -16756,7 +16756,7 @@
      "address": "5608",
      "metadata": {
       "virtual_address": "1401448",
-      "demangled_name": "IsEffectSpawnerActive"
+      "demangled_name": "IsEffectSpawnerHeld"
      }
     },
     {
@@ -16766,7 +16766,7 @@
      "address": "5688",
      "metadata": {
       "virtual_address": "1401528",
-      "demangled_name": "SetEffectSpawnerDisabled"
+      "demangled_name": "SetEffectSpawnerEnabled"
      }
     },
     {
@@ -16776,7 +16776,7 @@
      "address": "5736",
      "metadata": {
       "virtual_address": "1401576",
-      "demangled_name": "GetEffectSpawnerInactive"
+      "demangled_name": "GetEffectSpawnerEnabled"
      }
     },
     {
@@ -16786,7 +16786,7 @@
      "address": "5784",
      "metadata": {
       "virtual_address": "1401624",
-      "demangled_name": "GetEffectSpawnerActive"
+      "demangled_name": "GetEffectSpawnerHeld"
      }
     },
     {
@@ -16816,7 +16816,7 @@
      "address": "6064",
      "metadata": {
       "virtual_address": "1401904",
-      "demangled_name": "SetEffectSpawnerContinuous"
+      "demangled_name": "SetEffectSpawnerTriggered"
      }
     },
     {
@@ -18522,7 +18522,7 @@
      "address": "1200",
      "metadata": {
       "virtual_address": "1441776",
-      "demangled_name": "VisitObjectTree"
+      "demangled_name": "SetObjectTreeFrozen"
      }
     },
     {
@@ -34679,7 +34679,7 @@
      "address": "14064",
      "metadata": {
       "virtual_address": "1817928",
-      "demangled_name": "SetColliderTurnAnchorPreset"
+      "demangled_name": "SetColliderLinearAnchorPreset"
      }
     },
     {
@@ -34689,7 +34689,7 @@
      "address": "14176",
      "metadata": {
       "virtual_address": "1818040",
-      "demangled_name": "SetColliderMoveAnchorPreset"
+      "demangled_name": "SetColliderAngularAnchorPreset"
      }
     },
     {

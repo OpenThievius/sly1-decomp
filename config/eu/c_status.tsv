@@ -1,7 +1,4 @@
 us_name	eu_name	status	note
-InitAgentContactEvent	-	absent	
-InitTouchEvent	-	absent	
-PushUniformFontScale	-	absent	
 func_001000C8	func_001000C8	match	
 func_00100178	func_00100178	match	
 func_00100218	func_00100218	match	
