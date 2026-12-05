@@ -11,11 +11,10 @@
 
 struct ScriptScope;
 
-// A built-in: EvalScriptCall calls one as `fn(&result, count, args, scope)` (`jalr` through the
-// record's first word, the four arguments in a0..a3) and every built-in returns its first
-// argument, as GCC 2.95 returns the address of a class it gives back. `args` holds `count`
-// values, 8 bytes apart; `scope` is the scope the call is evaluated in.
-typedef ScriptValue* (*ScriptBuiltinFn)(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
+// A built-in: EvalScriptCall calls one through the record's first word and takes the value it
+// gives back. `args` holds `count` values, 8 bytes apart; `scope` is the scope the call is
+// evaluated in.
+typedef ScriptValue (*ScriptBuiltinFn)(s32 count, ScriptValue* args, ScriptScope* scope);
 
 // A record of the built-ins' table: 125 records from g_scriptBuiltins (AddScriptValues's) to 0x259F34;
 // retail's second label, D_00259DE8, falls on the count of record 97 (ScheduleScriptCall's, which
@@ -31,12 +30,12 @@ struct ScriptBuiltin {
 typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 
 // What a tag 0x21 value points to: a function of the host with its object. EvalScriptCall calls
-// `fn(&result, self, count, args)` with `count` arguments; CompareScriptValues compares two by `self`
+// `fn(self, count, args)` with `count` arguments; CompareScriptValues compares two by `self`
 // and `fn`. Its producer is outside this file; only these three words are read here, so the
 // size is not known.
 struct ScriptHostCall {
     void* self;             // 0x00: EvalScriptCall, CompareScriptValues
-    ScriptValue* (*fn)(ScriptValue* ret, void* self, s32 count, ScriptValue* args); // 0x04: EvalScriptCall, CompareScriptValues
+    ScriptValue (*fn)(void* self, s32 count, ScriptValue* args); // 0x04: EvalScriptCall, CompareScriptValues
     s32 count;              // 0x08: EvalScriptCall
 };
 

@@ -51,8 +51,6 @@ extern u8* g_vectorBPayloadRefCounts;
 extern u8* g_pairPayloadRefCounts;
 extern u8* g_triplePayloadRefCounts;
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // Drops one reference of the payload whose count is refCount and gives its slot back to the pool
 // when none is left.
 static inline void ReleasePayloadSlot(FreeListPool* pool, u8* refCount, void* payload)
@@ -242,17 +240,13 @@ void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, s32 c
 // Takes a node from the keyed value pool, clears it and leaves its value unset.
 KeyedScriptValue* NewKeyedValue(void)
 {
-    KeyedScriptValue* node = (KeyedScriptValue*)TakePoolEntry(&g_keyedValuePool);
-    FillMemory(node, 0, sizeof(KeyedScriptValue));
-    InitScriptValue(&node->value);
-    node->value.tag = SCRIPT_TAG_UNSET;
-    return node;
+    return new (&g_keyedValuePool) KeyedScriptValue;
 }
 
 // Releases the node's value (its payload; the node stays in its pool for the collector).
 void DestroyKeyedValue(KeyedScriptValue* node)
 {
-    DestroyScriptValue(&node->value, SCRIPT_VALUE_LOCAL);
+    node->~KeyedScriptValue();
 }
 
 // Takes a cleared slot from the vector A payload pool; if the pool is empty it runs the script

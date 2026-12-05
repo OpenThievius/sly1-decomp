@@ -345,7 +345,7 @@ difference is only where r181 is born, and it decides every GPR of the loop (202
   head's chain, or the store into the old end). The join's block then sets `last` itself and
   the copy is not "available" from the predecessors, so the walk reads `last`; reorg still
   copies the join's first load into the head arm's `b` delay slot.
-- **Also needed:** the function gives its value back as a class (RetValue, as func_00118198
+- **Also needed:** the function returns its ScriptValue by value (as func_00118198
   and func_00119218): its `args->tag == 0` return keeps its own copy, destruction and return
   only so; with explicit calls jump2 cross-jumps that return into the last one. With the class
   alone the code was 8 bytes short and n took s1 instead of args' s0; the single copy after the

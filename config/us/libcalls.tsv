@@ -29,8 +29,6 @@ litodp	func_001FD358	long to double
 dpmul	func_001FCDE0	double multiply
 dpadd	func_001FCD20	double add
 dptofp	func_001FD578	double to float
-__10Val_114F48	func_0011B008	constructor of the value func_00114F48 builds
-_$_10Val_114F48	func_0011B060	its destructor
 __builtin_delete	func_0018D778	operator delete
 __tf9exception	func_001FF008	the type-information function of the exception base class
 __ti9exception	D_0027B318	its type information

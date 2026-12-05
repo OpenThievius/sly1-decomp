@@ -27,8 +27,6 @@ extern u32 g_scriptStreamExtras;
 // The size of a property ref entry (three words).
 #define SCRIPT_PROPERTY_REF_SIZE 12
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
 // empties them all. Built at startup: the compiler's initialiser, constructor and destructor for this
 // file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (config/us/generated.tsv).
@@ -50,7 +48,7 @@ void* TakeZeroedPoolEntry(void)
 // next link.
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
 {
-    CloneScriptValue(src, dst, first);
+    CloneScriptValue(&src->value, &dst->value, first);
     if (src->next != 0) {
         ScriptValueNode* copy = NewScriptValueNode();
         CopyScriptValueChain(src->next, copy, first);
@@ -58,20 +56,16 @@ void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
     }
 }
 
-// Takes a node from the value node pool, clears it and gives it the tag SCRIPT_TAG_UNSET (empty).
+// Takes a node from the value node pool, clears it and constructs it (unset).
 ScriptValueNode* NewScriptValueNode(void)
 {
-    ScriptValueNode* node = (ScriptValueNode*)TakePoolEntry(&g_valueNodePool);
-    FillMemory(node, 0, sizeof(ScriptValueNode));
-    InitScriptValue(node);
-    node->tag = SCRIPT_TAG_UNSET;
-    return node;
+    return new (&g_valueNodePool) ScriptValueNode;
 }
 
 // Pool callback: destroys the node's value (without freeing its memory).
 void DestroyScriptValueNode(ScriptValueNode* self)
 {
-    DestroyScriptValue(self, 2);
+    self->~ScriptValueNode();
 }
 
 // Copies the record's five words into dst, using first as the first word when it is nonzero and
@@ -91,45 +85,38 @@ void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 f
 // Takes a record from the payload pool and clears it.
 ScriptValueRecord* NewScriptValueRecord(void)
 {
-    ScriptValueRecord* record = (ScriptValueRecord*)TakePoolEntry(&g_payloadPool);
-    FillMemory(record, 0, sizeof(ScriptValueRecord));
-    return record;
+    return new (&g_payloadPool) ScriptValueRecord;
 }
 
-// Gives the value the tag -1 (empty).
-ScriptValue* InitScriptValue(ScriptValue* self)
+// An unset value (tag -1).
+ScriptValue::ScriptValue()
 {
-    self->tag = SCRIPT_TAG_UNSET;
-    return self;
+    tag = SCRIPT_TAG_UNSET;
 }
 
-// Makes self a copy of src (tag and word) and adds a reference to its payload.
-ScriptValue* CopyConstructScriptValue(ScriptValue* self, const ScriptValue* src)
+// A copy of src (tag and word), with a reference added to its payload.
+ScriptValue::ScriptValue(const ScriptValue& src)
 {
-    AddRefScriptValuePayload(src);
-    self->tag = src->tag;
-    self->i = src->i;
-    return self;
+    AddRefScriptValuePayload(&src);
+    tag = src.tag;
+    i = src.i;
 }
 
-// Releases the value's payload and, when bit 0 of flags is set, frees the value's memory.
-void DestroyScriptValue(ScriptValue* self, s32 flags)
+// Releases the value's payload.
+ScriptValue::~ScriptValue()
 {
-    ReleaseScriptValuePayload(self);
-    if (flags & 1) {
-        FreeObjectMemory(self);
-    }
+    ReleaseScriptValuePayload(this);
 }
 
-// Makes self a copy of src: adds a reference to src's payload, drops the one self had, then
+// Makes this a copy of src: adds a reference to src's payload, drops the one this had, then
 // copies its tag and word.
-ScriptValue* AssignScriptValue(ScriptValue* self, const ScriptValue* src)
+ScriptValue& ScriptValue::operator=(const ScriptValue& src)
 {
-    AddRefScriptValuePayload(src);
-    ReleaseScriptValuePayload(self);
-    self->tag = src->tag;
-    self->i = src->i;
-    return self;
+    AddRefScriptValuePayload(&src);
+    ReleaseScriptValuePayload(this);
+    tag = src.tag;
+    i = src.i;
+    return *this;
 }
 
 // Whether two script values are equal as plain data (not recursively): values of different tags are
@@ -390,36 +377,28 @@ void SetScriptValueIntC(ScriptValue* self, s32 value)
     self->i = value;
 }
 
-// Gives the value as an int (tag 0x14) in out: copied as it is when it already is one, otherwise
-// the float truncated.
-ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in)
+// Gives the value as an int (tag 0x14): itself when it already is one, otherwise the float
+// truncated.
+ScriptValue ConvertScriptValueToInt(const ScriptValue* in)
 {
     if (in->tag == SCRIPT_TAG_INT) {
-        CopyConstructScriptValue(out, in);
-    } else {
-        ScriptValue converted;
-        InitScriptValue(&converted);
-        SetScriptValueInt(&converted, (s32)in->f);
-        CopyConstructScriptValue(out, &converted);
-        DestroyScriptValue(&converted, 2);
+        return *in;
     }
-    return out;
+    ScriptValue converted;
+    SetScriptValueInt(&converted, (s32)in->f);
+    return converted;
 }
 
-// Gives the value as a float (tag 0x15) in out: copied as it is when it already is one, otherwise
-// the int converted.
-ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in)
+// Gives the value as a float (tag 0x15): itself when it already is one, otherwise the int
+// converted.
+ScriptValue ConvertScriptValueToFloat(const ScriptValue* in)
 {
     if (in->tag == SCRIPT_TAG_FLOAT) {
-        CopyConstructScriptValue(out, in);
-    } else {
-        ScriptValue converted;
-        InitScriptValue(&converted);
-        SetScriptValueFloat(&converted, (f32)in->i);
-        CopyConstructScriptValue(out, &converted);
-        DestroyScriptValue(&converted, 2);
+        return *in;
     }
-    return out;
+    ScriptValue converted;
+    SetScriptValueFloat(&converted, (f32)in->i);
+    return converted;
 }
 
 // Reads a chain of script values (a program or data list) from a stream: each node is a tag byte
@@ -434,7 +413,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     }
     s32 hasNext = tagByte & SCRIPT_STREAM_HAS_NEXT;
     ScriptValueNode* node = NewScriptValueNode();
-    node->tag = tagByte & SCRIPT_STREAM_TAG_MASK;
+    node->value.tag = tagByte & SCRIPT_STREAM_TAG_MASK;
     // A stream with extras carries five more 16-bit fields per node, skipped.
     if (g_scriptStreamExtras) {
         ReadBufferedU16(stream);
@@ -443,7 +422,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         ReadBufferedU16(stream);
         ReadBufferedU16(stream);
     }
-    switch (node->tag) {
+    switch (node->value.tag) {
     // Tags 0 to 19 carry no payload.
     case 0:
     case 1:
@@ -468,22 +447,22 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     // Int, float, bool and the word-sized kinds: one word.
     case SCRIPT_TAG_INT:
-        SetScriptValueInt(node, ReadBufferedS32(stream));
+        SetScriptValueInt(&node->value, ReadBufferedS32(stream));
         break;
     case SCRIPT_TAG_FLOAT:
-        SetScriptValueFloat(node, ReadBufferedFloat(stream));
+        SetScriptValueFloat(&node->value, ReadBufferedFloat(stream));
         break;
     case SCRIPT_TAG_BOOL:
-        SetScriptValueBool(node, ReadBufferedU32(stream));
+        SetScriptValueBool(&node->value, ReadBufferedU32(stream));
         break;
     case SCRIPT_TAG_REF:
-        SetScriptValuePointerB(node, (void*)ReadBufferedU32(stream));
+        SetScriptValuePointerB(&node->value, (void*)ReadBufferedU32(stream));
         break;
     case SCRIPT_TAG_POINTER:
-        SetScriptValuePointer(node, (void*)ReadBufferedU32(stream));
+        SetScriptValuePointer(&node->value, (void*)ReadBufferedU32(stream));
         break;
     case SCRIPT_TAG_BUILTIN:
-        SetScriptValueIntB(node, ReadBufferedU32(stream));
+        SetScriptValueIntB(&node->value, ReadBufferedU32(stream));
         break;
     // Vector A, matrix, vector B, pair and triple: their floats in a new pooled payload.
     case SCRIPT_TAG_VECTOR: {
@@ -491,8 +470,8 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
-        node->tag = SCRIPT_TAG_UNSET;
-        SetScriptValueVectorA(node, floats);
+        node->value.tag = SCRIPT_TAG_UNSET;
+        SetScriptValueVectorA(&node->value, floats);
         break;
     }
     case SCRIPT_TAG_MATRIX: {
@@ -500,8 +479,8 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         for (s32 i = 0; i < 16; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
-        node->tag = SCRIPT_TAG_UNSET;
-        SetScriptValueMatrix(node, floats);
+        node->value.tag = SCRIPT_TAG_UNSET;
+        SetScriptValueMatrix(&node->value, floats);
         break;
     }
     case SCRIPT_TAG_VECTOR4: {
@@ -509,16 +488,16 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
-        node->tag = SCRIPT_TAG_UNSET;
-        SetScriptValueVectorB(node, floats);
+        node->value.tag = SCRIPT_TAG_UNSET;
+        SetScriptValueVectorB(&node->value, floats);
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
         f32* floats = (f32*)AcquirePairPayload();
         floats[0] = ReadBufferedFloat(stream);
         floats[1] = ReadBufferedFloat(stream);
-        node->tag = SCRIPT_TAG_UNSET;
-        SetScriptValuePair(node, floats);
+        node->value.tag = SCRIPT_TAG_UNSET;
+        SetScriptValuePair(&node->value, floats);
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
@@ -526,13 +505,13 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         floats[0] = ReadBufferedFloat(stream);
         floats[1] = ReadBufferedFloat(stream);
         floats[2] = ReadBufferedFloat(stream);
-        node->tag = SCRIPT_TAG_UNSET;
-        SetScriptValueTriple(node, floats);
+        node->value.tag = SCRIPT_TAG_UNSET;
+        SetScriptValueTriple(&node->value, floats);
         break;
     }
     // A nested chain.
     case SCRIPT_TAG_LIST:
-        SetScriptValueChain(node, ReadScriptValueChain(stream));
+        SetScriptValueChain(&node->value, ReadScriptValueChain(stream));
         break;
     }
     // The rest of the chain.
@@ -545,45 +524,34 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
 }
 
 // Adds a new entry with the key and a copy of value at the head of the list, and gives back a
-// value with tag 0x22 in out.
-ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
+// value with tag 0x22.
+ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
     ScriptValue result;
-    InitScriptValue(&result);
     KeyedScriptValue* node = NewKeyedValue();
     node->key = key;
-    AssignScriptValue(&node->value, value);
+    node->value = *value;
     node->next = list->head;
     list->head = node;
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(out, &result);
-    DestroyScriptValue(&result, 2);
-    return out;
+    return result;
 }
 
 // Looks for key in the list and, if found, assigns value to that entry; either way it gives back
-// a value with tag 0x22 in out.
-ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
+// a value with tag 0x22.
+ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    ScriptValue result;
-    KeyedScriptValue* node = list->head;
-    while (node != 0) {
+    for (KeyedScriptValue* node = list->head; node != 0; node = node->next) {
         if (node->key == key) {
-            InitScriptValue(&result);
-            AssignScriptValue(&node->value, value);
+            ScriptValue result;
+            node->value = *value;
             SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-            CopyConstructScriptValue(out, &result);
-            DestroyScriptValue(&result, 2);
-            goto done;
+            return result;
         }
-        node = node->next;
     }
-    InitScriptValue(&result);
+    ScriptValue result;
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(out, &result);
-    DestroyScriptValue(&result, 2);
-done:
-    return out;
+    return result;
 }
 
 // Looks for key in the list; if found, copies its value into *out when out is given, and gives 1,
@@ -594,7 +562,7 @@ s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
     while (node != 0) {
         if (node->key == key) {
             if (out != 0) {
-                AssignScriptValue(out, &node->value);
+                *out = node->value;
             }
             return 1;
         }

@@ -1243,68 +1243,49 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 {
     ScriptValue calls;
     ScriptValue lastResult;
-    ScriptValue value;
-    InitScriptValue(&calls);
-    InitScriptValue(&lastResult);
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
     LookupScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, 0, &calls);
-    ScriptValueNode* node;
-    s32 anyDue;
     if (calls.tag != SCRIPT_TAG_LIST) {
-        goto done;
+        return;
     }
     // Count each entry down; run the ones that are due and blank them
-    {
-        node = calls.node;
-        anyDue = 0;
-        while (node) {
-            ScriptValueNode* timeLeft = node->node;   // the entry: its time, then its expression
-            f32 remaining = timeLeft->f - elapsed;
-            if (remaining <= 0.0f) {
-                anyDue = 1;
-                EvalScriptExpression(&value, (ScriptValueNode*)timeLeft->next, (ScriptScope*)self->scriptScope);
-                AssignScriptValue(&lastResult, &value);
-                DestroyScriptValue(&value, 2);
-                SetScriptValueTag(node, SCRIPT_TAG_EMPTY_LIST);
-            } else {
-                SetScriptValueFloat(timeLeft, remaining);
-            }
-            node = node->next;
+    ScriptValueNode* node;
+    s32 anyDue = 0;
+    for (node = calls.node; node; node = node->next) {
+        ScriptValueNode* timeLeft = node->value.node;   // the entry: its time, then its expression
+        f32 remaining = timeLeft->value.f - elapsed;
+        if (remaining <= 0.0f) {
+            anyDue = 1;
+            lastResult = EvalScriptExpression(timeLeft->next, (ScriptScope*)self->scriptScope);
+            SetScriptValueTag(&node->value, SCRIPT_TAG_EMPTY_LIST);
+        } else {
+            SetScriptValueFloat(&timeLeft->value, remaining);
         }
-        // Nothing due: release the values and stop here (also where an empty list ends up)
-        if (!anyDue) {
-        done:
-            DestroyScriptValue(&lastResult, 2);
-            DestroyScriptValue(&calls, 2);
-            return;
-        }
+    }
+    if (!anyDue) {
+        return;
     }
     // Drop the blanked entries and store the list back
     LookupScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, 0, &calls);
-    {
-        ScriptValueNode* head = calls.node;
-        ScriptValueNode* prev = 0;
-        for (node = calls.node; node; node = node->next) {
-            if (node->tag == SCRIPT_TAG_LIST) {
-                prev = node;
-            } else if (prev) {
-                prev->next = node->next;
-            } else {
-                head = node->next;
-            }
-        }
-        if (head != calls.node) {
-            if (head) {
-                SetScriptValueChain(&calls, head);
-            } else {
-                SetScriptValueTag(&calls, SCRIPT_TAG_EMPTY_LIST);
-            }
-            AssignScriptVariable(&value, (ScriptScope*)self->scriptScope, self->scopeVariableId, &calls);
-            DestroyScriptValue(&value, 2);
+    ScriptValueNode* head = calls.node;
+    ScriptValueNode* prev = 0;
+    for (node = calls.node; node; node = node->next) {
+        if (node->value.tag == SCRIPT_TAG_LIST) {
+            prev = node;
+        } else if (prev) {
+            prev->next = node->next;
+        } else {
+            head = node->next;
         }
     }
-    DestroyScriptValue(&lastResult, 2);
-    DestroyScriptValue(&calls, 2);
+    if (head != calls.node) {
+        if (head) {
+            SetScriptValueChain(&calls, head);
+        } else {
+            SetScriptValueTag(&calls, SCRIPT_TAG_EMPTY_LIST);
+        }
+        AssignScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, &calls);
+    }
 }
 
 // Takes a touch node (an object a collider touched, UpdateTouchingParts) from the world's pool,

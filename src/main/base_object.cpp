@@ -35,6 +35,7 @@
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
 #include "functions/pose_source.h"
+#include "functions/object_properties.h"
 #include "functions/script_machine.h"
 #include "functions/value_pools.h"
 #include "functions/world.h"
@@ -74,11 +75,6 @@ extern u8 g_coneProgramMode23[];
 #define CONE_ALL_LEAVES_MASK 0x0FFFFFFF // every value leaf (mode 0 reaches all of them)
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
-// The property's new value comes back in the caller's ScriptValue (the first argument), which the
-// caller initialises beforehand and destroys afterwards; the function itself returns nothing the
-// callers use.
-void SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
-ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals);
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Tangent(f32 x);
 
@@ -424,15 +420,8 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     ScriptValue handler;
     ScriptValue selfValue;
     ScriptValue result;
-    ScriptValue scratch;
-    InitScriptValue(&handler);
-    InitScriptValue(&selfValue);
-    InitScriptValue(&result);
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
     if (LookupScriptVariable((ScriptScope*)self->scriptScope, key, 1, &handler) == 0) {
-        DestroyScriptValue(&result, 2);
-        DestroyScriptValue(&selfValue, 2);
-        DestroyScriptValue(&handler, 2);
         return;
     }
     // A fresh scope under the one the handler was made in, with the handler's self name bound to
@@ -441,26 +430,17 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     ScriptScope* scope = NewScriptScope();
     SetScriptScopeParent(scope, method->scope);
     SetScriptValuePointerB(&selfValue, self);
-    DefineScriptVariable(&scratch, scope, method->params->selfName, &selfValue);
-    AssignScriptValue(&result, &scratch);
-    DestroyScriptValue(&scratch, 2);
+    result = DefineScriptVariable(scope, method->params->selfName, &selfValue);
     if (list != 0) {
         ScriptValueNode* arg = list;
         ScriptParam* param = method->params->head;
         do {
-            DefineScriptVariable(&scratch, scope, param->name, arg);
-            AssignScriptValue(&result, &scratch);
-            DestroyScriptValue(&scratch, 2);
+            result = DefineScriptVariable(scope, param->name, &arg->value);
             arg = arg->next;
             param = param->next;
         } while (arg != 0);
     }
-    EvalScriptBody(&scratch, (ScriptValueNode*)method->body, scope);
-    AssignScriptValue(&result, &scratch);
-    DestroyScriptValue(&scratch, 2);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&selfValue, 2);
-    DestroyScriptValue(&handler, 2);
+    result = EvalScriptBody((ScriptValueNode*)method->body, scope);
 }
 
 // The record a queued script handler carries at +0x0C: the value its event was raised with.
@@ -536,77 +516,55 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 flag, void* args)
 {
     ScriptValue handler;
-    ScriptValue list;
     s32 listWord;
 
-    InitScriptValue(&handler);
     if (self->scriptScope == 0 || LookupScriptVariable((ScriptScope*)self->scriptScope, event, 1, &handler) == 0) {
-        DestroyScriptValue(&handler, 2);
         return;
     }
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
     if (SuppressScriptEvent(self, event, flag, args) == 0) {
         if (flag != 0) {
-            BuildScriptListFromPairs(&list, flag, (s32*)g_scriptEventPairs + g_scriptEventOffsets[event], (sptr*)args);
-            AssignScriptValue(&handler, &list);
-            DestroyScriptValue(&list, 2);
+            handler = BuildScriptListFromPairs(flag, (s32*)g_scriptEventPairs + g_scriptEventOffsets[event], (sptr*)args);
             listWord = (s32)handler.p;
         } else {
             listWord = 0;
         }
         AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, listWord);
     }
-    DestroyScriptValue(&handler, 2);
 }
 
 // Sets the object's extra property key to a bool value.
 void SetExtraObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
 {
     ScriptValue value;
-    ScriptValue result;
-    InitScriptValue(&value);
     SetScriptValueBool(&value, flag);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to an int value.
 void SetExtraObjectPropertyInt(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
-    ScriptValue result;
-    InitScriptValue(&value);
     SetScriptValueInt(&value, n);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a float value.
 void SetExtraObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 {
     ScriptValue value;
-    ScriptValue result;
-    InitScriptValue(&value);
     SetScriptValueFloat(&value, number);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a vector B value (a pooled copy of the 16 bytes at src).
 void SetExtraObjectPropertyVectorB(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    ScriptValue result;
-    InitScriptValue(&value);
     f32* payload = (f32*)AcquireVectorBPayload();
     *(Quad16*)payload = *(Quad16*)src;
     SetScriptValueVectorB(&value, payload);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a pair value (a pooled copy of the 8 bytes at src),
@@ -614,41 +572,28 @@ void SetExtraObjectPropertyVectorB(BaseObject* self, s32 key, void* src)
 void SetExtraObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    ScriptValue result;
-    InitScriptValue(&value);
     PairValuePayload* payload = (PairValuePayload*)AcquirePairPayload();
     *payload = *(PairValuePayload*)src;
     SetScriptValuePair(&value, (f32*)payload);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a word, stored as an int value.
 void SetExtraObjectPropertyWord(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
-    ScriptValue result;
-    InitScriptValue(&value);
     SetScriptValueInt(&value, n);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a vector A value (a pooled copy of the 16 bytes at src).
 void SetExtraObjectPropertyVectorA(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    ScriptValue result;
-    f32* payload;
-    InitScriptValue(&value);
-    payload = (f32*)AcquireVectorAPayload();
+    f32* payload = (f32*)AcquireVectorAPayload();
     *(Quad16*)payload = *(Quad16*)src;
     SetScriptValueVectorA(&value, payload);
-    SetExtraObjectProperty(&result, self, key, &value);
-    DestroyScriptValue(&result, 2);
-    DestroyScriptValue(&value, 2);
+    SetExtraObjectProperty(self, key, &value);
 }
 
 // Sets the cone volume's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,

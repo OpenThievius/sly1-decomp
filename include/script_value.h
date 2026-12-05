@@ -2,7 +2,7 @@
 // The script machine's value (src/main/value.cpp): a tag and one word. Written for this project
 // from what retail's code does (build/swarm/st3/PLAN.md, section 5; build/swarm/v1/NOTES.md).
 //
-// Eight bytes. CopyConstructScriptValue (the copy) and AssignScriptValue (the assignment) copy words 0x0 and 0x4
+// Eight bytes. The copy constructor and the assignment copy words 0x0 and 0x4
 // and nothing else; CompareScriptNumbers walks its two arguments 8 bytes apart; the records that hold
 // one put the next field right after it (ScriptValueNode: 0xC-byte entries of g_valueNodePool, next at
 // +8; KeyedScriptValue: 0x10-byte entries of g_keyedValuePool, the value at +4, next at +0xC). A caller's
@@ -12,13 +12,9 @@
 // the 16- and 64-byte payloads that a tag 0x16..0x18 value points to (AcquireVectorAPayload,
 // AcquireMatrixPayload, AcquireVectorBPayload; CloneScriptValue), never a value.
 //
-// Retail's functions are a C++ class's, as GCC 2.95 emits one: InitScriptValue the constructor
-// (tag -1, returns this), CopyConstructScriptValue the copy constructor, DestroyScriptValue the destructor (its
-// second argument is GCC's in-charge flag: 2 for a local, and the `flags & 1` call of
-// FreeObjectMemory, the global operator delete, is the code GCC adds to every destructor),
-// AssignScriptValue the assignment (returns this). They stay free functions under their retail
-// names here, and callers call them explicitly: an inline constructor or destructor wrapping
-// them changes the callers' code (build/swarm/v1/NOTES.md, "Class or free functions").
+// A class: the constructor leaves the value unset (tag -1), the copy constructor and the
+// assignment take a reference on the source's payload, and the destructor releases the value's
+// own. A function that gives a value back returns it by value.
 #ifndef SCRIPT_VALUE_H
 #define SCRIPT_VALUE_H
 
@@ -40,7 +36,7 @@ struct Vec4;
 //   0x1E a chain of nodes (SetScriptValueChain) 0x1F an ScriptValueRecord (SetScriptValueRecord)
 //   0x20 pointer (SetScriptValuePointerB)          0x21 int (SetScriptValueIntC)
 //   0x22 nothing: SetScriptValueTag sets the tag alone (the built-ins' empty result)
-//   -1 unset (InitScriptValue)
+//   -1 unset (the constructor)
 enum ScriptValueTag {
     SCRIPT_TAG_EMPTY_LIST = 0x00,   // the empty list (also the first operator node kind)
     SCRIPT_TAG_INT = 0x14,
@@ -83,7 +79,7 @@ enum ScriptFormKind {
 };
 
 struct ScriptValue {
-    s32 tag;                    // 0x00: InitScriptValue (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
+    s32 tag;                    // 0x00: the constructor (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
     union {
         s32 i;                  // 0x04: 0x14 0x1B 0x1D 0x21 (SetScriptValueInt, SetScriptValueBool, SetScriptValueIntB, SetScriptValueIntC)
         f32 f;                  // 0x04: 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
@@ -98,16 +94,23 @@ struct ScriptValue {
     // pseudo with no pointer flag, so a read through it is reloaded after a store
     // (docs/TOOLCHAIN.md, "An inline method's this").
     Vec4* Vector() const { return (Vec4*)v; }
+
+    ScriptValue();
+    ScriptValue(const ScriptValue& src);
+    ~ScriptValue();
+    ScriptValue& operator=(const ScriptValue& src);
 };
 
 typedef char check_ScriptValue[sizeof(ScriptValue) == 8 ? 1 : -1];
 
 // A value in a chain: the 0xC-byte entries of g_valueNodePool, made by NewScriptValueNode (cleared and
 // constructed), destroyed by DestroyScriptValueNode (the pool's callback), copied with its chain by
-// CopyScriptValueChain, read from a stream by ReadScriptValueChain. A tag 0x1E value points to the first; the
-// setters take a node as the value it starts with.
-struct ScriptValueNode : ScriptValue {
+// CopyScriptValueChain, read from a stream by ReadScriptValueChain. A tag 0x1E value points to the first.
+struct ScriptValueNode {
+    ScriptValue value;              // 0x00: the element
     ScriptValueNode* next;          // 0x08: CopyScriptValueChain, ReadScriptValueChain
+
+    ScriptValueNode() { value.tag = SCRIPT_TAG_UNSET; }
 };
 
 typedef char check_ScriptValueNode[sizeof(ScriptValueNode) == 0xC ? 1 : -1];
@@ -117,8 +120,10 @@ typedef char check_ScriptValueNode[sizeof(ScriptValueNode) == 0xC ? 1 : -1];
 // of them, AddKeyedValue pushes one, UpdateKeyedValue and FindKeyedValue find one by key.
 struct KeyedScriptValue {
     s32 key;                    // 0x00: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
-    ScriptValue value;          // 0x04: AddKeyedValue, UpdateKeyedValue (AssignScriptValue), FindKeyedValue
+    ScriptValue value;          // 0x04: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
     KeyedScriptValue* next;     // 0x0C: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
+
+    KeyedScriptValue() { value.tag = SCRIPT_TAG_UNSET; }
 };
 
 typedef char check_KeyedScriptValue[sizeof(KeyedScriptValue) == 0x10 ? 1 : -1];
@@ -152,13 +157,6 @@ ScriptValueNode* NewScriptValueNode(void);
 void DestroyScriptValueNode(ScriptValueNode* self);
 void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first);
 ScriptValueRecord* NewScriptValueRecord(void);
-ScriptValue* InitScriptValue(ScriptValue* self);
-ScriptValue* CopyConstructScriptValue(ScriptValue* self, const ScriptValue* src);
-// DestroyScriptValue's flags: GCC's in-charge flag for destroying a local (or member) value without
-// freeing it.
-#define SCRIPT_VALUE_LOCAL 2
-void DestroyScriptValue(ScriptValue* self, s32 flags);
-ScriptValue* AssignScriptValue(ScriptValue* self, const ScriptValue* src);
 s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b);
 void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first);
 void ReleaseScriptValuePayload(ScriptValue* self);
@@ -178,11 +176,11 @@ void SetScriptValuePair(ScriptValue* self, f32* v);
 void SetScriptValueTriple(ScriptValue* self, f32* v);
 void SetScriptValuePointerB(ScriptValue* self, void* p);
 void SetScriptValueIntC(ScriptValue* self, s32 value);
-ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in);
-ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in);
+ScriptValue ConvertScriptValueToInt(const ScriptValue* in);
+ScriptValue ConvertScriptValueToFloat(const ScriptValue* in);
 ScriptValueNode* ReadScriptValueChain(BufferedStream* rd);
-ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value);
-ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value);
+ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value);
+ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value);
 s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out);
 void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out);
 KeyedScriptValueList* NewKeyedList(void);

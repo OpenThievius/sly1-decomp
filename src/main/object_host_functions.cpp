@@ -83,13 +83,11 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 
-// The shared shape of every script function below: construct the result, store the arguments
-// (StoreScriptArgumentsVa) and move what it gives back into the result, do the work (a function
-// that gives nothing back tags the result SCRIPT_TAG_NOTHING), then copy the result out to the
-// caller's place. DestroyScriptValue's second argument is the destructor's in-charge flag,
-// SCRIPT_VALUE_LOCAL for a local (script_value.h).
+// The shared shape of every script function below: the result starts as what
+// StoreScriptArgumentsVa gives back after reading the arguments, then the function does its work
+// (one that gives nothing back tags the result SCRIPT_TAG_NOTHING) and returns the result.
 
-// The kinds a property's arguments are read as (StoreScriptArgumentsVa's fourth argument): one word per
+// The kinds a property's arguments are read as (StoreScriptArgumentsVa's third argument): one word per
 // argument, copied from the file's .rodata into the frame as one block.
 struct Kinds2 { s32 k[2]; };
 struct Kinds3 { s32 k[3]; };
@@ -161,3837 +159,2631 @@ PropertyDescriptor g_objectPropertyDescriptors[1179];
 
 // Script function: whether the object is of the given kind (class or one of its parents), as a
 // bool.
-ScriptValue* TestScriptObjectOfKind(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptObjectOfKind(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 kind;
-    InitScriptValue(&result);
     kinds = ARG_CLASS_KIND;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &kind);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &kind);
     SetScriptValueBool(&result, IsObjectOfKind(obj, kind));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: puts the object's key on its owner's list (AddObjectKeyToOwner).
-ScriptValue* AddScriptObjectKeyToOwner(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptObjectKeyToOwner(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     AddObjectKeyToOwner(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the object's class method 3 (taking it out of play).
-ScriptValue* RemoveScriptObjectFromParentList(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue RemoveScriptObjectFromParentList(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     obj->desc->removeFromParent(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the object's class method 2 (putting it into play).
-ScriptValue* AddScriptObjectToParentList(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptObjectToParentList(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     obj->desc->addToParent(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: makes a copy of the object in the given world under the given parent, and
 // gives the new object back as a pointer value.
-ScriptValue* CreateScriptObjectCopy(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     World* world;
     BaseObject* parent;
-    InitScriptValue(&result);
     kinds = g_createScriptObjectCopyArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &world, &parent);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &world, &parent);
     SetScriptValuePointerB(&result, CreateObjectCopy(obj, world, parent));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the object's class method 0x15 to move it under the given parent.
-ScriptValue* ReparentScriptObject(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue ReparentScriptObject(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     BaseObject* parent;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &parent);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &parent);
     obj->desc->reparent(obj, parent);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the object is the given object or lies under it, as a bool.
-ScriptValue* TestScriptObjectDescendantOf(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptObjectDescendantOf(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     BaseObject* ancestor;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &ancestor);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &ancestor);
     SetScriptValueBool(&result, IsObjectDescendantOf(obj, ancestor));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the object's id (or its alias id) is the given id, as a bool.
-ScriptValue* TestScriptObjectIdMatch(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptObjectIdMatch(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 id;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     SetScriptValueBool(&result, MatchesObjectId(obj, id));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the extra property (id, bool) on the object.
-ScriptValue* SetScriptExtraObjectPropertyBool(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyBool(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 property;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyBoolArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
     SetExtraObjectPropertyBool(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the extra property (id, int) on the object.
-ScriptValue* SetScriptExtraObjectPropertyInt(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyInt(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 property;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyIntArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
     SetExtraObjectPropertyInt(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the extra property (id, float) on the object.
-ScriptValue* SetScriptExtraObjectPropertyFloat(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyFloat(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 property;
     f32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyFloatArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
     SetExtraObjectPropertyFloat(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads an index and a vector from the arguments and stores the vector as that extra
 // property of the object (SetExtraObjectPropertyVectorB); gives back the void script value.
-ScriptValue* SetScriptExtraObjectPropertyVectorB(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyVectorB(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     Quad16 vec;
-    ScriptValue stored;
     s32 property;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyVectorBArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &vec);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
     SetExtraObjectPropertyVectorB(obj, property, &vec);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads an index and a vector from the arguments and stores its pair payload as that
 // extra property of the object (SetExtraObjectPropertyPair); gives back the void script value.
-ScriptValue* SetScriptExtraObjectPropertyPair(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyPair(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     Quad16 vec;
-    ScriptValue stored;
     s32 property;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyPairArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &vec);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
     SetExtraObjectPropertyPair(obj, property, &vec);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the extra property (id, word) on the object, stored as an int.
-ScriptValue* SetScriptExtraObjectPropertyWord(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyWord(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 property;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyWordArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
     SetExtraObjectPropertyWord(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads an index and a vector from the arguments and stores it as that extra
 // property of the object in the A form (SetExtraObjectPropertyVectorA); gives back the void
 // script value.
-ScriptValue* SetScriptExtraObjectPropertyVectorA(ScriptValue* ret, BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptExtraObjectPropertyVectorA(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     Quad16 vec;
-    ScriptValue stored;
     s32 property;
-    InitScriptValue(&result);
     kinds = g_setScriptExtraObjectPropertyVectorAArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &property, &vec);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
     SetExtraObjectPropertyVectorA(obj, property, &vec);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the value of each of the placed object's part records to -1.
-ScriptValue* ClearScriptObjectRecordValues(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptObjectRecordValues(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ClearObjectRecordValues(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the hold flag of the object's aim attachment.
-ScriptValue* ClearScriptAimHold(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ClearAimHold(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the hold flag of the object's aim attachment.
-ScriptValue* SetScriptAimHold(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetAimHold(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads a mode, two floats (x, y) and passes them to SetValueAttachment, which
 // creates the object's own value attachment on first use and stores mode, x and y in it.
-ScriptValue* SetScriptValueAttachment(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptValueAttachment(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     f32 tiltScale;
     f32 sampleTime;
     s32 mode;
-    InitScriptValue(&result);
     kinds = g_setScriptValueAttachmentArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &tiltScale, &sampleTime, &mode);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &tiltScale, &sampleTime, &mode);
     SetValueAttachment(obj, mode, tiltScale, sampleTime);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the scroll scale (x, y) of the object's scrolling elements (those of kind
 // 6).
-ScriptValue* SetScriptElementsScrollScale(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptElementsScrollScale(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     f32 x;
     f32 y;
-    InitScriptValue(&result);
     kinds = g_setScriptElementsScrollScaleArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &x, &y);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &x, &y);
     SetElementsScrollScale(obj, x, y);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the crossfade ratio of the object's crossfade elements and, recursively,
 // of its children's.
-ScriptValue* SetScriptCrossfadeRatioDeep(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCrossfadeRatioDeep(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 ratio;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &ratio);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &ratio);
     SetCrossfadeRatioDeep(obj, ratio);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: starts a sound on the object from a sound id, three floats (outer range, inner
 // range, base volume) and a vector (StartSoundWithParams), replacing the sound it was playing.
-ScriptValue* StartScriptSoundWithParams(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue StartScriptSoundWithParams(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds5 kinds;
     U64P pair;
-    ScriptValue stored;
     s32 soundId;
     f32 outerRange, innerRange, baseVolume;
-    InitScriptValue(&result);
     kinds = g_startScriptSoundWithParamsArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 5, args, &kinds, &soundId, &outerRange, &innerRange, &baseVolume, &pair);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(5, args, &kinds, &soundId, &outerRange, &innerRange, &baseVolume, &pair);
     StartSoundWithParams(obj, soundId, &pair, outerRange, innerRange, baseVolume);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: stops the sound the object is playing, if any.
-ScriptValue* StopScriptPlayingSound(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue StopScriptPlayingSound(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     StopPlayingSound(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: fades the placed object in over the given time in seconds.
-ScriptValue* FadeInScriptPlacedObject(ScriptValue* ret, Collider* obj, s32 count, ScriptValue* args)
+ScriptValue FadeInScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 time;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &time);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     FadeInPlacedObject(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: fades the placed object out over the given time in seconds (at once when it is
 // 0).
-ScriptValue* FadeOutScriptPlacedObject(ScriptValue* ret, Collider* obj, s32 count, ScriptValue* args)
+ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 time;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &time);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     FadeOutPlacedObject(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: finds the state walker of the object (with the given owner id, or any for -1)
 // and gives it back as a pointer value.
-ScriptValue* FindScriptObjectHandle(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue FindScriptObjectHandle(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 ownerId;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &ownerId);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &ownerId);
     SetScriptValuePointerB(&result, FindObjectHandle(obj, ownerId));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: finds the animation player of the object (for the given animation id, or any
 // for -1) and gives it back as a pointer value.
-ScriptValue* FindScriptObjectAnimationPlayer(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 key;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &key);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     SetScriptValuePointerB(&result, FindObjectAnimationPlayer(obj, key));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: looks from the object up through its parents for a position or orientation
 // attachment that is a track pose source and gives back its animation player.
-ScriptValue* FindScriptTrackPlayer(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetScriptValuePointerB(&result, FindTrackPlayer(obj));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the placed object's class method 0x1F to copy the frame of the other
 // placed object.
-ScriptValue* CopyScriptPlacedObjectFrame(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue CopyScriptPlacedObjectFrame(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     PlacedObject* other;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &other);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &other);
     obj->desc02()->copyFrameFrom(obj, other);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the two objects the placed object follows (its position follower and its
 // rotation follower).
-ScriptValue* SetScriptFollowObjects(ScriptValue* ret, PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptFollowObjects(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     BaseObject* positionFollower;
     BaseObject* rotationFollower;
-    InitScriptValue(&result);
     kinds = g_createScriptObjectCopyArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &positionFollower, &rotationFollower);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &positionFollower, &rotationFollower);
     SetFollowObjects(obj, positionFollower, rotationFollower);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the four bits of the collider's flags starting at bit 36 to the given
 // value.
-ScriptValue* SetScriptColliderFlagNibble36(ScriptValue* ret, Collider* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptColliderFlagNibble36(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 value;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &value);
     SetColliderFlagNibble36(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the point lies inside the collider (IsPointInsideCollider).
-ScriptValue* TestScriptPointInsideCollider(ScriptValue* ret, Collider* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptPointInsideCollider(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Vec4 point;
-    ScriptValue stored;
     s32 kinds;
-    InitScriptValue(&result);
     kinds = ARG_VECTOR_A;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &point);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &point);
     SetScriptValueBool(&result, IsPointInsideCollider(obj, &point));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four integers (a flag, two keys and a value) and upserts that entry in the
 // transform object's keyed table (SetTransformObjectKeyedValue).
-ScriptValue* SetScriptTransformObjectKeyedValue(ScriptValue* ret, TransformObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptTransformObjectKeyedValue(TransformObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 flag;
     s32 id;
     s32 key;
     s32 state;
-    InitScriptValue(&result);
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &flag, &id, &key, &state);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
     SetTransformObjectKeyedValue(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: places the player, or only the camera when there is none, at the arrival point
 // (PlaceAtArrivalPoint).
-ScriptValue* PlaceScriptAtArrivalPoint(ScriptValue* ret, TransformSet* obj, s32 count, ScriptValue* args)
+ScriptValue PlaceScriptAtArrivalPoint(TransformSet* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     PlaceAtArrivalPoint(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: starts the finish of the object's sub group (StartObjectSubGroupFinish).
-ScriptValue* StartScriptObjectSubGroupFinish(ScriptValue* ret, ObjectSubGroup* obj, s32 count, ScriptValue* args)
+ScriptValue StartScriptObjectSubGroupFinish(ObjectSubGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     StartObjectSubGroupFinish(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: creates an animation player for an owner object from two floats and a flags word
 // (CreateAnimationPlayerReturned) and gives the player back as the script's result.
-ScriptValue* CreateScriptAnimationPlayer(ScriptValue* ret, Animation* obj, s32 count, ScriptValue* args)
+ScriptValue CreateScriptAnimationPlayer(Animation* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     BaseObject* owner;
     f32 startTime;
     f32 speed;
     s32 flags;
-    InitScriptValue(&result);
     kinds = g_createScriptAnimationPlayerArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &owner, &startTime, &speed, &flags);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &owner, &startTime, &speed, &flags);
     SetScriptValuePointerB(&result, CreateAnimationPlayerReturned(obj, owner, startTime, speed, flags));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: finds the animation player of a key object or creates one, seeks it with the two
 // floats given, and gives the player back as the script's result.
-ScriptValue* FindOrCreateScriptSeekedAnimationPlayer(ScriptValue* ret, Animation* obj, s32 count, ScriptValue* args)
+ScriptValue FindOrCreateScriptSeekedAnimationPlayer(Animation* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds5 kinds;
-    ScriptValue stored;
     BaseObject* key;
     s32 mode;
     f32 time;
     f32 speed;
     s32 flags;
-    InitScriptValue(&result);
     kinds = g_findOrCreateScriptSeekedAnimationPlayerArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 5, args, &kinds, &key, &mode, &time, &speed, &flags);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(5, args, &kinds, &key, &mode, &time, &speed, &flags);
     SetScriptValuePointerB(&result, FindOrCreateSeekedAnimationPlayer(obj, key, mode, flags, time, speed));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: gives the time of the animation's marker with the given key as a float (0 if
 // it has none).
-ScriptValue* GetScriptAnimationMarkerTime(ScriptValue* ret, Animation* obj, s32 count, ScriptValue* args)
+ScriptValue GetScriptAnimationMarkerTime(Animation* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 key;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &key);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     SetScriptValueFloat(&result, GetAnimationMarkerTime(obj, key));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: moves an animation player's time by a mode, a time and a speed
 // (SeekAnimationPlayer): mode 0 is absolute, 1 relative to the current time, 2 and 3 relative to
 // the animation's length.
-ScriptValue* SeekScriptAnimationPlayer(ScriptValue* ret, AnimationPlayer* obj, s32 count, ScriptValue* args)
+ScriptValue SeekScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 mode;
     f32 time;
     f32 speed;
-    InitScriptValue(&result);
     kinds = g_seekScriptAnimationPlayerArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &mode, &time, &speed);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &mode, &time, &speed);
     SeekAnimationPlayer(obj, mode, time, speed);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: stops the animation player (StopAnimationPlayer).
-ScriptValue* StopScriptAnimationPlayer(ScriptValue* ret, AnimationPlayer* obj, s32 count, ScriptValue* args)
+ScriptValue StopScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     StopAnimationPlayer(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: applies every pose source on the animation player's list, with the given flag.
-ScriptValue* ApplyScriptListedPoseSources(ScriptValue* ret, AnimationPlayer* obj, s32 count, ScriptValue* args)
+ScriptValue ApplyScriptListedPoseSources(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 flag;
-    InitScriptValue(&result);
     kinds = ARG_INT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &flag);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &flag);
     ApplyListedPoseSources(obj, flag);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: finds the animation player's attachment of the given owner and releases it in
 // the given way.
-ScriptValue* ReleaseScriptPlayerAttachment(ScriptValue* ret, void* obj, s32 count, ScriptValue* args)
+ScriptValue ReleaseScriptPlayerAttachment(void* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 owner;
     s32 how;
-    InitScriptValue(&result);
     kinds = g_releaseScriptPlayerAttachmentArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &owner, &how);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &owner, &how);
     ReleasePlayerAttachment(obj, owner, how);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the found flag of the attached set's tracked nodes.
-ScriptValue* ClearScriptAttachedSetTrackedNodes(ScriptValue* ret, AttachedSet* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptAttachedSetTrackedNodes(AttachedSet* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ClearAttachedSetTrackedNodes(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the masked collider's class method 0x48 (its activation).
-ScriptValue* HandleScriptMaskedColliderActivation(ScriptValue* ret, MaskedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     obj->desc20()->handleActivation(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four integers and sets that entry of the trigger zone's zone table
 // (SetTriggerZoneEntry).
-ScriptValue* SetScriptTriggerZoneEntry(ScriptValue* ret, TriggerZone* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptTriggerZoneEntry(TriggerZone* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 flag;
     s32 id;
     s32 key;
     s32 state;
-    InitScriptValue(&result);
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &flag, &id, &key, &state);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
     SetTriggerZoneEntry(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four integers and sets that entry of the zone collider's zone table
 // (SetZoneColliderEntry).
-ScriptValue* SetScriptZoneColliderEntry(ScriptValue* ret, ZoneCollider* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptZoneColliderEntry(ZoneCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 flag;
     s32 id;
     s32 key;
     s32 state;
-    InitScriptValue(&result);
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &flag, &id, &key, &state);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
     SetZoneColliderEntry(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: makes the switched collider the active one unless it already is.
-ScriptValue* ActivateScriptSwitchedColliderUnlessActive(ScriptValue* ret, SwitchedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ActivateSwitchedColliderUnlessActive(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: asks the switched collider's class (method 0x4B) whether the given request is
 // blocked, and gives the answer as a bool.
-ScriptValue* TestScriptImmuneToHit(ScriptValue* ret, SwitchedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 request;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &request);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &request);
     SetScriptValueBool(&result, obj->desc05()->isImmuneToHit(obj, request));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the state trigger's state from a message value, mapping 0, 1 and 2 to its
 // states 2, 0 and 1 and ignoring others.
-ScriptValue* SetScriptStateTriggerStateFromMessage(ScriptValue* ret, StateTrigger* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptStateTriggerStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 message;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &message);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &message);
     SetStateTriggerStateFromMessage(obj, message);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four integers and upserts them as an entry of the state trigger's table of
 // at most 8 entries (AddStateTriggerTableEntry).
-ScriptValue* AddScriptStateTriggerTableEntry(ScriptValue* ret, StateTrigger* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptStateTriggerTableEntry(StateTrigger* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 flag;
     s32 id;
     s32 key;
     s32 state;
-    InitScriptValue(&result);
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &flag, &id, &key, &state);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
     AddStateTriggerTableEntry(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the timed object's class method 0x49 with the given mode, when the class
 // has it.
-ScriptValue* SetScriptTimedObjectMode(ScriptValue* ret, TimedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptTimedObjectMode(TimedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 mode;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &mode);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
     void (*setMode)(TimedObject*, s32) = obj->desc30()->setMode;
     if (setMode != 0) {
         setMode(obj, mode);
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the timed object's class method 0x4A (ending it) when the class has it.
-ScriptValue* RequestScriptTimedObjectEnd(ScriptValue* ret, TimedObject* obj, s32 count, ScriptValue* args)
+ScriptValue RequestScriptTimedObjectEnd(TimedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     void (*requestEnd)(TimedObject*) = obj->desc30()->requestEnd;
     if (requestEnd != 0) {
         requestEnd(obj);
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the timed group's fade rate so a fade in takes the given time in seconds.
-ScriptValue* SetScriptTimedGroupFadeInTime(ScriptValue* ret, TimedGroup* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptTimedGroupFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 time;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &time);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     SetTimedGroupFadeInTime(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the timed group's fade rate so a fade time takes the given time in
 // seconds.
-ScriptValue* SetScriptTimedGroupFadeOutTime(ScriptValue* ret, TimedGroup* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptTimedGroupFadeOutTime(TimedGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 time;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &time);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     SetTimedGroupFadeOutTime(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: holds the effect spawner (it spawns nothing) for the given time in seconds from now.
-ScriptValue* HoldScriptEffectSpawnerFor(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args)
+ScriptValue HoldScriptEffectSpawnerFor(EffectSpawner* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 time;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &time);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     HoldEffectSpawnerFor(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: stops the effect spawner until it is resumed (StopEffectSpawner).
-ScriptValue* StopScriptEffectSpawner(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args)
+ScriptValue StopScriptEffectSpawner(EffectSpawner* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     StopEffectSpawner(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: resumes the effect spawner, ending any hold (ResumeEffectSpawner).
-ScriptValue* ResumeScriptEffectSpawner(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args)
+ScriptValue ResumeScriptEffectSpawner(EffectSpawner* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResumeEffectSpawner(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads two integers and four floats and adds them as a range entry to the effect
 // spawner's own spawn record (AddSpawnRangeEntry).
-ScriptValue* AddScriptSpawnRangeEntry(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptSpawnRangeEntry(EffectSpawner* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds6 kinds;
-    ScriptValue stored;
     s32 fromId, toId;
     f32 radiusStart, widthStart, radiusEnd, widthEnd;
-    InitScriptValue(&result);
     kinds = g_addScriptSpawnRangeEntryArgKinds;
-    StoreScriptArgumentsVa(&stored, 6, args, &kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(6, args, &kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
     AddSpawnRangeEntry(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads two integers and four floats and adds them as a range entry to the record
 // member's spawn record (AddRecordMemberRangeEntry); same arguments as AddScriptSpawnRangeEntry.
-ScriptValue* AddScriptRecordMemberRangeEntry(ScriptValue* ret, RecordMember* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptRecordMemberRangeEntry(RecordMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds6 kinds;
-    ScriptValue stored;
     s32 fromId, toId;
     f32 radiusStart, widthStart, radiusEnd, widthEnd;
-    InitScriptValue(&result);
     kinds = g_addScriptSpawnRangeEntryArgKinds;
-    StoreScriptArgumentsVa(&stored, 6, args, &kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(6, args, &kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
     AddRecordMemberRangeEntry(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class
 // method 0x1B; used for the object of class 0xC7A.
-ScriptValue* SendScriptHoldingMemberEmptyMessage(ScriptValue* ret, HoldingMember* obj, s32 count, ScriptValue* args)
+ScriptValue SendScriptHoldingMemberEmptyMessage(HoldingMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SendEmptyMessage(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads two integers, two vectors and two floats and sends them as a two-vector
 // message to the member object (SendTwoVectorMessage); same arguments as the C78 version.
-ScriptValue* SendScriptHoldingMemberTwoVectorMessage(ScriptValue* ret, HoldingMember* obj, s32 count, ScriptValue* args)
+ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds6 kinds;
     Quad16 firstVector;
     Quad16 secondVector;
-    ScriptValue stored;
     s32 kind;
     s32 owner;
     f32 scale;
     f32 radius;
 
-    InitScriptValue(&result);
     kinds = g_sendScriptHoldingMemberTwoVectorMessageArgKinds;
-    StoreScriptArgumentsVa(&stored, 6, args, &kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(6, args, &kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
     SendTwoVectorMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class
 // method 0x1B; used for the object of class 0xC78.
-ScriptValue* SendScriptMemberGroupEmptyMessage(ScriptValue* ret, MemberGroup* obj, s32 count, ScriptValue* args)
+ScriptValue SendScriptMemberGroupEmptyMessage(MemberGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SendEmptyMessage(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads two integers, two vectors and two floats and sends them as a two-vector
 // message to the member group (SendTwoVectorMessage); same arguments as the C7A version.
-ScriptValue* SendScriptMemberGroupTwoVectorMessage(ScriptValue* ret, MemberGroup* obj, s32 count, ScriptValue* args)
+ScriptValue SendScriptMemberGroupTwoVectorMessage(MemberGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds6 kinds;
     Quad16 firstVector;
     Quad16 secondVector;
-    ScriptValue stored;
     s32 kind;
     s32 owner;
     f32 scale;
     f32 radius;
 
-    InitScriptValue(&result);
     kinds = g_sendScriptHoldingMemberTwoVectorMessageArgKinds;
-    StoreScriptArgumentsVa(&stored, 6, args, &kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(6, args, &kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
     SendTwoVectorMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: creates a state walker on a state graph from an object, a start entry id and a
 // player flags word (CreateStateWalker) and gives the walker back as the script's result.
-ScriptValue* CreateScriptStateWalker(ScriptValue* ret, StateGraph* obj, s32 count, ScriptValue* args)
+ScriptValue CreateScriptStateWalker(StateGraph* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     void* object;
     s32 startKey;
     s32 playerFlags;
-    InitScriptValue(&result);
     kinds = g_createScriptStateWalkerArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &object, &startKey, &playerFlags);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &object, &startKey, &playerFlags);
     SetScriptValuePointerB(&result, CreateStateWalker(obj, object, startKey, playerFlags));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: destroys the state walker, stopping its animation player and taking it off its
 // lists.
-ScriptValue* DestroyScriptStateWalker(ScriptValue* ret, StateWalker* obj, s32 count, ScriptValue* args)
+ScriptValue DestroyScriptStateWalker(StateWalker* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     DestroyStateWalker(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: scatters a random number of objects (between the two integers) around a point
 // given as a vector (ScatterRandomCoins).
-ScriptValue* ScatterScriptRandomCoins(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue ScatterScriptRandomCoins(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
     Quad4 point;
-    ScriptValue stored;
     s32 fewest;
     s32 most;
-    InitScriptValue(&result);
     kinds = g_scatterScriptRandomCoinsArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &fewest, &most, &point);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &fewest, &most, &point);
     ScatterRandomCoins(obj, fewest, most, &point);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the IOP channel 2 setting (index, value) as the world's only one.
-ScriptValue* SetScriptIopChannel2Setting(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptIopChannel2SettingArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &value);
     SetIopChannel2Setting(obj, index, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an IOP channel 2 setting (index, value) to the world's list, which holds
 // up to four.
-ScriptValue* PushScriptIopChannel2Setting(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue PushScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptIopChannel2SettingArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &value);
     PushIopChannel2Setting(obj, index, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: removes the last IOP channel 2 setting of the world's list and applies the one
 // before it (nothing when only one is left).
-ScriptValue* PopScriptIopChannel2Setting(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue PopScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     PopIopChannel2Setting(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the given level has been visited (bit 0x1 of its save word), as a bool.
-ScriptValue* IsScriptLevelVisited(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptLevelVisited(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsLevelVisited(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the given level's vault key has been found (bit 0x2 of its save word,
 // all its clue bottles collected [inference]), as a bool.
-ScriptValue* IsScriptKeyFound(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptKeyFound(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsKeyFound(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the given level's vault has been opened (bit 0x4 of its save word), as a
 // bool.
-ScriptValue* IsScriptVaultOpened(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptVaultOpened(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsVaultOpened(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the given level's Master Thief Sprint has been beaten (bit 0x8 of its
 // save word), as a bool.
-ScriptValue* IsScriptSprintBeaten(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptSprintBeaten(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsSprintBeaten(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the entry has a one-bit requirement (its flag 2) and the current entry
 // has bit 1 set, as a bool.
-ScriptValue* IsScriptKeyUnlocked(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptKeyUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsKeyUnlocked(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the entry has a two-bit requirement (its flag 4) and the current entry
 // has all of its two low bits set, as a bool.
-ScriptValue* IsScriptVaultUnlocked(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptVaultUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsVaultUnlocked(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the entry has a three-bit requirement (its flag 8) and the current
 // entry has all of its three low bits set, as a bool.
-ScriptValue* IsScriptSprintUnlocked(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptSprintUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_LEVEL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsSprintUnlocked(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: sets a value in one of the four slots of a level entry's slot table, keyed by the
 // middle argument (SetEntrySlotValue).
-ScriptValue* SetScriptEntrySlotValue(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptEntrySlotValue(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 entry;
     s32 key;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptEntrySlotValueArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &entry, &key, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &entry, &key, &value);
     SetEntrySlotValue(obj, entry, key, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: gives the value of the slot with the given key in a level entry's four slots
 // (0 if none).
-ScriptValue* GetScriptEntrySlotValue(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue GetScriptEntrySlotValue(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 entry;
     s32 key;
-    InitScriptValue(&result);
     kinds = g_getScriptEntrySlotValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &entry, &key);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &entry, &key);
     SetScriptValueInt(&result, GetEntrySlotValue(obj, entry, key));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether an episode has been visited (IsEpisodeVisited), as a bool.
-ScriptValue* IsScriptEpisodeVisited(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptEpisodeVisited(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 episode;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &episode);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &episode);
     SetScriptValueBool(&result, IsEpisodeVisited(obj, episode));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether an episode's boss is beaten (IsBossBeaten), as a bool.
-ScriptValue* IsScriptBossBeaten(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue IsScriptBossBeaten(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 episode;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &episode);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &episode);
     SetScriptValueBool(&result, IsBossBeaten(obj, episode));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: gives the save data's completion percentage as an int.
-ScriptValue* RecomputeScriptSaveCompletion(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue RecomputeScriptSaveCompletion(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetScriptValueInt(&result, RecomputeSaveCompletion(obj));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: pops the element stack when a step sequence is active and in mode 1 or 2 (and
 // not in state 4).
-ScriptValue* PopScriptActiveSequenceElement(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue PopScriptActiveSequenceElement(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     PopActiveSequenceElement(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: shows the pause menu's page with the given layer page and value.
-ScriptValue* ShowScriptPauseMenuPageWith(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue ShowScriptPauseMenuPageWith(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 page;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_showScriptPauseMenuPageWithArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &page, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &page, &value);
     ShowPauseMenuPageWith(obj, page, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds one hold on the letterbox screen element, which is shown by the first
 // hold.
-ScriptValue* ShowScriptCountedScreenElement(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue ShowScriptCountedScreenElement(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ShowCountedScreenElement(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: removes one hold on the letterbox screen element, which is hidden when none is
 // left.
-ScriptValue* HideScriptCountedScreenElement(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue HideScriptCountedScreenElement(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     HideCountedScreenElement(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: pushes a sound level and gives back its handle as an int.
-ScriptValue* PushScriptSoundLevel(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue PushScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 level;
-    InitScriptValue(&result);
     kinds = ARG_INT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &level);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueInt(&result, (s32)PushSoundLevelBuiltin(obj, level));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: removes the sound level whose handle PushScriptSoundLevel gave, and recomputes
 // the level.
-ScriptValue* RemoveScriptSoundLevel(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue RemoveScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     void* handle; // the handle PushScriptSoundLevel gave the script as an integer
-    InitScriptValue(&result);
     kinds = ARG_INT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &handle);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &handle);
     RemoveSoundLevelBuiltin(obj, handle);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets a cached voice parameter (index, value).
-ScriptValue* SetScriptCachedVoiceParam(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_setScriptCachedVoiceParamArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &value);
     SetCachedVoiceParamBuiltin(obj, index, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: gives the cached voice parameter with the given index as an int.
-ScriptValue* GetScriptCachedVoiceParam(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue GetScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 index;
-    InitScriptValue(&result);
     kinds = ARG_INT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &index);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &index);
     SetScriptValueInt(&result, GetCachedVoiceParamBuiltin(obj, index));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: refreshes a cached voice parameter (index, value).
-ScriptValue* RefreshScriptCachedVoiceParam(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue RefreshScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_refreshScriptCachedVoiceParamArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &value);
     RefreshCachedVoiceParamBuiltin(obj, index, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds one hold on the pad select flag (flag 2), which is set by the first hold.
-ScriptValue* AcquireScriptPadSelectFlag(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue AcquireScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     AcquirePadSelectFlag(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: removes one hold on the pad select flag (flag 2), which is cleared when none
 // is left.
-ScriptValue* ReleaseScriptPadSelectFlag(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue ReleaseScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ReleasePadSelectFlag(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears bit number n of the world's flag bits.
-ScriptValue* ClearScriptWorldFlagBit(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptWorldFlagBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 bit;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &bit);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
     ClearWorldFlagBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets bit number n of the world's flag bits.
-ScriptValue* SetScriptWorldFlagBit(ScriptValue* ret, World* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptWorldFlagBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 bit;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &bit);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
     SetWorldFlagBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: pushes a value on the camera's control stack.
-ScriptValue* PushScriptCameraStackValue(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 value;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &value);
     PushCameraStackValue(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: pops the camera's control stack and gives the value as an int.
-ScriptValue* PopScriptCameraStackValue(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue PopScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetScriptValueInt(&result, PopCameraStackValue(obj));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: gives the top value of the camera's control stack as an int without popping
 // it.
-ScriptValue* PeekScriptCameraStackValue(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue PeekScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetScriptValueInt(&result, PeekCameraStackValue(obj));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: sets the camera controller's value and two float settings, the second being a size
 // override (SetCameraControllerSettings).
-ScriptValue* SetScriptCameraControllerSettings(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCameraControllerSettings(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 keptObjectBits;
     f32 distanceFactor;
     f32 sizeOverride;
-    InitScriptValue(&result);
     kinds = g_setScriptCameraControllerSettingsArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &keptObjectBits, &distanceFactor, &sizeOverride);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &keptObjectBits, &distanceFactor, &sizeOverride);
     SetCameraControllerSettings(obj, keptObjectBits, distanceFactor, sizeOverride);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: records the current game time as the camera's swing start time.
-ScriptValue* RecordScriptCameraTimestamp(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue RecordScriptCameraTimestamp(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     RecordCameraTimestamp(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: asks the camera to snap, with mode 0.
-ScriptValue* RequestScriptPlainCameraSnap(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue RequestScriptPlainCameraSnap(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     RequestPlainCameraSnap(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: tests a sphere (a point vector, a radius and a second float) against the camera's
 // view planes and gives back a boolean script value (IsSphereInCameraView).
-ScriptValue* TestScriptSphereInCameraView(ScriptValue* ret, Camera* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptSphereInCameraView(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
     Vec4 center;
-    ScriptValue stored;
     f32 radius;
     f32 margin;
-    InitScriptValue(&result);
     kinds = g_testScriptSphereInCameraViewArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &center, &radius, &margin);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &center, &radius, &margin);
     SetScriptValueBool(&result, IsSphereInCameraView(obj, &center, radius, margin));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: pushes a camera controller (kind 7) for the object unless it already has one.
-ScriptValue* PushScriptObjectCameraController(ScriptValue* ret, LookupObject* obj, s32 count, ScriptValue* args)
+ScriptValue PushScriptObjectCameraController(LookupObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     PushObjectCameraController(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: removes the camera controllers (0xB and kind 7) the object pushed, if it has
 // one.
-ScriptValue* RemoveScriptObjectCameraController(ScriptValue* ret, LookupObject* obj, s32 count, ScriptValue* args)
+ScriptValue RemoveScriptObjectCameraController(LookupObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     RemoveObjectCameraController(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the found flag of the contact tracker's record.
-ScriptValue* ClearScriptTrackedNodes(ScriptValue* ret, ContactTracker* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptTrackedNodes(ContactTracker* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ClearTrackedNodes(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: collects the clue bottle (CallCollectClueBottle).
-ScriptValue* CollectScriptClueBottle(ScriptValue* ret, ClueBottle* obj, s32 count, ScriptValue* args)
+ScriptValue CollectScriptClueBottle(ClueBottle* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     CallCollectClueBottle(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the clip id of the agent's state slot (index, id), if the index is a
 // valid slot.
-ScriptValue* SetScriptAgentStateClipId(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAgentStateClipId(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 id;
-    InitScriptValue(&result);
     kinds = g_setScriptAgentStateClipIdArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &id);
     SetAgentStateClipId(obj, index, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the agent's state slot (index, id) and looks up the clip for it (none for
 // -1).
-ScriptValue* SetScriptAgentStateClip(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 id;
-    InitScriptValue(&result);
     kinds = g_setScriptAgentStateClipIdArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &id);
     SetAgentStateClip(obj, index, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: gives the clip of the agent's state slot with the given index as a pointer
 // value (0 for an invalid slot).
-ScriptValue* GetScriptAgentStateClip(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue GetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 index;
-    InitScriptValue(&result);
     kinds = ARG_WORD;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &index);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &index);
     SetScriptValuePointerB(&result, GetAgentStateClip(obj, index));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four integers and appends them as a clip group of the agent
 // (AddAgentClipGroup, at most 8).
-ScriptValue* AddScriptAgentClipGroup(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptAgentClipGroup(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 firstClip;
     s32 secondClip;
     s32 thirdClip;
     s32 fourthClip;
-    InitScriptValue(&result);
     kinds = g_addScriptAgentClipGroupArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &firstClip, &secondClip, &thirdClip, &fourthClip);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &firstClip, &secondClip, &thirdClip, &fourthClip);
     AddAgentClipGroup(obj, firstClip, secondClip, thirdClip, fourthClip);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a mesh key (key, message kind) to the agent, which holds up to four.
-ScriptValue* AddScriptAgentAttackPart(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptAgentAttackPart(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 key;
     s32 messageKind;
-    InitScriptValue(&result);
     kinds = g_releaseScriptPlayerAttachmentArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &key, &messageKind);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &key, &messageKind);
     AddAgentAttackPart(obj, key, messageKind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an extra clip (mask, id) to the agent, which holds up to four.
-ScriptValue* AddScriptAgentExtraClip(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptAgentExtraClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 mask;
     s32 id;
-    InitScriptValue(&result);
     kinds = g_setScriptAgentStateClipIdArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &mask, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &mask, &id);
     AddAgentExtraClip(obj, mask, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: forces the agent into a state (mode, value); a mode of -1 ends the forcing.
-ScriptValue* ForceScriptAgentState(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue ForceScriptAgentState(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 mode;
     void* value;
-    InitScriptValue(&result);
     kinds = g_showScriptPauseMenuPageWithArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &mode, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &mode, &value);
     ForceAgentState(obj, mode, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the id of the agent's secondary clip slot (index, id), if the index is
 // valid.
-ScriptValue* SetScriptAgentSecondaryClipId(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAgentSecondaryClipId(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 id;
-    InitScriptValue(&result);
     kinds = g_setScriptAgentStateClipIdArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &id);
     SetAgentSecondaryClipId(obj, index, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: calls the agent's class method 0x61, which steers it along its path.
-ScriptValue* SteerScriptAgentAlongPath(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue SteerScriptAgentAlongPath(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     obj->desc08()->steerAlongPath(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the agent's main clip, stopping the animation player of the old one.
-ScriptValue* SetScriptAgentMainClip(ScriptValue* ret, Agent* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAgentMainClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     void* clip;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &clip);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &clip);
     SetAgentMainClip(obj, clip);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the id of the flashlight guard's look entry (index, id).
-ScriptValue* SetScriptFlashlightGuardLookId(ScriptValue* ret, FlashlightGuard* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptFlashlightGuardLookId(FlashlightGuard* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 id;
-    InitScriptValue(&result);
     kinds = g_setScriptAgentStateClipIdArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &id);
     SetFlashlightGuardLookId(obj, index, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: starts the child group's blast delay of the given number of seconds
 // (StartChildGroupDelay).
-ScriptValue* StartScriptChildGroupDelay(ScriptValue* ret, ChildGroupObject* obj, s32 count, ScriptValue* args)
+ScriptValue StartScriptChildGroupDelay(ChildGroupObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 seconds;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &seconds);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &seconds);
     StartChildGroupDelay(obj, seconds);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: applies the child group's blast (ApplyChildGroupRepulsion).
-ScriptValue* StepScriptChildGroupObject(ScriptValue* ret, ChildGroupObject* obj, s32 count, ScriptValue* args)
+ScriptValue StepScriptChildGroupObject(ChildGroupObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ApplyChildGroupRepulsion(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: launches the player toward a target vector on a ballistic path and sets its jump
 // state (PlacePlayerOnGround); the two floats are the launch angle and a jump-speed scale.
-ScriptValue* PlaceScriptPlayerOnGround(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue PlaceScriptPlayerOnGround(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
     Quad4 target;
-    ScriptValue stored;
     f32 angle;
     f32 speedScale;
-    InitScriptValue(&result);
     kinds = g_testScriptSphereInCameraViewArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &target, &angle, &speedScale);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &target, &angle, &speedScale);
     PlacePlayerOnGround(obj, &target, angle, speedScale);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: when the player is in state 3 or 7, releases it to state 2
 // (DropPlayerFromHold).
-ScriptValue* DropScriptPlayerFromHold(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue DropScriptPlayerFromHold(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     DropPlayerFromHold(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: does nothing with its argument; the player is not changed.
-ScriptValue* IgnoreScriptPlayerArgument(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 ignored;
-    InitScriptValue(&result);
     kinds = ARG_BOOL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &ignored);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &ignored);
     IgnorePlayerArgument(obj, ignored);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: binds the player to the given path object (SetPlayerPath), a climbable target
 // vector by the fields it reads (the class is not checked) [inference].
-ScriptValue* SetScriptPlayerPath(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     TargetVector* path;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &path);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &path);
     SetPlayerPath(obj, path);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: puts the player into state 11 when the flag is set and into state 0 when it is
 // clear.
-ScriptValue* SetScriptPlayerScripted(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptPlayerScripted(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 scripted;
-    InitScriptValue(&result);
     kinds = ARG_BOOL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &scripted);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &scripted);
     SetPlayerScripted(obj, scripted);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: when the value changes, seeks the animation of every class 0x105 object to its
 // start (value nonzero) or its end (value 0).
-ScriptValue* SetScriptStunActive(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptStunActive(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 active;
-    InitScriptValue(&result);
     kinds = ARG_BOOL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &active);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &active);
     SetStunActive(obj, active);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: puts the player's stand-in object into play (SwapInPlayerStandIn).
-ScriptValue* SwapInScriptPlayerStandIn(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue SwapInScriptPlayerStandIn(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SwapInPlayerStandIn(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: queues the other object as the player's walker activation, unless the player
 // is in state 9 or the other's state walker is not at (and not heading elsewhere from) key 0x22E.
-ScriptValue* QueueScriptPlayerWalkerActivation(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     StateWalkerGroup* other;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &other);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &other);
     QueuePlayerWalkerActivation(obj, other);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: queues the target as the player's first activation, unless the player is in
 // state 9 or the target's mode is not 0.
-ScriptValue* QueueScriptPlayerFirstActivation(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     InteractTarget* target;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &target);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &target);
     QueuePlayerFirstActivation(obj, target);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: queues the target as the player's second activation, under the same conditions
 // as the first.
-ScriptValue* QueueScriptPlayerSecondActivation(ScriptValue* ret, Player* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptPlayerSecondActivation(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     InteractTarget* target;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &target);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &target);
     QueuePlayerSecondActivation(obj, target);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: sets the aim blend grid's blend vector from three floats (SetAimBlendGridVector).
-ScriptValue* SetScriptAimBlendGridVector(ScriptValue* ret, AimBlendGrid* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAimBlendGridVector(AimBlendGrid* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     f32 x;
     f32 y;
     f32 z;
-    InitScriptValue(&result);
     kinds = g_setScriptAimBlendGridVectorArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &x, &y, &z);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &x, &y, &z);
     SetAimBlendGridVector(obj, x, y, z);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: sets the aim blend grid's blend vector from three floats and marks that a second
 // vector is present (SetAimBlendGridVectorFlagged).
-ScriptValue* SetScriptAimBlendGridVectorFlagged(ScriptValue* ret, AimBlendGrid* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAimBlendGridVectorFlagged(AimBlendGrid* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     f32 x;
     f32 y;
     f32 z;
-    InitScriptValue(&result);
     kinds = g_setScriptAimBlendGridVectorArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &x, &y, &z);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &x, &y, &z);
     SetAimBlendGridVectorFlagged(obj, x, y, z);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the holder's count of collected items and its flag.
-ScriptValue* ResetScriptCollectedItems(ScriptValue* ret, PooledHolder* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptCollectedItems(PooledHolder* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResetCollectedItems(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: records that the player collected the given item (RecordCollectedItem): a kind
 // 7 object sets a flag, a kind 0x41 object goes on a list of collected items.
-ScriptValue* CollectScriptItem(ScriptValue* ret, PooledHolder* obj, s32 count, ScriptValue* args)
+ScriptValue CollectScriptItem(PooledHolder* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     BaseObject* item;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &item);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &item);
     RecordCollectedItem(obj, item);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an id to the contact list object's first list, which holds up to four.
-ScriptValue* AddScriptContactListId(ScriptValue* ret, ContactListObject* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptContactListId(ContactListObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 id;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddContactListId(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind to the contact list object's second list, which holds up to four.
-ScriptValue* AddScriptContactListKind(ScriptValue* ret, ContactListObject* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptContactListKind(ContactListObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 kind;
-    InitScriptValue(&result);
     kinds = ARG_CLASS_KIND;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &kind);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &kind);
     AddContactListKind(obj, kind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four integers and upserts them as an entry of the state reset object's keyed
 // table (AddStateResetEntry).
-ScriptValue* AddScriptStateResetEntry(ScriptValue* ret, StateResetObject* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptStateResetEntry(StateResetObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 flag;
     s32 id;
     s32 key;
     s32 state;
-    InitScriptValue(&result);
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &flag, &id, &key, &state);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
     (void)AddStateResetEntry(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: makes the target follower the current one (SetCurrentTargetFollower).
-ScriptValue* SetScriptCurrentTargetFollower(ScriptValue* ret, TargetFollower* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCurrentTargetFollower(TargetFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetCurrentTargetFollower(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the current target follower (ClearCurrentTargetFollower).
-ScriptValue* ClearScriptCurrentTargetFollower(ScriptValue* ret, TargetFollower* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptCurrentTargetFollower(TargetFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ClearCurrentTargetFollower(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads an id, a count and two flag bits and adds them as an item of the object pool
 // (AddObjectPoolEntry).
-ScriptValue* AddScriptObjectPoolEntry(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 id;
     s32 entryCount;
     s32 firstFlag;
     s32 secondFlag;
-    InitScriptValue(&result);
     kinds = g_addScriptObjectPoolEntryArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &id, &entryCount, &firstFlag, &secondFlag);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &id, &entryCount, &firstFlag, &secondFlag);
     AddObjectPoolEntry(obj, id, entryCount, firstFlag, secondFlag);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets flag 2 (enabled) on the pool entry with the given key.
-ScriptValue* EnableScriptObjectPoolEntry(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue EnableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 key;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &key);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     EnableObjectPoolEntry(obj, key);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears flag 2 (enabled) on the pool entry with the given key.
-ScriptValue* DisableScriptObjectPoolEntry(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue DisableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 key;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &key);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     DisableObjectPoolEntry(obj, key);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the count of the pool entry with the given key, limited to its total.
-ScriptValue* SetScriptObjectPoolEntryCount(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptObjectPoolEntryCount(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 id;
     s32 entryCount;
-    InitScriptValue(&result);
     kinds = g_setScriptObjectPoolEntryCountArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &id, &entryCount);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &id, &entryCount);
     SetObjectPoolEntryCount(obj, id, entryCount);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: has the object pool pick the next item to release (ChooseObjectPoolItem).
-ScriptValue* ChooseScriptObjectPoolItem(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue ChooseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ChooseObjectPoolItem(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: releases the pool's chosen object (LaunchChosenPoolObject), aimed at the pool's
 // target when the bool argument is set, and gives back whether it was launched.
-ScriptValue* ReleaseScriptObjectPoolItem(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue ReleaseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 aimAtTarget;
-    InitScriptValue(&result);
     kinds = ARG_BOOL;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &aimAtTarget);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &aimAtTarget);
     s32 launched = LaunchChosenPoolObject(obj, aimAtTarget);
     SetScriptValueBool(&result, launched);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the pool's placement record and sets its matrix to the identity.
-ScriptValue* ResetScriptObjectPoolLaunch(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptObjectPoolLaunch(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResetObjectPoolLaunch(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: resets the pool's release record to its defaults (cleared, with a scale of 1
 // and a distance limit of 20000).
-ScriptValue* ResetScriptObjectPoolTarget(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptObjectPoolTarget(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResetObjectPoolTarget(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: clears the pool's heading record.
-ScriptValue* ClearScriptObjectPoolHeading(ScriptValue* ret, ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptObjectPoolHeading(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ClearObjectPoolHeading(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the step sequence's mode to 1.
-ScriptValue* SetScriptStepSequenceModeOne(ScriptValue* ret, StepSequence* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptStepSequenceModeOne(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetStepSequenceModeOne(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the step sequence's mode to 2 (the one with the camera).
-ScriptValue* SetScriptStepSequenceCameraMode(ScriptValue* ret, StepSequence* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptStepSequenceCameraMode(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     SetStepSequenceCameraMode(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a target (level entry key, kind) to the step sequence, which holds up to
 // four.
-ScriptValue* AddScriptSequenceExtraTarget(ScriptValue* ret, StepSequence* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptSequenceExtraTarget(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 key;
     u32 kind;
-    InitScriptValue(&result);
     kinds = g_getScriptEntrySlotValueArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &key, &kind);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &key, &kind);
     AddSequenceExtraTarget(obj, key, kind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: has the step sequence choose the state it starts in (ChooseStepSequenceState).
-ScriptValue* ChooseScriptStepSequenceState(ScriptValue* ret, StepSequence* obj, s32 count, ScriptValue* args)
+ScriptValue ChooseScriptStepSequenceState(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ChooseStepSequenceState(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the step sequence back to state 0 unless it is in state 1 or 3.
-ScriptValue* ResetScriptStepSequence(ScriptValue* ret, StepSequence* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResetStepSequence(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: queues the state walker group as the player's walker activation, when there is
 // a player.
-ScriptValue* QueueScriptWalkerActivationOnPlayer(ScriptValue* ret, StateWalkerGroup* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptWalkerActivationOnPlayer(StateWalkerGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     QueueWalkerActivationOnPlayer(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an entry that oscillates along the X axis to the oscillator and makes it
 // the current one.
-ScriptValue* AddScriptOscillatorXEntry(ScriptValue* ret, Oscillator* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptOscillatorXEntry(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     AddOscillatorXEntry(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an entry that oscillates in the Y and Z plane (axes Y and Z) to the
 // oscillator and makes it the current one.
-ScriptValue* AddScriptOscillatorYZEntry(ScriptValue* ret, Oscillator* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptOscillatorYZEntry(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     AddOscillatorYZEntry(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four floats and appends them as a vector to the A list of the oscillator's
 // entry (AddOscillatorEntryVectorA).
-ScriptValue* AddScriptOscillatorEntryVectorA(ScriptValue* ret, Oscillator* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptOscillatorEntryVectorA(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     f32 x;
     f32 y;
     f32 z;
     f32 w;
-    InitScriptValue(&result);
     kinds = g_addScriptOscillatorEntryVectorAArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &x, &y, &z, &w);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &x, &y, &z, &w);
     AddOscillatorEntryVectorA(obj, x, y, z, w);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads four floats and appends them as a vector to the B list of the oscillator's
 // entry (AddOscillatorEntryVectorB).
-ScriptValue* AddScriptOscillatorEntryVectorB(ScriptValue* ret, Oscillator* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptOscillatorEntryVectorB(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     f32 x;
     f32 y;
     f32 z;
     f32 w;
-    InitScriptValue(&result);
     kinds = g_addScriptOscillatorEntryVectorAArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &x, &y, &z, &w);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &x, &y, &z, &w);
     AddOscillatorEntryVectorB(obj, x, y, z, w);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: takes the next phase of the world 2 boss: lowers the gauge count, changes the
 // agent state to the phase's and sets the walker target.
-ScriptValue* AdvanceScriptMuggshotBossPhase(ScriptValue* ret, MuggshotBoss* obj, s32 count, ScriptValue* args)
+ScriptValue AdvanceScriptMuggshotBossPhase(MuggshotBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     AdvanceMuggshotBossPhase(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a key to the vault's reaction record number index, which holds up to four
 // keys.
-ScriptValue* AddScriptVaultReactionKey(ScriptValue* ret, Vault* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptVaultReactionKey(Vault* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 index;
     s32 key;
-    InitScriptValue(&result);
     kinds = g_setScriptAgentStateClipIdArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &index, &key);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &index, &key);
     AddVaultReactionKey(obj, index, key);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an object to the path follower's list of 16 markers; a null object is
 // ignored.
-ScriptValue* AddScriptPathFollowerEntry(ScriptValue* ret, PathFollower* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptPathFollowerEntry(PathFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     BaseObject* marker;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &marker);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &marker);
     AddPathFollowerEntry(obj, marker);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: reads an item, two floats and two integers and appends them as an active marker of
 // the path follower (AddPathFollowerActiveEntry, at most 16).
-ScriptValue* AddScriptPathFollowerActiveEntry(ScriptValue* ret, PathFollower* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptPathFollowerActiveEntry(PathFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds5 kinds;
-    ScriptValue stored;
     void* item;
     f32 firstValue;
     f32 secondValue;
     s32 firstWord;
     s32 secondWord;
-    InitScriptValue(&result);
     kinds = g_addScriptPathFollowerActiveEntryArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 5, args, &kinds, &item, &firstValue, &secondValue, &firstWord, &secondWord);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(5, args, &kinds, &item, &firstValue, &secondValue, &firstWord, &secondWord);
     AddPathFollowerActiveEntry(obj, item, firstValue, secondValue, firstWord, secondWord);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: puts the path follower back at its start (ResetPathFollower).
-ScriptValue* ResetScriptPathFollower(ScriptValue* ret, PathFollower* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptPathFollower(PathFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResetPathFollower(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the point, taken into the object's frame, lies inside its face tree.
-ScriptValue* TestScriptPointAgainstObjectShape(ScriptValue* ret, ObjectGatherer* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptPointAgainstObjectShape(ObjectGatherer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Quad4 vec;
-    ScriptValue stored;
     s32 kinds;
-    InitScriptValue(&result);
     kinds = ARG_VECTOR_A;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &vec);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &vec);
     SetScriptValueBool(&result, TestPointAgainstObjectShape(obj, &vec));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: whether the point lies inside the scaling volume's face tree
 // (IsPointInsideObjectFaces).
-ScriptValue* TestScriptPointInsideFaceTreeObject(ScriptValue* ret, ScalingVolume* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptPointInsideFaceTreeObject(ScalingVolume* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Quad4 vec;
-    ScriptValue stored;
     s32 kinds;
-    InitScriptValue(&result);
     kinds = ARG_VECTOR_A;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &vec);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &vec);
     SetScriptValueBool(&result, IsPointInsideObjectFaces(obj, &vec));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an agent to the seeking agent's list of four objects when it is attached
 // (and, if it is of kind 8, not in state 0xB), and gives whether it was added.
-ScriptValue* AddScriptSeekingAgentObject(ScriptValue* ret, SeekingAgent* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptSeekingAgentObject(SeekingAgent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     Agent* agent;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &agent);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &agent);
     SetScriptValueBool(&result, AddSeekingAgentObject(obj, agent));
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: builds the speed table of a path curve for the given time
 // (BuildPathSpeedProfile).
-ScriptValue* SetScriptPathSpeedColliderPath(ScriptValue* ret, PathSpeedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptPathSpeedColliderPath(PathSpeedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     PathCurveObject* path;
     f32 levelLimit;
-    InitScriptValue(&result);
     kinds = g_setScriptPathSpeedColliderPathArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &path, &levelLimit);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &path, &levelLimit);
     BuildPathSpeedProfile(obj, path, levelLimit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: resets the entry queue (ResetEntryQueue).
-ScriptValue* ResetScriptEntryQueue(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptEntryQueue(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     ResetEntryQueue(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: binds the entry queue to the given player (BindEntryQueueToObject).
-ScriptValue* BindScriptEntryQueueToObject(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue BindScriptEntryQueueToObject(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     Player* player;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &player);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &player);
     BindEntryQueueToObject(obj, player);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: unbinds the entry queue from its player (UnbindEntryQueue).
-ScriptValue* UnbindScriptEntryQueue(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue UnbindScriptEntryQueue(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     UnbindEntryQueue(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 0 entry (an object) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind0(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind0(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 id;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueEntryKind0(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 1 entry (an arrival point or node) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind1(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind1(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 id;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueEntryKind1(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 10 entry (a node to aim at) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind10(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind10(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 id;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueEntryKind10(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 2 entry (a script event value) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind2(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind2(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 event;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &event);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &event);
     AddQueueEntryKind2(obj, event);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 3 entry (an on/off object to force) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind3(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind3(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 id;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &id);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueEntryKind3(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 4 entry, a wait, to the entry queue (an integer and the time).
-ScriptValue* AddScriptQueueEntryKind4(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind4(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 id;
     f32 time;
-    InitScriptValue(&result);
     kinds = g_addScriptQueueEntryKind4ArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &id, &time);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &id, &time);
     AddQueueEntryKind4(obj, id, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: adds an entry of kind 5 to the entry queue from four integers
 // (AddQueueEntryKind5).
-ScriptValue* AddScriptQueueEntryKind5(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind5(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
-    ScriptValue stored;
     s32 id;
     s32 velocityMode;
     s32 landHard;
     s32 noWait;
-    InitScriptValue(&result);
     kinds = g_addScriptQueueEntryKind5ArgKinds;
-    StoreScriptArgumentsVa(&stored, 4, args, &kinds, &id, &velocityMode, &landHard, &noWait);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(4, args, &kinds, &id, &velocityMode, &landHard, &noWait);
     AddQueueEntryKind5(obj, id, velocityMode, landHard, noWait);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: adds an entry of kind 6 to the entry queue from two integers and a float
 // (AddQueueEntryKind6).
-ScriptValue* AddScriptQueueEntryKind6(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind6(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 id;
     f32 value;
     s32 noWait;
-    InitScriptValue(&result);
     kinds = g_addScriptQueueEntryKind6ArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &id, &value, &noWait);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &id, &value, &noWait);
     AddQueueEntryKind6(obj, id, noWait, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: adds an entry of kind 7 to the entry queue from two integers and a float
 // (AddQueueEntryKind7).
-ScriptValue* AddScriptQueueEntryKind7(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind7(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 id;
     f32 value;
     s32 noWait;
-    InitScriptValue(&result);
     kinds = g_addScriptQueueEntryKind6ArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &id, &value, &noWait);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &id, &value, &noWait);
     AddQueueEntryKind7(obj, id, noWait, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: adds an entry of kind 8 to the entry queue from three integers
 // (AddQueueEntryKind8).
-ScriptValue* AddScriptQueueEntryKind8(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind8(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 id;
     s32 action;
     s32 noWait;
-    InitScriptValue(&result);
     kinds = g_addScriptQueueEntryKind8ArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &id, &action, &noWait);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &id, &action, &noWait);
     AddQueueEntryKind8(obj, id, action, noWait);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 9 entry (object, flag) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind9(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind9(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 id;
     s32 noWait;
-    InitScriptValue(&result);
     kinds = g_addScriptQueueEntryKind9ArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &id, &noWait);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &id, &noWait);
     AddQueueEntryKind9(obj, id, noWait);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 11 entry (a game clock scale) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind11(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind11(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     f32 clockScale;
-    InitScriptValue(&result);
     kinds = ARG_FLOAT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &clockScale);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &clockScale);
     AddQueueEntryKind11(obj, clockScale);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds a kind 12 entry (wait for the jump sub state) to the entry queue.
-ScriptValue* AddScriptQueueEntryKind12(ScriptValue* ret, EntryQueue* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptQueueEntryKind12(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     AddQueueEntryKind12(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: starts the colour fade, noting the time and adding it to the world's list at
 // 0x1CD8; nothing if it is already running.
-ScriptValue* StartScriptColorFade(ScriptValue* ret, ColorFade* obj, s32 count, ScriptValue* args)
+ScriptValue StartScriptColorFade(ColorFade* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     StartColorFade(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: plays the world 5 boss's target animation on its target player.
-ScriptValue* PlayScriptClockwerkBossHitAnimation(ScriptValue* ret, ClockwerkBoss* obj, s32 count, ScriptValue* args)
+ScriptValue PlayScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     PlayClockwerkBossHitAnimation(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sets the world 5 boss's target to the first object of class 0x101 with the
 // given id, or to none for -1.
-ScriptValue* SetScriptClockwerkBossHitAnimation(ScriptValue* ret, ClockwerkBoss* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     s32 targetId;
-    InitScriptValue(&result);
     kinds = ARG_ID;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &targetId);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &targetId);
     SetClockwerkBossHitAnimation(obj, targetId);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: places the collider at its anchor point and gives it the anchor's velocity
 // vector (through its class methods 0x1D and 0x20).
-ScriptValue* PlaceScriptJetpackAtAnchor(ScriptValue* ret, Jetpack* obj, s32 count, ScriptValue* args)
+ScriptValue PlaceScriptJetpackAtAnchor(Jetpack* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     PlaceJetpackAtAnchor(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: stores the timeline the world 3 boss is to start next.
-ScriptValue* SetScriptMzRubyBossPendingTimeline(ScriptValue* ret, MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptMzRubyBossPendingTimeline(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     MzRubyTimeline* timeline;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &timeline);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &timeline);
     SetMzRubyBossPendingTimeline(obj, timeline);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: ends the timeline the world 3 boss holds and forgets it.
-ScriptValue* EndScriptMzRubyBossTimeline(ScriptValue* ret, MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue EndScriptMzRubyBossTimeline(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     EndMzRubyBossTimeline(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: adds an animation player and its beat count to the list of the world 3 boss's
 // players.
-ScriptValue* AddScriptMzRubyBossSyncedPlayer(ScriptValue* ret, MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     AnimationPlayer* player;
     s32 beats;
-    InitScriptValue(&result);
     kinds = g_addScriptMzRubyBossSyncedPlayerArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &player, &beats);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &player, &beats);
     AddMzRubyBossSyncedPlayer(obj, player, beats);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: removes the animation player's entry from the world 3 boss's list.
-ScriptValue* RemoveScriptMzRubyBossEntry(ScriptValue* ret, MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue RemoveScriptMzRubyBossEntry(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     AnimationPlayer* player;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &player);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &player);
     RemoveMzRubyBossSyncedPlayer(obj, player);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: lowers the gauge count, sets the boss's hits left to 2 and makes the bar jump
 // to its target fill.
-ScriptValue* DecrementScriptMzRubyBossGauge(ScriptValue* ret, MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue DecrementScriptMzRubyBossGauge(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
-    InitScriptValue(&result);
-    StoreScriptArgumentsVa(&stored, 0, args, 0);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(0, args, 0);
     DecrementMzRubyBossGauge(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: appends an entry of kind 0 (a time and a value) to the world 3 timeline
 // (AppendMzRubyTimelineNote).
-ScriptValue* AppendScriptMzRubyTimelineNote(ScriptValue* ret, MzRubyTimeline* obj, s32 count, ScriptValue* args)
+ScriptValue AppendScriptMzRubyTimelineNote(MzRubyTimeline* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 bar;
     f32 beat;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_appendScriptMzRubyTimelineNoteArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &bar, &beat, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &bar, &beat, &value);
     AppendMzRubyTimelineNote(obj, bar, beat, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: appends an entry of kind 1 (a time and a value) to the world 3 timeline
 // (AppendMzRubyTimelineScriptEvent).
-ScriptValue* AppendScriptMzRubyTimelineScriptEvent(ScriptValue* ret, MzRubyTimeline* obj, s32 count, ScriptValue* args)
+ScriptValue AppendScriptMzRubyTimelineScriptEvent(MzRubyTimeline* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     s32 bar;
     f32 beat;
     s32 value;
-    InitScriptValue(&result);
     kinds = g_appendScriptMzRubyTimelineScriptEventArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &bar, &beat, &value);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &bar, &beat, &value);
     AppendMzRubyTimelineScriptEvent(obj, bar, beat, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: appends a kind 2 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptMzRubyTimelineResponseStart(ScriptValue* ret, MzRubyTimeline* obj, s32 count, ScriptValue* args)
+ScriptValue AppendScriptMzRubyTimelineResponseStart(MzRubyTimeline* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 bar;
     f32 beat;
-    InitScriptValue(&result);
     kinds = g_appendScriptMzRubyTimelineResponseStartArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &bar, &beat);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &bar, &beat);
     AppendMzRubyTimelineResponseStart(obj, bar, beat);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: appends a kind 3 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptMzRubyTimelineResponseEnd(ScriptValue* ret, MzRubyTimeline* obj, s32 count, ScriptValue* args)
+ScriptValue AppendScriptMzRubyTimelineResponseEnd(MzRubyTimeline* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 bar;
     f32 beat;
-    InitScriptValue(&result);
     kinds = g_appendScriptMzRubyTimelineResponseStartArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &bar, &beat);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &bar, &beat);
     AppendMzRubyTimelineResponseEnd(obj, bar, beat);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: appends a kind 4 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptMzRubyTimelineCallStart(ScriptValue* ret, MzRubyTimeline* obj, s32 count, ScriptValue* args)
+ScriptValue AppendScriptMzRubyTimelineCallStart(MzRubyTimeline* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 bar;
     f32 beat;
-    InitScriptValue(&result);
     kinds = g_appendScriptMzRubyTimelineResponseStartArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &bar, &beat);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &bar, &beat);
     AppendMzRubyTimelineCallStart(obj, bar, beat);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: appends a kind 5 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptMzRubyTimelineCallEnd(ScriptValue* ret, MzRubyTimeline* obj, s32 count, ScriptValue* args)
+ScriptValue AppendScriptMzRubyTimelineCallEnd(MzRubyTimeline* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     s32 bar;
     f32 beat;
-    InitScriptValue(&result);
     kinds = g_appendScriptMzRubyTimelineResponseStartArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &bar, &beat);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &bar, &beat);
     AppendMzRubyTimelineCallEnd(obj, bar, beat);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script call: stores three animations in the world 4 boss object (SetPandaKingBossValues).
-ScriptValue* SetScriptPandaKingBossValues(ScriptValue* ret, PandaKingBoss* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    ScriptValue stored;
     Animation* hitAnimation;
     Animation* altHitAnimation;
     Animation* thirdHitAnimation;
-    InitScriptValue(&result);
     kinds = g_setScriptPandaKingBossValuesArgKinds.kinds;
-    StoreScriptArgumentsVa(&stored, 3, args, &kinds, &hitAnimation, &altHitAnimation, &thirdHitAnimation);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &hitAnimation, &altHitAnimation, &thirdHitAnimation);
     SetPandaKingBossValues(obj, hitAnimation, altHitAnimation, thirdHitAnimation);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: sends the hit count collider (through its class's method 0x4C) a request from
 // the given object, which pushes the requester away from the sender.
-ScriptValue* SendScriptHitCountColliderRequest(ScriptValue* ret, HitCountCollider* obj, s32 count, ScriptValue* args)
+ScriptValue SendScriptHitCountColliderRequest(HitCountCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     BaseObject* requester;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &requester);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &requester);
     SendHitCountColliderRequest(obj, requester);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: appends the object to the hit count collider's list of place points.
-ScriptValue* AddScriptHitCountColliderId(ScriptValue* ret, HitCountCollider* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptHitCountColliderId(HitCountCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     BaseObject* placePoint;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &placePoint);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &placePoint);
     AddHitCountColliderId(obj, placePoint);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: puts the item back into play at one of the collider's place points
 // (PlaceHitCountColliderItem).
-ScriptValue* AddScriptHitCountColliderItem(ScriptValue* ret, HitCountCollider* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptHitCountColliderItem(HitCountCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    ScriptValue stored;
     s32 kinds;
     PlacedObject* item;
-    InitScriptValue(&result);
     kinds = ARG_OBJECT;
-    StoreScriptArgumentsVa(&stored, 1, args, &kinds, &item);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(1, args, &kinds, &item);
     PlaceHitCountColliderItem(obj, item);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Script function: tells the counted collider that a touch was taken (the object and a flag); the
 // collider counts it down and sends its message when none are left.
-ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue TakeScriptCountedColliderTouch(CountedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    ScriptValue stored;
     void* toucher;
     s32 forced;
-    InitScriptValue(&result);
     kinds = g_takeScriptCountedColliderTouchArgKinds;
-    StoreScriptArgumentsVa(&stored, 2, args, &kinds, &toucher, &forced);
-    AssignScriptValue(&result, &stored);
-    DestroyScriptValue(&stored, SCRIPT_VALUE_LOCAL);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &toucher, &forced);
     TakeCountedColliderTouch(obj, toucher, forced);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    CopyConstructScriptValue(ret, &result);
-    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
-    return ret;
+    return result;
 }
 
 // Fills the 1,179 property descriptors of g_objectPropertyDescriptors that the scripts see, one

@@ -4054,8 +4054,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "400",
      "metadata": {
-      "virtual_address": "1159176",
-      "demangled_name": "InitScriptValue"
+      "virtual_address": "1159176"
      }
     },
     {
@@ -4064,8 +4063,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "416",
      "metadata": {
-      "virtual_address": "1159192",
-      "demangled_name": "CopyConstructScriptValue"
+      "virtual_address": "1159192"
      }
     },
     {
@@ -4074,8 +4072,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "488",
      "metadata": {
-      "virtual_address": "1159264",
-      "demangled_name": "DestroyScriptValue"
+      "virtual_address": "1159264"
      }
     },
     {
@@ -4084,8 +4081,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "560",
      "metadata": {
-      "virtual_address": "1159336",
-      "demangled_name": "AssignScriptValue"
+      "virtual_address": "1159336"
      }
     },
     {

@@ -86,9 +86,6 @@ typedef void (*PropertyIntSetter)(void* target, s32 value);
 typedef void (*PropertyFloatSetter)(void* target, f32 value);
 typedef void (*PropertyPointerSetter)(void* target, void* value);
 
-// ApplyPropertyRecord's scratch: a script call's arguments, or the floats or word a setter is given.
-union PropertyValues { ScriptValue buf[32]; f32 floats[8]; s32 words[2]; };
-
 // Gives the owner the position and the orientation this attachment gives (slots 29, 30, 32, 33).
 struct PoseLocals {
     Vec4 pos;
@@ -189,40 +186,25 @@ BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s
 // Reads one property value from the stream as the descriptor says and applies it to obj
 // (ReadPropertyRecords, ApplyObjectClassDefaults): as the arguments of a script call
 // (PROP_LOAD_CALL), by storing it in the field at the descriptor's offset
-// (PROP_LOAD_FIELD), or through a setter method. After a call, its result is destroyed, then the
-// arguments from the last one down.
+// (PROP_LOAD_FIELD), or through a setter method.
 void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
 {
-    PropertyValues args;
-    ScriptValue ret;
     u32 flags = desc->flags;
     if (flags & PROP_LOAD_CALL) {
-        ScriptValue* result;
-        s32 i;
-        s32 argCount;
-        s32 index;
-        ScriptValue* cur;
-        // Every argument slot starts empty.
-        ScriptValue* init = args.buf;
-        i = 31;
-        result = &ret;
-        for (; i != -1; i--) {
-            InitScriptValue(init);
-            init++;
-        }
+        ScriptValue args[32];
         // Each argument: its type, then its value.
-        argCount = desc->argCount;
-        for (index = 0; index < argCount; index++) {
+        s32 argCount = desc->argCount;
+        for (s32 index = 0; index < argCount; index++) {
             u32 type = ReadBufferedS16(stream);
             switch (type) {
             case ARG_BOOL:
-                { s32 value = ReadBufferedU8(stream); SetScriptValueBool(&args.buf[index], value); }
+                { s32 value = ReadBufferedU8(stream); SetScriptValueBool(&args[index], value); }
                 break;
             case ARG_INT:
-                { s32 value = ReadBufferedS32(stream); SetScriptValueInt(&args.buf[index], value); }
+                { s32 value = ReadBufferedS32(stream); SetScriptValueInt(&args[index], value); }
                 break;
             case ARG_FLOAT:
-                { f32 value = ReadBufferedFloat(stream); SetScriptValueFloat(&args.buf[index], value); }
+                { f32 value = ReadBufferedFloat(stream); SetScriptValueFloat(&args[index], value); }
                 break;
             case ARG_ID:
             case ARG_CLASS_KIND:
@@ -233,7 +215,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             case ARG_PROPERTY_ID:
             {
                 s32 value = ReadBufferedS16(stream);
-                SetScriptValueInt(&args.buf[index], value);
+                SetScriptValueInt(&args[index], value);
                 break;
             }
             case ARG_VECTOR_B: {
@@ -241,14 +223,14 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
-                SetScriptValueVectorB(&args.buf[index], value);
+                SetScriptValueVectorB(&args[index], value);
                 break;
             }
             case ARG_PAIR: {
                 f32* value = (f32*)AcquirePairPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
-                SetScriptValuePair(&args.buf[index], value);
+                SetScriptValuePair(&args[index], value);
                 break;
             }
             case ARG_VECTOR_A: {
@@ -256,24 +238,18 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
-                SetScriptValueVectorA(&args.buf[index], value);
+                SetScriptValueVectorA(&args[index], value);
                 break;
             }
             default:
                 if (((type & 0x7FFFFFFF) >> 12) == (ARG_WORD >> 12)) {
                     s32 value = ReadBufferedS16(stream);
-                    SetScriptValueInt(&args.buf[index], value);
+                    SetScriptValueInt(&args[index], value);
                 }
                 break;
             }
         }
-        desc->setter(result, obj, argCount, args.buf);
-        DestroyScriptValue(result, 2);
-        cur = result;
-        while (args.buf != cur) {
-            cur--;
-            DestroyScriptValue(cur, 0);
-        }
+        desc->setter(obj, argCount, args);
     } else if (flags & PROP_LOAD_FIELD) {
         u8* field;
         if (flags & PROP_IN_TARGET) {
@@ -313,11 +289,11 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             *(s32*)field = ReadBufferedU32(stream);
             break;
         case ARG_MATRIX: {
-            f32* angles = args.floats;
-            angles[0] = ReadBufferedFloat(stream);
-            angles[1] = ReadBufferedFloat(stream);
-            angles[2] = ReadBufferedFloat(stream);
-            BuildRotationFromVector((Vec4*)angles, (Mat3*)field);
+            Vec4 angles;
+            angles.x = ReadBufferedFloat(stream);
+            angles.y = ReadBufferedFloat(stream);
+            angles.z = ReadBufferedFloat(stream);
+            BuildRotationFromVector(&angles, (Mat3*)field);
             break;
         }
         case ARG_ID:
@@ -359,7 +335,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((PropertyFloatSetter)setter)(target, ReadBufferedFloat(stream));
             break;
         case ARG_PAIR: {
-            f32* vec = args.floats;
+            f32 vec[2];
             vec[0] = ReadBufferedFloat(stream);
             vec[1] = ReadBufferedFloat(stream);
             ((PropertyPointerSetter)setter)(target, vec);
@@ -368,7 +344,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_VECTOR_A:
         case ARG_VECTOR_B:
         case ARG_TRIPLE: {
-            f32* vec = args.floats;
+            f32 vec[3];
             vec[0] = ReadBufferedFloat(stream);
             vec[1] = ReadBufferedFloat(stream);
             vec[2] = ReadBufferedFloat(stream);
@@ -377,7 +353,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         }
         case ARG_VECTOR4_A:
         case ARG_VECTOR4_B: {
-            f32* vec = args.floats;
+            f32 vec[4];
             vec[0] = ReadBufferedFloat(stream);
             vec[1] = ReadBufferedFloat(stream);
             vec[2] = ReadBufferedFloat(stream);
@@ -386,20 +362,19 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             break;
         }
         case ARG_NONE: {
-            s32* word = args.words;
+            u32 word[2];
             word[0] = ReadBufferedU32(stream);
             ((PropertyPointerSetter)setter)(target, word);
             break;
         }
         case ARG_MATRIX: {
-            f32* angles = args.floats;
-            f32* rotation;
-            angles[0] = ReadBufferedFloat(stream);
-            angles[1] = ReadBufferedFloat(stream);
-            angles[2] = ReadBufferedFloat(stream);
-            rotation = args.floats + 4;
-            BuildRotationFromVector((Vec4*)angles, (Mat3*)rotation);
-            ((PropertyPointerSetter)setter)(target, rotation);
+            Vec4 angles;
+            Mat3 rotation;
+            angles.x = ReadBufferedFloat(stream);
+            angles.y = ReadBufferedFloat(stream);
+            angles.z = ReadBufferedFloat(stream);
+            BuildRotationFromVector(&angles, &rotation);
+            ((PropertyPointerSetter)setter)(target, &rotation);
             break;
         }
         case ARG_ID:

@@ -2509,10 +2509,6 @@
 #define DestroyScriptValueNode                            func_0011AF78
 #define CopyScriptValueRecord                             func_0011AF98
 #define NewScriptValueRecord                              func_0011AFC8
-#define InitScriptValue                                   func_0011B008
-#define CopyConstructScriptValue                          func_0011B018
-#define DestroyScriptValue                                func_0011B060
-#define AssignScriptValue                                 func_0011B0A8
 #define AreScriptValuesEqual                              func_0011B0F8
 #define CloneScriptValue                                  func_0011B258
 #define ReleaseScriptValuePayload                         func_0011B418

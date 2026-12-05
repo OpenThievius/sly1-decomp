@@ -66,7 +66,7 @@ struct PropertyDescriptor {
         f32 floatValue;     // 0x08: and a float default
     };
     union {
-        void (*setter)(ScriptValue* ret, void* obj, s32 n, ScriptValue* args); // 0x0C: given the values read
+        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args); // 0x0C: given the values read
         sptr getter;        // 0x0C: when read (ReadPropertyValue): the field's offset (flags 2), the
                             // getter's offset in the object's table, or (flags 4) the getter
     };

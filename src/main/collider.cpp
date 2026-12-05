@@ -149,8 +149,7 @@ void InitCollider(Collider* self)
 {
     ScriptValue found;
     s32 defined;
-    InitScriptValue(&found);
-    SetListLinkOffset(&self->parts, (s32)&((Collider*)0)->partLink);
+    SetListLinkOffset(&self->parts, offsetof(Collider, partLink));
     InitPlacedObject(self);
     ClearRecordBody(&self->mesh);
     self->meshCopy = self->mesh;
@@ -169,7 +168,6 @@ void InitCollider(Collider* self)
     self->gravity = self->world->gravity;
 
     ResolveContactHandler(self);
-    DestroyScriptValue(&found, 2);
 }
 
 // Adds a collider to its world: counts it, and for a body (no parent) adds it to the sweep axes,
