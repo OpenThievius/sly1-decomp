@@ -3,6 +3,7 @@
 // PAL: the flag is at 0x570 (US 0x260).
 void SetScreenElementMode(PalScreenElement* self, s32 mode);
 
+// Sets the element's mode; a mode of 0 also clears the element's flag.
 void SetElementModeClearingFlag(PalCyclingGlyphElement* self, s32 flag)
 {
     if (flag == 0) {

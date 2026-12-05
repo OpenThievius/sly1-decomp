@@ -7,6 +7,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     s32 restoreDeferred = 0;
     s32 i;
 
+    // Nothing in flight and nothing to carry: send it alone at once.
     if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == 0 && len == 0 && callback == 0) {
         ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
         while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
@@ -19,6 +20,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         return;
     }
 
+    // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
+    // to a word.
     s32 size = len + 4;
     i = 0;
     if ((size & 3) != 0)
@@ -27,6 +30,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         size = paddedEnd - size % 4;
     }
 
+    // Wait (polling, deferred flushing allowed again) until the buffer has room and fewer than
+    // 0x100 commands, complaining once.
     for (;; i++) {
         if (*g_iopCommandBuffers[g_iopBufferIndex] != 0x100 && g_iopCommandSpace[g_iopBufferIndex] >= size)
             break;
@@ -43,6 +48,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     if (restoreDeferred != 0)
         g_iopFlushDeferred = 1;
 
+    // Write the command at the buffer's end, and its callback in the callback table at its index.
     {
         s16* cursor = (s16*)(((u8*)g_iopCommandBuffers[g_iopBufferIndex]) - (g_iopCommandSpace[g_iopBufferIndex] - 0x1000));
         s32 j;

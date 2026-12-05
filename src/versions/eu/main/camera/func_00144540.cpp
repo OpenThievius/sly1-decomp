@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the projection's vertical scale is 256 (US 224).
+// Rebuilds the camera's view-projection matrix, its inverse and its frustum side planes, with the
+// swing after swingStartTime (UpdateCameraMatrices in camera.cpp). PAL: the projection's vertical
+// scale is 256 (US 224).
 void UpdateCameraMatrices(Camera* self)
 {
     Vec4 pos;
@@ -9,6 +11,7 @@ void UpdateCameraMatrices(Camera* self)
     if (g_cameraSwingDuration < elapsed) {
         BuildViewProjectionMatrix((f32*)self->position, (f32*)self->rotation, &self->projection, (Quad16*)&self->viewProjection);
     } else {
+        // Swinging: offset the position, turn the view and skew the projection by the swing.
         f32 t = elapsed / g_cameraSwingDuration;
         f32 amount = g_unitRange.Limit(g_cameraSwingFalloffCurve[0] + t * (g_cameraSwingFalloffCurve[1] + t * g_cameraSwingFalloffCurve[2]));
         f32 swing = Sine(elapsed * g_cameraSwingRate) * amount;
@@ -25,6 +28,7 @@ void UpdateCameraMatrices(Camera* self)
         BuildProjectionMatrix(&proj, corner.x * 640.0f / (self->projectionScaleX * 4096.0f), corner.y * 256.0f / (self->projectionScaleY * 4096.0f), tilt.x, tilt.y, self->nearDistance, self->farDistance);
         BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
     }
+    // The inverse, and the side planes transposed into four plane rows for the visibility test.
     InvertMatrix4x4((u8*)&self->viewProjection, (u8*)&self->inverseViewProjection);
     BuildFrustumSideNormals((Mat3*)self->rotation, self->frustum, self->projectionScaleX, self->projectionScaleY);
     {

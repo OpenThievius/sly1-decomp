@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: writes up to count bytes of buf into the IOP's ring, block by block; for kind 0x10 it first rearranges the columns and marks the slot of each block in the data.
+// PAL only: writes up to count bytes of buf into the IOP's ring, block by block (IopRingSink::Put
+// for PAL's sinks); for kind 0x10 it first rearranges the columns and marks the slot of each
+// block in the data.
 void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst);
 s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* buf);
 
@@ -10,6 +12,7 @@ s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* buf)
     s32 left = n;
     s32 r;
 
+    // How much: whole blocks (a kilobyte per column for kind 0x10) of the free space.
     if (left <= 0 || self->freeBytes < left) {
         left = self->freeBytes;
     }
@@ -19,6 +22,8 @@ s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* buf)
     } else {
         left &= -0x400;
     }
+    // Write block by block, wrapping at the ring's end; kind 0x10 writes a kilobyte at a time and
+    // marks the first and last of each four.
     while (left != 0) {
         s32 chunk;
         s32 avail = self->capacity - self->writePosition;

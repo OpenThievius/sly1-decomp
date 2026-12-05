@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Searches the five entries of each 0xAC-byte record in D_eu_002490F0 for a0 (or one with the same two words) and returns the record, or 0.
+// PAL only: the level that has the key a0 in any of its five languages (a key the same pointer or
+// with the same two words), or 0.
 extern u8 D_eu_002490F0[];
 u8* FindLevelInfoByAnyKey(u8* a0)
 {

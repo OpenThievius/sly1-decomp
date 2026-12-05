@@ -81,12 +81,14 @@ s32 StartRequestThread(void)
     if (g_requestThreadId > 0) {
         return -1;
     }
+    // The semaphore the queued requests are counted on
     frame.init.initCount = 0;
     frame.init.maxCount = 0xFF;
     g_requestSemaphore = NewSemaphore(&frame.init);
     if (g_requestSemaphore < 0) {
         return -1;
     }
+    // The thread, at the top priority, on its own 1 KiB stack
     frame.ctx.entry = (void*)RunRequestThread;
     frame.ctx.stack = g_requestThreadStack;
     frame.ctx.stackSize = 0x400;
@@ -97,6 +99,7 @@ s32 StartRequestThread(void)
         FreeSemaphore(g_requestSemaphore);
         return -1;
     }
+    // Start it on an empty ring, then drop the caller below it
     g_requestRing.head = 0;
     g_requestRing.tail = 0;
     RunThread(g_requestThreadId, &g_requestRing);

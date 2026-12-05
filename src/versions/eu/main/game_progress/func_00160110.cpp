@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Searches the 0xAC-byte table for an entry whose id word equals key; returns it, or 0.
+// The level with the id ((episode << 8) | level), or 0. PAL: the level table's entries are 0xAC
+// bytes, the id at 0xA0.
 extern u8 D_eu_002490F0[];
 
 void* FindLevelInfo(s32 key)

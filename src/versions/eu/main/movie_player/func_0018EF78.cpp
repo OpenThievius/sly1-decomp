@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two AddGifXyzfEntry calls pass 0x7800 and 0x8800 where US passes 0x7900 and 0x8700.
+// Builds the packet that draws the decoded movie picture as one textured sprite. PAL: the two
+// AddGifXyzfEntry calls pass 0x7800 and 0x8800 where US passes 0x7900 and 0x8700.
 void DrawMovieFrame(void* self, s32 width, s32 height)
 {
     PacketWriter buf;

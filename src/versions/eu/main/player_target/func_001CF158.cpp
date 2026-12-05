@@ -34,12 +34,16 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     f32 bestCurveT;
     f32 bestVectorT;
 
+    // With a target to keep, every other candidate is skipped and the kept one wins whatever it
+    // costs.
     if (keep != 0) {
         bestCost = -3.40282347e+38f;
     } else {
         bestCost = 3.40282347e+38f;
     }
     bestT = 0.0f;
+    // Spires: the leap's cost to each one not too far below; each kind of target below is scored
+    // the same way, given its own bias, and dropped over the cost limit or when the arc is blocked.
     ComputeUpwardBoostVelocity(self, &from);
     for (ListedPointObject* candidate = (ListedPointObject*)self->world->listedPoints.head; candidate != 0; candidate = *(ListedPointObject**)&candidate->link) {
         ConvertPositionToWorld(candidate, &at);
@@ -67,6 +71,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestCost = bestCost <? cost;
         bestT = t;
     }
+    // Rails: the cheapest place along each rail, searched from the point nearest the player and
+    // kept clear of the ends.
     for (Rail* path = (Rail*)self->world->rails.head; path != 0; path = *(Rail**)&path->link) {
         Vec4 at2;
         CostContext ctx;
@@ -112,6 +118,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestT = t;
         bestPathT = tPathBest;
     }
+    // Hooks: the aim spots that answer to the hook (class 0x76), within reach and not the one just
+    // left; the leap's time is searched.
     for (AimSpot* candidate = (AimSpot*)g_aimSpotList.list.head; candidate != 0; candidate = *(AimSpot**)&candidate->link) {
         if (candidate != keep) {
             if (keep != 0) {
@@ -165,6 +173,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestCost = cost <? bestCost;
         bestT = t;
     }
+    // Climbing paths: the cheapest place along each one, then the leap's time to it.
     for (TargetVector* candidate = (TargetVector*)g_targetVectors.list.head; candidate != 0; candidate = *(TargetVector**)&candidate->link) {
         Vec4 at2;
         PathScoreContext near;
@@ -221,6 +230,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestT = t;
         bestVectorT = tVectorBest;
     }
+    // Target points: the cheapest place round each point's circle, from the player's bearing.
     for (TargetPoint* candidate = (TargetPoint*)g_targetPointList.head; candidate != 0; candidate = *(TargetPoint**)&candidate->link) {
         CostContext ctx;
         Vec4 d;
@@ -265,6 +275,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestT = t;
         bestPointT = tPoint;
     }
+    // Target curves: the cheapest place along each curve, clear of its ends.
     for (TargetCurve* candidate = (TargetCurve*)g_targetCurveList.head; candidate != 0; candidate = *(TargetCurve**)&candidate->link) {
         Vec4 at2;
         CostContext ctx;
@@ -309,10 +320,12 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestT = t;
         bestCurveT = tCurveBest;
     }
+    // After a failed code checksum, the leap fails four times in five.
     if (g_codeChecksumFailed != 0 && RandomIntInRange(0, 100) > 20) {
         return self->subState;
     }
     s32 state;
+    // Take the winner as the player's target, or play the failure sound and stay.
     switch (kind) {
     case 3:
         self->targetNode = bestSpire;
@@ -356,6 +369,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         state = self->subState;
         break;
     }
+    // Where and when the leap lands, for the player's pose.
     OwnerSnapshotAttachment* r = (OwnerSnapshotAttachment*)self->selfPoseSource;
     r->time = g_gameClock.time + bestT;
     ((OwnerSnapshotAttachment*)self->selfPoseSource)->pos = best0;

@@ -26,16 +26,20 @@ bool type_info::operator==(const type_info& other) const
     return &other == this || CompareStrings(name_, other.name_) == 0;
 }
 
+// Builds, at `at`, the type information of a class with several bases (or a non-public one);
+// the compiler's type-information function of each such class calls it on first use.
 extern "C" void __rtti_class(void* at, const char* name, const __class_type_info::Base* bases, size_t count)
 {
     new (at) __class_type_info(name, bases, count);
 }
 
+// Builds, at `at`, the type information of a class with one public, non-virtual base.
 extern "C" void __rtti_si(void* at, const char* name, const type_info* base)
 {
     new (at) __si_type_info(name, static_cast<const __user_type_info&>(*base));
 }
 
+// Builds, at `at`, the type information of a class with no bases.
 extern "C" void __rtti_user(void* at, const char* name)
 {
     new (at) __user_type_info(name);
@@ -71,6 +75,7 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
     if (*this == target)
         return object;
     found = 0;
+    // Ask each base in turn, at its place in the object.
     for (i = 0; i < count_; i++) {
         void* p;
         if (publicOnly && bases_[i].access != PUBLIC)
@@ -83,6 +88,8 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
             if (found == 0) {
                 found = p;
             } else if (found != p) {
+                // Found at two places: the cast is ambiguous unless the sub-object test shows
+                // which of the two holds subObject.
                 if (sub != 0) {
                     const __user_type_info& t = static_cast<const __user_type_info&>(target);
                     void* a = t.findBase(*sub, 1, found);

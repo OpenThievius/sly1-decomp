@@ -112,6 +112,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     u32 ca[4];
     u32 cb[4];
     UpdateSwitchedCollider(self, t);
+    // A collected object is counted, its member object told, and it leaves the world.
     if (self->collectedObject) {
         void* h = FindFirstObjectByIdGathered(self->world, 0x101, 0x77, self->collectedObject);
         if (h) SendEmptyMessage((MemberObject*)h);
@@ -123,6 +124,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         SendHitCountColliderRequest(self, self->touchedObject);
         self->touchedObject = 0;
     }
+    // The hit clip: started by a pending hit (one of hitsLeft), stopped once it has run out.
     if (self->hitPlayer) {
         if (self->hitPlayer->speed == 0.0f) {
             StopAnimationPlayer(self->hitPlayer);
@@ -134,6 +136,8 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         D_0026E228[0] = -1;
     }
     self->hitPending = 0;
+    // While it plays, the step scale follows a curve of its progress and the radius grows toward
+    // the hit radius.
     f32 u;
     if (self->hitPlayer) {
         f32* lim = &g_unitRange.lo;
@@ -156,10 +160,13 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     if (self->acceptedMark) {
         if (g_gameClock.time - self->markStartTime > 2.0f) self->acceptedMark = 0;
     }
+    // Turn the aim object toward the aim heading.
     f32 ang = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - ang, (Mat3*)buf);
     ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)buf, (RampProfile*)g_hitCountRotationRamp, t, (Mat3*)buf2, 0);
     self->aimObject->desc02()->setRotation(self->aimObject, (Mat3*)buf2);
+    // The tint: green, pulsing toward red while the accepted mark lasts, fading as the state
+    // goes on.
     ca[0] = 0x8010FF00;
     cb[0] = 0x800000FF;
     if (self->acceptedMark) {
@@ -186,6 +193,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         ((u8*)ca)[1] = (s32)green;
     }
     SetObjectTreeRecordValue(self, ca[0]);
+    // Drive the linked object by the stick.
     ((IdLinkedObject*)self->drivenObject)->f2DC = self->stickGain * self->drivenBaseX;
     ((IdLinkedObject*)self->drivenObject)->f2E0 = self->stickGain * self->drivenBaseY;
     ((IdLinkedObject*)self->drivenObject)->linkId = 0;
@@ -204,12 +212,13 @@ void ShowHitCountColliderCounters()
     }
 }
 
-// Per-frame control while the player drives the collider: with an object in f628 that has run out
-// (its value at 0x18 is 0) it calls finishHit (slot 80) in state 2 or moves 3 to 4; outside state 1 it resets its
-// movement vector and handles the pad input.
+// Per-frame control while the player drives the collider: once the state's clip has run out it
+// calls finishHit (slot 80) in state 2 or moves 3 to 4; outside state 1 it stops the collider, in
+// state 1 the sticks give its heading, speed and aim.
 void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
 {
     AnimationPlayer* obj = self->animPlayer;
+    // The state's clip has run out: a hit ends (finishHit), state 3 moves on to 4.
     if (obj != 0 && obj->speed == 0.0f) {
         switch (self->state) {
         case 2:
@@ -220,6 +229,8 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
             break;
         }
     }
+    // Outside state 1 it stands still; in state 1 the left stick steers and sets the speed, the
+    // right one aims (the walker goes to key 0x485 while it does, else to 0x484).
     if (self->state != 1) {
         self->speedLimit = g_hitCountMinSpeedLimit;
         self->desiredVelocity = g_zeroVector;
@@ -247,8 +258,8 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
 }
 
 // Per-frame step: steps the collider, turns it toward its heading (yaw only) with the turn ramp,
-// and applies a force that pulls its velocity toward the target velocity at 0x650, limited to a
-// maximum acceleration, divided by dt.
+// and applies a force that pulls its velocity toward the desired velocity, limited to a maximum
+// acceleration, divided by dt.
 void StepHitCountCollider(HitCountCollider* self, f32 dt)
 {
     Mat3 rot;
@@ -364,14 +375,15 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester)
     self->desc05()->applyHit(self, (void*)&request);
 }
 
-// Changes the collider's state (the value at +0x610). Leaving state 2 records the time and sets a
-// mark; entering state 2 or 3 stores the opposite of the heading as the facing angle, and each new
-// state sets the state walker's target and its own values.
+// Changes the collider's state. Leaving state 2 records the time and refills the hits; entering
+// state 2 or 3 turns it to face away from its motion and clears the hits, and each new state plays
+// its own animation.
 void SetHitCountColliderState(HitCountCollider* self, s32 state)
 {
     Animation* anim;
     f32 startTime;
     if (state == self->state) return;
+    // Leaving state 2: the hits refill and the mark's timer starts.
     if (self->state == 2) {
         f32 t = g_gameClock.time;
         self->hitsLeft = 3;
@@ -393,6 +405,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
         if (state == 3) RaiseAssistForFailure(&g_assistController, 1.0f);
     }
     startTime = 0.0f;
+    // Each state's animation; state 4 shows the try-again page and holds state 3's at its end.
     switch (state) {
     case 0: anim = self->stateAnims[0]; break;
     case 1: anim = self->stateAnims[1]; break;
@@ -423,6 +436,7 @@ void AddHitCountColliderId(HitCountCollider* self, BaseObject* value)
 void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* obj)
 {
     s32 i;
+    // The item's slot in the array, or the next one.
     for (i = 0; i < self->itemCount; i++) {
         if (self->items[i] == obj) {
             break;
@@ -430,6 +444,7 @@ void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* obj)
     }
     s32 n = i + 1;
     if (!IsObjectAttached(obj)) {
+        // The place point farthest from every attached item.
         Vec4 p;
         Vec4 best;
         best = g_zeroVector;

@@ -163,6 +163,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     if (old == state) {
         return;
     }
+    // A switch between a mode and its stance counterpart keeps the cane's hitbox and animation.
     s32 chained = 0;
     if (state != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE) {
         chained = state == g_caneModeStanceCounterpart.mode[old];
@@ -173,6 +174,8 @@ void SetPlayerCaneMode(Player* self, s32 state)
     }
     s32 id;
     self->pendingFlags &= ~2;
+    // Leaving the old mode: let go of a hook or climbable (its sound), or step the walker back to
+    // standing after a standing attack.
     switch (self->caneMode) {
     case PLAYER_CANE_MODE_HOOK:
         id = self->boundObject->releaseSound;
@@ -195,6 +198,8 @@ void SetPlayerCaneMode(Player* self, s32 state)
     case PLAYER_CANE_MODE_NONE:
         break;
     }
+    // Entering the new mode: its animation, sound, delay and end time. A cane attack picks its
+    // side by where the cane's tip is (or a forced side) and its stance by the player's state.
     f32 start = 0.0f;
     void* anim = 0;
     f32 speed = 1.0f;
@@ -320,6 +325,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         anim = self->recoilAnimB;
         break;
     }
+    // A stance switch carries on the animation where it was.
     if (chained != 0) {
         f32 s = self->caneAnimPlayer->speed;
         start = self->caneAnimPlayer->time;
@@ -337,6 +343,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     } else {
         self->nextAttackAllowed = 0;
     }
+    // Climbing modes swap the cane for the climbing cane, and back.
     s32 wasPair = self->caneMode == PLAYER_CANE_MODE_CLIMB_RELEASE || self->caneMode == PLAYER_CANE_MODE_CLIMB;
     s32 isPair = state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB;
     if (wasPair != isPair) {
@@ -418,6 +425,8 @@ void HandlePlayerSquareButton(Player* self, PadRecord* other)
 {
     s32 flag = 1;
     s32 held = other->flags & PAD_BUTTON_SQUARE;
+    // What the state allows: swinging lets go on a press, most states allow no attack, standing
+    // switches a running attack to its standing form.
     switch (self->state) {
     case PLAYER_STATE_SWING:
         if (held == 0) goto tail;
@@ -457,6 +466,7 @@ void HandlePlayerSquareButton(Player* self, PadRecord* other)
     if (held != 0)
         self->squarePressTime = g_gameClock.time;
 tail:
+    // A recent press starts an attack, from no mode or as the next hit of a combo.
     s32 st = self->caneMode;
     if (st == PLAYER_CANE_MODE_NONE) {
         if (flag != 0) {
@@ -495,6 +505,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     ObjectList* list = &g_aimSpotList.list;
     f32 bestDist = 300.0f;
     AimSpot* best = 0;
+    // The eye: the player's offset point where he will be after leadTime.
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
     {
         Vec4 k;
@@ -504,6 +515,8 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     TransformPointBetweenFrames(self, 0, (Vec4*)offset, &here);
     Vu0::Q(world) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*(Vec4*)offset)), Vu0::Q(eye));
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(world), Vu0::Q(here));
+    // Each spot of the attack kind: its distance from the eye's line (biased for spots on objects
+    // whose root has flag 8), within the turn limit.
     for (AimSpot* n = (AimSpot*)list->head; n != 0; n = *(AimSpot**)&n->link) {
         Vec4 bestDir;
         f32 hit[2];
@@ -585,8 +598,8 @@ void AimPlayerCaneAttackAhead(Player* s, TwoBlendWeights* out, void* ctx)
     }
 }
 
-// On entering PLAYER_STATE_DIVE: the same turn with search mask 8, offset 250 and a last limit
-// argument of 1.0 (3.15 for mask 4).
+// On entering PLAYER_STATE_DIVE: turns the player toward the nearest dive aim spot ahead (offset
+// 250, a quarter second ahead, within 1 radian) and makes it the aim target.
 void AimPlayerDiveAhead(Player* self)
 {
     NearestAhead t;

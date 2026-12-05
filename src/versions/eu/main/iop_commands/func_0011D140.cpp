@@ -9,6 +9,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     s32 result;
     u32 pendingMark;
 
+    // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
     if (g_soundBankLoadBusy.busy != 0) {
         if (D_eu_0025D6B8 == 0) {
@@ -23,6 +24,8 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         }
         return 0;
     }
+    // Mark the result pending, wait out any call in flight on the bank service, call it and spin
+    // until the IOP writes the result.
     s32* resultWord = &g_iopChannel2Result.result;
     pendingMark = 0xFFFFFFFFu;
     *resultWord = (s32)pendingMark;

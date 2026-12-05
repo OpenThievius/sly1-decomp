@@ -91,6 +91,7 @@ f32 g_cameraZoomFractionRamp[4] = { 1.0f, 0.400000006f, 1.5f, 0.0f };
 f32 g_cameraTurnSpeedDecayRamp[3] = { 5.0f, 0.0f, 0.5f };
 f32 g_cameraAimPushSpeed = 24.0f;
 
+// Sets the camera the controller works for.
 void SetCameraControllerOwner(CameraController* self, Camera* owner)
 {
     self->owner = owner;
@@ -102,6 +103,7 @@ s32 IsTopCameraController(CameraController* self)
     return self->owner->stack[0].ctl == self;
 }
 
+// Sets the controller's value word.
 void SetCameraControllerValue(CameraController* self, s32 value)
 {
     self->value = value;
@@ -272,6 +274,7 @@ static inline Vu0::Vec ScalarHere(f32 f)
     return r;
 }
 
+// a when t is 0, b when t is 1, linear between.
 static inline f32 Blend(f32 t, f32 a, f32 b)
 {
     return (1.0f - t) * a + t * b;
@@ -296,8 +299,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     if (dt == 0.0f) {
         return;
     }
+    // The zoom, by the mode on top of the value stack.
     mode = PeekStackValue(self);
     switch (mode) {
+    // Mode 0: the right stick's y zooms in and out.
     case 0: {
         f32 t = self->zoomFraction;
         f32 speed = (g_cameraStickSpeedCurve[0] + t * (g_cameraStickSpeedCurve[1] + t * g_cameraStickSpeedCurve[2])) * pad->secondStickY * __builtin_fabsf(pad->secondStickY);
@@ -305,6 +310,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         self->zoomFraction = ClampFloat(t + speed * dt, 0.0f, 1.0f);
         break;
     }
+    // Modes 1 and 2: the zoom that keeps the kept object (as it will be in 0.1 s) in view; ease
+    // toward it with a ramp that is faster the further off it is, or let the zoom's speed die away
+    // when it is close enough.
     case 1:
     case 2: {
         u8* obj = self->keptObject;
@@ -368,6 +376,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
+    // Mode 3: ease toward the fixed zoom fraction D_002704F8.
     case 3: {
         f32 v = ClampFloat(ApproachValueWithRamp(self->zoomFraction, D_002704F8, dt, (RampProfile*)g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
         f32 prev = self->zoomFraction;
@@ -379,6 +388,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         break;
     }
 
+    // The zoom sound plays while the zoom moves, louder and higher the faster.
     CameraSound* sound = (CameraSound*)self->zoomSound;
     if (sound != 0) {
         if (self->zoomSpeed != 0.0f) {
@@ -394,12 +404,16 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
     }
 
+    // Apply the zoom to the camera, then place the view by the mode.
     f32 zoom = RangeLerp(&self->zoomMin, 1.0f - self->zoomFraction);
     if (AreFloatsNearlyEqual(cam->zoom, zoom, 0.0001f) == 0) {
         SnapCameraZoom(cam, zoom);
     }
 
     switch (mode) {
+    // Modes 0 and 1: the sticks turn the view (not while the player is in control outside the
+    // Binocucom); the turn speeds ramp down, are capped by the zoom, and the pitch follows the
+    // option's inversion.
     case 0:
     case 1: {
         f32 x = ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f);
@@ -446,6 +460,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
+    // Mode 2: aim from the active collider, at the kept object or at a point the stick moves on
+    // screen, held within the collider's yaw and pitch ranges.
     case 2: {
         ease = 0.0f;
         Quad16 pt;
@@ -494,6 +510,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
+    // Mode 3: look at the object D_002704F4 from the far side of the target.
     case 3: {
         u8* obj = (u8*)D_002704F4;
         if (obj != 0) {
@@ -510,6 +527,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         flag = 1;
         break;
     }
+    // Mode 4: a close-up of the speaker of a held item's arc, placed directly from the speaker's
+    // close-up settings.
     case 4: {
         HeldItemSparkle* s;
         if (g_leftArcElement.fade == 1) {
@@ -566,6 +585,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         return;
     }
     }
+    // Orbit the target from the eye point; the blend takes the spring settings from the defaults
+    // to the mode's.
     UpdateOrbitCameraPlacement(cam, flag, (const Vec4*)&eye, (const Vec4*)&target, 0, Blend(blend, 20.0f, far), Blend(blend, -7.0f, rise),
                   Blend(blend, 1.0f, 0.25f), 0.0f, ease, dt);
 }
@@ -636,8 +657,10 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
     UpdateOrbitCameraPlacement(cam, 1, &target, &eye, 0, t * 100.0f + u * 20.0f, t * -15.0f + u * -7.0f, t * 0.25f + u, 0.0f, 0.0f, dt);
 }
 
+// Slot 0 of the value controller (activate): keeps the object that pushed it.
 void ActivateValueCameraController(ValueCameraController* self, void* target) { self->ptr = target; }
 
+// Slot 1 of the value controller (deactivate): clears its value word.
 void DeactivateValueCameraController(ValueCameraController* self) { self->value = 0; }
 
 // Sets the camera's position and orientation from the lookup object (class 0x4E) that pushed the
@@ -654,6 +677,8 @@ void UpdateValueCameraController(ValueCameraController* ctl)
     Mat3 rotatedSecondCopy;
     LookupObject* lookup = (LookupObject*)ctl->ptr;
     Camera* cam = ctl->owner;
+    // The position from the object's anchor; the basis looks at the object's target, else is the
+    // object's stored forward and up turned by its matrix.
     TransformPointBetweenFrames(lookup, 0, &lookup->anchor, &pos);
     if (lookup->lookObject != 0) {
         Vu0::Q(lookVector) = Vu0::Sub(Vu0::Q(lookup->lookObject->worldPos), Vu0::Q(pos));

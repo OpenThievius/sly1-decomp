@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL definition: same code as US, the cursor at 0x570 (PalMovieSelector).
+// Input of the movie selector: close, play the cursor's movie, or move the cursor around the 4x4
+// grid. PAL definition: same code as US, the cursor at 0x570 (PalMovieSelector).
 void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
 {
     s32 stepX;
     s32 stepY;
 
+    // Close, or play the cursor's movie.
     if ((pad->flags & 0x9B0) != 0 || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
         ClearPadPressedBits(pad, 0x9B0);
         PopStackElement(&g_elementStack);
@@ -20,6 +22,7 @@ void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
         StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
+    // Move the cursor; stepping off a row's end moves to the next or previous row.
     stepX = GetPadHorizontalStep(pad);
     stepY = GetPadVerticalStep(pad);
     if (stepX == 0 && stepY == 0) {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the decode thread counts its passes and draws the picture a second time on two passes of
-// every three only (50 Hz).
+// The decode thread's loop (RunMovieDecodeThread in movie_player.cpp). PAL: the thread counts its
+// passes and draws the picture a second time on two passes of every three only (50 Hz).
 struct DmaChannel;
 extern DmaChannel* D_eu_0026321C;
 extern "C" s32 AwaitSemaphore(s32 sema);

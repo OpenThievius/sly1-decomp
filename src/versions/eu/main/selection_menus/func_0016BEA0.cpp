@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the selector's fields are at 0x518 to 0x570 (US 0x208 to 0x260, PalMovieSelector); the alignment flags are
-// (0, 1) and PAL's third flag (func_eu_001374E0) is cleared; the layout's alignment words are at
-// +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
-// (func_eu_001DDAB0), drawn through a text reader (func_eu_0015DCB8, func_eu_0015E7E0) whose
-// 0xC0-byte buffer is declared after the colour's block; the cells go through DrawFontString;
-// the line's y is scaled by 0.5462963f and offset by 1920.0f.
+// Draws the movie selector: its frame, the cursor's movie title, the 4x4 grid of letters and a
+// line under the title (DrawMovieSelector in selection_menus.cpp). PAL: the selector's fields are
+// at 0x518 to 0x570 (US 0x208 to 0x260, PalMovieSelector); the alignment flags are (0, 1) and
+// PAL's third flag (SetTextLayoutVerticalPlacement) is cleared; the layout's alignment words are
+// at +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
+// (GetTextTableEntry), drawn through a text reader (InitWideTextReader, DrawWrappedAlignedText)
+// whose 0xC0-byte buffer is declared after the colour's block; the cells go through
+// DrawFontString; the line's y is scaled by 0.5462963f and offset by 1920.0f.
 const char* GetTextTableEntry(s32 id);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
@@ -14,6 +16,7 @@ void DrawMovieSelector(PalMovieSelector* self)
     S32P frameColor;
     PalCaptionLayout out;
 
+    // The frame, faded by the element's blend.
     frameColor = self->colorWord;
     ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
     f32 p = self->w;
@@ -37,6 +40,7 @@ void DrawMovieSelector(PalMovieSelector* self)
             *(S32P*)&self->frame->color = slot;
         }
     }
+    // The title, then the grid of cells with the cursor's pulsing.
     const char* title = GetTextTableEntry(0xAC);
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
@@ -76,6 +80,7 @@ void DrawMovieSelector(PalMovieSelector* self)
             PopFontScale(f);
         }
     }
+    // The line under the title.
     PopFontScale(f);
     s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.5462963f + 1920.0f) * 16.0f);
     S32P slot = *(S32P*)((u8*)&g_movieSelectorFrame + 0x18);

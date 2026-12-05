@@ -86,10 +86,13 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
     s32 key;
     UpdateMaskedCollider(self, dt);
     if (self->curveTable != 0) {
+        // The player, or the object the player's collider drives.
         target = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (IsObjectOfKind(target, 0x16) != 0) {
             target = (SwitchedCollider*)((PlayerLinkedCollider*)target)->target;
         }
+        // Advance the level; it is done once the end is reached or the player is near the end at
+        // key 0x36F.
         f32 v = self->level + dt * self->levelRate;
         f32 hi = self->levelLimit;
         if (v < 0.0f) {
@@ -109,6 +112,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         } else if (self->level >= self->levelLimit) {
             hold = 1;
         }
+        // Done: hit the player (a burn in level 0x505), tell the member, leave and raise event 2.
         if (hold) {
             InitHitRequest((HitRequest*)msg, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 0x505 ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, msg);
@@ -117,6 +121,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
             TriggerScriptEvent(self, 2, 0, 0);
             return;
         }
+        // Close to the end: send the walker to key 0x36F.
         if (self->walker != 0 && self->levelLimit - self->level < D_00264248) {
             SetStateWalkerTarget(self->walker, 0x36F);
         }
@@ -138,6 +143,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
         Vec4 t;
         Mat3 basis;
         f32 o0, o1;
+        // The point and speed along the path for the current level, in the world.
         ((WeightCurveFn)(*(void***)self->curveTable)[0])(self->curveTable, self, 0, &o0, &o1, self->level, self->levelRate);
         PathCurve* curve = ((PathCurveObject*)self->path)->curve;
         void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtLength;
@@ -149,6 +155,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
         void* o = ((PathCurveObject*)self->path)->parent;
         Vu0::Set(t, w);
         TransformStateToAncestorFrame((PlacedObject*)o, 0, &pos, 0, &vel, 0);
+        // Face the velocity, banked by the acceleration against gravity.
         Vu0::Set(t, Vu0::MulXSum(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f),
                                  Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity)), Vu0::Scalar(1.0f / dt)));
         BuildBasisFromXAndZHint(&vel, &t, &basis);
@@ -156,6 +163,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
         self->velocity = vel;
         ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_pathSpeedColliderRotationRamp, dt, &self->rot, &self->angularVelocity);
     }
+    // Step the children that move with it, then let the class rebuild the frame.
     ScopedListFrame frame(&self->children);
     void* head = *(void**)&self->children;
     frame.cursor = (void*)((s32)head + frame.next_off);
@@ -204,6 +212,8 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 s
     CurveEntry* entries = (CurveEntry*)self->curveTable->field_c;
     self->curveTable->field8 = n;
     f32* lens = (f32*)AllocateBackMemory(n << 2);
+    // At each node, the top speed the curve's bend allows (sharper is slower), and no more than a
+    // ramp toward the end allows.
     for (i = 0; i < n; i++) {
         if (curve->vt->sampleAtLength != 0) {
             curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, 0, &before);
@@ -216,6 +226,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 s
         ApproachValueWithRamp(curve->lengths[i], total + 100.0f, 0.0f, (RampProfile*)&self->rampMaxSpeed, &out);
         lens[i] = out <? lens[i];
     }
+    // The time to reach each node at those speeds.
     CurveEntry* e;
     for (i = 0; i < n; i++) {
         e = &entries[i];
@@ -228,6 +239,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 s
         e->k = 4;
         e->c = lens[i];
     }
+    // Rescale the times so that the whole path takes speed.
     f32 scale = speed / e->a;
     for (i = 0; i < n; i++) {
         e = &entries[i];

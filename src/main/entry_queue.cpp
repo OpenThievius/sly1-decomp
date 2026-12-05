@@ -80,17 +80,20 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* out, f32*
     {
         goto tail;
     }
+    // A marker (0x7E): its world position, the player's heading.
     if (IsObjectOfKind(node, 0x7E))
     {
         ConvertPositionToWorld(node, &v);
         angle = player->heading;
     }
+    // A frame object (0x73): its position and the heading of its x axis.
     else if (IsObjectOfKind(node, 0x73))
     {
         GetObjectWorldPosition(node, &v);
         GetObjectWorldRotation(node, (Mat3*)&a);
         angle = ArctangentOfRatio(a.y, a.x);
     }
+    // A path curve (0x6E): the point nearest the player and the heading along the curve there.
     else if (IsObjectOfKind(node, 0x6E))
     {
         TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &player->pos, &a);
@@ -106,6 +109,7 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* out, f32*
         TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &c);
         angle = ArctangentOfRatio(c.y, c.x);
     }
+    // A placed object: its position and the heading of its world x axis.
     else if (IsObjectOfKind(node, 2))
     {
         v = ((PlacedObject*)node)->worldPos;
@@ -180,6 +184,7 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
 // DrivePlayerFromEntryQueue and CheckQueueEntryDone to carry on.
 void StartNextQueueEntry(EntryQueue* self)
 {
+    // The next entry, and the object it names (looked up from the last one remembered).
     s32 n = self->entryIndex + 1;
     self->entryIndex = n;
     if (n >= self->entryCount) {
@@ -189,9 +194,11 @@ void StartNextQueueEntry(EntryQueue* self)
     Player* p = (Player*)self->player;
     BaseObject* obj = (BaseObject*)FindFirstObjectById(self->world, 0x104, e->id, self->lastFoundObject);
     switch (e->kind) {
+    // Remember the object for the entries that follow.
     case 0:
         self->lastFoundObject = obj;
         break;
+    // Put the player at an arrival point, or standing (falling) at the node facing its heading.
     case 1: {
         Vec4 pos;
         Mat3 rot;
@@ -215,6 +222,8 @@ void StartNextQueueEntry(EntryQueue* self)
         self->pendingEntry = 0;
         break;
     }
+    // Walk to the node; a node of a kind the player attaches to is taken at once
+    // (ChooseNearbyPlayerTarget).
     case 6: {
         self->pendingEntry = e;
         if (obj == 0) {
@@ -239,6 +248,7 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         goto done;
     }
+    // Move along the player's aim curve to the point nearest the node.
     case 7: {
         Vec4 pos;
         self->pendingEntry = e;
@@ -251,12 +261,15 @@ void StartNextQueueEntry(EntryQueue* self)
         d->vt->findNearestPoint(d, &pos, 0, 0, 0, 0, &self->targetPathPos);
         goto done;
     }
+    // Wait (the time is checked in CheckQueueEntryDone).
     case 4:
         if (obj != 0) {
             self->pendingEntry = e;
             break;
         }
         goto done;
+    // Jump to the node: from the current velocity (0), a fresh jump (1) or a double jump (2), aimed
+    // so as to land on the node where it will be.
     case 5: {
         Vec4 start;
         Vec4 vel;
@@ -329,6 +342,7 @@ void StartNextQueueEntry(EntryQueue* self)
         p->landHard = e->landHard;
         break;
     }
+    // Play an animation, waited for unless the entry runs on.
     case 9: {
         void* player;
         if (obj == 0 || !IsObjectOfKind(obj, 0x83)) {
@@ -341,9 +355,11 @@ void StartNextQueueEntry(EntryQueue* self)
         self->animationPlayer = player;
         break;
     }
+    // Make the player look at the node.
     case 10:
         SetEntryQueueTargetNode(self, obj);
         goto done;
+    // A move: cane attack (2), jump attack (4) or dive (8).
     case 8:
         switch (e->value) {
         case 2:
@@ -357,17 +373,20 @@ void StartNextQueueEntry(EntryQueue* self)
             goto done;
         }
         goto done;
+    // Script event 0x18 with the entry's value.
     case 2: {
         s32* eventArg = &e->value;
         TriggerScriptEvent(self, 0x18, 1, &eventArg);
         goto done;
     }
+    // Take over an on/off object.
     case 3:
         if (obj != 0 && !IsObjectOfKind(obj, 0x63)) {
             obj = 0;
         }
         ReplaceQueueOnOffObject(self, (OnOffObject*)obj);
         goto done;
+    // Set the game clock's speed.
     case 11:
         SetGameClockScale(e->valueF);
         break;
@@ -389,12 +408,15 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
     default:
         done = 1;
         break;
+    // Waiting: the entry's time has passed.
     case 4:
         done = e->valueF < g_gameTime - self->entryStartTime;
         break;
+    // Jumping: the player has left the air.
     case 5:
         done = pl->state != 2;
         break;
+    // Walking: the player is within reach of the node.
     case 6: {
         if (obj == 0) {
             done = 1;
@@ -406,9 +428,11 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
         done = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(gap, gap))) < g_queueGoalReachDistance;
         break;
     }
+    // Along the aim curve: the target position is reached.
     case 7:
         done = __builtin_fabsf(pl->pathPos - self->targetPathPos) < g_queuePathReachTolerance;
         break;
+    // An animation: it has stopped.
     case 9: {
         void* p = self->animationPlayer;
         done = p == 0 || ((f32*)p)[6] == 0.0f;
@@ -434,6 +458,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
             break;
         }
         break;
+    // Done once air sub states 12 and 13 end; a context mode below the barrel is left for standing.
     case 12:
         if (pl->state == 2 && (u32)(pl->subState - 12) < 2) {
             done = 0;
@@ -478,6 +503,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
     f32 heading;
     QueueEntry* e = (QueueEntry*)self->pendingEntry;
     Player* p = (Player*)self->player;
+    // No entry running: no stick, but keep pressing 0x20 in state 6.
     if (e == 0) {
         p->stickLevel = 0.0f;
         if (p->state == 6) {
@@ -488,6 +514,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
     {
         BaseObject* o = (BaseObject*)FindFirstObjectById(p->world, 0x104, e->id, self->lastFoundObject);
         switch (e->kind) {
+        // Waiting: face the node, stand still.
         case 4:
             if (o != 0) {
                 GetNodeAnchorAndHeading(self, o, 0, &heading);
@@ -498,6 +525,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                 pad->buttons |= 0x20;
             }
             return;
+        // Jumping: once in the air long enough, aim at the node's target; a double jump when asked.
         case 5:
             if (p->state == 2 && o != 0) {
                 if ((p->subState == 2 && g_entrySubState2Delay < g_gameTime - p->subStateStartTime) || (p->subState == 3 && g_entrySubState3Delay < g_gameTime - p->subStateStartTime)) {
@@ -511,6 +539,8 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             }
             p->stickLevel = 0.0f;
             return;
+        // Walking: on a rail, push along it toward the target position (the shorter way round on
+        // a closed one); otherwise straight at the node.
         case 6:
             if (o != 0) {
                 if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
@@ -557,6 +587,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                 pad->buttons |= 0x20;
             }
             return;
+        // Along the aim curve: the curve's direction on screen, toward the target position.
         case 7: {
             PathCurve* s = p->aimCurve->curve;
             if (s->vt->sampleAtLength != 0) {

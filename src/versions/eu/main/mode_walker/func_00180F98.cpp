@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the g_spinningSpriteElement words at 0x594 and 0x598 (US 0x284 and 0x288).
 
+// Start of a mode walker: starts the path follower, resolves its links, creates its state walker,
+// adds a matrix attachment to its object, expresses the object's position in its parent frame,
+// enters mode 1, and sets up the spinning sprite element's icon (animation 0x36A) with zero alpha.
 void StartModeWalkerObject(ModeWalker* self)
 {
     StartPathFollower(self);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the projection's vertical scale is 256 (US 224).
+// Rebuilds the camera's projection from its zoom, aspect, clip distances and fog. PAL: the
+// projection's vertical scale is 256 (US 224).
 void UpdateCameraProjection(Camera* self)
 {
     f32 one = 1.0f;

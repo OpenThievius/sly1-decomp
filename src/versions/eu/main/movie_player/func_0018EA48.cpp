@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: also forgets the stream id.
+// Resets a running movie stream to state 1. PAL: also forgets the stream id.
 void ResetMovieStream(MovieStream* self)
 {
     if (self->state != 0) {

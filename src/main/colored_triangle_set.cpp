@@ -79,6 +79,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* reader)
     s32 k;
 
     ReadPropertyRecords(self, reader);
+    // The points, flipped to screen y, and the bounds.
     self->pointCount = ReadBufferedU16((BufferedStream*)reader);
     self->points = (TrianglePoint*)AllocateZeroedFrontMemory(self->pointCount << 4);
     for (i = 0; i < self->pointCount; i++) {
@@ -93,6 +94,8 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* reader)
     self->maxY = ReadBufferedFloat((BufferedStream*)reader);
     self->width = self->maxX - self->minX;
     self->maxW = 1.0f;
+    // Five lists of triangles, each with its colour from the animated record (halved to GS
+    // brightness) or grey.
     listIndex = 0;
     for (; listIndex < 5; listIndex++) {
         TriangleColor* animColors = (TriangleColor*)FindAnimRecord(listIndex + 0x48E);
@@ -130,6 +133,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     BuildUniformScaleAboutPoint(0, matrix, scale);
     matrix[12] = screenX;
     matrix[13] = screenY;
+    // Alpha blending on, then each group as a triangle list in its colour.
     BeginGifTag(&g_gsPacketWriter, 0, 1, 0xE);
     AddGifRegisterWrite(&g_gsPacketWriter, 0x47, 0x31001);
     AddGifRegisterWrite(&g_gsPacketWriter, 0x42, 0x44);
@@ -187,6 +191,8 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     f32 mat[16];
     SwitchedCollider* collider;
 
+    // Shrink from filling the screen to a dot, the centre moving to Sly's place on screen while
+    // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(0, mat, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     collider = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (collider != 0 && (collider = collider->desc05()->getTarget(collider)) != 0 && collider->desc05()->getHitPhase(collider) == 2) {
@@ -208,6 +214,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         BeginGifTag(&g_gsPacketWriter, 0, 1, 0xE);
         AddGifRegisterWrite(&g_gsPacketWriter, 0x47, 0x31001);
         AddGifRegisterWrite(&g_gsPacketWriter, 0x42, 0x44);
+    // The lists, list 0 darkening toward black as the shape shrinks; all fade in at first.
         visible = 0;
         for (group = 4; group >= 0; group--) {
             TriangleList* list = &self->lists[group];
@@ -244,6 +251,8 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                 }
             }
         }
+    // Fill the screen around the shape's bounds with list 0's colour (a strip joining the screen
+    // corners to the bound corners), and at the very end fade a quad over the bounds too.
         if (visible) {
             Quad128Floats lo, hi;
             f32 remaining;

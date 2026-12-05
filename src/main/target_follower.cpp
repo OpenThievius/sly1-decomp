@@ -199,8 +199,11 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
     Collider* c;
     s32 mode = self->mode;
     switch (mode) {
+    // At an anchor (2 with a tune to attack with, 4 without).
     case 2:
     case 4: {
+        // The newest followable the player is in becomes the followed one: on the same anchor, or
+        // within 5 of a new one, it stays put (2 or 4); otherwise it turns to leap there (0).
         next = (FollowableObject*)self->followables.tail;
         if (next != self->followedObject) {
             if (next == 0) {
@@ -226,6 +229,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
             }
             SetFollowedObject(self, next);
         }
+        // It attacks (2) only while the player can be hit.
         next = (FollowableObject*)GetActiveSwitchedCollider();
         c = (Collider*)next;
         if (c != 0 && c == (Collider*)g_player) {
@@ -239,6 +243,8 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
                 mode = 4;
             }
         }
+        // When the launch interval is up and the pool has an item, launch at a target of the tune
+        // (3).
         if (c != 0 && mode == 2 && self->nextLaunchTime < g_gameTime) {
             if (self->launchPool != 0 && HasObjectPoolChoice(self->launchPool) != 0) {
                 void* t = ChooseEntryTableObject(self->followedObject->tuneObject);
@@ -251,6 +257,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
         }
         break;
     }
+    // Leaping: settle at the anchor on arrival.
     case 1:
         if (self->arrivalTime <= g_gameTime) {
             mode = 4;
@@ -259,6 +266,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
             }
         }
         break;
+    // Turning to leap: the leap's first phase ends at its set time.
     case 0:
         if (self->phaseOneEndTime <= g_gameTime) {
             mode = 1;
@@ -282,6 +290,8 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
     if (x != 0) {
         v = x->tuneObject;
     }
+    // A new tune: the trail countdown starts over; the tune picks the pool's item, and sound level
+    // 0x6B (the guards' alert level) holds while there is one.
     if (v != self->lastTune) {
         self->lastTune = v;
         self->trailCountdown = 3;
@@ -310,6 +320,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     Vec4 targetPos;
     Vec4 launchPos;
     Mat3 launchRot;
+    // The look target, and where and how the chosen item leaves the pool.
     GetObjectWorldPosition((BaseObject*)self->lookTarget, &targetPos);
     ObjectPool* pool = self->launchPool;
     ContactListGlider* item = (ContactListGlider*)pool->chosenObject;
@@ -320,6 +331,8 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     }
     GetObjectPoolLaunchTransform((ObjectPoolLaunch*)launch, &launchPos, launchRot.r, 0);
     EntryTableObject* tune = self->followedObject->tuneObject;
+    // A glider (class 0x3D): straight at the target, its speed changing from start to end so that
+    // it arrives after the flight time.
     if (IsObjectOfKind((BaseObject*)item, 0x3D) != 0) {
         Vec4 dir;
         const Vec4* fb = &g_unitXVector;
@@ -345,10 +358,13 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
             item->turnRate = (item->glideSpeed - speed) / (speedChange * tune->flightTime);
         }
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
+    // Class 0x3E: thrown straight up, then falling at the drop speed.
     } else if (IsObjectOfKind((BaseObject*)item, 0x3E) != 0) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;
+    // Anything else: a ballistic arc at the launch angle, gravity scaled so the flight takes the
+    // flight time.
     } else {
         Vec4 dir;
         if (ComputeBallisticLaunchVelocity(tune->launchAngle, &launchPos, &targetPos, &dir, 0) == 0) {
@@ -361,6 +377,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
         Vu0::Q(item->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(u * u));
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(u));
     }
+    // Launch it, and set when the next one may go.
     launch->lifetime = tune->flightTime * g_followerLaunchLifetimeScale[0];
     poolTarget->point = targetPos;
     if (LaunchChosenPoolObject(self->launchPool, 0) != 0) {
@@ -436,9 +453,9 @@ void PlayPendingFollowerSound(TargetFollower* self)
     }
 }
 
-// On notification 0x13 reacts to the message code: 0x2FD launches a pool item at the target,
-// 0x2FE and 0x2FF are the cases handled by the calls at the end of the function (0x2FF sets mode
-// 2), 0x300 launches the follower at the followed object.
+// On notification 0x13 (an animation marker) acts on the marker's code: 0x2FD launches a pool item
+// at the look target, 0x2FE may start a random voice line, 0x2FF goes to mode 2 and 0x300 launches
+// the follower at the followed object.
 void HandleTargetFollowerNotification(TargetFollower* self, s32 type, FollowerNotification* packet)
 {
     HandlePlacedObjectNotification(self, type, packet);
@@ -488,6 +505,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
     self->mode = mode;
     self->modeStartTime = g_gameClock.time;
     switch (mode) {
+    // Turning to leap: face the followed object's anchor; the leap times are not set yet.
     case 0: {
         Vec4 pos;
         Vec4 d;
@@ -500,6 +518,8 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         self->phaseOneEndTime = big;
         break;
     }
+    // Launching: every few launches (the trail countdown) aim at a trail object put where the
+    // player stands, otherwise at a target of the tune; face it.
     case 3: {
         Vec4 pos;
         Vec4 d;
@@ -534,10 +554,12 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         self->heading = ArctangentOfRatio(d.y, d.x);
         break;
     }
+    // Leaping.
     case 1:
         self->nextLaunchTime = g_gameClock.time + 1.0f;
         key = 0x2F0;
         break;
+    // Attacking with the tune: the clip by the tune's follower mode.
     case 2: {
         switch (self->followedObject->tuneObject->followerMode) {
         default:
@@ -555,6 +577,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         }
         break;
     }
+    // Idle at the anchor.
     case 4:
         key = 0x2F3;
         break;
@@ -606,7 +629,7 @@ void StartEntryTableObject(EntryTableObject* self)
     self->desc->removeFromParent(self);
 }
 
-// Picks an object from the entry table by its mode at 0x314: mode 1 a random one, mode 0 the one
+// Picks an object from the entry table by its pickMode: 1 a random one, 0 the one
 // nearest the active switched collider (the player), any other mode gives 0.
 void* ChooseEntryTableObject(EntryTableObject* self)
 {

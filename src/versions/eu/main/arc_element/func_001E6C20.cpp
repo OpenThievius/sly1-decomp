@@ -5,10 +5,14 @@
 #define PAL_GS_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
 #define PAL_GS_Y(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
 
+// Writes the GIF vertex data for the arc's tick marks: the colour is blended from
+// g_arcTickColorFrom to g_arcTickColorTo by a fade value that moves over 0.2 s (fade 0 up, fade 1
+// down) since fadeSince, then each visible tick's vertices are added.
 void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
     Rgba4 c;
     f32 t;
+    // Fade 0 brightens over 0.2 s, fade 1 dims
     switch (self->fade) {
     case 0:
         t = FadeClamp::Of((g_elapsedTime - self->fadeSince) * 5.0f, 0.0f, 1.0f);
@@ -29,6 +33,7 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
         c = r;
     }
     AddGifRgbaEntry(buf, *(u32*)&c);
+    // A strip: the cap at the first point, a tick out from each point, the cap past the last
     BeginGifTag(buf, 0x44, 1, 4);
     f32 x0 = self->x + self->edgeFrom;
     f32 y0 = self->y + 63.152542f;

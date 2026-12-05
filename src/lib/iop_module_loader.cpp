@@ -95,6 +95,7 @@ s32 SendModuleLoadRequest(ModuleBlob* src, s32 size, ModuleBlob* data, s32* out,
     if (IsModuleLoaderMismatched() != 0) {
         return -0x10004;
     }
+    // The name and the arguments (the first 0xFC bytes when larger), in the shared request buffer.
     ModuleBlob* p = &g_moduleLoaderBuffer.name;
     CopyStringBounded((char*)p, (const char*)src, 0xFC);
     ModuleLoadBuffer* q = (ModuleLoadBuffer*)((u8*)p - 8);
@@ -111,6 +112,7 @@ s32 SendModuleLoadRequest(ModuleBlob* src, s32 size, ModuleBlob* data, s32* out,
         q->data.b[0] = 0;
         q->size = 0;
     }
+    // Send it; the reply comes back in the same buffer.
     ModuleLoadBuffer* buf = &g_moduleLoaderBuffer;
     if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, buf, 0x200, buf, 8, 0, 0) < 0) {
         return -0x10001;

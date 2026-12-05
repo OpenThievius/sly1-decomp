@@ -133,6 +133,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
         n = self->drawPartCount;
     }
     StartToSprChain(n * 0x70, self->drawParts, n * 0x28, self->partStates, 0, 0);
+    // Each block: wait for it in the scratchpad and start fetching the next one meanwhile.
     while (i < self->drawPartCount) {
         WaitDmaChannel(g_toSprChannel, 0, 0);
         s32 next = i + n;
@@ -146,6 +147,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
         StartToSprChain(m * 0x70, (u8*)self->drawParts + next * 0x70, m * 0x28, (u8*)self->partStates + next * 0x28, 0, 0);
         ModelPart* parts = (ModelPart*)SprBlock::Of(0);
         ModelPartState* states = (ModelPartState*)SprBlock::Of(1);
+        // Each part this view can see: inside the camera planes and not faded out.
         for (s32 j = 0; j < n; j++) {
             ModelPartState* st = &states[j];
             if ((st->mask & views) != views) {
@@ -171,6 +173,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                     rec.fade2 = 1.0f;
                 }
             }
+            // The part's own fade: toward half until st->until, then back to full.
             f32 target = 1.0f;
             if (g_gameClock.elapsed < st->until) {
                 target = 0.5f;
@@ -193,6 +196,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             } else {
                 rec.depth = Vu0::ToFloat(Vu0::Dot(d, d));
             }
+            // A part fading out draws with the see-through groups.
             rec.group = part->kind;
             rec.fade2 *= rec.fade;
             if (rec.fade < 1.0f) {
@@ -259,10 +263,12 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
 {
     Animation* clip = clipOverride;
     switch (self->state) {
+    // Return: forget the target and the objects.
     case 4:
         self->stateTarget = 0;
         self->objectCount = 0;
         break;
+    // Hurt and defeated: their clips, by the request kind; defeated also leaves its squad.
     case 0x10:
         if (self->requestKind == 4) {
             clip = self->hurtClipAlt;
@@ -315,6 +321,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     s32 goal[4];
 
     switch (self->state) {
+    // Notice: head for the first of its objects still attached.
     case 7:
         if (flag != 0) {
             s32 i;
@@ -328,6 +335,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
             }
         }
         break;
+    // Return: to its walk target (or stay) unless a patrol clip leads it.
     case 4:
         if (self->mainClip == 0) {
             if (self->walkTarget != 0) {
@@ -340,6 +348,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
             UpdateAgentGoal(self, flag);
         }
         break;
+    // Chase and face target: the state's target.
     case 12:
     case 13:
         if (self->stateTarget != 0) {
@@ -364,9 +373,11 @@ void UpdateSeekingAgentState(SeekingAgent* self)
     f32 a;
 
     switch (self->state) {
+    // Notice: face the goal.
     case 7:
         FaceAgentTowardGoalPoint(self);
         break;
+    // Idle: face along the walk target, or toward the active collider.
     case 2:
         if (self->mainPlayer != 0) {
             UpdateAgentState(self);
@@ -386,6 +397,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
             SetAgentFacingAngles(self, a, 0.0f);
         }
         break;
+    // Face target: face along the target.
     case 13:
         if (self->stateTarget == 0) {
             break;
@@ -394,6 +406,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         a = ArctangentOfRatio(heading.y, heading.x);
         SetAgentFacingAngles(self, a, 0.0f);
         break;
+    // Lose target, while its key animation plays: face the camera.
     case 8:
         if (*(void**)((u8*)self->statePlayer + 8) != self->data.keyAnimation) {
             break;
@@ -402,6 +415,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         a = ArctangentOfRatio(heading.y, heading.x);
         SetAgentFacingAngles(self, a, 0.0f);
         break;
+    // Defeated and hurt, held by a partner: face away from the partner, turned by a set angle.
     case 11:
     case 16:
         if (self->requestInPool == 0) {
@@ -545,6 +559,7 @@ void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
     }
 }
 
+// Slot 77 of the seeking agent (class 0x0E): 1 while hurt, 2 once defeated, else 0.
 s32 GetSeekingAgentStateKind(SeekingAgent* self)
 {
     switch (self->state) {
@@ -693,6 +708,8 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
     top->leaf = 0;
     top->t = 1.0f;
     for (;;) {
+        // A side ended: a part that reached a triangle becomes a span (joined to the last one when
+        // they touch); then take the next far side from the stack.
         while (cur.node == 0) {
             if (cur.leaf != 0) {
                 if (last != 0 && cur.t == last->time[1]) {
@@ -716,14 +733,17 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
             cur = *top;
             top--;
         }
+        // Where both ends lie against this node's plane (within 1 counts as on it).
         f32 d0 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*a), Vu0::Q(cur.node->normal))) - cur.node->offset;
         f32 d1 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*b), Vu0::Q(cur.node->normal))) - cur.node->offset;
         s32 c0 = ClassifyAgainstUnitRange(d0);
         s32 c1 = ClassifyAgainstUnitRange(d1);
+        // Wholly below (or touching): the below side.
         if ((c0 == 1 && c1 != 0) || (c1 == 1 && c0 != 0)) {
             cur.leaf = (s32)cur.node;
             cur.node = (PlaneNode*)GetNeighbourFace(cur.node->below);
         } else if ((c0 == 0 && c1 != 1) || (c1 == 0 && c0 != 1)) {
+            // Wholly above: the above side, a triangle or a node.
             if (GetNeighbourTriangle(cur.node->above) != 0) {
                 cur.leaf = (s32)cur.node;
                 cur.node = 0;
@@ -732,9 +752,11 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                 cur.leaf = 0;
             }
         } else if (c0 == 2 && c1 == 2) {
+            // Along the plane: the below side.
             cur.leaf = (s32)cur.node;
             cur.node = (PlaneNode*)GetNeighbourFace(cur.node->below);
         } else {
+            // Crossing it: split at the crossing, the far part onto the stack.
             f32 cut = d0 / (d0 - d1);
             f32 e0 = d1 * cur.t + (1.0f - cur.t) * d0;
             f32 e1 = d1 * top->t + (1.0f - top->t) * d0;
@@ -817,6 +839,7 @@ static inline s32 Test(s32* slot)
     return 1;
 }
 
+// Whether p was already reached by the search (marking it reached); the goal is never marked.
 static inline s32 WasSearched(PointGraph* graph, s32* seen, GraphPoint* p, GraphPoint* goal)
 {
     if (p == goal) return 0;
@@ -841,6 +864,8 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     u128 d = Vu0::Sub(Vu0::Q(*(Vec4*)from), Vu0::Q(*(Vec4*)goal));
     start.score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
     if (from != goal) {
+        // Expand the cheapest open node: queue each neighbour not reached yet, sorted by score,
+        // until the goal comes off the list.
         do {
             GraphPoint* here = cur->point;
             for (s32 i = 0; i < here->linkCount; i++) {
@@ -870,6 +895,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
             open = cur->next;
         } while (cur->point != goal);
     }
+    // Walk back from the goal through the parents to write the path.
     if (cur != 0) {
         *outCount = cur->depth;
         while (cur != 0) {
@@ -907,6 +933,7 @@ void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path)
     end = base + n;
     out[0] = base[0];
     count = 1;
+    // Skip each point the last kept point sees past.
     if (q < end) {
         do {
             if (IsPointPathShortcutBlocked(tree, *last, *q) != 0) {
@@ -924,6 +951,7 @@ void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path)
     }
     out[count] = base[n - 1];
     count++;
+    // Shortened: try again on the shorter path.
     if (count < n) {
         if (count >= 3) {
             SimplifyPointPath(tree, &count, out);
@@ -951,6 +979,7 @@ struct PathNode {
     u8 pad18[8];
 };
 
+// The smaller of two counts.
 static inline s32 MinOfCounts(s32 a, s32 b)
 {
     return a < b ? a : b;
@@ -963,6 +992,7 @@ static inline s32 MinOfCounts(s32 a, s32 b)
 // raised for the search and lowered after), and the search's path is simplified.
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out)
 {
+    // Place each end in a triangle, snapping it onto the graph first when it is off it.
     Vec4 a;
     Vec4 b;
     PathNode* faces = (PathNode*)graph->faces;
@@ -985,6 +1015,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
         out[1] = b;
         return 2;
     }
+    // Link the start to its triangle's corners, and the goal's corners to the goal, then search.
     PushBackMemoryMark();
     PathNode** path = (PathNode**)AllocateBackMemory(0x200);
     PathNode node1;
@@ -1027,6 +1058,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     for (s32 i = 0; i < n; i++) {
         out[i] = path[i]->pos;
     }
+    // Unlink the goal from its corners again.
     for (k = 0; k < 3; k++) {
         tri1[k]->count--;
     }
@@ -1044,6 +1076,7 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
         *out = *p;
         return;
     }
+    // Off the graph: the nearest point of the nearest link, measured at p's height.
     f32 best = 3.4028235e38f;
     f32 bestT = -1.0f;
     GraphPoint** nearest = 0;
@@ -1087,6 +1120,7 @@ void LoadPointGraph(PointGraphObject* o, Stream8A* in)
     m->links = (u8*)AllocateZeroedFrontMemory(m->linkCount * 12);
     m->triCount = ReadBufferedU16((BufferedStream*)in);
     m->tris = (u8*)AllocateZeroedFrontMemory(m->triCount * 12);
+    // Each point: its position and its links.
     if (o->graph.pointCount > 0) {
         do {
             GraphPoint* v = (GraphPoint*)((u8*)m->points + (i << 5));
@@ -1104,6 +1138,7 @@ void LoadPointGraph(PointGraphObject* o, Stream8A* in)
             i = k;
         } while (i < m->pointCount);
     }
+    // Each link's two points and each triangle's three, as indices.
     {
         s32 e;
         for (e = 0; e < m->linkCount; e++) {
@@ -1125,6 +1160,8 @@ void LoadPointGraph(PointGraphObject* o, Stream8A* in)
             } while (j >= 0);
         }
     }
+    // The plane tree: each face's plane and its two sides (-1 none, another face, or a triangle
+    // as -2 - index, tagged with the low bit).
     m->faceCount = ReadBufferedU16((BufferedStream*)in);
     m->faces = (GraphFace*)AllocateZeroedFrontMemory(m->faceCount << 5);
     for (s32 e = 0; e < m->faceCount; e++) {
@@ -1229,6 +1266,7 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
     GraphTri* t;
     f32 total = 0.0f;
     s32 i;
+    // Pick a triangle with odds by its area (twice the area: the cross product's z).
     for (i = 0; i < self->graph.triCount; i++) {
         t = (GraphTri*)(self->graph.tris + i * 12);
         Vu0::Q(e1) = Vu0::Sub(Vu0::Vec::Of(*t->corner[1]), Vu0::Vec::Of(*t->corner[0])).q;
@@ -1245,6 +1283,7 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
             break;
         }
     }
+    // A uniform point inside it: fold the square's far half back over the triangle.
     f32 u = RandomFloatInRange(0.0f, 1.0f);
     f32 v = RandomFloatInRange(0.0f, 1.0f);
     if (1.0f < u + v) {

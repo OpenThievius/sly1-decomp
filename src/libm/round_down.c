@@ -16,6 +16,7 @@ f32 RoundDown(f32 x)
     s32 fractionMask;
 
     if (exponent < 0x17) {
+        /* |x| under 1: 0 for a positive x, -1 for a negative one (the addition raises inexact) */
         if (exponent < 0) {
             if (g_tenTo30 + x > 0.0f) {
                 if (bits >= 0) {
@@ -25,6 +26,7 @@ f32 RoundDown(f32 x)
                 }
             }
         } else {
+            /* Clear the fraction bits, after stepping a negative value one unit away from zero */
             fractionMask = 0x7fffff >> exponent;
             if ((bits & fractionMask) == 0) {
                 return x;
@@ -37,6 +39,7 @@ f32 RoundDown(f32 x)
             }
         }
     } else {
+        /* No fraction bits: unchanged, a NaN or infinity as x + x */
         if (exponent == 0x80) {
             return x + x;
         }

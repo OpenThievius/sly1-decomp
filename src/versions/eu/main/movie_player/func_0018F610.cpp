@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: crc, cur and remain sit at 0x14C, 0x150 and 0x154 (not 0x138, 0x13C and 0x140).
+// Advances the code checksum by one word and flags a failure when it ends wrong. PAL: crc, cur and
+// remain sit at 0x14C, 0x150 and 0x154 (not 0x138, 0x13C and 0x140).
 void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->remain > 0) {

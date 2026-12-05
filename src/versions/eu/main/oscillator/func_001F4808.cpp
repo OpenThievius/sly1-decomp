@@ -9,6 +9,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     s32 next;
     Animation* it;
 
+    // A running Master Thief Sprint ends at its finish (or at the way back to the hub).
     key = (BaseObject*)GetActiveSwitchedCollider();
     if (((PalSprintCaption*)&g_timerCaption)->state == 2
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
@@ -20,11 +21,14 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     if (((PalSprintCaption*)&g_timerCaption)->state >= 2) {
         SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
+    // An exit that leaves the level at once.
     if (self->exitsLevel != 0) {
         BeginLevelExit(1, self->exitFadeStyle);
         SetObjectSubGroupState(self, 0);
         return;
     }
+    // Otherwise play the exit's animations; without an animation event to start the fade, it
+    // starts after the delay or the first animation.
     if (key == 0 || IsObjectOfKind(key, 0x16) == 0) {
         RemoveCameraControllers(g_camera, 2, 0, (CameraController*)((u8*)g_camera + 0x460), 0, 0);
     }

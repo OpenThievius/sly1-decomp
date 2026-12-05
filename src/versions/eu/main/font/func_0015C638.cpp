@@ -9,6 +9,8 @@ void DrawFontString(Font* self, u8* str, PalTextBoxLayout* box, Vec4U* clip, Pac
     s32 first = 1;
     s32 right = 2;
     self->vt->begin((Font*)((u8*)self + self->vt->adj4), clip, writer);
+    // The first line's y: the top, or the text's height (one line per newline) up from the bottom
+    // or centred
     if (box->palVerticalAlign == 0) {
         y = box->y;
     } else {
@@ -25,6 +27,7 @@ void DrawFontString(Font* self, u8* str, PalTextBoxLayout* box, Vec4U* clip, Pac
             y = box->y + (box->h - height) * 0.5f;
         }
     }
+    // Draw each line, starting it at x from the horizontal alignment of its own width
     u8* p = str;
     s32 v;
     for (; (v = *p) != 0; p = p + 1) {

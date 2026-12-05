@@ -100,11 +100,14 @@ void UpdateRangeRecordBounds(RangeRecord* self)
     Vec4 scaled;
     f32 half;
     f32 t;
+    // Equal ranges: a box, its sphere centred halfway between the inner and outer distances
     if (AreFloatsNearlyEqual(self->nearRange, self->farRange, 1e-4f)) {
         half = (__builtin_fabsf(self->outerDistance - self->innerDistance)) * 0.5f;
         t = self->innerDistance + half;
         self->halfLength = half;
     } else {
+        // A frustum slice: the apex where the sides meet, then the sphere through the inner
+        // rim and the outer rim
         f32 inner = self->innerDistance;
         f32 farRange = self->farRange;
         f32 outer = self->outerDistance;
@@ -282,11 +285,13 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     Collider** list;
     PushBackMemoryMark();
     GatherCollidersInSphere(g_currentWorld, 0, self->halfLength, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
+    // The segment the record covers, from its inner to its outer distance
     if (count != 0) {
         *(Vu0::Vec*)&innerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance));
         *(Vu0::Vec*)&outerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
     }
     MeshHit hit;
+    // For each face the segment crosses, add the record to the owners of the matching parts
     for (s32 i = 0; i < count; i++) {
         Collider* obj = list[i];
         if (CollectTreeNodeSpans(obj->tree.nodes, &innerPoint, &outerPoint, 0, 1, (ColliderSpan*)&hit) != 0) {
@@ -339,6 +344,8 @@ void BuildRangeRecordPacket(RangeRecord* self)
             Mat4A proj;
             Vec4 axis;
             RangeUniforms* p;
+            // A VIF packet in the record's own block: the uniforms, the linked mesh's upload
+            // and the range microprogram
             InitPacketWriter(&pw);
             FrameTarget* dst = self->meshQueueEntry;
             if (dst == 0) {
@@ -354,6 +361,8 @@ void BuildRangeRecordPacket(RangeRecord* self)
             WriteVifMscal(&pw, g_rangeRecordProgram);
             WriteVifFlushE(&pw);
             DetachPacketBuffer(&pw, (u32*)&self->packetValid, 0);
+            // The slab's camera: an orthographic box for equal ranges, else a perspective
+            // from the apex
             axis = self->direction;
             BuildBasisFromXAndZHint(&axis, &self->upHint, &basis);
             if (AreFloatsNearlyEqual(self->nearRange, self->farRange, 0.0001f) != 0) {
@@ -383,6 +392,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 }
                 p->clipZ = p->nearZ - g_rangeRecordClipMargin;
             }
+            // The uniforms: the view-projection matrix and the link's halved size bytes
             BuildViewProjectionMatrix((f32*)&pos, (f32*)&basis, &proj, (Quad16*)self->viewProjection);
             CopyMemory(p, self->viewProjection, 0x40);
             for (s32 i = 0; i < 4; i++) {
@@ -412,6 +422,7 @@ void QueueRangeRecordPacket(RangeRecord* self)
         drawn = 1;
     skip:
         if (drawn != 0) {
+            // Build the packet the first time, then call it from the frame's VIF packet
             if (self->packetValid == 0) {
                 BuildRangeRecordPacket(self);
                 if (self->packetValid == 0) {

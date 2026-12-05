@@ -171,8 +171,10 @@ extern "C" void* EnterRuntimeLock(u32 size)
     return 0;
 }
 
+// The runtime's signal table allocation: none is made.
 extern "C" void* AllocateSignalTable(LibcState* state, s32 size) { return 0; }
 
+// Releases the runtime's lock: nothing to do.
 extern "C" void LeaveRuntimeLock(void* p) {}
 
 // The allocator for game objects: zeroed memory from the front of the heap.

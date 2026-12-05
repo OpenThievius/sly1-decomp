@@ -188,11 +188,15 @@ void CloseBufferedStream(BufferedStream* self)
     self->unpackCarry = 0;
 }
 
+// Takes n off the bytes the stream still has to load, and gives what is left (the world load
+// takes a skipped block off this way).
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 {
     return self->bytesLeft -= n;
 }
 
+// Starts reading len sectors from sector into dst, through the low-level or the stream reader as
+// the stream's flag 2 says, retrying until the request is accepted.
 struct SectorReadIssue {
     static void Read(SectorStreamState* self, s32 sector, s32 len, void* dst)
     {
@@ -207,6 +211,7 @@ struct SectorReadIssue {
 // 0x800-byte sectors).
 void RefillBufferedStreamFromSectors(SectorStreamState* self)
 {
+    // Consume what was read; at the end of a chunk move on to the next chunk of the ring.
     self->pos += self->rem;
     self->rem = 0;
     s32 chunk = (self->total / self->count) & -0x800;
@@ -220,6 +225,8 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
         }
     }
     do {
+        // The read in flight: note how far it got; once done, advance the sector, or reissue
+        // the rest after an error.
         if (self->size > 0) {
             s32 got;
             if (self->flags & 2) got = GetDiscReadPosition();
@@ -254,6 +261,7 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
             }
         }
         s32 cur = self->cur;
+        // A free chunk and data left: start reading into it.
         if (cur < self->count && self->size == 0 && self->left > 0) {
             s32 size = MinOf::Of(self->left, chunk);
             self->done = 0;
@@ -266,6 +274,8 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
             self->writeIdx = n;
             SectorReadIssue::Read(self, sector, len, dst);
         }
+        // What can be consumed now: the rest of the current chunk (only what has arrived while it
+        // is the one being read), at most 0x8000 bytes.
         if (self->cur == 0) {
             self->rem = 0;
         } else {
@@ -289,6 +299,7 @@ void RefillBufferedStreamFromFile(FileStreamState* self)
     self->fillCount = ReadFile(self->fileHandle, self->fillPtr, size);
 }
 
+// The larger of two counts.
 struct MaxOf { static s32 Of(s32 a, s32 b) { return a < b ? b : a; } };
 
 // Refills the stream's buffer from its file or from its sectors (by mode), lowers the count of
@@ -317,11 +328,13 @@ void UnpackBufferedStream(BufferedStream* d)
     s32 flags = d->unpackFlags;
     s32 more;
     s32 carry = d->unpackCarry;
+    // The bytes carried over from the last call open the window.
     if (carry > 0) {
         CopyBytes((void*)0x70000000, (void*)0x70002000, carry);
         pos = d->unpackCarry;
     }
     while ((more = pos < 0x2000) != 0) {
+        // A new flag byte every eight items (the high bits count them).
         flags >>= 1;
         if (!(flags & 0x100)) {
             if (--n < 0) {
@@ -339,6 +352,7 @@ void UnpackBufferedStream(BufferedStream* d)
             n = d->nextCount - 1;
         }
         s32 b = *p++;
+        // A literal byte, or a copy of 3 to 10 bytes from earlier in the 8 KiB window.
         if (flags & 1) {
             base[pos++] = b;
         } else {
@@ -356,6 +370,7 @@ void UnpackBufferedStream(BufferedStream* d)
         }
     }
     d->cur = base;
+    // A full window leaves its overflow to carry into the next call.
     if (more == 0) {
         d->remaining = 0x2000;
         d->unpackCarry = pos - 0x2000;
@@ -381,6 +396,7 @@ void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out)
     }
     do {
         s32 cnt = self->remaining;
+        // Buffer empty: unpack or read the next block; nothing more ends the stream.
         if (cnt == 0) {
             if (self->flags & 4) {
                 UnpackBufferedStream(self);
@@ -544,11 +560,13 @@ f32 ReadBufferedFloat(BufferedStream* r)
     return value;
 }
 
+// Reads a vector of three floats (12 bytes) from the stream.
 void ReadBufferedVector3(BufferedStream* src, void* dst)
 {
     ReadBufferedStreamBytes(src, 12, dst);
 }
 
+// Reads a vector of four floats (16 bytes) from the stream.
 void ReadBufferedVector4(BufferedStream* self, void* out) { ReadBufferedStreamBytes(self, 0x10, out); }
 
 // Reads a 3x3 rotation stored as three 12-byte rows into rows of 16 bytes.
@@ -583,6 +601,7 @@ void ReadBufferedMatrix4(BufferedStream* self, void* out)
 // (32 bytes each) with their points and words, and the edge data.
 void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
 {
+    // The vertices.
     s32 i = 0;
     mesh->radius = ReadBufferedFloat(in);
     s32 n = ReadBufferedU16(in);
@@ -592,6 +611,8 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
         ReadBufferedVector3(in, (u8*)mesh->verts + (i << 4));
         i++;
     }
+    // The faces: three vertex indices give each its plane; then its float, point and edges, each
+    // edge also linked into the list of the face across it.
     s32 face = 0;
     s32 fc = ReadBufferedU16(in);
     mesh->faceCount = fc;

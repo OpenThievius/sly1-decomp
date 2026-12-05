@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's own definition: reports whether an action is allowed, with the selector and index it used.
+// PAL's own definition of IsWarpEntryAvailable: whether a map entry is open on the page, with the
+// episode and level it looked at.
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
 {
     s32 sel = -1;

@@ -13,11 +13,13 @@
 
 AimSpotList g_aimSpotList = {0};
 
+// Sets up the aim spot list, linked through each spot's link at +0x80.
 void InitAimSpotList()
 {
     SetListLinkOffset(&g_aimSpotList.list, 0x80);
 }
 
+// Empties the aim spot list.
 void ClearAimSpotList()
 {
     ClearList(&g_aimSpotList.list);

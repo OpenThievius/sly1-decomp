@@ -131,11 +131,13 @@ s32 SendPadDma(s32 port, s32 slot)
     s32 id;
     u32 count;
 
+    /* One transfer at a time. */
     if (g_padSlots[port][slot].dmaId != 0 && GetIopDmaStatus(g_padSlots[port][slot].dmaId) >= 0) {
         if (g_padDiagnosticsEnabled != 0)
             PrintFormatted("libpad: sceSifSetDma faild\n");
         return 0;
     }
+    /* Bump the count and send to the half of the IOP buffer it selects. */
     count = dma[0] + 1;
     dst = (u8*)g_padSlots[port][slot].iopBuffer + ((count & 1) << 5);
     dma[0] = count;
@@ -166,6 +168,7 @@ s32 InitPadLibrary(s32 mode)
     s32 major;
 
     g_padLibraryInitialised = 1;
+    /* Bind both services, spinning between tries. */
     while (BindRemoteService(&g_padClients[0], 0x80000100, 0), g_padClients[0].server == 0) {
         for (i = 0x10000; i != -1; i--) {
         }
@@ -177,6 +180,7 @@ s32 InitPadLibrary(s32 mode)
         for (i = 0x10000; i != -1; i--) {
         }
     }
+    /* The module must be version 4.x. */
     version = GetPadModuleVersion();
     major = version >> 8;
     if (major != 4) {
@@ -229,6 +233,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
             PrintFormatted("libpad: pad port is already open [%d][%d]\n", port, slot);
         return 0;
     }
+    /* Both frames: no count, state 5, request mode 2, data 0xFF. */
     frame = (PadFrame*)buffer;
     for (i = 0; i < 2; i++) {
         frame->count = 0;
@@ -239,6 +244,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
         frame->size = 0;
         frame++;
     }
+    /* Ask the module to open the slot, then keep its IOP buffer and the slot's DMA words. */
     request = (PadRequest*)g_padRequest;
     request->command = 1;
     request->port = port;

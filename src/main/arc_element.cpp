@@ -178,6 +178,8 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_playerLinkedColliderLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
+    // The agent it belongs to (class 7), with its charm anchor and three charm displays; without
+    // one it serves the player
     agent = FindFirstObjectByIdMode4(g_currentWorld, 7, self);
     if (agent != 0) {
         self->target = agent;
@@ -196,6 +198,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         self->target = g_player;
     }
 
+    // The linked ids, resolved to their objects
     n = 0;
     while (n < self->linkedCount) {
         linked = FindFirstObjectByIdMode4(self->world, ((s32*)self->linkedIds)[n], self);
@@ -342,6 +345,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider** list;
         s32 n;
 
+        // The ray through the crosshair (the caption box's centre), from depth 10 to 80000
         GetTextPanelCenter(&g_typedTextCaptionBox, &cx, &cy);
         Vu0::Set(a, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.0040584416f, 10.0f));
         Vu0::Set(b, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.0040584416f, 80000.0f));
@@ -349,6 +353,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         UnprojectCameraPoint(g_camera, (f32*)&b, &hi);
         Vec4 pos;
         SpanHit hit;
+        // The nearest collider along it is the aim; the crosshair's palette shows what it is: 2
+        // for kinds 0xE and 7, 1 for kind 8 or one of the linked objects, else 0
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &n, &list);
         Collider* found = FindNearestSpanObject(0, &lo, &hi, n, list, (ColliderSpan*)&hit);
@@ -381,12 +387,14 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                 }
             }
         } else {
+            // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
             target->point = hi;
             g_typedTextCaptionBox.palette = 0;
             pos = hi;
         }
         PopBackMemoryMark();
+        // Turn the pool's launcher toward the aim point
         Vec4 c0;
         Mat3 rot;
         Vec4 d;
@@ -484,6 +492,8 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     self->h = 125.4f;
     self->lineLen = self->lineLen2 = 3.3000002f;
     InitScreenElement(self, kind);
+    // Which way the half circle bulges: away from the left edge for kind 0x1A, from the right
+    // for the other
     f32 sign;
     if (kind == 0x1A) {
         self->edgeTo = 0.0f;
@@ -494,6 +504,8 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
         self->edgeFrom = 62.7f;
         sign = -1.0f;
     }
+    // The 57 points down the half circle, alternately dim and grey, each with random flicker
+    // rates (livelier for kind 0x1A)
     f32 step = 1.0f / 57.0f;
     s32 i = 0;
     u32 dim = 0x30000000;
@@ -524,6 +536,7 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     }
     self->pts[56].nextY = 1.0f;
     self->pts[56].nextX = 0.0f;
+    // The rates of the pulse that runs along the arc
     if (self->index == 0x1A) {
         self->pulseA = RandomFloatInRange(1.0f, 1.4f);
         self->pulseB = RandomFloatInRange(0.6f, 0.8f);
@@ -621,6 +634,8 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     f32 x0 = self->x + self->edgeFrom;
     f32 y0 = self->y + 62.7f;
     f32 xe = self->x + self->edgeTo;
+    // A quad from the edge to each point, coloured from the point's own colour toward grey by its
+    // level
     BeginGifTag(buf, 0x44, 5, 0x44441);
     for (s32 i = first; i < last; i++) {
         SparklePoint* p = &self->pts[i];
@@ -649,6 +664,7 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
         AddGifXyzfEntry(buf, sx, syb, 0, 0);
         AddGifXyzfEntry(buf, GIF_SCREEN_X(xb), syb, 0, 0);
     }
+    // Then sparkle points scattered over each point's span, more the brighter it is
     BeginGifTag(buf, 0, 1, 1);
     AddGifRgbaEntry(buf, 0x80000000);
     BeginGifTag(buf, 0, 1, 4);
@@ -687,6 +703,7 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
 {
     Rgba4 c;
     f32 t;
+    // Fade 0 brightens over 0.2 s, fade 1 dims
     switch (self->fade) {
     case 0:
         t = FadeClamp::Of((g_elapsedTime - self->fadeSince) * 5.0f, 0.0f, 1.0f);
@@ -707,6 +724,7 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
         c = r;
     }
     AddGifRgbaEntry(buf, *(u32*)&c);
+    // A strip: the cap at the first point, a tick out from each point, the cap past the last
     BeginGifTag(buf, 0x44, 1, 4);
     f32 x0 = self->x + self->edgeFrom;
     f32 y0 = self->y + 62.7f;
@@ -797,6 +815,7 @@ void SetArcPhase(HeldItemSparkle* self, s32 mode)
         return;
     }
     switch (mode) {
+    // Growing: every point flares and settles back
     case 0: {
         StartSoundEffect(0x8C, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         for (s32 i = 0; i < 57; i++) {
@@ -809,12 +828,15 @@ void SetArcPhase(HeldItemSparkle* self, s32 mode)
         }
         break;
     }
+    // Shrinking
     case 2:
         StartSoundEffect(0x8D, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
+    // Fully grown
     case 1:
         self->size = 1.0f;
         break;
+    // Gone: the target becomes the current object
     case 3:
         self->size = 0.0f;
         ApplyArcTarget(self);
@@ -857,6 +879,8 @@ void UpdateArc(HeldItemSparkle* self)
     s32 sub = self->phase;
     switch (state)
     {
+    // Hidden: shown at once for a current object, or sliding in for a target when D_00270448
+    // allows it
     case 0:
         if (self->current != 0)
         {
@@ -867,9 +891,11 @@ void UpdateArc(HeldItemSparkle* self)
             state = D_00270448 != 0;
         }
         break;
+    // Sliding out: the arc stays gone
     case 3:
         sub = 3;
         break;
+    // Shown: the arc grows (phase 0), stays (1), shrinks (2) or waits for a new target (3)
     case 2:
         switch (sub)
         {
@@ -906,6 +932,8 @@ void UpdateArc(HeldItemSparkle* self)
             }
             break;
         }
+        // A pulse runs along the arc brightening the point it reaches, while each point's
+        // level eases toward a random low target
         if (g_displayMode != 4)
         {
             self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
@@ -1018,11 +1046,13 @@ void QueueArcDraw(HeldItemSparkle* self)
     if (first == last) {
         return;
     }
+    // Draw the held object at its own zoom
     if (g_typedTextCaptionBox.state != 4) {
         zoom = g_camera->zoom;
         zoomY = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
     }
+    // The held object's place in the arc's box, unprojected at its depth
     {
         ArcHeld* held = (ArcHeld*)self->current;
         f32 sx = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * 0.003125f - 1.0f;
@@ -1030,6 +1060,8 @@ void QueueArcDraw(HeldItemSparkle* self)
         Vu0::Q(screen) = Vu0::FromFloats(sx, sy, held->depth);
         UnprojectCameraPoint(g_camera, (f32*)&screen, &world);
     }
+    // Turn it toward a point beside the camera (moved by a stick in state 2), or place it at the
+    // special object's point (state 4)
     {
         f32 dist = 150.0f;
         f32 height = 20.0f;
@@ -1071,6 +1103,7 @@ void QueueArcDraw(HeldItemSparkle* self)
         }
         }
     }
+    // Queue the outline packet, draw the held object, then queue the closing packet
     if (g_typedTextCaptionBox.state != 4) {
         ArcQueueRequest request;
         ClearArcQueueRequest(&request);
@@ -1120,6 +1153,8 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
             g_camera->zoomGoal = zoomGoal;
         }
     }
+    // Scissor to the element's rectangle clipped to the screen, clear it to the far depth, then
+    // write the outline's depth alone [inference: a mask the held object is drawn through]
     PushBackMemoryMark();
     InitGifPacket(&buf);
     AllocateTempPacketBuffer(&buf, 0x100);
@@ -1156,9 +1191,10 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-// Draw callback of the arc's ticks: clips the element's rectangle to the screen (640 by 492.8),
-// builds a GIF packet of the tick vertices in a temporary buffer and sends it. Nothing is drawn
-// when the visible range is empty.
+// Draw callback queued after the held object: over the element's rectangle clipped to the screen
+// (640 by 492.8) it draws three sprites that put back the depth and alpha the outline packet
+// changed [inference], then resets the scissor to the whole screen. Nothing is drawn when the
+// visible range is empty.
 void DrawArcTickPacket(ArcDrawRequest* request)
 {
     PacketWriter buf;

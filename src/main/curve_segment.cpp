@@ -36,6 +36,8 @@ extern "C" f32 ConvertDoubleToFloat(double x);
 void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 startValue, f32 startHandleTime, f32 startHandleValue, f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outF, f32* outI, s32 zero)
 {
     f32 c[4];
+    // The curve parameter for the time: the ends are taken as they are; otherwise bisect the
+    // cubic of the time handles.
     if (diff < 0.0001f) {
         diff = 0.0f;
     } else if (delta - diff < 0.0001f) {
@@ -67,6 +69,7 @@ void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 startValue, f32 star
         } while (++k < 16);
         diff = (lo + hi) * 0.5f;
     }
+    // The value: the cubic of the value handles at the parameter.
     if (outF != 0) {
         f32 startHandle3 = startHandleValue * 3.0f;
         f32 endHandle3 = endHandleValue * 3.0f;
@@ -76,6 +79,7 @@ void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 startValue, f32 star
         c[2] = startValue * -3.0f + startHandle3;
         *outF = diff * (diff * (diff * c[0] + c[1]) + c[2]) + startValue;
     }
+    // The slope: the value's derivative over the time's, scaled.
     if (outI != 0) {
         c[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
         c[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
@@ -99,6 +103,7 @@ void EvaluateHermiteSegment(f32 dur, f32 t, f32 e, f32 a, f32 b, f32 c, f32 dd, 
     f32 u = t / dur;
     f32 v = 1.0f - u;
     f32 span = c - a;
+    // The value: the Hermite basis weights of the two values and the two slopes.
     if (outValue != 0) {
         f32 uv = u * v;
         f32 vv = v * v;
@@ -121,6 +126,7 @@ void EvaluateHermiteSegment(f32 dur, f32 t, f32 e, f32 a, f32 b, f32 c, f32 dd, 
         f32 r = s - qd;
         *outValue = r + endPart;
     }
+    // The rate of change, and below the second derivative, from the basis' derivatives.
     if (outVel != 0) {
         f32 spanTerm = (u * (6.0f * v)) / dur * span;
         f32 startTerm = (1.0f - (u * (4.0f - 3.0f * u))) * b;
@@ -193,6 +199,8 @@ void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3
 {
     f32 u = t / dur;
     f32 v = 1.0f - u;
+    // The rotation: each end turned along its own spin, then the turn between the two blended in
+    // by the basis.
     if (out != 0) {
         Vec4 axis;
         Mat3 m1;
@@ -218,6 +226,7 @@ void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - dur) + uuu), &rot);
         MulRotationRowsX(out, rot, m1);
     }
+    // The spin: the basis' derivatives over the turn from a to b and the two end spins.
     if (outW != 0) {
         Mat3 d;
         Vec4 axis;
@@ -277,6 +286,8 @@ void FindEarliestTimeWithinCurveLimits(s32 n, ...)
     s32 found;
     s32 k;
 
+    // Each curve's four limit quadratics; each pair of roots is a window outside the limits,
+    // kept in order.
     for (i = 0; i < n; i++) {
         f32* c = *(f32**)((ap += 8) - 8);
         f32 t = ConvertDoubleToFloat(*(double*)((ap += 8) - 8));
@@ -307,6 +318,7 @@ void FindEarliestTimeWithinCurveLimits(s32 n, ...)
         }
     }
     BEGIN_WINDOW_SCAN(found, k, w, windows);
+    // The smallest candidate, 0 or a window's end, that no window covers.
     f32 best = 3.4028234663852886e+38f;
 next:
     if (k < found) {

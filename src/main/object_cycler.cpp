@@ -198,8 +198,10 @@ void StartObjectCycler(ObjectCycler* self)
     self->searchRadius = self->sphereRadius + self->sphereRadius;
 }
 
-// spin, the ramp's output, is read and written at its own address (*(u128*)&spin): through Vu0::Q
-// its address stays in a saved register, where retail forms it again for each call.
+// The cycler's forces each step: in the flying states (0, 3, 5) it follows a Hermite arc to its
+// target, banking into the turn; struck (1) it falls and stops; in state 6 the plain collider
+// step. spin, the ramp's output, is read and written at its own address (*(u128*)&spin): through
+// Vu0::Q its address stays in a saved register, where retail forms it again for each call.
 void StepObjectCycler(ObjectCycler* self, f32 dt)
 {
     switch (self->state) {
@@ -242,6 +244,7 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
 void UpdateObjectCycler(ObjectCycler* self, f32 dt)
 {
     UpdateCollider(self, dt);
+    // The state's time is up: move on.
     if (self->stateEnd <= g_gameClock.time) {
         s32 next = self->state;
         switch (next) {
@@ -264,6 +267,8 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
         }
         SetObjectCyclerState(self, next);
     }
+    // Flying: mode 0 cycles its frames every frame with its sound; mode 1 looks for a place to
+    // land now and then and flaps its frames back and forth. Touching anything ends the flight.
     s32 st = self->state;
     switch (st) {
     case 0:
@@ -319,6 +324,8 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
         }
         break;
     }
+    // Perched: leave when its support goes or the active collider comes near; otherwise step
+    // through the perched frames on random delays.
     case 6:
         if (IsObjectCyclerUnsupported(self) || IsActiveColliderNearObjectCycler(self)) {
             SetObjectCyclerState(self, 0);
@@ -429,6 +436,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     if (self->state == state) {
         return;
     }
+    // Leave the old state.
     switch (self->state) {
     case 0:
     case 3:
@@ -446,7 +454,10 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     }
     self->maskedObject->visibilityMask = 14;
     self->stateEnd = g_gameClock.time;
+    // Enter the new one.
     switch (state) {
+    // Flying: a random point about its home (or the landing point in 5), reached on a Hermite arc
+    // in the shortest whole number of ticks that keeps the curve within its limits.
     case 0:
     case 3:
     case 5: {
@@ -486,6 +497,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         }
         break;
     }
+    // Struck: a sound and a coin drop, gone after 2 s.
     case 1:
         StartSoundEffect(0x3A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
@@ -496,6 +508,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         self->state = state;
         self->stateStart = g_gameClock.time;
         return;
+    // Perched: upright and still, for a random time.
     case 6: {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, 0, &upright);
@@ -543,9 +556,11 @@ struct ListedFrameItem {
     ListedFrameItem* next;  // 0x38
 };
 
-// nearest is read at its own address (*(u128*)&nearest): through Vu0::Q the address stays in
-// a pseudo that CSE keeps in a saved register across the walk, where retail forms it again.
-// Left with an integer: the collider list is an s32 that GatherCollidersInSphere fills.
+// Finds a landing place: the nearest point on the world's listed perch objects, then the ground
+// within 500 below it; gives 1 and the point, or 0. nearest is read at its own address
+// (*(u128*)&nearest): through Vu0::Q the address stays in a pseudo that CSE keeps in a saved
+// register across the walk, where retail forms it again. Left with an integer: the collider list
+// is an s32 that GatherCollidersInSphere fills.
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
 {
     ListFrame frame;

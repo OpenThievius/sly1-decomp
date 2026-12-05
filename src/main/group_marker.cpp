@@ -95,8 +95,11 @@ s32 BucketDeferredRequests(s32 n, DeferredRequest* items, void** out)
     s32 cnt[18];
     s32 j;
     s32 i;
+    // Count the requests of each group
     for (i = 0; i < 18; i++) cnt[i] = 0;
     for (j = 0; j < n; j++) cnt[items[j].group]++;
+    // Turn the counts into each group's start in out, after its marker; cnt[i] becomes the end
+    // of group i
     pos[0] = 0;
     if (cnt[0] > 0 && g_groupMarkers[0].handlerWord != 0) {
         out[0] = &g_groupMarkers[0];
@@ -113,10 +116,12 @@ s32 BucketDeferredRequests(s32 n, DeferredRequest* items, void** out)
         cnt[i] += pos[i];
         start[i] = pos[i];
     }
+    // Scatter the requests into their groups, in order
     for (j = 0; j < n; j++, items++) {
         s32 b = items->group;
         out[start[b]++] = items;
     }
+    // Sort four of the groups by depth, deepest first
     {
         s32 c = cnt[4] - pos[4];
         HeapSortRecords(&out[pos[4]], c, 4, (SortCompareFn)CompareEntriesByValueDescending);
@@ -143,6 +148,7 @@ void RunWorldFrameLists(World* self, void* camera)
     ListFrame startFrame;
     ListFrame stepFrame;
     ListFrame fadeFrame;
+    // The draw hook of each object waiting to start (the deferred requests start empty)
     s32 e = (s32)&self->pendingStarts;
     startFrame.link = (u8*)e;
     startFrame.list = (void*)e;
@@ -162,6 +168,7 @@ void RunWorldFrameLists(World* self, void* camera)
         startFrame.link = (u8*)(nx + startFrame.offset);
         n = nx;
     }
+    // The draw hook of each stepped root object
     s32 e2 = (s32)&self->steppedRootObjects;
     s32 old2 = (s32)g_activeListFrames;
     stepFrame.link = (u8*)e2;
@@ -180,6 +187,7 @@ void RunWorldFrameLists(World* self, void* camera)
         stepFrame.link = (u8*)(nx + stepFrame.offset);
         n = nx;
     }
+    // The running colour fades
     s32 e3 = (s32)&self->runningColorFades;
     s32 old3 = (s32)g_activeListFrames;
     s32 link3 = *(s32*)(e3 + 8);

@@ -9,6 +9,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     Vec4 radius;
     UpdatePlacedObject(self, dt);
     switch (self->state) {
+    // 5, leaving: start the fade when its time comes.
     case 5: {
         f32 t = self->fadeTime;
         f32 zero = 0.0f;
@@ -20,6 +21,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         }
         return;
     }
+    // 4, announcing: show the destination's caption unless a text box is in the way.
     case 4:
         if (D_0026FA64 == 0) {
             if (D_002701C4 != 0 || ((PalCaptionBox*)&g_typedTextCaptionBox)->state == 1 || ((PalCaptionBox*)&g_typedTextCaptionBox)->state == 2
@@ -39,6 +41,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     default:
         return;
     }
+    // Where the player is: inside the zone, or near it (within 1000 across and 300 up or down).
     Collider* player = (Collider*)GetActiveSwitchedCollider();
     if (player == 0) {
         return;
@@ -52,6 +55,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         }
     }
     switch (self->state) {
+    // 3, armed: entering leaves; coming near in view announces.
     case 3:
         if (inside != 0) {
             StartObjectSubGroupFinish(self);
@@ -74,6 +78,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
             SetObjectSubGroupState(self, 3);
         }
         break;
+    // 1, just stepped out: stepping back in returns to 0; after a while outside it arms.
     case 1:
         if (inside != 0) {
             SetObjectSubGroupState(self, 0);
@@ -81,6 +86,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
             SetObjectSubGroupState(self, 3);
         }
         break;
+    // 0, the player starts inside: wait until he steps out.
     case 0:
         if (inside == 0) {
             SetObjectSubGroupState(self, 1);

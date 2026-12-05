@@ -33,7 +33,7 @@ typedef u64 Quad128 __attribute__((mode(TI)));
 struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
 struct LinkedRootHolder { s32 pad0; void* root; };
 struct LinkedPartBlend { u8 pad0[0x34]; f32 length; };   // the blend's length (Animation::length)
-struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; };   // the state's animation player (AnimationPlayer::time, speed)
+struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; }; // the state's animation player (AnimationPlayer::time, speed)
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -178,9 +178,6 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
 static inline const f32& ClockDt(const GameClock* c) { return c->dt; }
 static inline f32 ClockTime(const GameClock* c) { return c->time; }
 
-// The player swinging on the link (states 0x32 and 0x34 pump it): the anchor's frame and
-// motion, the swing's turning about the anchor eased and damped, its length kept, and the
-// acceleration that gives it, handed to the link's system when there is one.
 // v made unit length in place, or the fallback when it is shorter than 0.0001; its length.
 static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 {
@@ -193,9 +190,9 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
     return Vu0::ToFloatMoved(len);
 }
 
-// Places the player on the object it is bound to: takes the bound object's world position, rotation
-// and the velocity of its parent frame, and sets the player's position, orientation and velocity
-// from them (relative to the link's across and along directions).
+// Places the player swinging on the hook he is bound to: the anchor's frame and motion, the swing's
+// turning about the anchor eased and damped (kicked by a push), its length kept, and the
+// acceleration that gives it, handed to the link's system when there is one.
 void PlacePlayerOnLinkedObject(Player* self)
 {
     Vec4 pos;
@@ -209,6 +206,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 n1;
     Vec4 w1;
     HookSpot* anchor = self->boundObject;
+    // The swing now: the player's way from the anchor, his speed across it, and gravity's turn.
     GetObjectWorldPosition(anchor, &pos);
     GetObjectWorldRotation(self->boundObject, &rot);
     ComputeObjectMotionInFrame((PlacedObject*)self->boundObject->parent, 0, &pos, &vel, 0, 0, 0);
@@ -228,6 +226,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vu0::Set(n2, gravityAxis.q);
     Vec4 w2;
     Vu0::Set(w2, Vu0::MulX(gravityAxis, Vu0::Vec::Scalar(Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g))) / dist)).q);
+    // Damp the turning (less across the hook while pushing), and kick it at the start of a push.
     f32 gain;
     if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
         gain = g_linkSwingAcrossDrag;
@@ -257,11 +256,13 @@ void PlacePlayerOnLinkedObject(Player* self)
             Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(rot.r[1]), Vu0::Scalar(push));
         }
     }
+    // Keep the rope's length, easing it toward the hook's reach.
     f32 rate;
     f32 r = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->boundObject->linkOffset, ClockDt(&g_gameClock), g_linkLengthRamp, &rate);
     f32 lo = g_linkLengthMin;
     f32 hi = g_linkLengthMax;
     Vu0::Q(acc) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar((hi <? dist) / (lo >? r)));
+    // The anchor's velocity, with its springs' pull when it hangs from a link system.
     Vec4 anchorVel;
     Vec4 lin;
     Vec4 ang;
@@ -292,6 +293,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     } else {
         anchorVel = vel;
     }
+    // The next point on the swing, and the acceleration that takes the player there.
     Vec4 p;
     Vec4 v;
     Mat3 m;
@@ -356,6 +358,7 @@ void SyncPlayerTarget(Player* self)
     AddColliderTorque((Collider*)((LinkTargetHolder*)self->linkSystem)->target, &self->linkTorque);
 }
 
+// v limited to lo..hi.
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
@@ -385,6 +388,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     }
     ComputeCameraRelativeStickHeading(g_camera, (PadRecord*)pad, 0, &stick);
     f32 diff = WrapAngle(stick - self->heading);
+    // The stick pushes toward (within 60 degrees of the heading) or away (beyond 120).
     if (0.3f < self->stickLevel) {
         f32 ad = __builtin_fabsf(diff);
         if (ad < 1.04719758f) {
@@ -402,6 +406,8 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &m);
     Vu0::Q(local) = Vu0::RotateTransposed(m, Vu0::Q(dir));
     f32 angle = WrapAngle(ArctangentOfRatio(local.z, local.x) - 1.57079637f);
+    // The swing sub-state: pushing toward (0x32) or away (0x34), swinging (0x33), and hanging
+    // still (0x35) once aligned under the hook and slow; holding a push long enough lets it swing.
     s32 state = self->subState;
     switch (state) {
     case 0x32:
@@ -462,6 +468,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     if (self->linkSystem != 0) {
         ClearRootTries((PlacedObject*)(((LinkedRootHolder*)self->linkSystem)->root));
     }
+    // Blend the push and idle animations, and play the swing animation at the swing's angle.
     f32 w0;
     f32 w1;
     if (self->subState == PLAYER_SUBSTATE_SWING_HANG_STILL) {
@@ -645,6 +652,7 @@ struct LinkPoseTarget {
     Mat3 rot;              // 0x40
 };
 
+// obj's rotation = a times b.
 static inline void MulRotationInto(LinkPoseTarget* obj, const Mat3& a, const Mat3& b)
 {
     Mat3 r;

@@ -17,10 +17,12 @@ f32 Power(f32 x, f32 y)
     f32 value = PowerKernel(x, y);
     MathError report;
 
+    /* Errors are off, or y is NaN: the kernel's result as it is */
     if (g_mathErrorMode == -1 || IsNotANumber(y)) {
         return value;
     }
     if (IsNotANumber(x)) {
+        /* NaN to the power 0: 1 in mode 2, else a domain error whose result is the NaN */
         if (y == 0.0f) {
             report.kind = 1;
             report.function = "powf";
@@ -41,6 +43,7 @@ f32 Power(f32 x, f32 y)
         return value;
     }
     if (x == 0.0f) {
+        /* 0 to the power 0: 1 unless the mode is 0, where it is a domain error with result 0 */
         if (y == 0.0f) {
             report.kind = 1;
             report.function = "powf";
@@ -58,6 +61,7 @@ f32 Power(f32 x, f32 y)
             }
             return (f32)report.result;
         }
+        /* 0 to a negative power: a domain error, -infinity (0 in mode 0) */
         if (IsFinite(y) && y < 0.0f) {
             report.kind = 1;
             report.function = "powf";
@@ -79,8 +83,10 @@ f32 Power(f32 x, f32 y)
         }
         return value;
     }
+    /* Finite arguments with an infinite or NaN result */
     if (!IsFinite(value) && IsFinite(x) && IsFinite(y)) {
         if (IsNotANumber(value)) {
+            /* A NaN result (a negative base, a non-integer power): a domain error */
             report.kind = 1;
             report.function = "powf";
             report.errorCode = 0;
@@ -95,6 +101,8 @@ f32 Power(f32 x, f32 y)
                 *GetErrorNumberAddress() = 0x21;
             }
         } else {
+            /* Overflow: the largest float (mode 0) or infinity, negative for a negative x and
+             * an odd y */
             report.kind = 3;
             report.function = "powf";
             report.errorCode = 0;
@@ -122,6 +130,7 @@ f32 Power(f32 x, f32 y)
         }
         return (f32)report.result;
     }
+    /* Underflow to 0 from finite arguments */
     if (value == 0.0f && IsFinite(x) && IsFinite(y)) {
         report.kind = 4;
         report.function = "powf";

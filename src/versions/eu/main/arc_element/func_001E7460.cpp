@@ -3,6 +3,9 @@
 // PAL: the three object pointers are at 0x580, 0x584 and 0x588 (US 0x270, 0x274, 0x278).
 void SetObjectTreeRecordsValue(PlacedObject* object, void* value);
 
+// Makes the arc's target its current object: the old one gets its method 3 (unless it is the
+// special object in display mode 4), the new one its method 2, the tree-records value (not in mode
+// 4) and flag bit 32 of its flags.
 void ApplyArcTarget(PalHeldItemSparkle* self)
 {
     PlacedObject* cur = (PlacedObject*)self->current;

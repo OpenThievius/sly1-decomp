@@ -275,6 +275,7 @@ s32 HasMuggshotBossClearLine(MuggshotBoss* self)
             return 0;
         }
     }
+    // Only the three fight stages check the line; the third fires without one
     GetStateWalkerCurrentKey((StateWalker*)self->walker, &loc.code);
     code = loc.code;
     if (code != MUGGSHOT_STAGE_FIGHT_2) {
@@ -289,6 +290,7 @@ s32 HasMuggshotBossClearLine(MuggshotBoss* self)
             return 0;
         }
     }
+    // A clear line to the target now, or else to where it will be a moment ahead
     if (IsMuggshotBossLineBlocked(self, &self->worldPos, &sub->worldPos) != 0) {
         goto second;
     }
@@ -372,6 +374,7 @@ void AdvanceMuggshotBossPhase(MuggshotBoss* self)
     self->phase = n + 1;
 }
 
+// Per-frame update of the boss (its class's update slot): the common agent update.
 void UpdateMuggshotBoss(MuggshotBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
@@ -446,6 +449,8 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         if (g_player != 0 && g_player->stunActive != 0) {
             return;
         }
+        // Blend toward the target: a weight from its distance, mixed by the level factor and
+        // scaled down while the boss's heading still turns
         Agent* tgt = (Agent*)self->desc08()->selectTarget(self);
         f32 weight;
         if (tgt != 0) {
@@ -463,6 +468,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 turn = __builtin_fabsf(WrapAngle(heading - self->heading));
         f32 k = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
         SetPlayerBlendWeights(self->heading, weight * k, self, self->blendItems, self->blendView);
+        // A shot's sound each time either gun's clip leaves its cycle [inference: a shot]
         // One mover and one sequence variable for both objects: set twice, they are left to
         // global-alloc, which gives retail's v0 and a0 (docs/TOOLCHAIN.md, local-alloc).
         PoseSource* m;
@@ -489,6 +495,8 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         if (IsAgentFacingBlocked(self)) {
             return;
         }
+        // Aim at where the target will be: the lead grows with distance, capped by the level
+        // factor
         Vec4 to;
         Vec4 curve = { 0.0f, 0.00016666666f, 0.0f, 0.0f };
         f32 level;

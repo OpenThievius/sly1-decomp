@@ -10,6 +10,7 @@ void SetTextLayoutHorizontalAlign(PalTextBoxLayout* out, void* p);
 void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void DrawWrappedAlignedText(PalTextReader* reader, PalTextBoxLayout* out, s32 zero, PacketWriter* gs);
 
+// Draws the counter caption's text, faded by the pause menu's fade when that is up.
 void DrawCounterCaption(PalCounterCaption* self)
 {
     PalTextBoxLayout out;

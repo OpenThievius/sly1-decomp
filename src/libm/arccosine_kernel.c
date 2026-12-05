@@ -33,6 +33,7 @@ f32 ArccosineKernel(f32 x)
     FLOAT_TO_BITS(bits, x);
     mag = bits & 0x7fffffff;
 
+    /* |x| = 1 is exact; |x| > 1 has no arccosine */
     if (mag == 0x3f800000) {
         if (bits > 0) {
             return 0.0f;
@@ -41,6 +42,7 @@ f32 ArccosineKernel(f32 x)
     } else if (mag > 0x3f800000) {
         return (x - x) / (x - x);
     }
+    /* |x| < 0.5: pi/2 - asin(x), the polynomial in x squared (pi/2 alone when x is tiny) */
     if (mag < 0x3f000000) {
         if (mag <= 0x23000000) {
             return g_halfPiHead + g_halfPiTail;
@@ -51,6 +53,7 @@ f32 ArccosineKernel(f32 x)
         ratio = num / den;
         return g_halfPiHead - (x - (g_halfPiTail - x * ratio));
     } else if (bits < 0) {
+        /* x <= -0.5: pi - 2 asin(sqrt((1 + x) / 2)) */
         t = (g_one + x) * 0.5f;
         num = t * (g_numT1 + t * (g_numT2 + t * (g_numT3 + t * (g_numT4 + t * (g_numT5 + t * g_numT6)))));
         den = g_one + t * (g_denT1 + t * (g_denT2 + t * (g_denT3 + t * g_denT4)));
@@ -58,6 +61,8 @@ f32 ArccosineKernel(f32 x)
         ratio = num / den;
         return g_pi - 2.0f * (root + (ratio * root - g_halfPiTail));
     } else {
+        /* x >= 0.5: 2 asin(sqrt((1 - x) / 2)), the root split into a short head and a tail
+         * for precision */
         t = (g_one - x) * 0.5f;
         root = SquareRootKernel(t);
         head = root;

@@ -158,6 +158,8 @@ s32 EnsureSoundBankLoaded(s32 n)
 {
     KeyId l;
     s32 h;
+    // Bank 0 stays loaded for good; any other bank replaces the one loaded before it (and the
+    // staged bank).
     if (n == g_loadedSoundBank) {
         return ((s32*)&g_soundBankHandles)[n];
     }
@@ -177,6 +179,7 @@ s32 EnsureSoundBankLoaded(s32 n)
         }
         g_loadedSoundBank = n;
     }
+    // The bank's disc location, each word kept XORed with a mask; read it once the disc is free.
     ClearKeyId(&l);
     const KeyRecord* e = &g_soundBankKeys[n];
     s32 ok;
@@ -193,6 +196,7 @@ s32 EnsureSoundBankLoaded(s32 n)
         SyncDiscRead(0);
         s32 r = LoadSoundBankAtLocation(l.first, 0);
         ((s32*)&g_soundBankHandles)[n] = r;
+        // The first load of a bank records which of its sounds loop.
         if (r != 0) {
             NotifyIopBanksChanged();
             if (((s32*)&g_soundBankLoaded)[n] == 0) {
@@ -247,6 +251,7 @@ void ClearStreamVoicePending(s32 reply, s64 callbackArg)
     g_streamVoicePending = 0;
 }
 
+// Whether the stream voice is locked (StartLockedStreamVoice).
 s32 IsStreamVoiceLocked(void) { return g_streamVoiceLocked; }
 
 // Starts the streamed voice of a key record and locks it: stops any current stream voice, starts
@@ -260,6 +265,7 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (self == 0) {
         return;
     }
+    // The stream's disc location, each word kept XORed with a mask; none, no stream.
     KeyId l;
     KeyId* p;
     if (HasStreamVoice() != 0) {
@@ -300,6 +306,7 @@ void OpenKeyRecord(KeyRecord* self)
     if (g_streamVoiceLocked != 0) {
         return;
     }
+    // The stream's disc location, each word kept XORed with a mask; none, no stream.
     KeyId l;
     KeyId* p;
     if (HasStreamVoice() != 0) {
@@ -374,6 +381,7 @@ void PlaySoundAndApplyVolumePan(BaseObject* object, PlayingSound** handle, f32 f
     }
 }
 
+// Whether a stream voice is playing.
 s32 HasStreamVoice(void)
 {
     return g_streamVoice != 0;
@@ -406,6 +414,7 @@ void PauseStreamVoice(void)
     }
 }
 
+// Resumes the stream voice PauseStreamVoice paused, if there is one.
 void ResumeStreamVoice(void)
 {
     if (g_streamVoice != 0) {
@@ -451,6 +460,7 @@ void RequestStagedBank(KeyRecord* self)
         StopStagedBankVoice();
         return;
     }
+    // The same record (by its id words) already staged or loading: nothing to do.
     KeyRecord* old = (KeyRecord*)g_stagedBankRecord;
     if (self == old) {
         same = 1;
@@ -464,6 +474,7 @@ void RequestStagedBank(KeyRecord* self)
     if (same != 0 && g_stagedBankState != 0) {
         return;
     }
+    // Let a load in flight finish, drop the old bank and start loading the new one.
     while (PollIopCommands() != 0 && g_stagedBankState == 1) {
         SyncDataCache(0);
     }
@@ -508,6 +519,7 @@ void SilenceVolumeChannel2(void)
     SetVolumeChannelFactor(2, 1, 0.0f);
 }
 
+// Sets row 2's factor of channel 1 back to 1 (SilenceVolumeChannel2 sets it to 0).
 void RestoreVolumeChannel2(void)
 {
     SetVolumeChannelFactor(2, 1, 1.0f);
@@ -519,6 +531,7 @@ void PauseStagedBankVoice(void)
     PauseIopVoice(g_stagedBankVoice);
 }
 
+// Resumes the staged bank's voice PauseStagedBankVoice paused.
 void ResumeStagedBankVoice(void)
 {
     ResumeIopVoice(g_stagedBankVoice);
@@ -535,6 +548,7 @@ void* AllocateSoundLevelEntry(void)
     return p;
 }
 
+// Unlinks a sound level entry and gives it back to the world's pool.
 void RemoveSoundLevelEntry(void* self)
 {
     RemoveFromList(&g_currentWorld->soundLevelEntries, self);
@@ -584,6 +598,8 @@ SoundLevelEntry* PushSoundLevel(s32 x)
 // when there are none (the floor for a non-empty list is -20).
 void RecomputeSoundLevel(SoundLevelEntry* removed)
 {
+    // A list walk registered in g_activeListFrames, as ListWalkSteps does it, over the entries for
+    // the highest level.
     ListFrame f;
     u8* list = (u8*)&g_currentWorld->soundLevelEntries;
     SoundLevelEntry* entry;
@@ -720,7 +736,7 @@ f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position)
 
 ASM_FUNC(func_001BF398);
 
-// Where sounds are heard from: the active switched collider's position (+0x140) when it has
+// Where sounds are heard from: the active switched collider's position (worldPos) when it has
 // one, otherwise the camera's position.
 void* GetSoundListenerPosition(void)
 {
@@ -888,6 +904,7 @@ void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 // first volume, pan and Doppler offset.
 void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance)
 {
+    // Clear the record but keep its list link; an object's position overrides the one given.
     U64P keep = self->link;
     FillMemory(self, 0, 0x90);
     self->link = keep;
@@ -905,10 +922,12 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     self->baseVolume = baseVolume;
     self->finished = 0;
     g_nextSoundRecordId = id;
+    // A random poll tick spreads the records' voice polls over four frames.
     self->pollTick = RandomIntInRange(0, 3);
     if (interval) self->interval.bytes = *interval; else self->interval.value = -1.0f;
     if (ambientDistance) self->ambientDistance.bytes = *ambientDistance; else self->ambientDistance.value = -1.0f;
     if (position) self->position = *position;
+    // Positional when it has a place or repeats; then its first volume, pan and Doppler offset.
     s32 positional = 0;
     if (position || self->interval.value >= 0.0f) positional = 1;
     self->positional = positional;
@@ -923,6 +942,7 @@ void StartSoundRecordVoice(PlayingSound* self, s32 idx)
 {
     s32 bank;
     s32 index;
+    // The stream voice (-2) is already playing; another sound's bank is loaded first.
     if (idx != -2) {
         bank = EnsureSoundEntryBankLoaded(idx);
         index = g_soundEntries[idx].index;
@@ -936,6 +956,8 @@ void StartSoundRecordVoice(PlayingSound* self, s32 idx)
         self->voice = index;
         return;
     }
+    // Only an audible, non-repeating sound starts now; the others wait silent for
+    // UpdateSoundEmitters.
     if (self->volume != 0.0f && self->interval.value < 0.0f) {
         s32 voice = StartSoundVoice(bank, index, 0, 0, 0, 0);
         self->silent = 0;
@@ -973,6 +995,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
     PlayingSound* record;
     s32 loops;
     if (id == -1) return;
+    // A sound of a bank other than bank 0 plays only in the world that uses that bank.
     if (id != -2) {
         s32 bank = g_soundEntries[id].bank;
         if (bank > 0 && bank != g_currentWorld->soundBank) return;
@@ -982,6 +1005,8 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
     }
     record = 0;
     if (position || object || out) {
+        // A one-off sound gets a record only while it is audible now (a probe record measures it);
+        // a looping or repeating one always does.
         if (loops == 0 && (interval == 0 || *interval < 0.0f)) {
             PlayingSound probe;
             InitSoundRecord(&probe, out, 0, object, (Quad16*)position, farRange, nearRange, volume, pitch, dopplerScale, 0, 0);
@@ -1000,6 +1025,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
             if (!record) return;
             InitSoundRecord(record, out, loops, object, (Quad16*)position, farRange, nearRange, volume, pitch, dopplerScale, (U64P*)interval, ambientDistance);
         }
+        // A repeating sound starts at a random time within its first interval.
         if (record) {
             if (0.0f <= record->interval.value) {
                 ScheduleAmbientSoundRecord(record);
@@ -1008,6 +1034,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
             StartSoundRecordVoice(record, id);
         }
     } else {
+        // No place and no handle: a plain voice.
         s32 bankHandle = EnsureSoundEntryBankLoaded(id);
         StartSoundVoice(bankHandle, g_soundEntries[id].index, (s32)(volume * 1024.0f), 0, (s32)(pitch * 1524.0f), 0);
     }
@@ -1055,6 +1082,8 @@ void UpdateSoundEmitters(void)
     f.offset = ((ObjectList*)P)->offset;
     f.prev = saved;
     g_activeListFrames = &f;
+    // A stream voice that has ended: let it go, and give channel 8 its volume back after a locked
+    // one.
     if (g_streamVoice != 0 && IsVoiceBusy(g_streamVoice) == 0) {
         if (g_streamVoiceLocked != 0) {
             SetVolumeChannelFactor(8, 1, 1.0f);
@@ -1065,6 +1094,9 @@ void UpdateSoundEmitters(void)
         g_streamVoiceLocked = 0;
         g_streamVoicePending = 0;
     }
+    // Move the IOP's sound level toward the wanted one: straight up when it rises above 0,
+    // otherwise one notch every three frames (fading channel 7 down a third below 0); -100 means
+    // settled.
     if (g_previousSoundLevel != -100) {
         s32 up = g_previousSoundLevel < g_currentSoundLevel;
         if (g_currentSoundLevel > 0 && up) {
@@ -1107,10 +1139,14 @@ void UpdateSoundEmitters(void)
         while ((e = f.Next()) != 0) {
             u8* soundPos;
             f32 distance;
+            // A sound whose object has left the world stops.
             if (e->object != 0 && IsObjectAttached(e->object) == 0) {
                 StopSoundRecord(e, 0);
                 goto next;
             }
+            // A voice the IOP reported finished: a repeating sound waits for its next time, a
+            // one-off tells its object (notification 9) and ends unless it is kept; every fourth
+            // frame the voice is polled.
             if (e->silent == 0) {
                 if (e->finished != 0) {
                     if (0.0f <= e->interval.value) {
@@ -1130,6 +1166,7 @@ void UpdateSoundEmitters(void)
                     RequestVoiceCallback(e->voice, MarkSoundRecordIfIdMatches, ((s64)e->serial << 32) | (s64)(s32)e);
                 }
             }
+            // A repeating sound plays again at its next time (silent ones at most one a second).
             if (0.0f <= e->interval.value) {
                 GameClock* clock = &g_gameClock;
                 if (clock->time < e->nextTime) {
@@ -1142,6 +1179,8 @@ void UpdateSoundEmitters(void)
                     }
                 }
             }
+            // Beyond the far range a sound goes silent (if kept or repeating) or stops; within it,
+            // its volume and pan follow the distance.
             if (e->positional == 0) goto next;
             {
                 soundPos = (u8*)&e->position;
@@ -1162,6 +1201,8 @@ void UpdateSoundEmitters(void)
                 }
                 ComputeSoundVolumeAndPan(distance, soundPos, &e->volume, &e->pan, e->baseVolume, e->farRange, e->nearRange);
             }
+            // A silent sound back in range starts its voice again; then pitch, Doppler, volume and
+            // pan.
             if (e->silent != 0 && e->entry != -2) {
                 e->voice = StartSoundVoice(e->bank, g_soundEntries[e->entry].index, 0, 0, 0, 0);
                 e->silent = 0;
@@ -1357,6 +1398,7 @@ void SetCachedVoiceParam(s32 index, s32 value)
     }
 }
 
+// The cached value of voice parameter index.
 s32 GetCachedVoiceParam(s32 index)
 {
     return g_cachedVoiceParams[index];
@@ -1379,9 +1421,6 @@ void ClearCachedVoiceParams(void)
 extern const RandomWalkSteps g_randomWalkSteps = { { -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, 1, -5, -5, -5, -5, 1, 1, -5, -5, -5, 1, 1, 1, -5, -5, 1, 1, 1, 1, -5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 } };
 extern const RandomWalkRows g_randomWalkRows = { { 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 0 } };
 
-// One step of a random walk with a bias: from the current position (-12 to 12) it adds one of six
-// steps chosen at random from the row of that position (seven rows of six steps), and gives the new
-// position. A sound's wandering pitch follows it.
 // One step of a biased random walk: from the current position (-12 to 12) it adds one of six steps
 // chosen at random from the row of that position (seven rows of six), and gives the new position.
 // PlaySoundWithWanderingPitch uses it as the pitch of a sound.
@@ -1453,7 +1492,7 @@ void InitListedPointObject(ListedPointObject* self)
     self->maxHeightAbove = 3.4028235e38f;
 }
 
-// Registers a class 0x81 object and also adds it to the world's list at 0x1C84.
+// Registers a class 0x81 object and also adds it to the world's list of listed points.
 void RegisterListedPointObject(ListedPointObject* self)
 {
     RegisterObject(self);

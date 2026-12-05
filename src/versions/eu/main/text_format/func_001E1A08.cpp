@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL reads the %c argument as an unsigned byte (lbu where US has lb)
+// Writes one parsed conversion of a printf-style format: %% and %c directly, %s via
+// FormatStringArg, %p as hex with precision 8, b d i o u x via FormatIntegerArg, e f g via
+// FormatFloatArg (vectors and matrices as braces, one row per line, where vectorCount is set), %n
+// stores the count, an unknown conversion is copied as text. Arguments are 8-byte slots.
 void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len)
 {
     u64 v;
@@ -22,6 +26,7 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
         FormatStringArg(sp, (PaddedOutput*)c, *(const char**)p);
         return;
     }
+    // A pointer prints as 8 hex digits
     case 'p':
         sp->prec = 8;
         sp->conv = 'x';
@@ -34,6 +39,7 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
         FormatIntegerArg(sp, c, v);
         return;
     case 'e': case 'f': case 'g':
+        // A vector or matrix: a pointer to floats, printed as rows in braces
         if (sp->vectorCount != 0) {
             const char* s4 = "\n";
             u8* a = *va;

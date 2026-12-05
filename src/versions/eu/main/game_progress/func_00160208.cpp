@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Zeroes three counters, then counts the table entries whose id word has key in bits 8 and up, by the flag bits 2, 4 and 8.
+// Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint
+// (flag bits 2, 4 and 8), over PAL's 0xAC-byte level entries.
 extern u8 D_eu_002490F0[];
 
 void CountEpisodeLevelFlags(s32 key, s32* c1, s32* c2, s32* c3)

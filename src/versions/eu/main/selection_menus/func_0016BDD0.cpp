@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the selector's open flag and cursor are at 0x56C and 0x570 (US 0x25C, 0x260).
+// Opens or closes the movie selector, putting the cursor on the last movie unlocked. PAL: the
+// selector's open flag and cursor are at 0x56C and 0x570 (US 0x25C, 0x260).
 
 void SetMovieSelectorOpen(PalMovieSelector* self, s32 flag)
 {

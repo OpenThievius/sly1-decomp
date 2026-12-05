@@ -3,6 +3,9 @@
 // PAL's object has its position at 0x52C, its 69 points at 0x590 and its edges at 0x116C; the
 // radius is 63.152542 and the screen's y maps by 0.5462963 and 1920.
 
+// The arc's points: a quad from the edge to each point, coloured from its own colour toward
+// grey by its level, then sparkles scattered at random over each point's span, more the
+// brighter it is.
 void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
     s32 first, last;
@@ -13,6 +16,8 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     f32 x0 = self->x + self->edgeFrom;
     f32 y0 = self->y + 63.152542f;
     f32 xe = self->x + self->edgeTo;
+    // A quad from the edge to each point, coloured from the point's own colour toward grey by its
+    // level
     BeginGifTag(buf, 0x44, 5, 0x44441);
     for (s32 i = first; i < last; i++) {
         SparklePoint* p = &self->pts[i];
@@ -41,6 +46,7 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
         AddGifXyzfEntry(buf, sx, syb, 0, 0);
         AddGifXyzfEntry(buf, (s32)((xb + 1728.0f) * 16.0f), syb, 0, 0);
     }
+    // Then sparkle points scattered over each point's span, more the brighter it is
     BeginGifTag(buf, 0, 1, 1);
     AddGifRgbaEntry(buf, 0x80000000);
     BeginGifTag(buf, 0, 1, 4);

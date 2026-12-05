@@ -13,6 +13,7 @@ void UpdatePanelStick(PalCaptionBox* self, PadRecord* p)
         StickVec4 r;
         f32 lo = -1.0f;
         f32 hi = 1.0f;
+        // The sticks' sum, each axis limited to -1 to 1, y flipped by the invert option.
         f32 sum = p->stickX + p->secondStickX;
         StickLimits activeRamp = g_panelStickActiveRamp;
         StickLimits idleRamp = g_panelStickIdleRamp;
@@ -26,6 +27,8 @@ void UpdatePanelStick(PalCaptionBox* self, PadRecord* p)
             v = hi2;
         }
         if (g_saveData->optionBits & 0x200) v = -v;
+        // Ease the point toward it (faster while a stick is pushed) and scroll the compass with the
+        // sideways push.
         va.x = self->stickX;
         va.y = self->stickY;
         va.z = 0;

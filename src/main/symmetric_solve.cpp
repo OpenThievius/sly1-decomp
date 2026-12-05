@@ -44,6 +44,7 @@ void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
     {
         return;
     }
+    // The first row as it is, and the first column divided by the first pivot.
     for (i = 0; i < n; i++)
     {
         l[i] = a[i];
@@ -62,6 +63,7 @@ void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
             l[j * n] = a[j * n] / l[0];
         }
     }
+    // Each middle row: its upper part less the products so far, then the column below its pivot.
     for (j = 1; j < n - 1; j++)
     {
         for (i = j; i < n; i++)
@@ -93,6 +95,7 @@ void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
             }
         }
     }
+    // The last pivot.
     sum = 0.0f;
     for (k = 0; k < n - 1; k++)
     {
@@ -113,6 +116,7 @@ void SolveFactoredSystem(s32 n, f32* m, f32* b, f32* x)
     s32 k;
     f32 sum;
 
+    // Forward: through the lower factor and the pivots.
     for (i = 0; i < n; i++) {
         if (m[i * n + i] == 0.0f) {
             x[i] = 0.0f;
@@ -125,6 +129,7 @@ void SolveFactoredSystem(s32 n, f32* m, f32* b, f32* x)
         }
     }
 
+    // Backward: through the upper factor.
     for (i = n - 2; i >= 0; i--) {
         if (m[i * n + i] != 0.0f) {
             sum = 0.0f;

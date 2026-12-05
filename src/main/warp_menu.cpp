@@ -411,6 +411,8 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
     case AGENT_STATE_PATROL:
         if (self->stateWalker != 0) {
             SetStateWalkerTarget((StateWalker*)self->stateWalker, self->phase);
+            // Raise or sink the six platforms for the phase; where they sink, the one nearest
+            // Sly stays up.
             void* near = ((TargetObjectFn*)self->desc)[102](self);
             if (near != 0) {
                 key = FindNearestRaleighPlatform(self, (u8*)&((PlacedObject*)near)->worldPos);
@@ -442,6 +444,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
                 }
             }
         }
+        // Bounces before he gives up the chase: more when he starts near his dais.
         if (self->phase != RALEIGH_PHASE_3) {
             u128 d = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
             if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d))) < 300.0f) {
@@ -455,6 +458,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
         self->lastPlatform = 0;
         break;
     case AGENT_STATE_HURT:
+        // Advance the phase; the first time each hit lands, the assist level drops a step.
         switch (self->phase) {
         case RALEIGH_PHASE_1:
             self->phase = RALEIGH_PHASE_2;
@@ -481,6 +485,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
         DecrementGaugeCount(&g_gaugeBarElement);
         break;
     case AGENT_STATE_DEFEATED:
+        // Every platform rises, the meter empties and the beaten boss is saved.
         if (self->stateWalker != 0) {
             SetStateWalkerTarget((StateWalker*)self->stateWalker, RALEIGH_PHASE_DEFEATED);
         }
@@ -682,6 +687,7 @@ void UpdateElementStack(ElementStack* obj)
         }
     }
     switch (obj->state) {
+    // State 0: once the memory card dialogue comes up, the active object sub-group finishes.
     case 0: {
         s32 cardDialogShown = 0;
         if (D_002701B8 == 0) {
@@ -695,6 +701,8 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
+    // State 1, the title screen: Start resumes the newest save (or a new game), Select opens the
+    // options.
     case 1: {
         u32 v = pad->flags;
         if (v & 0x800) {
@@ -716,6 +724,7 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
+    // State 3, play: Start (or a pad pulled out) pauses, Select opens the map once there is one.
     case 3: {
         if (g_padSelectFlags & 2) break;
         if (g_screenFade.mode) break;
@@ -737,6 +746,7 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
+    // State 4: the game slows to a stop over 0.2 seconds, then stays paused (5).
     case 4:
         if (d <= 0.2f) {
             ApplyStackTimeScale(obj, (0.2f - d) * 5.0f);
@@ -744,6 +754,7 @@ void UpdateElementStack(ElementStack* obj)
             nextState = 5;
         }
         break;
+    // State 6: the game speeds back up over 0.5 seconds after the pause menu closes.
     case 6:
         if (d <= 0.5f) {
             ApplyStackTimeScale(obj, d + d);
@@ -751,6 +762,7 @@ void UpdateElementStack(ElementStack* obj)
             nextState = 3;
         }
         break;
+    // Paused states: play resumes once every element is off the stack.
     case 2:
     case 5:
     case 7:
@@ -996,6 +1008,7 @@ void StepMemoryChecksum(void)
     u32* p = g_memoryChecksumCursor;
     s32 cnt = g_memoryChecksumRemaining;
     u32 h = g_memoryChecksumValue;
+    // Fold 32 words into the running CRC, byte by byte.
     for (s32 i = 0; i < 32 && cnt > 0; i++) {
         u32 w = *p;
         cnt -= 4;
@@ -1136,6 +1149,7 @@ void UpdateWorld(World* self, f32 dt)
         UpdateUnflaggedParts(self);
         UpdateWorldContacts(self, 0);
         ProcessColliderGroups(self, 1, clock->dt);
+        // Each actor's update, then the contacts it causes.
         BeginActorWalk::Of(&it, &self->updatedObjects);
         for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
             if (obj->vtable->update != 0) {
@@ -1145,6 +1159,7 @@ void UpdateWorld(World* self, f32 dt)
         g_activeListFrames = it.prev;
         UpdateWorldContacts(self, 1);
         ProcessColliderGroups(self, 6, g_gameClock.dt);
+        // Count up to two frames that each pending object tree spends at rest; motion resets it.
         BeginActorWalk::Of(&it, &self->pendingStarts);
         for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
             if (obj->tries < 2) {
@@ -1156,6 +1171,7 @@ void UpdateWorld(World* self, f32 dt)
             }
         }
         g_activeListFrames = it.prev;
+        // Each actor's post-update, and its touching parts when it tracks them (top flag bit).
         BeginActorWalk::Of(&it, &self->updatedObjects);
         for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
             obj->vtable->post(obj);
@@ -1169,6 +1185,7 @@ void UpdateWorld(World* self, f32 dt)
         StepAnimators(g_gameClock.dt);
     }
     NotifyWorldActiveFollower(self);
+    // Release the animation players that ended this frame.
     BeginActorWalk::Of(&it, &self->endedAnimationPlayers);
     for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
         ReleaseWorldListEntry(obj);
@@ -1220,6 +1237,7 @@ f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out)
         flip = 1;
         d = -d;
     }
+    // Beyond the ramp's distance: cruise at maxSpeed, ending there if the time runs out first.
     half = (k->endSpeed + k->maxSpeed) * k->rampTime * 0.5f;
     if (half <= d) {
         f32 u = (d - half) / k->maxSpeed;
@@ -1231,6 +1249,7 @@ f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out)
         c = c - u;
         d = half;
     }
+    // Inside the ramp: find when the slowing speed reaches the target and step that far along.
     SolveQuadratic((k->maxSpeed - k->endSpeed) / (k->rampTime + k->rampTime), k->endSpeed, -d, roots);
     r = roots[0] - c;
     if (0.0f < r) {
@@ -1755,6 +1774,7 @@ void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self)
 // Also places player and collider at the frame anchor and handles missed entries.
 void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
 {
+    // Hold Sly and the collider on the anchor's frame.
     if (self->frameAnchor != 0 && g_player != 0) {
         Vec4U pos;
         Mat3U mat;
@@ -1765,6 +1785,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         self->desc02()->setPosition(self, (Vec4*)&pos);
         self->desc02()->setRotation(self, (Mat3*)&mat);
     }
+    // A face button pressed now: keep it when it is the next note and lands within the window.
     if (self->judging != 0) {
         u32 f = in->flags;
         if (f & 0xF0) {
@@ -1799,6 +1820,8 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             }
         }
     }
+    // The next expected note: a kept press plays its dodge; once its window has passed without
+    // one, the note hits Sly.
     if (self->nextEntry < self->entryCount) {
         MzRubyExpectedPress* e = &self->entries[self->nextEntry];
         MzRubyBoss* g = ((MzRubyBoss*)self->boss);
@@ -1812,6 +1835,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 return;
             }
             StartSoundEffect(0x51, 0, 0, 0, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, 0, 0);
+            // No charm: Sly is knocked back, Mz. Ruby stops the song and taunts.
             if (HasLuckyCharm() == 0 && self->desc05()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest msg;
                 MzRubyBoss* o;
@@ -1825,6 +1849,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 SetCachedVoiceParam(2, 1);
                 goto next;
             }
+            // A charm takes the hit: Sly pulses until the end of the current response.
             if (self->desc05()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 MzRubyTimeline* l;
                 self->desc05()->finishHit(self);
@@ -1851,6 +1876,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 }
             }
         }
+        // After a Cross note Sly is the active collider again and takes the queued entries.
         if (e->note == MZ_RUBY_NOTE_CROSS) {
             ActivateSwitchedCollider(g_player);
             BindEntryQueueToObject(self->entryQueue, g_player);
@@ -1984,11 +2010,13 @@ void StartMzRubyBoss(MzRubyBoss* self)
     }
 }
 
+// Slot 7 of Mz. Ruby: leaves the world's switched colliders.
 void UnregisterMzRubyBoss(MzRubyBoss* self)
 {
     UnregisterSwitchedCollider(self);
 }
 
+// Slot 6 of Mz. Ruby: joins the world's switched colliders.
 void RegisterMzRubyBoss(MzRubyBoss* self)
 {
     RegisterSwitchedCollider(self);
@@ -2414,6 +2442,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
     s32 voice;
 
     switch (kind) {
+    // Her cast reaches the throw: launch the note so that it reaches its target on Sly's beat.
     case 0x13:
         if (rec->object == self->statePlayer && rec->id == 0x1A5) {
             ObjectPool* line = self->notePools[self->castNote];
@@ -2435,6 +2464,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
             return;
         }
         break;
+    // A beat-synced animation player ended: drop it from the list.
     case 6: {
         s32 i;
         for (i = 0; i < self->syncedPlayerCount; i++) {
@@ -2447,6 +2477,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
         }
         break;
     }
+    // Her stage changed: switch the music to that stage's section.
     case 0x14:
         if ((void*)rec == self->walker) {
             GetStateWalkerCurrentKey((StateWalker*)rec, &key);
@@ -2505,6 +2536,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
     s32 code;
 
     UpdateAgent(self, dt);
+    // The music has reached the section: restart the beat clock and the pending timeline with it.
     if (g_mzRubyMusicSyncState == 2) {
         if (self->beatLength != self->pendingBeatLength) {
             self->beatLength = self->pendingBeatLength;
@@ -2523,6 +2555,8 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
         }
         g_mzRubyMusicSyncState = 0;
     }
+    // A beat passed: count it (bars of four, taking a new tempo at the bar's end) and open the
+    // slam gate on the beat after it was armed.
     if (self->nextBeatTime <= g_gameClock.time) {
         s32 a = self->beat + 1;
         s32 b = self->beatInBar + 1;
@@ -2545,6 +2579,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
     }
     self->barPosition = (f32)self->beatInBar + (g_gameClock.time - self->lastBeatTime) / self->beatLength;
     if (self->timeline != 0) RunDueMzRubyTimelineEntries(self->timeline);
+    // Wait for the music to report the section asked for before restarting the clock.
     if (g_mzRubyMusicSyncState == 1) {
         RefreshCachedVoiceParam(1, 0);
         if (GetCachedVoiceParam(1) == g_mzRubyPendingMusicSection) g_mzRubyMusicSyncState = 2;
@@ -2640,6 +2675,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     }
 }
 
+// Sets the timeline the boss starts on the next restart of its beat clock (a script built-in).
 void SetMzRubyBossPendingTimeline(MzRubyBoss* self, MzRubyTimeline* value)
 {
     self->pendingTimeline = value;
@@ -2876,6 +2912,8 @@ void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
     f32 z = v->z;
     f32 ay = __builtin_fabsf(y);
     f32 az = __builtin_fabsf(z);
+    // Pair v with a vector made from its two smaller components, so the cross product is never
+    // near zero.
     if (ax <= ay) {
         if (ax <= az) {
             w.y = z;
@@ -2939,12 +2977,14 @@ void FindSegmentClosestParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32
     Vu0::Vec n;
     n.q = Vu0::Cross(v, w);
     f32 len2 = Vu0::ToFloat(Vu0::Dot(n.q, n.q));
+    // Parallel lines: no single closest pair; measure along the offset between them instead.
     if (len2 < 0.0001f) {
         f32 z = 0.0f;
         out2[1] = z;
         out2[0] = z;
         n.q = u;
     } else {
+        // Otherwise solve for both parameters and turn the normal toward the second line.
         u128 c1 = Vu0::Cross(u, w);
         u128 c2 = Vu0::Cross(u, v);
         f32 d1 = Vu0::ToFloatMoved(Vu0::Dot(c1, n.q));
@@ -3044,6 +3084,8 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u
     } else {
         g = (u8*)&g_currentWorld->gravity;
     }
+    // Aim above the straight line to the target (never below level) by the given share of the way
+    // to vertical, then find the speed at which gravity brings that arc down on the target.
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
     h = d.z;
     d.z = 0.0f;
@@ -3087,6 +3129,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
         Vu0::Q(*out) = Vu0::MulX(n, k);
         return 1;
     }
+    // Solve for the squared flight time at this speed; the shorter flight (flatter arc) wins.
     f32 zero = 0.0f;
     f32 h = d.z;
     f32 speedSq = speed * speed;
@@ -3125,6 +3168,8 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
         t = secondRoot;
     }
     t = Fpu::Sqrt(t);
+    // The horizontal speed covers the distance in that time; the vertical one makes up the rise
+    // against gravity.
     Vu0::Q(d) = Vu0::MulX(Vu0::Q(d), Vu0::Scalar(dist / t));
     f32 z = (up - grav * (t * 0.5f) * t) / t;
     out->x = d.x;
@@ -3133,6 +3178,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, u8*
     return 1;
 }
 
+// Forwards to ComputeBallisticLaunchVelocity.
 // The floats stand among the other parameters where retail's callers evaluate them: the EE passes
 // them in their own registers, so only a caller's code shows their place.
 void ForwardBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec)
@@ -3318,6 +3364,7 @@ void CopyWordsToWriter(PacketWriter* s, s32 format, s32 size, u32* src, s32 addr
     n = (outSize + 3) >> 2;
     rem = n & 3;
     full = n - rem;
+    // The odd words first, so the rest goes four at a time.
     if (rem != 0) {
         i = rem;
         do {
@@ -3440,9 +3487,12 @@ s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits)
 // (ExpandMaskThroughTable) into *out.
 void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out)
 {
+    // A leaf: its mask is the answer.
     if (node < 0) {
         *out = ExpandMaskThroughTable(self, node);
     } else {
+        // Follow the side of each plane the sphere is on; where it straddles a plane, the far
+        // side's leaves are taken too, down to the near side's leaf.
         f32 near = -radius;
         sptr next;
         do {
@@ -3593,6 +3643,8 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
     World* world = self->world;
     ColliderAttachment* link;
     Collider* c;
+    // Mark the colliders riding now (bit 59), then mark those riding after this frame (bit 60):
+    // every pushing collider in contact that sinks into the set; newcomers get a record.
     for (link = self->links; link != 0; link = link->nextOwn) {
         link->target->colliderFlags |= 1ULL << 59;
     }
@@ -3625,6 +3677,8 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         if (!(c->velocity.z < -100.0f)) {
             continue;
         }
+        // A newcomer that fell fast: find where it lands on the set, play a splash sound and send
+        // a point event sized by its speed and width.
         Vec4 from;
         Vec4 to;
         ColliderSpan spans[16];
@@ -3662,6 +3716,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
             BroadcastPointEvent(&spans[0], self, size * strength);
         }
     }
+    // Tell each collider whose riding changed that it got on (10) or off (11).
     for (link = self->links; link != 0; link = link->nextOwn) {
         c = link->target;
         u64 f = c->colliderFlags;
@@ -3696,6 +3751,7 @@ void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg)
 {
     s32 flag = 0;
     if (kind == 2) {
+        // The set itself is destroyed: let every rider go.
         if (msg == (void*)self) {
             ColliderAttachment* n = self->links;
             if (n != 0) {
@@ -3708,6 +3764,7 @@ void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg)
             ReleaseAttachRecords(self->world, self->links);
             self->links = 0;
         } else {
+            // A rider is destroyed: unlink its record and tell it it got off.
             ColliderAttachment** link = &self->links;
             ColliderAttachment* n = *link;
             if (n != 0) {
@@ -3774,6 +3831,7 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
     Vec4 from;
     Vec4 to;
     ColliderSpan spans[16];
+    // The segment, moved back by the oscillator's displacement at the collider.
     if (self->oscillatorPart != 0) {
         ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &o->worldPos, 0, &from, 0, 0);
         Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->worldPos), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
@@ -3836,11 +3894,13 @@ s32 PrepareAttachedSetHit(AttachedSet* self, void* source, HitRequest* offer)
     return 1;
 }
 
+// The set's tracked nodes, a property target of the script.
 void* GetAttachedSetTrackedNodes(AttachedSet* self)
 {
     return &self->trackedNodes;
 }
 
+// Empties the set's tracked nodes (a script built-in).
 void ClearAttachedSetTrackedNodes(AttachedSet* o)
 {
     o->trackedNodes.found = 0;
@@ -4160,6 +4220,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     self->mode = mode;
     goto L0404;
 
+    // LOADING: hand the fade's request to the world loader; the screen stays black.
 L02A0:
     if (self->active.kind != FADE_REQUEST_KIND_NONE) {
         FadeRequest* q = &self->active;
@@ -4170,6 +4231,8 @@ L02A0:
     self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
     goto L0400;
 
+    // FADING_OUT: the map style first puts the warp cursor on the destination (the hideout is
+    // entry 10); without a page or a known level it falls back to the quick style.
 L02E0:
     {
         s32 v = self->style;
@@ -4205,6 +4268,8 @@ L0364:
     self->mode = mode;
     goto L0404;
 
+    // FADING_IN: the map style reopens the map page (the previous episode's when the stack's
+    // resume state equals the style); the cut style fades up from black.
 L0374:
     {
         s32 a = self->style;
@@ -4278,6 +4343,8 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
     s32 flag = 0;
     s32 sel;
     s32 idx;
+    // Entry 10 is always there; 9 counts once level 1 was entered and an episode flag of the
+    // slot's mask is set; the others are their level's flag.
     if (kind == 10) {
         sel = 0;
         idx = 4;
@@ -4327,6 +4394,8 @@ s32 IsWarpEntryReachable(void* self, s32 code)
         return 0;
     }
     r = IsWarpEntryAvailable((WarpPage*)self, code, 0, 0);
+    // An entry not yet available still shows as reachable once the entry that opens its group is
+    // (entry 1 for the first ones, entry 9 for the later ones).
     if (r == 0) {
         switch (((WarpPage*)self)->slot) {
         case 1:
@@ -4434,6 +4503,7 @@ void SetPendingWarpEntry(s32 unused, s32 entry, s32 atEnd)
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
+    // The letterbox and the level's title caption.
     SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
     CopiedTextCaption* e = &g_copiedTextCaption;
@@ -4443,6 +4513,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     e->announce = 1;
     SetScreenElementHoldTime(e, 0.0f);
     e->vt->setMode(e, 2);
+    // Play the entry's animation, forward or back from its end, and wake what its close starts.
     Animation* sl = self->entries[g_pendingWarpEntry].animation;
     if (sl != 0) {
         f32 f = 0.0f;
@@ -4619,6 +4690,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     if (cur == (s32)next) {
         return;
     }
+    // Leaving the old mode.
     switch (cur) {
     case 1:
     case 4:
@@ -4632,6 +4704,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             self->entries[k].dimTarget = 0;
         }
         break;
+    // Leaving closed: show the page and set each entry's lit and cursor marks at once.
     case 0: {
         f32 one = 1.0f;
         self->desc->addToParent(self);
@@ -4676,7 +4749,11 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         break;
     }
     }
+    // Entering the new mode.
     switch (next) {
+    // 1, opening: for a fade's warp, play the arrival entry's animation; from the menu, light the
+    // reachable entries, show the cursor's caption and play the open sound; then the page's open
+    // animation (closed again when there is none).
     case 1: {
         if (self->openKind == 3) {
             s32 ne = self->cursor != 1;
@@ -4727,6 +4804,8 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         }
         goto Lz;
     }
+    // 4, closing: hide the caption (with the close sound when leaving by the menu), announce the
+    // level reached and play the close animation.
     case 4: {
         if (self->warpChosen == 0) {
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
@@ -4744,6 +4823,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         self->mode = next;
         goto L1550;
     }
+    // 2, browsing: dim every entry but the selected one.
     case 2:
         for (s32 m = 0; m < 11; m++) {
             if (m != self->selected) {
@@ -4755,6 +4835,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     case 3:
         self->lastCursor = -1;
         break;
+    // 0, closed: take the entries' marks off the page.
     case 0:
         for (i = 0; i < 11; i++) {
             PlacedObject* a = (PlacedObject*)self->entries[i].availableObject;
@@ -4895,6 +4976,8 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 idx)
 }
 
 extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
+// Slot 1 of the map screen list (g_mapScreenList): the hint text ("Back / Move / Warp") in the
+// warp text style, shown for good at 0.6 scale, with no map page yet.
 void InitWarpMenu(WarpPageList* self)
 {
     SetupScreenElementText(self);
@@ -4910,6 +4993,10 @@ void InitWarpMenu(WarpPageList* self)
     FillMemory(self->nodes, 0, 0x18);
 }
 
+// Slot 4 (handlePad): the map's input while it is open on a page: Triangle, Select or Start (or a
+// pulled-out pad) closes it, the d-pad moves the cursor between entries, Cross warps to the entry
+// under it (or closes when it is the level the player is in); the hint shrinks over an entry not
+// yet open.
 void HandleWarpMenuInput(WarpPageList* self, PadRecord* t)
 {
     s32 loc[2];
@@ -4965,6 +5052,9 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* t)
     self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, (RampProfile*)g_warpLevelRampKind2, 0);
 }
 
+// Slot 3 (setTopOfStack): opening hides the other elements, puts the cursor on the player's level
+// (entry 1 from the hideout) and stops the game (state 7); closing, unless a warp was chosen,
+// plays the page's close and resumes play. The level 0x308's staged voice pauses meanwhile.
 void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
@@ -5008,6 +5098,8 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
     self->open = open;
 }
 
+// Draws a filled circle as a triangle fan of n segments from angle on: c1 at the centre, c2 on the
+// rim (flags 2: every other rim point transparent; flags 1 picks the other blend setting).
 void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s32* c2, s32 flags)
 {
     FanPoint loc;
@@ -5050,6 +5142,10 @@ struct WarpColor {
     }
 };
 
+// Slot 9 (draw): the map's cursor ring and its marker on the selected entry, then two counter-
+// spinning rings on each reachable entry (bright on entries 0 and 2 to 7, grey on the rest) and,
+// on levels whose flag 2 is set, a glyph of font 3: "k" once the save's flag 2 is set, else "l"
+// (the level's key [inference]).
 void DrawWarpMenu(WarpPageList* self)
 {
     if (self->current == 0) {
@@ -5103,6 +5199,7 @@ void DrawWarpMenu(WarpPageList* self)
         f32 pos[2];
         ProjectWarpEntryToScreen(self->current, i, 0, pos);
         f32 size = e->dim * self->blend;
+        // A shown level with flag 2 whose save lacks flag 2 pulses.
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < 9) {
             s32 slot = self->current->slot;
             if ((GetLevelFlags((slot << 8) | i) & 2)

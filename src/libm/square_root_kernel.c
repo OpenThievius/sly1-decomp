@@ -17,6 +17,8 @@ f32 SquareRootKernel(f32 x)
     f32 result;
 
     FLOAT_TO_BITS(bits, x);
+    /* Infinity and NaN: x * x + x gives the infinity back and makes a NaN quiet; a negative gives
+     * NaN. */
     if ((bits & 0x7F800000) == 0x7F800000)
         return x * x + x;
     if (bits <= 0) {
@@ -25,6 +27,8 @@ f32 SquareRootKernel(f32 x)
         if (bits < 0)
             return (x - x) / (x - x);
     }
+    /* Normalise a denormal, then make the exponent even by doubling the mantissa, so that the root
+     * halves it exactly. */
     exponent = bits >> 23;
     if (exponent == 0) {
         for (i = 0; (bits & 0x800000) == 0; i++)
@@ -36,6 +40,8 @@ f32 SquareRootKernel(f32 x)
     bits <<= exponent & 1;
     bits <<= 1;
     exponent >>= 1;
+    /* The root one bit at a time from the top: keep the bit when its square's addition still fits
+     * in the remainder. */
     twiceRoot = 0;
     root = 0;
     bit = 0x1000000;
@@ -49,6 +55,7 @@ f32 SquareRootKernel(f32 x)
         bits <<= 1;
         bit = (u32)bit >> 1;
     }
+    /* Round with the remainder, then put the halved exponent back. */
     if (bits != 0)
         root += root & 1;
     bits = (root >> 1) + 0x3F000000;

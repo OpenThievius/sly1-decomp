@@ -15,9 +15,11 @@ f32 Logarithm(f32 x)
     MathError error;
     f32 value = LogarithmKernel(x);
 
+    /* Only x <= 0 is an error, and nothing is reported when errors are off */
     if (g_mathErrorMode == -1 || IsNotANumber(x) || x > 0.0f) {
         return value;
     }
+    /* Mode 0 answers the largest negative float, the others -infinity */
     error.errorCode = 0;
     error.function = "logf";
     error.firstArg = error.secondArg = (double)x;
@@ -26,6 +28,7 @@ f32 Logarithm(f32 x)
     } else {
         error.result = -g_mathInfinity;
     }
+    /* Zero is a range error (pole), a negative a domain error */
     if (x == 0.0f) {
         error.kind = 2;
         if (g_mathErrorMode == 2) {

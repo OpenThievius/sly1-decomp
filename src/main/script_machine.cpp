@@ -472,6 +472,7 @@ ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, Scr
         n = m->node;
     }
     switch (tag) {
+    // Numbers (0x14 int, 0x15 float)
     case 0x14:
     case 0x15: {
         s32 isInt;
@@ -498,6 +499,7 @@ ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, Scr
         }
         break;
     }
+    // A vector
     case 0x16: {
         Vec4* v = (Vec4*)AcquireVectorAPayload();
         *v = *(Vec4*)args[0].v;
@@ -507,6 +509,7 @@ ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, Scr
         SetScriptValueVectorA(&t, (f32*)v);
         break;
     }
+    // A matrix
     case 0x17: {
         Mat4A* m = (Mat4A*)AcquireMatrixPayload();
         *m = *(Mat4A*)args[0].v;
@@ -553,6 +556,7 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
         n = m->node;
     }
     switch (tag) {
+    // Numbers (0x14 int, 0x15 float)
     case 0x14:
     case 0x15: {
         s32 isInt;
@@ -579,6 +583,7 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
         }
         break;
     }
+    // A vector
     case 0x16: {
         Vec4* v = (Vec4*)AcquireVectorAPayload();
         *v = *(Vec4*)args[0].v;
@@ -588,6 +593,7 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
         SetScriptValueVectorA(&t, (f32*)v);
         break;
     }
+    // A matrix
     case 0x17: {
         Mat4A* m = (Mat4A*)AcquireMatrixPayload();
         *m = *(Mat4A*)args[0].v;
@@ -664,6 +670,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
     ScriptVectorRow* vb = 0;
     ScriptFloatPair* pair = 0;
     ScriptMatrixPayload* m = 0;
+    // Copy the first operand into a fresh payload of its kind (a number becomes a float)
     switch (args[0].tag) {
     case 0x15:
         tag = 0x15;
@@ -696,12 +703,14 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
         *pair = *(ScriptFloatPair*)args[0].v;
         break;
     }
+    // Fold in each further operand; the kind of the running product can change
     ScriptValueNode* x = 0;
     if (args[1].tag != 0) {
         x = args[1].node;
     }
     for (; x != 0; x = x->next) {
         switch (tag) {
+        // A number so far: times a number, or scaling the vector, matrix or pair
         case 0x15:
             switch (x->tag) {
             case 0x15:
@@ -747,6 +756,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
             }
             }
             break;
+        // A vector, scaled by a number
         case 0x16:
             switch (x->tag) {
             case 0x14:
@@ -757,6 +767,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
                 break;
             }
             break;
+        // A matrix: scaled by a number, transforming a vector, or times a matrix
         case 0x17:
             switch (x->tag) {
             case 0x14: {
@@ -782,6 +793,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
             }
             }
             break;
+        // A second vector kind (0x18), scaled by a number
         case 0x18:
             switch (x->tag) {
             case 0x14: {
@@ -804,6 +816,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
             }
             }
             break;
+        // A float pair, scaled by a number
         case 0x19:
             switch (x->tag) {
             case 0x14: {
@@ -822,6 +835,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
             break;
         }
     }
+    // The result, of the kind the product ended as (a matrix turned vector frees its payload)
     switch (tag) {
     case 0x15:
         if (isInt) {
@@ -865,6 +879,7 @@ ScriptValue* DivideScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, 
     s32 isInt = 0;
     ScriptFloatPair* pair = 0;
     ScriptMatrixPayload* m = 0;
+    // Copy the first operand into a fresh payload of its kind (a number becomes a float)
     switch (tag) {
     case 0x15:
         n = args[0].f;
@@ -892,6 +907,7 @@ ScriptValue* DivideScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, 
         *pair = *(ScriptFloatPair*)args[0].v;
         break;
     }
+    // Divide by each further number: a number directly, anything else by the reciprocal
     ScriptValueNode* x = 0;
     if (args[1].tag != 0) {
         x = args[1].node;
@@ -975,6 +991,7 @@ ScriptValue* DivideScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, 
             break;
         }
     }
+    // The result, of the first operand's kind
     switch (tag) {
     case 0x15:
         if (isInt) {
@@ -1013,6 +1030,7 @@ ScriptValue* IgnoreScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args
     return ret;
 }
 
+// The same for another argument count.
 ScriptValue* IgnoreScriptArguments(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1023,6 +1041,7 @@ ScriptValue* IgnoreScriptArguments(ScriptValue* ret, s32 count, ScriptValue* arg
     return ret;
 }
 
+// The same for another argument count.
 ScriptValue* DiscardScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1088,18 +1107,21 @@ ScriptValue* TestScriptLess(ScriptValue* ret, s32 count, ScriptValue* args, Scri
     return ret;
 }
 
+// Script built-in: the first number is at most the second.
 ScriptValue* TestScriptLessOrEqual(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CompareScriptNumbers(ret, args, 1);
     return ret;
 }
 
+// Script built-in: the first number is greater than the second.
 ScriptValue* TestScriptGreater(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CompareScriptNumbers(ret, args, 2);
     return ret;
 }
 
+// Script built-in: the first number is at least the second.
 ScriptValue* TestScriptGreaterOrEqual(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CompareScriptNumbers(ret, args, 3);
@@ -1156,6 +1178,7 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
         r = 0;
     } else {
         switch (a->tag) {
+        // Lists: the heads, then the rest
         case 30: {
             ScriptValueNode* p = a->node;
             ScriptValueNode* q = b->node;
@@ -1188,6 +1211,7 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
             }
             break;
         }
+        // Functions: the same parameters and scope, then the same body
         case 31: {
             ScriptValueRecord* p = a->rec;
             ScriptValueRecord* q = b->rec;
@@ -1211,9 +1235,11 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
             }
             break;
         }
+        // Ints, bools, pointers, the other function kind (0x1D) and references: the word
         case 20: case 27: case 28: case 29: case 32:
             r = a->i == b->i;
             break;
+        // Host functions: the same object and function
         case 33: {
             ScriptHostCall* p = (ScriptHostCall*)a->p;
             ScriptHostCall* q = (ScriptHostCall*)b->p;
@@ -1239,14 +1265,14 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
     return ret;
 }
 
+// Script built-in =: whether two values are equal in structure (CompareScriptValues).
 ScriptValue* TestScriptEqual(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CompareScriptValues(ret, args, args + 1);
     return ret;
 }
 
-// Script built-in: whether the value is a bool. The other IsScript... built-ins test one tag the
-// same way and are left without comment.
+// Script built-in: whether the value is a bool (tag 0x1B).
 ScriptValue* IsScriptBool(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1268,6 +1294,7 @@ ScriptValue* IsScriptNumber(ScriptValue* ret, s32 count, ScriptValue* args, Scri
     return ret;
 }
 
+// Script built-in: whether the value is a float (tag 0x15).
 ScriptValue* IsScriptFloat(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1278,6 +1305,7 @@ ScriptValue* IsScriptFloat(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
     return ret;
 }
 
+// Script built-in: whether the value is an int (tag 0x14).
 ScriptValue* IsScriptInt(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1288,6 +1316,7 @@ ScriptValue* IsScriptInt(ScriptValue* ret, s32 count, ScriptValue* args, ScriptS
     return ret;
 }
 
+// Script built-in: whether the value is a pointer (tag 0x1C).
 ScriptValue* IsScriptPointer(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1298,6 +1327,7 @@ ScriptValue* IsScriptPointer(ScriptValue* ret, s32 count, ScriptValue* args, Scr
     return ret;
 }
 
+// Script built-in: whether the value is a vector (tag 0x16).
 ScriptValue* IsScriptVector(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1308,6 +1338,7 @@ ScriptValue* IsScriptVector(ScriptValue* ret, s32 count, ScriptValue* args, Scri
     return ret;
 }
 
+// Script built-in: whether the value is a matrix (tag 0x17).
 ScriptValue* IsScriptMatrix(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1318,6 +1349,7 @@ ScriptValue* IsScriptMatrix(ScriptValue* ret, s32 count, ScriptValue* args, Scri
     return ret;
 }
 
+// Script built-in: whether the value is a vector of the second kind (tag 0x18).
 ScriptValue* IsScriptVector4(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1328,6 +1360,7 @@ ScriptValue* IsScriptVector4(ScriptValue* ret, s32 count, ScriptValue* args, Scr
     return ret;
 }
 
+// Script built-in: whether the value is a float pair (tag 0x19).
 ScriptValue* IsScriptFloatPair(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue a;
@@ -1338,6 +1371,7 @@ ScriptValue* IsScriptFloatPair(ScriptValue* ret, s32 count, ScriptValue* args, S
     return ret;
 }
 
+// Script built-in: whether the value is a float triple (tag 0x1A).
 ScriptValue* IsScriptFloatTriple(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue a;
@@ -1360,6 +1394,7 @@ ScriptValue* IsScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Script
     return ret;
 }
 
+// Script built-in: whether the value is the empty list (tag 0).
 ScriptValue* IsScriptEmptyList(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1396,6 +1431,7 @@ ScriptValue* IsScriptNullRef(ScriptValue* ret, s32 count, ScriptValue* args, Scr
     return ret;
 }
 
+// Script built-in: whether the value is a host function (tag 0x21).
 ScriptValue* IsScriptHostFunction(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -1636,18 +1672,19 @@ ScriptValue* TestScriptListContains(ScriptValue* ret, s32 count, ScriptValue* ar
     return ret;
 }
 
+// Script built-in: gives back its argument unchanged.
 ScriptValue* ReturnScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CopyConstructScriptValue(ret, args);
     return ret;
 }
 
-// KEPT (build/swarm/v2/NOTES.md): AppendScriptLists, SearchScriptObjectHits and EvalScriptAnd give their
-// value back as a class (the result's place is GCC's hidden first argument), and their early
-// return keeps its own copy and destruction only so: written with the plain value and explicit
-// calls, GCC cross-jumps that return into the last one. MakeScriptRefList gives its list back the same
-// way. The table g_scriptBuiltins holds AppendScriptLists as a built-in, and the evaluator calls
-// EvalScriptAnd with its own temporary as the result's place.
+// AppendScriptLists, SearchScriptObjectHits and EvalScriptAnd give their value back as a class
+// (the result's place is GCC's hidden first argument), and their early return keeps its own copy
+// and destruction only so: written with the plain value and explicit calls, GCC cross-jumps that
+// return into the last one. MakeScriptRefList gives its list back the same way. The table
+// g_scriptBuiltins holds AppendScriptLists as a built-in, and the evaluator calls EvalScriptAnd
+// with its own temporary as the result's place.
 // The convention the functions returning RetValue rely on (MIPS, GCC 2.95): a function that gives
 // back a class with a constructor and destructor gets the place of the result as a hidden first
 // argument (a0), so its declared parameters sit one register later, and it returns that same
@@ -1671,6 +1708,7 @@ RetValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
     if (args->tag == 0) {
         return *(RetValue*)args;
     }
+    // Chain the lists one after another: copies of all but the last, which is shared
     ScriptValueNode* n = args->node;
     ScriptValueNode* head = 0;
     ScriptValueNode* last;
@@ -1723,6 +1761,7 @@ ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
     if (args[1].tag == 0) {
         AssignScriptValue(&q, &args[1]);
     } else {
+        // A call expression whose two slots hold the function and the current element
         ScriptValueNode* list = NewScriptValueNode();
         ScriptValueNode* p[2];
         ScriptValueNode* last;
@@ -1741,6 +1780,7 @@ ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
         AssignScriptValue(p[0], args);
         arr[4].tag = 0x11;
         arr[4].next = p[1];
+        // Evaluate it for each element, collecting the results in order
         ScriptValue* m = &args[1];
         for (ScriptValueNode* l = m->node; l != 0; l = l->next) {
             ScriptValueNode* e = NewScriptValueNode();
@@ -1791,6 +1831,7 @@ ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     } else {
         ScriptValueNode* list = 0;
         ScriptValueNode* last;
+        // A call expression whose two slots hold the function and the current element
         for (u32 i = 0; i < 2; i++) {
             p[i] = NewScriptValueNode();
         }
@@ -1805,6 +1846,7 @@ ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Sc
         AssignScriptValue(p[0], args);
         arr[4].tag = 0x11;
         arr[4].next = p[1];
+        // Evaluate it for each element, keeping those it answers true for
         ScriptValue* m = &args[1];
         for (ScriptValueNode* l = m->node; l != 0; l = l->next) {
             ScriptValue t;
@@ -1858,6 +1900,7 @@ ScriptValue* ForEachScriptListItem(ScriptValue* ret, s32 count, ScriptValue* arg
     }
     if (args[1].tag == 0x1E) {
         ScriptValueNode* p[2];
+        // A call expression whose two slots hold the function and the current element
         for (u32 i = 0; i < 2; i++) {
             p[i] = NewScriptValueNode();
         }
@@ -1872,6 +1915,7 @@ ScriptValue* ForEachScriptListItem(ScriptValue* ret, s32 count, ScriptValue* arg
         AssignScriptValue(p[0], args);
         arr[4].tag = 0x11;
         arr[4].next = p[1];
+        // Evaluate it for each element
         ScriptValue* m = &args[1];
         for (ScriptValueNode* l = m->node; l != 0; l = l->next) {
             ScriptValue t;
@@ -1945,6 +1989,7 @@ ScriptValue* MakeScriptMatrix(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     MatrixRow* a = (MatrixRow*)AcquireMatrixPayload();
     ScriptValueNode* n = args->node;
     switch (count) {
+    // Three or four row vectors over the identity
     case 3:
     case 4: {
         ResetMatrixHomogeneous((HomogeneousMatrix*)a);
@@ -1954,6 +1999,7 @@ ScriptValue* MakeScriptMatrix(ScriptValue* ret, s32 count, ScriptValue* args, Sc
         }
         break;
     }
+    // Nine numbers fill the 3x3 block over the identity, sixteen the whole matrix
     case 9:
         ResetMatrixHomogeneous((HomogeneousMatrix*)a);
     case 16: {
@@ -2183,36 +2229,42 @@ ScriptValue* GetScriptSquareRoot(ScriptValue* ret, s32 count, ScriptValue* args,
     return ret;
 }
 
+// Script built-in: the sine of a number.
 ScriptValue* GetScriptSine(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CallScriptMathFunction(ret, args, 1);
     return ret;
 }
 
+// Script built-in: the cosine of a number.
 ScriptValue* GetScriptCosine(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CallScriptMathFunction(ret, args, 2);
     return ret;
 }
 
+// Script built-in: the tangent of a number.
 ScriptValue* GetScriptTangent(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CallScriptMathFunction(ret, args, 3);
     return ret;
 }
 
+// Script built-in: the arcsine of a number.
 ScriptValue* GetScriptArcSine(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CallScriptMathFunction(ret, args, 4);
     return ret;
 }
 
+// Script built-in: the arccosine of a number.
 ScriptValue* GetScriptArcCosine(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CallScriptMathFunction(ret, args, 5);
     return ret;
 }
 
+// Script built-in: the arctangent of a number.
 ScriptValue* GetScriptArcTangent(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     CallScriptMathFunction(ret, args, 6);
@@ -2741,6 +2793,7 @@ ScriptValue* RoundScriptFloat(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     return ret;
 }
 
+// Script built-in: the float truncated toward zero, as an int.
 ScriptValue* TruncateScriptFloat(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue t;
@@ -2896,6 +2949,7 @@ ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, 
     ScriptValue r;
     InitScriptValue(&q);
     InitScriptValue(&r);
+    // The entry: (delay (quote function)), then each further argument quoted
     ScriptValueNode* a = NewScriptValueNode();
     ScriptValueNode* b = NewScriptValueNode();
     ScriptValueNode* c = NewScriptValueNode();
@@ -2934,6 +2988,7 @@ ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, 
             } while (n);
         }
     }
+    // Push it on the world's list of scheduled calls
     LookupScriptVariable((ScriptScope*)g_currentWorld->scriptScope, g_currentWorld->scopeVariableId, 0, &r);
     if (r.tag == 0x1E) {
         a->next = r.node;
@@ -3010,18 +3065,21 @@ ScriptValue* AddScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* a
     return ret;
 }
 
+// Script built-in: sets an extra property of an object (mode 0x64).
 ScriptValue* SetScriptExtraObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     DispatchScriptObjectProperty(ret, count, args, scope, 0x64);
     return ret;
 }
 
+// Script built-in: updates a property of an object (mode 0x65).
 ScriptValue* UpdateScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     DispatchScriptObjectProperty(ret, count, args, scope, 0x65);
     return ret;
 }
 
+// Script built-in: reads a property of an object (mode 0x66).
 ScriptValue* GetScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     DispatchScriptObjectProperty(ret, count, args, scope, 0x66);
@@ -3133,6 +3191,7 @@ ScriptValue* GetScriptControlledObject(ScriptValue* ret, s32 count, ScriptValue*
     return ret;
 }
 
+// Script built-in: the current world.
 ScriptValue* GetScriptWorld(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -3143,6 +3202,7 @@ ScriptValue* GetScriptWorld(ScriptValue* ret, s32 count, ScriptValue* args, Scri
     return ret;
 }
 
+// Script built-in: the camera.
 ScriptValue* GetScriptCamera(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -3169,11 +3229,10 @@ ScriptValue* GatherScriptObjectsById(ScriptValue* ret, s32 count, ScriptValue* a
     return ret;
 }
 
-// The box between its two vector arguments, component by component. Both are read through
-// ScriptValue::Vector(): the second's `this` is the inliner's fresh pseudo, so its pointer is
-// read again after the store of lo, as retail does (docs/TOOLCHAIN.md, "An inline method's
-// this").
-
+// Script built-in: the colliders of the current world inside the box between its two vector
+// arguments (component by component), as a list of references. Both are read through
+// ScriptValue::Vector(): the second's `this` is the inliner's fresh pseudo, so its pointer is read
+// again after the store of lo, as retail does (docs/TOOLCHAIN.md, "An inline method's this").
 ScriptValue* FindScriptObjectsInBox(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
@@ -3554,6 +3613,7 @@ u128* StoreFloatAsQuadword(u128* out, f32 f)
     return out;
 }
 
+// Copies the 128-bit value at src into out.
 u128* CopyQuadword(u128* out, void* src)
 {
     u128 v = *(u128*)src;
@@ -3561,6 +3621,7 @@ u128* CopyQuadword(u128* out, void* src)
     return out;
 }
 
+// Stores a 128-bit value into out.
 u128* StoreQuadword(u128* out, u128 v)
 {
     *out = v;
@@ -3794,10 +3855,12 @@ ScriptValue* EvalScriptCase(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
     }
     InitScriptValue(&c);
     SetScriptValueTag(&a, 0x22);
+    // The key
     ScriptValueNode* first = expr->node->next;
     EvalScriptExpression(&d, first, scope);
     AssignScriptValue(&b[0], &d);
     DestroyScriptValue(&d, 2);
+    // The first clause holding an identical constant (or the else clause) runs its body
     expr = first->next;
     if (expr) do {
         ScriptValueNode* e = expr->node;
@@ -3863,6 +3926,7 @@ ScriptValue* EvalScriptLet(ScriptValue* ret, ScriptValueNode* expr, ScriptScope*
     ScriptValueNode* p = expr->node->next;
     ScriptScope* d;
     ScriptValueNode* n;
+    // The bindings: each value evaluated in the outer scope and defined in the new one
     if (p->tag == 0x1E) {
         d = NewScriptScope();
         ScriptValueNode* l = p->node;
@@ -3883,6 +3947,7 @@ ScriptValue* EvalScriptLet(ScriptValue* ret, ScriptValueNode* expr, ScriptScope*
     } else {
         d = scope;
     }
+    // The body
     n = p->next;
     while (n) {
         EvalScriptExpression(&t, n, d);
@@ -4029,6 +4094,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
         InitScriptValue(p);
         p++;
     }
+    // The operator: how many fixed arguments it takes and whether it takes the rest
     ScriptValueNode* first = expr->node;
     EvalScriptExpression(&t, first, scope);
     AssignScriptValue(&a, &t);
@@ -4046,6 +4112,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
         n = d->paramCount;
         last = d->takesRest;
     }
+    // Evaluate the fixed arguments, then gather the others into the rest list
     node = first->next;
     total = n + (last != 0);
     count = n;
@@ -4082,11 +4149,14 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
         }
     }
     switch (a.tag) {
+    // A built-in
     case 0x1D:
         ent->fn(&t, count, arr, scope);
         AssignScriptValue(&b, &t);
         DestroyScriptValue(&t, 2);
         break;
+    // A script function: bind each argument to its parameter (skipping the rest marker) in a new
+    // scope under its defining one, then run the body there
     case 0x1F: {
         d = a.rec;
         ScriptScope* s = NewScriptScope();
@@ -4108,6 +4178,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
         DestroyScriptValue(&t, 2);
         break;
     }
+    // A host function
     case 0x21:
         host->fn(&t, host->self, count, arr);
         AssignScriptValue(&b, &t);
@@ -4333,10 +4404,12 @@ void ReleaseScriptScope(void)
 {
 }
 
+// The collector's stacks (the global g_markStacks) need no setup: an empty constructor.
 MarkStacks::MarkStacks()
 {
 }
 
+// And an empty destructor.
 MarkStacks::~MarkStacks()
 {
 }
@@ -4360,8 +4433,10 @@ void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value)
     self->roots[self->rootCount++] = value;
 }
 
+// Adds a keyed-value list to the collector's root lists.
 void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list) { self->lists[self->listCount++] = list; }
 
+// Pushes an entry on the collector's object (scope) stack.
 void PushMarkObject(MarkStacks* self, MarkEntry* value) { self->objects[self->objectCount++] = value; }
 
 // Pops the top of the collector's object stack, or gives back null when it is empty.
@@ -4372,6 +4447,7 @@ MarkEntry* PopMarkObject(MarkStacks* self)
     return 0;
 }
 
+// Pushes an entry on the collector's value-chain stack.
 void PushMarkChain(MarkStacks* self, MarkEntry* value) { self->chains[self->chainCount++] = value; }
 
 // Pops the top of the collector's chain stack, or gives back null when it is empty.
@@ -4385,6 +4461,7 @@ MarkEntry* PopMarkChain(MarkStacks* self)
     return 0;
 }
 
+// Pushes a function record on the collector's record stack.
 void PushMarkRecord(MarkStacks* self, MarkRecord* value)
 {
     s32 n = self->recordCount;
@@ -4425,6 +4502,7 @@ void DrainMarkStacks(MarkStacks* self)
     MarkEntry* other;
     MarkEntry* group;
     for (;;) {
+        // A scope: its keyed values and what they hold, then its parent scopes
         group = PopMarkObject(self);
         if (group) {
             MarkEntry* link = group->keyedChain;
@@ -4469,6 +4547,7 @@ void DrainMarkStacks(MarkStacks* self)
             }
             continue;
         }
+        // A function record: its parameter nodes, its body and its defining scope
         MarkRecord* b = PopMarkRecord(self);
         if (b) {
             obj = b->nodes;
@@ -4490,6 +4569,7 @@ void DrainMarkStacks(MarkStacks* self)
             }
             continue;
         }
+        // A value chain: what the head holds, then the rest of the chain
         obj = PopMarkChain(self);
         if (!obj)
             return;
@@ -4528,6 +4608,8 @@ void DrainMarkStacks(MarkStacks* self)
 // unmarked.
 void CollectScriptPools(MarkStacks* w)
 {
+    // Clear every mark, then mark the roots, the values of the root lists and the event handlers
+    // queued in the current world
     ClearPoolLiveStates(&g_valueNodePool);
     ClearPoolLiveStates(&g_scopePool);
     ClearPoolLiveStates(&g_keyedValuePool);
@@ -4583,6 +4665,7 @@ void CollectScriptPools(MarkStacks* w)
             }
         }
     }
+    // Walk everything they reach, then free what was not marked
     DrainMarkStacks(w);
     ReleaseDeadPoolEntries(&g_valueNodePool);
     ReleaseDeadPoolEntries(&g_scopePool);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+// Sets up the movie's audio stream: silences the game's sounds and saves two channel volumes.
 // PAL: no IOP ring is opened here (InitIopRingSinkByKind opens it once the header is in), the
 // stream id is reset, channel 0x10 is saved where US saves 8, the data ring is 0x20000 bytes, and
 // nothing is returned.

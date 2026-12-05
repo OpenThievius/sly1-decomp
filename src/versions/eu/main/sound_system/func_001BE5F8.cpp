@@ -10,6 +10,7 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (self == 0) {
         return;
     }
+    // The stream's disc location, each word kept XORed with a mask; none, no stream.
     KeyId l;
     KeyId* p;
     if (HasStreamVoice() != 0) {

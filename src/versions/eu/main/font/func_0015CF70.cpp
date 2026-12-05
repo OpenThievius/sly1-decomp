@@ -15,10 +15,13 @@ void DrawFontGlyphTurned(Font* self, u16 key, u32 color, PacketWriter* writer, f
         f32 right = x + drawHeight;
         f32 bottom = y + drawWidth;
         if (0.0f <= right && x <= 640.0f && 0.0f <= bottom && y <= 468.61017f) {
+            // The texture's corners, moved by half a texel
             s32 u0 = (glyph->u << 4) + D_eu_00263564;
             s32 v0 = ((texHeight - glyph->v) << 4) + D_eu_00263568;
             s32 u1 = ((glyph->u + glyph->w) << 4) + D_eu_00263564;
             s32 v1 = ((texHeight - (glyph->v + self->height)) << 4) + D_eu_00263568;
+            // A packet of its own: the font's images when not yet in this frame, then the test,
+            // blending, texture and clamp registers and a textured triangle strip
             s32 ok = AddFontImagesToFrame(self, writer);
             BeginGifTag(writer, 6, 1, 0xE);
             if (ok != 0) {
@@ -34,6 +37,8 @@ void DrawFontGlyphTurned(Font* self, u16 key, u32 color, PacketWriter* writer, f
             AddGifRegisterWrite(writer, 0x14, (u64)0x60);
             AddGifRegisterWrite(writer, 8, (u64)5);
             AddGifRegisterWrite(writer, 0, (u64)0x1D4);
+            // The four corners: the glyph's width runs up the screen from its bottom, its height
+            // across
             BeginGifRegListTag(writer, 9, 0x434343431ULL);
             u32 tag = (color & 0xFFFFFF) | ((((color >> 24) + 1) & 0x1FE) << 23);
             AddGifRegListFloat(writer, tag, 0.0f);

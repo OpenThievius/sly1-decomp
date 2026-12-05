@@ -11,6 +11,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     if (next == cur) {
         return;
     }
+    // Undo the old state.
     switch (cur) {
     case 5:
         if (((PalHintGlyphElement*)&g_hintGlyphElement)->owner == self) {
@@ -45,6 +46,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         SetTextPanelState(&g_typedTextCaptionBox, 0);
         break;
     }
+    // Set up the new one.
     switch (next) {
     case 5:
         if (((PalHintGlyphElement*)&g_hintGlyphElement)->owner != 0) {

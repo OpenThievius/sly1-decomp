@@ -58,6 +58,8 @@ u64 PackDouble(Unpacked* p)
     } else if (IS_ZERO(p)) {
         mant = 0;
     } else if (mant != 0) {
+        /* Below the smallest exponent: shifted into a denormal (or nothing); above the largest:
+         * infinity; otherwise biased and rounded to nearest even on the 8 guard bits. */
         s32 e = p->exponent;
         if (e < -0x3FE) {
             s32 sh = -0x3FE - e;
@@ -102,6 +104,8 @@ void UnpackDouble(u64* in, Unpacked* out)
     s32 exponent = (s32)(bits >> 52) & 0x7FF;
 
     out->sign = (s32)(bits >> 63);
+    /* Exponent 0: zero (denormals too, with FLUSH_TINY); all ones: infinity or a NaN (quiet
+     * when the top fraction bit is set); otherwise the implicit bit and 8 guard bits added. */
     if (exponent == 0) {
         if (FLUSH_TINY || fraction == 0) {
             out->kind = 2;
@@ -142,6 +146,8 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
     s64 tf;
     s32 diff;
 
+    /* NaNs pass through; infinities of opposite signs make the invalid NaN; zeros add to the
+     * other operand (two zeros keep a negative sign only when both are). */
     if (IS_NAN(a)) return a;
     if (IS_NAN(b)) return b;
     if (IS_INF(a)) {
@@ -159,6 +165,7 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
     }
     if (IS_ZERO(a)) return b;
 
+    /* Align the smaller exponent to the larger, keeping a sticky low bit. */
     ae = a->exponent;
     be = b->exponent;
     af = a->fraction.ll;
@@ -182,6 +189,7 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
             af = 0;
         }
     }
+    /* Opposite signs subtract (the result normalised back up); the same signs add. */
     if (a->sign != b->sign) {
         if (a->sign) tf = -af + bf;
         else tf = af - bf;
@@ -204,6 +212,7 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
         result->fraction.ll = af + bf;
     }
     result->kind = 3;
+    /* A carry out of the top: shift down once. */
     if (result->fraction.ll >= 0x2000000000000000ULL) {
         result->fraction.ll = (result->fraction.ll & 1) | (result->fraction.ll >> 1);
         result->exponent++;
@@ -250,6 +259,8 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
     u64 prodLoLo, prodHiLo, prodLoHi, prodHiHi;
     u64 mid, hi, lo;
 
+    /* The special kinds: a NaN passes through, infinity times zero is invalid, an infinity or a
+     * zero gives itself; each with the product's sign. */
     if (IS_NAN(a)) {
         a->sign = a->sign != b->sign;
         return a;
@@ -280,6 +291,7 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
         b->sign = a->sign != b->sign;
         return b;
     }
+    /* The 128-bit product of the two fractions from four 32-bit products. */
     alo = a->fraction.ll & 0xFFFFFFFF;
     ahi = a->fraction.ll >> 32;
     blo = b->fraction.ll & 0xFFFFFFFF;
@@ -300,6 +312,8 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
     hi += ((mid >> 32) & 0xFFFFFFFF) + prodHiHi;
     high = hi;
     low = lo;
+    /* Normalise the high half (the low half's bits shifted in and out), then round to nearest
+     * even on the 8 guard bits, the low half breaking a tie. */
     result->exponent = a->exponent + b->exponent;
     result->sign = a->sign != b->sign;
     result->exponent += 4;
@@ -359,6 +373,8 @@ static inline Unpacked* Divide(Unpacked* a, Unpacked* b)
     u64 bit;
     u64 quo;
 
+    /* The special kinds: NaN passes through; infinity over infinity and zero over zero are
+     * invalid; over infinity gives zero, over zero infinity. */
     if (IS_NAN(a)) {
         return a;
     }
@@ -381,6 +397,7 @@ static inline Unpacked* Divide(Unpacked* a, Unpacked* b)
         a->kind = 4;
         return a;
     }
+    /* Restoring division, one quotient bit a step, then rounding as for the product. */
     a->exponent = a->exponent - b->exponent;
     rem = a->fraction.ll;
     div = b->fraction.ll;
@@ -424,6 +441,8 @@ u64 DivideDoubles(u64 x, u64 y)
  * it). */
 s32 CompareUnpackedDoubles(Unpacked* a, Unpacked* b)
 {
+    /* A NaN is unordered (1); then infinities, zeros, the signs, the exponents and the fractions
+     * decide, the order turned round for negative values. */
     if (a->kind < 2) {
         return 1;
     }
@@ -501,6 +520,7 @@ u64 ConvertS32ToDouble(s32 value)
         } else {
             parts.fraction.ll = value;
         }
+        /* Normalise the magnitude to the fraction's top bit. */
         m = parts.fraction.ll;
         if (m <= 0x0FFFFFFFFFFFFFFFULL) {
             e = parts.exponent;

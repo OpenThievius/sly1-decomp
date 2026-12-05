@@ -39,6 +39,7 @@ void DrawTextPanelControlLabels(PalCaptionBox* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, 0x47, 0x31001);
     AddGifRegisterWrite(gs, 0x42, 0x44);
     BeginGifTag(gs, 0x84, 5, 0x44441);
+    // The zoom gauge: eight bands narrowing upward, lit up to the camera's zoom.
     for (s32 i = 0; i < 8; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
         const PanelColor* const lit = &g_arcTickColorFrom;
@@ -65,6 +66,8 @@ void DrawTextPanelControlLabels(PalCaptionBox* self, PacketWriter* gs)
     if (self->state != 1) {
         return;
     }
+    // The two stick glyphs (each larger while its stick is pushed), with "Move" and "Zoom" beside
+    // them.
     char buf[16];
     PalTextBoxLayout L;
     f32 row = 366.610168f;

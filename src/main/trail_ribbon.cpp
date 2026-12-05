@@ -41,6 +41,7 @@ void ResetTrailRing(TrailRing* self)
 // A point's frame as AddTrailPoint steps it from the last placement to the new one.
 struct TrailFrame { Mat3 rot; Vec4 pos; };
 
+// The larger of two floats.
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // Adds a point to the trail ring of a target object: the trail's edge offsets are turned by mat
@@ -61,11 +62,14 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
         pos = &self->target->worldPos;
     if (mat == 0)
         mat = &self->target->worldRot;
+    // The edges' places and their motion.
     for (i = 0; i < self->edgeCount; i++) {
         Vu0::Q(pts[i]) = Vu0::Rotate(*mat, Vu0::Q(self->edgeOffsets[i]));
         Vu0::Q(pts[i]) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(pts[i]));
         ComputeObjectMotionInFrame(self->target, self->target->root, &pts[i], &motion[i], 0, 0, 0);
     }
+    // The speed: the faster edge's, or the one edge's (none when it has no spread), plus scale
+    // times the reach of the edges.
     if (self->edgeCount == 1) {
         f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(motion[0])));
         pts[1] = pts[0];
@@ -81,6 +85,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
             m = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->edgeOffsets[i]))) >? m;
         speed += scale * m;
     }
+    // The point's alpha follows the speed; a run of invisible points is not stored past the first.
     if (flag == 0)
         alpha = g_unitRange.Clamp(self->speedAlpha.Eval(speed));
     else
@@ -91,12 +96,17 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
         if (self->elems[(self->next + 0x3F) & 0x3F].alpha == 0.0f)
             goto done;
     }
+    // A spread pushes the two edges apart along the camera's third axis, so that a single edge
+    // still makes a ribbon.
     if (0.0f < self->edgeSpread) {
         f32 f = self->edgeSpread;
         Vu0::Q(pts[0]) = Vu0::MulAddX(Vu0::Q(pts[0]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(f));
         Vu0::Q(pts[1]) = Vu0::MulAddX(Vu0::Q(pts[1]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(-f));
     }
     {
+        // A turn of more than about 11 degrees since the last point is filled in with points along
+        // the turn (one per 0.2 radian), so that the ribbon curves; otherwise one point. The ring
+        // keeps the newest 64, dropping the oldest.
         Mat3 step;
         Vec4 axis;
         f32 angle;
@@ -203,6 +213,8 @@ void DrawTrailRibbon(TrailOwner* self)
     SetVertexBatchTransform(&b, ((u8*)&g_zeroVector), (u8*)&g_identityMatrix);
     SetVertexBatchMode(&b, (u8*)r->batchMode);
     SelectVertexBatchLights(&b, ((u8*)&g_zeroVector), r->target->boundRadius);
+    // Two vertices a point, from the oldest: the first edge at the point's faded alpha, the second
+    // edge further faded.
     idx = r->oldest;
     if (idx != r->next) {
         do {
@@ -236,6 +248,7 @@ void DrawTrailRibbon(TrailOwner* self)
                 idx = 0;
         } while (idx != r->next);
     }
+    // The points before the first visible one are dropped from the ring.
     if (best >= 0)
         r->oldest = best;
     else

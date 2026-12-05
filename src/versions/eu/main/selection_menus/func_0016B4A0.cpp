@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption's colour, frame, object, sound and time sit 0x310 later than US's
-// (PalObjectScreenCaption); the code is US's.
+// Sets up the selection caption's text, frame, colour and sound timer (InitSelectionCaption in
+// selection_menus.cpp). PAL: the caption's colour, frame, object, sound and time sit 0x310 later
+// than US's (PalObjectScreenCaption); the code is US's.
 
 void InitSelectionCaption(PalObjectScreenCaption* self)
 {

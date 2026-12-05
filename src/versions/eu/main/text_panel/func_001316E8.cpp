@@ -48,6 +48,7 @@ void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs)
     f32 step = 0.1f;
     f32 tick = 7.52000046f;
 
+    // The strip's backdrop: a dark sprite and a triangle pointing down at its middle.
     BeginGifTag(gs, 0x46, 6, 0x441EEE);
     AddGifRegisterWrite(gs, 0x47, 0x31001);
     AddGifRegisterWrite(gs, 0x42, 0x5A);
@@ -66,6 +67,7 @@ void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs)
     AddGifRgbaEntry(gs, *(u32*)&g_arcTickColorTo);
     BeginGifTag(gs, 0x84, 1, 4);
 
+    // Eleven tick marks, scrolled by tickScroll.
     for (i = 0; i < 11; i++) {
         f32 x = left + ((f32)i - self->tickScroll) * step * span;
         s32 tickLeft = PalScreenToGs::X(x);
@@ -78,6 +80,8 @@ void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs)
         AddGifXyzfEntry(gs, tickRight, y, 0, 0);
     }
 
+    // The three compass points around the camera's heading, sliding with it; the middle one
+    // brightens as it comes to the centre.
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
     f32 row = 6.0f;

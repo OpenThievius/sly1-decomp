@@ -6,6 +6,8 @@
 // (swl/swr) from the stack's address.
 struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; };
 
+// Switches the screen fade to a mode, as US's SetScreenFadeMode; fading out also makes 8 the
+// element stack's resume state.
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
     if (self->mode == mode) goto L0410;
@@ -28,6 +30,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     self->mode = mode;
     goto L0404;
 
+    // LOADING: hand the fade's request to the world loader; the screen stays black.
 L02A0:
     if (self->active.kind != 0) {
         FadeRequest* q = &self->active;
@@ -38,6 +41,8 @@ L02A0:
     self->skipRequest.kind = 0;
     goto L0400;
 
+    // FADING_OUT: the map style first puts the warp cursor on the destination; without a page or
+    // a known level it falls back to the quick style.
 L02E0:
     {
         s32 v = self->style;
@@ -74,6 +79,7 @@ L0364:
     self->mode = mode;
     goto L0404;
 
+    // FADING_IN: the map style reopens the map page; the cut style fades up from black.
 L0374:
     {
         s32 a = self->style;

@@ -5,6 +5,8 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
     FontGlyph* glyph = FindFontGlyph(self, (u8)style->glyph);
     if (glyph != 0) {
         PushFontScale(style->font, style->scaleX, style->scaleY);
+        // The frame's grid: x0 to x3 and y0 to y3 are the outer and inner edges of its corners,
+        // the padding outside the layout's rectangle; the glyph's texture is cut at its middle
         f32 top = layout->y;
         f32 sx = self->sx;
         f32 left = layout->x;
@@ -30,6 +32,8 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
         self->vt->begin((Font*)((u8*)self + self->vt->adj4), 0, writer);
         f32 v2 = (f32)vBottom;
         f32 u2 = (f32)uRight;
+        // The four corners, then the top, bottom, left and right edges and the middle, each
+        // stretched from the glyph's middle texels
         DrawFontQuad(self, style->color, x0, y0, x1, y1, u0, v0, u1, v1, writer);
         DrawFontQuad(self, style->color, x2, y0, x3, y1, u1, v0, u2, v1, writer);
         DrawFontQuad(self, style->color, x0, y2, x1, y3, u0, v1, u1, v2, writer);

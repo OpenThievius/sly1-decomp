@@ -4,6 +4,8 @@
 void SetTimerState(PalTimerElement* self, s32 state);
 void StepTimer(PalTimerElement* self, f32 value);
 
+// Starts the timer at x with no limit, warnings or callbacks, a falling rate of -1 per second
+// and grey colour, and shows it.
 void StartTimer(PalTimerElement* self, f32 x)
 {
     self->onWarn = 0;

@@ -177,6 +177,7 @@ void UploadLightVolumes(World* world)
     s32 slots = 0;
     LightGroup* group = 0;
     LightObject* l;
+    // Sort the lights so that each run of one kind and flags is together.
     for (l = (LightObject*)world->coneVolumes.head;
          l != 0 && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); l = l->next) {
         g_sortedLights[count++] = l;
@@ -185,6 +186,8 @@ void UploadLightVolumes(World* world)
     g_lightGroupCount = 0;
     g_lightCount = 0;
     s32 i;
+    // Group the runs, at most 16 lights to a group; each group knows its first slot in VU0 memory
+    // (one quadword for a direction, six for a volume).
     for (i = 0; i < count; i++) {
         l = (LightObject*)g_sortedLights[i];
         s32 kind = l->kind;
@@ -226,6 +229,7 @@ void UploadLightVolumes(World* world)
             break;
         }
     }
+    // Send every light's data to VU0 memory in one unpack and wait for it.
     InitPacketWriter(&pw);
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&pw, 0x102);
@@ -259,7 +263,7 @@ void UploadLightVolumes(World* world)
 // 0x60 for kind 1, at 0x168 for kind 2; kind 0 passes them all), a group whose flags meet
 // skipMask is left out, and the mask of a group is read when the next one is set up, or
 // after the last. Writes up to maxLights lights, their number, and how many have the flag
-// bit 0; returns the highest mode among them (at least 1 when the world's +0x1D6C is set).
+// bit 0; returns the highest mode among them (at least 1 when the world's lightingParamA is set).
 s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
                   LightObject** out)
 {
@@ -274,6 +278,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 ski
     Vu0::LoadVf<31>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
         LightGroup* grp;
+        // Start the next group's test (the last pass only reads the final mask).
         if (i == g_lightGroupCount) {
             mask = Vu0::ReadViWait<2>();
         } else {
@@ -294,6 +299,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 ski
                 break;
             }
         }
+        // Take the lights of the previous group whose bit is set in its mask.
         if (prev) {
             s32 bit = 1 << prev->count;
             for (s32 k = 0; k < prev->count; k++) {
@@ -356,9 +362,9 @@ void* ResolveAimTarget(AimAttachment* self)
     return self->target;
 }
 
-// The aim attachment's key from the owner's distance to the target: the far key beyond the
-// range at +0x40, else the near key, after clearing the root's tries. The owner is resorted in
-// its list when the key changes.
+// The aim attachment's key from the owner's distance to the target: the far key beyond the aim
+// range, else the near key, after clearing the root's tries. The owner is resorted in its list
+// when the key changes.
 void SwitchAimByTargetDistance(AimAttachment* self)
 {
     PlacedObject* owner = self->owner;
@@ -395,8 +401,8 @@ struct AimAxis {
 
 typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
 
-// The aim's rotation: the owner's own while the aim is held, its +0x1A0 matrix when the target
-// is beyond the range at +0x40, else a yaw and pitch toward the target, each through its axis's
+// The aim's rotation: the owner's own while the aim is held, its initial rotation when the target
+// is beyond the aim range, else a yaw and pitch toward the target, each through its axis's
 // quadratic and clamp (AimAxis). d's stores are written to its address (`*(u128*)&d`): through
 // Q(d) the inline's address of d stays in a pseudo the later &d reuses (a0 set before the range
 // test instead of in the branch's delay slot).
@@ -433,11 +439,13 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
 // lists and deferred requests, draws the screen elements and submits the frame.
 extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 {
+    // Start-up: constructors, arguments, then the startup initialisers.
     RunConstructorsOnce();
     g_mainArgumentCount = argumentCount;
     g_mainArguments = arguments;
     RunStartupInitializers();
     while (1) {
+        // A movie queued and no fade-out running plays now, before and after any world load.
         if (g_moviePlayer.queued != 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
@@ -450,11 +458,13 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
+        // Input, memory card and menus.
         UpdatePadConnection(&g_padRecord);
         RunCompletedButtonCode();
         UpdateMemoryCard(&g_memoryCard);
         UpdateElementStack(&g_elementStack);
         AddElapsedTime(g_gameClock.dt);
+        // The world's frame: clock, camera, objects, deferred requests, screen elements.
         if (g_currentWorld != 0) {
             UpdateCameraLocation(g_camera);
             BeginRenderFrame();
@@ -478,6 +488,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 void LoadIopModules()
 {
     u8 buf[0x100];
+    // Reset the IOP with the replacement image, bringing the remote calls and disc back up.
     FormatDiscPath(buf, "ioprp243.img", 1);
     InitRemoteCalls(0);
     InitDiscLibrary(0);
@@ -502,6 +513,7 @@ void LoadIopModules()
     ForgetFileClient();
     WaitDiscReady(0);
     TestDiscReadDone(1);
+    // The game's IOP modules.
     for (u32 i = 0; i < 6; i++) {
         FormatDiscPath(buf, g_iopModuleNames[i], 1);
         while (LoadIopModuleFile((ModuleBlob*)buf, 0, 0) < 0) {
@@ -544,6 +556,7 @@ void RunStartupInitializers(void)
     s32 idx;
     StartupFn* tbl;
 
+    // The progress display's colours.
     fr.w[12] = 0x7F0000;
     fr.w[16] = 0x3F3F3F;
     fr.w[20] = 0x3F3F;
@@ -552,6 +565,7 @@ void RunStartupInitializers(void)
     idx = 0x1A;
     SetScreenOwner(1);
     BeginLoadProgress((LoadProgress*)&fr);
+    // Run each initialiser, the progress bar counting down from the fourth one on.
     tbl = (StartupFn*)((u8*)g_startupInitializers);
     i = 0;
     do {

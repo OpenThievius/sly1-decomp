@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL starts the counter at 0x1D and calls UpdateLoadProgress only while D_eu_0026321C is non-zero.
+// Runs the startup initialisers behind a load-progress display (RunStartupInitializers in
+// main_loop.cpp). PAL starts the counter at 0x1D and calls UpdateLoadProgress only while
+// D_eu_0026321C is non-zero.
 struct DmaChannel;
 extern DmaChannel* D_eu_0026321C;
 void RunStartupInitializers(void)
@@ -9,6 +11,7 @@ void RunStartupInitializers(void)
     s32 idx;
     StartupFn* tbl;
 
+    // The progress display's colours.
     fr.w[12] = 0x7F0000;
     fr.w[16] = 0x3F3F3F;
     fr.w[20] = 0x3F3F;

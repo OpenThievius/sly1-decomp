@@ -8,6 +8,8 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip
 void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
+// Draws the timer: a frame box, the first character (a fixed glyph), then the time text after it,
+// in the warning colour once the timer has warned.
 void DrawTimerElement(PalTimerElement* self)
 {
     PalTextBoxLayout L;
@@ -30,6 +32,7 @@ void DrawTimerElement(PalTimerElement* self)
             Font* sub = *(Font**)obj;
             if (sub != 0) {
                 const FontVt* d = sub->vt;
+                // the class's this-adjustment from its vtable, not a field
                 d->drawBox((Font*)((u8*)sub + d->adj9), obj, &L, &g_gsPacketWriter);
             }
         }

@@ -80,6 +80,7 @@ void InitTimedObject(TimedObject* self)
     self->state = -1;
 }
 
+// Sets the state trigger the timed object resets when its state moves from 1 to 2.
 void SetTimedObjectTarget(TimedObject* self, void* value)
 {
     self->trigger = (StateTrigger*)value;
@@ -252,6 +253,8 @@ void PostLoadTimedGroup(TimedGroup* self)
     ListFrame frame;
     Vec4 point;
     PostLoadPlacedObject(self);
+    // Each path curve child (kind 0x6E) is a group's beam path; each effect spawner (kind 0x50)
+    // an entry of the first group, kept running
     BeginListWalk::Of(&frame, &self->children);
     BaseObject* node;
     while ((node = NextInList<BaseObject>::Of(&frame)) != 0) {
@@ -289,6 +292,7 @@ void PostLoadTimedGroup(TimedGroup* self)
             }
         }
     }
+    // The wider reach changes the visibility mask, here and up through the parents
     if ((self->flags & 0x3000000) != 0x2000000) {
         QueryValueListMask((ValueListObject*)self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
     }
@@ -467,12 +471,12 @@ void SetStaggeredColliderFrozen(TimedGroup* self, s32 frozen)
 // through its points (in this object's frame), cut off at the length ComputeTimedGroupRamp gives;
 // records the drawn length in fallScale for the states that use it. The beam object comes from one
 // of two fields by state, or the world's default.
-
 void DrawTimedGroup(TimedGroup* self, void* camera, void* transform)
 {
     DrawCollider(self, camera, transform);
     s32 st = self->state;
     if (st == 8 || st < 0) return;
+    // The beam object of the first states (0 to 3) or the second (4 to 7)
     PlacedObject* beamObject;
     if (st < 4) {
         beamObject = self->firstBeamObject;
@@ -485,6 +489,8 @@ void DrawTimedGroup(TimedGroup* self, void* camera, void* transform)
         beamObject = (PlacedObject*)self->world->keyedObjects[11];
         if (beamObject == 0) return;
     }
+    // Each group's beam: its path in the world, cut at its hit point, drawn segment by segment
+    // up to the ramp's length
     s32 i = 0;
     PushBackMemoryMark();
     Vec4* buf = (Vec4*)AllocateBackMemory(self->widestCurveCount << 4);
@@ -570,6 +576,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
     if (g_gameClock.time < self->nextStepTime) {
         return;
     }
+    // Once per 1/30 s step, staggered across the groups
     s32 i = 0;
     self->nextStepTime = g_gameClock.time + 0.033333335f;
     PushBackMemoryMark();
@@ -584,6 +591,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
         DrawPoints* src = (DrawPoints*)((GroupCurveObject*)g->child)->curve;
         s32 n = src->count;
         g->hit = 0;
+        // The group's path in the world, walked piece by piece up to the ramp's length
         for (k = 0; k < n; k++) {
             TransformPointBetweenFrames(self, 0, &src->points[k], &pts[k]);
         }
@@ -595,6 +603,8 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
             Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(p0), Vu0::Scalar(0.5f), Vu0::Q(p1), Vu0::Scalar(0.5f));
             f32 len = Vu0::Distance(p0, p1);
             f32 radius = len * 0.5f;
+            // A piece in view tests the player alone when the group senses him (invisible Sly
+            // with the vault reward slips through); otherwise every candidate around the piece
             if (self->playerAccepted != 0) {
                 Camera* cam = g_camera;
                 u128 ones = Vu0::Ones();
@@ -616,6 +626,8 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, count, list, &span);
                 PopBackMemoryMark();
             }
+            // A hit within the ramp cuts the beam there; an accepted object trips the group (1 to
+            // 2, 5 to 6), and in state 6 the beam burns the player
             if (hit != 0) {
                 s32 near = acc + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(p0), Vu0::Vec::Of(span.q[0])))) < total;
                 if (near) {
@@ -654,6 +666,8 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 break;
             }
         }
+        // The group's spawners sit at the cut while an active beam is cut (by an object with
+        // flag bit 56, or for entries of value 0); otherwise they run free
         for (s32 j = 0; j < g->count; j++) {
             TimedGroupEntry* e = &g->items[j];
             Collider* h;
@@ -869,6 +883,7 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
     case 6:
         substate = self->substate;
         switch (substate) {
+        // Shrinking; then the burn hits the player (straight to 2 when he is immune)
         case 0:
             if (g_player && g_player->desc06()->isImmuneToHit(g_player, HIT_KIND_BURN)) {
                 substate = 2;
@@ -885,9 +900,11 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
                 }
             }
             break;
+        // The beam reaches the player
         case 1:
             if (self->substate1Duration < g_gameClock.time - self->substateStartTime) substate = 2;
             break;
+        // Growing back, then state 5
         case 2:
             if (self->substate2Duration < g_gameClock.time - self->substateStartTime) {
                 substate = -1;
@@ -913,6 +930,7 @@ tail:
     self->desc30()->enterState(self, st);
 }
 
+// Clamps v to lo..hi.
 static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
@@ -1025,6 +1043,7 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
     }
 }
 
+// A sequenced object may contact anything.
 s32 TestSequencedObjectMayContact() { return 1; }
 
 // Whether a collider may be taken by a sequenced object: not one with bit 43 set, the active
@@ -1045,6 +1064,7 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
     Vec4 delta;
     Collider** list;
     s32 count;
+    // Only a player the burn can hurt, standing inside the object
     if (g_player == 0) {
         return;
     }
@@ -1055,6 +1075,8 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
     if (IsPointInsideCollider(self, &pl->worldPos) == 0) {
         return;
     }
+    // Invisible Sly is never seen, a sneaking one only from the side his sneak faces, and one in
+    // the barrel only while it moves
     if (pl == g_player && pl->state == 6) {
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pl->worldPos), Vu0::Q(self->worldPos));
         delta.z = 0.0f;
@@ -1079,6 +1101,7 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
             break;
         }
     }
+    // Fire when nothing stands between the object and the player
     PushBackMemoryMark();
     Vec4* at = &pl->worldPos;
     GatherCollidersInBox(self->world, 0, at, &self->root->worldPos, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
@@ -1492,6 +1515,7 @@ void SetBlinkObjectFrame(BlinkObject* self)
         break;
     }
 
+    // Step through the range over its duration: looping (mode 0) or back and forth (mode 1)
     s32 count = last - first + 1;
     if (count == 1 || duration <= 0.0f) {
         frame = first;

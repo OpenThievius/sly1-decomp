@@ -189,9 +189,11 @@ void PopThrownException(ThrownException* self)
     if (--self->refs != 0) {
         return;
     }
+    // The record on top of the chain that no handler holds stays for a rethrow
     if (self == *link && self->state == 0) {
         return;
     }
+    // Unlink it from the chain, then destroy the object and free both blocks
     for (; *link != 0; link = &(*link)->next) {
         if (*link == self) {
             break;
@@ -228,11 +230,14 @@ void CheckExceptionSpecification(s32 count, void** allowed)
     ThrownException* info = *(ThrownException**)GetActiveExceptionSlot();
     s32 i;
 
+    // A type the specification allows passes the exception on unchanged
     for (i = 0; i < count; i++) {
         if (MatchThrownType((const type_info*)allowed[i], info->type, info->object)) {
             throw;
         }
     }
+    // Otherwise the unexpected handler runs; whatever it throws must be allowed too, or else
+    // bad_exception, or the program terminates
     try {
         InvokeUnexpectedHandler();
     } catch (...) {

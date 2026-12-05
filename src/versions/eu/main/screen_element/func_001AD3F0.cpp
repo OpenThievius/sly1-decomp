@@ -29,11 +29,13 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     if (self->text[0] == 0) {
         return;
     }
+    // Hidden under an open typed-text caption box
     if (D_eu_00275E98.mode != 0) {
         if ((u32)(D_eu_00275E98.state - 1) < 2) {
             return;
         }
     }
+    // An announcement moves with the letterbox; a message fades with its blend
     if (self->announce != 0) {
         phase = 1.0f;
         slide = (phase - D_eu_0027939C) * 54.305084f;
@@ -53,6 +55,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     L.SetHorizontalAlign(0);
     L.SetVerticalAlign(0);
     L.SetVerticalPlacement(0);
+    // A message sits on a translucent black bar along the bottom (unfaded over a map page)
     if (self->announce == 0) {
         PacketWriter* ctx = (PacketWriter*)D_eu_00263590;
         f32 a = phase;

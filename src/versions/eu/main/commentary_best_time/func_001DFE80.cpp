@@ -7,6 +7,7 @@ struct PalLevelEntry {
     const char* credits;    // 0x08
 };
 
+// The entry of PAL's level entry table whose level id is key, or null.
 void* FindLevelEntry(s32 key)
 {
     PalLevelEntry* p = (PalLevelEntry*)g_levelEntries;

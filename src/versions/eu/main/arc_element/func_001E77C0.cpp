@@ -2,6 +2,9 @@
 #include "pal_screen_element.h"
 // PAL: fields 0x310 further on, 69 points where US has 57, and the rest 0x520 further on.
 
+// Per-frame update of the arc screen element (a ring of 69 points): works out the mode and phase
+// from whether it has a current and a target object and the display mode, calls SetArcMode and
+// SetArcPhase, and steps each point's level and target by their rates.
 void UpdateArc(PalHeldItemSparkle* self)
 {
     UpdateScreenElementSlide((ScreenElement*)self);
@@ -9,6 +12,8 @@ void UpdateArc(PalHeldItemSparkle* self)
     s32 sub = self->phase;
     switch (state)
     {
+    // Hidden: shown at once for a current object, or sliding in for a target when D_00270448
+    // allows it
     case 0:
         if (self->current != 0)
         {
@@ -19,9 +24,11 @@ void UpdateArc(PalHeldItemSparkle* self)
             state = D_00270448 != 0;
         }
         break;
+    // Sliding out: the arc stays gone
     case 3:
         sub = 3;
         break;
+    // Shown: the arc grows (phase 0), stays (1), shrinks (2) or waits for a new target (3)
     case 2:
         switch (sub)
         {
@@ -58,6 +65,8 @@ void UpdateArc(PalHeldItemSparkle* self)
             }
             break;
         }
+        // A pulse runs along the arc brightening the point it reaches, while each point's
+        // level eases toward a random low target
         if (g_displayMode != 4)
         {
             self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);

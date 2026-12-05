@@ -155,6 +155,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     frame.cursor = head + link;
     child = (MaskedCollider*)head;
     while (child != 0) {
+        // Once broken (flag set) only the unfound clue bottles inside come back.
         if (self->busy) {
             if (!IsObjectOfKind(child, 0x2E)) goto next;
             GetClueBottleFound((ClueBottle*)child, &frame.found);
@@ -164,6 +165,8 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         if (IsObjectOfKind(child, 0x7A)) goto next;
         if (IsObjectOfKind(child, 0x53)) goto next;
         if (IsObjectOfKind(child, 0x27)) child->slots[1].kind = (s32)self;
+        // File the child under its keyed slot, or a new slot of kind 4, and take it out of the
+        // world until the collider breaks.
         for (i = 0; i < self->slotCount; i++) {
             slot = &self->slots[i];
             if (MatchesObjectId(child, slot->key)) {
@@ -219,6 +222,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     s32* counter;
     s32 i;
 
+    // Only the kinds it reacts to, or objects it accepts.
     if (self->hold != 0) {
         return 1;
     }
@@ -244,6 +248,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) != 0) {
         return 1;
     }
+    // A knock pushes it; a strike counts toward breaking it.
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
         Vu0::Q(k) = Vu0::FromFloatAt(self->impulseScale);
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(k));
@@ -294,6 +299,8 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     }
     wasSet = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
     if (self->quiet == 0) {
+        // Put each stored object back into the world: loose ones flung out spinning, those of
+        // kinds 2 and 3 at rest; clue bottles and pickups set upright.
         for (i = 0; i < self->slotCount; i++) {
             MaskedQueueEntry* slot = &self->slots[i];
             MaskedCollider* node;
@@ -358,6 +365,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             msg.target = node;
             node->desc->sendNotification(node, 15, &msg);
         }
+        // The first break: a blast message or point event, the coin drop and the sound.
         if (!wasSet) {
             Vec4 point;
             SlotMessage release;
@@ -467,6 +475,7 @@ void SetAcceptsPlayer(MaskedCollider* self, s32 enabled)
     }
 }
 
+// Whether the collider accepts the player (bit 1 of its mask).
 void GetAcceptsPlayer(MaskedCollider* self, s32* result)
 {
     *result = self->mask & 1;
@@ -484,6 +493,7 @@ void SetAcceptsFlaggedObjects(MaskedCollider* self, s32 enabled)
     }
 }
 
+// Whether the collider accepts flagged objects (bit 4 of its mask).
 void GetAcceptsFlaggedObjects(MaskedCollider* self, s32* result)
 {
     *result = (self->mask >> 2) & 1;
@@ -714,6 +724,8 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* segStart, Vec4* segEnd, s32* gr
     top->face = 0;
     for (;;) {
         f32 one = 1.0f;
+        // A leaf: a solid part either extends the open span (same exit face, same group) or
+        // starts a new one; then take the next part from the stack.
         while (cur.node == 0) {
             if (cur.solid != 0) {
                 if (span != 0 && cur.face == span->exitFace &&
@@ -761,6 +773,8 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* segStart, Vec4* segEnd, s32* gr
             cur = *top;
             top--;
         }
+        // A node: both ends on one side follow that side; a crossing within the part splits it,
+        // the far piece pushed for later.
         TreeNode03* node = cur.node;
         TreeFace* face = (TreeFace*)node->face;
         f32 da = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->offset;
@@ -841,6 +855,7 @@ s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutp
         s32 hi;
         PlaneTreeNode* loNode;
         PlaneTreeNode* hiNode;
+        // Near the plane: classify both sides, and copy a node for the cut when they differ.
         if (node->below != 0) {
             lo = QueryPlaneTreePoint(node->below, point, eps, output);
             loNode = output->cur - 1;
@@ -1131,6 +1146,8 @@ struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 flag44; };
 void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 restoreSeek, s32 restored)
 {
     s32 n = self->pairs[mode].queued.count;
+    // Play each queued object's clip toward its end, back toward its start when reversed (or
+    // restored to a past seek).
     {
         BaseObject** list = self->pairs[mode].queued.values;
         s32 i;
@@ -1164,6 +1181,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 restoreSeek, s3
             }
         }
     }
+    // The state walkers listed for the mode, then the step sequence.
     SetGatheredWalkerTargets(self->owner->world, self->targetEntryCount, (ZoneTargetEntry*)self->targetEntries, self->owner, mode == 0);
     if (self->sequenceId != -1 && restored == 0) {
         void* sequence = FindFirstObjectByIdMode4(self->owner->world, self->sequenceId, self->owner);
@@ -1288,6 +1306,7 @@ struct ZoneListFrame {
     ~ZoneListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
 
+// The address of a matrix's row i.
 static inline Vec4* RowOf(Mat3* matrix, s32 i)
 {
     return &matrix->r[i];
@@ -1305,6 +1324,7 @@ void StartTriggerZone(TriggerZone* self)
     StartZoneRecord(&self->zone);
     SetTriggerZoneMode(self, 0);
     s32 state = self->state;
+    // Take the child markers: points in state 0, rotations in state 1, and the hook.
     void* head = *(void**)frame.cursor;
     frame.cursor = (void*)((s32)head + frame.linkOffset);
     PlacedObject* node = (PlacedObject*)head;
@@ -1328,6 +1348,7 @@ void StartTriggerZone(TriggerZone* self)
         } while (node != 0);
     }
     switch (state) {
+    // A sliding zone: points held to its axis; the limits face along the line of points.
     case 0: {
         s32 i;
         for (i = 0; i < self->quadCount; i++) {
@@ -1341,6 +1362,7 @@ void StartTriggerZone(TriggerZone* self)
         Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
         break;
     }
+    // A turning zone: the limit planes from the first and last rotations about the hinge axis.
     case 1: {
         Mat3 rows;
         Vec4 sideTip;
@@ -1403,6 +1425,7 @@ void CopyTriggerZone(TriggerZone* self, TriggerZone* src)
     self->zone.owner = self;
 }
 
+// Sets the zone record's mode.
 void SetTriggerZoneMode(TriggerZone* self, s32 mode)
 {
     SetZoneMode(&self->zone, mode);
@@ -1549,12 +1572,14 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
         TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->firstLimitNormal)[i], &wallNormals[i]);
     }
     if (self->state == 0) {
+        // Sliding: the zone's own position against the two end points.
         where = &self->worldPos;
         fa = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[0])));
         ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(wallPoints[0]), Vu0::Q(wallNormals[0])));
         gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(wallPoints[1]), Vu0::Q(wallNormals[1])));
         fb = -fa;
     } else {
+        // Turning: a point on the zone against the two limit planes through its hinge.
         TransformPointBetweenFrames(self, 0, &self->testPoint, &testPos);
         where = &testPos;
         ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[0])));
@@ -1562,6 +1587,7 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
         fa = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(wallNormals[0])));
         fb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(wallNormals[1])));
     }
+    // Past a limit: a contact that stops it there.
     f32 gap = fa - ga;
     if (gap < -1e-4f) {
         BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &wallNormals[0], gap, 10, 0, 0, &self->extraContacts);
@@ -1583,6 +1609,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
 {
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
+    // 2: done; times out (held while Sly swings on the zone's hook) to 4.
     case 2: {
         Player* player = g_player;
         f32 duration;
@@ -1597,6 +1624,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
     }
     case 3:
         break;
+    // 4: resetting; goes back to off or on by where it stands.
     case 4: {
         s32 nextMode = -1;
         switch (self->state) {
@@ -1609,6 +1637,8 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
         if (nextMode != -1) SetTriggerZoneMode(self, nextMode);
         break;
     }
+    // 0 off, 1 on: state 4 follows Sly swinging on the hook, state 2 a contact that passes the
+    // filters, states 0 and 1 the end point or rotation nearest the zone.
     case 0:
     case 1: {
         s32 nextMode = self->zone.mode;
@@ -1734,6 +1764,7 @@ void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src)
     self->zone.owner = self;
 }
 
+// Sets the zone record's mode.
 void SetZoneColliderMode(ZoneCollider* self, s32 flag)
 {
     SetZoneMode(&self->zone, flag);
@@ -1768,6 +1799,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     }
     s32 n = 0;
     s32 hit = 0;
+    // Which of the listed objects (or Sly) are inside its sphere or its plane tree.
     if (self->testsActiveCollider != 0) {
         candidate = (PlacedObject*)GetActiveSwitchedCollider();
         if (candidate != 0) {
@@ -1803,6 +1835,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
             }
         }
     }
+    // Report a change of who is inside.
     if (self->reportInside != 0) {
         s32 changed = 0;
         if (self->countInside != n) {
@@ -1836,31 +1869,37 @@ s32 TestListedEntriesAccepted(ZoneCollider* self, void* builder)
     return 1;
 }
 
+// Adds an id to the zone record's first seen list (the objects run on activation).
 void AppendZoneFirstQueue(void* record, void* unusedOwner, s32 id)
 {
     AppendToObjectQueue(&((TriggerZoneRecord*)record)->pairs[0].seen, id);
 }
 
+// Adds an id to the trigger zone's first seen list.
 void AppendTriggerZoneFirstQueue(TriggerZone* self, s32 value)
 {
     AppendZoneFirstQueue(&self->zone, self, value);
 }
 
+// Adds an id to the zone collider's first seen list.
 void AppendZoneColliderFirstQueue(void* self, int value)
 {
     AppendZoneFirstQueue(&((ZoneCollider*)self)->zone, self, value);
 }
 
+// Adds an id to the zone record's second seen list (the objects run on deactivation).
 void AppendZoneSecondQueue(void* self, void* unusedOwner, int id)
 {
     AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[1].seen, id);
 }
 
+// Adds an id to the trigger zone's second seen list.
 void AppendTriggerZoneSecondQueue(TriggerZone* self, int value)
 {
     AppendZoneSecondQueue(&self->zone, self, value);
 }
 
+// Adds an id to the zone collider's second seen list.
 void AppendZoneColliderSecondQueue(ZoneCollider* self, s32 id)
 {
     AppendZoneSecondQueue(&self->zone, self, id);
@@ -1904,6 +1943,7 @@ void AddZoneColliderId(ZoneCollider* self, s32 value)
     self->countIds = i + 1;
 }
 
+// Sets a target entry of the trigger zone's record.
 void SetTriggerZoneEntry(TriggerZone* self, s32 flag, s32 id, s32 key, s32 state)
 {
     SetZoneEntry(&self->zone, flag, id, key, state);

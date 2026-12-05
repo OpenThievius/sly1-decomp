@@ -4,6 +4,8 @@
 extern s32 D_eu_002636EC;
 extern void SetMemoryCardDisplayMode(MemoryCard* g, s32 a);
 
+// Per-frame input of the screen element stack, as US's; on PAL's title screen Triangle opens the
+// language page when more than one language is on offer.
 void UpdateElementStack(ElementStack* obj)
 {
     f32 d = g_gameClock.elapsed - obj->stateTime;
@@ -22,6 +24,7 @@ void UpdateElementStack(ElementStack* obj)
         }
     }
     switch (obj->state) {
+    // State 0: once the memory card dialogue comes up, the active object sub-group finishes.
     case 0: {
         s32 cardDialogShown = 0;
         if (D_002701B8 == 0) {
@@ -35,6 +38,8 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
+    // State 1, the title screen: Start resumes the newest save (or a new game), Select opens the
+    // options, Triangle the language page.
     case 1: {
         u32 v = pad->flags;
         if (v & 0x800) {
@@ -61,6 +66,7 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
+    // State 3, play: Start (or a pad pulled out) pauses, Select opens the map once there is one.
     case 3: {
         if (g_padSelectFlags & 2) break;
         if (g_screenFade.mode) break;
@@ -82,6 +88,7 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
+    // State 4: the game slows to a stop over 0.2 seconds, then stays paused (5).
     case 4:
         if (d <= 0.2f) {
             ApplyStackTimeScale(obj, (0.2f - d) * 5.0f);
@@ -89,6 +96,7 @@ void UpdateElementStack(ElementStack* obj)
             nextState = 5;
         }
         break;
+    // State 6: the game speeds back up over 0.5 seconds after the pause menu closes.
     case 6:
         if (d <= 0.5f) {
             ApplyStackTimeScale(obj, d + d);
@@ -96,6 +104,7 @@ void UpdateElementStack(ElementStack* obj)
             nextState = 3;
         }
         break;
+    // Paused states: play resumes once every element is off the stack.
     case 2:
     case 5:
     case 7:

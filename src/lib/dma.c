@@ -92,6 +92,7 @@ s32 ResetDmaController(s32 mode)
     s32 i;
     u32 pending;
 
+    /* Clear the registers of the channels this library owns */
     for (i = 0; i < 10; i++) {
         if (g_dmaChannelsToReset[i] != 0) {
             DmaChannel* channel = g_dmaChannels[i];
@@ -103,6 +104,7 @@ s32 ResetDmaController(s32 mode)
             channel->sadr = 0;
         }
     }
+    /* Clear the channels' interrupt status bits, then write the set mask bits back to clear them */
     *(volatile u32*)0x1000E010 = 0xFF1F;
     pending = *(volatile u32*)0x1000E010 & 0xFF1F0000;
     *(u32*)0x1000E010 = pending;
@@ -126,10 +128,12 @@ s32 SetDmaSettings(DmaSettings* settings)
     u32 sqwc = *(volatile u32*)0x1000E030;
     u32 rbor = *(volatile u32*)0x1000E050;
     u32 rbsr = *(volatile u32*)0x1000E040;
+    /* Check every field before writing any register */
     if (settings->release >= 10) return -1;
     if (settings->mfifo >= 10) return -2;
     if (settings->stall >= 10) return -3;
     if (settings->stall_drain >= 7) return -4;
+    /* D_CTRL's release cycle, memory FIFO drain channel, stall source and stall drain channel */
     ctrl = (ctrl & ~0x30u) | (g_dmaReleaseBits[settings->release] << 4);
     ctrl = (ctrl & ~0xC0u) | (g_dmaMfifoBits[settings->mfifo] << 6);
     ctrl = (ctrl & ~0xCu) | (g_dmaStallBits[settings->stall] << 2);
@@ -139,6 +143,7 @@ s32 SetDmaSettings(DmaSettings* settings)
     } else {
         ctrl &= ~2u;
     }
+    /* D_PCR, D_SQWC and the ring buffer's size and address */
     pcr = (settings->channelEnables << 16) | settings->copControl;
     sqwc = (settings->transferCount << 16) | settings->skipCount;
     rbsr = settings->ringSize;

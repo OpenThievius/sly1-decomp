@@ -43,8 +43,9 @@ MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertic
 MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
 
 // For macroblock n, checks its motion type (reporting "Invalid modion type -- ignored" outside 1
-// to 3), computes its motion vectors and prediction and waits for the IPU's output DMA channel
-// before marking the buffer.
+// to 3), computes its motion vectors and prediction and waits for the DMA channel to the
+// scratchpad (0x1000D400) before starting the next block chain there; then records the
+// macroblock's kind and where its decoded pixels go.
 s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 code, MpegMotionVector* vec, s32* sel,
                                 s32* base)
 {
@@ -54,6 +55,8 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
     s32 pixelX = column << 4;
     s32 pixelY = row << 4;
 
+    // An intra macroblock has no prediction; any other sets up its prediction and starts the
+    // reference blocks' transfer to the scratchpad.
     if (dir) {
         while ((*(volatile u32*)0x1000D400 >> 8) & 1) {
         }
@@ -76,6 +79,8 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
         d->macroblock[d->currentMacroblock].f134 = 0;
     }
     d->macroblock[d->currentMacroblock].intra = dir;
+    // The destination: the macroblock's 0x180 bytes (16x16 luma, two 8x8 chroma) in the frame
+    // picture or the field being decoded, macroblocks stored column by column.
     if (d->pictureStructure == 3) {
         MpegPicture* b3 = d->pictures[2];
         d->macroblock[d->currentMacroblock].destination = b3->address + (column * b3->mbHeight + row) * 0x180;
@@ -100,8 +105,12 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
 
     self->macroblock[self->currentMacroblock].count = 0;
     forward = flags & 8;
+    // Forward prediction; a P picture's macroblock without a forward vector predicts from the
+    // same place in the reference.
     if (forward || self->pictureType == 2) {
         if (self->pictureStructure == 3) {
+            // Frame picture: frame motion, field motion (each field from the reference field it
+            // selects) or dual prime (each field averaged with its opposite-parity prediction).
             if (type == 2 || !forward) {
                 PredictMacroblock(self, self->pictures[0], 0, 0, 0, 16, x, y, vec[0].x, vec[0].y, 0, 0);
             } else if (type == 1) {
@@ -119,6 +128,8 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
                 ReportMpegErrorFormat(self, "(a) invalid motion_type(%d)-0", type);
             }
         } else {
+            // Field picture: a P picture's second field may predict from the first field of its
+            // own frame, the reference of opposite parity.
             bottom = self->pictureStructure == 2;
             refs[0][0] = self->pictures[4];
             refs[0][1] = self->pictures[8];
@@ -154,6 +165,7 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
         average = 1;
     }
 
+    // Backward prediction, averaged with the forward one when both are present.
     if (flags & 4) {
         if (self->pictureStructure == 3) {
             other = 1;
@@ -202,6 +214,8 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     luma = &self->macroblock[self->currentMacroblock].lumaPart[n];
     chroma = &self->macroblock[self->currentMacroblock].chromaPart[n];
 
+    // Luma: the source position in whole pixels, the reference macroblock it falls in, and how
+    // many rows come from it before the rest come from the macroblock below.
     xs = (dx >> 1) + x;
     if (half)
         ys = ((dy >> 1) << 1) + srcField + dstY + y;
@@ -235,12 +249,15 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
             luma->rest = 0;
         }
     }
+    // The rows are read from the macroblock's work area; the routine is chosen by blending
+    // (average) and the vector's half-pixel bits.
     base = (u8*)self->macroblock[self->currentMacroblock].work + n * 0x600;
     luma->src0 = base + (yo << 4);
     luma->src1 = base + ((yo << 4) + 0x300);
     luma->stride = 16 << half;
     lumaSel = (average << 2) | (fx << 1) | fy;
 
+    // Chroma: the same at half resolution, in 8x8 blocks, with the vector halved.
     cdx = dx / 2;
     cdy = dy / 2;
     ch = height >> 1;
@@ -281,6 +298,8 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     chroma->src0 = cbase + ((yo << 3) + 0x100);
     chroma->src1 = cbase + ((yo << 3) + 0x400);
     chroma->stride = 8 << half;
+    // Record the two routines and the reference macroblocks to fetch (this column and the next)
+    // for AddMacroblockResiduals and the block chain.
     self->macroblock[self->currentMacroblock].luma[n] = g_lumaBlockFunctions[lumaSel];
     chromaSel = (average << 2) | (fx << 1) | fy;
     self->macroblock[self->currentMacroblock].src0[n] = (u8*)(src->address + lumaBlock * 0x180);

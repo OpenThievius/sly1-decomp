@@ -2,6 +2,9 @@
 #include "pal_screen_element.h"
 // PAL: the arc's fields 0x310 further on, and PAL's screen height, scale and centre.
 
+// Draw callback of the arc's outline: skips an empty visible range, resets the camera's zoom to the
+// current object's for the draw when the two differ (and restores it after), then builds the packet
+// from the outline vertices and sends it.
 void DrawArcOutlinePacket(PalArcDrawRequest* request)
 {
     PacketWriter buf;
@@ -21,6 +24,8 @@ void DrawArcOutlinePacket(PalArcDrawRequest* request)
             g_camera->zoomGoal = zoomGoal;
         }
     }
+    // Scissor to the element's rectangle clipped to the screen, clear it to the far depth, then
+    // write the outline's depth alone [inference: a mask the held object is drawn through]
     PushBackMemoryMark();
     InitGifPacket(&buf);
     AllocateTempPacketBuffer(&buf, 0x100);

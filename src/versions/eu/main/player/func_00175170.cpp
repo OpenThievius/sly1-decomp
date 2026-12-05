@@ -21,8 +21,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         return;
     }
     self->pendingFlags &= ~1;
+    // Leaving the old state: undo what it set up.
     if (self->state != state) {
         switch (self->state) {
+        // Landing: the landing sound, the landing listener of what he lands on, and the cane
+        // put away unless he catches a hook or a path.
         case PLAYER_STATE_AIR: {
             self->penalizedTarget = 0;
             if (state != PLAYER_STATE_SWING && state != PLAYER_STATE_CLIMB) {
@@ -249,6 +252,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
 
+        // Entering the new state: its state graph entry, part layers and set-up.
         switch (state) {
         case PLAYER_STATE_STAND:
             walkerId = PLAYER_WALKER_ENTRY_STAND;
@@ -409,6 +413,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(pathPoint));
             break;
         }
+        // Onto a ledge: the grab clip and the slack between his hands and the ledge point.
         case PLAYER_STATE_LEDGE_HANG: {
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             sound = 0x59;
@@ -576,6 +581,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         ReleaseFarPlayerLinks(self);
     }
 
+    // Leaving the old sub-state.
     if (self->subState != sub) {
         switch (self->subState) {
         case PLAYER_SUBSTATE_CONTEXT_SNEAK:
@@ -691,6 +697,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         }
 
+        // Entering the new sub-state: mostly the clip (or state graph entry) and sound to play.
         switch (sub) {
         case PLAYER_SUBSTATE_NONE:
             break;
@@ -1196,6 +1203,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
     }
 
+    // Store the new state and sub-state, choose the animation node and parts, then start the
+    // clip or the state walker.
     if (state != self->state) {
         self->state = state;
         self->stateStartTime = g_gameClock.time;

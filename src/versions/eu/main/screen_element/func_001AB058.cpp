@@ -21,6 +21,7 @@ void UpdateCounterCaption(PalCounterCaption* self)
 
     UpdateScreenElementSlide(self);
     p = self->target;
+    // Count the shown value toward the target at the rate, carrying the fraction between frames
     if (self->shown == *p) {
         return;
     }
@@ -39,6 +40,7 @@ void UpdateCounterCaption(PalCounterCaption* self)
     } else {
         self->shown = *p;
     }
+    // Arrived: call the done callback once, then rebuild the text and size
     if (self->shown == *self->target && self->onDone != 0) {
         self->onDone(self->doneArg);
         self->onDone = 0;

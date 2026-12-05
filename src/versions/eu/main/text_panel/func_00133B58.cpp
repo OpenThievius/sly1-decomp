@@ -9,6 +9,7 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
     PanelColor c2;
     f32 step = 1.0f / 24.0f;
     f32 t;
+    // Three colours a quarter turn apart along the spin.
     t = 0.5f - Cosine(self->spin) * 0.5f;
     c0 = BorderColorMix::Mix(g_arcTickColorTo, g_arcTickColorFrom, t);
     t = 0.5f - Cosine(self->spin + 1.5707964f) * 0.5f;
@@ -18,6 +19,7 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
     s32 i;
     f32 x;
 
+    // The inner strips along curves A (top) and B (bottom).
     BeginGifTag(gs, 0x8C, 2, 0x41);
 
     AddGifRgbaEntry(gs, *(u32*)&c2);
@@ -64,6 +66,7 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfEntry(gs, 0x9400, 0x80A0, 0, 0);
 
+    // The outer strips, 4 further from the centre.
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfNoDrawEntry(gs, 0x6C00, 0x7ADE, 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&c0);

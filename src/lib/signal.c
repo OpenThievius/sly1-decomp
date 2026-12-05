@@ -57,14 +57,18 @@ s32 RaiseSignalFor(struct LibcState* state, s32 sig)
             return -1;
     }
     switch (state->handlers[sig]) {
+    /* The default action: send the signal to this process */
     case 0:
         return SendSignalFor(state, GetProcessIdFor(state), sig);
+    /* Ignored */
     case 1:
         break;
+    /* An error handler */
     case -1:
         state->error = 0x16;
         ret = 1;
         break;
+    /* A handler function, called once */
     default:
         handler = (SignalHandler)state->handlers[sig];
         state->handlers[sig] = 0;

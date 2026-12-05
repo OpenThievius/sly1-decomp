@@ -202,6 +202,7 @@ void StepPlayerOnPath(Player* self)
     Vu0::Q(self->angularVelocity) = Vu0::MulX(Vu0::Q(axis), Vu0::Q(k));
 }
 
+// v clamped to lo to hi.
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
@@ -227,7 +228,7 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 
 // Per-frame control of the player while it moves along a path object: reads the stick, turns it
 // into a direction along the path (reversed when the path is flipped), picks the player's sub-state
-// (0x19 and 0x1A for the two directions, 0x1B at the ends) and sets its speed and position along
+// (0x19 and 0x1A for the two directions, 0x18 standing still) and sets its speed and position along
 // the path.
 void ControlPlayerOnPath(Player* self, PathPad* pad)
 {
@@ -247,11 +248,13 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     s32 rev;
     f32 k;
 
+    // Ease the pose offset back to nothing; no more while grabbing on or turning round.
     Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_pathVelocityRamp, 0);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
     }
+    // The path's direction at the player, from points a probe distance either side.
     if (holder->vt->sampleAtLength) {
         holder->vt->sampleAtLength(holder, self->pathPos + g_pathProbeDistance, &a, 0);
     }
@@ -261,6 +264,8 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &a, &a);
     TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &b, &b);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Q(g_unitZVector)));
+    // Under the stick's control: a steep stretch going the wrong way for the player's facing, or a
+    // fast enough reversal, turns the player round.
     if (self->padSelectMode == -1) {
         if (g_steepSlopeThreshold < __builtin_fabsf(dir.z)) {
             if (0.0f < dir.z) {
@@ -282,6 +287,8 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
             return;
         }
     }
+    // The path's direction on screen, from the path itself or its target's guide curve, to read the
+    // stick against.
     if (path->target == 0) {
         ProjectPointToCamera(g_camera, &a, (f32*)&pa);
         ProjectPointToCamera(g_camera, &b, (f32*)&pb);
@@ -309,6 +316,9 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     Vu0::Set(dir, Vu0::Sub(Vu0::Q(pa), Vu0::Q(pb)));
     dir.z = 0.0f;
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitYVector)));
+    // The way to move: forced by the pad select mode, or the stick along the screen direction. The
+    // stick picks a side past 0.35 and keeps it until pushed the other way (past 0.7) or let go
+    // (below 0.25).
     switch (self->padSelectMode) {
     case 0:
         state = self->pathFlipped ? 0x1A : 0x19;
@@ -365,6 +375,8 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         break;
     }
     }
+    // The speed between the slow and fast clips' speeds, signed by the way and the path's flip, and
+    // eased for the turn test.
     rev = self->pathFlipped;
     if (0.01f < amount) {
         vel = (1.0f - amount) * self->pathBlendEntries[0].speed + amount * self->pathBlendEntries[1].speed;
@@ -384,6 +396,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     ramp.endSpeed = 0.0f;
     ramp.rampTime = 0.2f;
     self->pathSpeedEased = -k * vel / ramp.rate + (1.0f - k) * self->pathSpeedEased;
+    // On an open path, slow to a stop before either end.
     if (holder->wrap == 0) {
         f32 start;
         f32 end;
@@ -398,6 +411,8 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         ApproachValueWithRamp(self->pathPos, end, g_gameClock.dt, (RampProfile*)&ramp, &hi);
         vel = ClampBetween(vel, -hi, -lo);
     }
+    // Move along the path, then blend the two clips by speed; nearly still is the standing
+    // sub-state.
     self->pathSpeed = -vel;
     self->pathPos += -vel * g_gameClock.dt;
     if (holder->wrap != 0) {
@@ -418,11 +433,11 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
 }
 
 // The player held on its path: the contact row for the path's frame's root (or the player's own
-// list at +0x4B4 when the frame has no flag 2), the point and direction at the player's length in
-// world space, and three contacts of kind 0xB, along the two directions across the path and along
-// it, each at the offset of the player's point from the path's. The depth is the fifth parameter
-// of CreatePooledContact, where every caller's code has its $f12 move among the integer moves
-// (docs/TOOLCHAIN.md, "local-alloc").
+// list extraContacts when the frame has no flag 2), the point and direction at the player's length
+// in world space, and three contacts of kind 0xB, along the two directions across the path and
+// along it, each at the offset of the player's point from the path's. The depth is the fifth
+// parameter of CreatePooledContact, where every caller's code has its $f12 move among the integer
+// moves (docs/TOOLCHAIN.md, "local-alloc").
 void PinPlayerToPath(Player* self)
 {
     Vec4 pos;
@@ -433,6 +448,7 @@ void PinPlayerToPath(Player* self)
     TargetVector* path = self->aimCurve;
     BodyContact** link;
     ContactRow03* row;
+    // The contact row of the path's root, or the player's own list.
     if (path->parent != 0 && (path->parent->desc->flags & 2) != 0) {
         ContactRow03* r = self->contacts->head;
         Collider* key = (Collider*)((PlacedObject*)path->parent)->root;
@@ -445,6 +461,8 @@ void PinPlayerToPath(Player* self)
         link = &self->extraContacts;
         row = (ContactRow03*)link;
     }
+    // The path's point and direction at the player, in world space, and the two directions across
+    // it.
     if (self->aimCurve->curve->vt->sampleAtLength != 0) {
         self->aimCurve->curve->vt->sampleAtLength(self->aimCurve->curve, self->pathPos, &pos, &dir);
     }
@@ -487,6 +505,8 @@ void SetPlayerPath(Player* self, TargetVector* path)
     Mat3 rot;
     Vec4 localPoint;
     Vec4 world;
+    // A new path: hand the player over (events and listeners) when it is on a path already, and
+    // find its place along the new one.
     if (self->aimCurve != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
             TriggerScriptEvent(self->aimCurve, 3, 0, 0);
@@ -502,6 +522,7 @@ void SetPlayerPath(Player* self, TargetVector* path)
             path->curve->vt->findNearestPoint(path->curve, &pos, 0, 0, 0, 0, &self->aimCurvePos);
         }
     }
+    // Turn and move the player so that its hand point is on the path, then grab on.
     PlaceOnPathAt(self, path, &rot, self->aimCurvePos);
     self->desc02()->setRotation(self, &rot);
     if (path->curve->vt->sampleAtLength != 0) {

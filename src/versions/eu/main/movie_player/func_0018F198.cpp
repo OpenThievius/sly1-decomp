@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: same flow with a stop flag after the device test
+// Plays one movie to the end or until skipped (PlayMovie in movie_player.cpp). PAL: the same flow
+// with a stop flag after the skip tests.
 void PlayMovie(MoviePlayer* self, IdentityKey* key)
 {
     StreamReader loc;
@@ -9,6 +10,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
     InitStreamReader(&loc, g_packetBufferMemory);
     if (KeyIdOfMovie::Of(&pr, key) && OpenSectorStreamRange(&loc, &pr)) {
         InitMoviePlayback(self, &loc);
+        // Step the decoder a frame at a time; a movie watched before may be skipped.
         while (!GetMpegDecoderStatus((MpegHandle*)&self->decoder)) {
             AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);

@@ -13,6 +13,8 @@ struct PalLetterGlyphLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
+// Draws the element's text scaled by a popping curve of the time since it appeared (it shrinks
+// from the start scale to a floor along a parabola); nothing is drawn when the size is 0.
 void DrawLetterGlyphElement(PalScreenElement* self)
 {
     PopCurve curve;

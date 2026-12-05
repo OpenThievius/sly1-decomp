@@ -177,6 +177,8 @@ void UpdatePadConnection(PadRecord* self)
     {
         return;
     }
+    // Act only on a ready slot (state 6 or 2); a slot that reports no pad (0), or a negotiation
+    // step that has taken two seconds, starts over at step 0.
     s32 ready = 0;
     s32 r = GetPadSlotState(self->port, self->slot);
     if (r == 6 || r == 2)
@@ -204,6 +206,8 @@ void UpdatePadConnection(PadRecord* self)
     case 1:
         switch (n)
         {
+        // Step 0: the controller's id. A digital (4) or analog (7) pad is used at once (mode 3);
+        // one with an extended id is negotiated first.
         case 0:
         {
             s32 a = GetPadReplyListValue(self->port, self->slot, 1, 0);
@@ -226,9 +230,12 @@ void UpdatePadConnection(PadRecord* self)
             }
             break;
         }
+        // Step 1: lock the pad in its analog mode, then wait for the request (mode 2).
         case 1:
             mode = (SendPadTwoWordRequest(self->port, self->slot, 1, 3) == 1) ? two : n;
             break;
+        // Step 2: the pad must describe the expected two actuators (the vibration motors)
+        // [inference]; then they are set up with the six-byte request.
         case 2:
         {
             s32 count = GetPadReplyTableByte(self->port, self->slot, -1, 0);
@@ -254,6 +261,7 @@ void UpdatePadConnection(PadRecord* self)
             }
             break;
         }
+        // Step 3: a pad with pressure-sensitive buttons is asked to report them.
         case 3:
             if (HasFullPadMask(self->port, self->slot) != mode)
             {
@@ -267,6 +275,8 @@ void UpdatePadConnection(PadRecord* self)
             break;
         }
         break;
+    // Mode 2, a request in flight: once done the next step follows, on failure the step is tried
+    // again.
     case 2:
         switch (GetPadRequestMode(self->port, self->slot))
         {
@@ -300,6 +310,8 @@ void UpdatePadConnection(PadRecord* self)
             break;
         }
         break;
+    // Mode 3, connected: read the pad each frame and play vibration from step 3 on; a lost pad
+    // starts over.
     case 3:
         if (PollPadInput(self) != 0)
         {
@@ -336,6 +348,8 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 n)
         self->deviceType = 0;
         next = 1;
     }
+    // Vibration becomes possible from step 3; on connecting, the sticks start centred with modest
+    // reaches.
     if (self->connectionStep < 3 && n >= 3)
     {
         RequestPadPattern((PadPatternPlayer*)self->patternPlayer, self->port, self->slot);
@@ -367,12 +381,16 @@ static inline f32 ClampStick(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// len is the stick's projection on each response axis, then its length; frac is the
-// projection's fraction of the axis's widest reach so far, then the response.
+// Reads one analog stick into a direction and a response from 0 to 1. The stick counts once it
+// has left the centre or moved; the response is how far it reaches toward the widest reach seen so
+// far along four directions, past a dead zone of 0.35 and doubled. (len is the stick's projection
+// on each direction, then its length; frac is the projection's fraction of that direction's
+// widest reach, then the response.)
 void ReadAnalogStick(PadRecord* p, u8 x, u8 y, f32* outX, f32* outY, f32* outMag,
                      u8* prevX, u8* prevY, s32* latch, ValueRange* range)
 {
     f32 nx, ny;
+    // The stick counts once a read finds it off centre or moved; until then it reads as centred.
     if (*latch == 0) {
         s32 moved = 0;
         if (p->lastReadTime != 0.0f
@@ -388,6 +406,8 @@ void ReadAnalogStick(PadRecord* p, u8 x, u8 y, f32* outX, f32* outY, f32* outMag
         nx = 0.0f;
         ny = 0.0f;
     }
+    // The response: the furthest reach along the four directions as a fraction of the widest reach
+    // seen along each.
     f32 sx = nx * nx;
     f32 sy = ny * ny;
     f32 best = 0.0f;
@@ -434,6 +454,8 @@ s32 PollPadInput(PadRecord* self)
     FillMemory(b, 0, 0x40);
     res = 1;
     if (ReadPadFrame(self->port, self->slot, b) > 0) {
+        // The buttons read active-low, with the sets newly pressed and released; a change of
+        // controller type reports a failed read.
         old = self->buttons;
         self->buttons = ~((buf[2] << 8) | buf[3]);
         if (self->deviceType != 0) {
@@ -446,12 +468,14 @@ s32 PollPadInput(PadRecord* self)
         cur = self->buttons;
         self->flags = cur & ~old;
         self->released = old & ~cur;
+        // The sticks, once the pad is in analog mode.
         if (self->connectionStep >= 2) {
             ReadAnalogStick(self, buf[6], buf[7], &self->stickX, &self->stickY, &self->stickMagnitude, &self->stickPrevRawX, &self->stickPrevRawY, &self->stickActive, self->stickRanges);
             ReadAnalogStick(self, buf[4], buf[5], &self->secondStickX, &self->secondStickY, &self->secondStickMagnitude, &self->secondStickPrevRawX, &self->secondStickPrevRawY, &self->secondStickActive, self->secondStickRanges);
         } else {
             self->secondStickX = self->secondStickY = self->secondStickMagnitude = self->stickX = self->stickY = self->stickMagnitude = 0.0f;
         }
+        // The d-pad stands in for the left stick, unless the camera's base controller is in charge.
         if (g_camera == 0 || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
             if ((self->buttons & 0xF000) != 0) {
                 self->stickX = self->stickY = self->stickMagnitude = 0.0f;
@@ -513,6 +537,8 @@ s32 GetPadHorizontalStep(PadRecord* self)
 {
     f32 c;
     f32 base;
+    // Not stepping: a fresh d-pad press, or the stick pushed fully and mostly sideways, steps at
+    // once.
     if (self->stepX == 0) {
         u16 fl = self->flags;
         if (fl & 0x8000) {
@@ -539,6 +565,8 @@ s32 GetPadHorizontalStep(PadRecord* self)
         self->stepDelayX = c;
         base = g_gameClock.elapsed;
     } else {
+        // Stepping: carry on while held the same way; each repeat comes sooner, from 1/3 s down to
+        // 0.1 s.
         s32 held = 0;
         if (self->stepX < 0) {
             if (self->buttons & 0x8000) {
@@ -593,6 +621,8 @@ s32 GetPadVerticalStep(PadRecord* self)
 {
     f32 c;
     f32 base;
+    // Not stepping: a fresh d-pad press, or the stick pushed fully and mostly up or down, steps at
+    // once.
     if (self->stepY == 0) {
         u16 fl = self->flags;
         if (fl & 0x1000) {
@@ -619,6 +649,8 @@ s32 GetPadVerticalStep(PadRecord* self)
         self->stepDelayY = c;
         base = g_gameClock.elapsed;
     } else {
+        // Stepping: carry on while held the same way; each repeat comes sooner, from 1/3 s down to
+        // 0.1 s.
         s32 held = 0;
         if (self->stepY < 0) {
             if (self->buttons & 0x1000) {
@@ -721,6 +753,8 @@ void ResetButtonCodes(void)
     }
 }
 
+// Steps each code from node on: the next button of its sequence moves it on, any other starts it
+// over.
 struct ButtonCodeAdvance {
     static void Of(ButtonCode* node)
     {
@@ -763,6 +797,7 @@ void RunCompletedButtonCode(void)
     if (!(g_buttonCodeTimer.time <= g_gameClock.elapsed)) {
         return;
     }
+    // Unlink the codes marked for removal and keep the longest code entered in full.
     ButtonCode* best = 0;
     ButtonCode** link = &g_buttonCodes;
     ButtonCode* p = g_buttonCodes;

@@ -18,6 +18,8 @@ f32 LogarithmBase10(f32 x)
     if (g_mathErrorMode == -1 || IsNotANumber(x)) {
         return value;
     }
+    /* Zero or below: the error record, with the result the error mode asks for (the largest
+     * negative float, or -infinity). */
     if (x <= 0.0f) {
         error.errorCode = 0;
         error.function = "log10f";
@@ -27,6 +29,7 @@ f32 LogarithmBase10(f32 x)
         } else {
             error.result = -g_mathInfinity;
         }
+        /* At zero a singularity; below it a domain error. */
         if (x == 0.0f) {
             error.kind = 2;
             if (g_mathErrorMode == 2) {

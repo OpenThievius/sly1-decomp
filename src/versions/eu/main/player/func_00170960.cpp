@@ -8,6 +8,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
+    // An animation player ended: queue the state that follows the finished clip.
     case 5:
         if ((void*)msg == PS(void*, 0x2244)) {
             self->pendingFlags |= 2;
@@ -60,6 +61,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         break;
+    // Kind 7 from the state clip [inference: it looped]: the eight-way blend picks its half again.
     case 7:
         if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
@@ -70,6 +72,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         break;
+    // An animation marker of one of Sly's clips.
     case 0x13: {
         PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)msg->source;
         if (animPlayer != (void*)self->stateAnimPlayer && animPlayer != (void*)self->caneAnimPlayer) {
@@ -79,6 +82,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         switch (msg->code) {
+        // Root motion: set the velocity from the clip's moved track.
         case 0x138: {
             Vec4 velocity;
             AnimationTrack* track = animPlayer->anim->movedTrack;
@@ -115,6 +119,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->holdFocus = 0;
             self->poseOffset.z = 0.0f;
             break;
+        // Key scene: send an effect (0x1A) from Sly to each key collected so far.
         case 0x13E: {
             f32 left = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x140) - msg->time;
             self->data.effectCount = 0;
@@ -140,6 +145,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
             break;
         }
+        // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
         case 0x140: {
             s32 i;
             s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && D_eu_0027F3A4 == 0;
@@ -205,6 +211,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     }
+    // Entered or left a containing collider.
     case 0xA:
         if (msg->obj == self) {
             self->containingCollider = (Collider*)msg->source;
@@ -218,6 +225,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->containingCollider = 0;
         }
         break;
+    // The object Sly holds (hook, path, spire or rail) goes away: drop him.
     case 2: {
         void* held;
         switch (self->state) {

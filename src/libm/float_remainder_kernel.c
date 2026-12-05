@@ -17,6 +17,7 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     u32 shift;
     f32 product;
 
+    /* Signs off; the special cases first. */
     FLOAT_TO_BITS(xBits, x);
     FLOAT_TO_BITS(yBits, y);
     sign = xBits & 0x80000000;
@@ -28,6 +29,7 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     }
     if (xBits < yBits) return x;
     if (xBits == yBits) return g_signedZeros[(u32)sign >> 31];
+    /* The binary exponents, counting the leading zeros of a denormal. */
     if (xBits < 0x00800000) {
         xExp = -126;
         for (probe = xBits << 8; probe > 0; probe <<= 1) xExp -= 1;
@@ -40,10 +42,12 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     } else {
         yExp = (yBits >> 23) - 127;
     }
+    /* The mantissas with their hidden bit (a denormal shifted up to match). */
     if (xExp >= -126) xBits = (xBits & 0x007FFFFF) | 0x00800000;
     else { shift = -126 - xExp; xBits = xBits << shift; }
     if (yExp >= -126) yBits = (yBits & 0x007FFFFF) | 0x00800000;
     else { shift = -126 - yExp; yBits = yBits << shift; }
+    /* Long division, one exponent step at a time: subtract y where it fits and double. */
     shift = xExp - yExp;
     while (shift-- > 0) {
         diff = xBits - yBits;
@@ -55,6 +59,7 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     }
     diff = xBits - yBits;
     if (diff >= 0) xBits = diff;
+    /* Normalise the remainder and rebuild the float at y's exponent (a denormal when too small). */
     if (xBits == 0) return g_signedZeros[(u32)sign >> 31];
     while (xBits < 0x00800000) {
         xBits = xBits + xBits;

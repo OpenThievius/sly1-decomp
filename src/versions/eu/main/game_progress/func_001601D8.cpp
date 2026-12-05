@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Returns the field at 0xA8 of the object FindLevelInfo gives, or 0 when it gives none.
+// What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
+// PAL: the flags are at 0xA8 of PAL's entry.
 u32 GetLevelFlags(s32 id)
 {
     u8* p = (u8*)FindLevelInfo(id);

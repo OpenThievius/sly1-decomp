@@ -8,11 +8,13 @@ void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
 void SetBestTimeState(PalSprintCaption* self, s32 n);
 const char* GetTextTableEntry(s32 id);
 
+// Sets up the commentary prompt element, as US's InitCommentaryPromptElement.
 void InitCommentaryPromptElement(PalSprintCaption* self)
 {
     PalLevelEntry* e;
 
     SetupScreenElementText(self);
+    // The level's entry supplies the sprint time and the credits when the world has none.
     e = (PalLevelEntry*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (e) {
         if (e->timerDuration != 0.0f) {
@@ -28,6 +30,8 @@ void InitCommentaryPromptElement(PalSprintCaption* self)
     }
     SetScreenElementScale(self, 0.6f);
     *(s32*)&self->color = (s32)0xDF7F7F7Fu;
+    // The sprint is on offer once unlocked; a level with bit 8 (its sprint beaten [inference])
+    // prompts for its commentary while some is left.
     if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {

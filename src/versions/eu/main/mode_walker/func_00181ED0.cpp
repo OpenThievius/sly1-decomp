@@ -12,6 +12,10 @@ struct PalAimReticle {
     void* target;               // 0x590
 };
 
+// Moves the element's aim point toward the nearest candidate: each object of the class 75 list that
+// is in front of the camera (depth at least 100) is projected to the screen, scored by its distance
+// from the current aim point scaled by its apparent size, and the best one is chosen; the pad stick
+// input is then applied around it.
 void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
 {
     PalAimReticle* self = (PalAimReticle*)element;
@@ -20,6 +24,7 @@ void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
     f32 bestScore = 3.40282347e+38f;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
+    // The aim spot in front of the camera nearest the reticle (the current one counts half)
     for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         GetObjectWorldPosition(o, &p);
         ProjectPointToCamera(g_camera, &p, (f32*)&p);
@@ -40,6 +45,8 @@ void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
             chosen = o;
         }
     }
+    // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
+    // to the chosen spot's, at least 1000
     self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
     f32 y = pad->y;
     if (g_saveData->optionFlags & 0x400) {

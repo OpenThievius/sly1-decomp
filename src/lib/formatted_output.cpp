@@ -72,7 +72,7 @@ void WriteConsoleChar(s32 c)
 
 OutputCharFn g_outputHook = WriteConsoleChar;  // where formatted output sends each character
 
-// Takes a double's bits, returns 0 for magnitudes below 2^-2, 9999 for those of 2^13 and over, else
+// Takes a double's bits, returns 0 for magnitudes below 1/2, 9999 for those of 2^65 and over, else
 // the mantissa shifted to an integer and rounded to nearest; FormatExponent turns its scaled digits
 // into an integer with it.
 s32 RoundDoubleToInteger(double a)
@@ -86,6 +86,7 @@ s32 RoundDoubleToInteger(double a)
 
     v.d = a;
     m = v.u;
+    // e: how far the mantissa, read as a 53-bit integer, must shift to give the value.
     e = (m << 1) >> 53;
     e -= 0x433;
     if (e < -0x35) {
@@ -94,6 +95,7 @@ s32 RoundDoubleToInteger(double a)
     if (e >= 13) {
         return 9999;
     }
+    // Restore the implicit leading bit, then shift right with rounding (two guard bits) or left.
     m = (m << 12) >> 12;
     m |= (u64)1 << 52;
     if (e < 0) {
@@ -162,6 +164,8 @@ void FormatOutput(const char* fmt, char* ap)
             fmt++;
             switch (*fmt)
             {
+            // %0N: a zero-padded width of one or two digits, at most 31. The digit buffer's left
+            // part is filled with zeros and `pad` marks where the padded number starts.
             case '0':
                 width = fmt[1] - '0';
                 c = fmt[2];
@@ -187,12 +191,15 @@ void FormatOutput(const char* fmt, char* ap)
                     }
                 }
                 goto next;
+            // The size modifiers: l reads 64 bits, h 16, none 32.
             case 'l':
                 mod = 'l';
                 goto next;
             case 'h':
                 mod = 'h';
                 goto next;
+            // Each integer conversion writes its digits backwards from the buffer's end, then
+            // starts at the padding instead when that reaches further left.
             case 'o':
                 if (mod == 'l')
                 {
@@ -350,6 +357,7 @@ void FormatOutput(const char* fmt, char* ap)
                     g_outputHook(*p++);
                 }
                 break;
+            // %e and %f read a float; zero prints a lone 0, anything else FormatExponent's form.
             case 'e':
             case 'f':
             {
@@ -364,6 +372,7 @@ void FormatOutput(const char* fmt, char* ap)
                 }
                 break;
             }
+            // %s: an empty string prints (null).
             case 's':
             {
                 char* str = NEXT_ARG_1F7588(ap, char*);
@@ -408,6 +417,8 @@ void PrintToOutputHook(const char* fmt, ...)
     FormatOutput(fmt, ap);
 }
 
+// Formats its arguments through FormatOutput into g_outputLine with BufferOutputChar, so that
+// each finished line reaches PrintToDebugConsole, then puts the previous output hook back.
 extern "C" void PrintBuffered(const char* fmt, ...)
 {
     char* ap = (char*)__builtin_next_arg(fmt) - 56;

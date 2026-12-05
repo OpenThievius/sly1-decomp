@@ -206,12 +206,14 @@ void UpdateScreenElementSlide(ScreenElement* self)
     f32 t = *self->clock;
     s32 s = self->mode;
     switch (s) {
+    // Shown: slide out once the hold time has passed (a time of 0 holds for ever)
     case 2: {
         f32 d = self->vt->holdTime(self);
         if (d != 0.0f) {
             if (d <= t - self->since) s = 3;
         }
         break; }
+    // Sliding in
     case 1: {
         f32 d = self->vt->slideInTime(self);
         f32 zero = 0.0f;
@@ -225,6 +227,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
         }
         if (self->blend >= 1.0f) s = 2;
         break; }
+    // Sliding out
     case 3: {
         f32 d = self->vt->slideOutTime(self);
         f32 zero = 0.0f;
@@ -238,6 +241,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
         if (self->blend <= 0.0f) s = 0;
         break; }
     }
+    // Still in the same mode: move along the eased slide
     if (s == self->mode) {
         f32 p = self->blend;
         f32 k = g_slideEaseOutCoefficients.x + p * (g_slideEaseOutCoefficients.y + p * g_slideEaseOutCoefficients.z);
@@ -276,6 +280,7 @@ void SubstituteScreenElementGlyphs(ScreenElement* self)
     char* d = buf;
     if (*s != 0) {
         do {
+            // A character the font lacks borrows font 3 or 4
             if (self->font->Has(*s) == 0) {
                 if (GetFontById(3)->Has(*s) != 0) {
                     d += FormatToString(d, "&%c%c&.", g_fontEscapeKeys[3], *s);
@@ -286,6 +291,7 @@ void SubstituteScreenElementGlyphs(ScreenElement* self)
                     goto next;
                 }
             }
+            // A '/' before digits: the digits in the small style
             if (*s == 0x2F) {
                 if (g_charClassFlags[s[1]] & 4) {
                     d += FormatToString(d, "^05~b2a83d/");
@@ -313,6 +319,7 @@ void SubstituteScreenElementGlyphs(ScreenElement* self)
     CopyString(self->text, buf);
 }
 
+// Sets the scale the element's text is measured and drawn at.
 void SetScreenElementScale(ScreenElement* self, f32 v)
 {
     self->scale = v;
@@ -355,31 +362,37 @@ void DrawScreenElementText(ScreenElement* self)
 
 LINKER_REMNANT(func_001AA890);
 
+// The time the element takes to slide in.
 f32 GetScreenElementSlideInTime(ScreenElement* self)
 {
     return self->inTime;
 }
 
+// The time the element stays shown before it slides out (0 for ever).
 f32 GetScreenElementHoldTime(ScreenElement* self)
 {
     return self->holdTime;
 }
 
+// The time the element takes to slide out.
 f32 GetScreenElementSlideOutTime(ScreenElement* self)
 {
     return self->outTime;
 }
 
+// Sets the time the element takes to slide in.
 void SetScreenElementSlideInTime(ScreenElement* self, f32 v)
 {
     self->inTime = v;
 }
 
+// Sets the time the element stays shown (0 for ever).
 void SetScreenElementHoldTime(ScreenElement* self, f32 v)
 {
     self->holdTime = v;
 }
 
+// Sets the time the element takes to slide out.
 void SetScreenElementSlideOutTime(ScreenElement* self, f32 v)
 {
     self->outTime = v;
@@ -509,6 +522,8 @@ void PlaceScreenElement(ScreenElement* self)
     f32 y1 = 492.80002f;
     f32 y0 = x0;
 
+    // The free area: the screen, less the first element along the anchor chain that is on screen
+    // with this one
     if (r->anchor != -1) {
         ScreenElement** objs = (ScreenElement**)g_screenElements;
         ElementPlace* recs = (ElementPlace*)&g_elementPlaces;
@@ -534,6 +549,7 @@ void PlaceScreenElement(ScreenElement* self)
             r = &recs[r->anchor];
         } while (r->anchor != -1);
     }
+    // The shown place within it, snapped to whole screen lines (1.1 units each)
     f32 a = self->place->dx;
     if (a == 0.0f) {
         self->shownX = (x1 - x0 - self->w) * 0.5f;
@@ -554,6 +570,7 @@ void PlaceScreenElement(ScreenElement* self)
     self->hiddenX = self->shownX;
     self->shownY = t;
     self->hiddenY = t;
+    // The hidden place, past the edge it slides in from
     switch (self->place->from) {
     case 0: self->hiddenX = -self->w; break;
     case 1: self->hiddenX = 640.0f; break;
@@ -646,6 +663,7 @@ void UpdateCounterCaption(CounterCaption* self)
 
     UpdateScreenElementSlide(self);
     p = self->target;
+    // Count the shown value toward the target at the rate, carrying the fraction between frames
     if (self->shown == *p) {
         return;
     }
@@ -664,6 +682,7 @@ void UpdateCounterCaption(CounterCaption* self)
     } else {
         self->shown = *p;
     }
+    // Arrived: call the done callback once, then rebuild the text and size
     if (self->shown == *self->target && self->onDone != 0) {
         self->onDone(self->doneArg);
         self->onDone = 0;
@@ -726,9 +745,11 @@ void DrawCounterCaption(CounterCaption* self)
 void FormatCounterCaption(CounterCaption* self)
 {
     switch (self->index) {
+    // Lives
     case 3:
         FormatToStringBounded(self->text, 0x200, "%c%d", 0x4C, self->shown);
         break;
+    // Clue bottles found of the level's, the glyph changing once all are found
     case 4:
         if (*self->limit != 0) {
             FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, *self->limit,
@@ -737,6 +758,7 @@ void FormatCounterCaption(CounterCaption* self)
             self->text[0] = 0;
         }
         break;
+    // Treasure keys of the episode, in episodes 1 to 4
     case 5:
         if ((u32)(g_saveData->episodeIndex - 1) < 4) {
             FormatToStringBounded(self->text, 0x200, "%d%c", self->shown, 0x4B);
@@ -744,6 +766,7 @@ void FormatCounterCaption(CounterCaption* self)
             self->text[0] = 0;
         }
         break;
+    // Coins, where the world has them
     case 6:
         if (g_currentWorld->coinsEnabled != 0) {
             FormatToStringBounded(self->text, 0x200, "%c%d", 0x43, self->shown);
@@ -775,6 +798,7 @@ void FormatCounterCaption(CounterCaption* self)
     case 12:
         FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, *self->limit, 0x64);
         break;
+    // A row of five icons, filled up to the count
     case 13:
         FormatToStringBounded(self->text, 0x200, "%c%c%c%c%c%c", 's',
                       self->shown >= 1 ? 'b' : 'm', self->shown >= 2 ? 'b' : 'm',
@@ -787,6 +811,7 @@ void FormatCounterCaption(CounterCaption* self)
     case 15:
         FormatToStringBounded(self->text, 0x200, "%c%d/5", 0x46, self->shown);
         break;
+    // A percentage
     case 36:
         FormatToStringBounded(self->text, 0x200, "%d%%", self->shown);
         break;
@@ -898,6 +923,7 @@ void StartTimer(TimerElement* self, f32 x)
     self->vt->show(self);
 }
 
+// Sets how fast the timer runs (negative counts down).
 void SetTimerRate(TimerElement* self, f32 value)
 {
     self->rate = value;
@@ -934,6 +960,7 @@ void StepTimer(TimerElement* self, f32 dt)
     s32 hund = (s32)(t * 10.0f);
     s32 tenth = (s32)((t - (f32)sec) * 10.0f);
 
+    // Tick sounds: one each second, or two a second in the last ten seconds of a countdown
     if (self->state == 2)
     {
         f32 rate = self->rate;
@@ -958,6 +985,7 @@ void StepTimer(TimerElement* self, f32 dt)
     self->lastTenth = tenth;
     self->lastSecond = sec;
 
+    // Advance the time; warn once at warnAt, and end at the limit
     if (g_gameClock.running != 0 && self->state == 2 && (g_padRouting & 2))
     {
         s32 warn = 0;
@@ -995,6 +1023,8 @@ void StepTimer(TimerElement* self, f32 dt)
         t = __builtin_fabsf(self->time);
     }
 
+    // Rebuild the text when a shown digit changes: seconds and tenths below ten seconds, else
+    // minutes and seconds
     s32 show = 0;
     s32 tenths = 0;
     s32 hi;
@@ -1040,16 +1070,19 @@ void SetTimerState(TimerElement* self, s32 state)
     }
 }
 
+// The pair controller's count caption never times out.
 f32 GetPairCaptionHoldTime(void)
 {
     return 0.0f;
 }
 
+// The minigame count caption never times out.
 f32 GetMinigameCountCaptionHoldTime(void)
 {
     return 0.0f;
 }
 
+// The swamp skiff's fuel caption never times out.
 f32 GetSwampSkiffFuelCaptionHoldTime(void)
 {
     return 0.0f;
@@ -1070,8 +1103,8 @@ static inline s32 StartGaugeCount(GaugeBar* g)
 }
 
 // Sets up the gauge element: font, scale, bar size and position from the gauge constants, and the
-// number of segments and cells per segment according to the current level index (the fill starts
-// full for levels 2 and 3); the letter position is derived from the font's size.
+// number of segments and cells per segment by the current episode (the fill starts full in
+// episodes 2 and 3); the letter position is derived from the font's size.
 void InitGauge(GaugeBar* self)
 {
     s32 n = 4;
@@ -1158,6 +1191,7 @@ RampProfile g_gaugeFillRamp = { 0.5f, 0.25f, 0.2f, 0.0f };
 void DrawGauge(GaugeBar* self)
 {
     TextBoxLayout out;
+    // For a moment after a change the fill flashes and the letter shakes
     f32 t = 0.0f;
     s32 flag = 0;
     if (self->changedAt != t) {
@@ -1166,6 +1200,7 @@ void DrawGauge(GaugeBar* self)
         flag = d < 0.75f;
     }
     u32 grey = 0xFF808080;
+    // The dark bar, then the fill rising from its bottom, flashing from red to grey
     self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, 0);
     f32 y = self->barH;
     f32 h = self->fill * y;
@@ -1196,6 +1231,7 @@ void DrawGauge(GaugeBar* self)
     }
     WriteColoredSpritePacket(col.r, col.g, col.b, col.a, out.x, out.y, out.x + out.w, out.y + out.h, &g_gsPacketWriter);
     }
+    // The gauge's icon (glyph 0x7A), then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
     ElementFontView* text = (ElementFontView*)self->font;
     FontMethodEntry* ve = &text->vtbl[8];
@@ -1402,6 +1438,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     if (n == 0) {
         return;
     }
+    // The frame stretches from the hidden x as the blend rises
     x = self->shownX;
     y = self->hiddenX;
     c = ClampFloatSelect::Of(self->blend / (1.0f / (f32)n), 0.0f, 1.0f);
@@ -1421,6 +1458,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
             o->vt->drawBox((Font*)((u8*)o + o->vt->adj9), self->frame, &out, &g_gsPacketWriter);
         }
     }
+    // Each character slides in a step after the one before it
     FontCalls::Begin(self->font, 0, &g_gsPacketWriter);
     for (i = 0; i < n; i++) {
         s32 ch = self->text[i];
@@ -1632,10 +1670,12 @@ void DrawMessageElement(CopiedTextCaption* self)
     if (self->text[0] == 0) {
         return;
     }
+    // Hidden under an open typed-text caption box
     g = &g_typedTextCaptionBox;
     if (g->mode != 0 && (u32)(g->state - 1) < 2) {
         return;
     }
+    // An announcement moves with the letterbox; a message fades with its blend
     if (self->announce != 0) {
         scale = 1.0f;
         off = (1.0f - g_letterboxElement.blend) * 66.40001f;
@@ -1654,6 +1694,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     out.Color(&slot.v);
     out.SetHorizontalAlign(TEXT_ALIGN_START);
     out.SetVerticalAlign(TEXT_ALIGN_START);
+    // A message sits on a translucent black bar along the bottom (unfaded over a map page)
     if (self->announce == 0) {
         WarpPageList* g2 = &g_mapScreenList;
         PacketWriter* s = &g_gsPacketWriter;
@@ -1757,11 +1798,13 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
     GameProgress* gg;
 
     if (self->mode != newval) {
+        // While the screen fades out, it keeps its mode
         if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
             if (newval == 3 || newval == 0) {
                 newval = self->mode;
             }
         }
+        // While it fades in, the bars come up only for a new level, announcing the level's name
         if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_IN) {
             if ((u32)(newval - 1) < 2) {
                 newval = 0;
@@ -1780,6 +1823,7 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
                 }
             }
         }
+        // Going away takes the announcement and the cycling glyph with it
         if (self->mode != newval && newval == 0) {
             CopiedTextCaption* a = &g_copiedTextCaption;
             if (a->announce != 0) {
@@ -2120,6 +2164,7 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     if (self->mode == 0) {
         return;
     }
+    // With the letterbox it stays 2 s; otherwise it hides a second after the save job ends
     d = g_elapsedTime - self->since;
     if (self->mode == 2) {
         if (g_letterboxElement.mode == self->mode) {

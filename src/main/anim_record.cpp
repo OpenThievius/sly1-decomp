@@ -139,6 +139,7 @@ void SendTextureRegisters(TextureTable* obj, s32 entry, s32 cell, s32 flag, void
     FillMemory(&d, 0, 8);
     FillMemory(&e, 0, 8);
 
+    // TEX0: the image and palette (context 2 for kind 5, else context 1).
     a.bits = GetTextureRegisterBits(obj, entry, cell);
     s32 kindA = 7;
     if (sel != 0) {
@@ -146,6 +147,7 @@ void SendTextureRegisters(TextureTable* obj, s32 entry, s32 cell, s32 flag, void
     }
     AddGifRegisterWrite((PacketWriter*)ctx, kindA, a.bits);
 
+    // TEX1: fixed level of detail, bilinear filtering.
     b.bits = ((b.bits | one | 0x20) & ~0x1C0ULL) | 0x40;
     s32 kindB = 0x15;
     if (sel != 0) {
@@ -153,6 +155,7 @@ void SendTextureRegisters(TextureTable* obj, s32 entry, s32 cell, s32 flag, void
     }
     AddGifRegisterWrite((PacketWriter*)ctx, kindB, b.bits);
 
+    // CLAMP: clamp in u (flag 1) and in v (flag 2), else repeat.
     if (obj->flags & 1) {
         e.bits = (e.bits & ~3ULL) | one;
     }
@@ -295,6 +298,8 @@ void LoadScreenResources(BufferedStream* self)
     g_cursorAnimatorCount = ReadBufferedU16((BufferedStream*)self);
     g_cursorAnimators = (CursorAnimator**)AllocateZeroedFrontMemory(g_cursorAnimatorCount * 4);
     out = g_cursorAnimators;
+    // Each animated record: its animator (a cursor), its texture tables and, by kind, the
+    // packet buffers its frames need.
     for (i = 0; i < g_animRecordCount; i++) {
         rec = &g_animRecords[i];
         ReadBufferedStreamBytes((BufferedStream*)self, 0x14, rec);
@@ -382,6 +387,7 @@ void LoadScreenResources(BufferedStream* self)
             break;
         }
     }
+    // Then the fonts and the cursors, and the images: placed, packed and uploaded by mask.
     LoadFonts(self);
     for (s32 k = 0; k < g_cursorAnimatorCount; k++) {
         g_cursorAnimators[k]->methods->bind(g_cursorAnimators[k]);
@@ -449,6 +455,8 @@ void BuildAnimRecordGifPackets(s32 mask)
         }
         for (j = 0; j < rec->count; j++) {
             ents = rec->ents;
+            // One packet per frame: TEST and ALPHA by the record's flags (kind 10 and flag 8 fixed
+            // settings, flag 0x20 and 0x10 test variants), the fog colour and the texture.
             switch (rec->kind) {
             case 1:
             case 6:
@@ -485,6 +493,8 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(rec->elems, j, 0, rec->kind, &buf);
                 CloseDmaTag(&buf);
                 break;
+            // Four packets per frame: the textured pass (or a plain one), two untextured setup
+            // passes, a colour pass at half the record's colour, and the reserved draw data.
             case 4:
                 InitGifPacket(&buf);
                 UsePacketBufferMemory(&buf, ents->type, ents->data + j * ents->type);
@@ -546,6 +556,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 ReserveGifPackedData(&buf, 0x4D, 0, 1, 4, 0);
                 CloseDmaTag(&buf);
                 break;
+            // A plain textured setup, alpha by kind.
             case 2:
             case 3:
                 InitGifPacket(&buf);
@@ -560,6 +571,8 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(rec->elems, j, 0, rec->kind, &buf);
                 CloseGifTag(&buf, 1);
                 break;
+            // Three textured passes per frame: the image, then palette cells 1 and 2 (or the linked
+            // record's image) without fog.
             case 0: {
                 InitGifPacket(&buf);
                 UsePacketBufferMemory(&buf, ents->type, ents->data + j * ents->type);
@@ -611,6 +624,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 CloseDmaTag(&buf);
                 break;
             }
+            // Context 2's TEST and ALPHA with the texture.
             case 5:
                 InitGifPacket(&buf);
                 UsePacketBufferMemory(&buf, ents->type, ents->data + j * ents->type);
@@ -621,6 +635,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(rec->elems, j, 0, rec->kind, &buf);
                 CloseDmaTag(&buf);
                 break;
+            // Untextured, fixed TEST and ALPHA.
             case 9:
                 InitGifPacket(&buf);
                 UsePacketBufferMemory(&buf, ents->type, ents->data + j * ents->type);
@@ -692,6 +707,7 @@ void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
         Vu0::Q(*rgb) = Vu0::FromFloats(v, v, v);
         return;
     }
+    // Six sectors of 60 degrees: i the sector, f the way through it.
     if (h == 360.0f) h = 0.0f;
     h *= 0.016666668f;
     s32 i = (s32)RoundDown(h);

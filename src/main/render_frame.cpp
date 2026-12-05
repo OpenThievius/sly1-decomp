@@ -213,6 +213,7 @@ s32 PackFrameColors(s32 cause)
 // packet buffer memory and starts the render thread.
 void InitRenderFrames(void)
 {
+    // Each frame's packet buffers, frame data and the lists of what it holds back until drawn.
     for (u32 i = 0; i < 2; i++) {
         RenderFrame* frame = &g_renderFrames[i];
         frame->bufA = g_packetBufferMemory + i * 0x80000;
@@ -230,6 +231,7 @@ void InitRenderFrames(void)
     EnableInterruptCause(5);
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
+    // The CRC-32 table VerifyCodeChecksum uses, in the GS packet memory before any packet.
     u32* table = (u32*)g_packetBufferMemory;
     s32 n = 0;
     do {
@@ -281,7 +283,8 @@ void AddDmaRefTagIfChanged(void* list, void* value, void* end)
 {
     if (g_lastDmaRefStart != value) {
         g_lastDmaRefStart = value;
-        // as a word (a physical address among them), so this call views it with a pointer.
+        // The list is passed as an untyped word (a physical address among them), so the call
+        // views it as a packet writer.
         AddDmaRefTag((PacketWriter*)list, ((u32)((u8*)end - (u8*)value) + 15) >> 4, value);
     }
 }
@@ -419,6 +422,7 @@ void ReleaseFrameNodes(RenderFrame* self)
 {
     ListFrame it;
     FrameNode* node;
+    // Released objects go back to their owner's unregistered list.
     if (IsListEmpty(&self->releasedObjects) == 0) {
         BeginListWalk::Of(&it, &self->releasedObjects);
         while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
@@ -428,6 +432,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         ClearList(&self->releasedObjects);
         g_activeListFrames = it.prev;
     }
+    // Detached records and their render slots go back to the world's pools.
     if (IsListEmpty(&self->detachedRecords) == 0) {
         BeginListWalk::Of(&it, &self->detachedRecords);
         while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
@@ -440,6 +445,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         ClearList(&self->detachedRecords);
         g_activeListFrames = it.prev;
     }
+    // Deferred range records go back to their pool.
     if (IsListEmpty(&self->deferredReleases) == 0) {
         BeginListWalk::Of(&it, &self->deferredReleases);
         while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
@@ -498,6 +504,8 @@ void BlitFrameToDisplay(void)
     InitGifPacket(&writer);
     UsePacketBufferMemory(&writer, 100, packet);
     BeginDmaTag(&writer);
+    // Set up a textured copy between the two buffers: the target frame, the source texture at
+    // the field offset, bilinear filtering, the depth test always passing.
     BeginGifTag(&writer, 0, 1, 0xE);
     u64 frame = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnvBlockOdd : g_drawEnvBlockEven);
     AddGifRegisterWrite(&writer, 0x3F, (u64)0);
@@ -511,6 +519,7 @@ void BlitFrameToDisplay(void)
     AddGifRegisterWrite(&writer, 1, 0x3F80000080808080ULL);
     AddGifRegisterWrite(&writer, 0x40, 0xDE0001027F0000ULL);
     BeginGifTag(&writer, 0x156, 2, 0x43);
+    // 640 pixels in 20 columns of 32, taking the lines of the current field.
     s32 fieldV = (g_displayFieldParity & 1) ? 0 : 8;
     for (s32 column = 0; column < 0x280; column += 0x20) {
         AddGifUvEntry(&writer, column << 4, fieldV);
@@ -518,6 +527,7 @@ void BlitFrameToDisplay(void)
         AddGifUvEntry(&writer, (column + 0x20) << 4, fieldV + 0xE00);
         AddGifXyzfEntry(&writer, (column + 0x6E0) << 4, 0x8700, 0, 0);
     }
+    // Restore the frame register and the scissor, then finish.
     BeginGifTag(&writer, 0, 1, 0xE);
     AddGifRegisterWrite(&writer, 0x4E, FrameBits(frame));
     AddGifRegisterWrite(&writer, 0x40, 0xDF0000027F0000ULL);

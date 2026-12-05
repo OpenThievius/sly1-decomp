@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL uses its own floats at 0x26BB30..3C, keeps the sound at 0x598 and has a case 20 that calls func_eu_001DE018(6) and stores HasStreamVoice().
+// PAL uses its own floats at 0x26BB30..3C, keeps the sound at 0x598 and has a case 20 that calls
+// GetLoadedKeyRecord(6) and stores HasStreamVoice().
 extern f32 D_eu_0026BB30;
 extern f32 D_eu_0026BB34;
 extern f32 D_eu_0026BB38;
@@ -9,6 +10,8 @@ s32 HasStreamVoice(void);
 void OpenKeyRecord(KeyRecord* self);
 void* GetLoadedKeyRecord(s32 n);
 
+// Handles leaving page `from` for page `to`, as US's; PAL starts the autosave notice's voice
+// line here, from loaded key record 6.
 void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to)
 {
     if (from == to) {

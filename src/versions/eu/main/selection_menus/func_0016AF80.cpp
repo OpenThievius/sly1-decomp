@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the names come from a text table (func_eu_001DDAB0 ids 0x16, 0x18, 0x17), and the empty label and the flagged case go through PAL-only func_eu_001AB238 (with PAL's own empty string D_eu_0024CC20) and func_eu_001ADF10. The caption's announce flag is at +0x974 (PalCopiedTextCaption).
+// Updates the two captions for the current choice (ShowCurrentObjectCaptions in
+// selection_menus.cpp). PAL: the names come from the text table (GetTextTableEntry ids 0x16,
+// 0x18, 0x17), and the empty label and the done episode go through PAL-only
+// SetScreenElementByteText (with PAL's own empty string D_eu_0024CC20) and
+// SetEpisodeSummaryWideText. The caption's announce flag is at +0x974 (PalCopiedTextCaption).
 const char* GetTextTableEntry(s32 id);
 void SetScreenElementByteText(void* self, const char* s);
 void SetEpisodeSummaryWideText(void* self);

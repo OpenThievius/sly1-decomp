@@ -3,6 +3,9 @@
 // PAL: the arc's phase and target at 0x578/0x580 and the caption box's state at 0x570; calls PAL's func_eu_001AB238 where US calls vtable slot 8.
 void SetScreenElementByteText(void* self, s32 v);
 
+// Sets the object the arc points at. When the caption box is in state 4 the arc is retargeted at
+// once: with a target it goes to phase 1 and fades up, without one it goes to phase 3 and clears
+// its special object.
 void SetArcTarget(PalHeldItemSparkle* self, void* value)
 {
     if (value == self->target) return;

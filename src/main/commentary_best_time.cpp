@@ -106,6 +106,8 @@ void InitCommentaryPromptElement(SprintCaption* self)
     const LevelEntry* e;
 
     SetupScreenElementText(self);
+    // The level's entry supplies the sprint time, the commentary and the credits when the world
+    // has none of its own.
     e = (const LevelEntry*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (e) {
         if (e->timerDuration != 0.0f) {
@@ -125,6 +127,8 @@ void InitCommentaryPromptElement(SprintCaption* self)
     SetScreenElementScale(self, 0.6f);
     // retail needs the alias flags of the address (docs/toolchain/alias-classes.md)
     *&self->color = 0xDF7F7F7F;
+    // The sprint is on offer once unlocked; a level with bit 8 (its sprint beaten [inference])
+    // prompts for its commentary while some is left.
     if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
@@ -153,6 +157,8 @@ void UpdateBestTimeState(SprintCaption* self)
 {
     UpdateScreenElementSlide(self);
     switch (self->state) {
+    // Off and available: L1 starts the bonus commentary and shows the level's credits; the prompt
+    // goes away after five seconds of play.
     case SPRINT_CAPTION_STATE_OFF:
     case SPRINT_CAPTION_STATE_AVAILABLE:
     {
@@ -174,6 +180,8 @@ void UpdateBestTimeState(SprintCaption* self)
         }
     break;
     }
+    // Running: the timer counts down; when it stops the run is over. The best time shows while
+    // the run is still ahead of it.
     case SPRINT_CAPTION_STATE_RUNNING:
     {
         TimerElement* o = &g_timerElement;
@@ -204,6 +212,7 @@ void SetBestTimeState(SprintCaption* self, s32 n)
     if (self->state == n) {
         return;
     }
+    // Leaving the old state.
     switch (self->state) {
     case SPRINT_CAPTION_STATE_AVAILABLE:
         if (self->pressed != 0) {
@@ -217,7 +226,10 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         self->vt->hide(self);
         break;
     }
+    // Entering the new one.
     switch (n) {
+    // Running: no charms, the countdown starts, and the caption shows the best time (tenths under
+    // a second) or the start message.
     case SPRINT_CAPTION_STATE_RUNNING: {
         f32 zero = 0.0f;
         f32 one = 1.0f;
@@ -248,6 +260,8 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         self->vt->show(self);
         break;
     }
+    // Finished: time left beats the sprint (first time: count it, maybe unlock the reward),
+    // a better time is kept and saved; no time left is a fail. The pause menu tells the outcome.
     case SPRINT_CAPTION_STATE_FINISHED: {
         TimerElement* o = &g_timerElement;
         s32 id;
@@ -290,6 +304,7 @@ void SetBestTimeState(SprintCaption* self, s32 n)
     self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
 }
 
+// Draws a frame style's box through its font's drawBox method, when the style has a font.
 struct FrameFont {
     static void Draw(FrameStyle* h, LayoutBuilder* out, void* tbl)
     {

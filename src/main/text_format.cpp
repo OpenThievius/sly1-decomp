@@ -187,6 +187,7 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
             s32 adv = 0;
             next = state;
             switch (state) {
+            // The '%' (a "%%" is complete at once)
             case 0: {
                 s8 c = *p;
                 if (c != 0x25) {
@@ -204,6 +205,7 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
                 }
                 break;
             }
+            // The flags: - + space # 0
             case 1:
                 switch ((s8)((u8)*p - 0x20)) {
                 case 13:
@@ -231,6 +233,8 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
                     break;
                 }
                 break;
+            // The width (a number, or '*' from the arguments, negative meaning left-aligned),
+            // and a '.' that announces a precision
             case 2:
                 if (*p == 0x2A) {
                     s32* ap = *va;
@@ -254,6 +258,7 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
                     next = 4;
                 }
                 break;
+            // The precision; an explicit 0 is remembered as noprec
             case 3:
                 if (*p == 0x2A) {
                     s32* ap = *va;
@@ -269,6 +274,8 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
                 spec->noprec = spec->prec == 0;
                 next = 4;
                 break;
+            // The length: h is 16 bits, l, ll, L and q are 64; v and V a vector of 3 or 4 floats,
+            // m and M a 3 by 3 or 4 by 4 matrix
             case 4: {
                 switch ((s8)((u8)*p - 0x4C)) {
                 case 28:
@@ -314,6 +321,7 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
                 next = 5;
                 break;
             }
+            // The conversion letter, lower-cased, an upper-case one setting the upper flag
             case 5:
                 if (*p != 0x25) {
                     s32 e = *p;
@@ -380,6 +388,7 @@ void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str)
 s32 ExtractIntegerSign(FormatSpec* self, void* dst)
 {
     s32 ret = 0;
+    // Widen the argument to 64 bits: a short's low 16 bits, an int's high word cleared
     if (self->length != 1) {
         if (self->length < 2) {
             if (self->length == 0) {
@@ -389,6 +398,7 @@ s32 ExtractIntegerSign(FormatSpec* self, void* dst)
     } else {
         *(u64*)dst = *(u16*)dst;
     }
+    // Signed conversions print the magnitude
     if (self->conv == 'd' || self->conv == 'i') {
         switch (self->length) {
         case 0:
@@ -473,6 +483,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
     s32 n;
 
     val.v = value;
+    // A precision turns zero padding off; a zero with an explicit precision of 0 prints no digits
     if (self->noprec != 0 || self->prec != 0) {
         self->zero = 0;
     }
@@ -481,6 +492,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
         zeros = 0;
         ndig = 0;
     } else {
+        // The sign or the alternate prefix, then the digits; zeros make up the precision
         s32 neg = ExtractIntegerSign(self, &val);
         zeros = self->prec;
         pfx[0] = 0;
@@ -522,6 +534,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
         UppercaseString(pfx);
         UppercaseString(buf);
     }
+    // Pad to the width: spaces before or after, or zeros between the prefix and the digits
     total = plen + zeros + ndig;
     lead = 0;
     trail = 0;
@@ -537,6 +550,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
             lead = rem;
         }
     }
+    // Spaces, prefix, zeros, digits, spaces
     padc[0] = ' ';
     n = lead;
     while (n-- > 0) {
@@ -606,12 +620,14 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double v)
 {
     DoubleBits bits;
     bits.d = v;
+    // Infinity and NaN
     if ((bits.u & 0x7FF0000000000000UL) == 0x7FF0000000000000UL) {
         const char* s = (bits.u & 0x000FFFFFFFFFFFFFUL) ? "(nan)" : "(inf)";
         CopyString(buf, (char*)s);
         return GetStringLength(buf);
     }
     char* out = buf;
+    // Exponent form for e, and for g when the exponent is out of the precision's range
     s32 e = GetDecimalExponent(v);
     s32 isE = sp->conv == 'e';
     if (sp->conv == 'g') {
@@ -623,11 +639,13 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double v)
     s32 base = 0;
     if (isE) base = e;
     s32 prec = sp->prec;
+    // Round by half a unit of the last digit kept, which may carry the exponent up
     f32 p = Power(10.0f, (f32)(base - prec));
     double r = AddDoubles(v, MultiplyDoubles(ConvertFloatToDouble(p), 0.5));
     s32 e2 = GetDecimalExponent(r);
     if (e < GetDecimalExponent(r)) e = e2;
     s32 n, i;
+    // The digits before the point: one in exponent form, else the integer part
     if (isE) {
         n = 1;
         i = e;
@@ -641,6 +659,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double v)
     while (n-- > 0) {
         *out++ = GetDecimalDigit(r, e, i--);
     }
+    // The point and the precision's digits (g strips trailing zeros and a bare point)
     if (sp->noprec == 0) {
         *out++ = '.';
         n = sp->prec;
@@ -652,6 +671,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double v)
             if (buf < out && out[-1] == '.') out--;
         }
     }
+    // The exponent: e, its sign and three digits
     if (isE) {
         *out++ = 'e';
         if (e < 0) {
@@ -686,11 +706,13 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* ctx, double value)
     s32 width;
     s32 total;
     s32 neg;
+    // The default precision, 6 (1 for g with an explicit 0)
     if (spec->prec == 0 && spec->noprec == 0) {
         spec->prec = 6;
     } else if (spec->noprec != 0 && spec->conv == 0x67) {
         spec->prec = 1;
     }
+    // The sign, then the digits
     neg = value < 0.0;
     if (neg) value = 0.0 - value;
     sign[0] = 0;
@@ -701,6 +723,7 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* ctx, double value)
     len = FormatFloatDigits(buf, 0x1B5, spec, value);
     buf[len] = 0;
     if (spec->upper) UppercaseString(buf);
+    // Pad to the width: spaces before or after, or zeros after the sign
     width = spec->width;
     total = slen + len;
     lead = 0;
@@ -756,6 +779,7 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
         FormatStringArg(sp, (PaddedOutput*)c, *(const char**)p);
         return;
     }
+    // A pointer prints as 8 hex digits
     case 'p':
         sp->prec = 8;
         sp->conv = 'x';
@@ -768,6 +792,7 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
         FormatIntegerArg(sp, c, v);
         return;
     case 'e': case 'f': case 'g':
+        // A vector or matrix: a pointer to floats, printed as rows in braces
         if (sp->vectorCount != 0) {
             const char* newline = "
 ";
@@ -831,6 +856,7 @@ s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args)
     loc.va = args;
     if (*cursor != 0) {
         do {
+            // Copy the text up to the next '%', then format that conversion
             char* percent = FindCharInString(cursor, '%');
             s32 n = (s32)percent - (s32)cursor;
             if (percent == 0) {
@@ -923,6 +949,7 @@ s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
 
 LINKER_REMNANT(func_001E20F8);
 
+// The length of a zero-terminated string (strlen).
 extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*s) { s++; length++; } return length; }
 
 // Copies src, including its terminator, to dst and gives dst.

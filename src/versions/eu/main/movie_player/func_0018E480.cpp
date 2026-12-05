@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: an index under 16 gives the text of its id in a table; anything else gives one fallback string.
-// D_eu_0026AC20 is US g_movieTitles, at an address the tools do not pair.
+// The title of a movie (GetMovieTitle in movie_player.cpp). PAL: an index under 16 gives the text
+// of its id in a table; anything else gives one fallback string. D_eu_0026AC20 is US
+// g_movieTitles, at an address the tools do not pair.
 
 extern s32 D_eu_0026AC20[];
 extern u8 D_eu_0027F0B0[];

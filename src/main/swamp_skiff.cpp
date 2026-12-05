@@ -179,6 +179,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     PlacedObject* x;
     PlacedObject* h;
 
+    // The group's frame
     SetListLinkOffset((ObjectList*)&self->cells, 8);
     ReadBufferedRotation3((BufferedStream*)rd, &self->rot);
     ReadBufferedVector3((BufferedStream*)rd, &self->pos);
@@ -187,6 +188,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     {
         self->desc->recomputeFrame(self);
     }
+    // Its members: a clone of a spawned object, or a new record that loads itself
     for (i = 0; i < n; i++)
     {
         GroupCell* cell;
@@ -209,6 +211,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         AppendToList((ObjectList*)&self->cells, cell);
         arr[i] = c;
     }
+    // Per-member overrides, each naming a member (or an object found under one) by id
     cnt = ReadBufferedU8((BufferedStream*)rd);
     for (j = 0; j < cnt; j++)
     {
@@ -258,6 +261,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         }
         ReadPropertyRecords(t, rd);
     }
+    // Attach every member to the group's parent
     for (i = 0; i < n; i++)
     {
         c = arr[i];
@@ -267,6 +271,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         }
         c->desc->reparent(c, self->parent);
     }
+    // A group of one member takes the slot objects that follow as its children
     if (n == 1)
     {
         ObjectList* list = &self->children;
@@ -396,6 +401,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     Mat3 a;
 
     StepCollider(self, dt);
+    // Turn toward the heading, tilted onto the ground normal
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &b);
     BuildShortestArcRotation(&g_unitZVector, &self->groundNormal, &a);
     {
@@ -418,6 +424,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
         b = r;
     }
     TurnColliderTowardRotation(self, dt, &b, g_swampSkiffTurnGain);
+    // Drive along the heading, weaker while still turning and once airborne
     Mat3 u;
     Mat3 v;
     Mat3 c;
@@ -431,6 +438,8 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     f32 k2 = g_unitRange.Limit(g_swampSkiffAirborneDriveCurve.x + phase * (g_swampSkiffAirborneDriveCurve.y + phase * g_swampSkiffAirborneDriveCurve.z));
     Vu0::Q(force) = Vu0::MulX(Vu0::Q(c.r[0]), Vu0::Scalar(k1 * k2 * self->push));
     AddColliderForce(self, &force);
+    // Drag against the horizontal velocity, growing with speed so the push tops out at the top
+    // speed
     Vec4 drag;
     drag = self->velocity;
     drag.z = 0.0f;
@@ -473,6 +482,8 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         self->topSpeed = g_swampSkiffNoticeTopSpeed;
         self->pushStrength = g_swampSkiffNoticePushStrength;
     }
+    // The ground normal: the mean of the surface normals under the four probes (a moving
+    // surface's moved by its oscillator); a hit steeper than 0.7 keeps the old normal
     sum = *(Vec4*)&g_zeroVector;
     s32* np;
     Collider*** lp;
@@ -511,10 +522,10 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     ClearRootTries(self);
 }
 
-// Gives the not yet taken object (of the ones found by id 0x48) that the collider is moving toward:
-// it tests each object's anchor segment against a point ahead of the collider, takes the one with
-// the smallest parameter below a limit whose direction is within a limit angle of the heading, or 0
-// if there is none.
+// Picks the unlit tiki torch (kind 0x48) for the flamethrower: from where the flame carrier will be
+// a lookahead time ahead, each torch's aim point at that time is measured against the carrier,
+// and the one with the smallest measure under the search range whose direction is within the
+// limit angle of the heading is taken; 0 if there is none.
 TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
 {
     TikiTorch* list[0x40];
@@ -524,12 +535,14 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
     Vec4 start;
     Vec4 diff;
     TikiTorch* best = 0;
+    // Where the flame carrier will be after the lookahead time
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
     Vu0::Q(ahead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->velocity), Vu0::Vec::ScalarAt(g_swampSkiffTorchLookaheadTime)).q;
     ConvertPositionToWorld(self->carryNode, &here);
     Vu0::Q(start) = Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(self->carryNode->pos)), Vu0::Vec::Of(ahead)).q;
     Vu0::Q(diff) = Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(here)).q;
     f32 nearest = g_swampSkiffTorchSearchRange;
+    // Each unlit torch, at its place after the same time
     s32 n = GatherObjectsById(self->world, 5, 0x48, 0, 0x40, list);
     for (s32 i = 0; i < n; i++) {
         Vec4 framePos;
@@ -577,8 +590,9 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
     RaiseAssistForFailure(&g_assistController, 1.0f - c * 0.8f);
 }
 
-// Timer end callback: when flag is 1 and the stage walker is neither at nor heading to SWAMP_SKIFF_STAGE_WON,
-// sets its target to SWAMP_SKIFF_STAGE_TIMED_OUT and applies the delivered ratio to the effect.
+// Timer end callback: when flag is 1 and the stage walker is neither at nor heading to
+// SWAMP_SKIFF_STAGE_WON, sets its target to SWAMP_SKIFF_STAGE_TIMED_OUT and raises the assist level
+// by the share of torches left unlit.
 void EndSwampSkiffOnTimeout(s32 timer, s32 flag)
 {
     s32 keys[4];
@@ -594,15 +608,17 @@ void EndSwampSkiffOnTimeout(s32 timer, s32 flag)
     }
 }
 
+// Activation of the swamp skiff: the switched collider's.
 void HandleSwampSkiffActivation(SwampSkiff* a, void* b)
 {
     HandleSwitchedColliderActivation(a, b);
 }
 
-// Pad control: the stick sets the heading (camera-relative) and the push. A button press (0xC0) at
-// the carry walker's rest key with agents waiting drops the held object and starts a delivery;
-// after its delay the object is taken, counted, and at the delivery limit the stage walker moves on
-// and the timer stops. While the carrier is attached it picks up a held object ahead.
+// Pad control of the swamp skiff: the stick sets the heading (camera-relative) and the push. A fire
+// press (pad bits 0xC0) with the flamethrower at rest (carry walker key 0x3DB) and a fuel shot left
+// fires it; after the light delay the torch it aims at is lit and counted, and at the last torch
+// the stage walker moves on to SWAMP_SKIFF_STAGE_WON and the timer stops. While the flame carrier
+// is attached it aims at the unlit torch ahead. During play the piranhas keep spawning.
 void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
 {
     s32 cur;
@@ -617,6 +633,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->heading);
     }
     self->push = pad->stickMagnitude * self->pushStrength;
+    // Fire: spend a fuel shot and send the flamethrower to its firing key
     if (pad->flags & 0xC0) {
         GetStateWalkerCurrentKey(self->carryWalker, &cur);
         GetStateWalkerTargetKey(self->carryWalker, &tgt);
@@ -630,6 +647,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
             }
         }
     }
+    // After the light delay the target torch catches fire; the last one wins the game
     TikiTorch* held = self->targetTorch;
     if (held != 0 && self->fireTime + g_swampSkiffTorchLightDelay < g_gameClock.time) {
         held->lit = 1;
@@ -653,6 +671,8 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         self->targetTorch = 0;
     }
 settled:
+    // Aim the flamethrower at the next unlit torch ahead while the carrier is attached, else at
+    // its rest target
     if (IsObjectAttached(self->carrier) != 0) {
         if (self->targetTorch == 0) {
             self->targetTorch = FindUnlitTorchAhead(self);
@@ -676,9 +696,8 @@ settled:
     }
 }
 
-// Looks at the stage walker's current key: when it is SWAMP_SKIFF_STAGE_PLAYING and the menus and fade are clear,
-// calls method 14 of the amount caption, the collider caption and the timer element (probably
-// showing them), otherwise method 15 of the same three (probably hiding them).
+// Shows the torch count, the fuel caption and the timer while the stage walker is in
+// SWAMP_SKIFF_STAGE_PLAYING and the menus and fade are clear; hides them otherwise.
 void ShowSwampSkiffDisplays(SwampSkiff* self)
 {
     s32 v;
@@ -696,10 +715,10 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
     g_timerElement.vt->hide(&g_timerElement);
 }
 
-// Once the next place time has come, takes the first unattached agent and places it at a random
-// free node (moved to the used list): position and orientation from the node, velocities cleared,
-// agent state 0x10, node state 1, and schedules the next time. With no free agent the time becomes
-// the largest float, so it stops trying.
+// Once the next spawn time has come, puts the first piranha not in play at a random free spawn
+// node (moved to the used list): position and orientation from the node, velocities cleared,
+// piranha state 0x10, node state 1, and schedules the next time. With every piranha in play the
+// time becomes the largest float, so it stops trying.
 void SpawnPiranhaAtRandomNode(SwampSkiff* self)
 {
     ListFrame frame;
@@ -734,8 +753,8 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
-// Gives the agent's node back: sets its sound state object state to 0, moves it from the used
-// list (0x6A8) to the other list (0x69C) and clears the agent's node.
+// Gives the piranha's spawn node back: its sound state object to state 0, from the used list
+// (0x6A8) to the free list (0x69C), and the piranha's node cleared.
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx)
 {
     void* p = ctx->node;
@@ -766,6 +785,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     Vec4 point;
     Vec4 normal;
     Vec4 gains;
+    // The depth and normal of the contact, the normal moved with a moving surface
     f32 depth = MeasureAttachedSetContactDepth(set, (TurningCollider*)self, &point, &normal);
     if (set->oscillatorPart != 0) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
@@ -774,6 +794,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         ComputeOscillatorDisplacement(set->oscillatorPart->owner, 50.0f, &point, basis, 0, basis, 0);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
     }
+    // Float: push up against gravity by the depth
     f32 push = self->pushFactor * set->pushFactor;
     f32 hold = self->dragFactor * set->dragFactor;
     if (push != 0.0f) {
@@ -781,6 +802,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         ConstrainColliderVector(self, &self->linearAnchor, &v, &v, 0);
         AddColliderForce(self, &v);
     }
+    // Take on the surface's motion: velocity along and across the normal, then spin
     if (hold != 0.0f) {
         Vec4 along;
         Vec4 rest;
@@ -818,6 +840,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         Vu0::Q(aim4) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(spinRest));
         SteerColliderTowardRotation(self, 0, 0, &aim4, &gains.x, dt);
     }
+    // A shallow contact on a flat surface makes its effects [inference: the wake]
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
         SpawnSurfaceContactEffects(self, (u8*)set, (Quad16*)&at, dt, (Quad16*)&point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
@@ -827,9 +850,10 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
 }
 
 // Handles notifications after the base handler: 0xB clears the notice value, 0xA sets it, and 0x14
-// from the stage walker reacts to its key. At SWAMP_SKIFF_STAGE_PLAYING the game starts (caption targets, the world's
-// active follower and the timer with its limit, calling EndSwampSkiffOnTimeout); its end
-// (won or timed out) stops the timer, hide the captions and the timer and release the active follower.
+// from the stage walker reacts to its key. At SWAMP_SKIFF_STAGE_PLAYING the game starts (caption
+// targets, the world's active follower and the timer with its limit, calling
+// EndSwampSkiffOnTimeout); its end (won or timed out) stops the timer, hides the captions and the
+// timer and releases the active follower.
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
 {
     s32 code;
@@ -870,12 +894,13 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
     }
 }
 
+// Start of a piranha: the common agent start.
 void StartPiranha(Piranha* self)
 {
     StartAgent(self);
 }
 
-// Physics step of an agent of the swamp skiff: when it has a notice value and its arrival time
+// Physics step of a piranha: when it has a notice value and its arrival time
 // has passed, it applies the turning collider's drive, an acceleration toward the heading velocity
 // (limited by a curve of the turn angle), gravity if it has no parent and the flag is clear, and
 // the force steps of the attached objects; otherwise it steps as a plain agent.
@@ -905,7 +930,7 @@ void StepPiranha(Piranha* self, f32 dt)
     }
 }
 
-// The agent's next state: from state 2 it goes to 4 when the squad's state is 0; state 0x10 is
+// A piranha's next state: from state 2 it goes to 4 when the squad's state is 0; state 0x10 is
 // kept until a notice value is set, then it becomes 0; other cases take the ordinary agent
 // choice.
 s32 ChoosePiranhaState(Piranha* self)
@@ -933,7 +958,7 @@ s32 ChoosePiranhaState(Piranha* self)
     return r;
 }
 
-// The agent's next goal by state: 800 on from the active collider, away on the ground (12
+// A piranha's next goal by state: 800 on from the active collider, away on the ground (12
 // and 13); a random point of its graph at least g_piranhaWanderMinDistance away (4); its own place on the
 // graph (16); the agent's own choice otherwise. States 4 and 16 only when asked.
 void UpdatePiranhaGoal(Piranha* self, s32 pick)
@@ -980,8 +1005,8 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick)
     }
 }
 
-// Leaving state 0x10 releases the agent's node on the active collider and gives the agent its own
-// velocity with z cleared; then the ordinary agent leave.
+// Leaving state 0x10 gives the piranha's spawn node back to the skiff and keeps its own velocity
+// with z cleared; then the ordinary agent leave.
 void LeavePiranhaState(Piranha* self, s32 mode)
 {
     if (self->state == 0x10) {
@@ -1003,8 +1028,9 @@ void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg)
     }
 }
 
-// In state 12, the animation runs at a speed that grows with the distance on the ground from
-// the active collider (a quadratic, clamped), both blended by the level's assist level.
+// State update of a piranha: in state 12 (fleeing) its animation runs at a speed that grows with
+// its distance on the ground from the skiff (a quadratic, clamped), the curve and limits blended
+// by the level's assist level.
 void UpdatePiranhaState(Piranha* self)
 {
     f32 q[3];
@@ -1034,7 +1060,7 @@ void UpdatePiranhaState(Piranha* self)
     SetAnimationPlayerSpeed(self->statePlayer, v);
 }
 
-// Handles the agent notification and tracks a notice value: kind 10 aimed at this agent stores
+// Handles the agent notification and tracks a notice value: kind 10 aimed at this piranha stores
 // the message's value, kind 11 aimed at it clears it.
 void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
 {
@@ -1052,10 +1078,10 @@ void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
     }
 }
 
-// Per-frame update of an agent: when the active collider is a swamp skiff with a drop zone
-// attached and the agent is inside that zone and takes a cane event of its own (DeliverObjectEvent), it counts one more waiting
-// agent for that collider (limited by a maximum) and, if no placement is scheduled, schedules one.
-// Then does the base agent's update.
+// Per-frame update of a piranha: when the active collider is the swamp skiff with its run-over
+// zone attached, and the piranha is inside that zone and takes the cane event of its own
+// (DeliverObjectEvent), the skiff gains a fuel shot (up to the maximum) and, if no spawn is
+// scheduled, schedules one. Then the base agent's update.
 void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
@@ -1085,11 +1111,12 @@ void UpdatePiranha(Piranha* self, f32 dt)
     UpdateAgent(self, dt);
 }
 
-// Always 0: this agent never counts its target as in range.
+// Always 0: a piranha never attacks.
 u32 CanPiranhaAttackTarget(void) { return 0; }
 
-// Whether the active collider, if it is of kind 0x18, is near the agent in the XY plane; the
-// answer has hysteresis, switching to near under one distance and back only past a larger one.
+// Whether the active collider, if it is the swamp skiff (kind 0x18), is near the piranha in the XY
+// plane; the answer has hysteresis, switching to near under one distance and back only past a
+// larger one.
 s32 CanPiranhaSeeTarget(Piranha* self)
 {
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();
@@ -1108,8 +1135,8 @@ s32 CanPiranhaSeeTarget(Piranha* self)
     return self->nearCollider;
 }
 
-// Resolves its links and starts the placed object, then adds one to the delivery limit of the
-// swamp skiff found in the world (so the limit counts these objects).
+// Resolves its links and starts the placed object, then adds one to the torch count of the swamp
+// skiff found in the world (so the count to light is the number of torches).
 void StartTikiTorch(TikiTorch* self)
 {
     ResolveObjectLinks(self, 3, g_tikiTorchLinks);

@@ -2,6 +2,9 @@
 #include "pal_screen_element.h"
 // PAL's object has its fields at 0x528, 0x560 and 0x578, and the height is 126.30508 where US has 125.4.
 
+// Sets the arc's screen element mode; on leaving mode 0 it sets the element's offset and size by
+// the display mode (640 by 360 in mode 4, 160 by 126.3 otherwise), and with mode 2 it restarts the
+// phase 3.
 void SetArcMode(PalHeldItemSparkle* self, s32 value)
 {
     s32 old = self->mode;

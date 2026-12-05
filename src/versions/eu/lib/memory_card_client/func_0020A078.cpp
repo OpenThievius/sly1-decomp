@@ -18,6 +18,7 @@ s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
+    // The request with its name, cut at 0x3FF characters.
     buf = &g_cardPathRequestBuffer;
     buf->port = port;
     buf->slot = slot;

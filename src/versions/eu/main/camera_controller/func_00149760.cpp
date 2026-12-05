@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the two arcs' fields are 0x310 later (their screen element is longer), fade at 0x570, the
-// target at 0x580 and the special object at 0x588 (US 0x260, 0x270, 0x278).
+// Per-frame update of the target camera controller (UpdateTargetCameraController in
+// camera_controller.cpp). PAL: the two arcs' fields are 0x310 later (their screen element is
+// longer), fade at 0x570, the target at 0x580 and the special object at 0x588 (US 0x260, 0x270,
+// 0x278).
 
 void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
@@ -18,8 +20,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     if (dt == 0.0f) {
         return;
     }
+    // The zoom, by the mode on top of the value stack.
     mode = PeekStackValue(self);
     switch (mode) {
+    // Mode 0: the right stick's y zooms in and out.
     case 0: {
         f32 t = self->zoomFraction;
         f32 speed = (g_cameraStickSpeedCurve[0] + t * (g_cameraStickSpeedCurve[1] + t * g_cameraStickSpeedCurve[2])) * pad->secondStickY * __builtin_fabsf(pad->secondStickY);
@@ -27,6 +31,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         self->zoomFraction = ClampFloat(t + speed * dt, 0.0f, 1.0f);
         break;
     }
+    // Modes 1 and 2: the zoom that keeps the kept object (as it will be in 0.1 s) in view.
     case 1:
     case 2: {
         u8* obj = self->keptObject;
@@ -90,6 +95,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
+    // Mode 3: ease toward the fixed zoom fraction D_002704F8.
     case 3: {
         f32 v = ClampFloat(ApproachValueWithRamp(self->zoomFraction, D_002704F8, dt, (RampProfile*)g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
         f32 prev = self->zoomFraction;
@@ -101,6 +107,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         break;
     }
 
+    // The zoom sound plays while the zoom moves, louder and higher the faster.
     CameraSound* sound = (CameraSound*)self->zoomSound;
     if (sound != 0) {
         if (self->zoomSpeed != 0.0f) {
@@ -116,12 +123,14 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
     }
 
+    // Apply the zoom to the camera, then place the view by the mode.
     f32 zoom = RangeLerp(&self->zoomMin, 1.0f - self->zoomFraction);
     if (AreFloatsNearlyEqual(cam->zoom, zoom, 0.0001f) == 0) {
         SnapCameraZoom(cam, zoom);
     }
 
     switch (mode) {
+    // Modes 0 and 1: the sticks turn the view.
     case 0:
     case 1: {
         f32 x = ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f);
@@ -168,6 +177,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
+    // Mode 2: aim from the active collider, held within its yaw and pitch ranges.
     case 2: {
         ease = 0.0f;
         Quad16 pt;
@@ -216,6 +226,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
+    // Mode 3: look at the object D_002704F4 from the far side of the target.
     case 3: {
         u8* obj = (u8*)D_002704F4;
         if (obj != 0) {
@@ -232,6 +243,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         flag = 1;
         break;
     }
+    // Mode 4: a close-up of the speaker of a held item's arc.
     case 4: {
         PalHeldItemSparkle* s;
         if (((PalHeldItemSparkle*)&g_leftArcElement)->fade == 1) {
@@ -286,6 +298,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         return;
     }
     }
+    // Orbit the target from the eye point.
     UpdateOrbitCameraPlacement(cam, flag, (const Vec4*)&eye, (const Vec4*)&target, 0, Blend(blend, 20.0f, far), Blend(blend, -7.0f, rise),
                   Blend(blend, 1.0f, 0.25f), 0.0f, ease, dt);
 }

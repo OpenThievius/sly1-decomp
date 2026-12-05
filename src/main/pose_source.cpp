@@ -476,6 +476,7 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     s32 hi = count;
     s32 lo = 1;
 
+    // The first key after key (at least the second key).
     if (count != 1)
     {
         do
@@ -497,6 +498,7 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     {
         lo = count - 1;
     }
+    // On a boundary with flag 1, take the segment before (wrapping to the last).
     s32 exact = flags & 1;
     lo = lo - 1;
     u8* segment = base + stride * lo;
@@ -796,6 +798,7 @@ void GatherAxisCurveTimes(WeightCurve** curves, s32* outCount, f32** outTimes)
     s32 counts[3];
     f32* times[3];
     s32 i;
+    // Concatenate the three axes' times, sort them and drop repeats.
     for (i = 0; i < 3; i++) {
         if (curves[i]) {
             curves[i]->vt->times(curves[i], &counts[i], &times[i]);
@@ -1125,12 +1128,14 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
     BlendConfig* cfg = self->cfg;
     f32 phase;
     s32 idx;
+    // How far through the blend: its whole length, or the current range of its cycle.
     if (!seq) {
         phase = dt / cfg->length;
     } else {
         idx = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
         phase = rangeTime / seq->pairs[idx].b;
     }
+    // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < cfg->count; i++) {
         BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
         Vec4* positionOut = outPosition ? &position : 0;
@@ -1217,6 +1222,7 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
     BlendConfig* cfg = self->cfg;
     f32 phase;
     s32 idx;
+    // How far through the blend: its whole length, or the current range of its cycle.
     if (!seq) {
         phase = dt / cfg->length;
     } else {
@@ -1224,6 +1230,8 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
         phase = rangeTime / seq->pairs[idx].b;
     }
     f32 totalWeight = 0.0f;
+    // Add each weighted curve at its own time: Euler angles summed, or rotations composed with
+    // each new one's share of the weight so far.
     for (s32 i = 0; i < cfg->count; i++) {
         BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
         if (entry->weight == 0.0f)
@@ -1310,12 +1318,14 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
     f32 totalWeight = 0.0f;
     f32 phase;
     s32 idx;
+    // How far through the blend: its whole length, or the current range of its cycle.
     if (!seq) {
         phase = dt / cfg->length;
     } else {
         idx = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
         phase = rangeTime / seq->pairs[idx].b;
     }
+    // Blend each weighted curve's angle into the running mean by its share of the weight.
     for (s32 i = 0; i < cfg->count; i++) {
         BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
         if (entry->weight == 0.0f)
@@ -1387,12 +1397,14 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
     BlendConfig* cfg = self->cfg;
     f32 phase;
     s32 idx;
+    // How far through the blend: its whole length, or the current range of its cycle.
     if (!seq) {
         phase = dt / cfg->length;
     } else {
         idx = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
         phase = rangeTime / seq->pairs[idx].b;
     }
+    // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < cfg->count; i++) {
         BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
         f32 zero = 0.0f;
@@ -1738,11 +1750,6 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     *out = force;
 }
 
-// The ramp with its floats first (the value, the target, the step), as retail sets $f12 to
-// $f14 before the profile and the rate's address.
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
-
 // Moves the owner's position toward what the pose source gives (position A and velocity B), once
 // per frame, by mode: 2 and 7 copy it; 1 integrates a spring acceleration; 3, 6 and 9 move toward
 // it with a speed limited by a ramp (6 must also arrive by an end time) and drop to mode 7 once
@@ -1754,6 +1761,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
     f32 now;
     Vec4 A;
     Vec4 B;
+    // The owner's clock: the frame-step clock or the game clock.
     if (owner->frameStepClock != 0) {
         dt = g_gameClock.step;
     } else {
@@ -1766,11 +1774,13 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
     }
     self->vt->getPos(self, 0.0f, &A, &B);
     switch (self->positionMode) {
+    // Snap to the source.
     case 2:
     case 7:
         owner->pos = A;
         owner->velocity = B;
         break;
+    // Spring toward the source.
     case 1: {
         Vec4 accel;
         ComputePositionSpringAcceleration(owner, dt, &A, &B, &accel);
@@ -1779,6 +1789,8 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->velocity), Vu0::Vec::Of(accel), Vu0::Vec::Scalar(dt)).q;
         break;
     }
+    // Close the distance at a ramped speed (on top of the source's own speed along it); mode 6
+    // also keeps pace to arrive by the end time.
     case 3:
     case 6:
     case 9: {
@@ -1829,6 +1841,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         }
         break;
     }
+    // Hermite blend arriving exactly at the end time; past it, run on at the source's velocity.
     case 4: {
         f32 end = self->endTime;
         f32 left = end - now;
@@ -1899,6 +1912,8 @@ void ApplyPoseSourceRotation(Attachment* self)
     f32 value;
     f32 slope;
     s32 hasValue;
+    // The owner's clock, the source's rotation and spin, and the link angle when the owner's
+    // link record follows one.
     if (owner->frameStepClock != 0) {
         dt = g_gameClock.step;
     } else {
@@ -1917,6 +1932,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         hasValue = 0;
     }
     switch (self->rotationMode) {
+    // Snap to the source.
     case 2:
     case 7:
         owner->rot = A;
@@ -1926,6 +1942,7 @@ void ApplyPoseSourceRotation(Attachment* self)
             owner->linkRecord->angleSlope = slope;
         }
         break;
+    // Spring toward the source.
     case 1: {
         Vec4 accel;
         Vec4 step;
@@ -1944,6 +1961,8 @@ void ApplyPoseSourceRotation(Attachment* self)
         }
         break;
     }
+    // Turn at a ramped rate (mode 6 keeps pace to arrive by the end time); settle in mode 7
+    // once both the rotation and the link angle arrive.
     case 3:
     case 6:
     case 9: {
@@ -1995,6 +2014,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         }
         break;
     }
+    // Blend arriving exactly at the end time; past it, run on at the source's spin.
     case 4: {
         f32 left = ((TrackFollowAttachment*)self)->endTime - now;
         if (left <= dt) {

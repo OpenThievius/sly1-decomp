@@ -19,6 +19,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             return;
         }
     }
+    // What the active collider (Sly) allows: interact[0] to show the hint, [1] to start.
     FillMemory(interact, 0, 8);
     host = (StepSequenceHost*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&(g_camera)->baseController) != 0) {

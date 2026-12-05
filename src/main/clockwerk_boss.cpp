@@ -227,6 +227,7 @@ void MoveJetpack(Jetpack* self, f32 dt, s32 flag)
     if (fn != 0) fn(self);
 }
 
+// value held within lo and hi.
 static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
 {
     if (value < lo) {
@@ -250,6 +251,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     f32 wx;
     f32 wy;
     UpdateSwitchedCollider(self, dt);
+    // A pending release: Sly leaves the jetpack, falls, and takes a pit hit.
     if (self->fallReleasePending != 0) {
         self->fallReleasePending = 0;
         if (g_player != 0) {
@@ -271,11 +273,14 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             self->pulseActive = 0;
         }
     }
+    // The aiming reticle shows while Sly flies the jetpack.
     if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & 2) == 0) {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 2);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
     }
+    // Lean the five-way blend by the motion relative to the anchor frame (smoothed, mirrored
+    // when the aim frame lies behind).
     ComputeObjectMotionInFrame((PlacedObject*)self->anchorFrame, 0, &self->pos, &frameMotion, 0, 0, 0);
     Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(frameMotion));
     TransformDirectionBetweenFrames(0, (PlacedObject*)self->anchorFrame, &relVel, &relVel);
@@ -324,11 +329,14 @@ static inline void RotationProductInto(Mat3* product, const Mat3& outer, const M
     Vu0::Q(product->r[2]) = Vu0::Q(copy2) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[2]));
 }
 
-// Every clamp returns its result (ClampBetween): the sum it is given is then a pseudo set once,
-// which sched1's adjust_priority raises when it becomes ready, so the f700 sum is added before
-// the bound's load and the bound takes the product's $f0 (docs/TOOLCHAIN.md, "sched1").
-// The function's insn count at GCSE sets the hash table, and with it the order of the address
-// spill slots: the last `to` stored through Vu0::Q keeps it in retail's range.
+// The jetpack's pad control: the Lucky Charm's early end of a hit, Square's switch of the state
+// walker's key, then while flying (or hit, or falling) the reticle's aim and the jetpack's lean
+// from the stick, the turned parts pointed at the reticle. Every clamp returns its result
+// (ClampBetween): the sum it is given is then a pseudo set once, which sched1's adjust_priority
+// raises when it becomes ready, so the f700 sum is added before the bound's load and the bound
+// takes the product's $f0 (docs/TOOLCHAIN.md, "sched1"). The function's insn count at GCSE sets
+// the hash table, and with it the order of the address spill slots: the last `to` stored through
+// Vu0::Q keeps it in retail's range.
 void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 {
     Mat3 mats[2];
@@ -369,6 +377,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     case JETPACK_MODE_FLY:
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL: {
+        // Move the reticle within a window about the aim target: the stick sets where it
+        // heads while flying, the window's centre otherwise.
         Vec4 at;
         Vec4 pos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &at);
@@ -402,12 +412,15 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
         ProjectPointToCamera(g_camera, &pos, g_spinningSpriteElement.aim);
+        // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
             Vec4 dir;
             *(Vu0::Vec*)&dir = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->turnedParts[i]->worldPos));
             BuildBasisFromXAndZHint(&dir, &g_unitZVector, &mats[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &mats[i], &mats[i]);
         }
+        // The steering offsets: from the stick while flying, eased upward through the hit or
+        // fall clip otherwise.
         ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
         ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
         ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
@@ -437,6 +450,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 rel;
         Mat3 tilt;
         Vec4 axis;
+        // The jetpack's target rotation: facing the aim frame, tilted into its motion, and
+        // pitched and yawed by the stick; the third part aims at the reticle.
         TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
         f32 sx = pad->stickX;
         if (rel.x < 0.0f) {
@@ -466,6 +481,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &aim, &aim);
         break;
     }
+    // Other modes: face the heading, parts at rest.
     default:
         BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->targetRot);
         for (i = 0; i < 2; i++) {
@@ -474,6 +490,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         aim = g_identityMatrix;
         break;
     }
+    // Ease the parts toward their aims.
     Mat3 rot;
     for (i = 0; i < 2; i++) {
         ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &rot, 0);
@@ -527,6 +544,7 @@ void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
 
     if ((self->flags & 0x100000000ULL) != 0) return;
     *(u32*)col = 0x800000A0;
+    // While hurt, flash toward the hurt colour: a fast pulse fading out over the pulse's fade.
     if (self->pulseActive != 0) {
         if (self->mode != JETPACK_MODE_CHARM_HIT) {
             fadeTime = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
@@ -726,11 +744,15 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     SetClockwerkBossLookEnabled(self, 1);
 }
 
+// The larger and the smaller of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return first >? second; }
 static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 
-// Mode 0 stores its weights unscaled and then scales them by 1 - g_clockwerkFourthBlendWeight in place: the
-// stores before the scaling stay until flow2, so the remainder's product takes flyScale's register.
+// The flying Clockwerk's update: blends his flight or hover clips by where his motion is about
+// to take him, turns his head toward the active collider (Sly), and ends a finished hit clip.
+// Mode 0 stores its weights unscaled and then scales them by 1 - g_clockwerkFourthBlendWeight in
+// place: the stores before the scaling stay until flow2, so the remainder's product takes
+// flyScale's register.
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 {
     Vec4 inFrame;
@@ -747,6 +769,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         Vu0::Q(rotated) = Vu0::RotateTransposed(self->worldRot, Vu0::Q(inFrame));
         ComputeObjectFrameAtTime(self, 0, g_clockwerkBlendLookaheadTime, &pos, &rot, &vel, 0);
         Vu0::Q(lookaheadVel) = Vu0::RotateTransposed(rot, Vu0::Q(vel));
+        // Flying: bank left or right by the sideways speed ahead.
         if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
             f32 sideways = ClampBetween(lookaheadVel.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
             f32 posWeight = MaxF(0.0f, sideways);
@@ -761,6 +784,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
             self->flightWeights[1].w *= flyScale;
             SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->flightWeights);
         } else {
+            // Hovering: lean forward and sideways by the speed ahead.
             f32 forwardWeight = ClampBetween(lookaheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
             f32 sideWeight = ClampBetween(lookaheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
             f32 scale = 1.0f / MaxF(1.0f, __builtin_fabsf(forwardWeight) + __builtin_fabsf(sideWeight));
@@ -775,6 +799,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         }
     }
     }
+    // Look toward Sly: the four look clips by the yaw and pitch to him.
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
     if (active != 0) {
         TransformPointBetweenFrames(0, self, &active->worldPos, &inFrame);
@@ -962,6 +987,8 @@ void ShowClockwerkHeadBar(ClockwerkHead* self)
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
 {
     void* animation;
+    // A damaging hit: one hit off his meter, defeat at zero, otherwise a hit clip by the move
+    // (either cane swing, or the jump attack).
     if (msg->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
         s32 remaining = self->hitsLeft - 1;
         s32 positive = (0 < remaining);

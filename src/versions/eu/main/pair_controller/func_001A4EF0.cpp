@@ -10,6 +10,11 @@
 // The child stored through a packed view in state 1, as US stores it through PtrP.
 struct __attribute__((packed)) PalCaptionBoxPacked { u8 pad0[0x5B0]; s32 child; };
 
+// Switches the controller's state: 1 shows a caption from object 0x33B (some entry variants); 2
+// points the count caption at the finished and limit counts and becomes the world's active
+// follower; 5 shows 0x33D, sets the active objects to state 8 and resets the assist level and
+// extra-life meter; 3 shows 0x33E and sets unpaired ones to 7; 4 opens pause page 0x1A; 6 sets
+// the watched object to state 3.
 void SetPairControllerState(PairController* self, s32 state)
 {
     PairController* o;

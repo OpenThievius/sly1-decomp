@@ -21,6 +21,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
     PalTextLine* end = layout->lines + 32;
     RewindTextReader(self);
     s32 c;
+    // Measure each character; the spaces at the end of a line (trail) are kept out of its width
     while ((c = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
         Font* font = self->font;
@@ -28,6 +29,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         if (IsWideCharSpace(c) != 0) {
             if (c == '\n') {
             newline:
+                // End the line: its width, the widest so far, and the next line's start
                 if (line >= end) {
                     break;
                 }
@@ -52,6 +54,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
             width += charWidth;
             trail = 0.0f;
         }
+        // Past the limit: break after the last space or hyphen of the line
         if (limit == 0.0f || !(limit < width)) {
             continue;
         }
@@ -86,6 +89,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
                 Font* prevFont = self->font;
                 charWidth -= prevFont->vt->width((Font*)((u8*)prevFont + prevFont->vt->adj3), ch);
             }
+            // None: break before the character that does not fit, unless it is the line's first
             if (!(0.0f < charWidth)) {
                 continue;
             }

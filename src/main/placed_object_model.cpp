@@ -677,9 +677,11 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
     s32 i;
     VertexRefs* r;
 
+    // A part with attachments gets its own DMA chain, returned from at the end.
     if (part->link != 0) {
         BeginDmaTag(pkt);
     }
+    // The header the microprograms read: where each block of the batch starts in VU memory.
     ReserveVifUnpack(pkt, 0xD, 3, 0xB, 0, (u8**)&hdr->unpack);
     off = 0x24;
     FillMemory(hdr->unpack, 0, 0x18);
@@ -687,6 +689,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
     hdr->unpack->off[0] = off;
     off = n * 3 + 0x24;
     hdr->unpack->off[1] = off;
+    // The microprograms by kind of mesh, and whether it has UVs and per-vertex tints.
     switch (mesh->kind) {
     case 1:
     case 5:
@@ -714,6 +717,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
     }
     cOut = 0;
     uvOut = 0;
+    // Each vertex is three quadwords (UV, colour, position), written interleaved.
     WriteVifStcycl(pkt, 1, 3);
     if (hasUv) {
         ReserveVifUnpack(pkt, 8, n, hdr->unpack->off[0], 0, (u8**)&uvOut);
@@ -734,6 +738,8 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         hdr->extra = e;
         e->positions = (s32)posOut;
     }
+    // The UVs (0 for none), and the positions with the fog term in w (a vertex with flag bit 7 gets
+    // a different base).
     for (i = 0; i < n; i++) {
         r = &recs[i];
         if (hasUv) {
@@ -754,6 +760,8 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         }
         posOut += 4;
     }
+    // The mesh's animation cursor, from the part's animator or the mesh's own hook; one that links
+    // a node sends it ahead.
     node = 0;
     if (part->animator != 0) {
         node = part->animator->methods->findCursor(part->animator, (const AnimRecord*)mesh);
@@ -767,6 +775,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         QueueNodeLink(b, a, node);
         WriteVifMscal(pkt, g_nodeLinkProgram);
     }
+    // Skinning: each vertex's bone weights.
     if (hdr->nbones > 0) {
         hdr->unpack->off[2] = off;
         off += hdr->nbones * 4;
@@ -785,6 +794,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         }
         WriteVifMscal(pkt, g_skinWeightProgram);
     }
+    // Morph targets: each target's position deltas from the base mesh.
     if (self->nweights != 0) {
         hdr->unpack->off[3] = off;
         off += self->nweights;
@@ -806,6 +816,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
             WriteVifMscal(pkt, g_positionDeltaProgram);
         }
     }
+    // The attachment streams of a linked part.
     if (hdr->extra != 0) {
         StripExtra* e = hdr->extra;
         for (s32 i = 0; i < part->link->extraCount; i++) {
@@ -825,6 +836,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         off += n;
     }
     WriteVifMscal(pkt, tail);
+    // The colours: the mesh colour halved, or blended with the vertex's tint.
     if (tinted) {
         WriteVifStcycl(pkt, 1, 3);
         ReserveVifUnpack(pkt, 0xE, n, hdr->unpack->off[0] + 1, 0, &cOut);
@@ -844,6 +856,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
             cOut += 4;
         }
     }
+    // The strips' index lists, then start the batch.
     for (s32 i = 0; i < mesh->nstrips; i++) {
         FrameSource* s = &mesh->strips[i];
         ReserveVifUnpack(pkt, 0xC, s->stride, off, &c, &d);
@@ -885,10 +898,13 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
     s32 i;
     VertexRefs* r;
 
+    // A part with attachments gets its own DMA chain, returned from at the end.
     if (part->link != 0) {
         BeginDmaTag((PacketWriter*)&pkt[2]);
     }
     part->lit = 1;
+    // The header the microprograms read; a lit vertex is four quadwords, and a skinned part's
+    // blocks are aligned to four vertices.
     ReserveVifUnpack((PacketWriter*)&pkt[0], 0xD, 3, 0xB, 0, (u8**)&hdr->unpack);
     off = 0x24;
     FillMemory(hdr->unpack, 0, 0x18);
@@ -905,6 +921,8 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
     }
     hdr->unpack->strip[3] = off;
     off += n;
+    // Packet 0: the positions with the fog term in w, then the bone weights and the morph targets'
+    // position deltas.
     WriteVifStcycl((PacketWriter*)&pkt[0], 1, 4);
     ReserveVifUnpack((PacketWriter*)&pkt[0], 0xC, n, hdr->unpack->off[0] + 3, 0, (u8**)&posOut);
     WriteVifStcycl((PacketWriter*)&pkt[0], 1, 1);
@@ -966,6 +984,8 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
             WriteVifFlushE((PacketWriter*)&pkt[0]);
         }
     }
+    // Packet 1: the normals (in groups of four vertices, one coordinate to a quadword, when skinned
+    // without bones or morphs) and the colours, with the morph targets' normal deltas.
     WriteVifStcycl((PacketWriter*)&pkt[1], 1, 4);
     if (part->skinned != 0 && hdr->nbones == 0 && self->nweights == 0) {
         ReserveVifUnpack((PacketWriter*)&pkt[1], 0xC, (n + 3) & ~3, hdr->unpack->off[0], 0, (u8**)&quads);
@@ -998,6 +1018,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
         WriteVifMscal((PacketWriter*)&pkt[1], g_normalDeltaFinishProgram);
     }
     WriteVifMscal((PacketWriter*)&pkt[1], g_litBatchProgram);
+    // The colours as in the unlit mesh; each normal carries the colour's brightness in w.
     for (i = 0; i < n; i++) {
         s32 j;
         r = &recs[i];
@@ -1036,6 +1057,8 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
             quads++;
         }
     }
+    // Packet 2: the UVs, the animation cursor's node, the attachment streams and the strips' index
+    // lists.
     WriteVifStcycl((PacketWriter*)&pkt[2], 1, 4);
     ReserveVifUnpack((PacketWriter*)&pkt[2], 8, n, hdr->unpack->off[0], 0, (u8**)&uvOut);
     WriteVifStcycl((PacketWriter*)&pkt[2], 1, 1);
@@ -1246,6 +1269,9 @@ static inline void MovePointerInto(s32* p, u8* from, s32 size, u8* to)
     }
 }
 
+// Copies an attachment's model part into front memory: its packet table and, when the part is
+// animated or linked, its strips, animator and packets, moving the queued mesh strips, node links
+// and attachment streams into the copies; then builds each strip's VIF packets. Notes on the form:
 // Retail reads part->animator again after the count's store, so the count is its own statement;
 // the detached list is walked through a variable of its own (`lw v0; move s0,v0`: the load can't
 // pass the store of 0 into the loop's variable); and the strip search reads e->mesh at each use:
@@ -1262,6 +1288,7 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp)
     s32 animated = part->animator != 0 && (part->animator->cursor.flags & 4) != 0;
     s32 linked = part->link != 0;
     s32 first;
+    // The animator's frame links are queued again against the copied strips.
     if (animated || linked) {
         first = g_meshQueueCount;
         part->strips = (ModelStrip*)CopyToFrontMemory(part->nstrips * 0x50, part->strips);
@@ -1283,6 +1310,9 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp)
     for (s32 i = 0; i < part->nstrips; i++) {
         ModelStrip* e = &part->strips[i];
         u8* packets = rec->packets + i * 0x30;
+        // Each of the strip's three packets is copied; the strips queued into the old packet are
+        // queued again (once) into the copy, against the mesh strip their source lies in, and the
+        // attachment streams' pointers follow.
         if (animated || linked) {
             for (s32 j = 0; j < 3; j++) {
                 u8* old = e->addr[j];
@@ -1379,6 +1409,8 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par)
         } else {
             b = a;
         }
+        // Each attachment's matrix in the object's space: from its own drawn matrix relative to the
+        // parent when it has one, else from its world placement.
         for (i = 0; i < l->count; i++) {
             // address arithmetic over a variable index
             FramedAttachment* el = (FramedAttachment*)((u8*)l->items + (i << 4) * 9);
@@ -1419,6 +1451,7 @@ void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* c
     s32 n;
     s32 sz;
 
+    // Only a part with no skinning or morph weights gets a chain.
     InitPacketWriter((PacketWriter*)&buf);
     if (cfg->skinned) return;
     if (!out) return;
@@ -1429,6 +1462,10 @@ void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* c
     for (k = 0; k < cfg->nmorphs; k++) {
         if (cfg->morphs[k].nbones) return;
     }
+    // One chain for each of the two halves of VU memory the batches alternate between [inference]:
+    // each strip's packets by reference (called for a linked part), each after a base offset that
+    // alternates, then each morph with the default colour; a part of one batch uses the same chain
+    // for both.
     for (pass = 0; pass < 2; pass++) {
         s32 total = 0x23C;
         sz = 0x214;
@@ -1639,6 +1676,8 @@ struct VifPacketWriter {
         Copy(w, src, size);
     }
 };
+// The alpha a model is drawn with: up to 0x40 as it is, 0x41 to 0x7F as 0x40, and 0x80 or more as
+// 0x80.
 static inline u8 LimitModelAlpha(u8 a)
 {
     if (a <= 0x40) {
@@ -1649,6 +1688,7 @@ static inline u8 LimitModelAlpha(u8 a)
     }
     return 0x80;
 }
+// The GS's RGBAQ register value of a colour, with Q 1.0.
 static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
 {
     return (u64)r | ((u64)g << 8) | ((u64)b << 16) | ((u64)a << 24) | (1ULL << 32);
@@ -1697,11 +1737,13 @@ void DrawModelPart(PartDrawRequest* self)
     MeshRangeCache* rangeCache;
     f32 r;
 
+    // 1. The header batch.
     header.m = self->m;
     InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&header.inverse);
     header.fog = part->fog;
     n300 = 0;
     n304 = 0;
+    // 2. The lighting mode and the lights.
     if (part->lit != 0) {
         if (part->sparkle != 0) {
             n304 = 1;
@@ -1745,6 +1787,7 @@ void DrawModelPart(PartDrawRequest* self)
         header.lightCount = 2;
     }
 
+    // 3. The range records in reach, unless the object caches them per strip.
     useCache = cache != 0 && (owner->cls->flags & 2) && owner->f410 != 0;
     n308 = 0;
     if (!useCache && (part->flags & 3)) {
@@ -1759,6 +1802,7 @@ void DrawModelPart(PartDrawRequest* self)
     }
     count = 0;
 
+    // 4. The fast path: the header, then a call of the cached packet built for this VU memory half.
     if (cache != 0 && cache->f18 != 0 && (header.mode == -1 || header.mode == 0)
         && (useCache || n308 == 0) && !(skin->flags & 3)) {
         if (useCache) {
@@ -1787,6 +1831,7 @@ void DrawModelPart(PartDrawRequest* self)
         }
     }
 slow:
+    // 5. The strips, each in the other half of VU memory from the last.
     for (i = 0; i < part->nstrips; i++) {
         s32 k;
         s32 j;
@@ -1819,10 +1864,12 @@ slow:
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
 
+        // The strip's packets by its mesh's kind; a lit strip (kind 0) adds its lights by mode.
         switch (e->mesh->kind) {
         case 0:
             VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
             switch (header.mode) {
+            // Cached lights only: the cached light packets.
             case 0:
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
@@ -1832,6 +1879,8 @@ slow:
                 VifPacketWriter::Refs(&g_vifPacketWriter, rangeCache->firstQwc, rangeCache->firstPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, rangeCache->secondQwc, rangeCache->secondPacket);
                 break;
+            // Cached lights plus dynamic ones: the dynamic lights' packets after the cached second
+            // packet.
             case 1:
                 VifPacketWriter::Refs(&g_vifPacketWriter, rangeCache->secondQwc, rangeCache->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
@@ -1855,6 +1904,7 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 break;
+            // Fresh lights (or the part's own): every light's packet.
             case 2:
             case 4:
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
@@ -1878,6 +1928,8 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 break;
+            // Recollected: the static lights, a record for building the cache from this batch
+            // [inference], then the dynamic lights.
             case 3: {
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n300; k++) {
@@ -1953,6 +2005,7 @@ slow:
             continue;
         }
 
+        // The range records that reach the strip's sphere are queued after it.
         if (useCache) {
             if (rangeCache->lastTime == g_gameTime) {
                 n308 = rangeCache->count;
@@ -1980,6 +2033,8 @@ slow:
         }
     }
 
+    // 6. The morph targets, unless hidden: each with its bones, skin words and its colour scaled by
+    // the alpha.
     if (skin != 0 && (skin->flags & 1)) {
         return;
     }

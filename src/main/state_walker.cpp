@@ -77,6 +77,7 @@ f32 g_flashlightSightPointsAlerted[16] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f,
 f32 g_flashlightSightPointsCalm[16] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
 f32 g_defaultLookPoint[8] = { 1000.0f, 0.0f, 0.0f, 0.0f, 2.0f, -2.0f, 0.0f, 0.0f };
 
+// Copies a three-float vector.
 void CopyVec3(Vec3* dst, Vec3* src)
 {
     dst->x = src->x;
@@ -84,6 +85,7 @@ void CopyVec3(Vec3* dst, Vec3* src)
     dst->z = src->z;
 }
 
+// Copies a two-float point.
 void CopyVec2(Point2* dst, Point2* src)
 {
     dst->x = src->x;
@@ -97,6 +99,7 @@ static inline void DropFirst(T* window)
     MoveMemory(window, window + 1, 2 * sizeof(T));
 }
 
+// v limited to lo..hi.
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
@@ -126,10 +129,12 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
     Vec4 edge[3];
     f32 u;
     f32 v;
+    // The segment's ends, in the object's frame.
     BaseObject* end = obj->linkRecord->second;
     TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &b);
     end = obj->linkRecord->followed;
     TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &a);
+    // Walk the strip's triangles, each made of the last three points, until one is crossed.
     CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
     CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[1]);
     CopyVec2(&uv[1], (Point2*)&self->coords[0]);
@@ -152,6 +157,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
         if (pt->flags & 0x8000) {
             continue;
         }
+        // The triangle's plane; skip it when both ends lie on the same side.
         Vec4 n;
         Vec4 p;
         s32 j;
@@ -176,6 +182,8 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
         if (da < 0.0f && db < 0.0f) {
             continue;
         }
+        // Where the segment crosses the plane, and that point's strip coordinates from its
+        // distances to the edges; it is inside when it is behind all three.
         f32 t = da / (da - db);
         Vu0::Q(p) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(a), Vu0::Vec::Scalar(1.0f - t)), Vu0::MulX(Vu0::Vec::Of(b), Vu0::Vec::Scalar(t))).q;
         f32 su = 0.0f;
@@ -199,6 +207,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
             break;
         }
     }
+    // Ease the cursor toward the coordinates, flipped, offset and clamped.
     Vec3 ramp = { 1.0f, 0.1f, 0.1f };
     f32 iu = 1.0f - u;
     f32 iv = 1.0f - v;
@@ -220,6 +229,7 @@ u16 MapCharToCode(u8 ch)
 {
     s32 base = 0;
     s32 idx;
+    // The character's table base (punctuation) or range (digits, upper and lower case).
     if (ch >= 0x20 && ch < 0x30) {
         base = 1;
     } else if (ch >= 0x30 && ch < 0x3A) {
@@ -237,6 +247,7 @@ u16 MapCharToCode(u8 ch)
     } else {
         return 0;
     }
+    // Punctuation from the table, digits and letters from their range's first code.
     u16 code;
     if (base != 0) {
         SjisCharEntry* e = &g_sjisCharTable[ch - (base + 0x1F)];
@@ -327,6 +338,7 @@ void* PopFreeSlot(FreeListPool* pool)
     return n;
 }
 
+// PopFreeSlot on the pool.
 void* TakePoolSlot(FreeListPool* pool)
 {
     return PopFreeSlot(pool);
@@ -359,6 +371,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* s)
     s32 i;
     s32 j;
     SetListLinkOffset(&self->walkers, 8);
+    // The states, then their extra links turned from keys into indexes.
     self->stateCount = ReadBufferedU8(s);
     self->states = (StateEntry*)AllocateFrontMemory(self->stateCount * sizeof(StateEntry));
     for (i = 0; i < self->stateCount; i++) {
@@ -372,6 +385,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* s)
             e->extra = FindStateEntryIndexOrZero(self, e->extra);
         }
     }
+    // The edges.
     self->edgeCount = ReadBufferedU8(s);
     self->edges = (StateEdge*)AllocateFrontMemory(self->edgeCount * sizeof(StateEdge));
     for (j = 0; j < self->edgeCount; j++) {
@@ -384,6 +398,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* s)
     }
     ReadPropertyRecords(self, s);
     ReadBufferedS16(s);
+    // The animation object of each edge that has one.
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* e = &self->edges[j];
         if (e->anim != 0) {
@@ -623,6 +638,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
 {
     StateGraph* g = self->owner;
     PushBackMemoryMark();
+    // At the target already: take the state's extra link as the next target.
     if (self->index == self->currentEntry)
     {
         self->index = g->states[self->index].extra;
@@ -633,6 +649,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
         goto fail;
     }
     {
+        // Breadth-first: each state's distance in steps from the current one, until the target is
+        // reached; a loop edge at the current state counts as one step.
         s32 cur = self->currentEntry;
         s32* dist = (s32*)AllocateBackMemory(g->stateCount * 4);
         s32 i;
@@ -687,6 +705,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
             self->index = -1;
             goto fail;
         }
+        // Keep only the target at the final distance, then number back from the target the
+        // states that lie on a shortest path to it.
     found:
         for (i = 0; i < g->stateCount; i++)
         {
@@ -711,6 +731,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
                 }
             }
         }
+        // Step along shortest paths, picking among the candidate edges at random by weight; edges
+        // without an animation are taken at once.
         StateEdge** cand = (StateEdge**)AllocateBackMemory(g->edgeCount * 4);
         StateEdge* e;
         for (;;)
@@ -763,6 +785,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
             }
             level--;
         }
+        // Play the chosen edge's animation, forwards or backwards by the direction it is taken in.
         {
             f32 fa;
             f32 fb;
@@ -926,6 +949,7 @@ void InitFlashlightGuard(FlashlightGuard* self)
 void ResolveFlashlightGuardObjects(FlashlightGuard* self)
 {
     s32 best = -1;
+    // The look entries, by id.
     s32 j = 16;
     IdObjectSlot* e = self->lookEntries;
     do {
@@ -939,6 +963,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
         j--;
     } while (j >= 0);
 
+    // The beam: the class 0x60 object with the beam id; the others are taken out.
     PushBackMemoryMark();
     best = 0;
     s32 count = GatherObjectsById(self->world, 0x201, 0x60, self, 0, 0);
@@ -957,6 +982,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     }
     self->beam = (void*)best;
     PopBackMemoryMark();
+    // An aim pose source turns the beam.
     if (self->beam != 0) {
         self->beamAim = CreatePoseSource(self->world, (PlacedObject*)self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         ((AimAttachment*)self->beamAim)->rotationMode = 2;
@@ -1043,6 +1069,8 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
     PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
     if (target != 0) {
         if (self->beam == 0 || self->state == 0xB || self->state == 0x10) return 0;
+        // The point looked at: a player's ground contact (or 70 below its centre), else the
+        // target's position.
         Vec4 a;
         if (IsObjectOfKind(target, 6) != 0) {
             if (((TurningCollider*)target)->groundContact != 0) {
@@ -1066,12 +1094,15 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
                 if (__builtin_fabsf(delta.z) < self->closeHeight) near = 1;
             }
         }
+        // While the target is near, the guard holds a sound level of -20 pushed; it is removed
+        // once the target is no longer near.
         if (near != 0) {
             if (self->soundLevel == 0) self->soundLevel = PushSoundLevel(-0x14);
         } else {
             RemoveSoundLevelAndRecompute((SoundLevelEntry*)self->soundLevel);
             self->soundLevel = 0;
         }
+        // Outside the beam, the target must be within the guard's reach.
         if (IsPointInsideObjectFaces((ScalingVolume*)self->beam, &a) == 0) {
             if (self->reachRadius < dist) return 0;
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
@@ -1083,6 +1114,8 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             }
         }
         if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) return 1;
+        // Sight lines from the guard to four points around the target, for its alert state; any
+        // unblocked one sees it.
         f32* table;
         s32 n;
         switch (v) {
@@ -1126,9 +1159,9 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
     AimFlashlightBeam(self);
 }
 
-// Aims the beam's aim each frame: at its look target, or at itself, or at the
-// agent's own target depending on the agent's squad state, and sets the beam's scale-like
-// value (field 2F0) to 1.0, 1.3 or 0.1 for the state.
+// Aims the beam each frame: at its look target, at a point ahead of the guard, or at the guard's
+// own target, by the squad state, and sets the beam's target scale to 1.0, 1.3 or 0.1 for the
+// state.
 void AimFlashlightBeam(FlashlightGuard *self)
 {
     AimAttachment *t;
@@ -1142,6 +1175,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
     t = (AimAttachment *)self->beamAim;
     r = GetGuardSquadState(self);
     switch (r) {
+    // Calm (0) or suspicious (1) [inference]: the look target or straight ahead.
     case 0:
     case 1:
         if ((void *)self->lookTarget != 0) {
@@ -1156,6 +1190,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
             f = 1.0f;
         }
         break;
+    // Alerted: the look target, else ahead when facing is blocked, else the guard's target.
     case 2:
         if ((void *)self->lookTarget != 0) {
             t->target = (void *)self->lookTarget;
@@ -1175,6 +1210,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
         }
         f = 1.3f;
         break;
+    // State 3: ahead, with the beam shrunk.
     case 3:
         t->target = self;
         t->point = *(Vec4 *)g_defaultLookPoint;

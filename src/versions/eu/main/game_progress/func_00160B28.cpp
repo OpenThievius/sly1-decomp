@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: each entry of the table is 0xAC bytes, not 0x2C, with its two fields 0x80 further on.
+// The completion percentage shown on the pause screen (ComputeCompletionPercent in
+// game_progress.cpp). PAL: each entry of the level table is 0xAC bytes, not 0x2C, with its two
+// fields 0x80 further on.
 
 s32 ComputeCompletionPercent(GameProgress* progress)
 {
@@ -8,6 +10,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     s32 done = 0;
     u32 i;
     s32 k;
+    // A point per level outside episode 0 for its visit, and one per goal it has that is done.
     for (i = 0; i < 0x2E; i++) {
         u8* e = (u8*)g_levelInfos + i * 0xAC;
         u32 v = *(u32*)(e + 0xA0);
@@ -26,6 +29,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
             }
         }
     }
+    // A point per boss beaten.
     for (k = 0; k < 5; k++) {
         total++;
         if (*(u32*)(p + 0x8A4 + k * 0x44C) & 0x20) done++;

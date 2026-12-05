@@ -13,6 +13,8 @@ struct PalPlacedLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
+// Slot 9 (draw): the map's cursor ring and the rings and glyphs of its entries, as US's, in PAL's
+// screen scale.
 void DrawWarpMenu(PalWarpPageList* self)
 {
     if (self->current == 0) {
@@ -66,6 +68,7 @@ void DrawWarpMenu(PalWarpPageList* self)
         f32 pos[2];
         ProjectWarpEntryToScreen(self->current, i, 0, pos);
         f32 size = e->dim * self->blend;
+        // A shown level with flag 2 whose save lacks flag 2 pulses.
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < 9) {
             s32 slot = self->current->slot;
             if ((GetLevelFlags((slot << 8) | i) & 2)

@@ -141,6 +141,8 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
     f32 t;
 
     ComputeSinCos(angle, &s, &c);
+    // Rodrigues: (1 - cos) times the axis's outer product, plus cos on the diagonal, plus sin times
+    // the axis's cross-product matrix
     t = 1.0f - c;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
@@ -150,6 +152,7 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
     for (i = 0; i < 3; i++) {
         m[i][i] += c;
     }
+    // The sine terms, of opposite signs on each side of the diagonal
     t = s * axis[2];
     m[0][1] += t;
     m[1][0] -= t;
@@ -273,6 +276,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
         Vu0::Q(*axis) = Vu0::FromFloats(1.0f, *angle, *angle);
         return;
     }
+    // Each squared axis component is (diagonal - cos) / (1 - cos); the last takes what is left of 1
     f32 rem = 1.0f;
     f32 k = rem - c;
     s32 i;
@@ -285,6 +289,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
         rem -= a;
     }
     v[2] = Fpu::Sqrt(rem);
+    // A half turn: the off-diagonal elements of the largest component's row give the others' signs
     if (c < -0.9999f) {
         *angle = 3.1415927f;
         f32 x = v[0];
@@ -306,6 +311,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
             if (e[2][1] < 0.0f) v[1] = -v[1];
         }
     } else {
+        // Otherwise the antisymmetric part gives the signs
         *angle = Arccosine(c);
         if (e[1][0] > e[0][1]) v[2] = -v[2];
         if (e[2][0] < e[0][2]) v[1] = -v[1];
@@ -434,6 +440,7 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
     CopyMemory(m, a, size);
     s32 i, j, k;
     f32 r;
+    // b starts as the identity
     for (i = 0; i < n; i++) {
         for (j = 0; j < n; j++) {
             f32* p = &b[i * n + j];
@@ -441,6 +448,8 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
             else *p = 0;
         }
     }
+    // Forward elimination: pick the largest pivot of each row, swap columns, clear the entries
+    // right of the diagonal
     for (i = 0; i < n; i++) {
         s32 piv = i;
         s32 row = i * n;
@@ -471,6 +480,7 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
             }
         }
     }
+    // Backward elimination: clear the entries left of the diagonal
     for (i = n - 1; i >= 0; i--) {
         for (j = 0; j < i; j++) {
             r = m[i * n + j] / m[i * n + i];
@@ -480,6 +490,7 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
             }
         }
     }
+    // Divide by the diagonal that is left
     for (i = 0; i < n; i++) {
         r = m[i * n + i];
         for (j = 0; j < n; j++) b[j * n + i] /= r;
@@ -501,6 +512,8 @@ s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
     s32 ok = 0;
     m = *in;
     *(Mat3*)out = g_identityMatrix;
+    // Forward elimination: pick the largest pivot of each row, swap columns, clear the entries
+    // right of the diagonal
     for (i = 0; i < 3; i++) {
         j = i;
         f32 best = __builtin_fabsf(m.f[i][j]);
@@ -532,6 +545,7 @@ s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
             }
         }
     }
+    // Backward elimination: clear the entries left of the diagonal
     for (i = 2; i >= 0; i--) {
         for (j = 0; j < i; j++) {
             t = m.f[i][j] / m.f[i][i];
@@ -541,6 +555,7 @@ s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
             }
         }
     }
+    // Divide by the diagonal that is left
     for (i = 0; i < 3; i++) {
         t = m.f[i][i];
         for (j = 0; j < 3; j++) {
@@ -703,6 +718,8 @@ void BuildRotationBetweenVectors(Vec4* a, Vec4* b, f32* m)
     } else {
         Vu0::Q(axis) = Vu0::DivX(c, lc);
     }
+    // Then Rodrigues' formula, as BuildAxisAngleMatrix builds it, with the sine and cosine of the
+    // angle between the two
     f32 prod = la * lb;
     f32 sinv = Vu0::ToFloatMoved(lc) / prod;
     f32 cosv = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*a), Vu0::Q(*b))) / prod;

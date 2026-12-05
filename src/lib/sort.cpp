@@ -62,6 +62,7 @@ void SortElements(void* base, u32 n, u32 size, CompareFn compare)
     s32 step, delta, kind, swapped;
 
 again:
+    // How to swap: one 64-bit word, words, or bytes for unaligned elements.
     kind = ((u32)base % sizeof(s64)) || size % sizeof(s64) ? 2 : size == sizeof(s64) ? 0 : 1;
     swapped = 0;
     if (n < 7) {
@@ -72,6 +73,8 @@ again:
         }
         return;
     }
+    // The pivot: the median of the first, middle and last (pseudo-median of nine for large
+    // arrays), moved to the front.
     middle = (char*)base + (n / 2) * size;
     if (n > 7) {
         lower = (char*)base;
@@ -85,6 +88,7 @@ again:
         middle = SortHelpers::Median(lower, middle, upper, compare);
     }
     SWAP_ELEMENTS((char*)base, middle);
+    // Partition, gathering elements equal to the pivot at both ends.
     leftEqualEnd = left = (char*)base + size;
     right = rightEqualStart = (char*)base + (n - 1) * size;
     for (;;) {
@@ -120,6 +124,8 @@ again:
         }
         return;
     }
+    // Move the equal runs to the middle, then sort the smaller-than and larger-than parts (the
+    // second by looping back).
     upper = (char*)base + n * size;
     delta = leftEqualEnd - (char*)base < left - leftEqualEnd ? leftEqualEnd - (char*)base : left - leftEqualEnd;
     BLOCK_SWAP((char*)base, left - delta, delta);

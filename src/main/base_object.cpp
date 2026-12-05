@@ -797,6 +797,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     } else {
         self->shape = 0;
     }
+    // The colour at full value, and the three falloff lines through the angle and level samples.
     UsePacketBufferMemory(&writer, 0x20, self->packet);
     Vec4 color;
     if (0.0001f < self->hsv.z) {
@@ -812,6 +813,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     FitLineThroughAngleSamples(360.0f - self->thirdAngle, 0.0f, 360.0f, self->thirdLevel, &fit[1][0], &fit[0][0]);
     CopyWordsToWriter(&writer, 0xC, 2, (u32*)fit, 0x17);
     switch (self->mode) {
+    // Mode 0 [inference: a directional light]: its direction.
     case 0: {
         Vec4 dir;
         TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->direction, &dir);
@@ -819,6 +821,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
         WriteVifMscal(&writer, g_coneProgramMode0);
         break;
     }
+    // Mode 1 [inference: a point light]: falloff over its range, and its position.
     case 1: {
         f32 reciprocal[4];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
@@ -827,6 +830,8 @@ void RefreshConeVolumeShape(ConeVolume* self)
         WriteVifMscal(&writer, g_coneProgramMode1);
         break;
     }
+    // Modes 2 and 3 [inference: spot lights]: the cone's frame, side, near and far planes, its
+    // projection, and the falloff ramps across the cone (square in 2, round in 3) and along it.
     case 2:
     case 3: {
         Vec4 dir;
@@ -986,6 +991,7 @@ void SetConeVolumeInnerAngle(ConeVolume* self, f32 angle)
     RefreshConeVolumeShape(self);
 }
 
+// Stores the up vector (the spot's roll) and rebuilds the shape and bounds.
 void SetConeVolumeVector340(ConeVolume* self, Quad16* src)
 
 {

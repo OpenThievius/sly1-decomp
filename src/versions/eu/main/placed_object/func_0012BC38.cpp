@@ -9,6 +9,7 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
     *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * 16);
     for (i = 0; i < *count; i++) {
         e = &(*out)[i];
+        // Each event: its kind, its time when the list is timed, and its kind's payload
         e->kind = ReadBufferedS8((BufferedStream*)r);
         if (flag) e->time.f = (f32)ReadBufferedS16((BufferedStream*)r) * 0.016666668f;
         switch (e->kind) {
@@ -23,6 +24,8 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
             s32 k;
             AnimEvent* q;
             merged = 0;
+            // A sound: its id joins the nearest earlier sound event at the same time (while that
+            // one holds fewer than six), and this event is dropped
             t.ids[0] = ReadBufferedS16((BufferedStream*)r);
             t.target = ReadBufferedS16((BufferedStream*)r);
             t.nearRange = ReadBufferedS32((BufferedStream*)r);
@@ -86,6 +89,7 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
         case 26:
             H0(e->firstArg.i) = ReadBufferedS16((BufferedStream*)r);
             e->secondArg.i = (s32)AllocateZeroedFrontMemory(0x14);
+            // A level load: the fade request to the arrival key, with its 32 bytes of text
             ((FadeRequest*)e->secondArg.i)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             ((FadeRequest*)e->secondArg.i)->arrivalKeyA = ReadBufferedS16((BufferedStream*)r);
             ((FadeRequest*)e->secondArg.i)->arrivalKeyB = -1;

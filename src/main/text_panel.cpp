@@ -101,6 +101,7 @@ void SetTextPanelState(CaptionBox* self, s32 mode);
 void SetTextPanelSubject(CaptionBox* self, BaseObject* value);
 void GetTextPanelCenter(CaptionBox* self, f32* x, f32* y);
 
+// A colour as the GS takes it, one byte a channel.
 struct PanelColor
 {
     u8 r;
@@ -112,6 +113,7 @@ struct PanelColor
     PanelColor(u8 r_, u8 g_, u8 b_, u8 a_) : r(r_), g(g_), b(b_), a(a_) {}
 };
 
+// A blend of two colours, channel by channel, rounding toward the second.
 struct BorderColorMix
 {
     static s32 Channel(s32 a, s32 b, f32 t)
@@ -138,6 +140,8 @@ struct BorderColorMix
     }
 };
 
+// The drawing helpers: the colour blend, a cosine wave along x, and screen coordinates to the GS's
+// (12.4 fixed point, the screen at 1728 by 1936, y squeezed to 448 lines).
 struct CenterFrameMath {
     static s32 LerpU8(s32 a, s32 b, f32 t)
     {
@@ -176,6 +180,7 @@ struct CenterFrameMath {
     }
 };
 
+// Stores x, clamped to lo to hi, as the panel's value.
 struct PercentClampStore {
     static void Set(CaptionBox* self, f32 x, f32 lo, f32 hi) {
         if (x < lo) x = lo;
@@ -184,6 +189,7 @@ struct PercentClampStore {
     }
 };
 
+// The next animation player of a list walk.
 struct ListWalkNextPlayer {
     static AnimationPlayer* Of(ListFrame* it)
     {
@@ -193,6 +199,7 @@ struct ListWalkNextPlayer {
     }
 };
 
+// a, or b once a reaches b - 1.
 struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; return a; } };
 
 // The file's .data, in retail's order from 0x261090. The colours and the two frame styles are
@@ -319,12 +326,11 @@ void ClearTextPanel(CaptionBox* self)
     self->tickScroll = 0.4f;
 }
 
-// Returns its writer (retail sets v0 from it), as a constructor does.
-
 // Sets a text panel up: its two fonts, the widest compass point, and the GS packet of the two
 // curved bands drawn behind it.
 void SetupTextPanel(CaptionBox* self)
 {
+    // Two smaller clones of the font, and the frame style when its font is loaded.
     SetupScreenElementText(self);
     ClearTextPanel(self);
     f32 sy = 0.8f;
@@ -339,11 +345,14 @@ void SetupTextPanel(CaptionBox* self)
     }
     g_compassLabelWidth = MeasureFontString(self->smallFont, g_compassDirectionNames[0]);
     for (u32 i = 1; i < 8; i++) {
+        // The widest compass point sets the strip's label width.
         g_compassLabelWidth = MeasureFontString(self->smallFont, g_compassDirectionNames[i]) >? g_compassLabelWidth;
     }
     self->state = -1;
     self->child = 0;
     SetTextPanelState(self, 0);
+    // The GS packet of the two curved bands behind the panel, in the backdrop colour: one from the
+    // top of the screen down to curve A, one from the bottom up to curve B.
     PushBackMemoryMark();
     f32 step = 1.0f / 24.0f;
     PacketWriter gs;
@@ -390,6 +399,7 @@ void SetupTextPanel(CaptionBox* self)
     PopBackMemoryMark();
 }
 
+// The panel's small font.
 struct PanelFont {
     static Font* Of(CaptionBox* self) { return self->smallFont; }
 };
@@ -409,6 +419,7 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     f32 step = 0.1f;
     f32 tick = 7.52000046f;
 
+    // The strip's backdrop: a dark sprite and a triangle pointing down at its middle.
     BeginGifTag(gs, 0x46, 6, 0x441EEE);
     AddGifRegisterWrite(gs, 0x47, 0x31001);
     AddGifRegisterWrite(gs, 0x42, 0x5A);
@@ -427,6 +438,7 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     AddGifRgbaEntry(gs, *(u32*)&g_arcTickColorTo);
     BeginGifTag(gs, 0x84, 1, 4);
 
+    // Eleven tick marks, scrolled by tickScroll.
     for (i = 0; i < 11; i++) {
         f32 x = left + ((f32)i - self->tickScroll) * step * span;
         s32 tickLeft = CenterFrameMath::ScreenX(x);
@@ -439,6 +451,8 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
         AddGifXyzfEntry(gs, tickRight, y, 0, 0);
     }
 
+    // The three compass points around the camera's heading, sliding with it; the middle one
+    // brightens as it comes to the centre.
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
     f32 row = 6.0f;
@@ -498,6 +512,7 @@ extern const char g_characterFormat[8] = "%c";
 extern const char g_moveLabel[8] = "Move";
 extern const char g_zoomLabel[8] = "Zoom";
 
+// A text layout over the whole screen, aligned to the top left, in a given colour.
 struct ScreenLayout {
     static void Reset(TextBoxLayout* l, s32 color)
     {
@@ -539,6 +554,7 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, 0x47, 0x31001);
     AddGifRegisterWrite(gs, 0x42, 0x44);
     BeginGifTag(gs, 0x84, 5, 0x44441);
+    // The zoom gauge: eight bands narrowing upward, lit up to the camera's zoom.
     for (s32 i = 0; i < 8; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
         const PanelColor* const lit = &g_arcTickColorFrom;
@@ -565,6 +581,8 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     if (self->state != 1) {
         return;
     }
+    // The two stick glyphs (each larger while its stick is pushed), with "Move" and "Zoom" beside
+    // them.
     char buf[16];
     TextBoxLayout L;
     f32 row = 390.800018f;
@@ -633,6 +651,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, 0x42, 0x44);
     AddGifRegisterWrite(gs, 0x40, 0xA90003027F0000);
 
+    // The spin turns faster while the second stick is pushed up or down (backward when down).
     pad = (g_padRouting & 2) ? &g_padRecord : &g_blankPadRecord;
     k = 3.0f;
     if (0.0f < pad->secondStickY) {
@@ -642,6 +661,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     }
     self->spin = WrapAngle(self->spin + g_frameDt * k);
 
+    // The palette's two colours, more opaque the more the camera zooms.
     alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->palette) {
     case 0:
@@ -681,6 +701,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     }
     }
 
+    // The frame grows with the zoom.
     GetTextPanelCenter(self, &posX, &posY);
     scale = g_camera->targetController.zoomFraction + 1.0f;
 
@@ -697,6 +718,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
         f32 u;
         s32 i;
 
+        // The upper band, along curve C, in two colours of the wave.
         BeginGifTag(gs, 0x4C, 2, 0x41);
 
         AddGifRgbaEntry(gs, *(u32*)&colB);
@@ -721,6 +743,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&colA);
         AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(right), CenterFrameMath::ScreenY(posY + scale * -4.0f), 0, 0);
 
+        // The lower band, mirrored.
         AddGifRgbaEntry(gs, *(u32*)&colB);
         AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(left), CenterFrameMath::ScreenY(posY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
@@ -743,6 +766,8 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&colA);
         AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(right), CenterFrameMath::ScreenY(posY - scale * -4.0f), 0, 0);
 
+        // The tick strokes: 64 pairs out to the sides and 32 pairs up and down, each coloured by
+        // the wave at its place.
         if (self->state != 5) {
             s32 n;
 
@@ -800,6 +825,7 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
     PanelColor c2;
     f32 step = 1.0f / 24.0f;
     f32 t;
+    // Three colours a quarter turn apart along the spin.
     t = 0.5f - Cosine(self->spin) * 0.5f;
     c0 = BorderColorMix::Mix(g_arcTickColorTo, g_arcTickColorFrom, t);
     t = 0.5f - Cosine(self->spin + 1.5707964f) * 0.5f;
@@ -809,6 +835,7 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
     s32 i;
     f32 x;
 
+    // The inner strips along curves A (top) and B (bottom).
     BeginGifTag(gs, 0x8C, 2, 0x41);
 
     AddGifRgbaEntry(gs, *(u32*)&c2);
@@ -855,6 +882,7 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfEntry(gs, 0x9400, 0x80DD, 0, 0);
 
+    // The outer strips, 4 further from the centre.
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfNoDrawEntry(gs, 0x6C00, 0x7B62, 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&c0);
@@ -942,6 +970,8 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* gs)
     s32 i;
     s32 shown = 0;
     TextPointObject* nearest = 0;
+    // The text points within 4000 and in view, farthest first; the one nearest the screen's focus
+    // point is the main one.
     s32 count = GatherObjectsById(g_currentWorld, 5, 0x82, 0, 0x20, objs);
     SortElements(objs, count, 4, (s32 (*)(const void*, const void*))CompareEntriesFarthestFirst);
     f32 best = 3.4028235e+38f;
@@ -968,6 +998,8 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* gs)
             }
         }
     }
+    // Each label: its text with spaces for underscores, faded and shrunk away from the screen's
+    // centre (the others more), framed, with a pointer line down to the point.
     for (i = 0; i < shown; i++) {
         TextPointObject* point = objs[i];
         ConvertPositionToWorld(point, &pos);
@@ -1027,10 +1059,10 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* gs)
     }
 }
 
-// Draws the four edge blocks of the panel in state 1, when the level's bit is set in the saved
-// world mask (and the markers first when bit 0x800 is): each block's strength is ramped toward 1
-// when something wanted is off screen on that side (set by CollectPanelEntriesOfClass), and its
-// colour pulses between three greys.
+// Draws the four edge blocks of the panel in state 1, when the episode's blueprints reward is
+// usable (and the text point labels first, with the computer hacking reward): each block's strength
+// is ramped toward 1 when something wanted is off screen on that side (set by
+// CollectPanelEntriesOfClass), and its colour pulses between three greys.
 void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* gs)
 {
     if (self->state == 1)
@@ -1047,6 +1079,8 @@ void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* gs)
             u8 c1[4];
             u8 c2[4];
             u8 out[4];
+            // Each block ramps toward full while something wanted lies off screen that way; its
+            // colour runs from dark grey to a pulse between two olive tones, at half alpha.
             *(u32*)c0 = 0xFF408080;
             *(u32*)c1 = 0xFF406060;
             *(u32*)c2 = 0xFF404040;
@@ -1139,7 +1173,7 @@ void SetTextPanelState(CaptionBox* self, s32 mode)
     }
 }
 
-// Sort comparison: an entry whose object is not attached sorts first, otherwise by key.
+// Sort comparison: an entry whose object is not attached sorts last, otherwise by key.
 s32 CompareEntriesByAttachedKey(SortEntry* a, SortEntry* b)
 {
     if (IsObjectAttached((BaseObject*)a->obj) == 0) {
@@ -1185,6 +1219,8 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* readPosition, 
     Vec4 d;
     s32 want;
     s32 i = 0;
+    // Each object's place and its distance from the camera (less its radius); found clue bottles,
+    // or detached objects, sort last.
     s32 n = GatherObjectsById(g_currentWorld, 0x105, kind, 0, 0x80, objs);
     PanelEntry* e;
     for (; i < n; i++) {
@@ -1194,6 +1230,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* readPosition, 
         e->key = Vu0::Distance(e->v, *(PanelEntryPosition*)g_camera->position) - e->radius;
     }
     HeapSortRecords(entries, n, 0x20, (s32 (*)(void*, void*))(kind == 0x2E ? CompareEntriesFlaggedLast : CompareEntriesByAttachedKey));
+    // A new marker may start only a quarter second after the last.
     s32 mayStart = 1;
     FillMemory(self->blockA, 0, 0x10);
     if (!(g_panelStartCooldown < g_gameClock.time - *(f32*)&self->countA)) {
@@ -1201,6 +1238,8 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* readPosition, 
     }
     for (i = 0; i < n;) {
         e = &entries[i];
+        // Wanted: in state 1, among the nearest limit, within range and (a clue bottle) not found
+        // yet. One off screen lights the edge block toward it.
         if (kind == 0x2E) {
             GetClueBottleFound((ClueBottle*)e->obj, &want);
             want = want == 0 && self->state == 1 && i < limit && e->key < range;
@@ -1228,6 +1267,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* readPosition, 
                 self->blockA[3] = 1;
             }
         }
+        // A wanted object in view gets a marker effect; one no longer wanted ends its marker.
         s32 next = i + 1;
         void* effect = 0;
         s32 j;
@@ -1311,9 +1351,9 @@ void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag)
     self->bankState = state;
 }
 
-// Refreshes the panel's marker entries: releases them all when the level's bit is not set in the
-// saved world mask, and otherwise, with bankState 1, collects the markers of the object classes
-// 0x2E and 0x21 (up to five of each).
+// Refreshes the panel's marker entries: releases them all when the episode's blueprints reward is
+// not usable, and otherwise, with bankState 1, collects the markers of the object classes 0x2E
+// (the clue bottles) and 0x21 (up to five of each).
 void RefreshPanelEntries(CaptionBox* self, PadRecord* pad)
 {
     LevelBit flag;
@@ -1344,6 +1384,7 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
         StickVec4 r;
         f32 lo = -1.0f;
         f32 hi = 1.0f;
+        // The sticks' sum, each axis limited to -1 to 1, y flipped by the invert option.
         f32 sum = p->stickX + p->secondStickX;
         StickLimits activeRamp = g_panelStickActiveRamp;
         StickLimits idleRamp = g_panelStickIdleRamp;
@@ -1357,6 +1398,8 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
             v = hi2;
         }
         if (g_saveData->optionBits & 0x200) v = -v;
+        // Ease the point toward it (faster while a stick is pushed) and scroll the compass with the
+        // sideways push.
         va.x = self->stickX;
         va.y = self->stickY;
         va.z = 0;
@@ -1382,8 +1425,9 @@ extern const StickLimits g_panelStickIdleRamp = { 0x43480000437A0000ULL, 0x3DCCC
 
 // Opens or closes the text panel (nothing when it is already so): pauses or resumes the stream
 // voice of its child sequence, sets the palette to 0 and, on opening, runs method 0x16 with 2,
-// releases the saved bank's entries when the level's bit is set and resets the text points; on
-// closing it runs method 0x16 with 0, saves the bank state and releases the entries.
+// releases the saved bank's entries when the episode's blueprints reward is usable and, with the
+// computer hacking reward, resets the text points; on closing it runs method 0x16 with 0, saves
+// the bank state and releases the entries.
 void SetTextPanelOpen(CaptionBox* self, s32 on)
 {
     LevelBit in;
@@ -1567,6 +1611,7 @@ void DrawTextPanel(CaptionBox* self)
     if (AreMenusClosed() == 0) {
         return;
     }
+    // The view's frames: everything in states 1 and 2, the centre frame alone in state 5.
     switch (self->state) {
     case 1:
     case 2:
@@ -1583,6 +1628,8 @@ void DrawTextPanel(CaptionBox* self)
         DrawTextPanelCenterFrame(self, &g_gsPacketWriter);
         break;
     }
+    // The text box: three lines 280 wide, two lines 380 wide in state 4, and faded out while the
+    // arc elements blend in.
     f32 scale = 1.0f;
     if (self->state == 4) {
         scale = 0.8f;
@@ -1634,6 +1681,7 @@ void DrawTextPanel(CaptionBox* self)
         u.a = a;
         frameColor = u;
     }
+    // State 3 frames the box.
     if (self->state == 3 && self->frame != 0) {
         FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
@@ -1641,6 +1689,8 @@ void DrawTextPanel(CaptionBox* self)
         StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = saved;
     }
+    // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
+    // end (blinking once all is typed).
     if (self->text[0] != 0) {
         TextScratch all;
         InitTextReader((TextReader*)&all, self->text, self->font);
@@ -1686,6 +1736,7 @@ void DrawTextPanel(CaptionBox* self)
         DrawAlignedText((TextReader*)&typed, &lines, (Vec4U*)&box, &g_gsPacketWriter);
     }
     PopFontScale(self->font);
+    // The button glyph, pulsing in size.
     if (self->buttonGlyph != 0) {
         char glyph[2] = { self->buttonGlyph, 0 };
         f32 s = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
@@ -1759,12 +1810,14 @@ inline void TextBoxLayout::Pos(f32 x_, f32 y_)
     y = y_;
 }
 
+// Sets the layout's size.
 inline void TextBoxLayout::Size(f32 w_, f32 h_)
 {
     w = w_;
     h = h_;
 }
 
+// Sets the layout's colour from a word.
 inline void TextBoxLayout::Color(s32* value)
 {
     color = *(LayoutRgba*)value;
@@ -1772,6 +1825,7 @@ inline void TextBoxLayout::Color(s32* value)
 
 inline void TextBoxLayout::SetHorizontalAlign(s32 value) { horizontalAlign = value; }
 
+// Sets the layout's vertical alignment.
 inline void TextBoxLayout::SetVerticalAlign(s32 value)
 {
     verticalAlign = value;

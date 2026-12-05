@@ -49,12 +49,14 @@ void StartIpuInputForReset(u32 value)
 void ResetIpu(void)
 {
     StartIpuInputForReset(1);
+    // Reset the IPU and clear its input (BCLR), waiting while it is busy after each command.
     *(volatile u32*)0x10002010 = 0x40000000;
     while (*(volatile s32*)0x10002010 < 0) {
     }
     *(volatile u32*)0x10002000 = 0;
     while (*(volatile s32*)0x10002010 < 0) {
     }
+    // SETIQ: the intra matrix, then the non-intra one (all 16s).
     *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[0];
     *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[1];
     *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[2];
@@ -69,6 +71,7 @@ void ResetIpu(void)
     *(volatile u32*)0x10002000 = 0x58000000;
     while (*(volatile s32*)0x10002010 < 0) {
     }
+    // SETVQ: the colour table; SETTH: the thresholds (0); then a last reset and BCLR.
     *(volatile u128*)0x10007010 = *(u128*)&g_ipuColourTable[0];
     *(volatile u128*)0x10007010 = *(u128*)&g_ipuColourTable[1];
     *(volatile u32*)0x10002000 = 0x60000000;

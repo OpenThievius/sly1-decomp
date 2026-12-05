@@ -103,6 +103,7 @@ void SetUpTlb(void)
 
 LINKER_REMNANT(func_001FA070);
 
+// Ends the program with a status: the TLB set-up first, then the kernel's exit call.
 extern "C" void TerminateProgram(s32 status)
 {
     SetUpTlb();
@@ -119,11 +120,13 @@ void ClearImageEndRecordWord(void)
 
 LINKER_REMNANT(func_001FA0B0);
 
+// The program's process id, always 1.
 extern "C" s32 GetProcessId(void)
 {
     return 1;
 }
 
+// Mode 1 terminates the program with status; any other mode does nothing. Returns 0.
 extern "C" s32 SignalProcess(s32 mode, s32 status)
 {
     if (mode == 1) {
@@ -184,6 +187,8 @@ void InitCommandChannel(void)
         return;
     }
     g_commandChannelReady[0] = 1;
+    // The control record, with uncached addresses of the receive buffers, and the system handlers
+    // for commands 0 and 1.
     g_commandChannel.buffer = (u32)g_commandReceiveBuffer | 0x20000000;
     g_commandChannel.buffer2 = (u32)g_commandReceiveBuffer2 | 0x20000000;
     g_commandChannel.systemCount = 0x20;
@@ -204,6 +209,7 @@ void InitCommandChannel(void)
     g_commandSystemSlots[0].arg = &g_commandChannel;
     g_commandSystemSlots[1].arg = &g_commandChannel;
     EnableInterrupts();
+    // Clear the DMA channel's pending interrupt, arm the receive chain and take its interrupt.
     SyncDataCache(0);
     if ((*(volatile u32*)0x1000E010 & 0x20) != 0) {
         *(volatile u32*)0x1000E010 = 0x20;
@@ -213,12 +219,14 @@ void InitCommandChannel(void)
     }
     g_commandDmaHandlerId = AddDmaHandler(5, (void*)HandleCommandInterrupt, 0);
     EnableDmaInterrupt(5);
+    // When the IOP's address is already in its register, reuse it and announce ourselves...
     g_commandChannel.iop = ReadIopRegister(0x80000000);
     if (g_commandChannel.iop != 0) {
         g_commandRequest.buffer = g_commandReceiveBuffer;
         SendCommand(0x80000000, &g_commandRequest, 0x14, 0, 0, 0);
         return;
     }
+    // ...otherwise wait for the IOP to publish it, and give it ours.
     while ((ReadIopRegister(4) & 0x20000) == 0) {
     }
     g_commandChannel.iop = ReadIopRegister(2);
@@ -282,6 +290,7 @@ s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* 
     if ((u32)(size - 0x10) >= 0x61u) {
         return 0;
     }
+    // The data, when there is any, goes first; the header records its size and address.
     transferCount = 0;
     if (count > 0) {
         u8 sizeByte = ((u8*)header)[0];
@@ -299,6 +308,7 @@ s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* 
         header->addr = 0;
         header->sizeCount = ((u8*)header)[0];
     }
+    // The packet itself, to the IOP's channel address.
     transfers[transferCount].src = (s32)header;
     transfers[transferCount].dst = g_commandChannel.iop;
     transfers[transferCount].size = size;
@@ -358,6 +368,7 @@ s32 HandleCommandInterrupt(s32 cause)
     EnableInterrupts();
     channel = &g_commandChannel;
     buffer = (volatile u8*)channel->buffer;
+    // Copy the packet out of the receive buffer (whole quadwords) and free the buffer.
     n = buffer[0];
     if (n == 0) {
         return 0;
@@ -369,6 +380,7 @@ s32 HandleCommandInterrupt(s32 cause)
         copy[i] = *src++;
     }
     ArmIopDmaChainFromInterrupt();
+    // Run the handler of its command: a system one (top bit set) or a user one.
     packet = (volatile CommandPacket*)copy;
     if (packet->head[2] < 0) {
         n = packet->head[2] & 0x7FFFFFFF;

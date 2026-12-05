@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the same initialiser as US's, its first two array constructions 0x45 entries long where
 // US's are 0x39.
+// The static initialiser GCC writes for this file's text styles (three empty array
+// constructions, then the five styles), written as a function with the loops and stores it
+// compiles to, as its _GLOBAL_$I$ below is, until the styles are built by constructors here; then
+// the 16 bytes the linker left of two layout setters.
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
     if (priority == 0xFFFF && initialize) {

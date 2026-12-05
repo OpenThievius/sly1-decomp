@@ -30,6 +30,8 @@ s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s
     s32 lastTerm, lastDigit, firstIndex, termCount, carry, quadrant, chunks[20], i, j, k, limit, chunkExp, roundState;
     f32 value, sum, tableDigits[20], products[20], terms[20];
 
+    /* Where the argument's digits meet the table: the first table digit used, and the exponent of
+     * the product's lowest kept chunk. */
     firstIndex = (exponent - 3) / 8;
     if (firstIndex < 0) {
         firstIndex = 0;
@@ -38,6 +40,7 @@ s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s
 
     termCount = g_termsForPrecision[precision];
 
+    /* The table digits the products need, zero before the table's start. */
     lastDigit = digitCount - 1;
     j = firstIndex - lastDigit;
     limit = lastDigit + termCount;
@@ -45,6 +48,7 @@ s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s
         tableDigits[i] = (j < 0) ? g_zero : (f32)twoOverPi[j];
     }
 
+    /* Each term: one digit position of the product of the argument and 2/pi. */
     for (i = 0; i <= termCount; i++) {
         for (j = 0, sum = g_zero; j <= lastDigit; j++) {
             sum += digits[j] * tableDigits[lastDigit + i - j];
@@ -54,16 +58,20 @@ s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s
 
     lastTerm = termCount;
 recompute:
+    /* Break the terms into 8-bit chunks, lowest first, carrying into the top term. */
     for (i = 0, j = lastTerm, value = terms[lastTerm]; j > 0; i++, j--) {
         sum = (f32)(s32)(g_invDigitBase * value);
         chunks[i] = (s32)(value - g_digitBase * sum);
         value = terms[j - 1] + sum;
     }
 
+    /* The product's integer part, modulo 8, is the quadrant count; value keeps its fraction. */
     value = ScaleByPowerOfTwo(value, chunkExp);
     value -= 8.0f * RoundDown(value * 0.125f);
     quadrant = (s32)value;
     value -= (f32)quadrant;
+    /* Whether the fraction is one half or more: taken from the top chunk's first fraction bit, or
+     * from value when the chunks lie wholly below the point. */
     roundState = 0;
     if (chunkExp > 0) {
         i = chunks[lastTerm - 1] >> (8 - chunkExp);
@@ -76,6 +84,9 @@ recompute:
         roundState = 2;
     }
 
+    /* At one half or more the angle is taken from the next quadrant: the fraction becomes one minus
+     * itself, the chunks their two's complement from the lowest nonzero one, masked to the
+     * fraction's bits. */
     if (roundState > 0) {
         quadrant += 1;
         carry = 0;
@@ -108,6 +119,8 @@ recompute:
         }
     }
 
+    /* A zero fraction may only mean too few terms: when the chunks below the precision's terms are
+     * all zero too, add as many table digits as the zero chunks and start over. */
     if (value == g_zero) {
         j = 0;
         for (i = lastTerm - 1; i >= termCount; i--) {
@@ -128,6 +141,8 @@ recompute:
         }
     }
 
+    /* Drop the zero chunks from the top, or put what is left of the fraction in one or two new top
+     * chunks. */
     if (value == g_zero) {
         lastTerm -= 1;
         chunkExp -= 8;
@@ -148,12 +163,14 @@ recompute:
         }
     }
 
+    /* The chunks back as floats, each scaled by its place. */
     sum = ScaleByPowerOfTwo(g_one, chunkExp);
     for (i = lastTerm; i >= 0; i--) {
         terms[i] = sum * (f32)chunks[i];
         sum *= g_invDigitBase;
     }
 
+    /* Multiply by pi/2, held in several float parts for precision. */
     for (i = lastTerm; i >= 0; i--) {
         for (sum = g_zero, k = 0; k <= termCount && k <= lastTerm - i; k++) {
             sum += g_halfPiParts[k] * terms[i + k];
@@ -161,6 +178,8 @@ recompute:
         products[lastTerm - i] = sum;
     }
 
+    /* Sum the products into the parts the precision asks for (one, two or three floats), negated
+     * when the next quadrant was taken. */
     switch (precision) {
     case 0:
         sum = g_zero;

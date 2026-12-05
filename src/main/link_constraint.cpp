@@ -44,6 +44,7 @@ void InitHookSpot(void* object)
 extern const f32 D_0024A7E0 = -3.40282347e+38f;
 extern const f32 D_0024A7E4 = -3.40282347e+38f;
 
+// A hook spot's load: a transform object's.
 void LoadHookSpot(TransformObject* self, void* stream)
 {
     ReadTransformObject(self, stream);
@@ -51,11 +52,13 @@ void LoadHookSpot(TransformObject* self, void* stream)
 
 LINKER_REMNANT(func_0016C4D8);
 
+// Class 0x35's draw: the collider's.
 void DrawC35Collider(C35* self, void* camera, void* quads)
 {
     DrawCollider(self, camera, quads);
 }
 
+// Class 0x52's draw: the placed object's.
 void DrawC52Object(C52* self, void* camera, void* quads)
 {
     DrawPlacedObject(self, camera, quads);
@@ -153,6 +156,7 @@ void ApplyLinkConstraint(PlacedObject* self)
     PlacedObject* upperBone = (PlacedObject*)rec->linkParent;
     PlacedObject* lowerBone = (PlacedObject*)rec->chainEnd;
     PlacedObject* top = (PlacedObject*)rec->chainTop;
+    // Out of reach: pull the end back to the chain's full length from the upper bone.
     if (flags & 2) {
         f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rec->quads[1])));
         Vec4 to;
@@ -167,6 +171,7 @@ void ApplyLinkConstraint(PlacedObject* self)
             self->desc02()->setPosition(self, &to);
         }
     }
+    // Start from the bones' rest rotations.
     upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
     LinkRecord* rb = lowerBone->linkRecord;
     if (rb != 0 && (rb->flags & 3)) {
@@ -178,6 +183,7 @@ void ApplyLinkConstraint(PlacedObject* self)
     if (upperBone->desc->recomputeFrame != 0) {
         upperBone->desc->recomputeFrame(upperBone);
     }
+    // The target and the joints (end, elbow, shoulder) in the top's frame.
     Vec4 target = *(Vec4*)&rec->quads[0];
     Vec4 vel = g_zeroVector;
     TransformStateToAncestorFrame(self, top, &target, 0, &vel, 0);
@@ -191,6 +197,7 @@ void ApplyLinkConstraint(PlacedObject* self)
     Vec4 upperSeg;
     Vec4 lowerSeg;
     Vec4 toTarget;
+    // Bend the elbow so the shoulder-to-end distance equals the distance to the target.
     *(Vec*)&upperSeg = Vu0::Sub(Vec::Of(pos[1]), Vec::Of(pos[2]));
     *(Vec*)&lowerSeg = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1]));
     *(Vec*)&toTarget = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2]));
@@ -212,6 +219,7 @@ void ApplyLinkConstraint(PlacedObject* self)
     Vec4 reachVec;
     *(Vec*)&lowerSeg = *(Vec*)&bent = Vu0::Rotate(bend, Vec::Of(lowerSeg));
     *(Vec*)&reachVec = Vu0::Add(Vec::Of(upperSeg), Vec::Of(bent));
+    // Swing the bent chain onto the target, twisted about it by the record's angle.
     Mat3 swing;
     BuildRotationBetweenVectors(&reachVec, &toTarget, (f32*)&swing);
     Mat3 twist;
@@ -222,6 +230,7 @@ void ApplyLinkConstraint(PlacedObject* self)
     Mat3 twistSwing;
     MulRotationInto(&twistSwing, twist, swing);
     swing = twistSwing;
+    // Back into each bone's parent frame.
     Mat3 upper;
     Mat3 lower;
     MulRotationInto(&lower, bend, rot[1]);
@@ -231,6 +240,8 @@ void ApplyLinkConstraint(PlacedObject* self)
     if (upperBone->desc->recomputeFrame != 0) {
         upperBone->desc->recomputeFrame(upperBone);
     }
+    // Flag 1: spins that follow the target's motion (elbow rate from the closing speed, the
+    // rest of the motion as a swing, plus the twist's rate).
     if (flags & 1) {
         Vec4 relVel;
         Vec4 spin;

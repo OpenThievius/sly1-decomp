@@ -145,6 +145,7 @@ void SetPauseMenuPage(PauseMenu* self, s32 v);
 void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
+// Places a text box: position, size, colour, the given horizontal alignment and top alignment.
 struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
 {
     out->Pos(x, y);
@@ -156,6 +157,7 @@ struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32
     out->SetVerticalAlign(TEXT_ALIGN_START);
 } };
 
+// Draws a frame style's box through its font's drawBox method, when the style has a font.
 struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, void* d)
 {
     Font* hk = style->font;
@@ -165,6 +167,7 @@ struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, v
     }
 } };
 
+// Steps one colour channel from a to b by t, rounding so that t = 1 reaches b exactly.
 struct LerpChannel { static s32 Do(s32 a, s32 b, f32 t)
 {
     if (a == b) {
@@ -176,6 +179,7 @@ struct LerpChannel { static s32 Do(s32 a, s32 b, f32 t)
     return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
 } };
 
+// Blends two colours channel by channel (LerpChannel).
 struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 {
     Rgba4 r;
@@ -320,6 +324,8 @@ f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;
 f32 g_screenAdjustSavedY = 0;
 
+// Sets up the loading bar: its colour and the three colours of the part still to load (by how
+// long the count has stalled), and an idle state.
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2)
 {
     self->barColorWord = *barColor;
@@ -334,8 +340,11 @@ LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0,
     return self;
 }
 
+// Clears the loading bar's state; the caller turns it on through `active`.
 void BeginLoadProgress(LoadProgress* p) { p->active=0; p->stalls=0; p->current=0; p->total=0; p->scale=0; }
 
+// Takes the loader's count of what remains: the first value fixes the bar's scale (and resets the
+// display); a value equal to the last one counts a stall. Redraws the bar while active.
 void UpdateLoadProgress(LoadProgress* self, s32 value)
 {
     if (self->active != 0) {
@@ -347,8 +356,11 @@ void UpdateLoadProgress(LoadProgress* self, s32 value)
     }
 }
 
+// Clears the loading bar's state once loading is over.
 void EndLoadProgress(LoadProgress* p) { p->active=0; p->stalls=0; p->current=0; p->total=0; p->scale=0; }
 
+// Draws the loading bar near the bottom of the screen straight to both frame buffers: the part
+// loaded in the bar colour, the rest in the colour of the current stall count (0, 1, 2 or more).
 void DrawLoadProgressBar(LoadProgress* o)
 {
     BarPacket buf;
@@ -356,6 +368,7 @@ void DrawLoadProgressBar(LoadProgress* o)
     s32 n2;
     BarColor c;
 
+    // Full width (310 pixels for the first count), and where the loaded part ends.
     n1 = (s32)((f32)o->total * 620.0f / (f32)o->scale);
     n2 = (s32)((f32)n1 * (f32)(o->total - o->current) / (f32)o->total);
     InitGifPacket(&buf.f);
@@ -369,6 +382,7 @@ void DrawLoadProgressBar(LoadProgress* o)
         f32 z = (f32)(n2 + 10);
         WriteColoredSpritePacket(r, g, b, 255, 10.0f, y, z, TruncateFloat(412.909088f) * 1.1f + 6.6000004f, &buf.f);
     }
+    // The part still to load turns from color0 to color1 to color2 while the count stalls.
     if (o->stalls <= 0) {
         c = o->color0;
     } else if (o->stalls == 1) {
@@ -392,11 +406,14 @@ void DrawLoadProgressBar(LoadProgress* o)
     SendPacketToBothBuffers(&buf);
 }
 
+// The label of a menu choice (g_menuChoiceLabels), by its index.
 char* GetMenuChoiceLabel(s32 index)
 {
     return g_menuChoiceLabels[index];
 }
 
+// Writes a save slot's summary into dst: completion percent, the level's name and the play time
+// as minutes:seconds (at least one second).
 void FormatGameSummary(GameProgress* self, char* dst)
 {
     s32 a = ComputeCompletionPercent(self);
@@ -425,12 +442,17 @@ void BuildPauseMenuPage(PauseMenu* self)
 {
     s32 page = self->page;
     MenuPage* row = &g_pauseMenuPages[page];
+    // The main and options pages hold only the choices the current game allows.
     switch (page) {
     case 0:
         row->count = 0;
         for (u32 i = 0; i < 8; i++) {
             s32 item = g_pauseMenuCandidates[i];
             s32 show = 1;
+            // 4 View Map: only once a map page exists. 18 Restart Race: in the two race levels
+            // while the race walker stands in its racing states (0x42F, 0x430). 19 Restart Sprint:
+            // while a Master Thief Sprint runs. 20 Restart Level: in three levels. 21 Exit Level:
+            // never in the hideout, and "Exit to Hideout" in its place where leaving goes there.
             switch (item) {
             case 4:
                 if (g_currentWarpPage == 0) {
@@ -487,6 +509,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         for (u32 i = 0; i < 9; i++) {
             s32 item = g_optionsMenuCandidates[i];
             s32 show = 1;
+            // 6 New Game only from the title screen (resume state 1), 8 Save Game elsewhere.
             switch (item) {
             case 6:
                 show = g_elementStack.resumeState == 1;
@@ -503,6 +526,8 @@ void BuildPauseMenuPage(PauseMenu* self)
         }
         break;
     }
+    // Refresh the labels that depend on the state: quit, vibration, music, speakers, the three
+    // control inversions, and the three save slots' summaries ("New Game" or "Empty" when free).
     for (s32 i = 0; i < 27; i++) {
         char* dst = g_menuChoiceLabels[i];
         ChoiceLabels* cl = &g_choiceTextSets[i];
@@ -569,6 +594,8 @@ void BuildPauseMenuPage(PauseMenu* self)
         }
         }
     }
+    // The row first highlighted: the first free slot for a new game, the slot in use for save and
+    // load, "No" on the yes/no questions; the autosave notice plays its voice line.
     switch (page) {
     case 16:
         // The first empty slot. The slots read as a CardSlot pointer: as an array the base folds
@@ -602,6 +629,8 @@ void BuildPauseMenuPage(PauseMenu* self)
         self->cursor = 0;
         break;
     }
+    // Size the box: the title's measured text over the item rows (one row, or one per item when
+    // the page is vertical), as wide as the widest label or the row of labels with their gaps.
     f32 width = 0.0f;
     f32 items = width;
     f32 height = width;
@@ -647,6 +676,8 @@ void BuildPauseMenuPage(PauseMenu* self)
     SetScreenElementSize(self, width + 10.0f, height);
 }
 
+// Slot 1 of the pause menu's methods (g_pauseMenuElement): installs the menu's box style when its
+// font is loaded and starts with no page and no layer asking for one.
 void InitPauseMenu(PauseMenu* self)
 {
     SetupScreenElementText(self);
@@ -662,6 +693,9 @@ void InitPauseMenu(PauseMenu* self)
     self->fade = 1.0f;
 }
 
+// Handles leaving page `from` for page `to`: stops the page's voice line, hides the button hint
+// that the save, new and load pages show, sets the hint up for them, saves the screen's position
+// for the screen-position page, and hides the counter captions when the menu closes (-1).
 void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 {
     if (from == to) {
@@ -706,6 +740,9 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
     }
 }
 
+// Slot 3 (setTopOfStack): opening (1) slows the game to a pause, or stops it at once in the level
+// 0x308, during a step sequence or when not playing, and shows the menu; closing (0) resumes play,
+// eased back in from the main page, and hides it.
 void SetPauseMenuOpen(PauseMenu* self, s32 mode)
 {
     if (self->open == mode) return;
@@ -783,6 +820,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
     }
 }
 
+// Fades out to the title level, starting a new session (Quit Game, and Save and Quit once saved).
 void StartPauseMenuExitFade(void)
 {
     FadeRequest args;
@@ -794,6 +832,7 @@ void StartPauseMenuExitFade(void)
     StartScreenFade(&g_screenFade, &args, SCREEN_FADE_STYLE_QUICK);
 }
 
+// Slot 4 (handlePad): the menu's input each frame while it is on top of the element stack.
 void UpdatePauseMenu(PauseMenu* self)
 {
     GameProgress* g = g_saveData;
@@ -802,6 +841,7 @@ void UpdatePauseMenu(PauseMenu* self)
     s32 n;
     PadRecord* pad;
 
+    // The counter captions show on the main page, except in seven special levels.
     on = 0;
     switch ((g->episodeIndex << 8) | g->levelIndex) {
     case 0x106:
@@ -839,12 +879,14 @@ void UpdatePauseMenu(PauseMenu* self)
         g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
     }
+    // Keep the page's voice line streaming.
     if (self->sound != 0) {
         if (CheckStreamVoicePending() != 0) {
             PollIopCommands();
         }
         self->sound = HasStreamVoice();
     }
+    // Moving the cursor works at once; the buttons wait until the box has been shown 0.1 seconds.
     s32 ready = 1;
     if (self->queued != 0 || self->mode != 2 || !(0.1f < g_elapsedTime - self->since)) {
         ready = 0;
@@ -870,6 +912,7 @@ void UpdatePauseMenu(PauseMenu* self)
     if (!ready) {
         return;
     }
+    // Triangle or Start cancels, Square erases the slot under the cursor, Cross accepts.
     if (pad->flags & 0x810) {
         ClearPadPressedBits(&g_padRecord, 0x810);
         CancelPauseMenuPage(self);
@@ -891,7 +934,9 @@ void UpdatePauseMenu(PauseMenu* self)
         ActivatePauseMenuSelection(self);
         return;
     }
+    // What each page does every frame.
     switch (self->page) {
+    // Screen position: the d-pad's pressure moves the picture, clamped, in both DISPLAY registers.
     case 24: {
         f32 a = GetPadButtonAnalog(pad, 0);
         f32 dx = a - GetPadButtonAnalog(pad, 1);
@@ -921,6 +966,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         break;
     }
+    // Save, new and load game: close when the card goes; the hint names what Cross and Square do.
     case 11:
     case 16:
     case 17:
@@ -972,6 +1018,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         break;
     }
+    // The card notices close themselves once D_00264A4C reaches 5.
     case 3:
     case 4:
     case 7:
@@ -981,6 +1028,7 @@ void UpdatePauseMenu(PauseMenu* self)
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
         }
         break;
+    // Formatting, creating the save file, saving and erasing wait for the background job.
     case 5: {
         BackgroundJob* p = &g_backgroundJob;
         if (IsBackgroundJobRunning(p) == 0) {
@@ -1035,6 +1083,9 @@ void UpdatePauseMenu(PauseMenu* self)
     }
 }
 
+// Sets the page layer idx asks for (-1 for none) and shows the highest layer's page: at once when
+// the menu is hidden, after the slide out when it is shown. Pushes the menu on the element stack
+// when a page appears, pops it when none is left.
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value)
 {
     s32 oldPage;
@@ -1084,6 +1135,8 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value)
     }
 }
 
+// Slot 16 (setMode): rebuilds the main page when the menu starts to show, and switches to the
+// queued page once the slide out finishes, sliding it back in.
 void SetPauseMenuMode(PauseMenu* self, s32 v)
 {
     s32 flag = v;
@@ -1107,12 +1160,14 @@ void SetPauseMenuMode(PauseMenu* self, s32 v)
     SetScreenElementMode(self, flag);
 }
 
+// Slot 14 (show): ignored while a queued page waits for the slide out.
 void ShowPauseMenu(PauseMenu* self)
 {
     if (self->mode == 3 && self->queued != 0) return;
     ShowScreenElement(self);
 }
 
+// Slot 15 (hide): while a slide out waits to show a queued page, drops that page instead.
 void HidePauseMenu(PauseMenu* self)
 {
     if (self->mode == 3 && self->queued != 0) {
@@ -1123,6 +1178,8 @@ void HidePauseMenu(PauseMenu* self)
     HideScreenElement(self);
 }
 
+// Slot 9 (draw): the box, scaled about its centre by the slide, the title, the items (the cursor's
+// pulsing and slightly larger) and a line under the title.
 void DrawPauseMenu(PauseMenu* self)
 {
     f32 cx;
@@ -1152,6 +1209,7 @@ void DrawPauseMenu(PauseMenu* self)
         cy = self->shownY * s + centerY * (1.0f - s);
         h = hh * s;
     }
+    // On the main page with nothing above the menu, the box fades by D_00262CEC.
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     menu = &g_pauseMenuPages[self->page];
     fade = 1.0f;
@@ -1160,6 +1218,7 @@ void DrawPauseMenu(PauseMenu* self)
     }
     self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
+    // The box, pulsing toward grey on pages without choices (the "please wait" pages).
     if (self->frame != 0) {
         TextBoxLayout out;
         s32 backColor = 0xFF808080;
@@ -1208,6 +1267,7 @@ void DrawPauseMenu(PauseMenu* self)
         cy += MeasureTextHeight(&buf, 500.0f);
         PopFontScale(self->font);
     }
+    // The items: a horizontal row is centred as a whole, a vertical one item by item.
     base = cy + -1.0f;
     {
         f32 sc = menu->itemScale * self->blend;
@@ -1275,6 +1335,7 @@ void DrawPauseMenu(PauseMenu* self)
         }
     }
     PopFontScale(self->font);
+    // The rule between the title and the choices.
     if (menu->title != 0 && menu->count != 0) {
         Rgba4 c = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         c.a = alpha;
@@ -1283,6 +1344,7 @@ void DrawPauseMenu(PauseMenu* self)
     }
 }
 
+// Shows page v and builds it (but for -1, no page).
 void SetPauseMenuPage(PauseMenu* self, s32 v)
 {
     if (self->page != v) {
@@ -1291,6 +1353,7 @@ void SetPauseMenuPage(PauseMenu* self, s32 v)
     }
 }
 
+// Carries out the highlighted choice of the page on view (Cross). "Back" (0x11) cancels.
 void ActivatePauseMenuSelection(PauseMenu* self)
 {
     s32 sel = g_pauseMenuPages[self->page].items ? g_pauseMenuPages[self->page].items[self->cursor] : -1;
@@ -1299,6 +1362,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
     }
     switch (self->page) {
+    // Paused: return, map, restart race, sprint or level, exit, quit, options, controls.
     case 0:
         switch (sel) {
         case 3:
@@ -1353,6 +1417,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         return;
+    // Options: the card pages and the toggles, rebuilt in place so the cursor stays.
     case 23:
         switch (sel) {
         case 6:
@@ -1408,6 +1473,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         return;
+    // Sprint beaten: play the goal movie once every goal is done, else leave to the map.
     case 27:
         if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
             FadeOutToGoalMovie(LEVEL_FLAG_SPRINT);
@@ -1415,6 +1481,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         ExitLevelFromPauseMenu(self, 0, SCREEN_FADE_STYLE_MAP);
         return;
+    // Game over and the sprint's "try again" pages: Yes (0) restarts the level, No leaves it.
     case 1:
     case 26:
     case 28:
@@ -1422,6 +1489,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case 30:
         ExitLevelFromPauseMenu(self, (u32)sel < 1, SCREEN_FADE_STYLE_SLOW);
         return;
+    // The race's "try again": the race walker goes on to the state for Yes (0x434) or No (0x435).
     case 25: {
         s32 a = self->walker;
         self->walker = 0;
@@ -1429,6 +1497,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
     }
+    // Really quit: save first (after the autosave notice the first time) when a slot is in use.
     case 2:
         if (sel == 0) {
             MemoryCard* b = &g_memoryCard;
@@ -1448,6 +1517,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
+    // Controls: the three up/down inversions.
     case 31:
         switch (sel) {
         case 0x18: {
@@ -1473,12 +1543,15 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         }
         return;
+    // Overwrite? Yes saves to the picked slot.
     case 14:
         if (sel == 0) {
             goto c6030;
         }
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
+    // Unformatted card, no save file: Yes formats or creates it; No, like the notices, closes
+    // the card dialogue and goes back to options from the save, new and load pages.
     case 4:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)RunMemoryCardFormatJob, &g_memoryCard);
@@ -1521,6 +1594,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     c5F08:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
+    // New game: only a free slot starts one there.
     case 16: {
         CardSlot* e = &g_cardSlots[sel];
         if (e->totalTime == 0.0f) {
@@ -1539,6 +1613,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
+    // Save game: a free slot saves at once, a used one asks to overwrite.
     case 11: {
         CardSlot* e;
         u32 p;
@@ -1564,6 +1639,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_OVERWRITE);
         return;
     }
+    // Erase? Yes erases the slot.
     case 18:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)WriteSelectedMemoryCardSlot, &g_memoryCard);
@@ -1575,6 +1651,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case 13:
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
+    // The autosave notice is seen: save now, for whichever action asked.
     case 20: {
         g_saveData->optionBits |= 0x100;
         s32 v = self->stage;
@@ -1594,6 +1671,8 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     }
 }
 
+// Backs out of the page on view (Triangle, Start, "Back"): to the page before it, closing the
+// menu from the main page, or from options when it was opened from the title or the map.
 void CancelPauseMenuPage(PauseMenu* self)
 {
     switch (self->page) {
@@ -1607,6 +1686,7 @@ void CancelPauseMenuPage(PauseMenu* self)
         }
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_PAUSED);
         break;
+    // Screen position: put the picture back where it was.
     case 24: {
         DisplayPositionRegs* g = &g_displayRegisters;
         s32 v = ConvertFloatToU32(g_screenAdjustSavedX);

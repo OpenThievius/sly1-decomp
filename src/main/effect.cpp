@@ -276,6 +276,8 @@ void InitEffectOwner(EffectOwner* self)
     self->flags = flags;
 }
 
+// Copies a spawner record's bounds margin to the effect owner (MoveEffectsAndBounds grows the
+// owner's box by it).
 void CopyEffectOwnerMargin(EffectOwner* a, EffectSpawnerRecord* b)
 {
     a->boundsMargin = b->boundsMargin;
@@ -305,6 +307,7 @@ void ReleaseEffectOwner(EffectOwner* self)
 void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
 {
     ListWalk walk(&self->effects);
+    // Move each started effect and take the box of its path this frame.
     self->boundsMin.x = self->boundsMin.y = self->boundsMin.z = 3.4028235e+38f;
     self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -3.4028235e+38f;
     Effect* e = (Effect*)walk.First();
@@ -322,6 +325,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
         Vu0::Q(self->boundsMin) = Vu0::Sub(Vu0::Q(self->boundsMin), Vu0::Q(m));
         Vu0::Q(self->boundsMax) = Vu0::Add(Vu0::Q(self->boundsMax), Vu0::Q(m));
     }
+    // The owner sits at the box's centre, its radii reaching the box's corner.
     Vec4 center;
     const PlacedObjectDescriptor* d = self->desc02();
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
@@ -333,6 +337,8 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     self->f2A4 = r;
 }
 
+// Slot 50 of the effect owner (class 0x1E, updateBounds): does nothing, so the bounds stay as
+// MoveEffectsAndBounds left them.
 void KeepEffectOwnerBounds(void) {}
 
 // The effect owner's per-frame update: runs method 4 on each effect that has started (holding it so
@@ -369,6 +375,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 t)
 void CollideEffects(EffectOwner* self)
 {
     if (self->exclusive != 1) return;
+    // Each part of each object in contact, unless the object or the part is marked to be skipped.
     ContactRow03* l;
     for (l = self->contacts->head; l != 0; l = l->next) {
         ListFrame it0;
@@ -387,6 +394,7 @@ void CollideEffects(EffectOwner* self)
                 EndListWalk::Of(&it1);
                 continue;
             }
+            // Narrow the part's tree to the nodes near the owner's sphere.
             PushBackMemoryMark();
             if (part->tree.count > 0) {
                 buf = AllocateBackMemory(part->tree.count2 * 12);
@@ -395,6 +403,7 @@ void CollideEffects(EffectOwner* self)
             } else {
                 buf = 0;
             }
+            // Sweep each started effect through the part; the first hit it accepts ends its tests.
             {
                 Effect* n;
                 for (n = (Effect*)NextListItem::Of(&it1); n != 0; n = (Effect*)NextListItem::Of(&it1)) {
@@ -514,6 +523,7 @@ void RemoveEffect(Effect* self)
     ReleaseEffect(self);
 }
 
+// Adds a use to the effect (ReleaseEffect drops one; the last frees it).
 void CountEffectUse(Effect* counter)
 {
     counter->uses++;
@@ -746,6 +756,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     if (self->life <= 0.0f) {
         return 0;
     }
+    // Alpha and scale at this point of its life; skip it when outside the view or faded out.
     f32 t = (g_gameTime - self->start) / self->life;
     f32 a;
     ClampedQuadratic::Get(a, (const QuadraticCoeffs*)&self->alphaCurve, t);
@@ -763,6 +774,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     if (a < 0.0001f && b < 0.0001f) {
         return 1;
     }
+    // Queue the object's model parts with the scaled transform.
     EffectDraw draw;
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(b);
@@ -875,6 +887,7 @@ void MoveDriftingEffect(Effect* self, f32 dt)
     f32 r = RandomFloatInRange(0.0f, 1.0f);
     s32 drift = 0;
     s32 still = 0;
+    // Only a moving effect drifts, in three frames of ten.
     if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
@@ -1059,6 +1072,7 @@ void InitTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
     StoreQuadword((u128*)sub, ScaleQuadword(tv, u));
 }
 
+// Slot 2 (release) of the trail segments: drops the anchor, so its end callback goes with it.
 void DetachTrailSegment(Effect* self)
 {
     SetTrailSegmentAnchor(self, 0, 0);
@@ -1074,6 +1088,7 @@ void SetTrailSegmentAnchor(void* selfv, s32 kind, void* extra)
     if (self->mode == kind) {
         return;
     }
+    // Let go of the old anchor; a segment left fixed keeps its far end where the anchor was.
     switch (self->mode) {
     case 1:
         RemoveEffectCallback(self->anchorEffect, (void*)OnTrailAnchorEnded, self);
@@ -1099,6 +1114,7 @@ void SetTrailSegmentAnchor(void* selfv, s32 kind, void* extra)
         self->mode = kind;
         break;
     }
+    // Take the new anchor: start at its position and velocity, and hear when it ends.
     switch (kind) {
     case 1: {
         Effect* other = (Effect*)extra;
@@ -1136,6 +1152,8 @@ void SplitTrailSegment(Effect* self)
         d->alphaCurve = self->alphaCurve;
         d->life = self->life;
         Effect* p;
+        // The new segment's width: the anchor effect's at this segment's start rescaled to now,
+        // tapering to nothing; an object anchor passes the width curve on unchanged.
         if (self->mode == 1) {
             p = self->anchorEffect;
             f32* m = p->scaleCurve;
@@ -1187,6 +1205,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
     default:
         return;
     }
+    // A slow anchor (under 200 units/s) is let go; one 25 units away starts a new segment.
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(*vel), Vu0::Q(*vel))) < 40000.0f) {
         SetTrailSegmentAnchor(self, 0, 0);
         return;
@@ -1430,6 +1449,7 @@ void InitEmitterEffect(Effect* self, void* pos, f32 scale, s32 flags)
 
 LINKER_REMNANT(func_001A1028);
 
+// v limited to lo..hi.
 static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
@@ -1449,6 +1469,8 @@ void MoveEmitterEffect(Effect* self, f32 dt)
     Vec4 d1, d2, vel, pa, pb;
     Quadratic16 a = { 125.0f, -25.0f, 0.0f };
     Quadratic16 b = { 20.0f, 20.0f, 0.0f };
+    // Spring the emitter toward a point and a speed that change with its age (the y of its
+    // velocity is its turn rate, not a motion).
     f32 t = (g_gameTime - self->start) / self->life;
     f32 u = ClampRange(t, 0.0f, 1.0f);
     Vu0::Q(pa) = Vu0::FromFloats(a.x + u * (a.y + u * a.z), 0.0f, 0.0f);
@@ -1529,6 +1551,7 @@ void InitPhasedEffect(Effect* self, void* pos, f32 scale, s32 flags)
     self->pieceCount = -1;
 }
 
+// Slot 3 (move) of the phased effect: does nothing; it stays where its source puts it.
 void KeepPhasedEffectStill(Effect* self)
 {
 }
@@ -1583,6 +1606,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     Mat3 rot;
     Vec4 scale;
     f32 one = 1.0f;
+    // The piece size for the phase and the time into it.
     f32 x = (g_gameTime - self->start) / self->life;
     f32 t;
     if (x < 0.0f) {
@@ -1604,6 +1628,8 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         size = g_phaseSizeCurve[0] + t * (g_phaseSizeCurve[1] + t * g_phaseSizeCurve[2]);
         break;
     }
+    // Measure the strip: each point's heading and length to the next, and the strongest alpha and
+    // smallest scale its distance from the camera allows.
     f32 total = 0.0f;
     s32 i;
     s32 cur;
@@ -1633,6 +1659,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         total += len;
     }
     pts[n] = pts[0];
+    // The turns at the corners count toward the strip's length too, as arcs.
     for (i = 0; i < n; i++) {
         p = &pts[i];
         f32 dh = p[1].heading - p->heading;
@@ -1644,6 +1671,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         total += turn;
     }
     pts[n] = pts[0];
+    // How many pieces the strip holds (fixed the first time); start from the point reached.
     if (self->pieceCount < 0) {
         f32 c;
         ClampedQuadratic::Clamp(c, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseDashCountCurve, total), (const ValueRange*)g_phaseDashCountRange);
@@ -1660,6 +1688,8 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         self->startPointId = pts[0].id;
         cur = 0;
     }
+    // Lay the pieces along the strip at even spacing, shifted by the cycling phase: along each
+    // straight, then around each corner.
     f32 pos = self->phase * total / (f32)self->pieceCount;
     i = 0;
     while (i < n) {
@@ -1747,6 +1777,7 @@ void SetEffectPhase(Effect* self, s32 mode)
         self->life = 0.5f;
         break;
     }
+    // A fade that replaces the other fade starts at the alpha that one had reached.
     if ((mode == 0 || mode == 2) && (self->mode == 0 || self->mode == 2)) {
         t = 1.0f - t;
     } else {
@@ -1812,6 +1843,7 @@ s32 ComputeProjectedHull(void* m, s32 n, HullPoint* pts)
     s32 low = -1;
     s32 i;
     HullPoint* p;
+    // Project every point and find the lowest on screen.
     for (i = 0; i < n; i++) {
         p = &pts[i];
         TransformByMatrixWithW((const Quad16*)m, &p->world, 1.0f, &p->screen);
@@ -1826,6 +1858,7 @@ s32 ComputeProjectedHull(void* m, s32 n, HullPoint* pts)
     tmp = pts[0];
     pts[0] = pts[low];
     pts[low] = tmp;
+    // Order the rest by their angle around it, then drop each point that makes a right turn.
     for (i = 1; i < n; i++) {
         p = &pts[i];
         Vu0::Q(tmp.world) = Vu0::Sub(Vu0::Q(p->screen), Vu0::Q(pts[0].screen));
@@ -1891,6 +1924,7 @@ void AttachHitMarkEffect(Effect* self, s32 target, void* other, Vec4* point, Vec
             Vec4 angles;
             Mat3 turn;
             TransformPointBetweenFrames(0, (PlacedObject*)other, point, &local);
+            // A random size around the hitting effect's current one, fading out over 5 seconds.
             f32 zero = 0.0f;
             f32 t = (g_gameTime - self->start) / self->life;
             f32* m = self->scaleCurve;
@@ -1901,6 +1935,7 @@ void AttachHitMarkEffect(Effect* self, s32 target, void* other, Vec4* point, Vec
             e->life = 5.0f;
             e->scaleCurve[2] = -size;
             e->host = other;
+            // Lie flat on the surface, at a random roll.
             basis.r[2] = *normal;
             BuildPerpendicularPair(normal, basis.r, &g_unitXVector, &g_unitZVector);
             angles.y = zero;
@@ -1922,6 +1957,7 @@ void AttachHitMarkEffect(Effect* self, s32 target, void* other, Vec4* point, Vec
                 e->rotation[1] = r.r[1];
                 e->rotation[2] = r.r[2];
             }
+            // On a steep surface the mark slides slowly down it.
             if (__builtin_fabsf(normal->z) < 0.7f) {
                 Vec4 up = *normal;
                 Mat3 arc;
@@ -2112,6 +2148,7 @@ s32 IsEffectAimCandidate(EffectSpawnerRecord* self, Collider* other)
 // (scaleCurveQuad), its orientation is built from the direction and the direction is cleared.
 void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 {
+    // The highest value the source's scale curve reaches over the life.
     f32* poly = src->poly1C0;
     f32 speed = self->scaleCurve[0];
     f32 peak = poly[0];
@@ -2129,6 +2166,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     Collider** list;
     s128 tq;
     s128 uq;
+    // Shorten the reach to the first object in the way.
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
     f32 reach = speed * peak;
     Vec4* from = (Vec4*)&self->pos;
@@ -2279,6 +2317,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
     Mat3 rot;
     EffectDraw draw;
     PlacedObject* o = (PlacedObject*)self->object;
+    // Turn to face the camera; its size and alpha come from its age and its distance.
     if (o != 0) {
         TransformPointBetweenFrames((PlacedObject*)self->host, 0, (Vec4*)&self->pos, &pos);
         u128 r = Vu0::ScalarAt(o->boundRadius);
@@ -2378,6 +2417,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
     Mat3 turn;
     f32 t;
 
+    // Steer along a curve that ends on the object's frame when the life runs out.
     if (!(g_gameClock.time < self->start)) {
         self->prevPos = self->pos;
         t = self->start + self->life - g_gameClock.time;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Reads the text table: a count from the stream into D_eu_0027EE8C, a word per entry allocated into
-// D_eu_0027ED80, and each entry read through func_eu_001387C8.
+// D_eu_0027ED80, and each entry read as a wide string (ReadBufferedWideString).
 extern s32 D_eu_0027EE8C;
 extern s32* D_eu_0027ED80;
 u16 ReadBufferedU16(BufferedStream* self);

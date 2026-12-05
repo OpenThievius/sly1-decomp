@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL passes 0.975 where US passes 1.0.
+// Prepares the last draw group: the group's microprogram and projection constants, the mask
+// image upload when there is one, and the camera matrices with the zoom set for the draw and
+// restored; PAL sets the zoom to 0.975 where US sets 1.0.
 void PrepareUnzoomedGroup(void)
 {
     PacketWriter* self = &g_vifPacketWriter;

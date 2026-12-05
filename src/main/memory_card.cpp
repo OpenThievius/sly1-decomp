@@ -374,6 +374,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
 {
     s32 r;
     switch (call) {
+    // The card info call
     case 1:
         switch (result) {
         case 0: return 0;
@@ -382,6 +383,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         case -5: return 11;
         }
         return ErrorCodeTail::Get(result, 11, -9);
+    // Opening a file
     case 2:
         switch (result) {
         case -2: return 12;
@@ -392,6 +394,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         }
         if (result >= 0) return 0;
         return ErrorCodeTail::Get(result, 11, -9);
+    // Closing a file
     case 3:
         switch (result) {
         case 0: return 0;
@@ -406,6 +409,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         }
         if (result >= 0) return 0;
         return ErrorCodeTail::Get(result, 11, -9);
+    // Reading a file
     case 5:
         switch (result) {
         case -2: return 12;
@@ -414,6 +418,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         }
         if (result >= 0) return 0;
         return ErrorCodeTail::Get(result, 11, -9);
+    // Writing a file
     case 6:
         switch (result) {
         case -2: return 12;
@@ -431,6 +436,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         case -4: return 16;
         }
         return ErrorCodeTail::Get(result, 11, -9);
+    // Making a directory
     case 11:
         switch (result) {
         case 0: return 0;
@@ -446,6 +452,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         case -4: return 21;
         }
         return ErrorCodeTail::Get(result, 11, -9);
+    // Reading a directory
     case 13:
         switch (result) {
         case -2: return 12;
@@ -469,6 +476,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         case -6: return 23;
         }
         return ErrorCodeTail::Get(result, 11, -9);
+    // Formatting
     case 16:
         r = 0;
         if (result != 0) return ErrorCodeTail::Get(result, 4, 0);
@@ -477,6 +485,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         r = 0;
         if (result != 0) return ErrorCodeTail::Get(result, 5, 0);
         break;
+    // Asking for the space a path needs
     case 18:
         switch (result) {
         case -2: return 12;
@@ -604,6 +613,7 @@ void SetMemoryCardState(MemoryCard* self, s32 value)
     s32 n;
     if (value == old) return;
     if (old == 5) self->newestSlot = 0;
+    // States 0 and 1 poll the card, state 3 loads the save slots
     if (value == 3) goto c420;
     if (value < 4) goto small;
     if (value == 5) goto loop;
@@ -616,6 +626,7 @@ small:
 c420:
     StartBackgroundJob(&g_backgroundJob, (void*)LoadMemoryCardSaveSlots, self);
     goto store;
+    // State 5 (slots loaded): the newest slot with a play time is picked, empty ones reset
 loop: {
     CardSlot* e;
     CardSlot* p = (CardSlot*)self->slots[0].info;
@@ -700,12 +711,14 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
     s32 info[4];
     s32 r = FinishMemoryCardCall(RequestCardSpaceForPath(self->port, self->slot, g_cardRootPath), 0x12, info);
     if (r != 0) return r;
+    // Refuse a card without the blocks the save needs
     s32 need = info[0] == 0 ? 2 : 1;
     s32 sz = GetKeyedDataSize((KeyRecord*)g_memoryCardIconKey);
     need += 5;
     need += (sz + 1023) / 1024;
     need += 0x15;
     if (self->freeBlocks < need) return 1;
+    // The directory, the title, icon header and icon files, then the three slots
     const char* dir = g_saveDirectoryPath;
     r = CreateMemoryCardDirectory(self, (void*)dir);
     if (r == 0) {
@@ -987,6 +1000,7 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* keyRecord, const
     s32 got;
     s32 status;
 
+    // Open the new card file and the keyed file, then copy 4 KiB at a time
     PushBackMemoryMark();
     code = -1;
     (void)InitBufferedStream(&obj, 0x8040, (u8*)AllocateBackMemory(0x8040), 0);
@@ -1087,16 +1101,19 @@ s32 PollMemoryCard(MemoryCard* self)
 {
     s32 r = FinishMemoryCardCall(GetCardInfo(self->port, self->slot, &self->cardType, &self->freeBlocks, &self->formatted), 1, 0);
     switch (r) {
+    // No card
     case 9:
     case 11:
         self->targetState = 1;
         r = 11;
         break;
+    // An unformatted card
     case 10:
     case 12:
         self->targetState = 2;
         r = 12;
         break;
+    // A card answered: formatted or not
     case 0:
         if (self->formatted != 0) {
             if (self->targetState < 3)

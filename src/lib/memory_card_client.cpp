@@ -141,6 +141,7 @@ static CardReply g_cardReplyBuffer __attribute__((aligned(64)));
 // messages (InitMemoryCardSystem calls it).
 s32 InitMemoryCardClient(void)
 {
+    // The semaphore lets one request at a time through; it is made on the first call only.
     if (g_cardSemaphore < 0) {
         SemaphoreParams req;
         req.option = 0;
@@ -148,6 +149,7 @@ s32 InitMemoryCardClient(void)
         req.maxCount = 1;
         g_cardSemaphore = NewSemaphore(&req);
     }
+    // End any request still in flight, then bind, polling until the IOP's server is up.
     SyncCardRequest(0, 0, 0);
     AwaitSemaphore(g_cardSemaphore);
     InitRemoteCalls(0);
@@ -163,6 +165,7 @@ s32 InitMemoryCardClient(void)
         for (s32 i = 0x100000; i != 0; i--) {
         }
     }
+    // Operation 0xFE asks the server and the card manager for their versions.
     s32 r = CallRemoteService(&g_cardClient, 0xFE, 0, &g_cardRequestBuffer, 0x30, &g_cardReplyBuffer, 0xC, 0, 0);
     PostSemaphore(g_cardSemaphore);
     if (r < 0) {
@@ -284,6 +287,8 @@ s32 ReadCardFile(s32 fd, void* buf, s32 size)
     CardReadRequest* slot;
     void* tab;
     s32 r;
+    // Each request takes the semaphore without waiting; it stays held until SyncCardRequest sees
+    // the reply, or is given back at once when the request is refused.
     if (TrySemaphore(g_cardSemaphore) < 0) {
         return -200;
     }
@@ -298,6 +303,7 @@ s32 ReadCardFile(s32 fd, void* buf, s32 size)
     slot->tab = tab;
     slot->buf = buf;
     slot->size = size;
+    // Write the destination and the reply table back to memory before the IOP writes to them.
     WriteBackDataCacheRange(buf, size);
     WriteBackDataCacheRange(tab, 0xC0);
     r = CallRemoteService(ctl, 5, 1, slot, 0x30, &g_cardReplyBuffer, 4, (RemoteCallEndFn)CopyCardDirectoryReply, tab);
@@ -322,6 +328,8 @@ s32 WriteCardFile(s32 self, const void* src, s32 n)
         return -100;
     }
     g_cardRequestBuffer.write.fd = self;
+    // Up to 16 bytes travel inside the request. A longer write puts the bytes up to the source's
+    // next 16-byte boundary there and leaves the aligned rest for the IOP to read by address.
     if (n < 17) {
         g_cardRequestBuffer.write.headSize = n;
         g_cardRequestBuffer.write.restSize = 0;
@@ -339,6 +347,7 @@ s32 WriteCardFile(s32 self, const void* src, s32 n)
             g_cardRequestBuffer.write.head[i] = ((const u8*)src)[i];
         }
     }
+    // Write the cache back so that the IOP reads the rest from memory.
     SyncDataCache(0);
     r = CallRemoteService(&g_cardClient, 6, 1, &g_cardRequestBuffer, 0x30, &g_cardReplyBuffer, 4, 0, 0);
     if (r == 0) {
@@ -412,6 +421,7 @@ s32 GetCardInfo(s32 port, s32 slot, s32* outFirst, s32* outFreeBlocks, s32* outF
         PostSemaphore(g_cardSemaphore);
         return -100;
     }
+    // Ask only for the results the caller has somewhere to put; CopyCardInfoReply stores them.
     g_cardRequestBuffer.info.port = port;
     g_cardRequestBuffer.info.slot = slot;
     g_cardRequestBuffer.info.table = (s32)g_cardReplyDirectoryBuffer;
@@ -462,6 +472,7 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 openFlags, s32 e
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
+    // The request with its name; the entries are written back so the IOP fills them in memory.
     CardNameRequest* rec = &g_cardPathRequestBuffer;
     rec->port = port;
     rec->slot = slot;
@@ -530,6 +541,7 @@ s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
+    // The request with its name, cut at 0x3FF characters.
     buf = &g_cardPathRequestBuffer;
     buf->port = port;
     buf->slot = slot;

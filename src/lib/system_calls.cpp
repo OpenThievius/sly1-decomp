@@ -153,6 +153,8 @@ ASM_FUNC(func_001F6D20);
 
 ASM_FUNC(func_001F6D30);
 
+// Runs DisableInterruptCauseSyscall on a cause with interrupts held off while it runs (if they
+// were on), then restores them.
 extern "C" s32 DisableInterruptCause(s32 cause)
 {
     u32 enabled = ReadCop0Status();

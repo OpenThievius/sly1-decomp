@@ -28,13 +28,16 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     xMag = xBits & 0x7FFFFFFF;
     FLOAT_TO_BITS(yBits, y);
     yMag = yBits & 0x7FFFFFFF;
+    /* A NaN in, a NaN out; x = 1 is the plain arctangent. */
     if (xMag > 0x7F800000 || yMag > 0x7F800000) {
         return x + y;
     }
     if (xBits == 0x3F800000) {
         return Arctangent(y);
     }
+    /* The quadrant: bit 0 the sign of y, bit 1 the sign of x. */
     quadrantCase = ((u32)yBits >> 31) | ((xBits >> 30) & 2);
+    /* y zero, x zero, or either infinite: exact angles by quadrant. */
     if (yMag == 0) {
         switch (quadrantCase) {
         case 0:
@@ -77,6 +80,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     if (yMag == 0x7F800000) {
         return yBits < 0 ? -g_halfPi - g_tenToMinus30 : g_halfPi + g_tenToMinus30;
     }
+    /* Otherwise the arctangent of |y / x|, or its limits when the magnitudes are far apart. */
     exponentGap = (yMag - xMag) >> 23;
     if (exponentGap > 60) {
         angle = g_halfPi + 0.5f * g_piTail;
@@ -85,6 +89,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     } else {
         angle = Arctangent(AbsoluteValue(y / x));
     }
+    /* Fold the angle into the quadrant. */
     switch (quadrantCase) {
     case 0:
         return angle;

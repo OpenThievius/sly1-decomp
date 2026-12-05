@@ -192,6 +192,8 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, (ObjectLink*)g_flaggedObjectLinks);
 
+    // Sort the children: trigger shapes (kind 0x7B) into the B list, animations (kind 0x83)
+    // into the A list
     ScopedListFrame frame(&self->children);
     // a field access here changes retail's code
     void* head = *(void**)((u8*)self + 0x34);
@@ -257,6 +259,8 @@ void StartFlaggedObject(FlaggedObject* self)
         ResolveAndStartObject((BaseObject*)self->objsA[i]);
     for (s32 i = 0; i < self->countB; i++)
         ResolveAndStartObject((BaseObject*)self->objsB[i]);
+    // Without a child id, the child is the last child of kind 0x74, known by its alias id or its
+    // own id
     if (self->childId == -1) {
         ListFrame it;
         u8* obj;
@@ -273,6 +277,7 @@ void StartFlaggedObject(FlaggedObject* self)
     } else {
         self->child = FindFirstObjectByIdMode4(self->world, self->childId, self);
     }
+    // The state walker starts at 0x546, or goes straight to 0x547 when the flag is already set
     if (self->stateGraph != 0) {
         self->handle = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, 0x546, 0);
 
@@ -304,6 +309,7 @@ void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
 void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
+    // Once a sprint's timer runs, the object takes itself out of its parent
     if (g_timerCaptionState >= SPRINT_CAPTION_STATE_RUNNING) {
         self->desc->removeFromParent(self);
         return;
@@ -312,6 +318,8 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
     if (player == 0) {
         return;
     }
+    // Already raised: it may be raised again only after the table has changed and the player is
+    // 1000 units or more from the saved point, which is then forgotten
     FlagTable* table = (FlagTable*)g_flagTable;
     if (TestFlagTableBit(table, self->flagIndex)) {
         if (table->changed == 0) {
@@ -323,6 +331,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
         }
         Vu0::Q(table->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
     }
+    // The player inside one of the trigger shapes raises the flag at that shape's position
     for (s32 i = 0; i < self->countB; i++) {
         void* obj = self->objsB[i];
         if (TestPointAgainstObjectShape((ObjectGatherer*)obj, &player->worldPos)) {
@@ -356,10 +365,12 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
 void RaiseObjectFlag(FlaggedObject* self)
 {
     LowerAssistForProgress(&g_assistController, self);
+    // The walker's next key: 0x549 when the flag was already set, else 0x548
     s32 stateKey;
     if (self->handle != 0) {
         stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0x549 : 0x548;
     }
+    // The snapshot names the outermost alias of the object's tree when its child is inside it
     s32 idx = -1;
     SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf((BaseObject*)self->child, self)) {
@@ -396,6 +407,7 @@ void AppendFlaggedObjectIdA(FlaggedObject* obj, void* item)
     obj->nIdsA = n + 1;
 }
 
+// Sets the id of the child StartFlaggedObject looks up.
 void SetFlaggedChildId(FlaggedObject* self, s32 value)
 {
     self->childId = value;

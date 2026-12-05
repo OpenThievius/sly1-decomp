@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A file of data only, after src/main/class_descriptors.cpp in the link (.rodata 0x2215A0 to
 // 0x244F40): the property registry. For each class, by class id, the list of its properties
-// (id, then the descriptor of g_objectPropertyDescriptors that FillObjectPropertyTable, fills at
+// (id, then the descriptor of g_objectPropertyDescriptors that FillObjectPropertyTable fills at
 // startup); then the lists of values base_object.cpp reads by the offsets of g_scriptEventOffsets.
 // Named after what it holds.
 #include "common.h"

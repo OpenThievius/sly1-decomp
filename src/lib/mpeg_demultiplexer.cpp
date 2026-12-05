@@ -101,6 +101,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     MpegStreamEvent kind;
     s32 i;
 
+    // The catch-all handler: the one registered for the private stream 0xBDFF000000
     record = &rec;
     decoder = ctx->decoder;
     handler = 0;
@@ -117,6 +118,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
             handlerArg = table[i].arg;
         }
     }
+    // One pack per pass: its header, then every packet up to the next pack or end code
     for (;;) {
         if (PeekBits(reader, 0x20) == 0x1BA) {
             ParsePackHeader(reader, &record->pack);
@@ -128,6 +130,8 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
             if (reader->consumed > count * 8) {
                 continue;
             }
+            // Hand the packet to the first stream whose masked id it carries, else to the
+            // catch-all; a handler's 0 stops the walk
             for (i = 0; i < decoder->streamCount; i++) {
                 MpegStreamEntry* entry = &table[i];
                 if (entry->id == (record->packet.id & entry->mask)) {
@@ -150,6 +154,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
                 args.dts = record->packet.dts;
                 ok = handler(ctx, &args, handlerArg);
             }
+            // The bytes consumed up to the last packet a handler accepted
             if (ok != 0) {
                 result = (s32)(reader->consumed >> 3);
             }
@@ -212,6 +217,7 @@ MpegStreamFn SetStreamCallback(MpegHandle* self, s32 idx, s32 key, MpegStreamFn 
 s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
 {
     u32 i; u32 stuffing; u32 clockTop; u32 clockMiddle; u32 clockBottom;
+    // The 33-bit system clock, in three pieces between marker bits, and its extension
     i = 0;
     (void)ReadBits(reader, 0x22);
     clockTop = ReadBits(reader, 3);
@@ -225,6 +231,7 @@ s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
     stuffing = ReadBits(reader, 3);
     info->clockHigh = (clockTop >> 2) & 1;
     info->clockLow = (clockTop << 30) | (clockMiddle << 15) | clockBottom;
+    // Skip the stuffing bytes; a system header may follow
     for (i = 0; i < stuffing; i++) {
         (void)ReadBits(reader, 8);
     }
@@ -265,6 +272,7 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
     s32 skip;
     s32 rest;
 
+    // Start code, stream id (in the id's top byte) and packet length
     hdr->position = bs->consumed;
     tbl = g_packetOptionalFieldLengths;
     ReadBits(bs, 0x18);
@@ -272,6 +280,8 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
     hdr->length = ReadBits(bs, 16);
     hdr->dts = -1;
     hdr->pts = -1;
+    // Every stream but padding, private stream 2 and the system streams has the MPEG-2
+    // extension: flags, then the optional fields they announce
     if (hdr->id != (u64)0xBC << 32 && hdr->id != (u64)0xBE << 32 && hdr->id != (u64)0xBF << 32
         && hdr->id != (u64)0xF0 << 32 && hdr->id != (u64)0xF1 << 32 && hdr->id != (u64)0xFF << 32
         && hdr->id != (u64)0xF2 << 32 && hdr->id != (u64)0xF8 << 32)
@@ -285,6 +295,7 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
         ext = ReadBits(bs, 1);
         hdrlen = ReadBits(bs, 8);
         start = bs->consumed;
+        // The presentation time stamp, then the decoding time stamp, 33 bits each
         if (flags & 2)
         {
             u32 top, middle, bottom;
@@ -311,6 +322,7 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             u32 lo = (top << 30) | (middle << 15) | bottom;
             hdr->dts = ((u64)((top >> 2) & 1) << 32) | lo;
         }
+        // The optional fields the game does not use are skipped
         if (escr == 1)
         {
             ReadBits(bs, 0x30);
@@ -359,6 +371,8 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
                 }
             }
         }
+        // Skip the rest of the header; a private stream 1 packet carries a 32-bit sub-stream
+        // id, which joins the stream id
         skip = hdrlen - (s32)((bs->consumed - start) >> 3);
         if (skip != 0)
         {
@@ -378,6 +392,7 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             SkipBytes(bs, payload);
         }
     } else {
+    // Streams without the extension: skip their bytes (a private stream 2 id is read first)
     if (hdr->id == (u64)0xBC << 32 || hdr->id == (u64)0xBF << 32 || hdr->id == (u64)0xF0 << 32
         || hdr->id == (u64)0xF1 << 32 || hdr->id == (u64)0xFF << 32 || hdr->id == (u64)0xF2 << 32
         || hdr->id == (u64)0xF8 << 32)

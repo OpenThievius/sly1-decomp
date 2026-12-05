@@ -5,6 +5,7 @@
 // engine sounds and partner as US does (config/names/main/path_follower.tsv), at PAL's addresses.
 // PAL: the tally captions' target and own count are at 0x574 and 0x58C (US 0x264, 0x27C).
 
+// Starts a path follower (StartPathFollower, as US's).
 void StartPathFollower(PathFollower* self)
 {
     BaseObject* buf[16];
@@ -19,6 +20,8 @@ void StartPathFollower(PathFollower* self)
         self->walker = v;
         SetStateWalkerTarget(v, self->kind == 1 ? 0x484 : 0x384);
     }
+    // The engine and slide loops of the level's sound bank (the first engine's by `enabled`),
+    // each at a slightly different pitch.
     switch (g_currentWorld->soundBank) {
     case 3:
         id0 = self->enabled ? 0x1D2 : 0x1AD;
@@ -54,6 +57,7 @@ void StartPathFollower(PathFollower* self)
             self->data.pickupReachObject = (PlacedObject*)c;
         }
     }
+    // Kind 1 counts on the tally captions and hears the objects of mode 0x426.
     if (self->kind == 1) {
         s32 n = GatherObjectsByMode((self->world), 0x105, 0x426, 0, 0x10, buf);
         for (s32 i = 0; i < n; i++) {

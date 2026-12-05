@@ -22,6 +22,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, 0x42, 0x44);
     AddGifRegisterWrite(gs, 0x40, 0xBE0004027F0000);
 
+    // The spin turns faster while the second stick is pushed up or down (backward when down).
     pad = (g_padRouting & 2) ? &g_padRecord : &g_blankPadRecord;
     k = 3.0f;
     if (0.0f < pad->secondStickY) {
@@ -31,6 +32,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
     }
     self->spin = WrapAngle(self->spin + g_frameDt * k);
 
+    // The palette's two colours, more opaque the more the camera zooms.
     alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->palette) {
     case 0:
@@ -70,6 +72,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
     }
     }
 
+    // The frame grows with the zoom.
     GetTextPanelCenter(self, &posX, &posY);
     scale = g_camera->targetController.zoomFraction + 1.0f;
 
@@ -86,6 +89,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
         f32 u;
         s32 i;
 
+        // The upper band, along curve C, in two colours of the wave.
         BeginGifTag(gs, 0x4C, 2, 0x41);
 
         AddGifRgbaEntry(gs, *(u32*)&colB);
@@ -110,6 +114,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&colA);
         AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(posY + scale * -4.0f), 0, 0);
 
+        // The lower band, mirrored.
         AddGifRgbaEntry(gs, *(u32*)&colB);
         AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(posY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
@@ -132,6 +137,8 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&colA);
         AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(posY - scale * -4.0f), 0, 0);
 
+        // The tick strokes: 64 pairs out to the sides and 32 pairs up and down, each coloured by
+        // the wave at its place.
         if (self->state != 5) {
             s32 n;
 

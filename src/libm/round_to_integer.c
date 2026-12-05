@@ -19,6 +19,8 @@ double RoundToInteger(double value)
     DOUBLE_TO_WORDS(high, low, value);
     sign = (u32)high >> 31;
     exponent = ((high >> 20) & 0x7FF) - 0x3FF;
+    /* The integer part within the high word: clear the fraction below one half,
+     * keeping a sticky bit, before rounding. */
     if (exponent < 20) {
         if (exponent < 0) {
             if (((high & 0x7FFFFFFF) | low) == 0) return value;
@@ -39,6 +41,7 @@ double RoundToInteger(double value)
             if (exponent == 19) low = 0x40000000;
             else high = (high & ~mask) | (0x20000 >> exponent);
         }
+    /* Already an integer (or an infinity or NaN). */
     } else if (exponent >= 52) {
         if (exponent == 0x400) return value + value;
         return value;
@@ -48,6 +51,7 @@ double RoundToInteger(double value)
         mask >>= 1;
         if ((low & mask) != 0) low = (low & ~mask) | (0x40000000 >> (exponent - 20));
     }
+    /* Adding and subtracting 2^52 rounds in the current mode. */
     WORDS_TO_DOUBLE(value, high, low);
     biased = g_roundBias[sign] + value;
     return biased - g_roundBias[sign];

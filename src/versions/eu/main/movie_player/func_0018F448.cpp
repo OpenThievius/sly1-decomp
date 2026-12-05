@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: other buffers, stream callbacks for every channel up to D_eu_002636EC, and the decoder
-// fed while it returns 0.
+// Prepares the player to play from reader v (InitMoviePlayback in movie_player.cpp). PAL: other
+// buffers, stream callbacks for every channel up to D_eu_002636EC, and the decoder fed while it
+// returns 0.
 extern s32 D_eu_002636EC;
 extern s32 D_eu_002639FC;
 extern u8 D_eu_002F52C0[];
@@ -15,11 +16,13 @@ void InitMoviePlayback(MoviePlayer* self, void* v)
     s32 i;
     s32 n;
 
+    // Buffers, rings and the audio stream.
     self->reader = (StreamReaderWindow*)v;
     self->decoderWork = D_eu_002F52C0;
     self->picture = D_eu_00478240;
     InitRingBuffer(&self->videoRing, 0x30000, (u8*)((s32)D_eu_00448240 | 0x20000000));
     StartMovieStream(&self->stream);
+    // The decoder and its callbacks, fed until it stops asking for data.
     InitMpegLibrary();
     CreateMpegDecoder((MpegHandle*)&self->decoder, self->decoderWork, 0x152F68);
     SetStreamCallback((MpegHandle*)&self->decoder, 0, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
@@ -32,6 +35,7 @@ void InitMoviePlayback(MoviePlayer* self, void* v)
     SetMpegCallback((MpegHandle*)&self->decoder, 0, (void*)AcceptMovieDecoderEvent, self);
     while (FeedMovieDecoder(self, 1) == 0) {
     }
+    // The two GS packets, and the CRC-32 table of the code checksum over the executable.
     self->uploadPacket = D_eu_005A4240;
     self->drawPacket = D_eu_005C04C0;
     D_eu_002639FC = 0;

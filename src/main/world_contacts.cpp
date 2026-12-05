@@ -56,6 +56,7 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
 {
     ContactPairLink* n1;
     ContactPairLink* n2;
+    // The pair's flag byte, at both orders in the table.
     s32 ia = a - w->tables;
     s32 ib = b - w->tables;
     u8* p = (u8*)w->tablePairFlags + (ia << 8) + ib;
@@ -63,6 +64,8 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
     u8 v = (set | *p) & ~clr;
     *q = v;
     *p = v;
+    // Overlapping on all three axes with bit 8 set (InitContactPairFlags), or forced by 0x40: link
+    // a contact row into each table, once.
     if ((v & 0xF) == 0xF || (v & 0x40)) {
         if (v & 0x80) return;
         u8 flags = v | 0x80;
@@ -73,6 +76,7 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
         n1->f8 = n2;
         n2->f8 = n1;
     } else if (v & 0x80) {
+        // No longer overlapping: unlink the rows, free their contacts and wake the bodies.
         u8 flags = v & 0x7F;
         *p = flags;
         *q = flags;
@@ -222,9 +226,12 @@ struct SweepEntry {
     f32* bound;             // 0x08
 };
 
-// The axes' size (0x1800 bytes) is a named local, as AddColliderToSweepAxes names its stride:
-// a pseudo live over the loop that gets no saved register, so reload rematerialises it before
-// the multiply and the product takes its own register (docs/TOOLCHAIN.md, "Loops").
+// Sorts the three sweep axes' entries by their bounds (insertion sort, as they change little from
+// one frame to the next) and, for each start passing an end, sets or clears the pair's flag bit for
+// the axis: the pair overlaps on the axis while the start lies below the end. The axes' size
+// (0x1800 bytes) is a named local, as AddColliderToSweepAxes names its stride: a pseudo live over
+// the loop that gets no saved register, so reload rematerialises it before the multiply and the
+// product takes its own register (docs/TOOLCHAIN.md, "Loops").
 void SortSweepAxes(World* self)
 {
     if (self->bodyCount == 0 || self->sweepSorted != 0) {
@@ -243,6 +250,8 @@ void SortSweepAxes(World* self)
             if (top <= v) {
                 top = v;
             } else {
+                // Out of order: walk it back past the larger bounds, setting (a start) or
+                // clearing (an end) the axis bit of each pair it passes the other end of.
                 SweepEntry* q = p - 1;
                 while (q >= list) {
                     if (*q->bound <= v) {
@@ -268,7 +277,7 @@ void SortSweepAxes(World* self)
     self->sweepSorted = 1;
 }
 
-// Clears the given state bits (f4B8) of the owner's root collider.
+// Clears the given state bits of the owner's root collider.
 void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask)
 {
     Collider* n = owner->root03();

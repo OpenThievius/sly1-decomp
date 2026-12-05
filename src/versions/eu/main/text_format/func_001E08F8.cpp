@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL reads the characters as unsigned bytes.
+// Reads an optional minus sign and decimal digits from s into *out and gives how many characters
+// were read.
 s32 ParseSignedDecimal(u8* s, s32* out)
 {
     u8* p = s;

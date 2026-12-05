@@ -96,6 +96,7 @@ f32 g_followerSlideSidewaysFactor = 0.75f;
 // spawn counts (the first with a random turn and tilt, the second plain).
 void EmitPathFollowerWheelParticles(PathFollower* self)
 {
+    // The nitro's effect fades with the boost and stops at nothing.
     if (self->nitroEffect != 0) {
         f32 t = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
         self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(t));
@@ -109,6 +110,9 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
     WheelSpawn spawn;
     for (u32 i = 0; i < 4; i++) {
         FollowerObjectSlot* s = &self->wheels[i];
+        // The first emitter, when it owes a particle and the follower is fast: thrown back from
+        // the wheel's contact at the follower's speed, turned and tilted at random (the front
+        // wheels also by the steering).
         if (one <= s->firstEmitterOwed) {
             if (500.0f < self->targetSpeed) {
                 Vec4 off;
@@ -167,6 +171,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             }
             s->firstEmitterOwed = s->firstEmitterOwed - (f32)(s32)s->firstEmitterOwed;
         }
+        // The second emitter: plain particles at the contact.
         if (one <= s->secondEmitterOwed) {
             Vec4 dir;
             WheelEmit rec;
@@ -211,6 +216,8 @@ void RecordPathFollowerProgress(PathFollower* self)
     } else if (hi < f) {
         f = hi;
     }
+    // In the first three places, or a place reached before, the assist rises; then this place and
+    // every place behind it are marked reached in the level's record.
     s32 mark = self->placeCount - self->place;
     s32 t = 0;
     if (mark >= 3) {
@@ -250,6 +257,9 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
         s32 kind = e->kind;
         e->inside = r;
         switch (kind) {
+        // A lap marker entered in order: the first marker ends a lap; past the last lap the race
+        // walker moves on (0x432 for the player first, 0x430 for another racer first, 0x431 for
+        // the player after).
         case 0:
             if (r != 0 && e->next == self->currentMarker) {
                 self->currentMarker = e;
@@ -286,6 +296,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
                 }
             }
             break;
+        // A zone marker: its emitters while inside.
         case 1:
             if (r != 0) {
                 self->activeZone = (PathEmitters*)e;
@@ -306,6 +317,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     if (*(PlayingSound**)self->engineSoundA == 0) {
         return;
     }
+    // The engines: their pitch and volume from a mix of the forward speed and the eased speed.
     f32 t = self->targetSpeed / g_followerSoundSpeedScale;
     f32 lo = 0.0f;
     f32 hi = 1.0f;
@@ -334,6 +346,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     SetSoundRecordPitch(*(PlayingSound**)self->engineSoundB, ((QuadraticCurve*)g_followerEngineBPitchCoefficients)->Eval(mix) + self->engineBPitchOffset);
     SetSoundRecordVolume(*(PlayingSound**)self->engineSoundB,
                          ((ValueRange*)g_followerEngineBVolumeLimits)->Clamp(((QuadraticCurve*)g_followerEngineBVolumeCoefficients)->Eval(mix)));
+    // The slide: by the sideways drift (and the overspeed), scaled by the drive.
     Vec4 local;
     Vec4 drift;
     TransformDirectionBetweenFrames(0, self, &self->velocity, &local);

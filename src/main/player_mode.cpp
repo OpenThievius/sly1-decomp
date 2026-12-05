@@ -73,6 +73,7 @@ struct CountedTouchMessage {
 // in the save so the selection comes back after a load).
 void SelectPowerUp(s32 powerUp)
 {
+    // Whether the selected power-up is idle, so that the selection may change
     switch (g_selectedPowerUp) {
     case POWER_UP_ROLL:
         if (g_player == 0)
@@ -119,12 +120,14 @@ tail:
 void UpdatePowerUps(Player* self, PadRecord* pad)
 {
     s32 ok;
+    // Drop a selection the world no longer allows
     if (g_selectedPowerUp >= 0) {
         if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
             SelectPowerUp(-1);
             g_saveData->lastPowerUp = -1;
         }
     }
+    // Run the selected power-up on Triangle
     switch (g_selectedPowerUp) {
     case POWER_UP_NONE:
         ok = 1;
@@ -133,6 +136,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     case POWER_UP_FAST:
         ok = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
+    // Triangle rolls from standing, running or the air
     case POWER_UP_ROLL:
         ok = 0;
         if (g_player == 0 || g_player->state != PLAYER_STATE_ROLL) {
@@ -146,6 +150,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             break;
         }
         {
+            // Busy in state 10, or diving to collect
             s32 state = g_player->state;
             if (state == 10) {
                 break;
@@ -175,12 +180,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     if (g_typedTextCaptionBox.mode != 0) {
         ok = 0;
     }
+    // L2 and R2 step to the next usable power-up
     if (ok && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
         s32 m = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
         g_saveData->lastPowerUp = -1;
         SelectPowerUp(m);
     }
     switch (g_selectedPowerUp) {
+    // Held Triangle runs the game fast; let go, the speed eases back to normal
     case POWER_UP_FAST:
         if (g_typedTextCaptionBox.state == 3) {
             self->speedUpAmount = 0.0f;
@@ -191,6 +198,8 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
+    // A press in the air slows the game until Sly is out of the air; on the ground, holding
+    // Triangle slows it only with the perpetual slow reward
     case POWER_UP_SLOW:
         if (g_padSelectFlags & 3) {
             self->slowDownHeld = 0;
@@ -244,6 +253,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
                 SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
             }
         }
+        // The stun wears off after 3 seconds
         if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
             SetStunActive(self, 0);
         }
@@ -251,6 +261,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     case POWER_UP_MINE:
         if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            // With a mine out, Triangle turns Sly toward it and sets it off; else it drops one
             if (IsObjectAttached(self->mine)) {
                 Vec4 offset;
                 Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
@@ -315,8 +326,8 @@ void SetStunActive(Player* self, s32 active)
     self->stunTime = g_gameClock.time;
 }
 
-// Slot 16 of the counted collider: starts the placed object, resolves its link and calls its slot
-// 3.
+// Slot 16 of the counted collider: starts the placed object, resolves its link and takes it out of
+// its parent's list (slot 3).
 void StartCountedCollider(CountedCollider* self)
 {
     StartPlacedObject(self);
@@ -324,9 +335,9 @@ void StartCountedCollider(CountedCollider* self)
     self->desc->removeFromParent(self);
 }
 
-// Counts a touch: unless forced it sends message 0x17 and counts one off, returning
-// while touches are left; otherwise it notifies its target, plays sound 0x67, raises script event 2
-// and calls its slot 3.
+// Counts a touch: unless forced it sends message 0x17 and counts one off, returning while touches
+// are left; otherwise it notifies its target, plays sound 0x67, raises script event 2 and takes the
+// object out of its parent's list (slot 3).
 void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
 {
     if (forced == 0) {
@@ -377,6 +388,8 @@ void StepCountedCollider(CountedCollider* self, f32 dt)
     }
 }
 
+// Slot 63 (collectContacts) of the counted collider: sorts its body's contacts by the other part's
+// mode into its contact chain (ExtractContactsByPartMode).
 void CollectCountedColliderContacts(CountedCollider* self)
 {
     ExtractContactsByPartMode(self, (BodyContact**)&self->contacts);

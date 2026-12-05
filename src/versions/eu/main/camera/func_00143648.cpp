@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the constant stored at +0x1E0 is 1.36574075f (0x3FAED098) where US has 1.29870129f.
+// Initialises the camera object (InitCamera in camera.cpp). PAL: the aspect scale is 1.36574075f
+// (0x3FAED098) where US has 1.29870129f.
 void InitCamera(Camera* self)
 {
     InitObject(self);
+    // Zoom and its easing.
     f32 one = 1.0f;
     self->distanceScale = one;
     self->zoom = one;
     self->zoomGoal = one;
     *(struct ParamBlock16*)&self->zoomProfile = *(struct ParamBlock16*)g_cameraDefaultRamp;
+    // The view's shape, clip distances and fog.
     f32 k = 1.36574075f;
     f32 x = g_cameraDefaultFogNear;
     f32 y = g_cameraDefaultFogFar;
@@ -25,6 +28,7 @@ void InitCamera(Camera* self)
     *(struct FrameRow*)&self->rotationMatrix.r[1] = *(struct FrameRow*)&g_identityMatrix.r[1];
     *(struct FrameRow*)&self->rotationMatrix.r[2] = *(struct FrameRow*)&g_identityMatrix.r[2];
     UpdateCameraProjection(self);
+    // The five controllers the camera owns.
     self->baseController.vt = (const CameraControllerVt*)g_cameraControllerMethods;
     SetCameraControllerOwner(&self->baseController, self);
     self->targetController.vt = (const CameraControllerVt*)g_targetCameraControllerMethods;

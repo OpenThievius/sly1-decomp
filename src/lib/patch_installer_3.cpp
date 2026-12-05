@@ -81,6 +81,8 @@ void InstallThirdKernelPatch()
     SyncDataCache(2);
     SetSystemCallHandlerThirdPatch(handlers[2], handlers[3]);
     SetSystemCallHandlerThirdPatch(handlers[4], handlers[5]);
+    // Each remaining call (0x55 to 0x59) gets the handler system call 0x5B finds for it in the
+    // copied code's table.
     pair = handlers + 6;
     do {
         index++;

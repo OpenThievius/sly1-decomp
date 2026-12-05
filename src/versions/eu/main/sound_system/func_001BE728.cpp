@@ -7,6 +7,7 @@ void OpenKeyRecord(KeyRecord* self)
     if (g_streamVoiceLocked != 0) {
         return;
     }
+    // The stream's disc location, each word kept XORed with a mask; none, no stream.
     KeyId l;
     KeyId* p;
     if (HasStreamVoice() != 0) {

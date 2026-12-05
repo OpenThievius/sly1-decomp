@@ -4,6 +4,9 @@
 void UpdateScreenElementSlide(PalScreenElement* self);
 void StepTimer(PalTimerElement* self, f32 value);
 
+// Per-frame update of a timer element: updates the slide; while the timer is stopped (state 0)
+// in mode 1 or 2 it hides itself after a second or when f290 is set, otherwise it steps the
+// timer by the frame time.
 void UpdateTimerElement(PalTimerElement* self)
 {
     UpdateScreenElementSlide(self);

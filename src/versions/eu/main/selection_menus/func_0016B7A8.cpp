@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption's open flag, object and sound are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
+// Opens or closes the selection caption (SetSelectionCaptionOpen in selection_menus.cpp). PAL: the
+// caption's open flag, object and sound are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
 
 void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 v)
 {

@@ -7,6 +7,8 @@ void InitIopCommandChannels(s32 flags)
     s32 n;
     s32 args[2];
 
+    // The two command buffers, each with its reply and callback table: one fills while the other is
+    // with the IOP.
     g_iopCommandBuffers[0] = (s32*)g_iopCommandBuffer0;
     g_iopCommandBuffers[1] = (s32*)g_iopCommandBuffer1;
     g_iopReplyTables[0] = g_iopReplyTable0;
@@ -18,6 +20,7 @@ void InitIopCommandChannels(s32 flags)
     } else {
         D_eu_0025D6B8 = 0;
     }
+    // Bind the command service, waiting until the IOP's server answers, then the bank load service.
     InitRemoteCalls(0);
     do {
         REQUIRE_RPC_BIND(BindRemoteService(&g_iopCommandRpc, 0x123456, 0) >= 0, 0xAF);
@@ -33,6 +36,8 @@ void InitIopCommandChannels(s32 flags)
         for (n = 10000; --n != -1;) {
         }
     } while (g_iopBankLoadRpc.server == 0);
+    // Empty both buffers (0xFFC bytes free after the count word) and send the shared packet's
+    // address with the flags.
     g_iopSharedPacket.busy = 0;
     g_iopCommandBuffer0[0] = 0;
     g_iopCommandBuffer1[0] = 0;

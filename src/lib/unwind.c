@@ -201,6 +201,7 @@ static inline void SortFrames(KeyedArray* erratic)
     u32 root = count;
     u32 i;
 
+    /* Build a max-heap: sift each parent down, the larger child moving up. */
     while (root > 0) {
         --root;
         for (i = root; 2 * i + 1 < count;) {
@@ -215,6 +216,7 @@ static inline void SortFrames(KeyedArray* erratic)
                 break;
         }
     }
+    /* Move the largest to the end, one at a time, and sift the new root down. */
     while (count > 1) {
         --count;
         SWAP_FRAMES(items[0], items[count]);
@@ -302,6 +304,7 @@ void BuildFrameTableIndex(FrameTable* self)
     FrameDesc** block;
     FrameList list;
 
+    /* Count the descriptions: of every block of a list of blocks, or of the one block. */
     if (self->sorted != 0) {
         block = self->sorted;
         count = 0;
@@ -315,6 +318,7 @@ void BuildFrameTableIndex(FrameTable* self)
         count = CountFrameDescriptions(self->records);
     }
     self->count = count;
+    /* Collect them into a list with the code range they cover, then sort the list. */
     list.items = (FrameDesc**)EnterRuntimeLock(count << 2);
     list.other = (FrameDesc**)EnterRuntimeLock(count << 2);
     list.lo = 0xFFFFFFFF;
@@ -356,6 +360,7 @@ FrameDesc* FindFrameDescription(void* pc)
     if (table == 0)
         return 0;
 
+    /* Binary search of the sorted descriptions by code range. */
     lo = 0;
     hi = table->count;
     while (lo < hi) {
@@ -413,6 +418,8 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
     u32 reg2;
     u8 op = *insn++;
 
+    /* The opcodes with an operand in their low six bits: advance the location, a register saved
+     * at an offset. The test for restore (0xC0) is never reached, 0x40 being tested first. */
     if (op & 0x40) {
         *pc += (op & 0x3F) * info->codeAlign;
     } else if (op & 0x80) {
@@ -426,13 +433,13 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
         work->state.how[reg] = 0;
     } else {
         switch (op) {
-        case 0:
+        case 0: /* nop */
             break;
-        case 1:
+        case 1: /* set the location */
             *pc = ((Unaligned32*)insn)->value;
             insn += 4;
             break;
-        case 2:
+        case 2: /* advance the location by a byte, a half-word, a word */
             *pc += *insn;
             insn += 1;
             break;
@@ -444,59 +451,59 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
             *pc += ((Unaligned32*)insn)->value;
             insn += 4;
             break;
-        case 5:
+        case 5: /* a register saved at an offset, the register as an operand */
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             offset *= info->dataAlign;
             work->state.how[reg] = 1;
             work->state.value[reg] = offset;
             break;
-        case 6:
+        case 6: /* a register back to its rule of no change */
             insn = ReadUnsignedLeb128(insn, &reg);
             work->state.how[reg] = 0;
             break;
-        case 7:
+        case 7: /* a register undefined, or kept: no record */
         case 8:
             break;
-        case 9:
+        case 9: /* a register saved in another register */
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, &reg2);
             work->state.how[reg] = 2;
             work->state.value[reg] = reg2;
             break;
-        case 12:
+        case 12: /* the frame address: a register and an offset */
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             work->state.cfaColumn = reg;
             work->state.cfaOffset = offset;
             break;
-        case 13:
+        case 13: /* the frame address's register */
             insn = ReadUnsignedLeb128(insn, &reg);
             work->state.cfaColumn = reg;
             break;
-        case 14:
+        case 14: /* the frame address's offset */
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             work->state.cfaOffset = offset;
             break;
-        case 10: {
+        case 10: { /* push the rule state */
             UnwindWork* copy = (UnwindWork*)EnterRuntimeLock(sizeof(UnwindWork));
             *copy = *work;
             work->saved = copy;
             break;
         }
-        case 11: {
+        case 11: { /* pop the rule state */
             UnwindWork* copy = work->saved;
             *work = *copy;
             LeaveRuntimeLock(copy);
             break;
         }
-        case 45:
+        case 45: /* a register window saved: registers 16 to 31 at consecutive words */
             for (reg = 16; reg < 32; reg++) {
                 work->state.how[reg] = 1;
                 work->state.value[reg] = (reg - 16) * 4;
             }
             break;
-        case 46:
+        case 46: /* the size of the outgoing arguments */
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             work->state.cfaReg = offset;
             break;
@@ -568,6 +575,8 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
         FrameDesc* common = (FrameDesc*)((char*)&desc->commonDelta - desc->commonDelta);
         end = (u8*)common + common->length + 4;
     }
+    /* The common record's initial instructions, then the description's own up to the target
+     * address. */
     while (insn < end)
         insn = RunUnwindInstruction(insn, &work, &info, 0);
 
@@ -596,6 +605,8 @@ void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out)
     u32 head = 0xFFFFFFFFu;
     u32 i;
     u32 cur;
+    /* Keep a chain of the records still in order (each linked to the last one not above it);
+     * a record lower than the chain's head pushes those above it out to the second array. */
     for (i = 0; i < count; i++) {
         for (cur = head; cur != 0xFFFFFFFFu; cur = next[cur]) {
             KeyedElem* elem = self->data[i];
@@ -607,6 +618,7 @@ void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out)
         head = i;
         next[i] = cur;
     }
+    /* Close the gaps the moved records left. */
     cur = 0;
     for (i = 0; i < count; i++) {
         KeyedElem* elem = self->data[i];

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the player's fields after the stream sit 0x14 later (thread step at 0x148, semaphore at 0x144).
+// Decodes and shows the next movie picture. PAL: the player's fields after the stream sit 0x14
+// later (thread step at 0x148, semaphore at 0x144).
 void StepMovieFrame(MoviePlayer* self)
 {
     MovieStream* stream;

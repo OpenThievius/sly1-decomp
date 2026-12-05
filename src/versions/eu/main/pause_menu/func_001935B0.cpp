@@ -9,6 +9,7 @@ s32 FormatToString(char* dst, const char* fmt, ...);
 u16* CopyStringToWide(u16* dst, char* src);
 u16* AppendWideString(u16* dst, u16* src);
 
+// Writes a save slot's summary in PAL as a 16-bit string: completion percent and level name.
 void FormatGameSummary(GameProgress* self, u16* dst)
 {
     char pct[16];

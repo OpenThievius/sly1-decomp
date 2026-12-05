@@ -4090,6 +4090,9 @@ void FillObjectPropertyTable()
 {
     PropertyDescriptor* p = g_objectPropertyDescriptors;
 
+    // The table runs family by family; each comment names what the entries after it serve, by
+    // the functions they name (entries with only an offset belong with their neighbours).
+    // Every object: class and kind tests, parent lists, copies, ids, extra script properties.
     p->type = 7; p->flags = 0x4; p->getter = (sptr)GetObjectClassId; p++;
     p->type = 0; p->flags = 0x1; p->getter = 0; p->method = (sptr)TestScriptObjectOfKind; p->putter = 1; p++;
     p->type = 18; p->flags = 0x401; p->getter = (sptr)AddScriptObjectKeyToOwner; p->method = (sptr)RemoveScriptObjectFromParentList; p->putter = 0; p++;
@@ -4111,6 +4114,8 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptExtraObjectPropertyPair; p->method = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptExtraObjectPropertyWord; p->method = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptExtraObjectPropertyVectorA; p->method = 0; p->putter = 2; p++;
+    // Placed objects: local velocity and spin, timer records, frozen state, frame fields,
+    // rotation, scale and range records.
     p->type = 2; p->flags = 0x100; p->offset = (sptr)StorePlacedObjectLocalVelocity; p++;
     p->type = 2; p->flags = 0x100; p->offset = (sptr)StorePlacedObjectLocalSpin; p++;
     p->type = 6; p->flags = 0x1080; p->offset = 4; p->target = (PropertyTarget)EnsureTimerRecord; p++;
@@ -4142,6 +4147,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x124; p->getter = (sptr)GetRangeRecordAngle; p->putter = (sptr)SetRangeRecordInnerAndOuter; p->offset = (sptr)SetRangeRecordInnerAndOuter; p++;
     p->type = 2; p->flags = 0x124; p->getter = (sptr)GetRangeRecordVector; p->putter = (sptr)SetRangeRecordVector; p->offset = (sptr)SetRangeRecordVector; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)SetRangeRecordCode; p++;
+    // Group activity, and pose sources: position and orientation sources, springs and ramps.
     p->type = 0; p->flags = 0x120; p->putter = (sptr)SetGroupActivityModeEnabled; p->offset = (sptr)SetGroupActivityModeEnabled; p++;
     p->type = 4196; p->flags = 0x124; p->getter = (sptr)GetGroupActivityMode; p->putter = (sptr)SetGroupActivityMode; p->offset = (sptr)SetGroupActivityMode; p++;
     p->type = 0; p->flags = 0x100; p->offset = (sptr)SetPositionSourceEnabled; p++;
@@ -4166,6 +4172,7 @@ void FillObjectPropertyTable()
     p->type = 4110; p->flags = 0x100; p->offset = (sptr)SetDefaultPositionMode; p++;
     p->type = 4110; p->flags = 0x100; p->offset = (sptr)SetDefaultOrientationMode; p++;
     p->type = 3; p->flags = 0x0; p++;
+    // Aims: mode, range, yaw and pitch curves and limits, keys, target, hold; aim spots.
     p->type = 4110; p->flags = 0x100; p->offset = (sptr)SetAimOrientationMode; p++;
     p->type = 1; p->flags = 0x124; p->getter = (sptr)GetAimRange; p->putter = (sptr)SetAimRange; p->offset = (sptr)SetAimRange; p++;
     p->type = 9; p->flags = 0x124; p->getter = (sptr)GetAimYawCurve; p->putter = (sptr)SetAimYawCurve; p->offset = (sptr)SetAimYawCurve; p++;
@@ -4184,6 +4191,7 @@ void FillObjectPropertyTable()
     p->type = 4127; p->flags = 0x120; p->putter = (sptr)SetAimSpotAttackMask; p->offset = (sptr)SetAimSpotAttackMask; p++;
     p->type = 1; p->flags = 0x120; p->putter = (sptr)SetAimSpotRadius; p->offset = (sptr)SetAimSpotRadius; p++;
     p->type = 0; p->flags = 0x120; p->putter = (sptr)SetAimSpotEnabled; p->offset = (sptr)SetAimSpotEnabled; p++;
+    // Crossfade ratios, record values, colour records and sound records.
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SetScriptCrossfadeRatioDeep; p->putter = 1; p++;
     p->type = 5; p->flags = 0x120; p->putter = (sptr)SetObjectRecordValue; p->offset = (sptr)SetObjectRecordValue; p++;
     p->type = 5; p->flags = 0x20; p->putter = (sptr)SetObjectTreeRecordValue; p++;
@@ -4200,6 +4208,8 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)StartScriptSoundWithParams; p->putter = 5; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)StopScriptPlayingSound; p->putter = 0; p++;
     p->type = 1; p->flags = 0x104; p->getter = (sptr)GetSoundStartParam; p->offset = (sptr)SetSoundStartParam; p++;
+    // Attack event flags, value entries, fades, frame clocks, animation players and camera
+    // tracking of placed objects.
     p->type = 4163; p->flags = 0x124; p->getter = (sptr)GetMeleeEventFlags; p->putter = (sptr)SetMeleeEventFlags; p->offset = (sptr)SetMeleeEventFlags; p++;
     p->type = 4163; p->flags = 0x124; p->getter = (sptr)GetCaneEventFlags; p->putter = (sptr)SetCaneEventFlags; p->offset = (sptr)SetCaneEventFlags; p++;
     p->type = 4163; p->flags = 0x124; p->getter = (sptr)GetDiveEventFlags; p->putter = (sptr)SetDiveEventFlags; p->offset = (sptr)SetDiveEventFlags; p++;
@@ -4217,6 +4227,7 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)CopyScriptPlacedObjectFrame; p->putter = 1; p++;
     p->type = 0; p->flags = 0x124; p->getter = (sptr)GetPlacedObjectSpecialFlag; p->putter = (sptr)SetPlacedObjectSpecialFlag; p->offset = (sptr)SetPlacedObjectSpecialFlag; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SetScriptFollowObjects; p->putter = 2; p++;
+    // Colliders: mass, surface kind, anchors, radius, flag bits, contacts and point tests.
     p->type = 1; p->flags = 0x22; p->getter = 872; p->putter = (sptr)SetColliderMass; p++;
     p->type = 4111; p->flags = 0x120; p->putter = (sptr)SetColliderSurfaceKind; p->offset = (sptr)SetColliderSurfaceKind; p++;
     p->type = 2; p->flags = 0x92; p->getter = 848; p->putter = 848; p->offset = 848; p++;
@@ -4241,6 +4252,7 @@ void FillObjectPropertyTable()
     p->type = 0; p->flags = 0x124; p->getter = (sptr)GetColliderFlagBit52; p->putter = (sptr)SetColliderFlagBit52; p->offset = (sptr)SetColliderFlagBit52; p++;
     p->type = 2; p->flags = 0x12; p->getter = 64; p->putter = 64; p++;
     p->type = 4; p->flags = 0x12; p->getter = 80; p->putter = 80; p++;
+    // World position and rotation, keyed values, arrival points, sub-groups.
     p->type = 2; p->flags = 0x4; p->getter = (sptr)GetObjectWorldPosition; p++;
     p->type = 4; p->flags = 0x4; p->getter = (sptr)GetObjectWorldRotation; p++;
     p->type = 2; p->flags = 0x12; p->getter = 128; p->putter = 128; p++;
@@ -4275,6 +4287,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x892; p->getter = 124; p->putter = 124; p->offset = 124; p->floatValue = 1.0f; p++;
     p->type = 9; p->flags = 0x80; p->offset = 128; p++;
     p->type = 10; p->flags = 0x80; p->offset = 144; p++;
+    // Animations: players, markers, speeds, sort keys, seeks and pose sources.
     p->type = 8338; p->flags = 0x1; p->getter = 0; p->method = (sptr)CreateScriptAnimationPlayer; p->putter = 4; p++;
     p->type = 8338; p->flags = 0x1; p->getter = 0; p->method = (sptr)FindOrCreateScriptSeekedAnimationPlayer; p->putter = 5; p++;
     p->type = 1; p->flags = 0x1; p->getter = 0; p->method = (sptr)GetScriptAnimationMarkerTime; p->putter = 1; p++;
@@ -4294,6 +4307,7 @@ void FillObjectPropertyTable()
     p->type = 0; p->flags = 0x892; p->getter = 1408; p->putter = 1408; p->offset = 1408; p->intValue = 1; p++;
     p->type = 0; p->flags = 0x892; p->getter = 1420; p->putter = 1420; p->offset = 1420; p->intValue = 1; p++;
     p->type = 2; p->flags = 0x92; p->getter = 1392; p->putter = 1392; p->offset = 1392; p++;
+    // Attached sets: tracked keys and nodes.
     p->type = 6; p->flags = 0x1100; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetAttachedSetTrackedNodes; p++;
     p->type = 8193; p->flags = 0x1020; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetAttachedSetTrackedNodes; p++;
     p->type = 8193; p->flags = 0x1020; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetAttachedSetTrackedNodes; p++;
@@ -4302,6 +4316,7 @@ void FillObjectPropertyTable()
     p->type = 0; p->flags = 0x92; p->getter = 1436; p->putter = 1436; p->offset = 1436; p++;
     p->type = 0; p->flags = 0x92; p->getter = 1412; p->putter = 1412; p->offset = 1412; p++;
     p->type = 0; p->flags = 0x92; p->getter = 1416; p->putter = 1416; p->offset = 1416; p++;
+    // Masked colliders: keys, accepted ids and kinds, activation, hold and sounds.
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddMaskedColliderKeyKind0; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddMaskedColliderKeyKind1; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddMaskedColliderKeyKind2; p++;
@@ -4339,6 +4354,8 @@ void FillObjectPropertyTable()
     p->type = 4124; p->flags = 0x92; p->getter = 1744; p->putter = 1744; p->offset = 1744; p++;
     p->type = 1; p->flags = 0x892; p->getter = 1372; p->putter = 1372; p->offset = 1372; p->floatValue = 1.5f; p++;
     p->type = 1; p->flags = 0x892; p->getter = 1368; p->putter = 1368; p->offset = 1368; p->floatValue = 10.0f; p++;
+    // Timed states, trigger zones and zone colliders: queues, included and excluded ids and kinds,
+    // modes.
     p->type = 4146; p->flags = 0x122; p->getter = 1360; p->putter = (sptr)SetTimedState; p->offset = (sptr)SetTimedState; p++;
     p->type = 0; p->flags = 0x92; p->getter = 1380; p->putter = 1380; p->offset = 1380; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AppendTriggerZoneFirstQueue; p++;
@@ -4371,6 +4388,7 @@ void FillObjectPropertyTable()
     p->type = -2147475455; p->flags = 0x4; p->getter = (sptr)TestListedEntriesAccepted; p++;
     p->type = 6; p->flags = 0x80; p->offset = 1792; p++;
     p->type = 4187; p->flags = 0x22; p->getter = 1772; p->putter = (sptr)SetZoneColliderMode; p++;
+    // Switched colliders, lookup ids, object sets and state triggers.
     p->type = 0; p->flags = 0x122; p->getter = 1360; p->putter = (sptr)SetSwitchedColliderEnabled; p->offset = (sptr)SetSwitchedColliderEnabled; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)ActivateScriptSwitchedColliderUnlessActive; p->putter = 0; p++;
     p->type = 0; p->flags = 0x1; p->getter = 0; p->method = (sptr)TestScriptImmuneToHit; p->putter = 1; p++;
@@ -4389,6 +4407,7 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SetScriptStateTriggerStateFromMessage; p->putter = 1; p++;
     p->type = 18; p->flags = 0x401; p->getter = p->method = (sptr)AddScriptStateTriggerTableEntry; p->putter = 4; p++;
     p->type = 8239; p->flags = 0x2; p->getter = 1728; p++;
+    // Timed objects and timed groups; id filters.
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddTimedObjectAcceptedObjectId; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddTimedObjectExcludedObjectId; p++;
     p->type = 7; p->flags = 0x100; p->offset = (sptr)AddTimedObjectAcceptedClassId; p++;
@@ -4438,6 +4457,7 @@ void FillObjectPropertyTable()
     p->type = 7; p->flags = 0x100; p->offset = (sptr)AddIdFilterClassId; p++;
     p->type = 0; p->flags = 0x80; p->offset = 1360; p++;
     p->type = 6; p->flags = 0x80; p->offset = 1424; p++;
+    // Effect spawners: limit, continuity, activity, and the fields of their own spawn record.
     p->type = 5; p->flags = 0x122; p->getter = 728; p->putter = (sptr)SetEffectSpawnerLimit; p->offset = (sptr)SetEffectSpawnerLimit; p++;
     p->type = 0; p->flags = 0x122; p->getter = 776; p->putter = (sptr)SetEffectSpawnerContinuous; p->offset = (sptr)SetEffectSpawnerContinuous; p++;
     p->type = 4148; p->flags = 0x1092; p->getter = 724; p->putter = 724; p->offset = 724; p->target = (PropertyTarget)MarkEffectSpawnerChanged; p++;
@@ -4511,6 +4531,8 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x1082; p->getter = 500; p->offset = 500; p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = 1; p->flags = 0x1082; p->getter = 504; p->offset = 504; p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = 0; p->flags = 0x1082; p->getter = 496; p->offset = 496; p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    // Record members, holding members and member groups: their own spawn records, sound
+    // parameters and messages.
     p->type = 4118; p->flags = 0x1092; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 2; p->flags = 0x1092; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 2; p->flags = 0x1092; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
@@ -4581,6 +4603,7 @@ void FillObjectPropertyTable()
     p->type = 0; p->flags = 0x1082; p->getter = 496; p->offset = 496; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SendScriptMemberGroupEmptyMessage; p->putter = 0; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SendScriptMemberGroupTwoVectorMessage; p->putter = 6; p++;
+    // Cone volumes.
     p->type = 4122; p->flags = 0x122; p->getter = 720; p->putter = (sptr)SetConeVolumeMode; p->offset = (sptr)SetConeVolumeMode; p++;
     p->type = 2; p->flags = 0xA2; p->getter = 736; p->putter = (sptr)SetConeVolumeColor; p->offset = 736; p++;
     p->type = 1; p->flags = 0xA2; p->getter = 752; p->putter = (sptr)SetConeVolumeSecondLevel; p->offset = 752; p++;
@@ -4604,6 +4627,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x0; p++;
     p->type = 1; p->flags = 0x0; p++;
     p->type = 0; p->flags = 0x80; p->offset = 68; p++;
+    // State walkers.
     p->type = 8339; p->flags = 0x1; p->getter = 0; p->method = (sptr)CreateScriptStateWalker; p->putter = 3; p++;
     p->type = 8194; p->flags = 0x2; p->getter = 28; p++;
     p->type = 6; p->flags = 0x24; p->getter = (sptr)GetStateWalkerTargetKey; p->putter = (sptr)SetStateWalkerTarget; p++;
@@ -4616,6 +4640,8 @@ void FillObjectPropertyTable()
     p->type = 8328; p->flags = 0x2; p->getter = 24; p++;
     p->type = 0; p->flags = 0x880; p->offset = 7544; p->intValue = 1; p++;
     p->type = 1; p->flags = 0x880; p->offset = 7548; p->floatValue = 1.0f; p++;
+    // The world: lighting, the current camera, sound levels, values, the assist controller, coins
+    // and extra lives, world sounds and IOP channel settings.
     p->type = 1; p->flags = 0xA2; p->getter = 7532; p->putter = (sptr)SetWorldLightingParamA; p->offset = 7532; p++;
     p->type = 1; p->flags = 0xA2; p->getter = 7528; p->putter = (sptr)SetWorldLightingParamB; p->offset = 7528; p++;
     p->type = 13; p->flags = 0x80; p->offset = 7524; p++;
@@ -4645,6 +4671,8 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptIopChannel2Setting; p->method = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)PushScriptIopChannel2Setting; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)PopScriptIopChannel2Setting; p->putter = 0; p++;
+    // The saved game (levels, episodes, keys, vaults, sprints, completion), screen elements, the
+    // pause menu, voices, sound levels, pad select, world flags, lives and charms.
     p->type = 0; p->flags = 0x1; p->getter = 0; p->method = (sptr)IsScriptLevelVisited; p->putter = 1; p++;
     p->type = 0; p->flags = 0x1; p->getter = 0; p->method = (sptr)IsScriptKeyFound; p->putter = 1; p++;
     p->type = 0; p->flags = 0x1; p->getter = 0; p->method = (sptr)IsScriptVaultOpened; p->putter = 1; p++;
@@ -4674,6 +4702,8 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x401; p->getter = p->method = (sptr)SetScriptWorldFlagBit; p->putter = 1; p++;
     p->type = 5; p->flags = 0x4; p->getter = (sptr)GetSavedLuckyCharms; p++;
     p->type = 5; p->flags = 0x4; p->getter = (sptr)GetSavedLives; p++;
+    // Cameras: placement, zoom, clip and fog, value stack, snaps, view tests and object camera
+    // controllers.
     p->type = 2; p->flags = 0x22; p->getter = 64; p->putter = (sptr)SetCameraPosition; p++;
     p->type = 4; p->flags = 0x22; p->getter = 128; p->putter = (sptr)SetCameraOrientation; p++;
     p->type = 1; p->flags = 0x22; p->getter = 452; p->putter = (sptr)SnapCameraZoom; p++;
@@ -4700,6 +4730,7 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)RemoveScriptObjectCameraController; p->putter = 0; p++;
     p->type = 0; p->flags = 0x92; p->getter = 720; p->putter = 720; p->offset = 720; p++;
     p->type = 4124; p->flags = 0x92; p->getter = 1364; p->putter = 1364; p->offset = 1364; p++;
+    // Tracked nodes, flagged object ids and clue bottles.
     p->type = 6; p->flags = 0x1100; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetContactTrackerRecord; p++;
     p->type = 8193; p->flags = 0x1020; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetContactTrackerRecord; p++;
     p->type = 8193; p->flags = 0x1020; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetContactTrackerRecord; p++;
@@ -4742,6 +4773,7 @@ void FillObjectPropertyTable()
     p->type = 6; p->flags = 0x80; p->offset = 100; p++;
     p->type = 8302; p->flags = 0x12; p->getter = 104; p->putter = 104; p++;
     p->type = 1; p->flags = 0x92; p->getter = 92; p->putter = 92; p->offset = 92; p++;
+    // Agents: paths, attack angles, state clips, targets, squads; flashlight guards.
     p->type = 6; p->flags = 0xA2; p->getter = 2340; p->putter = (sptr)SetAgentPathObjectId; p->offset = 2340; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1848; p->putter = 1848; p->offset = 1848; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1856; p->putter = 1856; p->offset = 1856; p++;
@@ -4800,6 +4832,7 @@ void FillObjectPropertyTable()
     p->type = 6; p->flags = 0x92; p->getter = 3052; p->putter = 3052; p->offset = 3052; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddFlashlightGuardExcludedId; p++;
     p->type = 1; p->flags = 0x880; p->offset = 1740; p->floatValue = 35.0f; p++;
+    // Turning colliders and child groups.
     p->type = 1; p->flags = 0x120; p->putter = (sptr)ScaleTurningColliderRamp; p->offset = (sptr)ScaleTurningColliderRamp; p++;
     p->type = 1; p->flags = 0x122; p->getter = 1792; p->putter = (sptr)SetTurningColliderGravityScale; p->offset = (sptr)SetTurningColliderGravityScale; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1372; p->putter = 1372; p->offset = 1372; p++;
@@ -4822,6 +4855,8 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x1092; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetChildGroupSoundParams; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
     p->type = 0; p->flags = 0x82; p->getter = 1668; p->offset = 1668; p++;
+    // The player: ground, hold, paths, scripted control, stun, stand-in, probes, walker
+    // activation, aim blend grid.
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)PlaceScriptPlayerOnGround; p->putter = 3; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)DropScriptPlayerFromHold; p->putter = 0; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)IgnoreScriptPlayerArgument; p->putter = 1; p++;
@@ -4861,6 +4896,7 @@ void FillObjectPropertyTable()
     p->type = 2; p->flags = 0x92; p->getter = 768; p->putter = 768; p->offset = 768; p++;
     p->type = 0; p->flags = 0x92; p->getter = 784; p->putter = 784; p->offset = 784; p++;
     p->type = 2; p->flags = 0x92; p->getter = 800; p->putter = 800; p->offset = 800; p++;
+    // Pair controllers.
     p->type = 6; p->flags = 0x100; p->offset = (sptr)SetPairControllerFirstTemplateId; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)SetPairControllerSecondTemplateId; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)SetPairControllerHostId; p++;
@@ -4900,6 +4936,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 1392; p->putter = 1392; p->offset = 1392; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1388; p->putter = 1388; p->offset = 1388; p++;
     p->type = 9; p->flags = 0x92; p->getter = 1424; p->putter = 1424; p->offset = 1424; p++;
+    // Pooled objects, collected items, contact lists and state resets.
     p->type = 4145; p->flags = 0x22; p->getter = 1360; p->putter = (sptr)SetPooledObjectState; p++;
     p->type = 1; p->flags = 0x892; p->getter = 1368; p->putter = 1368; p->offset = 1368; p->floatValue = 2500.0f; p++;
     p->type = 1; p->flags = 0x892; p->getter = 1372; p->putter = 1372; p->offset = 1372; p->floatValue = 20.0f; p++;
@@ -4954,6 +4991,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 848; p->putter = 848; p->offset = 848; p++;
     p->type = 1; p->flags = 0x92; p->getter = 852; p->putter = 852; p->offset = 852; p++;
     p->type = 1; p->flags = 0x92; p->getter = 856; p->putter = 856; p->offset = 856; p++;
+    // On/off objects and followers.
     p->type = 1; p->flags = 0x122; p->getter = 864; p->putter = (sptr)SetOnOffObjectBlockValue; p->offset = (sptr)SetOnOffObjectBlockValue; p++;
     p->type = 2; p->flags = 0x92; p->getter = 864; p->putter = 864; p->offset = 864; p++;
     p->type = 0; p->flags = 0x92; p->getter = 896; p->putter = 896; p->offset = 896; p++;
@@ -4997,6 +5035,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 812; p->putter = 812; p->offset = 812; p++;
     p->type = 1; p->flags = 0x92; p->getter = 816; p->putter = 816; p->offset = 816; p++;
     p->type = 1; p->flags = 0x92; p->getter = 820; p->putter = 820; p->offset = 820; p++;
+    // Object pools.
     p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptObjectPoolEntry; p->method = 0; p->putter = 4; p++;
     p->type = 0; p->flags = 0x1082; p->getter = 4; p->offset = 4; p->target = (PropertyTarget)GetObjectPoolShare; p++;
     p->type = 4158; p->flags = 0x92; p->getter = 64; p->putter = 64; p->offset = 64; p++;
@@ -5040,6 +5079,7 @@ void FillObjectPropertyTable()
     p->type = 8194; p->flags = 0x2; p->getter = 92; p++;
     p->type = 4155; p->flags = 0x882; p->getter = 1360; p->offset = 1360; p->intValue = 0; p++;
     p->type = 4156; p->flags = 0x882; p->getter = 1376; p->offset = 1376; p->intValue = 0; p++;
+    // Object cyclers and step sequences.
     p->type = 4156; p->flags = 0x22; p->getter = 1364; p->putter = (sptr)SetObjectCyclerState; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1552; p->putter = 1552; p->offset = 1552; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1560; p->putter = 1560; p->offset = 1560; p++;
@@ -5087,6 +5127,7 @@ void FillObjectPropertyTable()
     p->type = 2; p->flags = 0x92; p->getter = 768; p->putter = 768; p->offset = 768; p++;
     p->type = 1; p->flags = 0x92; p->getter = 800; p->putter = 800; p->offset = 800; p++;
     p->type = 1; p->flags = 0x92; p->getter = 804; p->putter = 804; p->offset = 804; p++;
+    // Object links, state walker groups and oscillators.
     p->type = 6; p->flags = 0xA0; p->putter = (sptr)SetObjectLinkId; p->offset = 812; p++;
     p->type = 2; p->flags = 0x92; p->getter = 784; p->putter = 784; p->offset = 784; p++;
     p->type = 1; p->flags = 0x92; p->getter = 808; p->putter = 808; p->offset = 808; p++;
@@ -5116,6 +5157,8 @@ void FillObjectPropertyTable()
     p->type = 0; p->flags = 0x92; p->getter = 3088; p->putter = 3088; p->offset = 3088; p++;
     p->type = 8339; p->flags = 0x2; p->getter = 3600; p++;
     p->type = 8307; p->flags = 0x92; p->getter = 3604; p->putter = 3604; p->offset = 3604; p++;
+    // Muggshot's boss phases, tint blend colliders, player-linked colliders, vault reactions and
+    // the chicken hunt.
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)AdvanceScriptMuggshotBossPhase; p->putter = 0; p++;
     p->type = 1; p->flags = 0x4; p->getter = (sptr)GetMuggshotBossLevelFactor; p++;
     p->type = 4175; p->flags = 0x22; p->getter = 1824; p->putter = (sptr)SetTintBlendColliderState; p++;
@@ -5174,6 +5217,8 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 1556; p->putter = 1556; p->offset = 1556; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1560; p->putter = 1560; p->offset = 1560; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1564; p->putter = 1564; p->offset = 1564; p++;
+    // Path followers, shape and face tree tests, seeking agents, point graphs, path-speed
+    // colliders and mode walkers.
     p->type = 8302; p->flags = 0x22; p->getter = 2096; p->putter = (sptr)SetPathFollowerPath; p++;
     p->type = 8302; p->flags = 0x22; p->getter = 2120; p->putter = (sptr)SetPathFollowerSecondPath; p++;
     p->type = 5; p->flags = 0x92; p->getter = 2820; p->putter = 2820; p->offset = 2820; p++;
@@ -5205,6 +5250,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 1752; p->putter = 1752; p->offset = 1752; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SetScriptPathSpeedColliderPath; p->putter = 2; p++;
     p->type = 4176; p->flags = 0x22; p->getter = 2992; p->putter = (sptr)SetModeWalkerMode; p++;
+    // Entry queues and their entries by kind; colour fades.
     p->type = 18; p->flags = 0x401; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)BindScriptEntryQueueToObject; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)UnbindScriptEntryQueue; p->putter = 0; p++;
@@ -5231,6 +5277,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 76; p->putter = 76; p->offset = 76; p++;
     p->type = 4188; p->flags = 0x92; p->getter = 88; p->putter = 88; p->offset = 88; p++;
     p->type = 8195; p->flags = 0x12; p->getter = 1544; p->putter = 1544; p++;
+    // Clockwerk, the jetpack, Mz. Ruby's rhythm timeline and the Panda King.
     p->type = 4190; p->flags = 0x22; p->getter = 1360; p->putter = (sptr)SetClockwerkBossMode; p++;
     p->type = 0; p->flags = 0x20; p->putter = (sptr)SetClockwerkBossLookEnabled; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)PlayScriptClockwerkBossHitAnimation; p->putter = 0; p++;
@@ -5260,6 +5307,7 @@ void FillObjectPropertyTable()
     p->type = 5; p->flags = 0x12; p->getter = 3088; p->putter = 3088; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SetScriptPandaKingBossValues; p->putter = 3; p++;
     p->type = 0; p->flags = 0x12; p->getter = 3108; p->putter = 3108; p++;
+    // Hit-count colliders and counted colliders.
     p->type = 4199; p->flags = 0x22; p->getter = 1552; p->putter = (sptr)SetHitCountColliderState; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->method = (sptr)SendScriptHitCountColliderRequest; p->putter = 1; p++;
     p->type = 5; p->flags = 0x92; p->getter = 1680; p->putter = 1680; p->offset = 1680; p++;

@@ -131,8 +131,10 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
     if (a->tag != b->tag)
         return 0;
     switch (a->tag) {
+    // A float.
     case 0x15:
         return a->f == b->f;
+    // A bool: both zero or both not.
     case 0x1B: {
         s32 r = 0;
         if (a->p == 0) {
@@ -147,8 +149,10 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
     out:
         return r;
     }
+    // A matrix: its 16 floats.
     case 0x17:
         return CompareMemory(a->p, b->p, 0x40) == 0;
+    // A pair.
     case 0x19: {
         f32* pa = a->v;
         f32* pb = b->v;
@@ -157,6 +161,7 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
             r = 1;
         return r;
     }
+    // Vector A, vector B or a triple: three floats.
     case 0x16:
     case 0x18:
     case 0x1A: {
@@ -167,6 +172,7 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
             r = 1;
         return r;
     }
+    // Ints, pointers, lists, functions and the other word-sized kinds.
     case 0x14:
     case 0x1C:
     case 0x1D:
@@ -186,12 +192,14 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
 {
     dst->tag = src->tag;
     switch (src->tag) {
+    // A list: a copy of its nodes.
     case 0x1E: {
         ScriptValueNode* n = NewScriptValueNode();
         CopyScriptValueChain(src->node, n, first);
         dst->node = n;
         break;
     }
+    // The pooled kinds: a new payload with the same numbers.
     case 0x16: {
         Quad16* p = (Quad16*)AcquireVectorAPayload();
         *p = *(Quad16*)src->p;
@@ -227,6 +235,7 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
         dst->p = p;
         break;
     }
+    // A function record: a copy of the record.
     case 0x1F: {
         ScriptValueRecord* r = NewScriptValueRecord();
         CopyScriptValueRecord(src->rec, r, first);
@@ -441,6 +450,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
     s32 flag = tag & 0x80;
     ScriptValueNode* n = NewScriptValueNode();
     n->tag = tag & 0x7F;
+    // A stream with extras carries five more 16-bit fields per node, skipped.
     if (g_scriptStreamExtras) {
         ReadBufferedU16(rd);
         ReadBufferedU16(rd);
@@ -449,6 +459,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
         ReadBufferedU16(rd);
     }
     switch (n->tag) {
+    // Tags 0 to 19 carry no payload.
     case 0:
     case 1:
     case 2:
@@ -470,6 +481,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
     case 18:
     case 19:
         break;
+    // Int, float, bool and the word-sized kinds: one word.
     case 20:
         SetScriptValueInt(n, ReadBufferedS32(rd));
         break;
@@ -488,6 +500,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
     case 29:
         SetScriptValueIntB(n, ReadBufferedU32(rd));
         break;
+    // Vector A, matrix, vector B, pair and triple: their floats in a new pooled payload.
     case 22:
     {
         s32 i = 2;
@@ -543,10 +556,12 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
         SetScriptValueTriple(n, p);
     }
         break;
+    // A nested chain.
     case 30:
         SetScriptValueChain(n, ReadScriptValueChain(rd));
         break;
     }
+    // The rest of the chain.
     if (flag) {
         n->next = ReadScriptValueChain(rd);
     } else {

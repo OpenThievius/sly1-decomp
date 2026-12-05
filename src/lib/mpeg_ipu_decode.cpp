@@ -90,12 +90,14 @@ s32 WaitIpuDecodeDone(MpegDecoder* self)
     MpegSignal signal;
     s32 result = 1;
     WaitIpuCommandDone(self);
+    // Wait while the IPU is busy, feeding it more stream when its input FIFO runs dry.
     while (*(volatile u32*)0x1000B020 != 0 && (*(volatile u32*)0x10002010 & 0x4000) == 0) {
         if (*(volatile u32*)0x1000B420 == 0 && (*(volatile u32*)0x1000B400 & 0x100) == 0) {
             stall.kind = 1;
             RunMpegCallback(self->handle, &stall);
         }
     }
+    // Take back the IPU's bit position into the decoder's window.
     u32 bp = *(volatile u32*)0x10002020;
     s64 top = *(s64*)0x10002030;
     self->window = (s32)top;
@@ -105,6 +107,7 @@ s32 WaitIpuDecodeDone(MpegDecoder* self)
     } else {
         self->windowBits = 0x20;
     }
+    // An error: report it, tell the callback, and reset the IPU and its DMA channel.
     if ((*(volatile u32*)0x10002010 & 0x4000) != 0) {
         result = 0;
         ReportMpegError(self, "Error code detected(BDEC)");
@@ -134,6 +137,8 @@ s32 DecodeIpuMotionCode(MpegDecoder* self)
 // derived vectors by half and three halves of the difference, rounded toward zero, plus the vector.
 void ComputeDualPrimeVectors(MpegDecoder* self, s32* derived, s32* vector, s32 deltaX, s32 deltaY)
 {
+    // A frame picture: two field vectors, scaled by 1/2 and 3/2 in the order the top field
+    // first flag gives, one line up and down.
     if (self->pictureStructure == 3) {
         if (self->topFieldFirst != 0) {
             derived[0] = ((deltaX > 0 ? deltaX + 1 : deltaX) >> 1) + vector[0];
@@ -152,6 +157,7 @@ void ComputeDualPrimeVectors(MpegDecoder* self, s32* derived, s32* vector, s32 d
         }
         return;
     }
+    // A field picture: one vector toward the opposite field.
     derived[0] = ((deltaX > 0 ? deltaX + 1 : deltaX) >> 1) + vector[0];
     s32 derivedY = ((deltaY > 0 ? deltaY + 1 : deltaY) >> 1) + vector[1];
     derived[1] = derivedY;
@@ -171,6 +177,7 @@ s32 ReadMacroblockAddressIncrement(MpegDecoder *self)
     do {
         s32 code = DecodeIpuVariableLength(self, 0);
         switch ((u32)code) {
+        // 0x22 stuffing, 0x23 escape (33 more), 0 an invalid code unless MPEG-2's stuffing.
         case 0x22:
             again = 1;
             break;
@@ -206,6 +213,7 @@ s32 DecodeAllMacroblocks(MpegDecoder* self)
     s32 status;
     s32 count;
     s32 succeeded;
+    // Decode slices until the picture's macroblocks are done or a slice fails for good.
     self->currentMacroblock = 0;
     self->f814 = 0;
     count = self->mbWidth * self->mbHeight;
@@ -213,6 +221,7 @@ s32 DecodeAllMacroblocks(MpegDecoder* self)
     do {
         status = DecodeSliceMacroblocks(self, count);
     } while (status == 1 || status == 3);
+    // Let the IPU finish, then add the last macroblock's residual.
     WaitIpuCommandDone(self);
     if (WaitIpuDecodeDone(self) == 0) status = 2;
     while ((*(volatile u32*)0x1000D400 >> 8) & 1) {}
@@ -245,6 +254,7 @@ s32 ReadSliceStart(MpegDecoder *self, s32 unusedCount, s32 *index, s32 *pending,
         ReportMpegError(self, "_sliceA0(): error happens");
         return 1;
     }
+    // The first macroblock from the slice's row and increment; the predictors reset.
     *index = ((rowHigh << 7) + (startCode & 0xFF) - 1) * self->mbWidth + increment - 1;
     *pending = 1;
     self->dcReset = 1;
@@ -273,6 +283,8 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
     if (status != 0) return status;
     self->errored = 0;
     for (;;) {
+        // Stop at the count; otherwise wait for the last block decode, and at a slice end (23
+        // zero bits) or after an error go back for the next slice.
         if (!(index < count)) return 0;
         self->macroblock[self->currentMacroblock].skipped = 0;
         if (WaitIpuDecodeDone(self) == 0) return 2;
@@ -295,6 +307,7 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
             ReportMpegError(self, "Too many macroblocks in picture");
             return 2;
         }
+        // A coded macroblock, or one of a run of skipped ones.
         if (pending == 1) {
             if (DecodeMacroblock(self, &type, &motionType, &dctType, vectors, select, dualPrime) == 0) {
                 self->errored = 0;
@@ -306,6 +319,7 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
                 return 2;
             }
         }
+        // Predict it, add the previous macroblock's residual (double-buffered), and move on.
         if (PrepareMacroblockPrediction(self, index, pending, type, motionType, vectors, select, dualPrime) == 0) {
             self->errored = 0;
             return 2;
@@ -355,6 +369,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     s32 vectorCount, frameMotion, fieldInFrame, isDualPrime;
     s32 typeCode;
 
+    // The macroblock type for the picture's coding type.
     *(volatile u32*)0x10002010 = (*(volatile u32*)0x10002010 & 0xF8FFFFFF) | (self->pictureType << 24);
     typeCode = DecodeIpuVariableLength(self, 1);
     *type = typeCode;
@@ -363,6 +378,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
         self->errored = 1;
         return 0;
     }
+    // The motion type: read, or implied for frame-only prediction and concealment vectors.
     if (typeCode & 0xC) {
         if (self->pictureStructure == 3 && self->framePredFrameDct != 0) {
             *motionType = 2;
@@ -374,6 +390,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
             *motionType = (self->pictureStructure == 3) ? 2 : 1;
         }
     }
+    // How many vectors, and whether they are frame or field vectors.
     if (self->pictureStructure == 3) {
         vectorCount = (*motionType == 1) ? 2 : 1;
         frameMotion = (*motionType == 2);
@@ -386,6 +403,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     if (frameMotion == 0) {
         fieldInFrame = (self->pictureStructure == 3);
     }
+    // Field or frame DCT, and a new quantiser scale.
     s32 dctBit;
     if (self->pictureStructure == 3 && self->framePredFrameDct == 0) {
         if ((*type & 3) != 0) {
@@ -400,6 +418,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     if (*type & 0x10) {
         self->quantiserScale = ReadIpuBits(self, 5);
     }
+    // The forward vectors, then the backward ones.
     if ((*type & 8) || ((*type & 1) && self->concealmentMotionVectors)) {
         if (self->mpeg2) {
             ReadFieldMotionVector(self, vectors, dualPrime, select, 0, vectorCount, frameMotion, self->fCode[0] - 1, self->fCode[1] - 1, isDualPrime, fieldInFrame);
@@ -425,6 +444,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     if ((*type & 1) && self->concealmentMotionVectors) {
         SkipIpuBits(self, 1);
     }
+    // Coded blocks: have the IPU decode them into the macroblock's output (BDEC).
     if (*type & 3) {
         StartIpuOutputDma(self->macroblock[self->currentMacroblock].output, 0x300);
         WaitIpuCommandDone(self);
@@ -435,6 +455,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     } else {
         self->macroblock[self->currentMacroblock].skipped = 1;
     }
+    // Reset the DC and motion predictors where the standard requires.
     self->dcReset = 0;
     if (self->errored) {
         return 0;
@@ -1072,6 +1093,8 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 flag)
     s32 ok = 0;
     s32 lim = self->pictureStructure == 3 ? 2 : 4;
 
+    // A B picture decodes into the spare buffer and needs both references; after a broken link
+    // in an open group the older reference is unusable.
     if (self->pictureType == 3) {
         self->pictures[2] = self->pictures[3];
         self->pictures[6] = self->pictures[7];
@@ -1094,6 +1117,8 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 flag)
             if (((self->pictures[4]->decoded == 1 && self->pictures[8]->decoded == 1) || self->closedGop) && self->pictures[5]->decoded == 1 && self->pictures[9]->decoded == 1) ok = 1;
         }
     } else {
+        // An I or P picture becomes the newer reference (the buffers swap) and needs the older
+        // one when it is a P picture.
         if (flag == 0) {
             MpegPicture* swap;
             swap = self->pictures[0]; self->pictures[0] = self->pictures[1]; self->pictures[1] = swap;
@@ -1112,6 +1137,7 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 flag)
         }
     }
 
+    // Copy the header's fields into the record of the buffer it decodes into.
     switch (self->pictureStructure) {
     case 2: current = self->pictures[10]; break;
     case 1: current = self->pictures[6]; break;
@@ -1168,6 +1194,8 @@ void CopyPictureThroughScratchpad(MpegDecoder* self, MpegPicture* picture)
     s32 i;
     u32 to;
 
+    // A frame (or a plain output): one pass of whole macroblock columns; a field: two passes,
+    // one per field, of half columns.
     if (self->pictureStructure == 3 || self->outputHeight == 0) {
         srcStride = picture->mbHeight * 0x180;
         qwc = srcStride >> 4;
@@ -1184,6 +1212,7 @@ void CopyPictureThroughScratchpad(MpegDecoder* self, MpegPicture* picture)
     }
     for (pass = 0; pass < passes; pass++) {
         to = dst;
+        // Each column of macroblocks: into the scratchpad (channel 8), then out (channel 9).
         for (i = 0; i < picture->mbWidth; i++) {
             DisableInterrupts();
             *(volatile u32*)0x1000D480 = 0;
@@ -1239,6 +1268,8 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
     s64 value;
     s64 lastUnits;
 
+    // With running timestamps, a picture without one gets the last one plus its display length
+    // (in half frames, a tick added every other odd one).
     if (self->f70 != 0) {
         value = picture->pts;
         if (value >= 0) {
@@ -1264,6 +1295,7 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
     } else {
         *pts = picture->pts;
     }
+    // A pending override of the timestamp.
     if (self->overridePhase == 2) {
         if (self->overridePts >= 0) {
             *pts = self->overridePts;
@@ -1316,6 +1348,7 @@ void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* 
     MpegPicture* earlier;
     MpegPicture* later;
     s32 topFirstFlag = 0;
+    // The bottom field first, or the top; each takes one field's time.
     if (self->pictureStructure == 2) {
         earlier = first;
         later = second;
@@ -1343,6 +1376,7 @@ void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* 
     self->outputCentreHorizontal[1] = later->centreHorizontal[1];
     self->outputCentreVertical[0] = earlier->centreVertical[0];
     self->outputCentreVertical[1] = later->centreVertical[1];
+    // Both fields decoded: output them as one picture of twice the height.
     if (CheckPictureBufferSize(self, first)) {
         if (first->decoded == 1 && second->decoded == 1) {
             first->mbHeight <<= 1;
@@ -1539,6 +1573,8 @@ void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture)
 {
     MpegSignal msg;
     PendingInput xfer;
+    // Reset the IPU after an error, then feed it the picture (by chunks through a DMA handler
+    // when it is larger than one transfer) while converting to the output buffer.
     s32 count = picture->mbWidth * picture->mbHeight;
     msg.kind = 2;
     RunMpegCallback(self->handle, &msg);

@@ -27,6 +27,8 @@ struct PalSetupLayout { static void Do(PalTextBoxLayout* out, f32 x, f32 y, f32 
     SetTextLayoutVerticalPlacement(out, 0);
 } };
 
+// Slot 9 (draw): as US's, with the title wrapped into the element's lines and the labels as
+// 16-bit text.
 void DrawPauseMenu(PalPauseMenu* self)
 {
     f32 cx;
@@ -57,6 +59,7 @@ void DrawPauseMenu(PalPauseMenu* self)
         cy = self->shownY * s + centerY * (1.0f - s);
         h = hh * s;
     }
+    // On the main page with nothing above the menu, the box fades by D_00262CEC.
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     page = self->page;
     menu = &((PalMenuPage*)&g_pauseMenuPages)[page];
@@ -66,6 +69,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     }
     self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
+    // The box, pulsing toward grey on pages without choices (the "please wait" pages).
     if (self->frame != 0) {
         PalTextBoxLayout out;
         s32 backColor = 0xFF808080;
@@ -116,6 +120,7 @@ void DrawPauseMenu(PalPauseMenu* self)
         cy += self->lines.height;
         PopFontScale(self->font);
     }
+    // The items: a horizontal row is centred as a whole, a vertical one item by item.
     base = cy + -1.0f;
     {
         f32 sc = menu->itemScale * self->blend;
@@ -183,6 +188,7 @@ void DrawPauseMenu(PalPauseMenu* self)
         }
     }
     PopFontScale(self->font);
+    // The rule between the title and the choices.
     if (menu->title != -1 && menu->count != 0) {
         Rgba4 c = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         c.a = alpha;

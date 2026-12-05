@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: a kind 0x10 sink starts the IOP stream with its parameters, and state 3 refreshes the sink
-// with a PAL-only call.
+// Per-frame movie audio step (UpdateMovieStream in movie_player.cpp). PAL: a kind 0x10 sink starts
+// the IOP stream with its parameters, and state 3 refreshes the sink with a PAL-only call.
 void UpdateIopRingSinkByKind(IopRingSink* self);
 
 void UpdateMovieStream(MovieStream* self)

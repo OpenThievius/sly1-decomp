@@ -19,6 +19,7 @@ void SubstituteScreenElementGlyphs(PalScreenElement* self, u8* s)
     char* cur = buf;
     u8 c;
     while (*s != 0) {
+        // A character the font lacks borrows font 3 or 4
         Font* f = self->font;
         if (f->Has(*s) == 0) {
             Font* f3 = GetFontById(3);
@@ -32,6 +33,7 @@ void SubstituteScreenElementGlyphs(PalScreenElement* self, u8* s)
                 goto next;
             }
         }
+        // A '/' before digits: the digits in the small style
         c = *s;
         if (c == 0x2F) {
             if ((D_eu_0024FB49[s[1]] & 4) != 0) {

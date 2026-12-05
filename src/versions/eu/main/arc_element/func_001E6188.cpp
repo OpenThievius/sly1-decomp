@@ -2,6 +2,8 @@
 #include "pal_screen_element.h"
 // PAL: the sprite is at 0x58C (US 0x27C).
 
+// Creates the arc's sprite: a cone volume object (class 0x51) in mode 1 with the global cone volume
+// colour, angles and levels and the arc's own range.
 void CreateArcSprite(PalHeldItemSparkle* self)
 {
     SetupScreenElementText((ScreenElement*)self);

@@ -182,6 +182,7 @@ struct RingClamp {
 // invulnerable after a charm.
 void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
 {
+    // The ring of the hurt or rolling state, drawn after the world in depth order.
     s32 state = self->subState;
     if (state >= 0x25 && (state < 0x27 || (state == 0x37 && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest f;
@@ -202,6 +203,8 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
         }
         QueueDeferredRequest(&f);
     }
+    // The tint: pulse toward red while invulnerable after a charm, fading out over the pulse's
+    // duration.
     {
         Rgba4 c;
         u8 from[4];
@@ -304,6 +307,7 @@ void NotifyPlayerGroundObject(Player* self)
     } else {
         i = 0;
     }
+    // Feet in the water (falling, or not in the air): the water takes him.
     if (i != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest msg;
         InitHitRequest(&msg, HIT_KIND_WATER, self->containingCollider);
@@ -315,6 +319,8 @@ void NotifyPlayerGroundObject(Player* self)
     if (i == 0 || ProbeColliderBelowPoint(self, self->containingCollider, &out) == 0) {
         return;
     }
+    // On the surface: each recently struck member whose height span holds the point is told,
+    // at most every 0.05 seconds.
     f32 fresh = 0.05f;
     for (i = 0; i < 8; i++) {
         HitStamp* rec = &self->hitStamps[i];
@@ -414,6 +420,7 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 t)
         Vec4 force;
         Vec4 k;
         f32 next;
+        // Swimming or drowning: float with the set's motion at the point below him.
         if (ProbeColliderBelowPoint(self, other, &point) == 0) {
             return;
         }
@@ -490,6 +497,7 @@ void StepStandIn(StandIn* self, f32 t)
     Vec4 q50;
     Vec4 q60;
     StepCollider(self, t);
+    // Gains that grow with its age; it spins and pushes forward only while running.
     f32 since = g_gameClock.time - self->startTime;
     f32 age = g_unitRange.Limit(g_standInAgeCurve[0] + since * (g_standInAgeCurve[1] + since * g_standInAgeCurve[2]));
     RotateMatrixUpright(&self->rot, 0, &upright);
@@ -567,6 +575,7 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
     s32 n = size;
     s32 done = 0;
 
+    // Into target memory: only what still fits.
     if (self->target != 0 && self->capacity != 0 && n != 0) {
         s32 avail = self->capacity - self->used;
         if (avail < n) {
@@ -581,6 +590,7 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
         self->used += n;
         done = n;
     } else if (n > 0) {
+        // Into the staging area, written out each time it fills.
         do {
             s32 room = 0x400 - self->pending;
             s32 rem = n - done;
@@ -616,6 +626,7 @@ void FlushOutputBuffer(OutputBuffer* self)
     if (self->targetWord != 0) {
         return;
     }
+    // With no file, print in pieces of at most 0x80 bytes, each made a string.
     if (self->handle < 0) {
         p = self->buf;
         for (done = 0; done < self->pending; done += chunk) {
@@ -669,6 +680,8 @@ void StartPathFollower(PathFollower* self)
         self->walker = v;
         SetStateWalkerTarget(v, self->kind == 1 ? 0x484 : 0x384);
     }
+    // The engine and slide loops of the level's sound bank (the first engine's by `enabled`),
+    // each at a slightly different pitch.
     switch (g_currentWorld->soundBank) {
     case 3:
         id0 = self->enabled ? 0x1D2 : 0x1AD;
@@ -704,6 +717,7 @@ void StartPathFollower(PathFollower* self)
             self->data.pickupReachObject = (PlacedObject*)c;
         }
     }
+    // Kind 1 counts on the tally captions and hears the objects of mode 0x426.
     if (self->kind == 1) {
         s32 n = GatherObjectsByMode(self->world, 0x105, 0x426, 0, 0x10, buf);
         for (s32 i = 0; i < n; i++) {
@@ -918,6 +932,7 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
     if (IsInsideAnyRange(count, spans, x) == 0) {
         return x;
     }
+    // Inside a span: the closest span end that no other span covers.
     f32 bestDist = 3.4028234663852886e+38f;
     f32 best = bestDist;
     if (count > 0) {
@@ -952,6 +967,8 @@ void UpdatePathFollowerPace(PathFollower* self)
 {
     if (self != GetActiveSwitchedCollider()) {
         self->pace = ApproachValueWithRamp(self->pace, self->paceTarget, g_gameClock.dt, (RampProfile*)g_paceRamp, 0);
+        // Time for a new pace: from the race's progress (laps and markers), within the
+        // follower's range, give or take a little.
         if (!(g_gameClock.time < self->paceChangeTime)) {
             f32 one = 1.0f;  // hoisted: retail holds 1.0f in $f3 before the multiply
             s32 idx = 3 * (self->lap - 1) + self->currentMarker->index;
@@ -1021,6 +1038,8 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     Vec4 lo;
     Vec4 hi;
     Vec4 out;
+    // Keep clear of the followers behind on the same path, each by a width that shrinks with its
+    // distance; the two spans past the side limits keep it on the track.
     s32 n = GatherObjectsById(self->world, 5, 0x19, 0, 0x10, list);
     s32 count = 0;
     s32 k = 0;
@@ -1052,6 +1071,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     s = &spans[k++];
     s->lo = self->sideLimit;
     s->hi = 1e6f;
+    // The racing line: where the side path crosses the track a little ahead, eased toward.
     PathCurve* c = self->path->curve;
     c->vt->timeAtLength(c, self->pathDistance + g_pathLookAhead);
     c = self->path->curve;
@@ -1066,6 +1086,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     f32 ahead = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(out), Vu0::Q(pos)), Vu0::Q(dir)));
     f32 want = ApproachValueWithRamp(self->sideTarget, ahead, g_gameClock.dt, (RampProfile*)g_lateralOffsetRamp, 0);
     f32 best = FindNearestValueOutsideSpans(k, spans, want);
+    // Take the nearest free side offset, without jumping past a blocked span on the way.
     if (!IsInsideRange(&g_lateralOffsetRange, best)) {
         best = want;
     } else {
@@ -1103,6 +1124,7 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         if (o->vt->sampleAtLength != 0) {
             o->vt->sampleAtLength(o, self->pathDistance + g_pathLookAhead, &pos, &tangent);
         }
+        // Head for the look-ahead point, shifted to the chosen side offset.
         u128 base = Vu0::Q(pos);
         u128 c = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
         u128 k = Vu0::FromFloatAt(self->sideTarget);
@@ -1116,6 +1138,7 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         if (o->vt->sampleAtLength != 0) {
             o->vt->sampleAtLength(o, self->pathDistance + g_pathLookAhead + g_turnProbeLength, 0, &ahead);
         }
+        // Speed: the pace's share of the top speed, capped by the zone and by the bend ahead.
         f32 turn = ComputeAngleBetweenVectors(&tangent, &ahead, 0);
         self->targetSpeed = self->pace * self->maxSpeed;
         PathEmitters* limit = self->activeZone;

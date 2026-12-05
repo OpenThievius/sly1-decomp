@@ -13,6 +13,8 @@ extern u16 D_eu_0026B530[][0x100];   // a 16-bit summary per save slot
 void FormatGameSummary(GameProgress* self, u16* dst);
 const char* GetTextTableEntry(s32 i);
 
+// The label of a menu choice in PAL: its text id, or one of two by the setting it shows, from
+// the language's text table; a save slot's choice gets its summary (or "New Game"/"Empty").
 void* GetMenuChoiceLabel(s32 x, s32 index)
 {
     s32 id = -1;
@@ -49,6 +51,8 @@ void* GetMenuChoiceLabel(s32 x, s32 index)
             break;
         }
         break;
+    // A save slot: its summary when used; when free "New Game" on the new and load pages
+    // (0x10, 0x11), "Empty" elsewhere.
     case 0: {
         s32 n = index - 10;
         CardSlot* slot = &D_eu_00265CD0[n];

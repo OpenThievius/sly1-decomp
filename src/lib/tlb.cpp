@@ -73,6 +73,8 @@ s32 SetUpTlbEntries(void)
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount + g_tlbSetup.extendedCount - 1);
     SetTlbWired(0);
+    // The kernel's entries, then the defaults, which are wired; a group that would pass the 48
+    // entries stops the program
     i = 0;
     n = g_tlbSetup.kernelCount;
     if (n > 0x30) {
@@ -92,6 +94,7 @@ s32 SetUpTlbEntries(void)
     }
     g_tlbSetup.wiredCount = i;
     SetTlbWired(i);
+    // The extended entries, not wired
     if (g_tlbSetup.extendedCount > 0) {
         n = i + g_tlbSetup.extendedCount;
         if (n > 0x30) {
@@ -102,6 +105,7 @@ s32 SetUpTlbEntries(void)
             WriteTlbEntryForSetUp(i, e->mask, e->hi, e->lo0, e->lo1);
         }
     }
+    // Every remaining entry maps an empty page
     for (j = i; j < 0x30; j++) {
         WriteTlbEntryForSetUp(j, 0, 0xE0000000 + (j << 13), 0, 0);
     }

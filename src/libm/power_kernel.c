@@ -56,6 +56,7 @@ f32 PowerKernel(f32 x, f32 y)
     xMag = xBits & 0x7fffffff;
     yMag = yBits & 0x7fffffff;
 
+    /* y = 0 gives 1; a NaN gives NaN. */
     if (yMag == 0) {
         return g_one;
     }
@@ -63,6 +64,7 @@ f32 PowerKernel(f32 x, f32 y)
         return x + y;
     }
 
+    /* For a negative x, what y is: 0 not an integer, 1 an odd integer, 2 an even integer. */
     yIntKind = 0;
     if (xBits < 0) {
         if (yMag > 0x4b7fffff) {
@@ -76,6 +78,7 @@ f32 PowerKernel(f32 x, f32 y)
         }
     }
 
+    /* y infinite, +-1, 2 and 0.5 have their own answers. */
     if (yMag == 0x7f800000) {
         if (xMag == 0x3f800000) {
             return y - y;
@@ -98,6 +101,7 @@ f32 PowerKernel(f32 x, f32 y)
         return SquareRootKernel(x);
     }
 
+    /* x zero, infinite or +-1: |x| or its reciprocal, with the sign or NaN a negative x gives. */
     absX = AbsoluteValue(x);
     if (xMag == 0x7f800000 || xMag == 0 || xMag == 0x3f800000) {
         value = absX;
@@ -114,10 +118,13 @@ f32 PowerKernel(f32 x, f32 y)
         return value;
     }
 
+    /* A negative x to a non-integer power is NaN. */
     if (((((u32)xBits >> 31) - 1) | yIntKind) == 0) {
         return (x - x) / (x - x);
     }
 
+    /* Huge y: overflow or underflow at once unless x is next to 1, where log2(x) is a short
+     * series in x - 1. */
     if (yMag > 0x4d000000) {
         if (xMag < 0x3f7ffff8) {
             return (yBits < 0) ? g_tenTo30 * g_tenTo30 : g_tenToMinus30 * g_tenToMinus30;
@@ -135,6 +142,8 @@ f32 PowerKernel(f32 x, f32 y)
         BITS_TO_FLOAT(log2Head, chopBits);
         log2Tail = partB - (log2Head - partA);
     } else {
+        /* Otherwise log2(|x|) in two parts: the mantissa reduced near 1 or 1.5, then a series in
+         * s = (m - b) / (m + b). */
         n = 0;
         if (xMag < 0x800000) {
             absX *= g_subnormalScale;
@@ -192,11 +201,13 @@ f32 PowerKernel(f32 x, f32 y)
         log2Tail = logTail - (((log2Head - scratch) - g_log2BaseHead[slot]) - logHead);
     }
 
+    /* A negative x to an odd power keeps its sign. */
     factor = g_one;
     if (((((u32)xBits >> 31) - 1) | (yIntKind - 1)) == 0) {
         factor = -g_one;
     }
 
+    /* y times log2(x), in two parts; overflow and underflow when it is out of a float's range. */
     FLOAT_TO_BITS(chopBits, y);
     chopBits &= 0xfffff000;
     BITS_TO_FLOAT(yHead, chopBits);
@@ -218,6 +229,8 @@ f32 PowerKernel(f32 x, f32 y)
         }
     }
 
+    /* 2 to that power: its integer part n kept apart, the rest through a series for exp, then
+     * scaled by 2^n. */
     mag = word & 0x7fffffff;
     slot = (mag >> 23) - 0x7f;
     n = 0;

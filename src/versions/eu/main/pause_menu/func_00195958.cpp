@@ -9,6 +9,8 @@ extern CardSlot D_eu_00255538[];
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
 
+// Carries out the highlighted choice of the page on view (Cross), as US's, with PAL's language
+// page and its page 34.
 void ActivatePauseMenuSelection(PalPauseMenu* self)
 {
     s32 sel = g_pauseMenuPages[self->page].items ? g_pauseMenuPages[self->page].items[self->cursor] : -1;
@@ -17,6 +19,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         return;
     }
     switch (self->page) {
+    // Paused: return, map, restart race, sprint or level, exit, quit, options, controls.
     case 0:
         switch (sel) {
         case 3:
@@ -71,6 +74,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             return;
         }
         return;
+    // Options: the card pages and the toggles, rebuilt in place so the cursor stays.
     case 23:
         switch (sel) {
         case 6:
@@ -126,6 +130,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             return;
         }
         return;
+    // Sprint beaten: play the goal movie once every goal is done, else leave to the map.
     case 27:
         if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
             FadeOutToGoalMovie(LEVEL_FLAG_SPRINT);
@@ -133,6 +138,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         }
         ExitLevelFromPauseMenu((PauseMenu*)self, 0, 2);
         return;
+    // Game over and the sprint's "try again" pages: Yes (0) restarts the level, No leaves it.
     case 1:
     case 26:
     case 28:
@@ -140,6 +146,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     case 30:
         ExitLevelFromPauseMenu((PauseMenu*)self, (u32)sel < 1, 1);
         return;
+    // The race's "try again": the race walker goes on to the state for Yes (0x434) or No (0x435).
     case 25: {
         s32 a = self->walker;
         self->walker = 0;
@@ -147,6 +154,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
     }
+    // Really quit: save first (after the autosave notice the first time) when a slot is in use.
     case 2:
         if (sel == 0) {
             MemoryCard* b = &g_memoryCard;
@@ -166,6 +174,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         }
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
+    // Controls: the three up/down inversions.
     case 31:
         switch (sel) {
         case 0x18: {
@@ -191,6 +200,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         }
         }
         return;
+    // Language page: a language choice switches the language and reloads through level info 3.
     case 33:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         if (sel >= 0x22) {
@@ -206,12 +216,15 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         D_eu_00263624 = 1;
         return;
+    // Overwrite? Yes saves to the picked slot.
     case 14:
         if (sel == 0) {
             goto c6030;
         }
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
+    // Unformatted card, no save file: Yes formats or creates it; No, like the notices, closes
+    // the card dialogue and goes back to options from the save, new and load pages.
     case 4:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)RunMemoryCardFormatJob, &g_memoryCard);
@@ -255,6 +268,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     c5F08:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
+    // New game: only a free slot starts one there.
     case 16: {
         CardSlot* e = &D_eu_00255538[sel];
         if (e->totalTime == 0.0f) {
@@ -273,6 +287,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
+    // Save game: a free slot saves at once, a used one asks to overwrite.
     case 11: {
         CardSlot* e;
         u32 p;
@@ -298,6 +313,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_OVERWRITE);
         return;
     }
+    // Erase? Yes erases the slot.
     case 18:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)WriteSelectedMemoryCardSlot, &g_memoryCard);
@@ -309,6 +325,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     case 13:
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
+    // The autosave notice is seen: save now, for whichever action asked.
     case 20: {
         g_saveData->optionBits |= 0x100;
         s32 v = self->stage;

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL checks the block's stream id first and, when the header is in, sets the sink up from it
-// with a PAL-only call.
+// Takes one block of movie audio data (FeedMovieStream in movie_player.cpp). PAL checks the
+// block's stream id first and, when the header is in, sets the sink up from it with a PAL-only
+// call.
 
-// PAL's movie stream header, as InitIopRingSinkByKind (func_eu_0018ED38) reads it: the sink's
-// kind and parameters (include/movie_player.h, IopRingSink).
+// PAL's movie stream header, as InitIopRingSinkByKind reads it: the sink's kind and parameters
+// (include/movie_player.h, IopRingSink).
 struct PalMovieStreamHeader {
     u8 pad00[8];
     s32 kind;               // 0x08
@@ -23,6 +24,8 @@ s32 FeedMovieStream(MovieStream* self, s32 left, u8* right)
     if (self->state == 0) {
         return 0;
     }
+    // Keep only the blocks of one stream: the first block seen of stream 0 or of the language
+    // being played (D_eu_00263710 + 1) chooses it.
     b = right[3];
     if (self->streamId == -1) {
         if (b == 0 || b == D_eu_00263710 + 1) {
@@ -32,6 +35,7 @@ s32 FeedMovieStream(MovieStream* self, s32 left, u8* right)
     if (self->streamId != b) {
         return 1;
     }
+    // The header first, then the sink is opened from it; the rest goes to the data ring.
     left -= 4;
     right += 4;
     if (self->state == 1) {

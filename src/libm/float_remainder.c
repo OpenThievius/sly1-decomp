@@ -15,9 +15,11 @@ f32 FloatRemainder(f32 x, f32 y)
     MathError error;
     f32 value = FloatRemainderKernel(x, y);
 
+    /* Nothing to report when errors are off or an argument is NaN */
     if (g_mathErrorMode == -1 || IsNotANumber(y) || IsNotANumber(x)) {
         return value;
     }
+    /* A zero divisor is a domain error */
     if (y == 0.0f) {
         error.kind = 1;
         error.function = "fmodf";

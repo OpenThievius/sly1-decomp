@@ -9,11 +9,13 @@ u16* AppendStringToWide(u16* dst, const u8* src);
 s32 FormatToString(char* dst, const char* fmt, ...);
 void SetScreenElementHoldTime(PalScreenElement* o, f32 v);
 
+// Changes the state of the sprint caption, as US's SetBestTimeState.
 void SetBestTimeState(PalSprintCaption* self, s32 n)
 {
     if (self->state == n) {
         return;
     }
+    // Leaving the old state.
     switch (self->state) {
     case 1:
         if (self->pressed != 0) {
@@ -27,7 +29,10 @@ void SetBestTimeState(PalSprintCaption* self, s32 n)
         self->vt->hide((ScreenElement*)self);
         break;
     }
+    // Entering the new one.
     switch (n) {
+    // Running: no charms, the countdown starts, and the caption shows the best time or the start
+    // message.
     case 2: {
         f32 zero = 0.0f;
         f32 one = 1.0f;
@@ -62,6 +67,8 @@ void SetBestTimeState(PalSprintCaption* self, s32 n)
         self->vt->show((ScreenElement*)self);
         break;
     }
+    // Finished: time left beats the sprint (first time: count it, maybe unlock the reward),
+    // a better time is kept and saved; no time left is a fail. The pause menu tells the outcome.
     case 3: {
         PalTimerElement* o = (PalTimerElement*)&g_timerElement;
         s32 id;

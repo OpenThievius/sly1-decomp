@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Finds p in the five-entry table D_eu_002636D8 and stores its index in D_eu_00263710.
+// PAL only: selects the language with the game's language id p, storing its index among the five
+// (D_eu_002636D8) in D_eu_00263710.
 extern s32 D_eu_002636D8[];
 extern s32 D_eu_00263710;
 

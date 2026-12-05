@@ -108,6 +108,8 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     items[0].weight = 1.0f;
     ComputeWrappedDeltas(0x50, 6, (u8*)items, 0x30, 2, g_playerBlendDeltaIdsA);
     ComputeWrappedDeltas(0x50, 6, (u8*)items, 0x40, 2, g_playerBlendDeltaIdsB);
+    // Each item's motion over its animation, as a velocity, and the midpoint of its two link
+    // parts' key positions
     for (i = 0; i < 6; i++) {
         PlayerBlendItem* item = &items[i];
         BlendSlotObject* slotObject = item->anim;
@@ -128,6 +130,8 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
             *(Vu0::Vec*)&item->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half);
         }
     }
+    // Build the blend: the sources keyed 0x37 to 0x39 keep their curves, 0x3A to 0x3C take the
+    // blend's second sequence, all others none
     BuildCombinedBlendAnimation((TurningCollider*)self, 0x50, 6, (u8*)items, 2, D_00274FB8, D_00274FB0, (BlendAnimation**)&blend);
     for (s32 j = 0; j < blend->sourceCount; j++) {
         BlendSourceEntry* entry = (BlendSourceEntry*)(blend->sourceTable + j * 0x1C);
@@ -207,6 +211,7 @@ s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...)
     s32 i;
     s32 j;
     s32 changed;
+    // The row and column weights, the first of each set one minus the others
     for (i = 1; i < n; i++) {
         ap++;
         rows[i] = ConvertDoubleToFloat(ap[-1]);
@@ -220,6 +225,7 @@ s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...)
         sum += cols[j];
     }
     cols[0] = 1.0f - sum;
+    // Each cell their product, noting any change
     char* cell = out;
     changed = 0;
     for (i = 0; i < n; i++) {
@@ -251,6 +257,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     Vec4 vb;
     Vec4 vd;
     Vec4 vc;
+    // Across the columns: where the heading speed lies between the first two items' speeds
     if (items[1].anim == 0) {
         t = 0.0f;
     } else {
@@ -266,6 +273,8 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
             t = one;
         }
     }
+    // The other two factors: the part of each key span still to come, replaced when a collider
+    // stands between the item rows' interpolated positions
     if (items[2].anim == 0) {
         lo = 0.0f;
         hi = lo;
@@ -303,6 +312,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
             hi = lo;
         }
     }
+    // The 3 by 2 grid of weights; on a change, the blend and the heading velocity follow
     double hv = ConvertFloatToDouble(hi);
     double lv = ConvertFloatToDouble(lo);
     double tv = ConvertFloatToDouble(t);
@@ -348,6 +358,8 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
     Vec4 scale;
     s32 i;
     slots[6].weight = 1.0f;
+    // Each slot's velocity: its animation's motion over its duration, or its link part's (part A
+    // for the even slots, B for the odd)
     for (i = 0; i < 8; i++) {
         BlendSlot* slot = &slots[i];
         BlendSlotObject* slotObject = slot->anim;
@@ -384,11 +396,13 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
     SetBlendItemWeights(*out, 0x20, 8, slots);
 }
 // The three weights of the slots slots[half], slots[half + 2] and slots[half + 4] that follow
-// self->headingVelocity: each is its part along the slot's vector over the squared length, scaled by `scale` and at
-// least zero. They are made to add up to at most one; what is left goes to base[6].
+// self->headingVelocity: each is its part along the slot's vector over the squared length, scaled
+// by `scale` and at least zero. They are made to add up to at most one; what is left goes to
+// slots[half + 6].
 static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 scale)
 {
     f32 zero;
+    // Each slot's weight: the heading velocity's part along its vector, at least 0
     u128 v = Vu0::Q(slots[half + 0].velocity);
     f32 length = scale * Vu0::ToFloatMoved(Vu0::Dot(v, v));
     f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->headingVelocity), v));
@@ -405,6 +419,7 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
     slots[half + 2].weight = w2;
     f32 w4 = (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[half + 4].velocity))) / length4) >? zero;
     slots[half + 4].weight = w4;
+    // More than 1 in all: scaled down to 1; else the rest goes to slot half + 6
     f32 sum = w0 + w2 + w4;
     if (sum < 1.0f) {
         slots[half + 6].weight = 1.0f - sum;
@@ -425,6 +440,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     Vec4 acc;
     f32 scale = ((AnimationPlayer*)self->stateAnimPlayer)->speed;
     s32 i;
+    // The half (forward or back) is chosen once, by the heading velocity against the first slot's
     if (self->eightWayHalf == -1) {
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[0].velocity))) < 0.0f)
             self->eightWayHalf = 1;
@@ -443,6 +459,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
         SetSlotWeights(self, slots, 1, scale);
         break;
     }
+    // The heading velocity follows the weighted slots at the animation's rate
     Vu0::Q(acc) = Vu0::Zero();
     BlendSlot* slot = slots;
     for (i = 0; i < 8; i++) {
@@ -452,6 +469,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar(scale));
     SetBlendItemWeights(blend, 0x20, 8, slots);
 }
+// The smaller and the larger of two floats, by g++'s minimum and maximum operators.
 static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
@@ -460,6 +478,8 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimationView* blend, f32 heading, f32 speed)
 {
     Vec4 local;
+    // The heading in the player's frame: its y picks the half, unless the half is held the other
+    // way, which drops the y
     ComputePolarOffset((Vec3*)&local, heading - self->heading, speed, 0.0f);
     f32 half;
     if (10.0f < local.y) {
@@ -481,6 +501,7 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
     } else {
         half = (f32)self->eightWayHalf;
     }
+    // Ahead (y) and to each side (x) from the half's three slots
     if (half == 1.0f) {
         u128 forward = Vu0::Scalar(local.y);
         u128 right = Vu0::Scalar(MaxF(local.x, 0.0f));
@@ -515,6 +536,7 @@ void StepPlayerHurt(Player* self)
 {
     Vec4 force;
     switch (self->subState) {
+    // Shocked or burned: gravity cancelled, eased to rest
     case PLAYER_SUBSTATE_HURT_SHOCKED:
     case PLAYER_SUBSTATE_HURT_BURNED: {
         Vec4 negate;
@@ -524,6 +546,7 @@ void StepPlayerHurt(Player* self)
         SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
         break;
     }
+    // In a pit: gravity cancelled, eased to rest but for the fall the heading velocity asks
     case PLAYER_SUBSTATE_PIT_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_PIT: {
         Vec4 aim;
@@ -558,6 +581,7 @@ void StepPlayerHurt(Player* self)
 void UpdatePlayerHurt(Player* self)
 {
     switch (self->subState) {
+    // Turn away from the motion; once on the ground for a quarter second, continue
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         self->heading = ApproachAngleWithRamp(self->heading, moving + 3.1415927f, g_gameClock.dt, g_requestTurnAwayRamp, 0);
@@ -566,6 +590,8 @@ void UpdatePlayerHurt(Player* self)
         }
         break;
     }
+    // Continue when the arc's time is up; just before it, a landing target touched takes Sly;
+    // otherwise keep the arc aimed at the target
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
         if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time) {
             RunPlayerCallback(self);
@@ -634,6 +660,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
+    // Whether the hit counts: water and pits do not when the Water Safety or Defy Gravity page
+    // saves Sly; a counted hit with a Lucky Charm starts the charm's protection pulse
     self->lastHit = *msg;
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
         IsPadSelectFlagHeld(self->world) == 0) {
@@ -661,7 +689,9 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
     }
     SetPlayerCallback(self, 0);
+    // The sub-state by the kind of hit
     switch (msg->kind) {
+    // Knocked back: the hit's own reaction, or the knockback, then ContinueAfterPlayerKnockback
     case HIT_KIND_KNOCKBACK:
         StartSoundEffect(0xA3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         {
@@ -675,6 +705,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockback);
         break;
+    // Knocked down: the same, with a sound when thrown up fast, then ContinueAfterPlayerKnockdown
     case HIT_KIND_KNOCKDOWN:
         {
             PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
@@ -690,6 +721,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
         break;
+    // Held still while shocked or burned; RestorePlayerMotionAfterHold gives the motion back
     case HIT_KIND_SHOCK:
     case HIT_KIND_BURN: {
         s32 id;
@@ -713,6 +745,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         SetPlayerCallback(self, RestorePlayerMotionAfterHold);
         break;
     }
+    // Water, sinking and pits: survived when the hit does not count or a Lucky Charm takes it,
+    // else a death
     case HIT_KIND_WATER:
         if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_WATER_SURVIVE);
@@ -739,6 +773,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     }
+    // A counted hit is announced (0x17), on which the guards taunt
     if (self->hitCounted != 0) {
         HitNotice m;
         m.receiver = self;
@@ -754,6 +789,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 // plays a sound whose volume follows the vertical velocity.
 void ContinueAfterPlayerKnockback(Player* self)
 {
+    // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
     if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != 0 &&
         (IsObjectOfKind((BaseObject*)self->touchedObject, 0x70) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x71) ||
          IsObjectOfKind((BaseObject*)self->touchedObject, 0x81) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x6F) ||
@@ -767,6 +803,7 @@ void ContinueAfterPlayerKnockback(Player* self)
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }
     } else {
+        // Otherwise a Lucky Charm lets him recover, else he dies
         if (HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_HURT_RECOVER);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -774,6 +811,7 @@ void ContinueAfterPlayerKnockback(Player* self)
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }
     }
+    // The landing sound, louder the faster he falls
     if (self->state == PLAYER_STATE_HURT) {
         f32 verticalSpeed = self->velocity.z;
         f32 volume = g_requestLandingVolumeCurve[0] + verticalSpeed * (g_requestLandingVolumeCurve[1] + verticalSpeed * g_requestLandingVolumeCurve[2]);
@@ -829,6 +867,9 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 {
     s32 state;
     s32 mode;
+    // Water and pits, by the state: not again while surviving or dying of one, not in most
+    // context moves or some air sub-states, nor on a swing, climb or ledge; else only when
+    // scripted or while the pad select is held
     if (kind == HIT_KIND_WATER || kind == HIT_KIND_PIT) {
         switch (self->state) {
         case PLAYER_STATE_HURT:
@@ -871,6 +912,8 @@ set:
             goto one;
         }
     }
+    // Any other hit: not while hurt (4) or scripted (11), during the charm's pulse, under the
+    // button flag or while the pad select is held
     state = self->state;
     if (state == 4) goto one;
     if (state == 11) goto one;
@@ -925,6 +968,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     s32 next;
     RingEntry* e;
     Vu0::Vec base;
+    // Project each anchor's offsets into camera space, at the centre's depth, keeping the lowest
     ProjectPointToCamera(g_camera, at, (f32*)&center);
     for (s32 j = 0; j < nAnchors; j++) {
         RingAnchor* anchor = &anchors[j];
@@ -948,6 +992,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             }
         }
     }
+    // The lowest point first, the rest sorted by their angle about it
     {
         RingEntry t = *low;
         *low = entries[0];
@@ -960,6 +1005,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         e->angle = ArctangentOfRatio(d.y, d.x);
     }
     SortElements(&entries[1], n - 1, 0x20, (s32 (*)(const void*, const void*))CompareSortedTargets);
+    // The convex hull (Graham scan), closed by its first point
     RingEntry* top = entries;
     for (i = 0; i < n;) {
         next = i + 1;
@@ -977,6 +1023,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     }
     n = top - entries;
     entries[n] = entries[0];
+    // The hull's centre, from its bounds
     Vec4 lo;
     Vec4 hi;
     lo = hi = center;
@@ -986,6 +1033,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         *(Vu0::Vec*)&hi = Vu0::Max(Vu0::Vec::Of(hi), Vu0::Vec::Of(e->pos));
     }
     *(Vu0::Vec*)&center = Vu0::MulXSum(Vu0::Vec::Of(lo), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(hi), Vu0::Vec::Scalar(0.5f));
+    // Add the points where the hull crosses the centre's x
     for (i = n - 1; i >= 0; i--) {
         e = &entries[i];
         f32 x0 = e[0].pos.x;
@@ -999,6 +1047,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             *(Vu0::Vec*)&entries[n++].pos = Vu0::MulXSum(p0, s0, p1, s1);
         }
     }
+    // Sort the points by their angle about the centre
     for (i = n - 1; i >= 0; i--) {
         Vec4 d;
         e = &entries[i];
@@ -1007,6 +1056,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     }
     SortElements(entries, n, 0x20, (s32 (*)(const void*, const void*))CompareSortedTargets);
     entries[n] = entries[0];
+    // Fill each gap wider than g_hullAngleStep with points along its edge, and sort again
     {
         Vu0::Vec prev = Vu0::Vec::Of(e[n].pos);
         f32 prevAngle = e[n].angle;
@@ -1036,6 +1086,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     }
     SortElements(entries, n, 0x20, (s32 (*)(const void*, const void*))CompareSortedTargets);
     entries[n] = entries[0];
+    // Draw: each row's shape scaled by the depth
     VertexBatch batch;
     InitVertexBatch(&batch);
     BeginDmaTag(&g_vifPacketWriter);
@@ -1047,6 +1098,8 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         rows[r].x = rows[r].x / center.z;
         rows[r].z = rows[r].z * center.z;
     }
+    // For each texture, a strip between two of the three rows: u runs round the ring (in mode 1
+    // by the angle from straight up) and scrolls with time
     for (s32 s = 0; s < 2; s++) {
         AnimRecord* tex = params->textures[s];
         if (tex == 0) {

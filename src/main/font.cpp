@@ -212,6 +212,7 @@ s32 WrapFontString(Font* self, u8* s, f32 width)
             const FontVt* vt = self->vt;
             acc += vt->width((Font*)((u8*)self + vt->adj3), c);
         }
+        // Past the limit: break at the last space or tab of the line, or here when it has none
         if (width != 0.0f && width < acc) {
             s8* back = cur;
             while (back >= (s8*)s) {
@@ -253,6 +254,8 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *layout, Vec4U *c
   f32 x;
   f32 y;
   self->vt->begin((Font*) (((u8*) self) + self->vt->adj4), clip, writer);
+  // The first line's y: the top, or the text's height (one line per newline) up from the bottom
+  // or centred
   if (layout->verticalAlign == TEXT_ALIGN_START)
   {
     y = layout->y;
@@ -282,6 +285,7 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *layout, Vec4U *c
       y = layout->y + ((layout->h - textHeight) * 0.5f);
     }
   }
+  // Draw each line, starting it at x from the horizontal alignment of its own width
   for (p = str; (*p) != 0; p = next)
   {
     f32 half = 0.5f;
@@ -494,10 +498,13 @@ void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f3
         f32 right = x + drawHeight;
         f32 bottom = y + drawWidth;
         if (0.0f <= right && x <= 640.0f && 0.0f <= bottom && y <= 492.80002f) {
+            // The texture's corners, moved by half a texel (g_glyphUOffset, g_glyphVOffset)
             s32 u0 = (glyph->u << 4) + g_glyphUOffset;
             s32 v0 = ((texHeight - glyph->v) << 4) + g_glyphVOffset;
             s32 u1 = ((glyph->u + glyph->w) << 4) + g_glyphUOffset;
             s32 v1 = ((texHeight - (glyph->v + self->height)) << 4) + g_glyphVOffset;
+            // A packet of its own: the font's images when not yet in this frame, then the test,
+            // blending, texture and clamp registers and a textured triangle strip
             s32 ok = AddFontImagesToFrame(self, writer);
             BeginGifTag(writer, 6, 1, 0xE);
             if (ok != 0) {
@@ -513,6 +520,8 @@ void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f3
             AddGifRegisterWrite(writer, 0x14, (u64)0x60);
             AddGifRegisterWrite(writer, 8, (u64)5);
             AddGifRegisterWrite(writer, 0, (u64)0x1D4);
+            // The four corners: the glyph's width runs up the screen from its bottom, its height
+            // across
             BeginGifRegListTag(writer, 9, 0x434343431ULL);
             u32 tag = (color & 0xFFFFFF) | ((((color >> 24) + 1) & 0x1FE) << 23);
             AddGifRegListFloat(writer, tag, 0.0f);
@@ -555,6 +564,8 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
     FontGlyph* glyph = ((FontGlyph* (*)(Font*, s8))FindFontGlyph)(self, style->glyph);
     if (glyph != 0) {
         PushFontScale(style->font, style->scaleX, style->scaleY);
+        // The frame's grid: x0 to x3 and y0 to y3 are the outer and inner edges of its corners,
+        // the padding outside the layout's rectangle; the glyph's texture is cut at its middle
         f32 top = layout->y;
         f32 sx = self->sx;
         f32 left = layout->x;
@@ -580,6 +591,8 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
         self->vt->begin((Font*)((u8*)self + self->vt->adj4), 0, writer);
         f32 v2 = (f32)vBottom;
         f32 u2 = (f32)uRight;
+        // The four corners, then the top, bottom, left and right edges and the middle, each
+        // stretched from the glyph's middle texels
         DrawFontQuad(self, style->color, x0, y0, x1, y1, u0, v0, u1, v1, writer);
         DrawFontQuad(self, style->color, x2, y0, x3, y1, u1, v0, u2, v1, writer);
         DrawFontQuad(self, style->color, x0, y2, x1, y3, u0, v1, u1, v2, writer);
@@ -731,6 +744,9 @@ s32 ReadTextChar(TextReader* self)
     do {
         char* cur = self->cur;
         switch (*cur) {
+        // A colour code: six hex digits, halved to the GS's range; "~." takes the default colour
+        // back, "~~" gives a '~', and an unfinished code resets the font and colour and gives
+        // the '~'
         case '~':
             if (cur[1] == '~') {
                 self->cur = (char*)cur + 1;
@@ -769,6 +785,8 @@ s32 ReadTextChar(TextReader* self)
                 }
             }
             break;
+        // A font change, by key character, scaled to the default font's line height; "&." takes
+        // the default font back, "&&" gives a '&'
         case '&':
             if (cur[1] == '&') {
                 self->cur = (char*)cur + 1;
@@ -801,6 +819,7 @@ s32 ReadTextChar(TextReader* self)
                 }
             }
             break;
+        // A scale of d.d times the current one; "^." takes it back, "^^" gives a '^'
         case '^':
             if (cur[1] == '^') {
                 self->cur = (char*)cur + 1;
@@ -815,6 +834,7 @@ s32 ReadTextChar(TextReader* self)
                 self->cur += 3;
             }
             break;
+        // Any other character is the result
         default:
             done = 1;
             break;
@@ -887,6 +907,7 @@ s32 WrapTextLines(TextReader* self, f32 limit)
             const FontVt* vt = font->vt;
             width += vt->width((Font*)((u8*)font + vt->adj3), ch);
         }
+        // Past the limit: break at the last space or tab of the line, or here when it has none
         if (limit != 0.0f && limit < width) {
             s8* back = (s8*)self->cur - 1;
             while (back >= (s8*)self->start) {
@@ -973,6 +994,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
     f32 top;
     f32 left;
     s32 c;
+    // First pass: each line's width
     FillMemory(lineWidths, 0, 0x100);
     RewindTextReader(self);
     while ((c = ReadTextChar(self)) != 0) {
@@ -982,6 +1004,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
             lineWidths[n] += self->font->Width(c);
         }
     }
+    // The first line's top from the vertical alignment
     c = (s32)layout->verticalAlign;
     if (c == TEXT_ALIGN_START) {
         top = layout->y;
@@ -992,6 +1015,8 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
         else
             top = layout->y + (layout->h - total) * 0.5f;
     }
+    // Second pass: draw, starting each line from the horizontal alignment of its width; a font
+    // change in the text flushes what the previous font drew
     color = layout->color;
     SetTextDefaultColor(self, &color);
     Font* started = 0;

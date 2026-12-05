@@ -124,17 +124,21 @@ s32 HandleVblankStart(s32 cause)
         PostSemaphoreFromInterrupt(g_vblankSemaphore);
     }
     switch (g_fieldOffsetMode) {
+    // Field offset: re-arm the countdown and shift the display by the field, unless a flip is
+    // under way
     case 1:
         if (g_displayFlipBusy == 0) {
             g_displayFieldCountdown = g_displayFieldReload;
             ApplyFieldDisplayOffset();
         }
         break;
+    // The same, without re-arming the countdown
     case 2:
         if (g_displayFlipBusy == 0) {
             ApplyFieldDisplayOffset();
         }
         break;
+    // Flip here: show the next buffer now; ApplyPendingDisplayFlip finishes the flip
     case 3: {
         s32 frame = g_displayFrameCounter + 1;
         g_displayFlipPending = 1;
@@ -163,6 +167,8 @@ void FlipDisplayFrame(void)
 {
     g_displayFlipBusy = 1;
     SignalDisplaySync();
+    // Choose the field the next frame is drawn for: even for a few frames after a reset, then
+    // the one the GS is not showing
     s32 parity = g_drawFieldParity;
     s32 countdown = g_displayFieldCountdown;
     g_displayFieldParity = parity;
@@ -174,6 +180,8 @@ void FlipDisplayFrame(void)
         u32 field = (*(u32*)0x12001000 >> 13) & 1;
         g_drawFieldParity = (field == 0);
     }
+    // Shift the next buffer's drawing by half a line on an odd field, then show the frame just
+    // drawn
     u8* packet;
     if (g_displayFrameCounter & 1) {
         packet = g_fieldOffsetPacket0;
@@ -200,6 +208,8 @@ void ApplyPendingDisplayFlip(void)
         g_fieldOffsetMode = 2;
     }
     if (g_displayFlipPending != 0) {
+        // The handler showed the next buffer: set its drawing up for the field the GS is not
+        // showing
         u32 field = (*(u32*)0x12001000 >> 13) & 1;
         s32 frame = g_displayFrameCounter;
         g_displayFlipPending = 0;
@@ -233,6 +243,7 @@ void ResetDisplayBuffers(void)
     SignalDisplaySync();
     g_displayFlipBusy = 0;
     ResetGs(0, 1, 2, 1);
+    // Count fields again from the one the GS shows now, and show the cleared buffer
     u32 field = (*(u32*)0x12001000 >> 13) & 1;
     s32 frame = g_displayFrameCounter;
     g_fieldOffsetMode = 0;
@@ -311,6 +322,8 @@ void InitDisplay(void)
     ResetGs(0, 1, 2, 1);
     u8* registers = g_displayRegisters;
     SetUpDoubleBuffer((GsDBuff*)registers, 0, 0x280, 0xE0, 3, 0x30, 0);
+    // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
+    // ApplyFieldDisplayOffset turns circuit 1 on
     u8* display = registers;
     s32 end = (s32)registers + 0x50;
     do {
@@ -319,6 +332,7 @@ void InitDisplay(void)
         *(s32*)display |= 0x20;
         display += 0x28;
     } while ((s32)display < end);
+    // Three black screen-clear packets, the last with its alpha test on
     black.r = 0;
     black.g = 0;
     black.b = 0;
@@ -329,6 +343,7 @@ void InitDisplay(void)
     FillScreenColor(g_screenClearPacketC, &color, 0);
     color = black;
     FillScreenColor(g_screenClearPacketB, &color, 1);
+    // The vertical blank and the GS's FINISH signal wake the waits of this file
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
     AddInterruptHandler(2, (void (*)(void))HandleVblankStart, 0);
@@ -387,6 +402,7 @@ void FadeScreenToBlack(f32 seconds)
     steps = (s32)(seconds * 59.999996f);
     SignalDisplaySync();
     g_fieldOffsetMode = 0;
+    // Each step draws a black sprite over the screen, more opaque each time, and shows it
     if (steps > 0) {
         do {
             f32 fraction = ((f32)i + 1.0f) / (f32)steps;

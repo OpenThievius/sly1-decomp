@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's own definition: restores the mode, resets the camera sub-object and sets the mode's music/state.
+// PAL's own definition of SelectPowerUp: the label is the text table's entry (GetTextTableEntry)
+// for the id g_powerUpLabels holds, where US holds the text itself.
 const char* GetTextTableEntry(s32 id);
 
 void SelectPowerUp(s32 powerUp)

@@ -17,10 +17,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     f32 duration;
     u16* caption;
     switch (msg->type) {
+    // Idle: start a pending run when allowed.
     case 0:
         OpenKeyRecord(msg->f4.key);
         self->waitFlags |= 1;
         break;
+    // 1: waiting to run, holding the player's control unless in mode 1.
     case 1:
     case 2:
         if (msg->f4.i != -1) {
@@ -57,6 +59,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             return;
         }
         break;
+    // 3: running its steps (camera, voice, volume dip in mode 2).
     case 3:
         if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
             speaker = self->leftSpeaker;
@@ -138,6 +141,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         TriggerScriptEvent(self, 0x10, 1, &payload);
         break;
     }
+    // 5: showing its hint glyph.
     case 5:
         ShowCountedScreenElement(self->world);
         break;

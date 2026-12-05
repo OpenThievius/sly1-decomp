@@ -128,12 +128,15 @@ void InitIopCommandChannels(void)
 {
     s32 n;
 
+    // The two command buffers, each with its reply and callback table: one fills while the other is
+    // with the IOP.
     g_iopCommandBuffers[0] = (s32*)g_iopCommandBuffer0;
     g_iopCommandBuffers[1] = (s32*)g_iopCommandBuffer1;
     g_iopReplyTables[0] = g_iopReplyTable0;
     g_iopReplyTables[1] = g_iopReplyTable1;
     g_iopCallbackTables[0] = g_iopCallbackTable0;
     g_iopCallbackTables[1] = g_iopCallbackTable1;
+    // Bind the command service, waiting until the IOP's server answers, then the bank load service.
     InitRemoteCalls(0);
     do {
         REQUIRE_RPC_BIND(BindRemoteService(&g_iopCommandRpc, 0x123456, 0) >= 0, 0x6E);
@@ -149,6 +152,8 @@ void InitIopCommandChannels(void)
         for (n = 10000; --n != -1;) {
         }
     } while (g_iopBankLoadRpc.server == 0);
+    // Empty both buffers (0xFFC bytes free after the count word) and send the shared packet's
+    // address.
     g_iopSharedPacket.busy = 0;
     g_iopCommandBuffer0[0] = 0;
     g_iopCommandBuffer1[0] = 0;
@@ -169,6 +174,8 @@ s32 PollIopCommands(void)
     s32 bufferIndex;
     s32 bankResult;
     IopCallbackFn discCallback;
+    // Replies in: the callback of a single command's reply, or of each command of the buffer the
+    // IOP was given (the one not being filled).
     if (g_iopReplyBuffer != 0 && IsIopReplyReady() != 0) {
         if (g_iopReplyCallbackPending != 0) {
             if (g_iopReplyCallback.fn != 0)
@@ -188,6 +195,7 @@ s32 PollIopCommands(void)
             }
         }
     }
+    // A bank load whose result is in (no longer 0xFFFFFFFF): call its callback and free the load.
     if (g_soundBankLoadBusy.busy != 0) {
         SyncDataCache(0);
         bankResult = g_iopChannel2Result.result;
@@ -203,11 +211,13 @@ s32 PollIopCommands(void)
             g_soundBankLoadBusy.busy = 0;
         }
     }
+    // Nothing in flight: send the buffer being filled, unless flushing is deferred.
     if (g_iopReplyBuffer == 0) {
         s32* commandBuffer = g_iopCommandBuffers[g_iopBufferIndex];
         if (commandBuffer[0] != 0 && g_iopFlushDeferred == 0)
             FlushIopCommandBuffer();
     }
+    // A disc read through the IOP that has finished calls its callback.
     if (g_discReadPending != 0) {
         SyncDiscRead(1);
         if (g_discReadDone != 0) {
@@ -225,8 +235,8 @@ s32 PollIopCommands(void)
 
 LINKER_REMNANT(func_0011D060);
 
-// True when no reply buffer is armed or the IOP has filled the armed one (both marker words changed
-// from 0xFFFFFFFF); the buffer is then disarmed. Prints a message while the RPC is idle but the
+// True when no reply buffer is armed or the IOP has filled the armed one (both marker words now
+// 0xFFFFFFFF); the buffer is then disarmed. Prints a message while the RPC is idle but the
 // reply has not arrived.
 s32 IsIopReplyReady(void)
 {
@@ -272,6 +282,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     s32 result;
     u32 pendingMark;
 
+    // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
     if (g_soundBankLoadBusy.busy != 0) {
         PrintFormatted(g_bankLoadInProgressMessage);
@@ -282,6 +293,8 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PrintFormatted(g_bankLoadCdBusyMessage);
         return 0;
     }
+    // Mark the result pending, wait out any call in flight on the bank service, call it and spin
+    // until the IOP writes the result.
     s32* resultWord = &g_iopChannel2Result.result;
     pendingMark = 0xFFFFFFFFu;
     *resultWord = (s32)pendingMark;
@@ -562,6 +575,8 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
     s32 i;
     s32 result;
+    // Copy the arguments, wait for any reply in flight, then call and spin until this reply
+    // arrives.
     for (i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
     while ((s32)g_iopReplyBuffer) {
@@ -595,6 +610,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     s32 restoreDeferred = 0;
     s32 i;
 
+    // Nothing in flight and nothing to carry: send it alone at once.
     if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == 0 && len == 0 && callback == 0) {
         ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
         while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
@@ -606,6 +622,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         return;
     }
 
+    // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
+    // to a word.
     s32 size = len + 4;
     i = 0;
     if ((size & 3) != 0)
@@ -614,6 +632,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         size = paddedEnd - size % 4;
     }
 
+    // Wait (polling, deferred flushing allowed again) until the buffer has room and fewer than
+    // 0x100 commands, complaining once.
     for (;; i++) {
         if (*g_iopCommandBuffers[g_iopBufferIndex] != 0x100 && g_iopCommandSpace[g_iopBufferIndex] >= size)
             break;
@@ -630,6 +650,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     if (restoreDeferred != 0)
         g_iopFlushDeferred = 1;
 
+    // Write the command at the buffer's end, and its callback in the callback table at its index.
     {
         s16* cursor = (s16*)(((u8*)g_iopCommandBuffers[g_iopBufferIndex]) - (g_iopCommandSpace[g_iopBufferIndex] - 0x1000));
         s32 j;
@@ -670,6 +691,7 @@ void FlushIopCommandBuffer(void)
     (void)CallRemoteService(&g_iopCommandRpc, 0x4D, 1, g_iopCommandBuffers[g_iopBufferIndex],
                   0x1000 - g_iopCommandSpace[g_iopBufferIndex], g_iopReplyTables[g_iopBufferIndex],
                   *g_iopCommandBuffers[g_iopBufferIndex] * 4 + 8, 0, 0);
+    // Fill the other buffer from now on.
     s32 next = (g_iopBufferIndex ^ 1) != 0;
     g_iopBufferIndex = next;
     *g_iopCommandBuffers[next] = 0;
@@ -757,6 +779,7 @@ s32 StartDiscRead(s32 sector, s32 count, void* buffer, ReadMode* mode)
     if (SyncDiscRead(1) == 1) {
         return 0;
     }
+    // The IOP clears the shared packet's busy word when the read is done.
     s32 args[3];
     args[0] = sector;
     g_iopSharedPacket.busy = 1;
@@ -805,8 +828,7 @@ s32 CloseDiscStream()
 }
 
 // The error of the last disc read: the direct one without IOP disc access, else the result word the
-// IOP wrote in the shared packet (g_iopSharedPacket, volatile: read through its address with
-// lui, addiu and lw 16(base)).
+// IOP wrote in the shared packet.
 s32 GetDiscReadError()
 {
     if (g_iopDiscAccess == 0)

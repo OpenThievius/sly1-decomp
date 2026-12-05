@@ -575,6 +575,7 @@ void VisitObjectTree(VisitNode* self, void* context)
     }
 }
 
+// Gives whether the placed object is frozen (flag bit 38, SetPlacedObjectFrozen), also through out.
 s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
 {
     s32 bit = (s32)(self->flags >> 38) & 1;
@@ -636,6 +637,8 @@ void UpdateGroupsNearCamera(World* self)
         if (g->linkListOwner != g) {
             continue;
         }
+        // The group is active as soon as one member is forced on (mode 1) or seen by the camera
+        // within its fade distance; mode 2 forces the whole group off.
         PlacedObject* m = (PlacedObject*)g->linkList.head;
         PlacedObject* first = m;
         s32 active;
@@ -658,6 +661,7 @@ void UpdateGroupsNearCamera(World* self)
                 }
             }
         }
+        // Start or stop each member whose state changes.
     done:
         active = m != 0;
         m = first;
@@ -710,6 +714,7 @@ void ResolveLookupIds(IdLookupObject* self)
     RegisterObjectGroup(cur, &self->found);
 }
 
+// Appends an id to the object's list of ids to look up (ResolveLookupIds).
 void AddLookupId(IdLookupObject* obj, s32 value) { obj->ids[obj->idCount++] = value; }
 
 // Resets the game session, then starts the session object fade (the fade that follows a reset).
@@ -771,6 +776,7 @@ char* GetLevelName(s32 id)
 
 LINKER_REMNANT(func_00160178);
 
+// FindLevelInfo of the id.
 void* LookupLevelInfo(s32 id)
 {
     return FindLevelInfo(id);
@@ -1035,6 +1041,7 @@ void ResetLivesAndCharms(void)
     ResetFlagTable(&g_flagTable);
 }
 
+// Resets the whole game session and fades to the title level.
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
@@ -1046,6 +1053,7 @@ void ResetGameSessionAndFade(void)
 // sound options and the player's animations.
 void ResumeAtSavedLevel(void)
 {
+    // The saved level's key, the title level's when there is none.
     SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
         k = (SessionKey*)&g_titleLevelKey;
@@ -1054,6 +1062,8 @@ void ResumeAtSavedLevel(void)
     if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {
         StartLevelFade(k, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == 1) {
+        // Already in the saved level with no time played: once no fade runs, restore the sound
+        // options, stop the animations of object 0x494 and resume play.
         if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
             SilenceVolumeChannel3(g_saveData->optionFlags & 0x80);
             ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
@@ -1087,6 +1097,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     s32 done = 0;
     u32 i;
     s32 k;
+    // A point per level outside episode 0 for its visit, and one per goal it has that is done.
     for (i = 0; i < 0x2E; i++) {
         LevelInfo* level = (LevelInfo*)g_levelInfos + i;
         u32 id = level->id;
@@ -1105,6 +1116,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
             }
         }
     }
+    // A point per boss beaten.
     for (k = 0; k < 5; k++) {
         total++;
         // episodes[k + 1].flags by address: a field access here changes retail's code
@@ -1115,6 +1127,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     return PercentClampS32::Of(done * 100 / total, 1, 99);
 }
 
+// Sets the number of lucky charms Sly wears.
 void SetLuckyCharms(s32 charms)
 {
     g_saveData->luckyCharms = charms;
@@ -1146,16 +1159,19 @@ void ClearTwoWords(void* p)
     FillMemory(p, 0, 8);
 }
 
+// Sets the counter to 0.
 void ResetCounter(Counter* c)
 {
     c->count = 0;
 }
 
+// Adds one to the counter and gives the new count.
 s32 IncrementCounter(Counter* c)
 {
     return ++c->count;
 }
 
+// Drops one reference from the count.
 void ReleaseCounterRef(RefCounted* self)
 {
     self->refs--;
@@ -1271,6 +1287,7 @@ s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 ma
 {
     sptr buf[4];
 
+    // The plane-tree hits of dst's point at key.
     PushBackMemoryMark();
     u8* k = (u8*)AllocateBackMemory(src->count * 12);
     buf[0] = (sptr)k;
@@ -1278,6 +1295,7 @@ s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 ma
         PopBackMemoryMark();
         return 0;
     }
+    // Each plane-tree hit holds a chain of edges: keep those with an end at key, each once.
     s32 i = 0;
     s32 n = ((s32)(buf[0] - (sptr)k) * (s32)0xAAAAAAAB) >> 2;
     s32 j = 0;
@@ -1667,6 +1685,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     s32 k;
     UnlitVertex* c;
 
+    // The header: three arrays per vertex and where the frame data starts.
     base = 0x24;
     ReserveVifUnpack(&g_vifPacketWriter, 0xD, 3, 0xB, 0, (u8**)&hd);
     FillMemory(hd, 0, 0x18);
@@ -1675,6 +1694,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     base = self->vertexCount * 3 + 0x24;
     hd->frameDataOffset = base;
     WriteVifStcycl(&g_vifPacketWriter, 1, 3);
+    // Texture coordinates and positions (w carries the vertex's flag), then the first microprogram.
     ReserveVifUnpack(&g_vifPacketWriter, 8, self->vertexCount, hd->arrayOffset, 0, (u8**)&out1);
     ReserveVifUnpack(&g_vifPacketWriter, 0xC, self->vertexCount, hd->arrayOffset + 2, 0, (u8**)&out2);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
@@ -1690,6 +1710,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     }
     WriteVifMscal(&g_vifPacketWriter, g_unlitBatchProgram);
     WriteVifStcycl(&g_vifPacketWriter, 1, 3);
+    // Colours: the mesh's colour times the vertex's, scaled so that 255 by 255 gives 128 (full).
     ReserveVifUnpack(&g_vifPacketWriter, 0xE, self->vertexCount, hd->arrayOffset + 1, 0, &out3);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < self->vertexCount; i++) {
@@ -1700,6 +1721,8 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         }
         out3 += 4;
     }
+    // The mesh's GIF tags of the current frame, closed with the vertex count, then the last
+    // microprogram.
     for (k = 0; k < self->mesh->count; k++) {
         MeshFrameData* pair = &self->mesh->ents[k];
         s32 frame;
@@ -1735,6 +1758,8 @@ void BuildLitVertexPacket(VertexBatch* batch)
     s32 i;
     LitVertex* v;
 
+    // The header: four arrays per vertex, the normals padded to a multiple of four, and where the
+    // frame data starts.
     ReserveVifUnpack(&g_vifPacketWriter, 0xD, 3, 0xB, 0, (u8**)&hdr);
     FillMemory((ByteSpan*)hdr, 0, 0x18);
     hdr->arrayCount = 4;
@@ -1745,6 +1770,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     hdr->fE = off;
     off += self->n;
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
+    // Positions, w carrying the vertex's flag.
     ReserveVifUnpack(&g_vifPacketWriter, 0xC, self->n, hdr->arrayOffset + 3, 0, (u8**)&points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < self->n; i++)
@@ -1758,6 +1784,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
         points++;
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
+    // Normals four vertices at a time as matrix columns, and colours, for the first microprogram.
     ReserveVifUnpack(&g_vifPacketWriter, 0xC, (self->n + 3) & ~3, hdr->arrayOffset, 0, (u8**)&normals);
     ReserveVifUnpack(&g_vifPacketWriter, 0xE, self->n, hdr->arrayOffset + 1, 0, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
@@ -1787,9 +1814,11 @@ void BuildLitVertexPacket(VertexBatch* batch)
             colors[m] = (self->mesh->col[m] * v->col[m] + 0x100) / 0x1FE;
         colors += 4;
     }
+    // The batch's textures by reference, in their own DMA tags.
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 t = 0; t < self->texCount; t++)
         AddDmaRefTag(&g_vifPacketWriter, self->tex[t]->n, self->tex[t]->data);
+    // Texture coordinates for the next microprogram.
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchSecondProgram);
     WriteVifFlushE(&g_vifPacketWriter);
@@ -1805,6 +1834,8 @@ void BuildLitVertexPacket(VertexBatch* batch)
         texCoords->z = 1.0f;
         texCoords++;
     }
+    // The mesh's GIF tags of the current frame, closed with the vertex count, then the last
+    // microprogram.
     s32 k = 0;
     for (s32 t = 0; t < self->mesh->count; t++)
     {
@@ -1831,11 +1862,13 @@ void FlushVertexBatch(VertexBatch* batch)
     if (self->mode == 0) {
         return;
     }
+    // Fewer than three vertices make no triangle: drop them.
     if (self->vertexCount < 3) {
         ResetVertexBatch(batch);
         return;
     }
     {
+        // Send the batch's own words to VU memory, then the vertices by the mode's packet kind.
         FlipVifBaseOffset();
         PacketWriter* s = &g_vifPacketWriter;
         s32 size = WriteVifUnpackHeader(s, 12, 11, 0);
@@ -1857,6 +1890,7 @@ void FlushVertexBatch(VertexBatch* batch)
     ResetVertexBatch(batch);
 }
 
+// Sets the position of the vertex the batch builds next.
 void SetVertexPosition(VertexBatch* body, Vec3* v)
 {
     body->x = v->x;
@@ -1872,6 +1906,7 @@ void SetVertexColor(VertexBatch* batch, void* src)
     batch->color = *(U32P*)src;
 }
 
+// Sets the texture coordinates of the vertex the batch builds next.
 void SetVertexTexCoord(VertexBatch* dst, U64P* src)
 {
     dst->texCoord.v = src->v;

@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the two slots written in g_minigameCountCaption on code 0x3F3 are at 0x574 and 0x578 (not 0x264 and 0x268).
+// Handles notifications after the base handler: 0xB clears the notice value, 0xA sets it, and 0x14
+// from the stage walker reacts to its key. At SWAMP_SKIFF_STAGE_PLAYING the game starts (caption
+// targets, the world's active follower and the timer with its limit, calling
+// EndSwampSkiffOnTimeout); its end (won or timed out) stops the timer, hides the captions and the
+// timer and releases the active follower.
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
 {
     s32 code;

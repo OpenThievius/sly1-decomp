@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Upper-cases a zero-terminated string in place, for the characters the table flags with bit 2.
+// Only in PAL: upper-cases a zero-terminated byte string in place: a character the class table
+// flags as lower case (2) loses 0x20.
 extern u8 D_eu_0024FB49[];
 
 void UppercaseByteString(u8* s)

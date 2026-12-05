@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: copies a block into the IOP's ring (waiting for the transfer), then for kind 0x10 tells the IOP the block's slot.
+// PAL only: copies a block into the IOP's ring (waiting for the transfer), then for kind 0x10
+// tells the IOP the block's slot.
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 GetIopDmaStatus(void* obj);
 void SendIopRingBlockSlot(s32 a, s32 b);

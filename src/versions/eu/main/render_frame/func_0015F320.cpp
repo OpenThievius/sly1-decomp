@@ -22,6 +22,7 @@ void BlitFrameToDisplay(void)
     AddGifRegisterWrite(&writer, 1, 0x3F80000080808080ULL);
     AddGifRegisterWrite(&writer, 0x40, 0xFE0001027F0000ULL);
     BeginGifTag(&writer, 0x156, 2, 0x43);
+    // 640 pixels in 20 columns of 32, taking the lines of the current field.
     s32 fieldV = (g_displayFieldParity & 1) ? 0 : 8;
     for (s32 column = 0; column < 0x280; column += 0x20) {
         AddGifUvEntry(&writer, column << 4, fieldV);

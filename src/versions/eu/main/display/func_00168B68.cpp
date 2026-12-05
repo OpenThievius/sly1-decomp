@@ -10,6 +10,7 @@ void FadeScreenToBlack(f32 seconds)
     steps = (s32)(seconds * 50.0f);
     SignalDisplaySync();
     g_fieldOffsetMode = 0;
+    // Each step draws a black sprite over the screen, more opaque each time, and shows it
     if (steps > 0) {
         do {
             f32 fraction = ((f32)i + 1.0f) / (f32)steps;

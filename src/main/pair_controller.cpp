@@ -314,6 +314,7 @@ static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
 void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
 {
     UpdateSwitchedCollider(self, dt);
+    // Driven by an animation: follow its attachment (in state 3 by a ramp toward its position)
     if (HasAnimationDrivenAttachment(self) != 0) {
         Vec4 pos;
         Vec4 vel;
@@ -343,6 +344,7 @@ void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
         self->desc02()->setVelocity(self, &vel);
         self->heading = ArctangentOfRatio(vel.y, vel.x);
     }
+    // Settle the state, then the sub-state
     s32 v;
     while ((v = ChooseWalkerColliderState(self)) != self->state) {
         SetWalkerColliderState(self, v);
@@ -660,21 +662,25 @@ void InitPairController(PairController* self)
     self->innerRadiusBits = 0;
 }
 
+// Sets the id of the first paired object's template.
 void SetPairControllerFirstTemplateId(PairController* obj, s32 value)
 {
     obj->firstTemplateId = value;
 }
 
+// Sets the id of the second paired object's template.
 void SetPairControllerSecondTemplateId(PairController* obj, s32 value)
 {
     obj->secondTemplateId = value;
 }
 
+// Sets the id of the watched object (the walker collider), at 0x2D8.
 void SetPairControllerHostId(u8* self, s32 value)
 {
     *(s32*)(self + 0x2D8) = value;
 }
 
+// Sets the id of the optional target (the object creator).
 void SetPairControllerExtraId(PairController* obj, s32 value)
 {
     obj->targetId = value;
@@ -712,6 +718,8 @@ void ResolvePairControllerLinks(PairController* self)
 {
     PostLoadPlacedObject(self);
     if (self->entryVariant == GetCurrentEntryVariant()) {
+        // The watched walker collider, the two paired-object templates and the optional
+        // target, each told its controller
         void* first = FindFirstObjectByIdMode4(g_currentWorld, self->watchedObjectId, self);
         self->watchedObject = first;
         ((WalkerCollider*)first)->controller = self;
@@ -723,6 +731,7 @@ void ResolvePairControllerLinks(PairController* self)
             self->target = (ObjectCreator*)FindFirstObjectByIdMode4(g_currentWorld, self->targetId, self);
             ((HitTarget*)self->target)->controller = self;
         }
+        // Enough copies of each template for the larger of the two tables' counts
         s32 i;
         for (i = 0; (f32)i < MaxF(self->poseA[1], self->poseB[1]); i++) {
             void* o;
@@ -742,6 +751,7 @@ void ResolvePairControllerLinks(PairController* self)
             }
             AppendToList((ObjectList*)self->spareSeconds, o);
         }
+        // For each id, its sound state object (kind 0x44), a free attachment node
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
             s32 n = GatherObjectsByMode(g_currentWorld, 0x104, self->ids[i], self, 2, found);
@@ -890,8 +900,9 @@ s32 ChoosePairControllerState(PairController* self)
 
 // Switches the controller's state: 1 shows a caption from object 0x33B (some entry variants); 2
 // points the count caption at the finished and limit counts and becomes the world's active
-// follower; 5 shows 0x33D, sets the active objects to state 8 and resets assist level and extra-life meter; 3 shows
-// 0x33E, sets unpaired ones to 7; 4 opens pause page 0x1A; 6 sets the watched object to state 3.
+// follower; 5 shows 0x33D, sets the active objects to state 8 and resets the assist level and
+// extra-life meter; 3 shows 0x33E and sets unpaired ones to 7; 4 opens pause page 0x1A; 6 sets
+// the watched object to state 3.
 void SetPairControllerState(PairController* self, s32 state)
 {
     PairedObject* o;
@@ -968,6 +979,7 @@ static inline s32 IsNearSpot(const Vec4& pos, PairedObject* n, PairedObject* o)
     return near;
 }
 
+// The same test with the radii added in the other order, as the active lists' walk has it.
 static inline s32 IsNearSpotOf(const Vec4& pos, PairedObject* n, PairedObject* o)
 {
     s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < n->outerRadius + o->outerRadius;
@@ -994,6 +1006,8 @@ void SpawnPairedObject(PairController* self)
         return;
     }
     o = *(PairedObject**)self->spareFirsts;
+    // Up to eight random spots around the centre, clear of the active collider and of every
+    // object in play
     for (i = 0; i < 8; i++) {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
         f32 radius = RandomFloatInRange(self->innerRadius + o->outerRadius, self->spawnRadius);
@@ -1029,6 +1043,7 @@ void SpawnPairedObject(PairController* self)
             break;
         }
     }
+    // Bring the object in at the spot, at rest with a random heading, and pair it
     if (i < 8) {
         self->spawnedCount++;
         self->outCount++;
@@ -1060,6 +1075,7 @@ void StartPairedObjects(PairController* self)
     } else {
         PairedObject* owner = *(PairedObject**)(self->spareSeconds);
         s32 count = CountListItems((ObjectList*)self->freeAttachments);
+        // A random free node
         if (count != 0) {
             ListWalk w((ObjectList*)self->freeAttachments);
             u8* node;
@@ -1071,6 +1087,7 @@ void StartPairedObjects(PairController* self)
                     node = (u8*)w.Next();
                 } while (j-- >= 0);
             }
+            // The object starts at the node in state 1 with the blended speed and turn
             RemoveFromList((ObjectList*)self->freeAttachments, node);
             AppendToList((ObjectList*)self->usedAttachments, node);
             RemoveFromList((ObjectList*)self->spareSeconds, owner);
@@ -1471,10 +1488,12 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
         SetPairedState(self, s);
     }
     switch (s) {
+    // Free: heading for its attachment's anchor
     case 1:
         ConvertPositionToWorld((BaseObject*)self->attachment->anchorChild, &v);
         SteerPairedObjectWithinArea(self, &v, 0);
         break;
+    // Unpaired: wander between random offsets
     case 2: {
         if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->steerTarget)) < 50.0f) {
             RandomizePairedObjectOffset((PairController*)self->controller, self);
@@ -1483,9 +1502,11 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
         SteerPairedObjectWithinArea(self, &self->steerTarget, 0);
         break;
     }
+    // Paired: go to the partner
     case 3:
         SteerPairedObjectWithinArea(self, &((PlacedObject*)self->partner)->worldPos, 0);
         break;
+    // Back to the attachment's anchor, then onto the attachment, both reversing
     case 5:
         ConvertPositionToWorld((BaseObject*)self->attachment->anchorChild, &v);
         SteerPairedObjectWithinArea(self, &v, 1);
@@ -1493,6 +1514,7 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     case 6:
         SteerPairedObjectWithinArea(self, &self->attachment->worldPos, 1);
         break;
+    // Every other state holds still
     case 0:
     case 4:
     case 7:
@@ -1514,10 +1536,10 @@ static inline u128 Normalized(Vec4 v)
 // The smaller of two floats (min.s; through an inline function the result takes b's register).
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
-// Steers the object toward goal in the horizontal plane without leaving the controller's circular
-// area (a goal outside is moved to 1.5 radii from the centre on the line it crosses). Facing more
-// than 3 degrees off it stops and turns; otherwise it moves at up to maxSpeed (backwards if asked)
-// and turns at up to maxTurn per second.
+// Steers the object toward goal in the horizontal plane around the controller's inner circle (a
+// path that would cross it goes instead to 1.5 inner radii from the centre, on the side it
+// crosses). Facing more than 3 degrees off it stops and turns; otherwise it moves at up to
+// maxSpeed (backwards if asked) and turns at up to maxTurn per second.
 void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
 {
     Vec4 from;
@@ -1539,6 +1561,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
             Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(((PairController*)self->controller)->innerRadius * 1.5f));
         }
     }
+    // Turn in place until facing the goal, then drive at it
     Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(from));
     f32 bearing = ArctangentOfRatio(delta.y, delta.x);
     f32 heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
@@ -2007,6 +2030,7 @@ void UpdateSoundStateObject(SoundStateObject* self, f32 dt)
     }
 }
 
+// The state a sound-state object should be in: its own (only the controller changes it).
 s32 GetSoundStateObjectState(SoundStateObject* p) { return p->state; }
 
 // Changes a sound-state object's state, stamps the clock and moves its sound walker to the sound of

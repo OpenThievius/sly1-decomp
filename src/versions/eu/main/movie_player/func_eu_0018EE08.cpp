@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Copies len bytes of dst through a scratch buffer, rearranging each columns << 10 byte chunk from interleaved to strided rows, for kind 0x10 with more than one column.
+// PAL only: for a kind 0x10 sink with more than one column, rearranges len bytes of dst in chunks
+// of columns << 10 bytes, through a scratch buffer, from interleaved to one kilobyte per column.
 void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst)
 {
     if (self->kind != 0x10) {
@@ -13,6 +14,7 @@ void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst)
     u8* p = dst;
     u8* buf = (u8*)AllocateBackMemory(chunk);
     s32 rem = len;
+    // Each chunk: deal its stride-sized pieces to the columns in turn, then copy it back.
     while (rem != 0) {
         s32 col = 0;
         s32 row = 0;

@@ -257,6 +257,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
     }
     iter = 0;
     do {
+        // Gather the active items' coupling matrix and factor it
         {
             f32* out = self->matrix;
             for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
@@ -267,6 +268,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             }
         }
         FactorSymmetricMatrix(self->activeCount, self->matrix, self->factor);
+        // Solve for the change of each active item's value that brings its residual to 0
         {
             f32* out = self->rhs;
             for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
@@ -275,6 +277,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             }
         }
         SolveFactoredSystem(self->activeCount, self->factor, self->rhs, self->solution);
+        // Each item's residual rate along that change
         for (i = 0; i < self->count; i++) {
             f32 sum = 0.0f;
             solved = self->solution;
@@ -285,6 +288,8 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             ((ActiveSetItem*)self->items)[i].rate = sum;
         }
 
+        // The longest step (at most 1) before an active item reaches 0 (code 2) or its limit
+        // (code 4), or the residual of an item resting at a bound reaches 0 (codes 1 and 3)
         ActiveSetItem* best = 0;
         f32 bestT = 1.0f;
         s32 code = 0;
@@ -334,6 +339,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
                 }
             }
         }
+        // Take the step
         for (i = 0; i < self->count; i++) {
             ActiveSetItem* item = (ActiveSetItem*)self->items + i;
             item->val += bestT * item->rate;
@@ -345,6 +351,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
                 solved++;
             }
         }
+        // Move the item that cut the step short between the lists; a full step ends the pivot
         switch (code) {
         case 0:
             return;
@@ -380,6 +387,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
 // most negative (below -0.01) and pivots it in, until none is left.
 void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists)
 {
+    // Activate every equality item (kind 2) and solve for them
     ListFrameWords fr;
     ListFrame frame;
     s32 pending = (s32)&self->pending;
@@ -409,6 +417,7 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
     }
     PivotActiveSet(self, (ActiveSetItem*)0);
     g_activeListFrames = (ListFrame*)fr.prev;
+    // Then pivot in the pending item with the most negative residual until none is below -0.01
     for (;;) {
         f32 best = -0.01f;
         ActiveSetItem* sel = 0;
@@ -436,6 +445,8 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
     Vec4 best;
     for (;;) {
         RunActiveSetSolver(self, flags, contactCount, contacts, sizes, lists);
+        // Find the pushing contact whose relative velocity, after the solved impulses, slides
+        // fastest along its surface
         s32 bestIndex = -1;
         Vu0::Q(best) = zero;
         f32 top = 0.01f;
@@ -479,6 +490,8 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         if (bestContact == 0) {
             return;
         }
+        // Add a friction item against that sliding, bounded by the normal force times the
+        // friction, paired with the contact's normal item
         ActiveSetItem* frictionItem = (ActiveSetItem*)(self->items + self->count * 0x60);
         ActiveSetItem* twin = (ActiveSetItem*)(self->items + bestIndex * 0x60);
         frictionItem->twin = twin;
@@ -491,6 +504,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         frictionItem->kind = 1;
         frictionItem->bounded = 1;
         frictionItem->limit = frictionItem->twin->x * bestContact->friction;
+        // Each end's part may adjust the item through its handler for slot 0x108
         for (s32 j = 0; j < 2; j++) {
             Collider* handler = FindHandlerForSlot(end[j].part, 0x108);
             if (handler != 0) {
@@ -534,6 +548,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Colli
     f32 maxAngSq;
     s32 j;
 
+    // An impulse accumulator for each part of each group
     PushBackMemoryMark();
     bufs = (PartImpulse**)AllocateBackMemory(n * 4);
     for (j = 0; j < n; j++) {
@@ -541,6 +556,8 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Colli
     }
     maxLinSq = maxLin * maxLin;
     maxAngSq = maxAng * maxAng;
+    // Each solved item adds its rows, weighted by its value, to the parts at both ends of its
+    // contact
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* it = (ActiveSetItem*)(self->items + i * 0x60);
         s32 k;
@@ -567,6 +584,8 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Colli
             }
         }
     }
+    // Each part takes its impulse, relative to its parent's in the parent's frame, constrained by
+    // its anchors and limited in length
     for (j = 0; j < n; j++) {
         s32 count = counts[j];
         PartImpulse* buf = bufs[j];

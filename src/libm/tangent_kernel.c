@@ -26,6 +26,7 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
+    /* Tiny x: tan x is x (or -1 / x). */
     if (magnitude <= 0x317FFFFF) {
         if ((s32)x == 0) {
             if ((magnitude | (sign + 1)) == 0) {
@@ -47,6 +48,7 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
         x = x2 + x4;
         y = 0.0f;
     }
+    /* The odd polynomial in x, its even and odd terms in x^4 summed apart. */
     x2 = x * x;
     x4 = x2 * x2;
     poly = g_tanCoefficients[1] + x4 * (g_tanCoefficients[3] + x4 * (g_tanCoefficients[5] + x4 * (g_tanCoefficients[7] + x4 * (g_tanCoefficients[9] + x4 * g_tanCoefficients[11]))));
@@ -54,6 +56,8 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
     x3 = x2 * x;
     poly = y + x2 * (x3 * (poly + polyOdd) + y);
     poly += g_tanCoefficients[0] * x3;
+    /* Above 0.6744: tan from tan(pi/4 - x); otherwise the result, or minus its
+     * reciprocal with a split head for accuracy. */
     x4 = x + poly;
     if (magnitude > 0x3F2CA13F) {
         polyOdd = (f32)sign;

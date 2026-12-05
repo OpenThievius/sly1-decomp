@@ -192,6 +192,7 @@ struct OscMesh { u8 pad00[0x58]; s32 blockCount; OscBlock* blocks; u8 pad60[0x68
 struct OscEntry { s32 mode; s32 out; u8 pad08[0x10 - 0x08]; Vec4 axis; u8 pad20[0x60 - 0x20]; s32 index; f32 rate; u8 pad68[0xD0 - 0x68]; };
 struct Mat4R { Vec4 r[4]; };
 
+// The smaller and the larger of two floats, written with either operand first.
 static inline f32 MinA(f32 a, f32 b) { return a <? b; }
 static inline f32 MinB(f32 a, f32 b) { return b <? a; }
 static inline f32 MaxA(f32 a, f32 b) { return a >? b; }
@@ -210,6 +211,8 @@ void RefreshOscillatorFrames(Oscillator* self)
         TimePolynomial poly;
         ValueRange range;
         u128 dir;
+        // The part's weight ramp: its clamp, the line from start to end weight over distance, and
+        // the pivot (the middle of the ramp on its axis) in the part's frame.
         if (part->mode == -1) {
             InitIdentityMatrix((Mat4*)&m);
             dir = Vu0::Q(g_zeroVector);
@@ -252,6 +255,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             CopyMemory(verts, data->verts, n * sizeof(Vec4));
             Vec4* v;
             f32* w = weights;
+            // Each vertex's weight from its distance (whole, or in a plane, or along an axis).
             for (v = verts; v < end; v++, w++) {
                 Vec4 p;
                 f32 weight;
@@ -297,6 +301,8 @@ void RefreshOscillatorFrames(Oscillator* self)
                 *(Mat4A*)&mat = MultiplyMatrices(*(Mat4A*)&mat, *(Mat4A*)mesh->matrix);
             }
             u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateUntied(obj->worldRot, dir));
+            // For each entry, each vertex's weighted terms: a wave's cosine and sine at the
+            // vertex's phase, or a sway's offset from the pivot.
             for (s32 j = 0; j < self->entryCount; j++) {
                 OscEntry* ent = &((OscEntry*)self->entries)[j];
                 OscOut* out = data->outs[ent->out];
@@ -367,6 +373,7 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 time, Vec4* in, Vec4* d
     Vu0::Vec pos = Vu0::Vec::Of(*in);
     Vu0::Vec other = Vu0::Vec::Of(g_zeroVector);
     Vu0::Vec base = pos;
+    // Sum the waves at the point; a wave shorter than `time` is left out.
     for (s32 i = 0; i < self->entryCount; i++) {
         OscillatorSweepEntry* e = (OscillatorSweepEntry*)self->entries + i;
         if (e->kind != 0) {
@@ -392,6 +399,7 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 time, Vec4* in, Vec4* d
     if (outB != 0) {
         Vu0::Q(*outB) = other.q;
     }
+    // The three offset points, displaced the same way, relative to the moved point.
     if (deltas != 0 && outDeltas != 0) {
         for (s32 k = 0; k < 3; k++) {
             Vec4 t;
@@ -524,6 +532,7 @@ void EvaluateOscillator(Oscillator* self)
         OscillatorFrame* fa = &self->framesA[e->frame];
         OscillatorFrame* fb = &self->framesB[e->frame];
         switch (e->kind) {
+        // A wave: its offset and its rate of change at the phase, into two rows of each frame.
         case 0: {
             f32 phase = g_gameClock.time * e->frequency + e->phaseOffset;
             f32 sn, cs;
@@ -550,6 +559,7 @@ void EvaluateOscillator(Oscillator* self)
             fb->r[row + 1].y = b.y;
             break;
         }
+        // A wobble: a turn by a noisy angle about a noisily tilted axis.
         case 1: {
             f32 angle = EvaluateNoiseBlend((NoiseBlend*)&e->angleNoise);
             Mat3 m;
@@ -591,6 +601,8 @@ void AddOscillatorXEntry(Oscillator* o)
     node = (OscillatorAxisEntry*)((u8*)o + off);
     node->kind = 0;
     node->waveAxis = *(Quad16*)&g_unitXVector;
+    // Two wave entries share a frame: the first takes a new id and rows 0 and 1, the second the
+    // same id and rows 2 and 3.
     if (o->pendingId >= 0) {
         node->frame = o->pendingId;
         o->pendingId = -1;
@@ -773,6 +785,8 @@ HoldingMember* FindArrivalPoint(s32 id, s32 parent)
     if (id != -1) {
         found = (HoldingMember*)FindFirstObjectById(g_currentWorld, 0x101, id, FindFirstObjectById(g_currentWorld, 0x101, parent, 0));
     }
+    // Else scan the arrival points: the one with the id, then one with a target during a map
+    // fade, then any with a record.
     if (found == 0) {
         any = 0;
         other = 0;
@@ -884,6 +898,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     ArrivingObject* who = (ArrivingObject*)GetCurrentSwitchedCollider();
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
+    // No player: only the camera goes there, looking along the point.
     if (who == 0) {
         Vu0::Q(k) = Vu0::FromFloat(-300.0f);
         Vu0::Q(look) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(k));
@@ -891,6 +906,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
         RequestCameraSnap(g_camera, 0);
         return;
     }
+    // Set the player down and wake what the point starts.
     who->vt->getDir(who, &rot);
     PlaceColliderClearOfContacts((Collider*)who, &pos, (Vec4*)&g_unitZVector);
     who->vt->setVel(who, &self->arrivalVelocity);
@@ -906,6 +922,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
             w->vt->start(w);
         }
     }
+    // Every sub-group not finished goes back to its first state.
     s32 n = GatherObjectsById(self->world, 0x205, 0x7D, 0, 0x40, found);
     n = MinOf::Of(n, 0x40);
     for (n = n - 1; n >= 0; n--) {
@@ -913,6 +930,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
             SetObjectSubGroupState((ObjectSubGroup*)found[n], 0);
         }
     }
+    // The camera snaps behind the player, to the point's heading when it has one.
     if (who->colliderFlags & (0x8000ULL << 30)) {
         if (self->hasHeading != 0) {
             angle = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
@@ -975,6 +993,8 @@ void BeginLevelExit(s32 flag, s32 fadeStyle)
     ObjectSubGroup* v;
     IdentityKey* levelKey;
     FadeRequest args;
+    // The final episode, and the first level of an episode whose second level is not visited
+    // yet, lead back to the hideout; the first level otherwise leads to the second.
     if (ctx->episodeIndex == 5) {
         goto lm1;
     }
@@ -992,6 +1012,7 @@ l4470:
     levelKey = (IdentityKey*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
     StartLevelFade(levelKey, 0x1BD, fadeStyle);
     return;
+    // Elsewhere the player leaves through the active sub-group (its exit), or the level reloads.
 l4490:
     v = (ObjectSubGroup*)FindActiveObjectSubGroup();
     if (v == 0) {
@@ -1098,6 +1119,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     s32 next;
     Animation* it;
 
+    // A running Master Thief Sprint ends at its finish (or at the way back to the hub).
     key = (BaseObject*)GetActiveSwitchedCollider();
     if (g_timerCaption.state == 2
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
@@ -1109,11 +1131,14 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     if (g_timerCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
         SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
+    // An exit that leaves the level at once.
     if (self->exitsLevel != 0) {
         BeginLevelExit(1, self->exitFadeStyle);
         SetObjectSubGroupState(self, 0);
         return;
     }
+    // Otherwise play the exit's animations; without an animation event to start the fade, it
+    // starts after the delay or the first animation.
     if (key == 0 || IsObjectOfKind(key, 0x16) == 0) {
         RemoveCameraControllers(g_camera, 2, 0, &g_camera->targetController, 0, 0);
     }
@@ -1174,6 +1199,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     Vec4 radius;
     UpdatePlacedObject(self, dt);
     switch (self->state) {
+    // 5, leaving: start the fade when its time comes.
     case 5: {
         f32 t = self->fadeTime;
         f32 zero = 0.0f;
@@ -1185,6 +1211,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         }
         return;
     }
+    // 4, announcing: show the destination's caption unless a text box is in the way.
     case 4:
         if (D_0026FA64 == 0) {
             if (D_002701C4 != 0 || g_typedTextCaptionBox.state == 1 || g_typedTextCaptionBox.state == 2
@@ -1204,6 +1231,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     default:
         return;
     }
+    // Where the player is: inside the zone, or near it (within 1000 across and 300 up or down).
     Collider* player = (Collider*)GetActiveSwitchedCollider();
     if (player == 0) {
         return;
@@ -1217,6 +1245,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         }
     }
     switch (self->state) {
+    // 3, armed: entering leaves; coming near in view announces.
     case 3:
         if (inside != 0) {
             StartObjectSubGroupFinish(self);
@@ -1239,6 +1268,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
             SetObjectSubGroupState(self, 3);
         }
         break;
+    // 1, just stepped out: stepping back in returns to 0; after a while outside it arms.
     case 1:
         if (inside != 0) {
             SetObjectSubGroupState(self, 0);
@@ -1246,6 +1276,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
             SetObjectSubGroupState(self, 3);
         }
         break;
+    // 0, the player starts inside: wait until he steps out.
     case 0:
         if (inside == 0) {
             SetObjectSubGroupState(self, 1);
@@ -1380,6 +1411,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     if (((SwitchedCollider*)target)->desc05()->isImmuneToHit((SwitchedCollider*)target, self->rec.hitKind) != 0) {
         return;
     }
+    // Nothing unless the two bounding spheres meet.
     s32 far = 1;
     f32 r = self->sphereRadius;
     f32 sum = r + target->sphereRadius;
@@ -1393,6 +1425,8 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         return;
     }
     result = 0;
+    // A pit: it takes only a collider falling or at rest wholly inside it (its sphere, or every
+    // edge of its mesh).
     if (self->rec.hitKind == HIT_KIND_PIT) {
         if (0.0f < target->velocity.z) {
             return;
@@ -1421,6 +1455,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             }
         }
     } else {
+        // Anything else: a collider whose centre is outside needs a real contact with it.
         s32 inside;
         if ((self->colliderFlags & ((u64)0x8000 << 25)) != 0) {
             u128 d = Vu0::Sub(Vu0::Q(target->worldPos), mine);
@@ -1451,6 +1486,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             }
         }
     }
+    // Hit the collider with the tracker's kind.
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, (void*)result, (HitRequest*)&hit);
     ((SwitchedCollider*)target)->desc05()->applyHit((SwitchedCollider*)target, &hit);

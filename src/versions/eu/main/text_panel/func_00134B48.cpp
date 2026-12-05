@@ -42,6 +42,8 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* gs)
     s32 i;
     s32 shown = 0;
     TextPointObject* nearest = 0;
+    // The text points within 4000 and in view, farthest first; the one nearest the screen's focus
+    // point is the main one.
     s32 count = GatherObjectsById(g_currentWorld, 5, 0x82, 0, 0x20, objs);
     SortElements(objs, count, 4, (s32 (*)(const void*, const void*))CompareEntriesFarthestFirst);
     f32 best = 3.4028235e+38f;
@@ -68,6 +70,8 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* gs)
             }
         }
     }
+    // Each label: its text with spaces for underscores, faded and shrunk away from the screen's
+    // centre (the others more), framed, with a pointer line down to the point.
     for (i = 0; i < shown; i++) {
         TextPointObject* point = objs[i];
         ConvertPositionToWorld(point, &pos);

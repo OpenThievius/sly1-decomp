@@ -8,6 +8,9 @@ struct SpinningSprite_eu {
     s32 icon;
     f32 alphaScale;         // 0x598: AimReticle::alphaScale
 };
+// Draws the spinning sprite element (an icon): its alpha fades toward 1 while menus and fades are
+// clear and toward 0 otherwise (snapping at once when the camera snaps), and when visible it draws
+// the icon turned by the element's angle.
 void DrawSpinningSpriteElement(SpinningSprite_eu* self)
 {
     Rgba4 col;
@@ -16,6 +19,7 @@ void DrawSpinningSpriteElement(SpinningSprite_eu* self)
     if (self->icon == 0) {
         return;
     }
+    // Fade in and out with the menus
     f32 target = AreMenusAndFadeClear() != 0 ? 1.0f : 0.0f;
     if (g_camera->snapping != 0) {
         self->alphaScale = target;
@@ -25,7 +29,9 @@ void DrawSpinningSpriteElement(SpinningSprite_eu* self)
     if (self->alphaScale == 0.0f) {
         return;
     }
+    // packet data: skips the GIF tag quadword, not an object field
     AppendPacketQuadwords(&g_gsPacketWriter, ((SpriteIcon*)self->icon)->packets->count - 1, ((SpriteIcon*)self->icon)->packets->data + 0x10);
+    // The icon's quad, spun by the clock, at the reticle's point on screen
     BeginGifTag(&g_gsPacketWriter, 0, 1, 0xE);
     AddGifRegisterWrite(&g_gsPacketWriter, 0x47, 0x30000);
     *(u32*)&col = 0x80FFFFFF;

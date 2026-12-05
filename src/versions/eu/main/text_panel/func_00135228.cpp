@@ -20,6 +20,8 @@ void DrawTextPanelBlocks(PalCaptionBox* self, PacketWriter* gs)
             u8 c1[4];
             u8 c2[4];
             u8 out[4];
+            // Each block ramps toward full while something wanted lies off screen that way; its
+            // colour runs from dark grey to a pulse between two olive tones, at half alpha.
             *(u32*)c0 = 0xFF408080;
             *(u32*)c1 = 0xFF406060;
             *(u32*)c2 = 0xFF404040;

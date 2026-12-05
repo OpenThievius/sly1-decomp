@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the movie selector's font, colour and frame are PalMovieSelector's (the colour and frame 0x310
-// later than US's); the code is US's.
+// Sets the movie selector up and sizes it for its title and 4x4 grid (InitMovieSelector in
+// selection_menus.cpp). PAL: the movie selector's font, colour and frame are PalMovieSelector's
+// (the colour and frame 0x310 later than US's); the code is US's.
 
 void InitMovieSelector(PalMovieSelector* self)
 {

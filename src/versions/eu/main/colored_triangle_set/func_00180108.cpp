@@ -9,6 +9,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     BuildUniformScaleAboutPoint(0, matrix, scale);
     matrix[12] = screenX;
     matrix[13] = screenY;
+    // Alpha blending on, then each group as a triangle list in its colour.
     BeginGifTag(&g_gsPacketWriter, 0, 1, 0xE);
     AddGifRegisterWrite(&g_gsPacketWriter, 0x47, 0x31001);
     AddGifRegisterWrite(&g_gsPacketWriter, 0x42, 0x44);

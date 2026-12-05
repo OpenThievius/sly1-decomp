@@ -11,6 +11,8 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* readPositio
     Vec4 d;
     s32 want;
     s32 i = 0;
+    // Each object's place and its distance from the camera (less its radius); found clue bottles,
+    // or detached objects, sort last.
     s32 n = GatherObjectsById(g_currentWorld, 0x105, kind, 0, 0x80, objs);
     PanelEntry* e;
     for (; i < n; i++) {
@@ -20,6 +22,7 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* readPositio
         e->key = Vu0::Distance(e->v, *(PanelEntryPosition*)g_camera->position) - e->radius;
     }
     HeapSortRecords(entries, n, 0x20, (s32 (*)(void*, void*))(kind == 0x2E ? CompareEntriesFlaggedLast : CompareEntriesByAttachedKey));
+    // A new marker may start only a quarter second after the last.
     s32 mayStart = 1;
     FillMemory(self->blockA, 0, 0x10);
     if (!(g_panelStartCooldown < g_gameClock.time - *(f32*)&self->countA)) {
@@ -27,6 +30,8 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* readPositio
     }
     for (i = 0; i < n;) {
         e = &entries[i];
+        // Wanted: in state 1, among the nearest limit, within range and (a clue bottle) not found
+        // yet. One off screen lights the edge block toward it.
         if (kind == 0x2E) {
             GetClueBottleFound((ClueBottle*)e->obj, &want);
             want = want == 0 && self->state == 1 && i < limit && e->key < range;
@@ -54,6 +59,7 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* readPositio
                 self->blockA[3] = 1;
             }
         }
+        // A wanted object in view gets a marker effect; one no longer wanted ends its marker.
         s32 next = i + 1;
         void* effect = 0;
         s32 j;

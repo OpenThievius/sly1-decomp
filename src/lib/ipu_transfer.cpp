@@ -58,12 +58,15 @@ void SaveIpuDmaChannels(IpuDmaState* out)
 // it).
 void RestoreIpuDmaChannels(IpuDmaState* state)
 {
+    // The input channel resumes from the quadwords still queued in the IPU's FIFO, which go back
+    // into the transfer
     u32 bitPosition = (u32)state->bitPosition;
     u32 bitOffset = bitPosition & 0x7Fu;
     u32 queued = ((bitPosition >> 16) & 3u) + ((bitPosition >> 8) & 0xFu);
     s32 inAddress = state->inAddress - (s32)(queued << 4);
     s32 inCount = state->inCount + (s32)queued;
 
+    // Restart the output channel where it stopped
     if (state->outAddress != 0) {
         if (state->outCount != 0) {
             *(volatile u32*)0x1000B010 = state->outAddress;
@@ -71,6 +74,7 @@ void RestoreIpuDmaChannels(IpuDmaState* state)
             StartIpuOutputTransfer(state->outControl | 0x100);
         }
     }
+    // Put the bit decoder back at the saved bit offset, waiting for the IPU between commands
     while (*(volatile s32*)0x10002010 < 0) {
         ;
     }
@@ -78,6 +82,7 @@ void RestoreIpuDmaChannels(IpuDmaState* state)
     while (*(volatile s32*)0x10002010 < 0) {
         ;
     }
+    // Restart the input channel, if it had anything left
     if (inAddress == 0) {
         return;
     }

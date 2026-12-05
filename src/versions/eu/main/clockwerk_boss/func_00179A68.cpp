@@ -41,6 +41,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     case JETPACK_MODE_FLY:
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL: {
+        // Move the reticle within a window about the aim target: the stick sets where it
+        // heads while flying, the window's centre otherwise.
         Vec4 at;
         Vec4 pos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &at);
@@ -80,6 +82,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             BuildBasisFromXAndZHint(&dir, &g_unitZVector, &mats[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &mats[i], &mats[i]);
         }
+        // The steering offsets: from the stick while flying, eased upward through the hit or
+        // fall clip otherwise.
         ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
         ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
         ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
@@ -109,6 +113,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 rel;
         Mat3 tilt;
         Vec4 axis;
+        // The jetpack's target rotation: facing the aim frame, tilted into its motion, and
+        // pitched and yawed by the stick; the third part aims at the reticle.
         TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
         f32 sx = pad->stickX;
         if (rel.x < 0.0f) {
@@ -138,6 +144,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &aim, &aim);
         break;
     }
+    // Other modes: face the heading, parts at rest.
     default:
         BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->targetRot);
         for (i = 0; i < 2; i++) {
@@ -146,6 +153,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         aim = g_identityMatrix;
         break;
     }
+    // Ease the parts toward their aims.
     Mat3 rot;
     for (i = 0; i < 2; i++) {
         ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &rot, 0);

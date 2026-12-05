@@ -25,6 +25,7 @@ f32 Arctangent(f32 x)
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
+    /* |x| of 2^34 or more: +-pi/2, or NaN for a NaN */
     if (magnitude >= 0x50800000) {
         if (magnitude > 0x7F800000) {
             return x + x;
@@ -34,6 +35,7 @@ f32 Arctangent(f32 x)
         }
         return -g_atanAnchorHead[3] - g_atanAnchorTail[3];
     }
+    /* |x| under 7/16: the series alone, or x itself when x is tiny (raising inexact) */
     if (magnitude < 0x3EE00000) {
         if (magnitude < 0x31000000) {
             if (g_tenTo30 + x > g_one) {
@@ -42,6 +44,7 @@ f32 Arctangent(f32 x)
         }
         anchor = -1;
     } else {
+        /* Otherwise reduce |x| to the anchor nearest it: atan(1/2), pi/4, atan(3/2) or pi/2 */
         x = AbsoluteValue(x);
         if (magnitude < 0x3F980000) {
             if (magnitude < 0x3F300000) {
@@ -61,6 +64,7 @@ f32 Arctangent(f32 x)
             }
         }
     }
+    /* The series in x, split into odd and even terms of x^4 */
     x2 = x * x;
     x4 = x2 * x2;
     oddSum = x2 * (g_atanCoefficients[0] + x4 * (g_atanCoefficients[2] + x4 * (g_atanCoefficients[4] + x4 * (g_atanCoefficients[6] + x4 * (g_atanCoefficients[8] + x4 * g_atanCoefficients[10])))));
@@ -68,6 +72,7 @@ f32 Arctangent(f32 x)
     if (anchor < 0) {
         return x - x * (oddSum + evenSum);
     }
+    /* The anchor's angle plus the reduced angle, with the sign of the original x */
     x2 = g_atanAnchorHead[anchor] - ((x * (oddSum + evenSum) - g_atanAnchorTail[anchor]) - x);
     return bits < 0 ? -x2 : x2;
 }

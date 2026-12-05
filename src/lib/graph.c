@@ -99,6 +99,7 @@ void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode)
     u16 ext;
 
     switch (mode) {
+    /* Full reset: reset the GS through CSR, then read its revision from CSR's ID byte */
     case 0:
         params = GetGsParams();
         *(volatile u64*)0x12001000 = 0x200;
@@ -116,9 +117,11 @@ void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode)
         }
         SetVideoModeSyscall(interlace & 1, (u8)videoMode, fieldMode & 1);
         return;
+    /* Reset only */
     case 1:
         *(volatile u64*)0x12001000 = 0x100;
         return;
+    /* Record the mode and set it without resetting */
     case 5:
         params = GetGsParams();
         params->field = (fieldMode != 0);
@@ -191,12 +194,14 @@ void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm
     DefineDisplayEnvironment((GsDispEnv*)(base + 0x28), psm, w, h, 0, 0);
     DefineDrawEnvironment(base + 0x60, psm, w, h, ztest, zpsm);
     DefineDrawEnvironment(base + 0x150, psm, w, h, ztest, zpsm);
+    /* The clear packets draw a black rectangle over the frame, centred at 2048, 2048 */
     if (clear) {
         s32 left = 0x800 - (w >> 1);
         s32 top = 0x800 - (h >> 1);
         DefineClearPacket(base + 0xE0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
         DefineClearPacket(base + 0x1D0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
     }
+    /* Each half's GIF tag covers its 8 environment registers, or 14 with the clear packet */
     *(V128*)&self->tag50 = 0;
     *(V128*)&self->tag140 = 0;
     self->tag50.count = clear ? 14 : 8;
@@ -207,6 +212,8 @@ void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm
     self->tag140.last = 1;
     self->tag140.words = 1;
     self->tag140.kind = 14;
+    /* Interlaced frame mode, or no interlacing: the second display buffer and the first drawing
+     * buffer start half the counted pages in */
     pages = CountFrameBufferPages(psm, w, h);
     if ((*mode & 0xFFFF0000FFFFULL) == 0x100000001ULL || *(s16*)mode == 0) {
         s16 half = pages >> 1;
@@ -287,6 +294,7 @@ void DefineDisplayEnvironment(GsDispEnv* env, s16 psm, s16 w, s16 h, s16 dx, s16
 {
     GsParam* params = GetGsParams();
 
+    /* PMODE: read circuit 1 only; SMODE2: interlace and field or frame mode */
     env->pmode = 0x66;
     if (params->interlace != 0) {
         if (params->field != 0)
@@ -297,6 +305,8 @@ void DefineDisplayEnvironment(GsDispEnv* env, s16 psm, s16 w, s16 h, s16 dx, s16
         env->smode2 = 2;
     }
     env->dispfb = ((u64)(psm & 0xF) << 15) | ((u64)(((w + 63) >> 6) & 0x3F) << 9);
+    /* DISPLAY: the screen's origin for NTSC (mode 2) or PAL (mode 3), with the height doubled for
+     * an interlaced frame mode */
     if (params->mode == 2) {
         if (params->interlace == 1) {
             env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x27C) & 0xFFF, (dy + 0x32) & 0xFFF, MAGH(w) - 1,
@@ -319,8 +329,8 @@ void DefineDisplayEnvironment(GsDispEnv* env, s16 psm, s16 w, s16 h, s16 dx, s16
     env->bgcolor = 0;
 }
 
-/* Returns the GS pages a frame buffer of a pixel format and size takes, doubled when g_gsParams
- * says interlaced frame mode. */
+/* Returns the GS pages a frame buffer of a pixel format and size takes, doubled unless g_gsParams
+ * says interlaced field mode. */
 s32 CountFrameBufferPages(s16 psm, s16 w, s16 h)
 {
     u64* bits = (u64*)GetGsParams();
@@ -369,6 +379,7 @@ typedef struct GsDrawEnv {
 s32 DefineDrawEnvironment(void* packet, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm)
 {
     GsDrawEnv* env = (GsDrawEnv*)packet;
+    /* Frame and z buffers: the z buffer follows the frame's pages; with ztest 0, ZMSK is set */
     env->frameAddr = 0x4C;
     env->frame = ((u64)(((w + 63) >> 6) & 0x3F) << 16) | ((u64)(psm & 0xF) << 24);
     env->zbufAddr = 0x4E;
@@ -377,10 +388,12 @@ s32 DefineDrawEnvironment(void* packet, s16 psm, s16 w, s16 h, s16 ztest, s16 zp
     } else {
         env->zbuf = (u64)(s16)CountFrameBufferPages(psm, w, h) | ((u64)(zpsm & 0xF) << 24);
     }
+    /* Centre the w by h frame on 2048, 2048 and scissor it to that frame */
     env->xyoffsetAddr = 0x18;
     env->xyoffset = (((u64)2048 - (w >> 1)) << 4) | ((((u64)2048 - (h >> 1)) << 4) << 32);
     env->scissorAddr = 0x40;
     env->scissor = ((u64)(w - 1) << 16) | ((u64)(h - 1) << 48);
+    /* Primitive mode from PRIM, colour clamping, and dithering for a 16-bit format */
     env->prmodecontAddr = 0x1A;
     env->prmodecont.on = 1;
     env->colclampAddr = 0x46;
@@ -391,6 +404,7 @@ s32 DefineDrawEnvironment(void* packet, s16 psm, s16 w, s16 h, s16 ztest, s16 zp
     } else {
         env->dthe.on = 0;
     }
+    /* Depth test: ztest's method, or always pass */
     env->testAddr = 0x47;
     if (ztest != 0) {
         env->test = ((u64)(ztest & 3) << 17) | 0x10000;

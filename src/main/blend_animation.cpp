@@ -94,6 +94,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     s32 i;
     BlendItem* item;
     BlendTrack* buf;
+    // The first item with a source; its fields are the blend's own.
     for (i = 0; ; i++) {
         if (i >= count) {
             *out = 0;
@@ -104,6 +105,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     }
     BlendSourceAnim* src = item->src;
     PushBackMemoryMark();
+    // The blend record, its copy of the items and its key sequences.
     BlendAnimation* anim = (BlendAnimation*)CreateTypedRecord(0x84, ctx->world, ctx, -1, -1);
     anim->vtbl[7](anim);
     anim->nitems = count;
@@ -117,6 +119,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
         key->count = keyB[k];
         key->pairs = (BlendTimeScale*)AllocateFrontMemory(key->count << 3);
     }
+    // A scratch table of combined tracks, room for every source's tracks.
     s32 total = 0;
     for (i = 0; i < count; i++) {
         item = (BlendItem*)(items + i * stride);
@@ -124,6 +127,9 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     }
     buf = (BlendTrack*)AllocateZeroedBackMemory(total * 0x1C);
     s32 used = 0;
+    // Merge the sources' tracks by key: each track key gets one combined curve of each kind
+    // (position, rotation, weight, and each indexed weight) whose slot i is item i's curve. A
+    // combined curve is closed only when every source's curve is.
     for (i = 0; i < count; i++) {
         item = (BlendItem*)(items + i * stride);
         if (item->src == 0) continue;
@@ -196,6 +202,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
             }
         }
     }
+    // Keep the combined tracks and take the first source's end mode, speed and event lists.
     anim->count = used;
     anim->grps = (BlendTrack*)CopyToFrontMemory(used * 0x1C, buf);
     anim->endMode = src->endMode;
@@ -229,6 +236,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* base, s32 off, s32 keyCount
         BlendTimeScale* first = cursor;
         s32 n;
         s32 bytes = keyCount * 8;
+        // Each marker's time in the item's clip.
         if (keyCount > 0) {
             s32* v = keys;
             n = keyCount;
@@ -239,6 +247,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* base, s32 off, s32 keyCount
                 cursor++;
             } while (n != 0);
         }
+        // Each pair's length runs to the next marker's time, the last one's round the clip's end.
         cursor = first;
         BlendTimeScale* prev = (BlendTimeScale*)((u8*)cursor + (bytes - 8));
         if (keyCount > 0) {
@@ -283,6 +292,7 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 offset, s32 
         *duration = total;
         return;
     }
+    // Each key's length: the items' lengths for it, by weight.
     for (k = 0; k < nKeys; k++) {
         keys[k].b = 0.0f;
         for (j = 0; j < count; j++) {
@@ -293,6 +303,8 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 offset, s32 
         }
         total += keys[k].b;
     }
+    // The blend's phase: the weighted clips' phases at the first key averaged, each taken within
+    // half a turn of the first.
     f32 sum;
     f32 ref;
     s32 first = 1;
@@ -315,6 +327,7 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 offset, s32 
             }
         }
     }
+    // The keys' starts follow on from that phase, round the total.
     keys[0].a = WrapModulo(sum, 1.0f) * total;
     for (k = 1; k < nKeys; k++) {
         f32 s = keys[k - 1].a + keys[k - 1].b;
@@ -364,6 +377,7 @@ void SetBlendItemWeights(BlendAnimationView* self, s32 stride, s32 itemCount, vo
     BlendSequence* ent;
     ListFrame frame;
 
+    // The players' times as phases of the old duration, then back to times of the new one.
     if (node != 0) {
         do {
             node->time = node->time / self->blendedDuration;

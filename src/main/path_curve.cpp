@@ -142,6 +142,7 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, Vec4
     f32 frac = -1.0f;
     f32 bestDist = 3.4028234663852886e+38f;
     s32 count = n - 1;
+    // Each segment (flattened by the anchor's constraint when given): the closest point on it.
     for (s32 i = 0; i < count; i++) {
         Vec4 toPos, pt, segment;
         Vu0::Q(toPos) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(pts[i]));
@@ -175,6 +176,7 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, Vec4
             best = i;
         }
     }
+    // The winner's point, fraction and direction.
     if (outIdx != 0) {
         *outIdx = best;
     }
@@ -203,6 +205,8 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, s3
     s32 fwd = 0;
     f32 frac;
     Vec4 segment;
+    // Step back while pos lies before the segment, forward while past its end, stopping at an
+    // open end or on turning round.
     for (;;) {
         Vec4 toPos, segmentCopy;
         *(Vu0::Vec*)&toPos = Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(pts[idx]));
@@ -253,6 +257,7 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, s3
         }
         fwd = 1;
     }
+    // The point, fraction and direction found.
     if (outIdx != 0) {
         *outIdx = idx;
     }

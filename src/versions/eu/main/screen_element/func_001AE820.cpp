@@ -8,6 +8,9 @@ void SetTextLayoutVerticalPlacement(void* out, s32 flag);
 void* InitTextReader(void* out, void* p, void* handle, s32 extra);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
 
+// Draws the line of the completion percent with a changing glyph in front, using the current time
+// to slide it in and out (it is kept shown for 2 seconds in mode 2, then closed after one second
+// once the background job has ended).
 void DrawCyclingGlyphElement(PalCyclingGlyphElement* self)
 {
     u8 out[0x20];
@@ -26,6 +29,7 @@ void DrawCyclingGlyphElement(PalCyclingGlyphElement* self)
     if (self->mode == 0) {
         return;
     }
+    // With the letterbox it stays 2 s; otherwise it hides a second after the save job ends
     d = g_elapsedTime - self->since;
     if (self->mode == 2) {
         if (g_letterboxMode == self->mode) {

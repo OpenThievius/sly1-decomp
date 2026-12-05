@@ -128,6 +128,7 @@ void StartChainLink(ChainLink* self)
     if (self->parent != 0 && IsObjectOfKind(self->parent, 0x5E) != 0) {
         return;
     }
+    // Count the links down the chain, each the first link among its object's children.
     p = self;
     if (self != 0) {
         do {
@@ -143,6 +144,8 @@ void StartChainLink(ChainLink* self)
         self->stepCount = 0;
         return;
     }
+    // One step per link and one for the tip: each link's object, position, length and the offset
+    // of the next link (the tip offset for the last).
     self->stepCount++;
     self->steps = (ChainStep*)AllocateZeroedFrontMemory(self->stepCount << 6);
     step = self->steps;
@@ -237,6 +240,7 @@ void SimulateChain(ChainLink* self)
     Vec4 axis;
     Vec4 b;
     Vec4 c;
+    // After a move: take the links' positions and motion from their objects again.
     if (self->resync != 0) {
         for (i = 0; i < self->stepCount - 1; i++) {
             step = &self->steps[i];
@@ -248,6 +252,7 @@ void SimulateChain(ChainLink* self)
         }
         self->resync = 0;
     }
+    // The fixed head (and the second point, when the head does not swing) follow the object.
     step = self->steps;
     step->pos = self->worldPos;
     ComputeObjectMotionInFrame(self, 0, &step->pos, &step->vel, 0, 0, 0);
@@ -256,6 +261,7 @@ void SimulateChain(ChainLink* self)
         TransformPointBetweenFrames(self, 0, &step[-1].restOffset, &step->pos);
         ComputeObjectMotionInFrame(self, 0, &step->pos, &step->vel, 0, 0, 0);
     }
+    // Gravity on the free links.
     for (i = first; i < self->stepCount; i++) {
         step = &self->steps[i];
         *(Vec*)&step->vel = Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockDt(&g_gameClock)));
@@ -263,6 +269,7 @@ void SimulateChain(ChainLink* self)
     f32 h = ClockDt(&g_gameClock) / (f32)self->iterations;
     s32 k;
     for (k = 0; k < self->iterations; k++) {
+        // The direction the first free link bends from.
         if (self->headSwings != 0) {
             *(Vec*)&d = Vu0::RotateUntied(self->initialRot, Vec::Of(self->steps[0].restOffset));
             if (self->parent != 0) {
@@ -271,6 +278,8 @@ void SimulateChain(ChainLink* self)
         } else {
             *(Vec*)&d = Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos));
         }
+        // Each link: bent back within maxBend of the one before, damped, pulled straight by the
+        // bend stiffness, and moved.
         for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
@@ -295,6 +304,7 @@ void SimulateChain(ChainLink* self)
             *(Vec*)&step->pos = Vu0::MulAddX(Vec::Of(step->pos), Vec::Of(step->vel), Vec::Scalar(h));
             d = a;
         }
+        // Then set each link back to its length; along the segment it moves as the link before.
         for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
@@ -313,6 +323,7 @@ void SimulateChain(ChainLink* self)
     Mat3 R;
     Mat3 M;
     Mat3 m;
+    // Turn each link's object along its segment, down the chain from the head's frame.
     if (self->headSwings != 0) {
         if (self->parent != 0) {
             m = ((PlacedObject*)self->parent)->worldRot;
@@ -418,6 +429,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
     if (HasAnimationDrivenAttachment(self) != 0) {
         ResetTintBlendColliderOrientation(self);
     }
+    // The contacts held this frame knock back the colliders that claim them.
     BodyContact* head = ((BodyContact*)self->heldContacts);
     if (head != 0) {
         contact = head;
@@ -445,6 +457,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
         FreePooledContactChain(self->world, ((BodyContact*)self->heldContacts));
         self->heldContacts = 0;
     }
+    // The attached part's springs, by the time since the tint began.
     {
         f32 d = g_gameClock.time - self->tintStartTime;
         f32 x = g_tintSpringCurve[0] + d * (g_tintSpringCurve[1] + d * g_tintSpringCurve[2]);
@@ -707,6 +720,7 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
     }
     self->tintStartTime = g_gameClock.time;
     ClearRootObjectStateBits(self->world, self, 7);
+    // A knockback with a reply: throw the collider and its part away along its heading.
     if (req->kind == HIT_KIND_KNOCKBACK && req->onHit != 0) {
         req->onHit(req->context, self);
         {
@@ -739,6 +753,8 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
 }
     }
     HitRequestOrNotice msg;
+    // With a charm it is only tinted (state 2); without, Sly is put back in and knocked away
+    // (state 3).
     if (HasLuckyCharm() || g_player == 0) {
         SetTintBlendColliderState(self, 2);
     } else {
@@ -807,6 +823,7 @@ void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, Mess
 {
     s32 loc[2];
 
+    // 0x14, the walker changed: its keys are read and not used.
     if (code != 0x13) {
         if (code == 0x14) {
             if (rec == (MessageBody*)self->walker) {
@@ -815,6 +832,7 @@ void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, Mess
             }
         }
     } else {
+        // 0x13 from the walker's player: messages 0x15E and 0x15F arm and disarm the press.
         StateWalker* dev = self->walker;
         s32 key = rec->sourceId;
         if (dev != 0 && key == (s32)dev->player) {
@@ -831,6 +849,7 @@ void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, Mess
     HandleSwitchedColliderNotification(self, code, rec);
 }
 
+// 1 while the collider is tinted, else 0.
 s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self)
 {
     return self->tinted != 0;
@@ -844,6 +863,7 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
 {
     s32 old = self->state;
     if (mode != old) {
+        // Leaving a hit state (2, 3): the tint starts to fade.
         switch (old) {
         case 2:
             self->tintFadeTime = g_gameClock.time;
@@ -853,6 +873,8 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
             self->tintFadeTime = g_gameClock.time;
             break;
         }
+        // 0 and 1 walk the walker to their keys (0x351, 0x352); the hit states 2 (with a charm)
+        // and 3 (without one, Sly is thrown off) jump it to theirs, the tint held.
         switch (mode) {
         case 0:
             SetStateWalkerTarget((StateWalker*)self->walker, 0x351);
@@ -870,6 +892,8 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
             self->tintFadeTime = 3.40282347e+38f;
             break;
         }
+        // Only state 1 can be hit and reached: it alone keeps its heading velocity and its
+        // pickup reach.
         switch (mode) {
         case 0:
         case 2:

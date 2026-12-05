@@ -31,6 +31,7 @@ s32 OpenFile(const char* name, u32 flags, ...)
     s32* reply;
     SemaphoreParams params;
 
+    // One request at a time, to a file service of a known version, with a free handle.
     LockFileRequests(0);
     if (g_fileClientOpen == 0) {
         OpenFileClient();
@@ -44,6 +45,8 @@ s32 OpenFile(const char* name, u32 flags, ...)
         UnlockFileRequests();
         return -0x13;
     }
+    // The request: the name (cut at 0x400 bytes), the flags without their top bits, the mode and
+    // the handle's index, with a semaphore the reply posts.
     mode = *(s32*)((char*)__builtin_next_arg(flags) - 48);
     for (i = 0; i < 0x400; i++) {
         if ((request->name[i] = name[i]) == 0) {
@@ -64,6 +67,7 @@ s32 OpenFile(const char* name, u32 flags, ...)
     request->result = (s32)&out;
     request->sema = sema;
     request->resultSize = 4;
+    // Send it; a refused call or a zero result fails, otherwise wait for the reply.
     if (CallRemoteService(&g_fileClient, 0, 0, &g_fileRequestBuffer, 0x418, g_fileCallResult, 4, 0, 0) < 0) {
         FreeSemaphore(sema);
         UnlockFileRequests();
@@ -78,6 +82,7 @@ s32 OpenFile(const char* name, u32 flags, ...)
     }
     AwaitSemaphore(sema);
     FreeSemaphore(sema);
+    // A failed open frees the handle; a good one records the IOP's file id and the flags.
     if (out < 0) {
         AwaitSemaphore(g_fileHandleTableSemaphore);
         entry->used = 0;

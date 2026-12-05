@@ -61,11 +61,14 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
+    /* |x| <= pi/4 needs no reduction */
     if (magnitude <= 0x3F490FD8) {
         parts[0] = x;
         parts[1] = 0.0f;
         return 0;
     }
+    /* |x| <= 3pi/4: one pi/2 off, in two pieces (three near pi/2 itself, where the first
+     * cancels) */
     if (magnitude <= 0x4016CBE3) {
         if (bits > 0) {
             scaled = x - g_halfPiHead1;
@@ -91,6 +94,8 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
             return -1;
         }
     }
+    /* |x| up to about 2^7 pi/2: n is the nearest multiple; when the subtraction cancels many
+     * bits (n's multiple matches x, or the exponent drops), pi/2's next pieces refine it */
     if (magnitude <= 0x43490F80) {
         absX = AbsoluteValue(x);
         quadrant = (s32)(absX * g_invHalfPi + g_half);
@@ -129,10 +134,12 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
         }
         return quadrant;
     }
+    /* Infinity and NaN give NaN */
     if (magnitude > 0x7F7FFFFF) {
         parts[0] = parts[1] = x - x;
         return 0;
     }
+    /* Large arguments: x as three 8-bit digits, reduced against the digits of 2/pi */
     exponent = (magnitude >> 23) - 134;
     BITS_TO_FLOAT(scaled, magnitude - (exponent << 23));
     for (i = 0; i < 2; i++) {

@@ -10,6 +10,8 @@ struct CaptionBox_eu {
 
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
+    // A stick push or a face button lets go of anything the animation carries; otherwise the
+    // frame is ignored.
     if (HasAnimationDrivenAttachment(self)) {
         if (!(0.0f < pad->stickMagnitude) && (pad->flags & 0xF0) == 0) {
             return;
@@ -17,6 +19,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         ReleaseAnimationDrivenAttachments(self);
     }
     PadRecord blank;
+    // Control blocked (an element holds it, or an activation is queued): cancel the states that
+    // need the pad and read a cleared pad record instead.
     if (g_controlBlockingElementCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
         switch (self->state) {
         case PLAYER_STATE_BINOCUCOM:
@@ -47,6 +51,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         FillMemory(&blank, 0, sizeof(blank));
         pad = &blank;
     }
+    // While the entry queue walks Sly through a scripted entrance, the pad is cleared and the
+    // queue drives him; Start (0x800) skips to the level the queue leads to.
     if (self->state != PLAYER_STATE_HURT) {
     if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
         EntryQueue* queue = self->entryQueue;
@@ -78,6 +84,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     } else {
         ReadTurningColliderStickHeading(self, pad);
     }
+    // Decide whether X (0x40) jumps from here: a floor just below, a hang, a swing or a context
+    // move allow it; a press that cannot jump yet is remembered for 0.1 s (jump buffering).
     s32 skipStep = 0;
     s32 noFloor = 0;
     s32 moving;
@@ -156,6 +164,7 @@ held:
     moving = 0.0f < self->stickLevel;
     s32 aim = pad->buttons & 0x20;
     s32 modeKey = 0;
+    // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
     if (pad->flags & 0x10) {
         modeKey = g_selectedPowerUp == POWER_UP_DIVE;
     }
@@ -186,11 +195,15 @@ held:
             }
         }
     }
+    // Change state until the chosen state is the current one: each case maps the inputs
+    // gathered above to the next state.
     for (;;) {
         s32 state = self->state;
         s32 sub = self->subState;
         s32 target;
+        // Entering the new state: its state graph entry, part layers and set-up.
         switch (state) {
+        // Hurt: the Lucky Charm lets X stamp a press that ends the hit early.
         case 4:
             if (HasLuckyCharm()) {
                 if (pad->flags & 0x40) {
@@ -204,6 +217,7 @@ held:
                 sub = self->subState;
             }
             break;
+        // Stand: jump, fall, dive, a Circle target, the Binocucom, or run when the stick moves.
         case 0:
             if ((self->caneMode == PLAYER_CANE_MODE_RECOIL_A || self->caneMode == PLAYER_CANE_MODE_RECOIL_B) && self->nextAttackAllowed == 0) {
                 break;
@@ -244,6 +258,7 @@ held:
                 sub = -1;
             }
             break;
+        // Run: as standing, back to standing when the stick is released.
         case 1:
             if (jump) {
                 state = 2;
@@ -282,6 +297,7 @@ held:
                 sub = -1;
             }
             break;
+        // Eight-way walk: always returns to standing unless something else is chosen.
         case 5:
             if (jump) {
                 state = 2;
@@ -312,6 +328,8 @@ held:
             state = 0;
             sub = -1;
             break;
+        // Air: once the move allows it, Circle picks a leap target, Square a jump attack, the
+        // Dive key a dive collection; a fresh jump starts a double jump.
         case 2: {
             s32 ready = !(sub == 10 || sub == 11 || sub == 13 || sub == 12 || sub == 14 || sub == 15 || sub == 8)
                 && (sub != 5 || g_gameClock.time - self->subStateStartTime > 0.05f);
@@ -349,6 +367,7 @@ held:
             }
             break;
         }
+        // Swing or climb: X jumps off.
         case 3:
         case 7:
             if (jump) {
@@ -357,6 +376,7 @@ held:
                 self->jumpKind = 1;
             }
             break;
+        // Context move: X leaves the barrel, rail or spire; releasing Circle ends the move.
         case 6:
             if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
                 if (jump) {
@@ -399,6 +419,7 @@ held:
                 self->jumpKind = 4;
             }
             break;
+        // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.
         case 12:
             if (skipStep) {
                 if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
@@ -422,6 +443,7 @@ held:
                 sub = -1;
             }
             break;
+        // Roll: ends when Triangle is released after the minimum roll time; steers by the stick.
         case 13:
             if (!(pad->buttons & 0x10) && g_gameClock.time - self->stateStartTime > g_rollMinDuration) {
                 sub = 0x38;
@@ -446,6 +468,7 @@ held:
         jump = 0;
         falling = 0;
     }
+    // Run the chosen state's own control for this frame.
     HandlePlayerSquareButton(self, pad);
     switch (self->state) {
     case PLAYER_STATE_WALK_EIGHT_WAY:

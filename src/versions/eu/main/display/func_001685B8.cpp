@@ -8,6 +8,7 @@ void ResetDisplayBuffers(void)
     SignalDisplaySync();
     g_displayFlipBusy = 0;
     ResetGs(0, 1, 3, 1);
+    // Count fields again from the one the GS shows now, and show the cleared buffer
     u32 field = (*(u32*)0x12001000 >> 13) & 1;
     s32 frame = g_displayFrameCounter;
     g_fieldOffsetMode = 0;

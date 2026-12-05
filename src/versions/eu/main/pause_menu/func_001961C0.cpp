@@ -4,6 +4,7 @@
 extern f32 D_eu_0026BB38;
 extern f32 D_eu_0026BB3C;
 
+// Backs out of the page on view, as US's; the language page closes the menu.
 void CancelPauseMenuPage(PalPauseMenu* self)
 {
     switch (self->page) {

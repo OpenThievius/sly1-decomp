@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: draws the 620-wide HUD bar (two coloured segments) with PAL's own constants.
+// PAL: the loading bar (DrawLoadProgressBar) at PAL's own screen height; the part loaded in the
+// bar colour, the rest in the colour of the current stall count.
 void DrawLoadProgressBar(LoadProgress* o)
 {
     BarPacket buf;

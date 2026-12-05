@@ -2,6 +2,9 @@
 #include "pal_screen_element.h"
 // PAL: the pause menu's stage is at 0x58C (not 0x27C) and the cycling glyph's flag at 0x570 (not 0x260).
 
+// When a save is wanted (saveSlot), either opens the pause menu's page 0x14 when the save option bit
+// 0x100 is not set, or starts SaveGameToMemoryCardSlot as a background job and shows the cycling
+// glyph.
 void StartMemoryCardSave(MemoryCard* self)
 {
     if (self->saveSlotBits != 0) {

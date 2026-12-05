@@ -233,6 +233,7 @@ void RebuildAnimRecordEntries(WorldListedObject* self)
     s32 i;
     TextureRegWrite* e;
 
+    // The smallest power of two not below the entry count, kept under 0x20.
     while (bits != 0) {
         bits >>= 1;
         count <<= 1;
@@ -246,6 +247,7 @@ void RebuildAnimRecordEntries(WorldListedObject* self)
         duplicates = count - blk->entryCount;
     }
     self->regCount = count;
+    // One register write per entry; the first entries are written twice to fill the count.
     e = self->regs;
     for (i = 0; i < entryCount; i++) {
         e->value = GetTextureRegisterBits(blk, i, 0);
@@ -307,6 +309,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     self->particleMode = src->tail.particleMode;
     self->f61C = src->tail.f194;
     self->colorCount = src->tail.colorCount;
+    // The colours, halved, last first.
     for (s32 i = 0; i < self->colorCount; i++) {
         s32 k = self->colorCount - i - 1;
         for (s32 j = 0; j < 4; j++) {
@@ -315,6 +318,8 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     }
     self->pairedColors = src->tail.pairedColors;
     AssignAnimRecord(self, t->anim);
+    // With several texture registers: a rate to step through them (over the span, or over the
+    // duration), or the source's fixed values.
     FillMemory(&self->q300, 0, 0x10);
     s32 n = self->regCount;
     if (n >= 2) {
@@ -329,6 +334,8 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     RemapQuadraticParameter(&src->curve110, 1.0f / src->duration, 0.0f, (Vec3*)self->curve2F0);
     RemapQuadraticParameter(&src->tail.curve140, 1.0f / src->duration, 0.0f, (Vec3*)self->curve2E0);
     RemapQuadraticParameter(&src->tail.curve160, 1.0f / src->duration, 0.0f, (Vec3*)self->curve310);
+    // A source that neither accelerates nor slows draws its particles still (mode 1); a moving one
+    // (mode 0) takes the source's motion block.
     s32 st = src->tail.still;
     self->mode = st;
     s32 still = 0;
@@ -416,7 +423,7 @@ s32 FilterParticleVerticesVu0(const f32* m, u128 scaleBits, Vec4* pos, Vec4* ext
     return dropped;
 }
 
-// The object's filter mode (0x618), read into the caller's variable.
+// The object's filter mode (particleMode), read into the caller's variable.
 static inline void GetParticleMode(const WorldListedObject* self, s32* mode)
 {
     *mode = self->particleMode;
@@ -441,6 +448,8 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
     Quadratic16 hi = {{-3.4028235e+38f}, -3.4028235e+38f, -3.4028235e+38f, 0.0f};
     Vec4 mat[4];
     WordListFrame fr;
+    // Walk the owned records with a registered list walk; the first one's arrays go to the
+    // scratchpad ahead of the loop.
     sptr e = (sptr)&self->members.head;
     fr.list = e;
     fr.link = e;
@@ -456,6 +465,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
     Vec4* p = node->points[node->bank];
     StartToSprChain(node->count * 16, p, node->count * 16, p + 0x2C, node->count * 16, p + 0x58, 0, 0);
     while (node != 0) {
+        // Wait for this record's transfer, and start the next record's into the other half.
         DmaChannel* ch = g_toSprChannel;
         WaitDmaChannel(ch, 0, 0);
         g_sprTransferIndex = 1 - g_sprTransferIndex;
@@ -467,6 +477,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
             p = next->points[next->bank];
             StartToSprChain(next->count * 16, p, next->count * 16, p + 0x2C, next->count * 16, p + 0x58, 0, 0);
         }
+        // Filter this record's particles, and send the survivors back into its other bank.
         u128 dtScalar = Vu0::ScalarInGpr(dt);
         s32 mode;
         GetParticleMode(self, &mode);
@@ -484,6 +495,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
         }
         node = next;
     }
+    // No particles left: the object ends; otherwise the bounds give its centre and radius.
     if (self->particleCount <= 0) {
         self->desc->removeFromParent(self);
     } else {
@@ -502,7 +514,7 @@ struct VecPair { Vec4 a; Vec4 b; };
 // each member record's live points are copied from the bank in use to the other, closing the
 // gaps of the points whose time has come: a mode-1 point moves by its velocity, a mode-2 point
 // along its Hermite segment (its extra pair moves down with it); the w's and the third
-// vector follow, the angle advanced when f618 is 2. The record then switches banks, or is
+// vector follow, the angle advanced when particleMode is 2. The record then switches banks, or is
 // detached when empty. The object's centre and radius are set from the points' bounds, or the
 // object is removed when it has none left.
 //
@@ -539,6 +551,8 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         s32 removed = 0;
         s32 nb = (node->bank + 1) & 1;
         Vec4* nxt = node->points[nb];
+        // Copy each live point to the other bank, moved for the step; a point whose time is up is
+        // dropped.
         for (s32 j = 0; j < node->count; j++) {
             Vec4* pos = &cur[j];
             Vec4* vel = &cur[0x2C + j];
@@ -588,6 +602,7 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         fr.link = next + fr.offset;
         node = (OwnedRecord*)next;
     }
+    // No points left: the object ends; otherwise the bounds give its centre and radius.
     if (self->particleCount <= 0) {
         self->desc->removeFromParent(self);
     } else {
@@ -664,6 +679,8 @@ void WriteListedObjectParticlePacket(void* self)
     s32 count;
     PushBackMemoryMark();
     WorldListedObject* owner = (WorldListedObject*)req->owner;
+    // The frames to draw at: each object of the spawner's list that is in this area, attached, in
+    // view and not faded out; or one identity frame.
     if (owner->source != 0 && IsListEmpty((ObjectList*)(((EffectSpawner*)owner->source)->list314)) == 0) {
         count = 0;
         ViewListWalk walk(((EffectSpawner*)owner->source)->list314);
@@ -707,6 +724,8 @@ void WriteListedObjectParticlePacket(void* self)
         *(Mat4x4Copy*)one.m = *(const Mat4x4Copy*)&g_identityMatrix4.m;
         one.fade = req->radius;
     }
+    // One packet per mesh; the first two (one for each half of VU memory) also carry the shared
+    // words: the projection, the time, the colours, the curves and the texture registers.
     s32 sent = 0;
     BeginDmaTag(&g_vifPacketWriter);
     ViewListWalk walk(&owner->members);
@@ -743,6 +762,8 @@ void WriteListedObjectParticlePacket(void* self)
         hdr[1] = mesh->count * 10 + 0x34;
         hdr[2] = mesh->count;
         CopyWordsToWriter(&g_vifPacketWriter, 9, 1, (u32*)hdr, 0);
+        // For each frame: its matrix and fade, the mesh's vertex banks, and the microprogram of the
+        // particle mode.
         for (s32 i = 0; i < count; i++) {
             ViewedFrame* f = &frames[i];
             Vec4 fade;

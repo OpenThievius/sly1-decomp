@@ -69,6 +69,7 @@ void InitMpegLibrary(void)
 // its ring buffer and DMA hooks (InitMoviePlayback calls it).
 s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
 {
+    // The decoder at the word-aligned start of the work area, the rest a ring for its buffers.
     FillMemory(mem, 0, size);
     u32 base = ((u32)(mem + 3) >> 2) << 2;
     MpegDecoder* decoder = (MpegDecoder*)base;
@@ -81,6 +82,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     handle->decoder = decoder;
     rest -= 0x10C0;
     InitMpegRing(&decoder->ring, base + 0x10C0, rest);
+    // No picture yet, no output, no callbacks but the DMA state save and restore.
     handle->pictureWidth = 0;
     handle->pictureHeight = 0;
     handle->pictureIndex = 0;
@@ -113,6 +115,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->overridePts = -1;
     decoder->callbacks[2].fn = (MpegCallbackFn)SaveMpegDmaState;
     decoder->callbacks[3].fn = (MpegCallbackFn)RestoreMpegDmaState;
+    // The stream table and the timing state.
     u32 table = AllocateFromMpegRing(decoder, &decoder->ring, 0x600, 8);
     decoder->streamCount = 0;
     decoder->frameBuffer[0] = 0;
@@ -130,6 +133,8 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->handle = handle;
     decoder->streamTable = (MpegStreamEntry*)table;
     decoder->convertColours = 1;
+    // The scratchpad buffers, a clean decoder, and the picture records each slot points to
+    // (slots 2, 6 and 10 are set per picture).
     SetUpMpegScratchpadBuffers(decoder);
     ResetMpegDecoder(handle);
     ReleaseMpegPictures(handle);
@@ -312,6 +317,7 @@ s32 RunMpegPictureLoop(MpegHandle* self)
     }
     decoder->pictureReady = 0;
     for (;;) {
+        // The next picture header (in MPEG-2, the next one starting a frame).
         if (step != -1) {
             do {
                 header = ParseMpegHeaders(decoder);
@@ -319,6 +325,7 @@ s32 RunMpegPictureLoop(MpegHandle* self)
                 if (decoder->pictureStructure == decoder->firstStructure) break;
             } while (decoder->mpeg2 != 0);
         }
+        // By the picture type: the end of the stream, I (which restarts the counts), P, or B.
         switch (header) {
         case 0:
             (void)FlushPendingPicture(self);
@@ -413,6 +420,7 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
     s32 expected;
     s32 selected;
 
+    // The first field.
     decoder = self->decoder;
     decoder->secondField = 0;
     if (limit == -1 || count < limit) {
@@ -427,6 +435,7 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
             (void)DecodePictureData(decoder);
         }
     }
+    // The second field: its header, of the other parity, then its data.
     one = 1;
     decoder->secondField = one;
     if (ParseMpegHeaders(decoder) == 0) {
@@ -449,6 +458,7 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
             result = (DecodePictureData(decoder) != 0) ? one : 0;
         }
     }
+    // Output the pair and count the picture.
     OutputPictureIfDecoded(decoder, decoder->pictureNumber, decoder->pending);
     decoder->secondField = 0;
     self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;

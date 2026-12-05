@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Recomputes the sink's free and used bytes and read position from the IOP's position, per kind.
+// PAL only: recomputes the sink's free and used bytes and read position from the IOP's position:
+// by block index for kind 0x10, as UpdateIopRingSink does otherwise.
 s32 GetIopRingBlockIndex(void);
 s32 GetIopRingPosition(void);
 

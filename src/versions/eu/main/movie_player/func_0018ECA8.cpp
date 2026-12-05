@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the read loop also handles status 1 (UpdateMovieStream on the object at +0x80) and stops on status 2.
+// Decoder callback: feeds the decoder until the video ring holds 0x1000 bytes, then drains it to
+// the IPU. PAL: the read loop also handles status 1 (UpdateMovieStream on the player's stream)
+// and stops on status 2.
 
 s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
 {

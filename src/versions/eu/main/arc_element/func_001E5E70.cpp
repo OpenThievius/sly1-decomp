@@ -19,12 +19,17 @@ void SetArcTarget(PalHeldItemSparkle* self, void* value);
 void SetArcSpecialObject(PalHeldItemSparkle* self, void* special);
 void ResetArc(PalHeldItemSparkle* self);
 
+// Initialises the arc element (its kinds 0x1A and the other one mirror each other): size 160 by
+// 126.3, the edge positions and the 69 points, each with an angular step of 1/69 and its start
+// state.
 void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
 {
     self->w = 160.0f;
     self->h = 126.305084f;
     self->lineLen = self->lineLen2 = 2.7457628f;
     InitScreenElement((ScreenElement*)self, kind);
+    // Which way the half circle bulges: away from the left edge for kind 0x1A, from the right
+    // for the other
     f32 sign;
     if (kind == 0x1A) {
         self->edgeTo = 0.0f;
@@ -35,6 +40,8 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
         self->edgeFrom = 63.152542f;
         sign = -1.0f;
     }
+    // The 69 points down the half circle, alternately dim and grey, each with random flicker
+    // rates (livelier for kind 0x1A)
     f32 step = 1.0f / 69.0f;
     s32 i = 0;
     u32 dim = 0x30000000;
@@ -65,6 +72,7 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
     }
     self->pts[68].nextY = 1.0f;
     self->pts[68].nextX = 0;
+    // The rates of the pulse that runs along the arc
     if (self->index == 0x1A) {
         self->pulseA = RandomFloatInRange(1.0f, 1.4f);
         self->pulseB = RandomFloatInRange(0.6f, 0.8f);

@@ -448,12 +448,14 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 // at the anchor with the second charm display.
 void FinishSwitchedCollider(SwitchedCollider* self)
 {
+    // Lose a lucky charm.
     s32 flags = g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS;
     if (flags == 0) {
         s32 n = g_saveData->luckyCharms - 1;
         g_saveData->luckyCharms = flags < n ? n : 0;
     }
 
+    // Show the loss: the charm-loss object dropped at the anchor and animated, or an effect.
     PlacedObject* lossObject = self->charmLossObject;
     if (lossObject != 0) {
         Mat3 upright;
@@ -502,6 +504,8 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
     BaseObject* sink = self->world->keyedObjects[29];
     s32 count;
     if (sink != 0) {
+        // The points come from the first attached trail source (from the last point sent), or
+        // else from every trail node already laid.
         PlacedObject* target = 0;
         PlacedObject** nodes = self->data.trailSources;
         for (u32 k = 0; k < 4; k++) {
@@ -535,6 +539,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
                 }
             }
         }
+        // A message for every 5 units along each segment, and one at its end.
         msg.kind = 4;
         for (s32 i = 0; i < count; i++) {
             a = from[i];

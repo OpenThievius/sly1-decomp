@@ -21,11 +21,17 @@ struct PalArcQueueRequest {
 void DrawArcOutlinePacket(PalArcDrawRequest* request);
 void DrawArcTickPacket(PalArcDrawRequest* request);
 
+// Clears a queue request, through an inline as in US.
 static inline void ClearArcQueueRequest(PalArcQueueRequest* request)
 {
     FillMemory(request, 0, sizeof(*request));
 }
 
+// The arc's frame: while the caption box is open (state 4) only a fully grown arc that is fading
+// out; otherwise once the menus are closed. Its held object goes where the arc's box shows it,
+// unprojected at its depth, then (state 2 and 3) 20 above and 150 out from the camera, moved by
+// the stick in state 2, or (state 4) at the special object's point; it is placed there and the
+// outline and the ticks are queued, the camera's zoom put back.
 void QueueArcDraw(PalHeldItemSparkle* self)
 {
     Vec4 screen;
@@ -53,11 +59,13 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     if (first == last) {
         return;
     }
+    // Draw the held object at its own zoom
     if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
         zoom = g_camera->zoom;
         zoomY = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
     }
+    // The held object's place in the arc's box, unprojected at its depth
     {
         ArcHeld* held = (ArcHeld*)self->current;
         f32 sx = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * 0.003125f - 1.0f;
@@ -65,6 +73,8 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         Vu0::Q(screen) = Vu0::FromFloats(sx, sy, held->depth);
         UnprojectCameraPoint(g_camera, (f32*)&screen, &world);
     }
+    // Turn it toward a point beside the camera (moved by a stick in state 2), or place it at the
+    // special object's point (state 4)
     {
         f32 dist = 150.0f;
         f32 height = 20.0f;
@@ -106,6 +116,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         }
         }
     }
+    // Queue the outline packet, draw the held object, then queue the closing packet
     if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
         PalArcQueueRequest request;
         ClearArcQueueRequest(&request);

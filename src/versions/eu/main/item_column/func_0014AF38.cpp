@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: 50 Hz (a hold of 1/50 s, not 1/60), the entries are 0x570 apart from 0x574, and the text goes through a PAL-only lookup
-// (func_eu_001DDAB0) in place of US's underscore-to-space loop.
+// Sets an item's text, resizes the column to its widest item and shows the item for the hold time
+// less its slides. PAL: 50 Hz (a hold of 1/50 s, not 1/60), the entries are 0x570 apart from
+// 0x574, and the text goes through a PAL-only lookup (GetTextTableEntry) in place of US's
+// underscore-to-space loop.
 
 char* GetTextTableEntry(char* text);
 

@@ -57,7 +57,7 @@ void UnregisterWorldListedAgent(WorldListedAgent* self) { UnregisterAgent(self);
 // taking the other's.
 void CopyWorldListedAgent(WorldListedAgent* self, void* other) { AgentListLink save=self->listLink; CopyAgent(self,other); self->listLink=save; }
 
-// Initialises the agent, sets its field PathSpeedCollider to 1 and resets the shared running count to 0.
+// Initialises the agent, sets its gauge value to 1 and resets the shared running count to 0.
 void InitChicken(Chicken* self) { InitAgent(self); self->gaugeValue=1; g_chickenCounter=0; }
 
 // Starts the agent and gives it the next number from a running count shared by all of them.

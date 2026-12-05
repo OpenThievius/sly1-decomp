@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: self/hud fields 0x310 further on, camera clamps 438..874 and 15..129 at PAL-only floats, per-language text ids (157..161) through func_eu_001DDAB0, and a text-scan in menu 20
+// PAL: self/hud fields 0x310 further on, screen-position clamps 438..874 and 15..129 at PAL-only
+// floats, per-language text ids (157..161) through GetTextTableEntry, and a text-scan in menu 20
 extern CardSlot D_eu_00255538[];
 extern f32 D_eu_0026BB30;
 extern f32 D_eu_0026BB34;
@@ -8,6 +9,8 @@ extern u8 D_eu_00263550[];
 extern u16 D_eu_00263558[];
 const char* GetTextTableEntry(s32 id);
 #define PAL_COMPLETION_CAPTION ((PalCounterCaption*)&g_completionPercentCaption)
+// Slot 4 (handlePad): the menu's input each frame while it is on top of the element stack, as
+// US's.
 void UpdatePauseMenu(PalPauseMenu* self)
 {
     GameProgress* g = g_saveData;
@@ -16,6 +19,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
     s32 n;
     PadRecord* pad;
 
+    // The counter captions show on the main page, except in seven special levels.
     on = 0;
     switch ((g->episodeIndex << 8) | g->levelIndex) {
     case 0x106:
@@ -59,6 +63,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
         }
         self->sound = HasStreamVoice();
     }
+    // Moving the cursor works at once; the buttons wait until the box has been shown 0.1 seconds.
     s32 ready = 1;
     if (self->queued != 0 || self->mode != 2 || !(0.1f < g_elapsedTime - self->since)) {
         ready = 0;
@@ -84,6 +89,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
     if (!ready) {
         return;
     }
+    // Triangle or Start cancels, Square erases the slot under the cursor, Cross accepts.
     if (pad->flags & 0x810) {
         ClearPadPressedBits(&g_padRecord, 0x810);
         CancelPauseMenuPage(self);
@@ -105,7 +111,9 @@ void UpdatePauseMenu(PalPauseMenu* self)
         ActivatePauseMenuSelection(self);
         return;
     }
+    // What each page does every frame.
     switch (self->page) {
+    // Screen position: the d-pad's pressure moves the picture, clamped, in both DISPLAY registers.
     case 24: {
         f32 a = GetPadButtonAnalog(pad, 0);
         f32 dx = a - GetPadButtonAnalog(pad, 1);
@@ -135,6 +143,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
         }
         break;
     }
+    // Save, new and load game: close when the card goes; the hint names what Cross and Square do.
     case 11:
     case 16:
     case 17:
@@ -163,6 +172,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
             CancelPauseMenuPage(self);
         }
         break;
+    // The autosave notice: find the "&" glyph code in the 16-bit title and keep its glyph cycling.
     case 20: {
         u16* p;
         s32 found;
@@ -192,6 +202,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
         }
         break;
     }
+    // The card notices close themselves once D_00264A4C reaches 5.
     case 3:
     case 4:
     case 7:
@@ -201,6 +212,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
             SetPauseMenuLayerPage((PalPauseMenu*)&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
         }
         break;
+    // Formatting, creating the save file, saving and erasing wait for the background job.
     case 5: {
         BackgroundJob* p = &g_backgroundJob;
         if (IsBackgroundJobRunning(p) == 0) {

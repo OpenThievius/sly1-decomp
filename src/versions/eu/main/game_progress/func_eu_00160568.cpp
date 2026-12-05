@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Copies a 7-word table to the stack and stores in D_eu_00263710 the index of the first of five entries (via D_eu_002636D8) matching the argument.
+// PAL only: picks the language that matches the system's language setting key, storing its index
+// among the five languages (D_eu_002636D8) in D_eu_00263710; the table of codes is copied to the
+// stack first.
 
 // The system's language setting (GetSystemLanguage) of each of the game's language ids.
 struct PalSystemLanguageCodes {

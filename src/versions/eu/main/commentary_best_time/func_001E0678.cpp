@@ -17,6 +17,7 @@ struct PalFrameLayout : PalLayoutBuilder {
 void InitWideTextReader(PalTextReader* out, u16* text, Font* font, s32 z);
 void DrawWrappedAlignedText(PalTextReader* reader, PalFrameLayout* out, s32 c, PacketWriter* packet);
 
+// Draws the caption's 16-bit text in its frame, as US's DrawFramedText.
 void DrawFramedText(PalSprintCaption* self)
 {
     S32P color;

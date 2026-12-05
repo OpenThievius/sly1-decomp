@@ -21,6 +21,7 @@ void DrawSelectionCaption(PalObjectScreenCaption* self)
     PalTextReader loc;
 
     if (self->node != 0 && self->text[0] != 0) {
+        // The frame, faded by the element's blend.
         frameColor = self->colorWord;
         ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
         f32 p = self->w;
@@ -41,6 +42,7 @@ void DrawSelectionCaption(PalObjectScreenCaption* self)
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }
+        // The text, pulsing between 0.9 and 1 of its scale.
         f32 r = Sine(g_elapsedTime * 10.0f);
         f32 t = r * 0.5f + 0.5f;
         f32 k = (1.0f - t) * 0.9f + t;

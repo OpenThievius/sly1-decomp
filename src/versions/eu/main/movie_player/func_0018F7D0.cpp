@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the thread step sits at 0x148 (not 0x134).
+// Ends a movie: stops the streams and the decoder, waits for the decode thread, restores the
+// resident images and marks the movie watched. PAL: the thread step sits at 0x148 (not 0x134).
 void FinishMovie(MoviePlayer* self)
 {
     s32 mask;

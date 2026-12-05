@@ -11,6 +11,7 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip
 void DrawGauge(PalGaugeBar* self)
 {
     PalTextBoxLayout out;
+    // For a moment after a change the fill flashes and the letter shakes
     f32 t = 0.0f;
     s32 flag = 0;
     if (self->changedAt != t) {
@@ -19,6 +20,7 @@ void DrawGauge(PalGaugeBar* self)
         flag = d < 0.75f;
     }
     u32 grey = 0xFF808080;
+    // The dark bar, then the fill rising from its bottom, flashing from red to grey
     self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &D_eu_0027DB10, 0);
     f32 y = self->barH;
     f32 h = self->fill * y;
@@ -50,6 +52,7 @@ void DrawGauge(PalGaugeBar* self)
     }
     WriteColoredSpritePacket(col.r, col.g, col.b, col.a, out.x, out.y, out.x + out.w, out.y + out.h, &g_gsPacketWriter);
     }
+    // The gauge's icon (glyph 0x7A), then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
     ElementFontView* text = (ElementFontView*)self->font;
     FontMethodEntry* ve = &text->vtbl[8];

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two global pointer slots are at 0x574 and 0x578 (US 0x264, 0x268), and the float at 0x57C (US 0x26C).
+// Start of the hit count collider: resolves its links, creates its state walker, keeps its
+// headings, points the two hit count captions at its counts and enters state 1. PAL: the two
+// global pointer slots are at 0x574 and 0x578 (US 0x264, 0x268), and the float at 0x57C (US 0x26C).
 void StartHitCountCollider(HitCountCollider* self)
 {
     StartPlacedObject(self);

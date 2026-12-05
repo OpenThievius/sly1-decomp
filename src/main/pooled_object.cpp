@@ -341,12 +341,15 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     Collider* touched = (Collider*)FindContactingPart(self);
     if (touched != 0) {
         s32 lands = 1;
+        // Sly (unless in a barrel) takes a knockback hit that launches him.
         if (touched == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
             InitHitRequest(&request, HIT_KIND_KNOCKBACK, self);
             request.callback = (void (*)())LaunchObjectFromPooledObject;
             ((s32 (*)(void*, void*))((void**)g_player->desc)[0x140 / 4])(g_player, &request);
         } else if (IsObjectOfKind(touched, 0x3A)) {
+            // A class 0x3A part catches it: a sound and a rumble, room made by freeing the
+            // earliest object it holds, then this one settles on it (playing its watched clip).
             StartSoundEffect(0x34, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             if (g_player != 0 && g_player->heldObject == touched) {
                 StartPadRecordPattern(&g_padRecord, 4, 0.25f);
@@ -370,6 +373,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
             }
             lands = 0;
         } else if (IsObjectOfKind(touched, 0x46)) {
+            // Another pooled object that has landed: both go.
             switch (((PooledObject*)touched)->state) {
             case 0:
             case 1:
@@ -384,6 +388,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
                 break;
             }
         } else {
+            // Anything else gets an event.
             ObjectEvent ev;
             ev.Clear();
             ev.target = touched;
@@ -392,6 +397,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
             ev.source = self;
             DeliverObjectEvent(&ev, 0, 0);
         }
+        // Landing: a sound, a point event for the listeners, and the object goes.
         if (lands) {
             StartSoundEffect(0x33, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             void* group = self->memberGroup;
@@ -411,6 +417,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         return;
     }
+    // In flight: home on a point above its target, aimed where the target will be.
     Vec4 at;
     Vec4 dir;
     Mat3 basis;
@@ -503,6 +510,7 @@ void StartPooledHolder(PooledHolder* self)
 {
     StartMaskedCollider(self);
     ResolveObjectLinks(self, 3, g_takerLinks);
+    // Copy the template object up to cnt times into the pool, then park the template too.
     ((HeldAimAttachment*)self->aimPart->aimAttachment)->hold = 1;
     PlacedObject* original = (PlacedObject*)FindFirstObjectByIdMode1(self->world, self->templateId, self);
     *(Quad16*)&self->savedPose[0] = *(Quad16*)&original->initialPos;
@@ -540,6 +548,7 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
         GetStateWalkerTargetKey((StateWalker*)self->walker, &st[1]);
         if (st[1] == -1) st[1] = st[0];
         if (st[0] == st[1]) {
+            // 0x2B7 idle, 0x2B8 Sly near, 0x2B9 items collected, 0x2BA and 0x2BB throw.
             switch (st[0]) {
             case 0x2B7:
                 if (self->playerTouched != 0) st[1] = 0x2B8;
@@ -715,6 +724,7 @@ void ThrowHeldPooledObject(PooledHolder* self)
     void* args[1];
     PlacedObject* source;
     f32 speed;
+    // Throw at the aimed target if it is still there, else at the throw target (Sly's rig).
     if (self->targetObject != 0 && ((HeldAimAttachment*)self->aimPart->aimAttachment)->aimAtTarget != 0) {
         if (IsObjectAttached(self->targetObject) == 0 || self->targetObject->state == 3 || self->targetObject->state == 4) {
             self->targetObject = 0;
@@ -736,6 +746,7 @@ void ThrowHeldPooledObject(PooledHolder* self)
         void* att = thrown->baseAttachment;
         (*(AttachedFn**)att)[2](att, 7);
     }
+    // Lead the target by its velocity over the flight time, then launch at the hold speed.
     pos = source->worldPos;
     pos.z += speed;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(thrown->worldPos));
@@ -904,11 +915,13 @@ void StartStepSequence(StepSequence* self)
     }
 }
 
+// Puts the sequence in mode 1.
 void SetStepSequenceModeOne(StepSequence* self)
 {
     self->mode = 1;
 }
 
+// Puts the sequence in mode 2 [inference: the camera mode].
 void SetStepSequenceCameraMode(StepSequence* self)
 {
     self->mode = 2;
@@ -935,17 +948,21 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     if (next == cur) {
         return;
     }
+    // Undo the old state.
     switch (cur) {
+    // 5: showing its hint glyph.
     case 5:
         if (g_hintGlyphElement.owner == self) {
             g_hintGlyphElement.owner = 0;
         }
         break;
+    // 1: waiting to run, holding the player's control unless in mode 1.
     case 1:
         if (self->mode != cur) {
             g_controlBlockingElementCount = g_controlBlockingElementCount - 1;
         }
         break;
+    // 3: running its steps (camera, voice, volume dip in mode 2).
     case 3:
         *(s32*)self->playedSlot = 1;
         StopStreamVoice();
@@ -964,11 +981,13 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             SetVolumeChannelFactor(9, 1, factor);
         }
         break;
+    // 4: closing its caption.
     case 4:
         ((CaptionBoxPacked*)&g_typedTextCaptionBox)->child = 0;
         SetTextPanelState(&g_typedTextCaptionBox, 0);
         break;
     }
+    // Set up the new one.
     switch (next) {
     case 5:
         if (g_hintGlyphElement.owner != 0) {
@@ -1032,6 +1051,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     StepSequenceHost* host;
 
     UpdatePlacedObject(self, dt);
+    // A timer caption, a locked voice or a fade-out sends a waiting sequence back to idle.
     if (!(g_timerCaption.state < 2 && g_timerCaption.pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 st = self->state;
         switch (st) {
@@ -1042,6 +1062,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             return;
         }
     }
+    // What the active collider (Sly) allows: interact[0] to show the hint, [1] to start.
     FillMemory(interact, 0, 8);
     host = (StepSequenceHost*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&g_camera->baseController) != 0) {
@@ -1054,6 +1075,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     nextState = self->state;
     switch (nextState) {
+    // Idle: start a pending run when allowed.
     case 0:
         if (self->startPending != 0) {
             if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
@@ -1063,6 +1085,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             }
         }
         break;
+    // Hint shown or hidden as allowed, timing out after 5 s.
     case 5:
         if (interact[0] == 0) {
             nextState = 6;
@@ -1075,6 +1098,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             break;
         }
         goto timer;
+    // Waiting: show the text when no other sequence runs (skipping one that may be skipped).
     case 1:
         if (interact[1] != 0) {
             StepSequence* active = g_activeStepSequence;
@@ -1091,6 +1115,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     timer:
         if (g_gameClock.time - self->stateTime >= 5.0f) nextState = 0;
         break;
+    // Running: done after the last step, or on a fade-out.
     case 3:
         if (self->mode != 2) {
             if (!(self->stepIndex < self->stepCount) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
@@ -1099,6 +1124,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             }
         }
         break;
+    // Closing: idle once the captions are gone.
     case 4:
         if (D_00270B30 == 0) {
             if (D_002717A8 == 0) nextState = 0;
@@ -1148,10 +1174,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     f32 duration;
     s8* caption;
     switch (msg->type) {
+    // 0: open a key record.
     case 0:
         OpenKeyRecord(msg->f4.key);
         self->waitFlags |= 1;
         break;
+    // 1, 2: the left or right speaker portrait.
     case 1:
     case 2:
         if (msg->f4.i != -1) {
@@ -1188,6 +1216,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             return;
         }
         break;
+    // 3: a line: the speaker's portrait, its talking clip, the typed caption and the camera.
     case 3:
         if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
             speaker = self->leftSpeaker;
@@ -1290,9 +1319,11 @@ void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value)
         self->animationPlayer = 0;
 }
 
-// Tests what a step sequence is waiting for, as bits of waitFlags: 1 for a streamed voice still
-// pending, 2 and 4 for the two speakers' lines to finish, 8 for a voice stream that exists, and so
-// on. Returns whether any condition is still unmet (non-zero), clearing the bits that are met.
+// Tests what a step sequence is waiting for, as bits of waitFlags: 1 a voice still pending, 2 and 4
+// the left and right speaker portraits shown (not waited for when the next step brings the other
+// one), 8 the voice stream, 0x10 the clip, 0x20 the typed text, 0x40 the camera zoom, 0x80 the
+// deadline, and 0x100 alone a button or stick move (its glyph shown meanwhile). Returns whether
+// any condition is still unmet (non-zero), clearing the bits that are met.
 s32 TestStepWaitConditions(StepSequence* self)
 {
     s32 flags = self->waitFlags;
@@ -1492,6 +1523,7 @@ void AddSequenceExtraTarget(StepSequence* self, s32 key, u32 kind)
     self->extraTargetCount = count + 1;
 }
 
+// The game's single assist controller.
 void* GetAssistController(void)
 {
     return &g_assistController;
@@ -1514,10 +1546,13 @@ void ResetAssistForLevel(AssistController* self)
     self->coinsMin = 1;
     self->coinsMax = 3;
     GameProgress* progress = g_saveData;
+    // The tuning table for this level.
     if (progress->episodeIndex == 0 || progress->episodeIndex == 5 || progress->levelIndex == 1) self->table = &g_assistTuningNoCarryOver;
     else if (!(g_currentLevel->flags & 2)) self->table = g_assistTuningNormal;
     else self->table = &g_assistTuningKeyFound;
     SetAssistLevel(self, g_currentLevel->assistLevel);
+    // Drops until the next coin bonus: a random count between bounds that move with the assist
+    // level.
     s32 minAtZero = ((AssistTuning*)self->table)->bonusIntervalMinAtZero;
     s32 minAtFull = ((AssistTuning*)self->table)->bonusIntervalMinAtFull;
     f32 level = g_currentLevel->assistLevel;
@@ -1536,6 +1571,7 @@ void ResetAssistForLevel(AssistController* self)
     s32 i = 0;
     ThresholdRange* interval = 0;
     self->dropsUntilBonus = drops;
+    // Drops until the next extra life: from the first interval the extra-life meter reaches.
     for (; i < ((AssistTuning*)self->table)->lifeIntervalCount; i++) {
         interval = &((AssistTuning*)self->table)->lifeIntervals[i];
         if (interval->threshold <= g_currentLevel->extraLifeMeter) break;
@@ -1569,6 +1605,7 @@ void ApplyLevelEntryAssist(AssistController* self)
     RemoveLuckyCharmPickups(g_currentWorld);
 }
 
+// An empty load notification of the assist controller.
 void NotifyAssistControllerLoaded(void* self)
 {
 }
@@ -1648,6 +1685,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
         if (n > 0) {
             ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)point, n, 0);
         } else {
+            // An extra life is due: spend the meter on it and draw the next countdown.
             if (self->dropsUntilLife < 0) {
                 if (g_currentLevel->extraLifeMeter != 0.0f) {
                     did = 1;
@@ -1662,6 +1700,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                 }
                 self->dropsUntilLife = RandomIntInRange(interval->low, interval->high);
             }
+            // A fuller meter shortens the countdown to the next life.
             if (!keepCountdowns) {
                 for (s32 i = 0; i < ((AssistTuning*)self->table)->lifeIntervalCount - 1; i++) {
                     if (((AssistTuning*)self->table)->lifeIntervals[i].threshold <= g_currentLevel->extraLifeMeter) {
@@ -1672,6 +1711,8 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                 }
             done:;
             }
+            // Drop the life, else the bonus coins (and draw the next bonus countdown), else a
+            // few coins.
             if (did) {
                 ScatterPickups(g_currentWorld, PICKUP_CLASS_EXTRA_LIFE, (Vec4*)point, 1, 0);
             } else {
@@ -1701,6 +1742,7 @@ void SetAssistLevel(AssistController* self, f32 level)
     g_currentLevel->assistLevel = value;
 }
 
+// Sets where in an item the list's links sit.
 void SetListLinkOffset(ObjectList* self, s32 offset)
 {
     self->offset = offset;
@@ -1720,6 +1762,7 @@ void ClearListLinks(ListLink* links)
     links->next = 0;
 }
 
+// An item's links in the list.
 ListLink* GetListLinks(ObjectList* list, void* item)
 {
     return (ListLink*)((u8*)item + list->offset);
@@ -1825,6 +1868,7 @@ done:
     return result;
 }
 
+// Whether the list has no items.
 s32 IsListEmpty(ObjectList* self)
 {
     return self->head == 0;
@@ -2100,10 +2144,12 @@ void CloseDmaTag(PacketWriter* self)
     }
 }
 
+// An empty method.
 void SkipDisplayListWriterSlot() {}
 
 LINKER_REMNANT(func_00152E20);
 
+// A texture render object's initialiser: a placed object's.
 void InitTextureRenderObject(TextureRenderObject* self)
 {
     InitPlacedObject(self);
@@ -2133,6 +2179,8 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
         return;
     }
     tex = (TextureHeader*)*range->link->elems->entries;
+    // First packet: clear the texture to black, then two corner vectors for the VU code
+    // [inference: its clip bounds].
     InitGifPacket(&gifWriter);
     InitPacketWriter(&vifWriter);
     PushBackMemoryMark();
@@ -2163,6 +2211,8 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     CopyWordsToWriter(&vifWriter, 0xC, 1, (u32*)&gifTag, 0xC);
     DetachPacketBufferCopy(&vifWriter, &self->firstPacketQwc, 0, &self->firstPacket, 0x13);
     PopBackMemoryMark();
+    // Second packet: draw the texture over itself three times per pass, shifted by half and
+    // whole texels, two passes [inference: a soften].
     PushBackMemoryMark();
     ClearPacketBuffer(&gifWriter);
     ClearPacketBuffer(&vifWriter);

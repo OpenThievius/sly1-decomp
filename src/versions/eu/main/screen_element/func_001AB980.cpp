@@ -5,6 +5,10 @@
 void SetTimerState(PalTimerElement* self, s32 state);
 void SetScreenElementByteText(PalScreenElement* self, const char* s);
 
+// Per-frame update of the timer element (state 2 is running): plays tick sounds (a 10-second
+// countdown has its own pair of sounds at the tenths 9 and 4), advances the time by dt * rate,
+// raises the warning once at warnAt, ends at the limit (sound, state 0, onEnd) and rebuilds its
+// text when a displayed digit changes.
 void StepTimer(PalTimerElement* self, f32 dt)
 {
     char buf[16];
@@ -13,6 +17,7 @@ void StepTimer(PalTimerElement* self, f32 dt)
     s32 hund = (s32)(t * 10.0f);
     s32 tenth = (s32)((t - (f32)sec) * 10.0f);
 
+    // Tick sounds: one each second, or two a second in the last ten seconds of a countdown
     if (self->state == 2)
     {
         f32 rate = self->rate;
@@ -37,6 +42,7 @@ void StepTimer(PalTimerElement* self, f32 dt)
     self->lastTenth = tenth;
     self->lastSecond = sec;
 
+    // Advance the time; warn once at warnAt, and end at the limit
     if (g_gameClock.running != 0 && self->state == 2 && (g_padRouting & 2))
     {
         s32 warn = 0;
@@ -74,6 +80,8 @@ void StepTimer(PalTimerElement* self, f32 dt)
         t = __builtin_fabsf(self->time);
     }
 
+    // Rebuild the text when a shown digit changes: seconds and tenths below ten seconds, else
+    // minutes and seconds
     s32 show = 0;
     s32 tenths = 0;
     s32 hi;

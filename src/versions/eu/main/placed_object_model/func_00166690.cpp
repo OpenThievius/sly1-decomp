@@ -24,11 +24,13 @@ void DrawModelPart(PartDrawRequest* self)
     MeshRangeCache* c;
     f32 r;
 
+    // 1. The header batch.
     b.m = self->m;
     InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.inverse);
     b.fog = part->fog;
     n300 = 0;
     n304 = 0;
+    // 2. The lighting mode and the lights.
     if (part->lit != 0) {
         if (part->sparkle != 0) {
             n304 = 1;
@@ -72,6 +74,7 @@ void DrawModelPart(PartDrawRequest* self)
         b.lightCount = 2;
     }
 
+    // 3. The range records in reach, unless the object caches them per strip.
     useCache = cache != 0 && (owner->cls->flags & 2) && owner->f410 != 0;
     n308 = 0;
     if (!useCache && (part->flags & 3)) {
@@ -86,6 +89,7 @@ void DrawModelPart(PartDrawRequest* self)
     }
     count = 0;
 
+    // 4. The fast path: the header, then a call of the cached packet built for this VU memory half.
     if (cache != 0 && cache->f18 != 0 && (b.mode == -1 || b.mode == 0)
         && (useCache || n308 == 0) && !(skin->flags & 3)) {
         if (useCache) {
@@ -114,6 +118,7 @@ void DrawModelPart(PartDrawRequest* self)
         }
     }
 slow:
+    // 5. The strips, each in the other half of VU memory from the last.
     for (i = 0; i < part->nstrips; i++) {
         s32 k;
         s32 j;
@@ -146,7 +151,9 @@ slow:
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
 
+        // The strip's packets by its mesh's kind; a lit strip (kind 0) adds its lights by mode.
         switch (e->mesh->kind) {
+        // Cached lights only: the cached light packets.
         case 0:
             VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
             switch (b.mode) {
@@ -159,6 +166,8 @@ slow:
                 VifPacketWriter::Refs(&g_vifPacketWriter, c->firstQwc, c->firstPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
                 break;
+            // Cached lights plus dynamic ones: the dynamic lights' packets after the cached second
+            // packet.
             case 1:
                 VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
@@ -182,6 +191,7 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 break;
+            // Fresh lights (or the part's own): every light's packet.
             case 2:
             case 4:
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
@@ -205,6 +215,8 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 break;
+            // Recollected: the static lights, a record for building the cache from this batch
+            // [inference], then the dynamic lights.
             case 3: {
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n300; k++) {
@@ -280,6 +292,7 @@ slow:
             continue;
         }
 
+        // The range records that reach the strip's sphere are queued after it.
         if (useCache) {
             if (c->lastTime == g_gameTime) {
                 n308 = c->count;
@@ -307,6 +320,8 @@ slow:
         }
     }
 
+    // 6. The morph targets, unless hidden: each with its bones, skin words and its colour scaled by
+    // the alpha.
     if (skin != 0 && (skin->flags & 1)) {
         return;
     }

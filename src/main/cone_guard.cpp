@@ -80,6 +80,7 @@ void StartConeGuard(ConeGuard* self)
     }
 }
 
+// Slot 37 of the cone guard (class 0x0A): draws it as any agent.
 void DrawConeGuard(ConeGuard* self, void* camera, void* matrix)
 {
     DrawAgent(self, camera, matrix);
@@ -100,6 +101,8 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     if (self->state == 0xB) {
         return 0;
     }
+    // Off the leash: no target, a kind-5 target whose slot 81 gives 2, outside the zone, too far
+    // above or below, or too far from home.
     Collider* target = (Collider*)self->desc08()->selectTarget(self);
     s32 inside;
     if (self->disabled != 0 || target == 0) {
@@ -119,6 +122,8 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
         self->engaged = 0;
         return 0;
     }
+    // Once engaged it keeps seeing; otherwise the target must be in the sight zone or the cone (a
+    // full half turn either way up close, narrowing to farAngle at farRange), and not hidden.
     if (self->engagedQuad != 0) {
         return 1;
     }

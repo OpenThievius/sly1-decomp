@@ -5,6 +5,10 @@
 #define PAL_GS_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
 #define PAL_GS_Y(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
 
+// Draw callback queued after the held object: over the element's rectangle clipped to the screen
+// (640 by 468.6) it draws three sprites that put back the depth and alpha the outline packet
+// changed [inference], then resets the scissor to the whole screen. Nothing is drawn when the
+// visible range is empty.
 void DrawArcTickPacket(PalArcDrawRequest* request)
 {
     PacketWriter buf;

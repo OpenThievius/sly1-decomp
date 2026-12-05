@@ -2,6 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: the fade and its time are at 0x570 and 0x574 (US 0x260, 0x264).
 
+// Sets the arc's fade state and notes the elapsed time it changed at.
 void SetArcFade(PalHeldItemSparkle* self, s32 fade)
 {
     if (fade != self->fade) {

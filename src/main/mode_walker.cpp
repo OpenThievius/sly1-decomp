@@ -163,6 +163,10 @@ void StartModeWalkerObject(ModeWalker* self)
     base->icon = FindAnimRecord(0x36A);
 }
 
+// Per-frame control of the mode walker: in mode 1 a held button (pad bit 0x80) sends its state
+// walker to key 0x360, and back to 0x35F on release; in mode 2 a press (bit 0x40) in the armed
+// window ends the hit early. While on key 0x35F or 0x360 it steers the aim reticle and turns its
+// parts toward it.
 // The rotation's weight is a Scalar passed straight to MulX (its expand-time slot, a scalar's
 // memory, stored after the product as retail's is), and m2 and the axis are declared after
 // that statement: the slot is freed there and the axis takes it (retail's 0x50, between d and m2).
@@ -177,6 +181,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
     ControlPathFollower(self, (PadRecord*)pad, dt);
     GetStateWalkerCurrentKey(self->stateWalker, &cur);
     GetStateWalkerTargetKey(self->stateWalker, &target);
+    // The pad drives the state walker by mode
     switch (self->walkerMode) {
     case 1:
         if ((pad->held & 0x80) != 0) {
@@ -208,6 +213,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
                 pad = (PadStick*)&g_blankPadRecord;
             }
             SteerWalkerAimAtNearestTarget(&g_spinningSpriteElement, pad);
+            // Turn the side part upright, square to the camera's view
             Vu0::Q(m.r[2]) = Vu0::Q(self->worldRot.r[2]);
             u128 n = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(m.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->worldRot.r[1]);
             Vu0::Q(m.r[1]) = n;
@@ -215,11 +221,13 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &m, &m);
             ApproachRotationWithRamp(&self->sidePart->rot, &m, (RampProfile*)g_walkerRotationRamp, dt, &m, 0);
             (*(FrameFn**)self->sidePart)[34](self->sidePart, &m);
+            // Point the aim part at the reticle's place in the world
             UnprojectCameraPoint(g_camera, (f32*)g_modeWalkerScreenPoint, &pos);
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->aimPart->worldPos));
             BuildBasisFromXAndZHint(&d, &g_unitZVector, &m);
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->aimPart->parent), &m, &m);
             (*(FrameFn**)self->aimPart)[34](self->aimPart, &m);
+            // The follow part takes a share of the aim's turn and of its offset
             u128 v = Vu0::Q(self->followOffset);
             u128 rot = Vu0::RotateUntied(m, v);
             Vu0::Q(d) = Vu0::MulX(Vu0::Sub(rot, v), Vu0::ScalarAt(g_modeWalkerAimShare));
@@ -261,6 +269,7 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
         FreePooledContactChain((World*)self->world, (BodyContact*)self->contactChainHead);
         self->contactChainHead = 0;
     }
+    // The follow part's springs ramp up along a curve of the time since the pulse began
     f32 t = g_gameClock.time - self->pulseStartTime;
     f32 v = g_modeWalkerSpringRampCurve[0] + t * (g_modeWalkerSpringRampCurve[1] + t * g_modeWalkerSpringRampCurve[2]);
     ValueRange* r = &g_unitRange;
@@ -367,7 +376,6 @@ void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
 
 // Captures the path follower's pose into outv and stores the owner's worldPos of
 // aimPart after it, as the pose's position (offset 0x10).
-
 void CaptureModeWalkerTarget(ModeWalker* self, void* outv)
 {
     Vec4* out = &((ColliderPose*)outv)->position;
@@ -424,6 +432,8 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
     if (self->desc05()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
+    // A lucky charm takes the hit: the walker pulses and only drops to mode 2 (as it does with
+    // no player)
     if (HasLuckyCharm()) {
         self->pulseActive = 1;
     }
@@ -438,6 +448,7 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
     SetModeWalkerMode(self, 2);
     goto tail;
 then_block:
+    // Without one the player falls off the walker and is knocked back, launched from its frame
     g_player->desc->addToParent(g_player);
     g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
     ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
@@ -451,6 +462,7 @@ then_block:
     loc.request.onHit = (void (*)(void*, void*))LaunchPlayerFromModeWalker;
     (void)receiver->desc05()->applyHit(receiver, &loc.request);
 tail:
+    // Tell the listeners of the hit
     loc.notice.receiver = self;
     loc.notice.source = request->source;
     self->desc->sendNotification(self, 0x17, &loc.notice);
@@ -516,6 +528,7 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
         self->pulseFadeStart = 3.40282347e+38f;
         break;
     }
+    // The pickup reach is on in modes 1 and 4, off in 0, 2 and 3
     if (mode == 0) {
         self->data.pickupReachActive = 0;
     } else if (mode < 0) {
@@ -542,6 +555,7 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
     f32 bestScore = 3.40282347e+38f;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
+    // The aim spot in front of the camera nearest the reticle (the current one counts half)
     for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         GetObjectWorldPosition(o, &p);
         ProjectPointToCamera(g_camera, &p, (f32*)&p);
@@ -562,6 +576,8 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
             chosen = o;
         }
     }
+    // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
+    // to the chosen spot's, at least 1000
     self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
     f32 y = pad->y;
     if (g_saveData->optionFlags & 0x400) {
@@ -586,6 +602,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     if (self->icon == 0) {
         return;
     }
+    // Fade in and out with the menus
     f32 target = AreMenusAndFadeClear() != 0 ? 1.0f : 0.0f;
     if (g_camera->snapping != 0) {
         self->alphaScale = target;
@@ -597,6 +614,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     }
     // packet data: skips the GIF tag quadword, not an object field
     AppendPacketQuadwords(&g_gsPacketWriter, ((SpriteIcon*)self->icon)->packets->count - 1, ((SpriteIcon*)self->icon)->packets->data + 0x10);
+    // The icon's quad, spun by the clock, at the reticle's point on screen
     BeginGifTag(&g_gsPacketWriter, 0, 1, 0xE);
     AddGifRegisterWrite(&g_gsPacketWriter, 0x47, 0x30000);
     *(u32*)&col = 0x80FFFFFF;

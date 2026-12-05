@@ -55,6 +55,7 @@ s32 GetKeyIdSecond(KeyId* key)
 // number of components.
 s32 NormalizeDiscPath(s8* path)
 {
+    // Upper-case the path and give a file name the version suffix ";1"
     UppercaseString((char*)path);
     s32 len = GetStringLength((const char*)path);
     if (len != 0) {
@@ -70,8 +71,10 @@ s32 NormalizeDiscPath(s8* path)
     s32 count = 0;
     s32 n = 0;
     s32 max = 8;
+    // Copy each component back in place, cut to 8 characters before its dot and 3 after it
     while (in < end) {
         switch (*in) {
+        // A separator ends a component that has characters
         case '/':
         case '\\':
             if (n != 0) {
@@ -81,6 +84,7 @@ s32 NormalizeDiscPath(s8* path)
                 count++;
             }
             break;
+        // The first dot of a component starts its extension
         case '.':
             if (n != 0 && max == 8) {
                 *out++ = *in;
@@ -88,6 +92,7 @@ s32 NormalizeDiscPath(s8* path)
                 max = 3;
             }
             break;
+        // The ";1" at the very end is copied whole; any other ';' falls through to be replaced
         case ';':
             if (n != 0 && in == end - 2 && in[1] == '1') {
                 *out++ = *in++;
@@ -95,6 +100,7 @@ s32 NormalizeDiscPath(s8* path)
                 n += 2;
                 break;
             }
+        // Any other character counts toward the limit, as '_' when not a letter or a digit
         default:
             if (n < max) {
                 if ((u8)(*in - 'A') < 26 || (u8)(*in - '0') < 10) {
@@ -108,6 +114,7 @@ s32 NormalizeDiscPath(s8* path)
         }
         in++;
     }
+    // End the last component
     if (n != 0) {
         *out = 0;
         count++;
@@ -151,6 +158,7 @@ void StepDiscSectorCheck(void)
     s32 changed[1];
     s32 driveState;
     switch (g_discSectorCheckState) {
+    // Waiting for a disc change; a drive no longer ready shows the disc-removed page
     case 3:
         if (CheckDiscChanged(2, changed) != 0) {
             if (changed[0] != 0) {
@@ -161,6 +169,7 @@ void StepDiscSectorCheck(void)
             }
         }
         break;
+    // The drive is back: read the check sector
     case 1:
         driveState = *(s32*)D_002701B8;
         if (driveState == 2) {
@@ -171,6 +180,7 @@ void StepDiscSectorCheck(void)
             }
         }
         break;
+    // The sector is read: compare its CRC-32 with the expected one
     case 2:
         if (TestDiscReadDone(0) != 0) {
             u8* byte = g_discCheckSectorBuffer;

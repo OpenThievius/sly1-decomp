@@ -56,6 +56,7 @@ void DrawTextPanel(PalCaptionBox* self)
     if (AreMenusClosed() == 0) {
         return;
     }
+    // The view's frames: everything in states 1 and 2, the centre frame alone in state 5.
     switch (self->state) {
     case 1:
     case 2:
@@ -72,6 +73,8 @@ void DrawTextPanel(PalCaptionBox* self)
         DrawTextPanelCenterFrame(self, &g_gsPacketWriter);
         break;
     }
+    // The text box: three lines 280 wide, two lines 380 wide in state 4, and faded out while the
+    // arc elements blend in.
     f32 scale = 1.0f;
     if (self->state == 4) {
         scale = 0.8f;
@@ -123,6 +126,7 @@ void DrawTextPanel(PalCaptionBox* self)
         u.a = a;
         frameColor = u;
     }
+    // State 3 frames the box.
     if (self->state == 3 && self->frame != 0) {
         FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
@@ -130,6 +134,8 @@ void DrawTextPanel(PalCaptionBox* self)
         StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = saved;
     }
+    // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
+    // end (blinking once all is typed).
     if (self->text[0] != 0) {
         PalTextReader all;
         InitWideTextReader(&all, self->text, self->font, 0);
@@ -183,6 +189,7 @@ void DrawTextPanel(PalCaptionBox* self)
         DrawWrappedAlignedText(&typed, &layout, &box, &g_gsPacketWriter);
     }
     PopFontScale(self->font);
+    // The button glyph, pulsing in size.
     if (self->buttonGlyph != 0) {
         char glyph[2] = { self->buttonGlyph, 0 };
         f32 s = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;

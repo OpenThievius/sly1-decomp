@@ -30,6 +30,7 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
     if (n == 0) {
         return;
     }
+    // The frame stretches from the hidden x as the blend rises
     x = self->shownX;
     y = self->hiddenX;
     c = ClampFloatSelect::Of(self->blend / (1.0f / (f32)n), 0.0f, 1.0f);
@@ -46,9 +47,11 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
         SetTextLayoutVerticalPlacement(&out, 0);
         Font* o = self->frame->font;
         if (o != 0) {
+            // the class's this-adjustment from its vtable, not a field
             o->vt->drawBox((Font*)((u8*)o + o->vt->adj9), self->frame, &out, &g_gsPacketWriter);
         }
     }
+    // Each character slides in a step after the one before it
     FontCalls::Begin(self->font, 0, &g_gsPacketWriter);
     for (i = 0; i < n; i++) {
         s32 ch = self->text[i];

@@ -33,12 +33,14 @@ f32 ArcsineKernel(f32 x)
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
+    /* |x| = 1 gives +-pi/2 and |x| > 1 a NaN. */
     if (magnitude == 0x3F800000) {
         return x * g_halfPiHead + x * g_halfPiTail;
     }
     if (magnitude > 0x3F800000) {
         return (x - x) / (x - x);
     }
+    /* |x| < 0.5: x + x^3 R(x^2), R a rational approximation (x itself when tiny). */
     if (magnitude < 0x3F000000) {
         if (magnitude < 0x32000000) {
             if (g_tenTo30 + x > g_one) {
@@ -52,6 +54,8 @@ f32 ArcsineKernel(f32 x)
         scratch = num / den;
         return x + x * scratch;
     }
+    /* |x| >= 0.5: pi/2 - 2 asin(sqrt((1 - |x|) / 2)), the root split near 1 for
+     * accuracy. */
     scratch = g_one - AbsoluteValue(x);
     reduced = scratch * 0.5f;
     num = reduced * (g_numT1 + reduced * (g_numT2 + reduced * (g_numT3 + reduced * (g_numT4 + reduced * (g_numT5 + reduced * g_numT6)))));

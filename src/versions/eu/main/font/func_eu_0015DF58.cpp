@@ -17,10 +17,14 @@ s32 IsWideCharDigit(s32 c);
 
 s32 ReadTextCharAnyWidth(PalTextReader* self)
 {
+    // A plain reader takes every character as it is
     s32 done = self->plain;
     while (!done) {
         s32 ch = PeekTextReaderChar(self, 0);
         switch (ch) {
+        // A colour code: six hex digits, halved to the GS's range; "~." takes the default colour
+        // back, "~~" gives a '~', and an unfinished code resets the font and colour and gives
+        // the '~'
         case '~':
             if (PeekTextReaderChar(self, 1) == ch) {
                 SkipTextChars(self, 1);
@@ -60,6 +64,8 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 }
             }
             break;
+        // A font change by a digit key, scaled to the default font's line height; "&." takes the
+        // default font back, "&&" gives a '&', anything else gives the '&'
         case '&':
             if (PeekTextReaderChar(self, 1) == ch) {
                 SkipTextChars(self, 1);
@@ -93,6 +99,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 done = 1;
             }
             break;
+        // A scale of d.d times the current one; "^." takes it back, "^^" gives a '^'
         case '^':
             if (PeekTextReaderChar(self, 1) == ch) {
                 SkipTextChars(self, 1);
@@ -110,6 +117,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 done = 1;
             }
             break;
+        // Any other character is the result
         default:
             done = 1;
             break;

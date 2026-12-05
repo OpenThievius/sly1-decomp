@@ -70,6 +70,7 @@ void InitEntryPool(EntryPool* p, s32 count, s32 size)
     p->high = 0;
 }
 
+// Shutting an entry pool down: nothing to do (its memory is the level's front memory).
 void ShutDownEntryPool(EntryPool* p)
 {
 }
@@ -91,6 +92,7 @@ void* PopPoolFreeEntry(EntryPool* self)
     return 0;
 }
 
+// Takes an entry (PopPoolFreeEntry) and clears its payload.
 void* TakePoolEntry(EntryPool* self)
 {
     void* result = PopPoolFreeEntry(self);
@@ -126,6 +128,7 @@ void ClearPoolLiveStates(EntryPool* self)
 // its payload first; the marked ones stay, and the mark moves to the new end.
 void ReleaseDeadPoolEntries(EntryPool* self)
 {
+    // Find the last entry before the mark: the newer entries ahead of it are not swept.
     PoolEntryHeader* prev = (PoolEntryHeader*)&self->liveHead;
     PoolEntryHeader* cur = (PoolEntryHeader*)self->liveHead;
     if (cur != 0 && cur != self->liveMark) {
@@ -140,6 +143,7 @@ void ReleaseDeadPoolEntries(EntryPool* self)
     }
     PoolEntryHeader* lastLive = prev;
     cur = lastLive->next;
+    // Free each unmarked entry from there on.
     while (cur != 0) {
         if (cur->state != 0) {
             prev = cur;
@@ -156,11 +160,13 @@ void ReleaseDeadPoolEntries(EntryPool* self)
     self->liveMark = lastLive->next;
 }
 
+// The payload of a pool entry: the bytes after its 8-byte header.
 void* GetPoolEntryPayload(PoolEntryHeader* entry)
 {
     return (u8*)entry + 8;
 }
 
+// The header of the pool entry whose payload starts at base.
 PoolEntryHeader* GetPoolEntryHeader(u8* base)
 {
     return (PoolEntryHeader*)(base - 8);
@@ -404,6 +410,7 @@ void ReleaseTriplePayload(void* payload)
     PushFreeSlot((FreeListPool*)t, payload);
 }
 
+// Sets up one slot pool of the given slot size and capacity, and its zeroed reference counts.
 struct PayloadPoolInit {
     static void Load(void* buf, s32 size, s32* id, u8** out)
     {
@@ -424,6 +431,7 @@ void InitPayloadPools(void)
     PayloadPoolInit::Load(((u8*)&g_triplePayloadPool), 0x0C, g_triplePayloadCapacity, &g_triplePayloadRefCounts);
 }
 
+// Shutting the payload pools down: nothing to do.
 void ShutDownPayloadPools(void)
 {
 }

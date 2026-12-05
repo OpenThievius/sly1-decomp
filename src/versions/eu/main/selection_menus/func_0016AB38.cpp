@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the last choice open counts down while the record before it lacks 0x20 and its own lacks 1
-// (US looks one record lower), the start choice falls back one record at most, and the walkers
-// always start at choice 0.
+// Sets up the choice screen (SetupCurrentObjectChoices in selection_menus.cpp). PAL: the last
+// choice open counts down while the record before it lacks 0x20 and its own lacks 1 (US looks one
+// record lower), the start choice falls back one record at most, and the walkers always start at
+// choice 0.
 void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 {
+    // The walkers of the slots that have a state graph.
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
     if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
+    // The last choice offered.
     self->lastChoice = 5;
     for (;;) {
         s32 c = self->lastChoice;
@@ -17,10 +20,12 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         if (g_saveData->episodes[c].flags & 1) break;
         self->lastChoice = d;
     }
+    // Show the objects of the episodes already done.
     for (s32 i = 1; i <= self->lastChoice; i++) {
         StateTrigger* o = self->levelObjects[i - 1];
         if (o && (g_saveData->episodes[i].flags & 1)) o->desc->addToParent(o);
     }
+    // The first step sequence still to play whose goal condition holds.
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* c = self->sequences[i];
@@ -38,6 +43,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             }
         }
     }
+    // The starting choice.
     s32 idx;
     if (self->pendingSequence) {
         idx = 0;
@@ -49,6 +55,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         if ((g_saveData->episodes[c].flags & 1) == 0) idx = c - 1;
     }
     SetCurrentObjectChoice(self, idx, 0);
+    // Walkers 2 and 3 stand at choice 0.
     if (self->walkers[2].walker || self->walkers[3].walker) {
         self->walkerChoice = 0;
         if (self->walkers[2].walker) {

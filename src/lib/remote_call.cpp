@@ -162,6 +162,9 @@ static u8 D_00626800[0x800];
 static u8 D_00627000[0x800];
 static RemoteCallState g_remoteCallState;
 
+// Sets the remote calls up once: the command channel, the three packet pools (32 packets of 0x40
+// bytes each, used uncached) and the four command handlers, then tells the IOP this side is
+// ready (command 0x80000002) unless it already knows.
 extern "C" void InitRemoteCalls(s32 mode)
 {
     DisableInterrupts();
@@ -191,6 +194,7 @@ extern "C" void InitRemoteCalls(s32 mode)
     SetCommandHandler(0x8000000A, (CommandHandler)QueueServerRequest, state);
     SetCommandHandler(0x8000000C, (CommandHandler)AnswerIopCall, state);
     EnableInterrupts();
+    // First time since the IOP started: announce, and wait for its answer.
     if (ReadIopRegister(0x80000002) != 0) {
         return;
     }
@@ -264,6 +268,8 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
 {
     RemoteCallClient* client;
     u32 cmd = reply->cmd;
+    // By the command answered: a call (run its end callback), a lookup (keep the service found),
+    // or another.
     if (cmd == 0x8000000A) goto call_path;
     if (cmd > 0x8000000A) {
         client = (RemoteCallClient*)reply->client;
@@ -343,6 +349,9 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     SendCommandFromInterrupt(0x80000008, reply, 0x40, 0, 0, 0);
 }
 
+// Binds a client to the IOP service cmd: sends the lookup (0x80000009) and, unless mode bit 1
+// asks for no waiting, waits on a semaphore for the reply. 0, or -1 no packet, -2 not sent,
+// -3 no semaphore.
 extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 {
     SemaphoreParams params;
@@ -419,6 +428,9 @@ void QueueServerRequest(ServerRequestPacket* self)
     QueueThreadRequest(list->threadId);
 }
 
+// Calls the client's service with the command cmd: send bytes go out, recv bytes come back. Mode
+// bit 2 skips writing the data cache back; mode bit 1 returns at once (callback runs on the
+// reply), else it waits on a semaphore. Returns as BindRemoteService does.
 extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize,
                       RemoteCallEndFn callback, void* callbackArg)
 {
@@ -442,6 +454,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
     packet->serverRecord = self->server;
     packet->client = (u32)self;
     if ((mode & 2) == 0) {
+        // Make the buffers visible to the IOP's DMA.
         if (send == recv) {
             WriteBackDataCacheRange(send, sendSize < recvSize ? recvSize : sendSize);
         } else {
@@ -481,6 +494,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
     return 0;
 }
 
+// Whether the client's call is still in flight: its packet is still its own and still in use.
 extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 {
     RemoteCallPacket* packet = self->packet.ptr;

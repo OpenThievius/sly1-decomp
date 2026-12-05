@@ -6,6 +6,8 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
     s32 i;
     s32 result;
+    // Copy the arguments, wait for any reply in flight, then call and spin until this reply
+    // arrives.
     for (i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
     while ((s32)g_iopReplyBuffer) {

@@ -26,6 +26,7 @@ f32 LogarithmKernel(f32 x)
     s32 exponent = 0;
     f32 frac, halfFrac2, ratio, ratio2, poly, ratio4, evenTerms, oddTerms, exponentF;
 
+    /* Zero, a negative, and a denormal (scaled up by 2^25 first). */
     FLOAT_TO_BITS(bits, x);
     if (bits < 0x00800000) {
         if ((bits & 0x7FFFFFFF) == 0) {
@@ -41,12 +42,14 @@ f32 LogarithmKernel(f32 x)
     if (bits >= 0x7F800000) {
         return x + x;
     }
+    /* x = 2^exponent times a mantissa in [sqrt(2)/2, sqrt(2)); f is the mantissa less 1. */
     exponent += (bits >> 23) - 127;
     bits &= 0x007FFFFF;
     flag = (bits + (0x95F64 << 3)) & 0x800000;
     BITS_TO_FLOAT(x, bits | (flag ^ 0x3F800000));
     exponent += (flag >> 23);
     frac = x - 1.0f;
+    /* Tiny f: a short series. */
     if ((0x007FFFFF & (15 + bits)) < 16) {
         if (frac == g_zero) {
             if (exponent == 0) {
@@ -62,6 +65,7 @@ f32 LogarithmKernel(f32 x)
         exponentF = (f32)exponent;
         return exponentF * g_ln2Head - ((poly - exponentF * g_ln2Tail) - frac);
     }
+    /* Otherwise the series in s = f / (2 + f), its even and odd powers apart. */
     ratio = frac / (2.0f + frac);
     exponentF = (f32)exponent;
     ratio2 = ratio * ratio;

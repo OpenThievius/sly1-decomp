@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: starts the library on first use, then tells whether the byte after the first is 'T'.
+// Only in PAL: reads the ROM version on first use, then tells whether its fifth byte (the region
+// letter) is 'T'.
 extern char D_eu_00284650[];
 char* ReadRomVersion(void);
 

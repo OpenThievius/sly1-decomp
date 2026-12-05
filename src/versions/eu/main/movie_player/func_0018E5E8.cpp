@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: also clears the player's reader.
+// Creates the frame semaphore and starts the movie decode thread. PAL: also clears the player's
+// reader.
 extern u8 D_eu_002CC280[];
 extern u8 D_eu_0028CA70[];
 extern s32 D_eu_0027F0DC;

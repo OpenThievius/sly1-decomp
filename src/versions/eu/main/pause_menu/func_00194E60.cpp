@@ -3,6 +3,8 @@
 // PAL: the object is laid out 0x310 further on (PalPauseMenu).
 void SetScreenElementMode(PalPauseMenu* self, s32 flag);
 
+// Slot 16 (setMode): rebuilds the main page as the menu shows, and switches to the queued page
+// once the slide out finishes.
 void SetPauseMenuMode(PalPauseMenu* self, s32 v)
 {
     s32 flag = v;

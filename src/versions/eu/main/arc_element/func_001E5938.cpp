@@ -3,6 +3,9 @@
 // PAL: the caption box g_typedTextCaptionBox keeps its palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
 
+// Chooses which collider the player-linked object points at: when its pool has a choice, takes the
+// caption box's centre, unprojects it through the camera to a segment (distances 10 to 80000),
+// gathers the colliders along it and keeps the best one for the object.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
@@ -19,6 +22,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider** list;
         s32 n;
 
+        // The ray through the crosshair (the caption box's centre), from depth 10 to 80000
         GetTextPanelCenter(&g_typedTextCaptionBox, &cx, &cy);
         Vu0::Set(a, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.00426794f, 10.0f));
         Vu0::Set(b, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.00426794f, 80000.0f));
@@ -26,6 +30,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         UnprojectCameraPoint(g_camera, (f32*)&b, &hi);
         Vec4 pos;
         SpanHit hit;
+        // The nearest collider along it is the aim; the crosshair's palette shows what it is: 2
+        // for kinds 0xE and 7, 1 for kind 8 or one of the linked objects, else 0
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &n, &list);
         Collider* found = FindNearestSpanObject(0, &lo, &hi, n, (Collider**)list, (ColliderSpan*)&hit);
@@ -58,12 +64,14 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                 }
             }
         } else {
+            // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
             target->point = hi;
             ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 0;
             pos = hi;
         }
         PopBackMemoryMark();
+        // Turn the pool's launcher toward the aim point
         Vec4 c0;
         Mat3 rot;
         Vec4 d;

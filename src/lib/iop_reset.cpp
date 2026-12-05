@@ -84,8 +84,10 @@ s32 SendIopReset(char* text, void* option)
     s32 len;
     s32 iopBuffer;
 
+    // Stop the transfers to the IOP and find the IOP's receive buffer
     StopIopDma(text, option);
     iopBuffer = ReadIopRegister(0x80000000);
+    // Build the packet: the option, the text and its length, the reset command, a size of 0x68
     g_iopResetPacket.option = option;
     len = 0;
     if (text[0] != 0) {
@@ -99,6 +101,8 @@ s32 SendIopReset(char* text, void* option)
     g_iopResetPacket.cmd = (s32)0x80000003;
     g_iopResetPacket.hdr = g_iopResetPacket.hdr & 0xFFFFFFFF000000FFULL;
     *(u8*)&g_iopResetPacket = 0x68;
+    // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
+    // transfer; once it is queued, clear the ready flags so the links are set up again
     span.src = &g_iopResetPacket;
     span.dst = iopBuffer;
     span.size = 0x68;
@@ -136,6 +140,7 @@ s32 ResetIop(char* argument)
     char* dst;
     char* base;
 
+    // The command line is the prefix and the argument: refuse one too long for the buffer
     while (*end != 0) {
         end++;
     }
@@ -144,6 +149,7 @@ s32 ResetIop(char* argument)
         PrintBuffered("too long parameter '%s'\n", argument);
         return 0;
     }
+    // Shut the remote calls down before the IOP they talk to goes away
     InitRemoteCalls(0);
     ShutDownRemoteCalls();
     dst = buf;
@@ -203,6 +209,8 @@ ASM_FUNC(func_001F9E90);
 
 LINKER_REMNANT(func_001F9EA0);
 
+// Sets up the EE kernel library: its two semaphores, the word-search system call, the three kernel
+// patches and the request thread. The program's entry runs it once, before RunMainLoop.
 extern "C" void InitKernelLibrary()
 {
     CreateLibrarySemaphores();

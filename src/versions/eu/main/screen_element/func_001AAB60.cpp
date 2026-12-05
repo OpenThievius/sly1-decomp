@@ -5,6 +5,10 @@
 
 void PlaceAnchoredScreenElements(PalScreenElement* self);
 
+// Works out where a screen element shows and hides: it is placed inside the 640 x 468.6 screen,
+// after the other elements it is anchored to (relation 0 to 3 is right, left, below, above them),
+// with dx and dy as margins (0 centres; negative counts from the far edge). Then sets the hidden
+// position from the side it slides in from and moves the element to match its mode.
 void PlaceScreenElement(PalScreenElement* self)
 {
     ElementPlace* r = self->place;
@@ -13,6 +17,8 @@ void PlaceScreenElement(PalScreenElement* self)
     f32 y1 = 468.61016845703125f;
     f32 y0 = x0;
 
+    // The free area: the screen, less the first element along the anchor chain that is on screen
+    // with this one
     if (r->anchor != -1) {
         PalScreenElement** objs = (PalScreenElement**)g_screenElements;
         ElementPlace* recs = (ElementPlace*)&g_elementPlaces;
@@ -38,6 +44,7 @@ void PlaceScreenElement(PalScreenElement* self)
             r = &recs[r->anchor];
         } while (r->anchor != -1);
     }
+    // The shown place within it, snapped to whole screen lines (0.915 units each)
     f32 a = self->place->dx;
     if (a == 0.0f) {
         self->shownX = (x1 - x0 - self->w) * 0.5f;
@@ -58,6 +65,7 @@ void PlaceScreenElement(PalScreenElement* self)
     self->hiddenX = self->shownX;
     self->shownY = t;
     self->hiddenY = t;
+    // The hidden place, past the edge it slides in from
     switch (self->place->from) {
     case 0: self->hiddenX = -self->w; break;
     case 1: self->hiddenX = 640.0f; break;

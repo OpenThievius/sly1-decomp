@@ -15,6 +15,7 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 openFlags, s32 e
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
+    // The request with its name; the entries are written back so the IOP fills them in memory.
     CardNameRequest* rec = &g_cardPathRequestBuffer;
     rec->port = port;
     rec->slot = slot;

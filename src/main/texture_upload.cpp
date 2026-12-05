@@ -136,6 +136,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
     } else {
         saved = 0;
     }
+    // Palettes first, then align the allocator to 0x80 for the images.
     for (s32 i = 0; i < g_imageRecordCountB; i++) {
         PaletteRecord* record = &g_imageRecordsB[i];
         if ((record->flags & mask) == mask) {
@@ -150,6 +151,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
     if ((allocator->next & 0x7F) != 0) {
         AllocateBump((s32*)allocator, 0x80 - (allocator->next & 0x7F));
     }
+    // The images; one of pixel format 0 starts on a 0x20 boundary.
     for (s32 i = 0; i < g_imageRecordCountA; i++) {
         ImageRecord* record = &g_imageRecordsA[i];
         if ((record->flags & mask) == mask) {
@@ -256,6 +258,8 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     s32 base;
     s32 offset;
 
+    // A strip of a shared mesh (flag 0x10000000) that no cursor links, or any strip once the
+    // pool is full, is copied through a local entry; the others take a pool entry.
     link = 0;
     if (cursor != 0) {
         link = cursor->flags & 1;
@@ -364,10 +368,10 @@ void FlushMeshQueue(void)
     }
 }
 
-// Uploads, by the DMA, every palette and image record whose mask bits include mask: for each it
-// gives the record space in a bump allocator (0x1400 to 0x1E00), builds its texture register and an
-// upload packet, and sends it together with the record's data. The records' masks are then reset to
-// the loaded flag (0x40000000). Returns the result flag.
+// Builds a VIF packet that uploads every palette and image record whose mask bits include mask:
+// for each it gives the record space in a bump allocator (0x1400 to 0x1E00), builds its texture
+// register and an upload of its data. The records holding the loaded flag (0x40000000) are reset
+// to that flag alone. Returns the packet (kept, not sent), or 0 when nothing was placed.
 void* UploadImagesByMask(u32 mask)
 {
     BumpAllocator span;
@@ -387,6 +391,7 @@ void* UploadImagesByMask(u32 mask)
     AllocateTempPacketBuffer(&vifWriter, (g_imageSlotsB * 2 + g_imageSlotsB + g_imageSlotsA) * 10 + 4);
     BeginDmaTag(&vifWriter);
     WriteVifFlush(&vifWriter);
+    // The palettes.
     for (i = 0; i < g_imageRecordCountB; i++) {
         PaletteRecord* record = (PaletteRecord*)((*(u8**)&g_imageRecordsB) + i * 0x18);
         if ((record->flags & mask) == mask) {
@@ -404,6 +409,7 @@ void* UploadImagesByMask(u32 mask)
             }
         }
     }
+    // The images.
     if (g_imageRecordCountA > 0) {
         i = 0;
         do {
@@ -425,6 +431,7 @@ void* UploadImagesByMask(u32 mask)
             i++;
         } while (i < g_imageRecordCountA);
     }
+    // Close the packet with a texture flush and keep a copy of it.
     if (span.next > span.start) {
         RewindPacketBuffer(&gifWriter);
         UsePacketBufferMemory(&gifWriter, 0xA, scratch);

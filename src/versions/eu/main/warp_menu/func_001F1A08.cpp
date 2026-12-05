@@ -2,6 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: the list's mode, page and scales are at 0x560, 0x570, 0x58C and 0x590 (US 0x250, 0x260, 0x27C, 0x280).
 
+// Slot 4 (handlePad): the map's input while it is open on a page, as US's.
 void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* t)
 {
     s32 loc[2];

@@ -12,6 +12,7 @@ f32 SumTextWidth(PalTextReader* reader);
 
 void SetupTextPanel(PalCaptionBox* self)
 {
+    // Two smaller clones of the font, and the frame style when its font is loaded.
     SetupScreenElementText(self);
     ClearTextPanel(self);
     f32 sy = 0.8f;
@@ -33,6 +34,8 @@ void SetupTextPanel(PalCaptionBox* self)
     self->state = -1;
     self->child = 0;
     SetTextPanelState(self, 0);
+    // The GS packet of the two curved bands behind the panel, in the backdrop colour: one from the
+    // top of the screen down to curve A, one from the bottom up to curve B.
     PushBackMemoryMark();
     f32 step = 1.0f / 24.0f;
     PacketWriter gs;

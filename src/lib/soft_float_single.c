@@ -46,6 +46,8 @@ f32 PackFloat(Packed* p)
     } else if (IS_ZERO(p)) {
         mant = 0;
     } else if (mant != 0) {
+        /* Below the smallest exponent: shifted into a denormal (or nothing); above the largest:
+         * infinity; otherwise biased and rounded to nearest even on the 7 guard bits. */
         s32 e = p->exp;
         if (e < -0x7E) {
             s32 sh = -0x7E - e;
@@ -90,6 +92,8 @@ void UnpackFloat(u32* src, Packed* out)
 
     exp &= 0xFF;
 
+    /* Exponent 0: zero (denormals too); all ones: infinity or a NaN (quiet when the top fraction
+     * bit is set); otherwise the implicit bit and 7 guard bits added. */
     out->sign = bits >> 31;
     if (exp == 0) {
         out->kind = 2;
@@ -122,6 +126,7 @@ u32 ConvertFloatToU32(f32 value)
     Packed p;
 
     UnpackFloat((u32*)&in, &p);
+    /* Zero, NaN and negative values give 0, infinity and values from 2^32 on the largest value. */
     if ((p.kind ^ 2) == 0) {
         return 0;
     }

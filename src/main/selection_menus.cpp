@@ -90,6 +90,7 @@ void CallFlaggedParts(PartHolderObject* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 9, g_partHolderLinks.links);
 
+    // The five episode objects turn their parts on by the save's progress.
     if ((u32)(self->id - 0x515) < 5) {
         s32 t = self->id - 0x514;
         s32 episodeBase = t << 8;
@@ -99,6 +100,7 @@ void CallFlaggedParts(PartHolderObject* self)
                 continue;
             }
             s32 flag;
+            // The ninth part: the boss; the others: level i's key, or its visit for a keyless one.
             if (i == 8) {
                 flag = g_saveData->episodes[t].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
@@ -125,10 +127,12 @@ void CallFlaggedParts(PartHolderObject* self)
 // choice; then positions walkers 2 and 3 and pushes the caption.
 void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 {
+    // The walkers of the slots that have a state graph.
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
     if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
+    // The last choice offered: step back from 5 while the episode before it is not yet done.
     self->lastChoice = 5;
     for (;;) {
         s32 c = self->lastChoice;
@@ -138,10 +142,13 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         if (g_saveData->episodes[d].flags & 1) break;
         self->lastChoice = d;
     }
+    // Show the objects of the episodes already done.
     for (s32 i = 1; i <= self->lastChoice; i++) {
         StateTrigger* o = self->levelObjects[i - 1];
         if (o && (g_saveData->episodes[i].flags & 1)) o->desc->addToParent(o);
     }
+    // The first step sequence still to play whose goal condition holds: 0 always, 1 to 3 by the
+    // completed goals' bits.
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* c = self->sequences[i];
@@ -161,6 +168,8 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             }
         }
     }
+    // The starting choice: 0 when a sequence is pending, else the episode just left when it is
+    // done, else the first one not yet done near the last choice.
     s32 idx;
     if (self->pendingSequence) {
         idx = 0;
@@ -180,6 +189,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         }
     }
     SetCurrentObjectChoice(self, idx, 0);
+    // Walkers 2 and 3 stand at the choice the walker marks.
     if (self->walkers[2].walker || self->walkers[3].walker) {
         idx = self->lastChoice;
         if (idx != 5) {
@@ -219,6 +229,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     s32 canStart = 0;
     StateWalker* walker = self->walkers[0].walker;
 
+    // The name caption, once the walker has arrived.
     if (walker->currentEntry != walker->index) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
     } else if (self->choice == 0) {
@@ -239,6 +250,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     g_copiedTextCaption.announce = 0;
     g_copiedTextCaption.vt->show(&g_copiedTextCaption);
 
+    // The start prompt, for an episode that can be started.
     if (canStart != 0) {
         g_selectionCaption.vt->setText(&g_selectionCaption, "Press &2X&. to Start Mission!");
         g_selectionCaption.vt->show(&g_selectionCaption);
@@ -281,6 +293,8 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
 {
     s32 callB = 1;
     s32 idx = self->choice;
+    // An episode not yet done (other than the walker's): unlock its movie, play its animation and
+    // fade to its first level unless the animation raises an event.
     if (idx != 0) {
         if ((g_saveData->episodes[idx].flags & 1) == 0) {
         if (idx != self->walkerChoice) {
@@ -314,6 +328,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
                 PopStackElement(&g_elementStack);
             }
         } else {
+            // The walker's choice: send walker 3 to its target instead.
             void* h = self->walkers[3].walker;
             callB = 0;
             if (h != 0) {
@@ -334,6 +349,8 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
 {
     if (a == self->choice && b == self->keyIndex) return;
+    // A sound for an episode: the first-time one once it is done, else its own, no more often
+    // than the gap allows.
     if (a != self->walkerChoice && a > 0) {
         KeyRecord* slot = 0;
         if (g_saveData->episodes[a].flags & 1) {
@@ -354,6 +371,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
             g_streamVoiceActive = HasStreamVoice();
         }
     }
+    // Send walker 0 toward the choice's key (teleporting it on the first choice).
     void* h = self->walkers[0].walker;
     if (h) {
         if (self->choice == -1) {
@@ -398,6 +416,7 @@ void RestoreSelectionCaptionCamera(ObjectScreenCaption* self)
     }
 }
 
+// Slot 2 of the selection caption's table, every frame: slides it on or off screen.
 void UpdateSelectionCaption(ObjectScreenCaption* self)
 {
     UpdateScreenElementSlide(self);
@@ -415,6 +434,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
     if (((CurrentPlacedObject*)self->node)->walkers[0].walker == 0) {
         return;
     }
+    // Keep the voice stream fed while it plays.
     if (self->sound != 0) {
         if (CheckStreamVoicePending() != 0) {
             PollIopCommands();
@@ -427,6 +447,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
     if (g_activeStepSequence != 0) {
         return;
     }
+    // A pending step sequence starts first (saving to the memory card for the first one).
     CurrentPlacedObject* o = (CurrentPlacedObject*)self->node;
     StateWalker* p = o->walkers[0].walker;
     if (o->pendingSequence != 0) {
@@ -437,6 +458,8 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         o->pendingSequence = 0;
     }
     ShowCurrentObjectCaptions(o);
+    // Confirmed and arrived (or 0.3 s on): the movie selector for choice 0, the episode's level
+    // list otherwise.
     f32 delay = 0.3f;
     if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - o->choiceTime)) {
         s32 idx = o->choice;
@@ -454,6 +477,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         PushStackElement(&g_elementStack, &g_mapScreenList);
         return;
     }
+    // Arrived: the pause menu, confirming the choice, or moving it.
     if (p->currentEntry != p->index) {
         return;
     }
@@ -505,6 +529,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
     u8 loc[0xB0];
 
     if (self->node != 0 && self->text[0] != 0) {
+        // The frame, faded by the element's blend.
         frameColor = self->colorWord;
         ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
         f32 p = self->w;
@@ -524,6 +549,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }
+        // The text, pulsing between 0.9 and 1 of its scale.
         f32 r = Sine(g_elapsedTime * 10.0f);
         f32 t = r * 0.5f + 0.5f;
         f32 k = (1.0f - t) * 0.9f + t;
@@ -586,6 +612,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
     s32 stepX;
     s32 stepY;
 
+    // Close, or play the cursor's movie.
     if ((pad->flags & 0x9B0) != 0 || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
         ClearPadPressedBits(pad, 0x9B0);
         PopStackElement(&g_elementStack);
@@ -600,6 +627,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
         StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
+    // Move the cursor; stepping off a row's end moves to the next or previous row.
     stepX = GetPadHorizontalStep(pad);
     stepY = GetPadVerticalStep(pad);
     if (stepX == 0 && stepY == 0) {

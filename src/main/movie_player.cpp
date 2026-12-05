@@ -410,6 +410,8 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
     Vec4 accel;
     f32 now = g_gameClock.time;
     if (now < self->arrivalTime) {
+        // Until arrival: a Hermite step toward the anchor's point a moment ahead, arriving with
+        // the goal velocity (or one from the remaining gap when none is set).
         Vec4 pos;
         Vec4 vel;
         Mat3 rot;
@@ -436,6 +438,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
         accel = g_zeroVector;
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     }
+    // Face the velocity, banked by the sideways part of the acceleration against gravity.
     if (self->ready != 0) {
         s32 still = 0;
         if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
@@ -456,6 +459,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
             BuildBasisFromXAndZHint(&self->velocity, &rest, &self->rot);
         }
     }
+    // Step the children that move with it, then let the class rebuild the frame.
     GliderListFrame f(&self->children);
     void* n;
     void* t = *(void**)f.base;
@@ -595,6 +599,9 @@ void ResetIopRingSink(IopRingSink* c)
     c->totalWritten = 0;
 }
 
+// Data sink of the movie's audio: writes up to count bytes (whole kilobytes, at most the free
+// space) into the IOP ring, wrapping at its end; with count 0 or less, all the free space up to
+// the ring's end. Gives how many bytes it wrote.
 s32 IopRingSink::Put(s32 count, u8* dst)
 {
     s32 n = count;
@@ -602,10 +609,12 @@ s32 IopRingSink::Put(s32 count, u8* dst)
     s32 left = n;
     s32 r;
 
+    // How much: the free space when count is 0 or less or too large, in whole kilobytes.
     if (left <= 0 || freeBytes < left) {
         left = freeBytes;
     }
     left &= -0x400;
+    // Write up to the ring's end each time, wrapping the write position.
     while (left != 0) {
         s32 avail = capacity - writePosition;
         r = WriteIopRingBlock(this, left < avail ? left : avail, dst + total);
@@ -648,11 +657,14 @@ s32 WriteIopRingBlock(IopRingSink* p, s32 size, u8* buf)
 // used bytes and read position, all modulo the capacity.
 void UpdateIopRingSink(IopRingSink* self) { s32 raw = GetIopRingPosition(); s32 x = (raw & 0xFFFFFF) - self->iopBase; x = x - self->writePosition; x = x - 0x400; x = x + self->capacity; self->freeBytes = x; self->freeBytes = x % self->capacity; s32 d = self->capacity - self->freeBytes; self->usedBytes = d; s32 y = self->writePosition - d; y += self->capacity; self->readPosition = y; self->readPosition = y % self->capacity; }
 
+// Data sink: the IOP ring is never idle.
 s32 IopRingSink::Idle()
 {
     return 0;
 }
 
+// Data sink of the video: starts an IPU input DMA of up to 0x1000 bytes (whole quadwords) from
+// buf, with the DMA channels held while it is set up; gives the bytes sent.
 s32 IpuDmaSink::Put(s32 size, u8* buf)
 {
     s32 n = size & 0xFFFFFFF0;
@@ -667,6 +679,7 @@ s32 IpuDmaSink::Put(s32 size, u8* buf)
     return n;
 }
 
+// Data sink: the IPU is always idle.
 s32 IpuDmaSink::Idle()
 {
     return 1;
@@ -828,6 +841,7 @@ s32 FeedMovieDecoderWithoutWaiting(void* decoder, s32 message, MoviePlayer* play
     return 1;
 }
 
+// Decoder callback 0: accepts every event.
 s32 AcceptMovieDecoderEvent(void)
 {
     return 1;
@@ -843,6 +857,7 @@ void UploadMovieFrame(void* packetMemory, u8* addr, s32 width, s32 height)
     s32 y;
     PacketWriter packet;
 
+    // Set the transfer's destination and size, then one image transfer per 16x16 block.
     InitGifPacket(&packet);
     UsePacketBufferMemory(&packet, 0x1C28, packetMemory);
     BeginDmaTag(&packet);
@@ -859,6 +874,7 @@ void UploadMovieFrame(void* packetMemory, u8* addr, s32 width, s32 height)
             addr += 0x400;
         }
     }
+    // Finish with a texture flush.
     BeginGifTag(&packet, 0, 1, 0xE);
     AddGifRegisterWrite(&packet, 0x3F, 0);
     AddGifRegisterWrite(&packet, 0x61, 0);
@@ -936,9 +952,11 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
     KeyId pr;
     SetScreenOwner(4);
     self->movieIndex = FindKeyIndex(key);
+    // Open the movie's sectors and set up the decoder; a missing stream gives an error sound.
     InitStreamReader(&loc, g_packetBufferMemory);
     if (KeyIdOfMovie::Of(&pr, key) && OpenSectorStreamRange(&loc, &pr)) {
         InitMoviePlayback(self, &loc);
+        // Step the decoder a frame at a time; a movie watched before may be skipped.
         while (!GetMpegDecoderStatus((MpegHandle*)&self->decoder)) {
             AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
@@ -976,11 +994,13 @@ void InitMoviePlayback(MoviePlayer* self, void* v)
 {
     s32 i;
 
+    // Buffers, rings and the audio stream.
     self->reader = (StreamReaderWindow*)v;
     self->decoderWork = g_movieDecoderWork;
     self->picture = g_moviePictureBuffer;
     InitRingBuffer(&self->videoRing, 0x30000, (u8*)((s32)g_movieVideoRingBuffer | 0x20000000));
     StartMovieStream(&self->stream);
+    // The decoder and its callbacks, fed until it stops asking for data.
     InitMpegLibrary();
     CreateMpegDecoder((MpegHandle*)&self->decoder, self->decoderWork, 0x152F68);
     SetStreamCallback((MpegHandle*)&self->decoder, 0, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
@@ -990,6 +1010,7 @@ void InitMoviePlayback(MoviePlayer* self, void* v)
     SetMpegCallback((MpegHandle*)&self->decoder, 0, (void*)AcceptMovieDecoderEvent, self);
     while (FeedMovieDecoder(self, 1) != 0) {
     }
+    // The two GS packets, and the CRC-32 table of the code checksum over the executable.
     self->uploadPacket = g_movieUploadPacket;
     self->drawPacket = g_movieDrawPacket;
     g_fieldOffsetMode = 0;

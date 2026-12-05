@@ -548,6 +548,7 @@ void StartPlayer(Player* self)
 {
     StartTurningCollider(self);
     ResolveObjectLinks(self, 27, g_playerObjectLinks);
+    // The locomotion blends: run, sneak, barrel, link and rail.
     CreateSixEntryBlend(self, self->sixWayItems, &self->sixWayBlend);
     CreatePlayerTwoEntryBlend(self);
     CreateEightEntryBlend(self, self->sneakSlots, &self->sneakBlend);
@@ -557,6 +558,7 @@ void StartPlayer(Player* self)
     CreateSixEntryBlend(self, self->railItems, &self->railBlend);
     self->data.pickupReachObject = self;
     self->data.keyAnimation = self->subStateAnims[28];
+    // Pose sources and matrix attachments on the rig, arms and feet.
     ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_childSumPoseSourceMethods);
     sumSource->positionMode = 9;
     sumSource->rotationMode = 9;
@@ -572,6 +574,7 @@ void StartPlayer(Player* self)
     self->rigPoseSource = CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     ((OwnerSnapshotAttachment*)self->rigPoseSource)->key = 1;
     InsertAttachment(self->rigObject, (Attachment*)self->rigPoseSource);
+    // The cane's swoosh trail, its edge pushed out past the tip by the bounds radius.
     self->trail.target = self->cane;
     self->trail.batchMode = FindAnimRecord(0x15A);
     self->trail.edgeAlphaScale = 0.5f;
@@ -590,6 +593,7 @@ void StartPlayer(Player* self)
         texture->desc->addToParent(texture);
         BuildTexturePackets((TextureRenderObject*)(self->textureObject), self->rangeRecord);
     }
+    // The on/off record, the table objects, and the first state.
     self->ownOnOffObject = (OnOffObject*)CreateTypedRecord(0x63, self->world, 0, 0x316, -1);
     ResetPlayerOnOffObject(self);
     CreateEightEntryBlend(self, self->eightWaySlots, &self->eightWayBlend);
@@ -599,6 +603,7 @@ void StartPlayer(Player* self)
     self->cameraHeight = self->worldPos.z - 75.0f;
     SetTurningColliderGravityScale(self, g_playerGravityScale);
     SetColliderMass(self, g_playerMass);
+    // Flag the attack volumes (cane, dive, jump attack, dive collection, electric roll).
     Collider* volume = self->attackVolumes[ATTACK_VOLUME_CANE];
     if (volume != 0) {
         volume->colliderFlags |= (u64)0x8000 << 28;
@@ -627,6 +632,7 @@ void StartPlayer(Player* self)
     if (self->stateNodes[8] == 0) {
         self->stateNodes[8] = self->stateNodes[2];
     }
+    // Snapshot pose sources on Sly, his arm and the cane; the path-lean blend; the tail chain.
     self->selfPoseSource = CreatePoseSource(self->world, self, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     InsertAttachment(self, (Attachment*)self->selfPoseSource);
     self->snapshotPoseFirst = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
@@ -713,6 +719,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     f32 tiltSpeed;
     f32 headingSpeed;
 
+    // Running: blend the slow and fast steering ramps by ground speed, scaled by stick lean.
     if (self->state == PLAYER_STATE_RUN) {
         f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 blend = g_unitRange.Limit(EvalCurve3(g_steeringBlendBySpeedCurve, groundSpeed));
@@ -727,6 +734,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     } else {
         ramp = g_steeringRampProfileSlow;
     }
+    // Angles to the goal: the tilt off upright and the heading about the goal's up axis.
     Mat3* goal = &self->headingMatrix;
     f32 tilt = TiltRotation(&rot, &turn, self->rot, goal->r[2], &axis);
     f32 heading = ComputeAngleBetweenVectors(&rot.r[0], &goal->r[0], &axis2);
@@ -735,6 +743,7 @@ void ApplyPlayerDefaultSteering(Player* self)
         heading = -heading;
     }
     Vu0::Q(axis2) = up;
+    // The spin that reaches both in a step, applied as a torque.
     f32 tiltRate = SplitVectorAlongAxis(&self->angularVelocity, &axis, &along, &rest);
     f32 headingRate = Vu0::ToFloat(Vu0::Dot(Vu0::Q(rest), Vu0::Q(axis2)));
     ApproachValueClampingVelocity(0.0f, tiltRate, tilt, g_gameClock.dt, &g_playerTiltRampProfile, &tiltSpeed);
@@ -743,6 +752,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     Vu0::Q(spin) = Vu0::MulXSum(Vu0::Q(axis), Vu0::ScalarAt(tiltSpeed), Vu0::Q(axis2), Vu0::ScalarAt(headingSpeed));
     Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->angularVelocity), Vu0::Scalar(-1.0f / dt));
     AddColliderTorque(self, &torque);
+    // Keep the pivot (the ground contact, or the probe vertex) still under the spin.
     {
         Vec4* pivot;
         if (self->groundContact != 0) {
@@ -803,11 +813,13 @@ void StepPlayer(Player* self, f32 t)
     case PLAYER_STATE_ROLL:
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL_END:
+            // Ending a roll: turn back upright to the heading.
             BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->heading, (Mat3*)&frame);
             TurnColliderTowardRotation(self, g_gameClock.dt, &frame, g_turnTowardRotationRates);
             break;
         case PLAYER_SUBSTATE_ROLL_AIRBORNE:
         case PLAYER_SUBSTATE_ROLL: {
+            // Rolling: spin about the axis across the heading, at the speed the stick asks for.
             ComputePolarOffset((Vec3*)&frame.r[0], self->heading + 1.5707964f, self->stickLevel * g_rollSpeed / self->sphereRadius, 0.0f);
             u8* table = (u8*)g_rollSpinGain;
             StoreFloatAsQuadword((u128*)&levelWord, self->stickLevel);
@@ -820,6 +832,7 @@ void StepPlayer(Player* self, f32 t)
         }
         break;
     case PLAYER_STATE_KEY_SCENE:
+        // After a quarter second, float in place against gravity facing the heading.
         if (g_gameClock.time - self->stateStartTime > 0.25f) {
             Vu0::Q(frame.r[1]) = Vu0::FromFloat(-1.0f);
             Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(frame.r[1]));
@@ -1000,6 +1013,7 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 idx)
     }
 }
 
+// The smaller of two counts.
 static inline s32 MinOfCounts(s32 a, s32 b)
 {
     return a < b ? a : b;
@@ -1013,6 +1027,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
+    // An animation player ended: queue the state that follows the finished clip.
     case 5:
         if ((void*)msg == self->caneAnimPlayer) {
             self->pendingFlags |= 2;
@@ -1065,6 +1080,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         break;
+    // Kind 7 from the state clip [inference: it looped]: the eight-way blend picks its half again.
     case 7:
         if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
@@ -1075,6 +1091,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         break;
+    // An animation marker of one of Sly's clips.
     case 0x13: {
         PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)msg->source;
         if (animPlayer != (void*)self->stateAnimPlayer && animPlayer != (void*)self->caneAnimPlayer) {
@@ -1084,6 +1101,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         switch (msg->code) {
+        // Root motion: set the velocity from the clip's moved track.
         case 0x138: {
             Vec4 velocity;
             AnimationTrack* track = animPlayer->anim->movedTrack;
@@ -1120,6 +1138,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->holdFocus = 0;
             self->poseOffset.z = 0.0f;
             break;
+        // Key scene: send an effect (0x1A) from Sly to each key collected so far.
         case 0x13E: {
             f32 left = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x140) - msg->time;
             self->data.effectCount = 0;
@@ -1145,6 +1164,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
             break;
         }
+        // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
         case 0x140: {
             s32 i;
             for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
@@ -1210,6 +1230,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     }
+    // Entered or left a containing collider.
     case 0xA:
         if (msg->obj == self) {
             self->containingCollider = (Collider*)msg->source;
@@ -1223,6 +1244,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->containingCollider = 0;
         }
         break;
+    // The object Sly holds (hook, path, spire or rail) goes away: drop him.
     case 2: {
         void* held;
         switch (self->state) {
@@ -1294,6 +1316,7 @@ struct PosedPart { u8 pad00[0x10]; s8 state; s8 next; u8 pad12[0x20 - 0x12]; Vec
 // The smaller of two floats (min.s; through an inline function the result takes b's register).
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
+// value held within lo and hi.
 static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
 {
     if (value < lo) {
@@ -1320,6 +1343,8 @@ static inline void SampleCurveDirection(PathCurve* curve, PlacedObject* frame, f
 // through a pull curve; on a rail the path lean and its three blend weights are eased too.
 void PosePlayerTargetPart(Player* self)
 {
+    // Cane attack while idle on a rail: hold the rig in the slide or the walk attack pose, the
+    // walk pose tilted by the height difference of the feet.
     s32 mode;
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->caneMode - PLAYER_CANE_MODE_ATTACK_A) < 2) {
         void* angles;
@@ -1354,6 +1379,7 @@ void PosePlayerTargetPart(Player* self)
     Vec4 side;
     Vec4 work;
     Vec4 push;
+    // Find what Sly stands on or rides, and the point he touches it at.
     Vu0::Q(rest) = Vu0::Q(g_zeroVector);
     PlacedObject* frame = 0;
     Vec4* at = 0;
@@ -1385,6 +1411,8 @@ void PosePlayerTargetPart(Player* self)
                     ((void (*)(PathCurve*, f32, Vec4*, Vec4*))curve->vt->sampleAtTime)(curve, self->trackPos, &pos, &vel);
                 TransformPointBetweenFrames(frame, 0, &pos, &pos);
                 at = &pos;
+                // Sliding on a rail: the change of velocity between now and a point ahead on
+                // the rail, which also leans Sly into the curve.
                 if (self->targetTrack->slides != 0) {
                     Vu0::Q(vel) = Vu0::DivX(Vu0::Q(vel), Vu0::Length(Vu0::Q(vel)));
                     f32 speed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(vel)));
@@ -1431,6 +1459,8 @@ void PosePlayerTargetPart(Player* self)
     if (frame == 0)
         return;
 motion:
+    // The acceleration of that point (plus the rail's turn) gives a pull on the hips, sideways
+    // and down, limited by the feet's heights; the arms follow unless the cane is in use.
     ComputeObjectMotionInFrame(frame, 0, at, &vel, 0, 0, 0);
     TransformPointBetweenFrames(0, (PlacedObject*)frame, at, &along);
     Vu0::Q(side) = Vu0::Zero();
@@ -1489,6 +1519,7 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     ProbeHolder* leg = (ProbeHolder*)legPart;
     ProbeRecord* rec = (ProbeRecord*)record;
     ProbeNode* node;
+    // The clip that drives Sly now: the state walker's, or the cane's during a standing attack.
     if (player->state == 0) {
         if (player->caneMode < PLAYER_CANE_MODE_CLIMB_GRAB) {
             if (player->caneMode < PLAYER_CANE_MODE_ATTACK_A_STANDING) {
@@ -1521,6 +1552,8 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     Vec4 segmentTop;
     Vec4 segmentBottom;
     ColliderSpan span;
+    // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
+    // segment through the foot point against the world.
     SampleAnimationFrameChain((BlendAnimationView*)node->animation, markerTime, sampleScale, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, 0, 0, 0);
     ProbeBody* legBody = leg->body;
     footPoint.z = footPoint.z - footLift;
@@ -1686,6 +1719,8 @@ void BlendPlayerPose(Player* self, void* camera, void* transform)
     if (self->flags & (0x8000ULL << 17)) {
         return;
     }
+    // Invisibility with no squad alerted fades Sly toward the see-through scales; otherwise
+    // both fades return to 1.
     f32 target;
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedGuardSquad(self) != 0) {
         f32 since = g_gameClock.time - self->stateStartTime;
@@ -1711,6 +1746,7 @@ void BlendPlayerPose(Player* self, void* camera, void* transform)
         out.innerFade = self->innerFadeScale;
         out.outerFade = out.outerFade * self->outerFadeScale;
     }
+    // The cane's swoosh trail: a point from the spinning cane, or a break in the trail.
     self->boundRadius = 500.0f;
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f) {
         OrientPlayerSpinPart(self, &spinRotation, 0.0f);
@@ -1851,6 +1887,7 @@ void PrunePlayerContacts(Player* self)
     BodyContact** slot;
     BodyContact* contact;
     BodyContact* head = 0;
+    // Drop the contacts with what Sly holds, and hand those standing on the decoy to it.
     ExtractContactsByPartMode(self, (BodyContact**)self->contactChainHead);
     row = self->contacts->head;
     if (row) {
@@ -1885,6 +1922,7 @@ void PrunePlayerContacts(Player* self)
         } while (row);
     }
     CollectTurningColliderContacts(self);
+    // Hanging from a ledge: the ledge is the ground; drop the other contacts with its root.
     if (self->state == PLAYER_STATE_LEDGE_HANG) {
         self->groundContact = 1;
         self->groundContactTime = g_gameClock.time;
@@ -1928,6 +1966,8 @@ void SavePlayerPreviousPosition(Player* self)
     self->boundsPointCount = 0;
 }
 
+// Moves the collider for the frame and, while the cane reaches out, keeps the cane tip before
+// the move, the player's position and the tip after it as extra bound points.
 void SetPlayerBoundsPoints(Player* self)
 {
     self->boundsPoints[1] = ((PlacedObject*)self->caneTip)->worldPos;
@@ -2002,6 +2042,7 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, void* node
     Collider* volume;
     Collider* cur;
 
+    // Probe contacts, according to the state.
     switch (self->state)
     {
     case 4:
@@ -2030,6 +2071,7 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, void* node
     }
     KeepNearestPartSpan(self, part, last, &self->footProbeA);
     KeepNearestPartSpan(self, part, last, &self->footProbeB);
+    // An active attack volume meets a collider that reacts to that attack: add their contacts.
     volume = FindFirstAttachedAttackVolume(self, &group);
     if (volume)
     {
@@ -2070,6 +2112,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
     Vec4 last = self->focusPoint;
     CaptureSwitchedColliderPose(self, poseBytes, dt);
     if (self->holdFocus == 0) {
+        // Climbing: the camera follows the point on the path, moving at the path speed.
         if (self->state == PLAYER_STATE_CLIMB) {
             Vec4 pos;
             Vec4 dir;
@@ -2087,6 +2130,8 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             Vu0::Q(dir) = unitDir;
             self->cameraHeight = pose->position.z - 125.0f;
         } else {
+            // Otherwise the camera height follows the hook, the ground, or snaps under Sly;
+            // kept within a band about his position and eased while the camera does not snap.
             if (self->state == PLAYER_STATE_SWING) {
                 Vec4 pos;
                 GetObjectWorldPosition(self->boundObject, &pos);
@@ -2134,6 +2179,8 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         Vu0::Q(self->poseOffset) = offset;
         Vu0::Q(pose->position) = Vu0::Add(Vu0::Q(pose->position), offset);
     }
+    // Flag 1 [inference: lets the camera swing freely] in the air with a double jump left, on a
+    // hook, hurt, walking eight ways, or in most context moves; sneaking turns about another axis.
     switch (self->state) {
     case PLAYER_STATE_AIR:
         if (self->canDoubleJump != 0) {
@@ -2161,6 +2208,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         }
         break;
     }
+    // The stamp time stays at the last moment Sly was not idle.
     s32 stamp = 1;
     switch (self->state) {
     case PLAYER_STATE_STAND:
@@ -2181,6 +2229,8 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         self->poseStampTime = g_gameClock.time;
     }
     pose->stampTime = self->poseStampTime;
+    // The pose's weight: scaled by a curve of the turn rate while standing, none while dying,
+    // climbing or rolling.
     switch (self->state) {
     case PLAYER_STATE_STAND: {
         f32 turnRate = __builtin_fabsf(self->angularVelocity.z);
@@ -2233,6 +2283,8 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
         return;
     }
     out->weight = 0;
+    // Where the camera looks while sneaking along a wall: ahead or behind along the curve (or
+    // the facing) by the peek weight, or at Sly.
     switch (self->onOffPhase) {
     case 1 ... 2: {
         TargetCurve* track = self->targetCurve;
@@ -2286,6 +2338,7 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
     case 3:
         break;
     }
+    // Push the camera back as Sly nears either end of a curve that does not wrap.
     if (self->targetCurve == 0) {
         return;
     }
@@ -2367,6 +2420,8 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 // the call, which retail computes after the time test.
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
+    // A stick push or a face button lets go of anything the animation carries; otherwise the
+    // frame is ignored.
     if (HasAnimationDrivenAttachment(self)) {
         if (!(0.0f < pad->stickMagnitude) && (pad->flags & 0xF0) == 0) {
             return;
@@ -2374,6 +2429,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         ReleaseAnimationDrivenAttachments(self);
     }
     PadRecord blank;
+    // Control blocked (an element holds it, or an activation is queued): cancel the states that
+    // need the pad and read a cleared pad record instead.
     if (g_controlBlockingElementCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
         switch (self->state) {
         case PLAYER_STATE_BINOCUCOM:
@@ -2404,6 +2461,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         FillMemory(&blank, 0, sizeof(blank));
         pad = &blank;
     }
+    // While the entry queue walks Sly through a scripted entrance, the pad is cleared and the
+    // queue drives him; Start (0x800) skips to the level the queue leads to.
     if (self->state != PLAYER_STATE_HURT) {
     if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
         EntryQueue* queue = self->entryQueue;
@@ -2435,6 +2494,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     } else {
         ReadTurningColliderStickHeading(self, pad);
     }
+    // Decide whether X (0x40) jumps from here: a floor just below, a hang, a swing or a context
+    // move allow it; a press that cannot jump yet is remembered for 0.1 s (jump buffering).
     s32 skipStep = 0;
     s32 noFloor = 0;
     s32 moving;
@@ -2488,6 +2549,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         jump = 1;
     }
 held:
+    // On the ground, losing the floor for more than 0.1 s means Sly walks off an edge.
     switch (self->state) {
     case PLAYER_STATE_STAND:
     case PLAYER_STATE_RUN:
@@ -2513,10 +2575,13 @@ held:
     moving = 0.0f < self->stickLevel;
     s32 aim = pad->buttons & 0x20;
     s32 modeKey = 0;
+    // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
     if (pad->flags & 0x10) {
         modeKey = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
+    // L1/R1 (0xC) skips the current caption, opens the pending step sequence, or asks to
+    // close the Binocucom.
     if (!IsTopCameraController((CameraController*)((u8*)&g_camera->baseController))) {
         PadRecord* routedPad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)g_typedTextCaptionBox.child;
@@ -2543,11 +2608,14 @@ held:
             }
         }
     }
+    // Change state until the chosen state is the current one: each case maps the inputs
+    // gathered above to the next state.
     for (;;) {
         s32 state = self->state;
         s32 sub = self->subState;
         s32 target;
         switch (state) {
+        // Hurt: the Lucky Charm lets X stamp a press that ends the hit early.
         case 4:
             if (HasLuckyCharm()) {
                 if (pad->flags & 0x40) {
@@ -2561,6 +2629,7 @@ held:
                 sub = self->subState;
             }
             break;
+        // Stand: jump, fall, dive, a Circle target, the Binocucom, or run when the stick moves.
         case 0:
             if ((self->caneMode == PLAYER_CANE_MODE_RECOIL_A || self->caneMode == PLAYER_CANE_MODE_RECOIL_B) && self->nextAttackAllowed == 0) {
                 break;
@@ -2601,6 +2670,7 @@ held:
                 sub = -1;
             }
             break;
+        // Run: as standing, back to standing when the stick is released.
         case 1:
             if (jump) {
                 state = 2;
@@ -2639,6 +2709,7 @@ held:
                 sub = -1;
             }
             break;
+        // Eight-way walk: always returns to standing unless something else is chosen.
         case 5:
             if (jump) {
                 state = 2;
@@ -2669,6 +2740,8 @@ held:
             state = 0;
             sub = -1;
             break;
+        // Air: once the move allows it, Circle picks a leap target, Square a jump attack, the
+        // Dive key a dive collection; a fresh jump starts a double jump.
         case 2: {
             s32 ready = !(sub == 10 || sub == 11 || sub == 13 || sub == 12 || sub == 14 || sub == 15 || sub == 8)
                 && (sub != 5 || g_gameClock.time - self->subStateStartTime > 0.05f);
@@ -2706,6 +2779,7 @@ held:
             }
             break;
         }
+        // Swing or climb: X jumps off.
         case 3:
         case 7:
             if (jump) {
@@ -2714,6 +2788,7 @@ held:
                 self->jumpKind = 1;
             }
             break;
+        // Context move: X leaves the barrel, rail or spire; releasing Circle ends the move.
         case 6:
             if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
                 if (jump) {
@@ -2756,6 +2831,7 @@ held:
                 self->jumpKind = 4;
             }
             break;
+        // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.
         case 12:
             if (skipStep) {
                 if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
@@ -2779,6 +2855,7 @@ held:
                 sub = -1;
             }
             break;
+        // Roll: ends when Triangle is released after the minimum roll time; steers by the stick.
         case 13:
             if (!(pad->buttons & 0x10) && g_gameClock.time - self->stateStartTime > g_rollMinDuration) {
                 sub = 0x38;
@@ -2803,6 +2880,7 @@ held:
         jump = 0;
         falling = 0;
     }
+    // Run the chosen state's own control for this frame.
     HandlePlayerSquareButton(self, pad);
     switch (self->state) {
     case PLAYER_STATE_WALK_EIGHT_WAY:
@@ -2885,6 +2963,8 @@ void UpdatePlayer(Player* self, f32 dt)
     if (self->pulseActive != 0 && self->state != PLAYER_STATE_HURT && self->pulseFadeDuration < g_gameClock.time - self->pulseFadeStart) {
         self->pulseActive = 0;
     }
+    // The state's own update: footstep sounds at the run and walk clips' phase marks, the
+    // ledge hold, facing the key host or the camera, and the roll's end.
     switch (self->state) {
     case PLAYER_STATE_RUN:
         UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
@@ -2936,6 +3016,7 @@ void UpdatePlayer(Player* self, f32 dt)
     case PLAYER_STATE_BINOCUCOM:
         self->heading = *(f32*)&g_camera->targetController.value;
         break;
+    // Roll: stop when upright and barely spinning; land from an airborne roll.
     case PLAYER_STATE_ROLL:
         if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
             if (g_uprightThreshold < self->rot.r[2].z) {
@@ -2956,6 +3037,8 @@ void UpdatePlayer(Player* self, f32 dt)
     ReleaseFarPlayerLinks(self);
     NotifyPlayerGroundObject(self);
     ClearRootTries(self);
+    // Cane reaching out: catch the hook when the cane's sweep passes near it, or grab the
+    // climbing path when the sweep crosses it.
     if (self->caneMode == PLAYER_CANE_MODE_REACH) {
         Vec4 point;
         Vec4 pts[3];
@@ -2991,6 +3074,7 @@ void UpdatePlayer(Player* self, f32 dt)
             }
         }
     }
+    // Contacts queued against hitting parts (part mode 1 or 4) knock Sly back.
     if (*(BodyContact**)self->contactChainHead != 0) {
         for (BodyContact* contact = *(BodyContact**)self->contactChainHead; contact != 0; contact = contact->next) {
             ContactedObject* part = (ContactedObject*)contact->end[1 - ContactEndOf(contact, self)].part;
@@ -3147,6 +3231,7 @@ struct AnimationArgument {
     void* value;
 };
 
+// Stops the state's animation player, or destroys its state walker.
 static inline void StopPlayerAnimation(Player* self)
 {
     if (self->stateAnimPlayer != 0) {
@@ -3228,8 +3313,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         return;
     }
     self->pendingFlags &= ~1;
+    // Leaving the old state: undo what it set up.
     if (self->state != state) {
         switch (self->state) {
+        // Landing: the landing sound, the landing listener of what he lands on, and the cane
+        // put away unless he catches a hook or a path.
         case PLAYER_STATE_AIR: {
             self->penalizedTarget = 0;
             if (state != PLAYER_STATE_SWING && state != PLAYER_STATE_CLIMB) {
@@ -3278,6 +3366,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_WALK_EIGHT_WAY:
             self->eightWayHalf = -1;
             break;
+        // Off a hook: remember it (so a leap does not pick it again at once), stop listening
+        // to it and release the arm and cane poses.
         case PLAYER_STATE_SWING: {
             if (state == PLAYER_STATE_AIR) {
                 self->penalizedTarget = self->boundObject;
@@ -3303,6 +3393,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ResetTrailRing(&self->trail);
             break;
         }
+        // Off a climbing path: remember where, and play the release clip when jumping off.
         case PLAYER_STATE_CLIMB: {
             if (state == PLAYER_STATE_AIR) {
                 self->penalizedTarget = self->aimCurve;
@@ -3339,6 +3430,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ResetTrailRing(&self->trail);
             self->pulseFadeStart = g_gameClock.time;
             break;
+        // Out of a context move: undo the move's own set-up, then clear the targets.
         case PLAYER_STATE_CONTEXT: {
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_BARREL:
@@ -3456,7 +3548,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
 
+        // Entering the new state: its state graph entry, part layers and set-up.
         switch (state) {
+        // A hard landing after a long fall plays its own entry.
         case PLAYER_STATE_STAND:
             walkerId = PLAYER_WALKER_ENTRY_STAND;
             self->edgeEntered = 0;
@@ -3493,6 +3587,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->canDoubleJump = 0;
             self->f249C = 3.40282347e+38f;
             break;
+        // Onto a hook: the swing blend at its middle, the arm and cane held on the hook, facing
+        // the way the hook allows (or the stick picks), and a link to whatever moves the hook.
         case PLAYER_STATE_SWING: {
             self->linkReturnState = -1;
             self->linkTowardRamp = self->linkMoveRamp = 1.0f;
@@ -3564,6 +3660,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PlacePlayerOnLinkedObject(self);
             break;
         }
+        // Onto a climbing path: which way up he climbs (fixed, or by the path's slope), his
+        // place on it kept off the ends, and the offset of his hands to the path.
         case PLAYER_STATE_CLIMB: {
             TriggerScriptEvent(self->aimCurve, 2, 0, 0);
             BaseObject* object = self->aimCurve;
@@ -3616,6 +3714,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(pathPoint));
             break;
         }
+        // Onto a ledge: the grab clip and the slack between his hands and the ledge point.
         case PLAYER_STATE_LEDGE_HANG: {
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             sound = 0x59;
@@ -3783,6 +3882,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         ReleaseFarPlayerLinks(self);
     }
 
+    // Leaving the old sub-state.
     if (self->subState != sub) {
         switch (self->subState) {
         case PLAYER_SUBSTATE_CONTEXT_SNEAK:
@@ -3898,6 +3998,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         }
 
+        // Entering the new sub-state: mostly the clip (or state graph entry) and sound to play.
         switch (sub) {
         case PLAYER_SUBSTATE_NONE:
             break;
@@ -4406,6 +4507,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
     }
 
+    // Store the new state and sub-state, choose the animation node and parts, then start the
+    // clip or the state walker.
     if (state != self->state) {
         self->state = state;
         self->stateStartTime = g_gameClock.time;
@@ -4438,6 +4541,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
 
 #undef PS
 
+// An empty method: takes a value and ignores it.
 void IgnorePlayerArgument(Player* self, s32 value)
 {
 }
@@ -4495,13 +4599,13 @@ s32 CompareKeysAscending(ObjectEvent* a, ObjectEvent* b)
     return result;
 }
 
-// The player's grabs of the frame. The state picks the attack volume it reaches with and the kinds
-// of hold it takes (2, 4 or 8). Each class 0x75 object of those kinds
-// whose position is on the object's mesh, and each contact of this frame between the object and
-// another, makes an event (up to 64), nearest along the object's first axis first; the first whose
-// node the player has not taken yet is taken (up to 32): its kind 2 drops the player's state,
-// kind 1 ends the grab (the object's slot 3, or state 13 in state 0x37). The frame's contacts
-// go back to the world's pool.
+// The hits of Sly's attack this frame. The move picks the attack volume and the attack kinds it
+// hits (2 cane, 4 jump attack or dive collection, 8 dive or electric roll). Each enabled aim spot
+// of those kinds inside the volume's mesh, and each contact the volume made this frame, becomes
+// an event (up to 64), sorted along the volume's first axis; each is delivered up its target's
+// parent chain, skipping the objects already hit this attack (up to 32 remembered). A recoil
+// flag knocks the cane back; a stop flag ends the roll or detaches the volume. The frame's
+// contacts go back to the world's pool.
 void ApplyPlayerAttackHits(Player* self)
 {
     ObjectEvent events[64];
@@ -4536,6 +4640,7 @@ void ApplyPlayerAttackHits(Player* self)
     } else {
         goto done;
     }
+    // The aim spots inside the attack volume.
     count = 0;
     if (IsObjectAttached(target)) {
         f32 scale = 1000.0f;
@@ -4570,6 +4675,7 @@ void ApplyPlayerAttackHits(Player* self)
     if (count == 0 && self->queryContacts == 0) {
         return;
     }
+    // The volume's contacts of this frame.
     for (BodyContact* contact = self->queryContacts; contact != 0; contact = contact->next) {
         s32 side = (Collider*)self != contact->end[0].body;
         if (contact->end[side].part != target) {
@@ -4589,6 +4695,7 @@ void ApplyPlayerAttackHits(Player* self)
         ComputeObjectMotionInFrame((PlacedObject*)contact->end[side].part, 0, &event->pos, &event->velocity, 0, 0, 0);
         Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(target->worldRot.r[0]), Vu0::Q(event->pos)));
     }
+    // Deliver the events in order along the volume's axis.
     HeapSortRecords(events, count, 0x40, (s32 (*)(void*, void*))CompareKeysAscending);
     for (i = 0; i < count; i++) {
         event = &events[i];
@@ -4744,6 +4851,7 @@ void RunPlayerQueuedActivations(Player* self)
     if (state >= 2 && state != 5) {
         return;
     }
+    // Start a queued activation object.
     PlacedObject* activation = (PlacedObject*)self->firstActivation;
     if (activation != 0) {
         self->firstActivation = 0;
@@ -4767,6 +4875,8 @@ walker:
         self->walkerActivation = 0;
         s32 cur;
         s32 target;
+        // A key door waiting for Sly: with keys found he plays the unlock scene; without, the locks
+        // refuse (target 0x231) and he turns to face the door.
         GetStateWalkerCurrentKey((StateWalker*)host->groupWalker, &cur);
         GetStateWalkerTargetKey((StateWalker*)host->groupWalker, &target);
         if (cur != 0x22E) {
@@ -4824,9 +4934,11 @@ void QueuePlayerSecondActivation(Player* self, InteractTarget* target)
 
 LINKER_REMNANT(func_001782A8);
 
-// Gravity is read in each expression that weights it, as a value of its own: the -0.5 dt
-// weight then comes before the load in the insn order, and sched1 keeps it there
-// (docs/TOOLCHAIN.md, "sched1").
+// The arc that carries the player to a target in dt seconds under gravity: the end point (by the
+// target's class: hook, path, curve, point or plain object, or a bare point), the launch velocity,
+// and the velocity at the end, each written when asked for. Gravity is read in each expression
+// that weights it, as a value of its own: the -0.5 dt weight then comes before the load in the
+// insn order, and sched1 keeps it there (docs/TOOLCHAIN.md, "sched1").
 void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc)
 {
     Vec4 endPos;
@@ -4868,6 +4980,7 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
         parent = 0;
         endPos = src->point;
     }
+    // Follow the target's motion over dt, then solve the launch for the offset end point.
     endMotion = g_zeroVector;
     TransformPointAtTime((PlacedObject*)parent, 0, dt, &endPos, 0, &endMotion, 0);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
@@ -4979,6 +5092,7 @@ void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider**
 f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, TurningCollider** objects, TargetHit* out, f32* outTime)
 {
     typedef Vu0::Vec Vec;
+    // The colliders around the path from Sly to the landing point.
     f32 sevenTenths = 0.7f;
     PushBackMemoryMark();
     Vec4 lo;
@@ -4996,6 +5110,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     GatherCollidersInBox(self->world, self, &lo, &hi, 0, 0, &count, &list);
     TargetHit hit = *cand;
     if (cand->obj == 0) {
+        // A bare place: drop to the floor under it, then check head room and footing around it.
         Vec4 top;
         Vec4 bottom;
         ColliderSpan span;
@@ -5028,6 +5143,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
             }
         }
     }
+    // A cost for landing close to one of the nearby objects of id 5 [inference: the guards].
     for (s32 j = 0; j < objectCount; j++) {
         TurningCollider* object = objects[j];
         Vec4 at;
@@ -5083,6 +5199,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     f32 best;
     s32 candidateCount = 0;
 
+    // Candidates from the given objects, nearest first; the first clean one wins.
     nearbyCount = GatherObjectsById(self->world, 5, 8, 0, 0x20, (PlacedObject**)scratch);
     PushBackMemoryMark();
     candidates = (TargetCandidate*)AllocateZeroedBackMemory(itemCount << 5);
@@ -5116,6 +5233,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
                 goto done;
         }
     }
+    // Nothing good: try the places Sly stood recently.
     if (best <= 1000.0f)
         goto done;
     for (s32 i = 0; i < self->targetMemoCount; i++) {
@@ -5131,6 +5249,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             }
         }
     }
+    // Still nothing: drop straight down.
     if (best == 3.40282347e+38f) {
         FillMemory(out, 0, 0x20);
         *(s32*)out = 0;
@@ -5152,6 +5271,7 @@ void RecordPlayerTargetMemo(Player* self)
     TargetMemo saved;
     void* key = 0;
     f32 along = 0.0f;
+    // Where Sly is now: the object he holds or rides, a distance along it, or the ground point.
     switch (self->state) {
     case PLAYER_STATE_SWING: {
         HookSpot* object = self->boundObject;
@@ -5246,6 +5366,8 @@ void RecordPlayerTargetMemo(Player* self)
     default:
         break;
     }
+    // An entry for the same place moves up to just behind the front; otherwise the list shifts
+    // down to make room. The front entry becomes the current place.
         s32 i;
     for (i = 1; i < self->targetMemoCount; i++) {
         TargetMemo* entry = &self->targetMemo[i];

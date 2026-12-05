@@ -96,6 +96,7 @@ s32 SelectArgumentIfTypeNamesEqual(void* self, s32 name, s32 fallback)
     return result;
 }
 
+/* Empty, with no caller: only the exception runtime's unwind table names it. */
 void DoNothingForExceptionRuntime(void) {}
 
 /* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own 0x10. */
@@ -174,6 +175,8 @@ void ThrowToTopHandler(void)
     void*** cleanups = (void***)&(*chain)[1];
     void* buf;
 
+    /* Run the top handler's cleanups under a handler of their own: a cleanup that throws ends the
+     * program */
     if (cleanups[0] != 0) {
         double space[200];
         void** frame = (void**)space;
@@ -193,10 +196,12 @@ void ThrowToTopHandler(void)
         }
     }
 
+    /* No exception or no handler left: terminate */
     if (ctx->active == 0 || (*chain)[0] == 0) {
         RunTerminateHook();
     }
 
+    /* Pop the top handler and jump into it */
     buf = &(*chain)[2];
     *chain = (void**)(*chain)[0];
     __builtin_longjmp(buf, 1);
@@ -209,6 +214,7 @@ void PopHandlerAndThrow(void)
     void*** chain = &ctx->chain;
     void*** cleanups = (void***)&(*chain)[1];
 
+    /* Run the top handler's cleanups as ThrowToTopHandler does */
     if (cleanups[0] != 0) {
         double space[200];
         void** frame = (void**)space;
@@ -313,6 +319,7 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s
     s32 idx;
     s32 taken;
 
+    /* Resuming starts after the span the last search stopped at, with the key it kept */
     *cleanupOnly = 1;
     if (table != 0) {
         idx = 0;
@@ -326,6 +333,8 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s
         } else {
             key = key - 1;
         }
+        /* The first span holding the key gives the value; the search stops at a span whose
+         * matcher takes the exception, which makes it a handler and not only a cleanup */
         while (base[idx].lo != 0xFFFFFFFF) {
             if ((u32)key >= base[idx].lo && (u32)key < base[idx].hi) {
                 if (base[idx].cb != 0) {
@@ -402,6 +411,8 @@ UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* bu
     return frame;
 }
 
+/* Does nothing: the search calls it when the only handler found is a cleanup. [inference] A hook
+ * for a debugger's breakpoint. */
 void NoteCleanupOnlyHandler(void) {}
 
 /* The return address of an unwind frame: the 8-byte saved value of its return register, followed
@@ -442,6 +453,9 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* startAddress, UnwindFr
     s32 savedState;
     s32 i;
 
+    /* Walk outwards one frame at a time, looking the address up in the frame's handler table (a
+     * span table for new-style entries, a range table otherwise); keep the first cleanup and stop
+     * at the first frame with a real handler */
     onlyCleanup = 0;
     savedState = 0;
     cleanup = 0;
@@ -483,6 +497,7 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* startAddress, UnwindFr
         }
         pc = (CodeAddress*)((s8*)FrameReturnAddress(frame, scratch) - 1);
     }
+    /* Only cleanups found: land in the first of them */
     if (savedState != 0) {
         frame = &saved;
         res = savedRes;
@@ -495,6 +510,8 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* startAddress, UnwindFr
         RunTerminateHook();
     }
     context->handler = res;
+    /* Unwind the register state from the throw's frame up to the handler's, copying each saved
+     * register into the caller's register frame */
     if (pc == startPc) {
         frame = registerFrame;
     } else {

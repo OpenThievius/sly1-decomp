@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's copy of LoadWorld (US LoadWorld, src/main/path_follower.cpp): it also reads the text table
-// (func_eu_001DDA10) after SkipBufferedBlocks and the 14 entries of D_eu_0027EEA0 after f1D74,
-// and finds the map screen's current page at 0x570 (US 0x260).
+// PAL's copy of LoadWorld (US LoadWorld, src/main/world.cpp): it also reads the text table
+// (LoadTextTable) after SkipBufferedBlocks and the 14 entries of D_eu_0027EEA0 after the staged
+// bank, and finds the map screen's current page at 0x570 (US 0x260).
 extern const char* D_eu_0027EEA0[];
 void LoadTextTable(void* a0);
 struct MapScreen_eu { u8 pad0[0x570]; WarpPage* current; };
@@ -12,12 +12,14 @@ void LoadWorld(World* self, BufferedStream* s)
     ListFrame walk;
     ListFrame frame;
     s32 i;
+    // 1. Script state and the stream's header
     ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
     g_scriptStreamExtras = ReadBufferedU8(s);
     self->soundBank = ReadBufferedS16(s);
     SkipBufferedBlocks(s);
     LoadTextTable(s);
+    // 2. The camera and the pooled helper records
     g_camera = (Camera*)CreateTypedRecord(0x6D, self, 0, 4, -1);
     for (i = 0; i < 10; i++) {
         BaseObject* o = (BaseObject*)CreateTypedRecord(0x1E, self, 0, 0xA, -1);
@@ -27,6 +29,7 @@ void LoadWorld(World* self, BufferedStream* s)
         BaseObject* o = (BaseObject*)CreateTypedRecord(0x4D, self, 0, 0xB, -1);
         o->desc->removeFromParent(o);
     }
+    // 3. The world's data
     LoadScriptEntryTable(self, s);
     ReadPropertyRecords(self, s);
     ReadOptionalBufferedBlock(s, (u8**)&self->commentaryRecord);
@@ -38,6 +41,7 @@ void LoadWorld(World* self, BufferedStream* s)
     LoadScreenResources(s);
     ReadSlotObjects(self, 0, s);
     ReadBufferedBlockBody(s);
+    // 4. Sounds and the resident images
     if (self->soundBank >= 0) {
         EnsureSoundBankLoaded(self->soundBank);
     }
@@ -46,6 +50,7 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     RequestStagedBank(self->stagedBank);
     SendResidentImages();
+    // 5. Cone volumes and lighting defaults
     if (IsListEmpty(&self->coneVolumes) != 0) {
         CreateConeVolumes(self);
     }
@@ -54,6 +59,7 @@ void LoadWorld(World* self, BufferedStream* s)
     FillScreenColor(g_screenClearPacketA, &color, 0);
     self->lightingParamB *= 0.003921569f;
     self->lightingParamA *= 0.003921569f;
+    // 6. Set every object up and start it, running the calls each step queues
     SpawnListedObjectCopies(self);
     RunQueuedCalls(self);
     for (BaseObject* o = (BaseObject*)self->rootObjects.head; o != 0; o = o->next) {
@@ -78,6 +84,7 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     g_activeListFrames = frame.prev;
     RunQueuedCalls(self);
+    // 7. and 8. The assist level, the element stack, the camera and the world's sounds
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (((MapScreen_eu*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {

@@ -29,10 +29,12 @@ void SetPauseMenuPage(PalPauseMenu* self, s32 v);
 void ActivatePauseMenuSelection(PalPauseMenu* self);
 void CancelPauseMenuPage(PalPauseMenu* self);
 
+// PAL's BuildPauseMenuPage: as US's, with the language page and its labels from the text table.
 void BuildPauseMenuPage(PalPauseMenu* self)
 {
     s32 page = self->page;
     PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[page];
+    // The main and options pages hold only the choices the current game allows, as in US.
     switch (page) {
     case 0:
         row->count = 0;
@@ -110,6 +112,7 @@ void BuildPauseMenuPage(PalPauseMenu* self)
             }
         }
         break;
+    // The language page: one choice per language on offer, then "Back".
     case 0x21:
         row->count = 0;
         for (s32 i = 0; i < D_eu_002636EC; i++) {
@@ -118,6 +121,8 @@ void BuildPauseMenuPage(PalPauseMenu* self)
         row->items[row->count++] = 0x11;
         break;
     }
+    // The row first highlighted: the first free slot for a new game, the slot in use for save and
+    // load, "No" on the yes/no questions, the current language on the language page.
     self->cursor = 0;
     switch (page) {
     case 16:
@@ -142,6 +147,8 @@ void BuildPauseMenuPage(PalPauseMenu* self)
         self->cursor = D_eu_00263710;
         break;
     }
+    // Size the box: the title wrapped into the element's lines over the item rows, as wide as the
+    // widest label or the row of labels with their gaps.
     f32 width = 0.0f;
     f32 items = width;
     f32 height = width;

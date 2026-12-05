@@ -4,6 +4,8 @@
 void SetupScreenElementText(PalScreenElement* self);
 void SetTimerState(PalTimerElement* self, s32 state);
 
+// Sets up a timer element in font 2 with no seconds or tenths shown yet, no warning time and
+// the stopped state.
 void InitTimerElement(PalTimerElement* self)
 {
     SetupScreenElementText(self);

@@ -21,7 +21,8 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
     s32 lineStart = 1;
     s32 pending = 1;
     s32 ch;
-    // PAL's layout holds its line record in the base's horizontalAlign word
+    // The lines: the layout's record, or one line of the whole text (PAL's layout holds its line
+    // record in the base's horizontalAlign word)
     PalTextLines* lineRecord = (PalTextLines*)box->horizontalAlign;
     if (lineRecord != 0) {
         s32 count = lineRecord->count;
@@ -36,6 +37,7 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
         end = &single + 1;
         n = 1;
     }
+    // The first line's y from the vertical alignment
     if (box->palVerticalAlign == 0) {
         y = box->y;
     } else {
@@ -50,6 +52,8 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
     SetTextDefaultColor(self, &color);
     Font* started = 0;
     s32 right = 2;
+    // Draw each character: at each recorded line start move down a line and start at x from the
+    // horizontal alignment of the line's width, skipping the spaces that begin it
     RewindTextReader(self);
     while ((ch = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);

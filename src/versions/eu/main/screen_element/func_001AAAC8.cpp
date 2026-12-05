@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: mode sits 784 (0x310) bytes further on than in US.
+// Whether both elements are shown together: modes 1 or 2 with 1 or 2, or 3 with 3, or 2 with 3.
 s32 AreScreenElementsTogether(PalScreenElement* a, PalScreenElement* b)
 {
     s32 r = 0;

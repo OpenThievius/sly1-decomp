@@ -170,6 +170,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
     Vec4 spotPos;
     ColliderSpan span;
 
+    // Forget the objects of last frame.
     for (s32 i = 0; i < self->entryCount; i++) {
         PlacedObject* hitObject = (PlacedObject*)self->entries[i].key;
         if (hitObject->root != 0) {
@@ -177,6 +178,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
         }
     }
     self->entryCount = 0;
+    // Aim spots open to projectiles whose sphere the object's last move passed through.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
         if (spot->enabled == 0) {
             continue;
@@ -258,6 +260,8 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     pos = self->worldPos;
     ContactSide* side = &pair->side[1 - which];
     Collider* hitter = side->obj;
+    // Mode 0 explodes on any contact, at the point it touched; mode 2 only on the active
+    // switched collider (Sly) or its parts; mode 1 never.
     switch (self->contactMode) {
     case 1:
         return;
@@ -403,6 +407,7 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
     }
 }
 
+// The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
 // The message a ChildGroupObject's member gets (kind 9): the object, then the blast's strength
@@ -426,6 +431,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     RecordChildGroupPose(self, 0, 0, 0);
     player = (Collider*)GetActiveSwitchedCollider();
     PushBackMemoryMark();
+    // Who the blast reaches: the parts in contact (and the hitter), or everything in its radius.
     if (self->contactBlast != 0) {
         CollectContactingParts(self, &count, (void***)&list);
         if (self->hitter != 0) {
@@ -448,6 +454,9 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     rot = &self->hitRot;
     vel = &self->hitVelocity;
     spin = &self->hitAngularVelocity;
+    // Push each one away: Sly and the other switched colliders take a knockback hit, other
+    // groups go off in turn 0.1 s later, light loose objects fly off spinning, and each gets
+    // a projectile event.
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
         if (collider->root == self->root)
@@ -512,6 +521,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         DeliverObjectEvent(&ev, 0, 0);
     }
     PopBackMemoryMark();
+    // Put the group back where and how it was hit.
     Vec4 at;
     {
         PlacedObject* frame;
@@ -525,6 +535,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     ((const PlacedObjectDescriptor*)self->desc)->setRotation(self, rot);
     ((const PlacedObjectDescriptor*)self->desc)->setVelocity(self, vel);
     ((const PlacedObjectDescriptor*)self->desc)->setSpin(self, spin);
+    // Announce the blast to the member group or the world's listeners, with its sound.
     if (self->announceBlast != 0) {
         Vec4* at;
         if (self->memberGroup != 0) {
@@ -545,6 +556,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         else
             StartSoundEffect(0x35, 0, 0, at, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
+    // Scatter the detached members (debris) at random speeds and spins set by the radius.
     if (self->count > 0) {
         f32 launchSpeed = ((ValueRange*)&self->speedRange)->Limit(((TimePolynomial*)&self->speedCurve)->Eval(self->blastRadius));
         f32 launchSpin = ((ValueRange*)&self->spinRange)->Limit(((TimePolynomial*)&self->spinCurve)->Eval(self->blastRadius));
@@ -575,6 +587,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             ((const PlacedObjectDescriptor*)member->desc)->setSpin(member, &memberSpin);
         }
     }
+    // The group itself is gone; its script hears event 2.
     self->desc->removeFromParent(self);
     TriggerScriptEvent(self, 2, 0, 0);
     self->poseRecorded = 0;

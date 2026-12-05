@@ -17,11 +17,13 @@ void SetScreenElementMode(PalScreenElement* self, s32 mode);
 void SetElementModeFollowingFade(PalScreenElement* self, s32 st)
 {
     if (self->mode != st) {
+        // While the screen fades out, it keeps its mode
         if (D_eu_0027F700[1] == 1) {
             if (st == 3 || st == 0) {
                 st = self->mode;
             }
         }
+        // While it fades in, the bars come up only for a new level, announcing the level's name
         if (D_eu_0027F700[1] == 3) {
             if ((u32)(st - 1) < 2) {
                 st = 0;
@@ -39,6 +41,7 @@ void SetElementModeFollowingFade(PalScreenElement* self, s32 st)
                 }
             }
         }
+        // Going away takes the announcement and the cycling glyph with it
         if (self->mode != st && st == 0) {
             if (D_eu_00273978.announce != 0) {
                 D_eu_00273978.vt->setMode((ScreenElement*)&D_eu_00273978, 0);

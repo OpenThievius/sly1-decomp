@@ -3,6 +3,9 @@
 s32 ExtractIntegerSign(FormatSpec* self, void* dst);
 s32 GetConversionRadix(u8 c);
 
+// Writes one integer conversion into the sink, honouring the spec: sign (d, i), the alternate
+// prefix (0b, 0, 0x), precision as minimum digits, width with left, zero or space padding, upper
+// case, and the case of a zero value with an explicit precision of zero printing nothing.
 void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
 {
     char buf[0x50];
@@ -18,6 +21,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
     s32 n;
 
     val.v = value;
+    // A precision turns zero padding off; a zero with an explicit precision of 0 prints no digits
     if (self->noprec != 0 || self->prec != 0) {
         self->zero = 0;
     }
@@ -26,6 +30,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
         zeros = 0;
         ndig = 0;
     } else {
+        // The sign or the alternate prefix, then the digits; zeros make up the precision
         s32 neg = ExtractIntegerSign(self, &val);
         zeros = self->prec;
         pfx[0] = 0;
@@ -67,6 +72,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
         UppercaseString(pfx);
         UppercaseString(buf);
     }
+    // Pad to the width: spaces before or after, or zeros between the prefix and the digits
     total = plen + zeros + ndig;
     lead = 0;
     trail = 0;
@@ -82,6 +88,7 @@ void FormatIntegerArg(FormatSpec* self, OutputBuffer* sink, u64 value)
             lead = rem;
         }
     }
+    // Spaces, prefix, zeros, digits, spaces
     padc[0] = ' ';
     n = lead;
     while (n-- > 0) {

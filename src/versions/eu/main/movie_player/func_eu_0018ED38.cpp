@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Copies the stream's kind and parameters from its header into the sink, opens the IOP's ring with
-// the arguments of that kind (OpenIopRing, PAL) and on success resets the sink.
+// PAL only: copies the stream's kind and parameters from its header into the sink, opens the
+// IOP's ring with the arguments of that kind (OpenIopRing, PAL; kind 16 has a block per column)
+// and on success resets the sink.
 s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5);
 
 s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header)

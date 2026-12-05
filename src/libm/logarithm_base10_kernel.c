@@ -20,6 +20,7 @@ f32 LogarithmBase10Kernel(f32 x)
     s32 bits, exponent, neg;
     f32 exponentF;
 
+    /* Zero, a negative, and a denormal (scaled up by 2^25 first). */
     FLOAT_TO_BITS(bits, x);
     exponent = 0;
     if (bits < 0x00800000) {
@@ -33,9 +34,12 @@ f32 LogarithmBase10Kernel(f32 x)
         x *= g_scaleUp;
         FLOAT_TO_BITS(bits, x);
     }
+    /* Infinity and NaN give themselves. */
     if (bits >= 0x7F800000) {
         return x + x;
     }
+    /* x = 2^exponent times a mantissa in [1, 2), or in [0.5, 1) with the exponent one higher
+     * when it is negative. */
     exponent += (bits >> 23) - 127;
     neg = (u32)exponent >> 31;
     bits = (bits & 0x007FFFFF) | ((127 - neg) << 23);

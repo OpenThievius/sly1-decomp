@@ -8,10 +8,13 @@ void SetScreenElementHoldTime(PalScreenElement* q, f32 v);
 void SetBestTimeState(PalSprintCaption* self, s32 n);
 void SetTimerRate(PalTimerElement* q, f32 v);
 
+// The per-frame update of the sprint caption, as US's UpdateBestTimeState.
 void UpdateBestTimeState(PalSprintCaption* self)
 {
     UpdateScreenElementSlide(self);
     switch (self->state) {
+    // Off and available: L1 starts the bonus commentary and shows the level's credits; the prompt
+    // goes away after five seconds of play.
     case 0:
     case 1:
     {
@@ -33,6 +36,8 @@ void UpdateBestTimeState(PalSprintCaption* self)
         }
     break;
     }
+    // Running: the timer counts down; when it stops the run is over. The best time shows while
+    // the run is still ahead of it.
     case 2:
     {
         PalTimerElement* o = (PalTimerElement*)&g_timerElement;
