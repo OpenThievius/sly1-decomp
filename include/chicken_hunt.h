@@ -91,12 +91,12 @@ struct ChickenHuntManager : PlacedObject {
     s32 roostersStarted;    // 0x464: 0 at setup
     u8 pad468[0x470 - 0x468];
     union {
-        ChickenHuntTimerState timer;      // 0x470
+        ChickenHuntTimerState timer; // 0x470
         f32 poly[3];        // 0x470: coefficients (StartChickenHuntManager)
     };
     u8 pad47C[0x480 - 0x47C];
-    ChickenHuntParams params0;       // 0x480
-    ChickenHuntParams params1;       // 0x530
+    ChickenHuntParams params0; // 0x480
+    ChickenHuntParams params1; // 0x530
     f32 blend[44];          // 0x5E0: the blend of the two sets (StartChickenHuntManager)
     s32 setIndex;           // 0x690
     u8 pad694[0x6A0 - 0x694];
@@ -104,10 +104,10 @@ struct ChickenHuntManager : PlacedObject {
 
 typedef char check_ChickenHuntManager[sizeof(ChickenHuntManager) == 0x6A0 ? 1 : -1];
 
-void InitChickenHuntManager(ChickenHuntManager* self);                       // slot 0
-void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key);  // slot 13
+void InitChickenHuntManager(ChickenHuntManager* self);                        // slot 0
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key); // slot 13
 void StartChickenHuntManager(ChickenHuntManager* self);                       // slot 16
-void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);                       // slot 17
+void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);              // slot 17
 void ShowChickenHuntDisplays(ChickenHuntManager* self);                       // slot 46
 
 #endif

@@ -37,40 +37,40 @@ struct MaskedQueueEntry {
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
 struct MaskedColliderDescriptor : ColliderDescriptor {
     void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; ReleaseCountedObject, ReleasePooledHolder)
-    void* m49;                              // 0x134: slot 73, 0 in this class and every class under it
+    void* m49;                                       // 0x134: slot 73, 0 in this class and every class under it
 };
 
 struct MaskedCollider : Collider {
-    s32 slotCount;           // 0x550: entries of slots
-    MaskedQueueEntry slots[16];       // 0x554: AddMaskedColliderKeyKind0, 0013D8B0, 0013D900, 0013D950 append (kind 0, 1, 2, 3)
+    s32 slotCount;          // 0x550: entries of slots
+    MaskedQueueEntry slots[16]; // 0x554: AddMaskedColliderKeyKind0, 0013D8B0, 0013D900, 0013D950 append (kind 0, 1, 2, 3)
     s32 receiverKey;        // 0x614: a key for FindFirstObjectById, -1 at set-up
     BaseObject* receiver;   // 0x618: the object it found (slot 10, FindOrBuildMemberGroup when f614 is -1)
     s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 sphereRadius or f2A4, 1 outerRadius or boundRadius)
-    f32 releaseScale;               // 0x620: the scale of the kind-9 message slot 72 sends receiver with the radius (ObjectMessage::scale, HandleMaskedColliderActivation)
+    f32 releaseScale;       // 0x620: the scale of the kind-9 message slot 72 sends receiver with the radius (ObjectMessage::scale, HandleMaskedColliderActivation)
     f32 impulseScale;       // 0x624: 1.0 at set-up
     f32 scaleMin;           // 0x628: 0.8 at set-up
     f32 scaleMax;           // 0x62C: 1.2 at set-up
     f32 spread;             // 0x630: the random speed slot 72 gives each released object
     f32 spin;               // 0x634: the random spin it gives them
-    s32 matchKey;             // 0x638: the id key slot 72 checks each with (MatchesObjectId)
+    s32 matchKey;           // 0x638: the id key slot 72 checks each with (MatchesObjectId)
     s32 mask;               // 0x63C: which objects IsObjectAccepted accepts: 0 any, bit 0 the player, bit 1 those in the lists, bit 2 those flagged 0x20
-    s32 acceptedIdCount;           // 0x640
-    s32 acceptedIds[4];         // 0x644: object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
-    s32 acceptedKindCount;           // 0x654
-    s32 acceptedKinds[4];         // 0x658: the accepted object kinds (AddAcceptedKind appends)
-    s32 eventKindCount;           // 0x668
-    void* eventKinds[3];       // 0x66C: AddMaskedColliderListEntry appends
+    s32 acceptedIdCount;    // 0x640
+    s32 acceptedIds[4];     // 0x644: object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
+    s32 acceptedKindCount;  // 0x654
+    s32 acceptedKinds[4];   // 0x658: the accepted object kinds (AddAcceptedKind appends)
+    s32 eventKindCount;     // 0x668
+    void* eventKinds[3];    // 0x66C: AddMaskedColliderListEntry appends
     s32 busy;               // 0x678: busy; slot 17 clears it and calls slot 72
     s32 keep;               // 0x67C: set, slot 72 leaves it in its parent's list
     s32 hold;               // 0x680: SetObjectHold (an id of the table at g_flagTable is kept at 0x688)
     s32 quiet;              // 0x684: set, slot 72 only marks it done
-    s32 flagIndex;              // 0x688: TakeFlagTableIndex at set-up; slot 9 keeps it
+    s32 flagIndex;          // 0x688: TakeFlagTableIndex at set-up; slot 9 keeps it
     s32 hitLimit;           // 0x68C: 1 at set-up
     s32 hitCount;           // 0x690: the hits that reached the script (slot 48 counts it up against f68C)
     u8 pad694[0x698 - 0x694];
     s32 coinDropCount;      // 0x698: the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
     u8 pad69C[0x6A0 - 0x69C];
-    Vec4 scatterPoint;         // 0x6A0: where slot 72 scatters, in its own frame
+    Vec4 scatterPoint;      // 0x6A0: where slot 72 scatters, in its own frame
     s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
     void* soundParams;      // 0x6B4: a block of 0x24 bytes (slot 9 copies it; GetMaskedColliderSoundParams makes it)
     u8 pad6B8[0x6C0 - 0x6B8];
@@ -96,24 +96,24 @@ typedef char check_CountedObject[sizeof(CountedObject) == 0x6D0 ? 1 : -1];
 struct PooledHolder : PlayerFlaggedCollider {
     s32 templateId;         // 0x6C0: -1 at set-up; the kind of object slot 16 looks up
     s32 cnt;                // 0x6C4
-    BaseObject* heldObject;        // 0x6C8: slot 72 lets go of it
-    PooledObject* reservedObject;    // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
+    BaseObject* heldObject; // 0x6C8: slot 72 lets go of it
+    PooledObject* reservedObject; // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
     f32 acquireDelay;       // 0x6D0: how long before AcquirePooledObject is tried again
     f32 defaultThrowSpeed;  // 0x6D4: the speed a thrown object has when it has no target (ThrowHeldPooledObject)
     f32 acquireTime;        // 0x6D8: the clock when AcquirePooledObject took the object
     s32 throwTarget;        // 0x6DC
-    PooledObject* targetObject;      // 0x6E0
+    PooledObject* targetObject; // 0x6E0
     u8 pad6E4[0x6F0 - 0x6E4];
-    Vec4 savedPose[4];     // 0x6F0
-    BaseObject* savedParent;       // 0x730
-    PlacedObject* aimPart;           // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandlePooledHolderNotification)
-    PlacedObject* aimPartMount;      // 0x738: linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
+    Vec4 savedPose[4];      // 0x6F0
+    BaseObject* savedParent; // 0x730
+    PlacedObject* aimPart;  // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandlePooledHolderNotification)
+    PlacedObject* aimPartMount; // 0x738: linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
     void* stateGraph;       // 0x73C
     void* walker;           // 0x740
-    s32 itemIdCount;           // 0x744
-    s32 itemIds[8];        // 0x748: object ids
-    s32 itemCount;           // 0x768
-    void* items[8];      // 0x76C
+    s32 itemIdCount;        // 0x744
+    s32 itemIds[8];         // 0x748: object ids
+    s32 itemCount;          // 0x768
+    void* items[8];         // 0x76C
     s32 collectedCount;     // 0x78C
     void* collected[8];     // 0x790
     s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdatePooledHolder)
@@ -131,7 +131,7 @@ struct PathSpeedCurveTable {
 struct PathSpeedCollider : PlayerFlaggedCollider {
     void* path;             // 0x6C0: the path object it follows (MovePathSpeedCollider)
     void* stateGraph;       // 0x6C4: loaded (g_pathSpeedColliderLinks)
-    StateWalker* walker;        // 0x6C8: a handle CreateStateWalker makes for x6C4
+    StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for x6C4
     f32 rampMaxSpeed;       // 0x6CC: with the next three, the RampProfile toward the path's end (BuildPathSpeedProfile): 1000 at set-up
     s32 rampEndSpeed;       // 0x6D0: 0 at set-up
     f32 rampTime;           // 0x6D4: 0.5 at set-up
@@ -139,16 +139,16 @@ struct PathSpeedCollider : PlayerFlaggedCollider {
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
     f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)
-    PathSpeedCurveTable* curveTable;    // 0x6E8
-    void* messageTarget;             // 0x6EC: loaded (g_pathSpeedColliderLinks)
+    PathSpeedCurveTable* curveTable; // 0x6E8
+    void* messageTarget;    // 0x6EC: loaded (g_pathSpeedColliderLinks)
 };
 
 typedef char check_PathSpeedCollider[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1];
 
 struct MassScalingCollider : MaskedCollider {
     f32 scale;              // 0x6C0
-    s32 turnAnchorPreset;             // 0x6C4: -1 at set-up
-    s32 moveAnchorPreset;             // 0x6C8: -1 at set-up
+    s32 turnAnchorPreset;   // 0x6C4: -1 at set-up
+    s32 moveAnchorPreset;   // 0x6C8: -1 at set-up
     BaseObject* cur;        // 0x6CC
 };
 
@@ -156,7 +156,7 @@ typedef char check_MassScalingCollider[sizeof(MassScalingCollider) == 0x6D0 ? 1 
 
 struct LatchedSwitchCollider : MassScalingCollider {
     s32 hitKind;            // 0x6D0: the HitKind of the hit it hands out (InitHitRequest), set by the level's script
-    SwitchedCollider* latchedCollider;            // 0x6D4
+    SwitchedCollider* latchedCollider; // 0x6D4
     u8 pad6D8[0x6E0 - 0x6D8];
 };
 

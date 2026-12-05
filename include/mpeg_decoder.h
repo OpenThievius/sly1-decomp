@@ -110,7 +110,7 @@ struct MpegHandle {
     s32 pictureHeight;      // 0x04
     s32 pictureIndex;       // 0x08: the output picture's number, cleared by ResetMpegDecoder (the reset)
     u8 pad0C[0x10 - 0x0C];
-    MpegPictureInfo info[2];  // 0x10: the first picture (or field) and the second field
+    MpegPictureInfo info[2]; // 0x10: the first picture (or field) and the second field
     MpegDecoder* decoder;   // 0x40
 };
 
@@ -130,11 +130,11 @@ struct MpegPicture {
     s32 decoded;            // 0x28: cleared when the pictures are released (ReleaseMpegPictures)
     s32 pictureType;        // 0x2C
     s32 pictureStructure;   // 0x30
-    s32 progressiveSequence;  // 0x34
+    s32 progressiveSequence; // 0x34
     s32 progressiveFrame;   // 0x38
     s32 topFieldFirst;      // 0x3C
     s32 repeatFirstField;   // 0x40
-    s32 centreHorizontal[3];  // 0x44
+    s32 centreHorizontal[3]; // 0x44
     s32 centreVertical[3];  // 0x50
     s32 displayWidth;       // 0x5C
     s32 displayHeight;      // 0x60
@@ -173,8 +173,8 @@ struct MpegMacroblock {
     u8* src1[4];            // 0x018: and of its second
     MpegBlockFn luma[4];    // 0x028
     MpegBlockFn chroma[4];  // 0x038
-    MpegBlockPart lumaPart[4];  // 0x048
-    MpegBlockPart chromaPart[4];  // 0x0B8
+    MpegBlockPart lumaPart[4]; // 0x048
+    MpegBlockPart chromaPart[4]; // 0x0B8
     s32 destination;        // 0x128: where the macroblock goes in the picture
     s32 count;              // 0x12C: the predictions
     s32 intra;              // 0x130
@@ -189,8 +189,8 @@ struct MpegDecoder {
     s32 ended;              // 0x000: the sequence's end code was read
     s32 pending;            // 0x004: pictures decoded and not yet output
     s32 phase;              // 0x008: 0 before the first picture, 1 once one is decoded, 2 once one is output
-    MpegCallback callbacks[7];  // 0x00C: the table SetMpegCallback fills in and RunMpegCallback runs
-    MpegStreamEntry* streamTable;  // 0x044: the demultiplexer's table (0x40 entries)
+    MpegCallback callbacks[7]; // 0x00C: the table SetMpegCallback fills in and RunMpegCallback runs
+    MpegStreamEntry* streamTable; // 0x044: the demultiplexer's table (0x40 entries)
     s32 streamCount;        // 0x048
     IpuDmaState dmaState;   // 0x04C: saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
     s32 f70;                // 0x070
@@ -206,10 +206,10 @@ struct MpegDecoder {
     s32 pictureCount[3];    // 0x0A0: how many of each have been decoded
     s32 firstPictureNumber; // 0x0AC
     s32 convertColours;     // 0x0B0: set by DecodeMpegPicture before it runs the picture loop
-    s32 outputCentreHorizontal[3];  // 0x0B4: the output picture's display extension
-    s32 outputCentreVertical[3];  // 0x0C0
+    s32 outputCentreHorizontal[3]; // 0x0B4: the output picture's display extension
+    s32 outputCentreVertical[3]; // 0x0C0
     s32 outputDisplayWidth; // 0x0CC
-    s32 outputDisplayHeight;  // 0x0D0
+    s32 outputDisplayHeight; // 0x0D0
     s32 firstStructure;     // 0x0D4: the first picture's structure
     u32 outputBuffer;       // 0x0D8: where the picture is written (DecodeMpegPicture sets it)
     s32 outputWidth;        // 0x0DC
@@ -230,7 +230,7 @@ struct MpegDecoder {
     s32 mbHeight;           // 0x130
     u32 bitRate;            // 0x134
     u32 vbvBufferSize;      // 0x138
-    s32 progressiveSequence;  // 0x13C
+    s32 progressiveSequence; // 0x13C
     s32 chromaFormat;       // 0x140
     s32 matrixCoefficients; // 0x144: the sequence display extension's matrix coefficients (its third
                             // colour byte, ReadSequenceDisplayExtension); 5 for an MPEG-1 stream
@@ -245,19 +245,19 @@ struct MpegDecoder {
     s32 pictureStructure;   // 0x174: 1 top field, 2 bottom field, 3 frame
     s32 topFieldFirst;      // 0x178
     s32 framePredFrameDct;  // 0x17C
-    s32 concealmentMotionVectors;  // 0x180
+    s32 concealmentMotionVectors; // 0x180
     s32 repeatFirstField;   // 0x184
     s32 progressiveFrame;   // 0x188
-    s32 centreHorizontal[3];  // 0x18C: the picture display extension's offsets (ReadPictureDisplayExtension)
+    s32 centreHorizontal[3]; // 0x18C: the picture display extension's offsets (ReadPictureDisplayExtension)
     s32 centreVertical[3];  // 0x198
     s32 closedGop;          // 0x1A4
     s32 brokenLink;         // 0x1A8
     s32 pictureOrder;       // 0x1AC
     s32 dcReset;            // 0x1B0
     s32 quantiserScale;     // 0x1B4
-    MpegPicture* pictures[12];  // 0x1B8
+    MpegPicture* pictures[12]; // 0x1B8
     MpegPicture views[9];   // 0x1E8
-    MpegMacroblock macroblock[2];  // 0x590
+    MpegMacroblock macroblock[2]; // 0x590
     s32 currentMacroblock;  // 0x810
     s32 f814;               // 0x814
     u32 windowInvalid;      // 0x818: the IPU's setting, as SendIpuCommand last wrote it

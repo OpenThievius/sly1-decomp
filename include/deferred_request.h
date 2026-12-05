@@ -15,13 +15,13 @@ struct DrawTransform {
 
 struct __attribute__((aligned(16))) DeferredRequest {
     union {
-        void* callback;          // 0x00: UpdateColorFade
+        void* callback;     // 0x00: UpdateColorFade
         u32 w0;             // 0x00: QueueDeferredRequest (copies it as words)
     };
     f32 depth;              // 0x04: the object's distance along the camera's view direction, set by
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareEntriesByValueDescending)
-    s32 group;             // 0x08
+    s32 group;              // 0x08
     u8 pad0C[0x10 - 0x0C];
     DrawTransform block;    // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts
     union {

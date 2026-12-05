@@ -131,8 +131,8 @@ struct ObjectPool : BaseObject {
     s32 headingSourceId;    // 0x54
     s32 frameId;            // 0x58
     void* launchFrame;      // 0x5C: the frame the whole launch is in, and the shot's
-    ObjectPoolLaunch launch;   // 0x60
-    ObjectPoolTarget target;   // 0xE0
+    ObjectPoolLaunch launch; // 0x60
+    ObjectPoolTarget target; // 0xE0
     ObjectPoolHeading heading; // 0x150
     s32 idsResolved;        // 0x168: set once the ids are looked up
     u8 pad16C[0x170 - 0x16C];
@@ -141,9 +141,9 @@ struct ObjectPool : BaseObject {
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];
 
 void InitObjectPool(ObjectPool* self);                  // slot 0
-void UnregisterObjectPool(ObjectPool* self);                  // slot 7
-void CopyObjectPool(ObjectPool* self, ObjectPool* other);      // slot 9
-void StartObjectPool(ObjectPool* self);                  // slot 16
-void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag);        // slot 20
+void UnregisterObjectPool(ObjectPool* self);            // slot 7
+void CopyObjectPool(ObjectPool* self, ObjectPool* other); // slot 9
+void StartObjectPool(ObjectPool* self);                 // slot 16
+void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // slot 20
 
 #endif

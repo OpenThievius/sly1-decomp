@@ -36,10 +36,10 @@ struct TargetMemo {
 
 struct Player;
 struct Attachment;      // attachment.h
-struct ObjectMessage;    // object_message.h
+struct ObjectMessage;   // object_message.h
 struct MzRubyDodgeCollider;
 struct Agent;
-struct OnOffObject;     // an object of class 0x63 (on_off_object.h)
+struct OnOffObject;       // an object of class 0x63 (on_off_object.h)
 struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
 struct StateTrigger;      // state_trigger.h
@@ -47,14 +47,14 @@ struct PlacedObject;
 struct ChainLink;        // class 0x5E (chain_link.h)
 struct StandIn;          // class 0x3F (child_group_object.h)
 struct CountedCollider;  // class 0x4C (counted_collider.h)
-struct OwnerSnapshotAttachment;         // attachment.h
-struct StateWalker; // a handle CreateStateWalker makes (state_walker.h)
-struct ObjectPool;      // object_pool.h
+struct OwnerSnapshotAttachment; // attachment.h
+struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)
+struct ObjectPool;       // object_pool.h
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
 struct EffectSpawner;    // effect_spawner.h
 struct PairController;   // pair_controller.h
-struct MzRubyTimeline;         // class 0x90 (mz_ruby_timeline.h)
+struct MzRubyTimeline;   // class 0x90 (mz_ruby_timeline.h)
 struct PadRecord;        // pad_record.h
 struct AimSpot;          // class 0x75 (transform_object.h)
 struct HookSpot;         // class 0x76 (transform_object.h)
@@ -82,8 +82,8 @@ struct PlayerLinkedCollider; // below
 // before them: one of the two is a union's member (either gives retail's code; 0x44 is kept).
 struct EffectSpawnData {
     Quadratic16 v00;        // 0x00
-    Vec4 v10;              // 0x10
-    Vec4 v20;              // 0x20
+    Vec4 v10;               // 0x10
+    Vec4 v20;               // 0x20
     Quad16 q30;             // 0x30: a vector copied whole (g_unitZVector in g_switchedEffectBlock)
     f32 f40;                // 0x40
     union {
@@ -92,7 +92,7 @@ struct EffectSpawnData {
     };
     f32 ringAngleMax;       // 0x48
     s32 ringSize;           // 0x4C: directions per ring; 0 puts every point in one ring (InitSpawnRing, the record's +0xEC)
-    Vec4 v50;              // 0x50
+    Vec4 v50;               // 0x50
     Quad16 q60;             // 0x60: a vector copied whole (the zero vector in g_defaultSwitchedColliderData)
     Quadratic16 v70;        // 0x70
 };
@@ -152,8 +152,8 @@ struct FootProbe {
     u8 pad00[0x50];
     s32 valid;              // 0x50: cleared by RecomputePlayerFrame when the object is missing; KeepNearestPartSpan needs it set
     u8 pad54[0x60 - 0x54];
-    Vec4 pointA;           // 0x60: the two points KeepNearestPartSpan queries a collider's spans between
-    Vec4 pointB;           // 0x70: the second point of the span query
+    Vec4 pointA;            // 0x60: the two points KeepNearestPartSpan queries a collider's spans between
+    Vec4 pointB;            // 0x70: the second point of the span query
     f32 distance;           // 0x80: the distance BuildPartProbeTowardLink measures between the two points
     u8 pad84[0x90 - 0x84];
     ColliderSpan span;      // 0x90: the nearest span found (KeepNearestPartSpan)
@@ -175,10 +175,10 @@ struct FollowerObjectSlot {
     PlacedObject* obj2;     // 0x04: the object a second link gives (UpdatePathFollowerAttachmentFrames places it with this one)
     PointObject* startPoint; // 0x08: (linked by id) the point the wheel's sweep starts from, less the wheel's radius (CollidePathFollowerWithObject)
     s32 contactStamp;       // 0x0C: compared with PathFollower::contactStamp (UpdatePathFollowerAttachmentFrames)
-    Vec4 placedPos;        // 0x10: the position the object is placed at
-    Vec4 contactPoint;     // 0x20: the contact point
-    Vec4 contactDirection; // 0x30: the direction at the contact
-    Vec4 contactVelocity;  // 0x40: the motion at the contact point
+    Vec4 placedPos;         // 0x10: the position the object is placed at
+    Vec4 contactPoint;      // 0x20: the contact point
+    Vec4 contactDirection;  // 0x30: the direction at the contact
+    Vec4 contactVelocity;   // 0x40: the motion at the contact point
     f32 turnRate;           // 0x50: f698 over f610 (slots 0, 1) or f614 (SteerPathFollower)
     f32 turnAngle;          // 0x54: an angle f50 advances by the clock's step (UpdatePathFollowerAttachmentFrames)
     f32 firstEmitterOwed;   // 0x58: the particles owed to the first emitter, spent whole (EmitPathFollowerWheelParticles)
@@ -220,16 +220,16 @@ struct __attribute__((packed)) AgentListLink {
 // their methods do (config/us/classes.tsv, config/names/).
 struct SwitchedColliderDescriptor : ColliderDescriptor {
     void (*handleActivation)(SwitchedCollider* self, s32 mode);  // 0x130: slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...)
-    void (*control)(SwitchedCollider* self, f32 dt, PadRecord* pad);  // 0x134: slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05)
+    void (*control)(SwitchedCollider* self, f32 dt, PadRecord* pad); // 0x134: slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05)
     s32 (*isCameraFree)(SwitchedCollider* self);                 // 0x138: slot 74 (IsSwitchedColliderCameraFree, IsPlayerCameraFree)
     s32 (*isImmuneToHit)(SwitchedCollider* self, s32 kind);      // 0x13C: slot 75, whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...)
     s32 (*applyHit)(SwitchedCollider* self, void* arg);          // 0x140: slot 76, take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...)
     s32 (*getHitPhase)(SwitchedCollider* self);                  // 0x144: slot 77, 0 not hit, 1 hit, 2 dying (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns 0)
-    void (*startEffect)(SwitchedCollider* self, s32 mode, PlacedObject* other);  // 0x148: slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...)
+    void (*startEffect)(SwitchedCollider* self, s32 mode, PlacedObject* other); // 0x148: slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...)
     void (*setMode)(SwitchedCollider* self, s32 state);          // 0x14C: slot 79, the mode at +0x600 (SetSwitchedColliderMode)
     void (*finishHit)(SwitchedCollider* self);                   // 0x150: slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...)
-    void* getInteractFlags;                 // 0x154: slot 81, fill two flags (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags)
-    void* receiveNode;                      // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowTypedTextCaptionBox) [inference]
+    void* getInteractFlags;                                      // 0x154: slot 81, fill two flags (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags)
+    void* receiveNode;                                           // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowTypedTextCaptionBox) [inference]
     SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // 0x15C: slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetPlayerLinkedColliderTarget)
 };
 
@@ -237,8 +237,8 @@ struct SwitchedColliderDescriptor : ColliderDescriptor {
 struct TurningColliderDescriptor : SwitchedColliderDescriptor {
     void (*buildHeadingMatrix)(TurningCollider* self);  // 0x160: slot 84, the matrix from the heading (BuildTurningColliderHeadingMatrix)
     s32 (*getContactMode)(TurningCollider* self);       // 0x164: slot 85, the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode)
-    void* isGroundContact;                  // 0x168: slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact)
-    s32 (*canSeeTarget)(Agent* self);       // 0x16C: slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests)
+    void* isGroundContact;                              // 0x168: slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact)
+    s32 (*canSeeTarget)(Agent* self);                   // 0x16C: slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests)
 };
 
 // Class 0x08's descriptor (and its subclasses'): twelve more slots. Agent is a character the AI
@@ -247,10 +247,10 @@ struct AgentDescriptor : TurningColliderDescriptor {
     s32 (*answerSearchPoll)(Agent* self);   // 0x170: slot 88, whether the guard is done searching (AnswerAgentSearchPoll)
     s32 (*chooseState)(Agent* self);        // 0x174: slot 89, the next state (ChooseAgentState)
     void* updateState;                      // 0x178: slot 90, run the state each frame (UpdateAgentState)
-    void (*leaveState)(Agent* self, s32 state, void* context);  // 0x17C: slot 91 (LeaveAgentState)
-    void (*enterState)(Agent* self, s32 old, void* context);    // 0x180: slot 92 (EnterAgentState)
+    void (*leaveState)(Agent* self, s32 state, void* context); // 0x17C: slot 91 (LeaveAgentState)
+    void (*enterState)(Agent* self, s32 old, void* context); // 0x180: slot 92 (EnterAgentState)
     s32 (*canAttackTarget)(Agent* self);    // 0x184: slot 93 (CanAgentAttackTarget)
-    void (*updateGoal)(Agent* self, s32 on);  // 0x188: slot 94, the goal from the target or the animation (UpdateAgentGoal)
+    void (*updateGoal)(Agent* self, s32 on); // 0x188: slot 94, the goal from the target or the animation (UpdateAgentGoal)
     void* buildPath;                        // 0x18C: slot 95, points from the goal to the position (BuildAgentPath)
     void* restartClip;                      // 0x190: slot 96 (RestartAgentClip)
     void* steerAlongPath;                   // 0x194: slot 97 (SteerAgentAlongPath)
@@ -262,12 +262,12 @@ struct SwitchedCollider : Collider {
     s32 enabled;            // 0x550: on (SetSwitchedColliderEnabled calls AddToSwitchedColliderList, off RemoveFromSwitchedColliderList); set by slots 0 and 9
     s32 holdFocus;          // 0x554: slot 69 keeps v560 while it is set
     u8 pad558[0x560 - 0x558];
-    Vec4 focusPoint;       // 0x560: worldPos kept by slot 72; slot 69 reads its z
+    Vec4 focusPoint;        // 0x560: worldPos kept by slot 72; slot 69 reads its z
     f32 surfaceEffectTime;  // 0x570: the clock when SpawnSurfaceContactEffects last made an effect for it
     PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderAttachedSetContact stops it); given to StopSoundRecord by slot 13 (kind 0xB)
     SwitchedColliderData data; // 0x580: see SwitchedColliderData
     s32 keySceneMode;       // 0x600: set by slot 79 (SetSwitchedColliderMode): 1 when the key effect starts, 2 for slot 78's mode 1, 3 when the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK), 0 when the key scene ends; slot 17 emits the key trail in 1 and 3
-    PlacedObject* charmLossObject;   // 0x604: link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
+    PlacedObject* charmLossObject; // 0x604: link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
     u8 pad608[0x610 - 0x608];
 
     const SwitchedColliderDescriptor* desc05() const { return (const SwitchedColliderDescriptor*)desc; }
@@ -303,7 +303,7 @@ struct TurningCollider : SwitchedCollider {
     f32 probeDepth;         // 0x6CC: how far below the lowest vertex the probe vertex is put
     s32 probeIndex;         // 0x6D0: the index of the mesh's last vertex (CopyTurningColliderMeshesInFrame)
     s32 probeVertex;        // 0x6D4: the probe vertex in the mesh copy
-    Vec4* lowestVertex;    // 0x6D8: the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
+    Vec4* lowestVertex;     // 0x6D8: the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
     void* followedMesh;     // 0x6DC: the mesh it follows
     f32 turnGain;           // 0x6E0: the turn ramp (a RampProfile): its top speed, scaled by ScaleTurningColliderRamp
     f32 turnEndSpeed;       // 0x6E4: the turn ramp's speed at the target, scaled with turnGain
@@ -374,16 +374,16 @@ struct Player : TurningCollider {
     BlendAnimationView* eightWayBlend; // 0xA10: the blend of state 5, eight entries
     s32 eightWayHalf;       // 0xA14: -1, 0 or 1: which three of the blend slots take the weights (UpdateEightEntryBlendWeights)
     u8 padA18[0xA20 - 0xA18];
-    BlendSlot sneakSlots[8];  // 0xA20: the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
+    BlendSlot sneakSlots[8]; // 0xA20: the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
     BlendAnimationView* sneakBlend; // 0xB20
     void* sneakIdleAnim;    // 0xB24: link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
-    void* fB28;              // 0xB28
-    void* fB2C;              // 0xB2C
+    void* fB28;             // 0xB28
+    void* fB2C;             // 0xB2C
     BlendSlot sneakReversedSlots[8]; // 0xB30: the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
     BlendAnimationView* sneakReversedBlend; // 0xC30
     void* sneakReversedIdleAnim; // 0xC34: link 0xB2; the same for SNEAK_REVERSED and INVISIBLE
-    void* fC38;              // 0xC38
-    void* fC3C;              // 0xC3C
+    void* fC38;             // 0xC38
+    void* fC3C;             // 0xC3C
     PlayerBlendItem barrelItems[6]; // 0xC40: the six items of PLAYER_CONTEXT_MODE_BARREL's blend
     BlendAnimationView* barrelBlend; // 0xE20
     void* barrelIdleAnim;   // 0xE24: link 0xBB; the animation of CONTEXT_IDLE and CONTEXT_ENTER in a barrel
@@ -394,9 +394,9 @@ struct Player : TurningCollider {
     void* reachIdleAnim;    // 0x1014: link 0xC4; the animation of CONTEXT_IDLE and CONTEXT_ENTER in REACH
     void* climbGrabAnim;    // 0x1018: the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
     void* climbReleaseAnim; // 0x101C: that of PLAYER_CANE_MODE_CLIMB_RELEASE
-    void* jumpAnimDefault;   // 0x1020: the jump animation of kind 0 and the fallback
-    void* jumpAnimKind2;     // 0x1024
-    void* jumpAnimKinds134;  // 0x1028
+    void* jumpAnimDefault;  // 0x1020: the jump animation of kind 0 and the fallback
+    void* jumpAnimKind2;    // 0x1024
+    void* jumpAnimKinds134; // 0x1028
     u8 pad102C[0x1030 - 0x102C];
     void* leapAnim;         // 0x1030: link 0x90; SetPlayerState plays it in the leaps to a TargetFindingPoint, a spire and a rail
     void* doubleJumpAnim;   // 0x1034: link 0x91; SetPlayerState plays it in PLAYER_SUBSTATE_DOUBLE_JUMP
@@ -418,8 +418,8 @@ struct Player : TurningCollider {
     void* subStateAnims[59]; // 0x109C: the animation of each sub-state (+0x2228), by its number (SetPlayerState)
     void* stateGraph;       // 0x1188: the state graph the player's walker runs
     s32 edgeEntered;        // 0x118C: set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
-    FootProbe footProbeA;      // 0x1190: given to PlacePartAtProbeSpan/BuildPartProbeTowardLink with f610 (slot 37)
-    FootProbe footProbeB;      // 0x1290: the same with f614
+    FootProbe footProbeA;   // 0x1190: given to PlacePartAtProbeSpan/BuildPartProbeTowardLink with f610 (slot 37)
+    FootProbe footProbeB;   // 0x1290: the same with f614
     void* stateNodes[0x11]; // 0x1390: the animation node of each state (SelectPlayerStateAnimation)
     void* contextModeNodes[0x11]; // 0x13D4: those of state 6, by +0x239C
     void* subStateNodes[0x15]; // 0x1418: those of state 4, by sub-state
@@ -434,7 +434,7 @@ struct Player : TurningCollider {
     AimBlendGrid* aimGrid;  // 0x21C4: the aim grid TrackAimTargetObject and TrackAimTargetPoint blend
     f32 squarePressTime;    // 0x21C8: the clock when Square was last pressed (-1 once an attack starts)
     s32 boundsPointCount;   // 0x21CC: how many points boundsPoints holds
-    Vec4 boundsPoints[3];  // 0x21D0: the points the player's bounds are expanded over
+    Vec4 boundsPoints[3];   // 0x21D0: the points the player's bounds are expanded over
     AimSpot* aimTarget;     // 0x2200: the aim spot aimed at (a hook too)
     HookSpot* boundObject;  // 0x2204: the hook aimed at or swung on (player_target.cpp)
     TargetVector* aimCurve; // 0x2208: the climbable aimed at or ridden
@@ -470,18 +470,18 @@ struct Player : TurningCollider {
     u8 pad2280[0x2284 - 0x2280];
     f32 jumpPressTime;      // 0x2284: when Cross was pressed without a jump; the press still jumps within 0.1 s
     u8 pad2288[0x2290 - 0x2288];
-    Vec4 steerDirection;   // 0x2290: the steer direction ControlPlayerInAir keeps
+    Vec4 steerDirection;    // 0x2290: the steer direction ControlPlayerInAir keeps
     f32 linkPushTime;       // 0x22A0: the time the stick last pushed along or against the link (ControlPlayerOnLinkedObject)
     s32 linkReturnState;    // 0x22A4: the link state to go back to, -1 for none (ControlPlayerOnLinkedObject)
     s32 linkReversed;       // 0x22A8: set when the link's heading is turned round (ControlPlayerOnLinkedObject)
     void* linkSystem;       // 0x22AC: the link system the player is hanging on
-    Vec4 linkAcceleration; // 0x22B0: the link's acceleration (PlacePlayerOnLinkedObject, or SolvePlayerLinkSystem)
+    Vec4 linkAcceleration;  // 0x22B0: the link's acceleration (PlacePlayerOnLinkedObject, or SolvePlayerLinkSystem)
     u8 pad22C0[0x22D0 - 0x22C0];
-    Vec4 linkForce;        // 0x22D0: handed to the link target's collider (SyncPlayerTarget)
-    Vec4 linkTorque;       // 0x22E0: the torque handed with it
-    Vec4 linkPoseOffset;   // 0x22F0: armPartB's offset from the link pose on entering PLAYER_STATE_SWING, eased to zero (UpdatePlayerLinkPose)
-    Mat3 linkArmRotation;  // 0x2300: armPartB's rotation against the link pose, eased to identity (snapshotPoseFirst)
-    Mat3 linkCaneRotation; // 0x2330: the cane's, the same (snapshotPoseSecond)
+    Vec4 linkForce;         // 0x22D0: handed to the link target's collider (SyncPlayerTarget)
+    Vec4 linkTorque;        // 0x22E0: the torque handed with it
+    Vec4 linkPoseOffset;    // 0x22F0: armPartB's offset from the link pose on entering PLAYER_STATE_SWING, eased to zero (UpdatePlayerLinkPose)
+    Mat3 linkArmRotation;   // 0x2300: armPartB's rotation against the link pose, eased to identity (snapshotPoseFirst)
+    Mat3 linkCaneRotation;  // 0x2330: the cane's, the same (snapshotPoseSecond)
     f32 linkTowardWeight;   // 0x2360: the three weights ControlPlayerOnLinkedObject gives SetBlendItemWeights, 0xC apart
     u8 pad2364[0x236C - 0x2364];
     f32 linkAwayWeight;     // 0x236C: the blend weight of the away animation
@@ -508,10 +508,10 @@ struct Player : TurningCollider {
     PlacedObject* cane;     // 0x23D0: the cane (link 0x16F): the trail follows it, the tip hangs from it
     PlacedObject* caneTip;  // 0x23D4: its tip (link 0x170): what reaches a hook and picks an attack's side
     PlacedObject* climbCane; // 0x23D8: the cane on a climbable (link 0x173), swapped in for PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE [inference]
-    s32 f23DC;               // 0x23DC
-    Vec4 climbHandPoint;   // 0x23E0: armPartA's point in pathIdleAnim, in the player's frame, x averaged with climbFootPoint's and y zeroed (CreatePlayerTwoEntryBlend): where the player holds the path
-    Vec4 climbFootPoint;   // 0x23F0: linkPartB's point in the same, likewise
-    Vec4 pathPoseOffset;   // 0x2400: eased toward zero each frame on the path (ControlPlayerOnPath)
+    s32 f23DC;              // 0x23DC
+    Vec4 climbHandPoint;    // 0x23E0: armPartA's point in pathIdleAnim, in the player's frame, x averaged with climbFootPoint's and y zeroed (CreatePlayerTwoEntryBlend): where the player holds the path
+    Vec4 climbFootPoint;    // 0x23F0: linkPartB's point in the same, likewise
+    Vec4 pathPoseOffset;    // 0x2400: eased toward zero each frame on the path (ControlPlayerOnPath)
     f32 pathPos;            // 0x2410: the length along the path (StepPlayerOnPath)
     f32 pathSpeed;          // 0x2414: the speed along it (CapturePlayerPose scales the path's direction by it)
     f32 pathSpeedEased;     // 0x2418: the eased speed the path's turn checks read (ControlPlayerOnPath)
@@ -523,18 +523,18 @@ struct Player : TurningCollider {
     f32 spinRate;           // 0x2430: the angular rate
     f32 spinAngle;          // 0x2434: the spin angle
     Collider* containingCollider; // 0x2438: the object it is aimed at (NotifyPlayerGroundObject)
-    void* textureObject;     // 0x243C
+    void* textureObject;    // 0x243C
     Vec4U phaseSoundStates[5]; // 0x2440: g_phaseSoundInitial0 to g_phaseSoundInitial4 at set-up, copied whole (InitPlayer)
     ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
     ChainLink* secondChain; // 0x2494: link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // 0x2498: set by a jump, cleared by the double jump and the air moves
-    f32 f249C;               // 0x249C
+    f32 f249C;              // 0x249C
     void* ledgeCollider;    // 0x24A0: the collider whose ledge the player holds
     u8 pad24A4[0x24B0 - 0x24A4];
     u8 ledgeLocalPoint[0x10]; // 0x24B0: filled by TransformPointBetweenFrames (PrunePlayerContacts)
-    Vec4 ledgeOffset;      // 0x24C0: the offset ComputeLedgeOffsetForContact gives
-    Vec4 ledgeSlack;       // 0x24D0: the difference that is eased back to zero
-    Vec4 ledgeHandOffset;  // 0x24E0: the offset subtracted after rotating by the pose matrix
+    Vec4 ledgeOffset;       // 0x24C0: the offset ComputeLedgeOffsetForContact gives
+    Vec4 ledgeSlack;        // 0x24D0: the difference that is eased back to zero
+    Vec4 ledgeHandOffset;   // 0x24E0: the offset subtracted after rotating by the pose matrix
     s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with f24F4 (UpdatePlayer)
     s32 ledgeKey;           // 0x24F4: the key of the ledge contact
     PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its slot 43
@@ -547,9 +547,9 @@ struct Player : TurningCollider {
     void* selfPoseSource;   // 0x2514: the player's own pose source
     void* rigPoseSource;    // 0x2518: the pose source on rigObject
     Attachment* snapshotPoseFirst; // 0x251C: a snapshot pose source on armPartB
-    Attachment* snapshotPoseSecond;  // 0x2520: a snapshot pose source on cane
+    Attachment* snapshotPoseSecond; // 0x2520: a snapshot pose source on cane
     u8 pad2524[0x2530 - 0x2524];
-    Vec4 poseOffset;       // 0x2530: an offset of the pose eased to zero (CapturePlayerPose)
+    Vec4 poseOffset;        // 0x2530: an offset of the pose eased to zero (CapturePlayerPose)
     u8 attackBlendA[0x18];  // 0x2540: the blend set up for PLAYER_CANE_MODE_ATTACK_A (AimPlayerCaneAttackAhead), with its animation
     void* attackAnimA;      // 0x2558: the animation of PLAYER_CANE_MODE_ATTACK_A
     u8 attackBlendB[0x18];  // 0x255C: PLAYER_CANE_MODE_ATTACK_B's
@@ -561,7 +561,7 @@ struct Player : TurningCollider {
     void* recoilAnimA;      // 0x25B0: the animation of PLAYER_CANE_MODE_RECOIL_A (SetPlayerCaneMode)
     void* recoilAnimB;      // 0x25B4: that of PLAYER_CANE_MODE_RECOIL_B
     void* diveAnim;         // 0x25B8: link 0x105; SetPlayerState plays it in PLAYER_SUBSTATE_DIVE
-    void* f25BC;             // 0x25BC
+    void* f25BC;            // 0x25BC
     void* jumpAttackAnim;   // 0x25C0: link 0x107; SetPlayerState plays it in PLAYER_SUBSTATE_JUMP_ATTACK
     u8 pad25C4[0x25C8 - 0x25C4];
     void* markerAnim;       // 0x25C8: the animation whose markers state 8 reads (StepPlayerInAir) and whose marker 0x1BB UpdatePlayerInAir reads
@@ -573,15 +573,15 @@ struct Player : TurningCollider {
     PlacedObject* foundNodes[32]; // 0x25F0: the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // 0x2670: contacts ApplyPlayerAttackHits reads, then gives back to the world's pool
     OnOffObject* forcedOnOffObject; // 0x2674: the on-off object the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerOnOffPhase compares it with ownOnOffObject
-    OnOffObject* ownOnOffObject;    // 0x2678: the record ResetPlayerOnOffObject fills
+    OnOffObject* ownOnOffObject; // 0x2678: the record ResetPlayerOnOffObject fills
     OnOffObject* keyCollectedOnOffObject; // 0x267C: link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedOnOffObject and forces it to state 1
     f32 poseStampTime;      // 0x2680: the last time the pose was stamped (CapturePlayerPose)
     s32 onOffPhase;         // 0x2684: the on/off phase
     f32 onOffPhaseTime;     // 0x2688: the time the phase was set
     s32 cameraSpringMode;   // 0x268C: 0, 1 or 2: the camera's spring set
-    Vec4 cameraLookPoint;  // 0x2690: the point the on-off camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
+    Vec4 cameraLookPoint;   // 0x2690: the point the on-off camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
     f32 sneakPeakWeight;    // 0x26A0: the largest weight of the sneak's first or second slot in on-off phase 1 or 2 (UpdatePlayerTargetPhase); cleared by SetPlayerOnOffPhase
-    void* soundLevelEntry;   // 0x26A4: the pushed sound level
+    void* soundLevelEntry;  // 0x26A4: the pushed sound level
     s32 ringCount;          // 0x26A8: the number of ring entries
     void* ringAnchors;      // 0x26AC: the ring's anchor table
     void (*pendingCallback)(Player* self); // 0x26B0: set by SetPlayerCallback, taken and called once by RunPlayerCallback
@@ -624,8 +624,8 @@ struct Player : TurningCollider {
         };
     };
     u8 pad2B90[0x2BB0 - 0x2B90];
-    Vec4 savedVelocity;    // 0x2BB0: the velocity put aside by a request
-    Vec4 savedSpin;        // 0x2BC0: the spin put aside by a request
+    Vec4 savedVelocity;     // 0x2BB0: the velocity put aside by a request
+    Vec4 savedSpin;         // 0x2BC0: the spin put aside by a request
     void* pendingCaption;   // 0x2BD0: the caption element waiting to be shown
     s32 f2BD4;              // 0x2BD4: ControlPlayer's step-sequence skip reads it with the pad's 0xC bits
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
@@ -654,10 +654,10 @@ struct Agent : TurningCollider {
     f32 attackAngleLimit;   // 0x74C: the widest bearing to a target it attacks, in radians
     void* mainClip;         // 0x750: the clip the main player plays
     AnimationPlayer* mainPlayer; // 0x754: an animation's player (CreateAnimationPlayer makes it, StopAnimationPlayer ends it)
-    IdObjectSlot stateClips[17];  // 0x758: ids -1 at set-up (slot 0)
+    IdObjectSlot stateClips[17]; // 0x758: ids -1 at set-up (slot 0)
     AnimationPlayer* statePlayer; // 0x7E0: another (SeekAnimationPlayer, SetAnimationPlayerSpeed)
     s32 clipGroupCount;     // 0x7E4
-    AgentClipGroup clipGroups[8];  // 0x7E8
+    AgentClipGroup clipGroups[8]; // 0x7E8
     void* lastClip;         // 0x868: the clip the state player last played
     f32 lastClipPhase;      // 0x86C: how far through lastClip it was
     IdObjectSlot secondaryClips[17]; // 0x870: ids -1 at set-up (slot 0)
@@ -674,11 +674,11 @@ struct Agent : TurningCollider {
     s32 pathCount;          // 0x92C: HasAgentReachedPathEnd compares it with f930
     s32 pathIndex;          // 0x930: the point of the path it heads for
     u8 pad934[0x940 - 0x934];
-    Vec4 pathPoints[16];   // 0x940: the points of the path it follows (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
-    Vec4 goalPoint;        // 0xA40: the last point SetAgentGoalPoint was given
-    Vec4 snappedGoal;      // 0xA50: that point (after SnapPointToOwnerGraph) while fA60 is clear
+    Vec4 pathPoints[16];    // 0x940: the points of the path it follows (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
+    Vec4 goalPoint;         // 0xA40: the last point SetAgentGoalPoint was given
+    Vec4 snappedGoal;       // 0xA50: that point (after SnapPointToOwnerGraph) while fA60 is clear
     s32 pathValid;          // 0xA60: cleared by SetAgentGoalPoint once the point is 40 (g_agentGoalFarDistance) from vA50 on the ground
-    f32 pathBuiltTime; // 0xA64
+    f32 pathBuiltTime;      // 0xA64
     s32 hitsLeft;           // 0xA68: the hits it takes before it is removed
     s32 hurtSteers;         // 0xA6C: set, in AGENT_STATE_HURT it steers with rates eased by the hurt clip's progress instead of StepTurningCollider (StepAgent)
     f32 fadeDelay;          // 0xA70
@@ -687,15 +687,15 @@ struct Agent : TurningCollider {
     AgentMeshKey attackParts[4]; // 0xA7C: the parts of it whose contact hits (each with the request kind it sends)
     BodyContact* attackContacts; // 0xAAC: the contacts CollideAgentWithObject gathers; DeliverAgentAttackHits handles
                             // and frees them
-    Vec4 launchVelocity;   // 0xAB0: the velocity DeliverAgentAttackHits launches an object with
+    Vec4 launchVelocity;    // 0xAB0: the velocity DeliverAgentAttackHits launches an object with
                             // (LaunchObjectWithAgentVelocity hands it on)
     s32 sparePlayerContacts; // 0xAC0: DeliverAgentAttackHits lets the player's contacts be while it is set
     s32 extraClipCount;     // 0xAC4: the number of fAC8 entries (AddAgentExtraClip)
-    PendingAgentEntry extraClips[4];   // 0xAC8
+    PendingAgentEntry extraClips[4]; // 0xAC8
     s32 hasMemberGroupId;   // 0xAF8
     s32 memberGroupId;      // 0xAFC
     BaseObject* memberGroup; // 0xB00: the object of id fAFC, or the member group (PostLoadAgent)
-    s32 hasProjectilePoolId;     // 0xB04: a flag (1 from SetAgentProjectilePoolId, tested by StartAgent)
+    s32 hasProjectilePoolId; // 0xB04: a flag (1 from SetAgentProjectilePoolId, tested by StartAgent)
     s32 projectilePoolId;   // 0xB08
     ObjectPool* projectilePool; // 0xB0C: the pool of objects it throws at its target (marker 0x1A5)
     s32 defeatedFlagIndex;  // 0xB10: its bit in the flag table, set when it is defeated so that it stays gone
@@ -724,19 +724,19 @@ struct Agent : TurningCollider {
     s32 stateLocked;        // 0xB84
     s32 stateForced;        // 0xB88
     s32 loopBackArmed;      // 0xB8C
-    s32 leapActive; // 0xB90: set between the clip's markers 0x1AC and 0x1AD
-    f32 leapSpan; // 0xB94: the x distance of the leap in the clip's motion
-    f32 leapDuration; // 0xB98: the time the leap lasts in the clip
-    f32 leapFractionRange; // 0xB9C
+    s32 leapActive;         // 0xB90: set between the clip's markers 0x1AC and 0x1AD
+    f32 leapSpan;           // 0xB94: the x distance of the leap in the clip's motion
+    f32 leapDuration;       // 0xB98: the time the leap lasts in the clip
+    f32 leapFractionRange;  // 0xB9C
     u8 padBA0[0xBA4 - 0xBA0];
     s32 arrivalTime;        // 0xBA4
     u8 padBA8[0xBB0 - 0xBA8];
-    Vec4 hermiteEnd; // 0xBB0: the end point of the leap curve
+    Vec4 hermiteEnd;        // 0xBB0: the end point of the leap curve
     Vec4 hermiteEndVelocity; // 0xBC0: the end velocity of the leap curve
     f32 pushTurnFraction;   // 0xBD0: the share of the turn toward an object event's push it makes (1 at set-up, 0 for SeekingAgent)
     s32 fadesOut;           // 0xBD4: set when state 11 fades the object out
     u32 requestsBlocked;    // 0xBD8: set to refuse requests and object events
-    s32 turnsToPush; // 0xBDC: 1 at set-up
+    s32 turnsToPush;        // 0xBDC: 1 at set-up
     s32 tauntDelayMin;      // 0xBE0: the shortest wait after the player is hit before it taunts
     f32 tauntDelayMax;      // 0xBE4: the longest
     f32 contactValue;       // 0xBE8
@@ -836,9 +836,9 @@ struct MuggshotBoss : Agent {
     void* keyedObjects;     // 0xE24
     s32 phase;              // 0xE28: the number of phases passed
     s32 drawsRing;          // 0xE2C: set while the marker ring is drawn
-    void* phaseClips[3];     // 0xE30
+    void* phaseClips[3];    // 0xE30
     s32 pendingWalkerTarget; // 0xE3C: the walker key to go to when state 16 ends
-    Vec4 launchPoint;      // 0xE40
+    Vec4 launchPoint;       // 0xE40
 };
 
 // 0x0D, the Panda King, the boss of episode 4 (MarkBossBeaten(4)): each hit lowers his power meter;
@@ -861,10 +861,10 @@ struct SeekingAgent : Agent {
     PlayerLinkedCollider* partner; // 0xC2C: the player-linked collider that found it (StartPlayerLinkedCollider); slot 91 calls its slot 80
     s32 requestKind;        // 0xC30
     s32 requestInPool;      // 0xC34: set when the requester is in the partner's pool
-    Animation* removeClip;         // 0xC38
-    Animation* hurtClip;           // 0xC3C
-    Animation* removeClipAlt;      // 0xC40
-    Animation* hurtClipAlt;        // 0xC44
+    Animation* removeClip;  // 0xC38
+    Animation* hurtClip;    // 0xC3C
+    Animation* removeClipAlt; // 0xC40
+    Animation* hurtClipAlt; // 0xC44
     u8 padC48[0xC50 - 0xC48];
 };
 
@@ -959,7 +959,7 @@ struct TintBlendCollider : TurningCollider {
     void* secondaryPart;    // 0x750
     void* secondaryPartAttachment; // 0x754
     void* walkerGraph;      // 0x758
-    StateWalker* walker;        // 0x75C: a handle (SetStateWalkerTarget, TeleportStateWalker take it)
+    StateWalker* walker;    // 0x75C: a handle (SetStateWalkerTarget, TeleportStateWalker take it)
 };
 
 struct WalkerCollider : SwitchedCollider {
@@ -971,7 +971,7 @@ struct WalkerCollider : SwitchedCollider {
     f32 aimLength;          // 0x624: how far the second stick is pushed
     f32 speedScale;         // 0x628: the scale of the stick length in the move offset
     u8 pad62C[0x630 - 0x62C];
-    Vec4 moveOffset;       // 0x630: the offset ControlWalkerCollider computes from the heading (ComputePolarOffset)
+    Vec4 moveOffset;        // 0x630: the offset ControlWalkerCollider computes from the heading (ComputePolarOffset)
     void* stateGraph;       // 0x640: the graph of the state walker
     void* stateWalker;      // 0x644: the walker that follows the state
     s32* stateSound;        // 0x648: the sound of the state
@@ -1037,7 +1037,7 @@ struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 // the next Thievius Raccoonus page.
 struct Vault : SwitchedCollider {
     s32 stateGraph;         // 0x610: the graph of the walker
-    StateWalker* stateWalker;   // 0x614: a handle (CreateStateWalker)
+    StateWalker* stateWalker; // 0x614: a handle (CreateStateWalker)
     BaseObject* useObject;  // 0x618: the object Sly uses the vault from (link 0x37C, object_gatherer.cpp; ChooseNearbyPlayerTarget)
     VaultDial dials[3];     // 0x61C: StartVaultDial sets each up
     s32 combination;        // 0x640: the three-digit combination, hundreds first, the dials are compared with
@@ -1060,14 +1060,14 @@ struct Vault : SwitchedCollider {
 // limit.
 struct SwampSkiff : SwitchedCollider {
     void* carryGraph;       // 0x610
-    StateWalker* carryWalker;   // 0x614: a handle (CreateStateWalker)
+    StateWalker* carryWalker; // 0x614: a handle (CreateStateWalker)
     f32 heading;            // 0x618: the heading it is driven along
     f32 lastGroundTime;     // 0x61C: the clock when it last had a floor contact
     f32 push;               // 0x620: the stick's push times f624 (ControlSwampSkiff)
     f32 pushStrength;       // 0x624
     f32 topSpeed;           // 0x628
     u8 pad62C[0x630 - 0x62C];
-    Vec4 groundNormal;     // 0x630
+    Vec4 groundNormal;      // 0x630
     void* dropZone;         // 0x640: an object UpdatePiranha tests and hands on
     s32 noticeValue;        // 0x644
     u8 pad648[0x64C - 0x648];
@@ -1116,7 +1116,7 @@ struct PathFollower : SwitchedCollider {
     f32 rearWheelRadius;    // 0x614: the radius of the rear wheels
     f32 maxSpeed;           // 0x618: the top speed
     f32 sideLimit;          // 0x61C: the furthest it keeps from the path's centre line
-    Vec4 paceBlendCurve;   // 0x620: x, y, z the blend's curve over the entry's clock (ResetPathFollower)
+    Vec4 paceBlendCurve;    // 0x620: x, y, z the blend's curve over the entry's clock (ResetPathFollower)
     union {
         u8 blendEnds[0x40]; // 0x630: 0x40 bytes slot 0 copies from D_00275250
         struct {
@@ -1148,7 +1148,7 @@ struct PathFollower : SwitchedCollider {
     f32 steerAngle;         // 0x69C: eased by SteerPathFollower
     s32 contactStamp;       // 0x6A0: the contact generation; a wheel stamped with it touched this step
     u8 pad6A4[0x6B0 - 0x6A4];
-    FollowerObjectSlot wheels[4];       // 0x6B0: the four wheels
+    FollowerObjectSlot wheels[4]; // 0x6B0: the four wheels
     PathCurveObject* path;  // 0x830: the path it follows (SetPathFollowerPath)
     f32 pathLength;         // 0x834: the path's length
     f32 pathTime;           // 0x838: the time it samples the path at (RecomputeModeWalker)
@@ -1190,7 +1190,7 @@ struct PathFollower : SwitchedCollider {
     void* contactMesh;      // 0xB4C: the mesh object CollidePathFollowerWithObject tests the other against
     s32 pushedCount;        // 0xB50: the objects in pushed (ProcessPathFollowerContacts)
     Collider* pushed[8];    // 0xB54: the objects its contacts pushed, each once (ProcessPathFollowerContacts)
-    BodyContact* contacts;    // 0xB74: the contacts to process, given back to the world's pool (ProcessPathFollowerContacts)
+    BodyContact* contacts;  // 0xB74: the contacts to process, given back to the world's pool (ProcessPathFollowerContacts)
     void* partner;          // 0xB78: the class 0x104 object it hands effects to
     u8 slideSound[0x4];     // 0xB7C
     u8 engineSoundB[0x4];   // 0xB80
@@ -1209,14 +1209,14 @@ struct ModeWalker : PathFollower {
     s32 walkerMode;         // 0xBB0: the walker's mode
     f32 walkerModeTime;     // 0xBB4: the clock when the mode was set
     void* stateGraph;       // 0xBB8: the graph of the walker
-    StateWalker* stateWalker;   // 0xBBC: a handle (CreateStateWalker)
+    StateWalker* stateWalker; // 0xBBC: a handle (CreateStateWalker)
     PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_modeWalkerScreenPoint (ControlModeWalker); its position is the pose's (CaptureModeWalkerTarget)
-    PlacedObject* sidePart;         // 0xBC4: turned to the camera's side (ControlModeWalker)
+    PlacedObject* sidePart; // 0xBC4: turned to the camera's side (ControlModeWalker)
     void* playerFrameObject; // 0xBC8: the object whose frame the player takes
     PlacedObject* followPart; // 0xBCC: follows a share (g_modeWalkerAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateModeWalkerObject)
-    OwnerSnapshotAttachment* followAttachment;        // 0xBD0: the matrix attachment AddMatrixAttachment adds to followPart; ControlModeWalker sets its offset and turn
+    OwnerSnapshotAttachment* followAttachment; // 0xBD0: the matrix attachment AddMatrixAttachment adds to followPart; ControlModeWalker sets its offset and turn
     u8 padBD4[0xBE0 - 0xBD4];
-    Vec4 followOffset;     // 0xBE0: followPart's position in aimPart's frame at start (StartModeWalkerObject), turned with aimPart (ControlModeWalker)
+    Vec4 followOffset;      // 0xBE0: followPart's position in aimPart's frame at start (StartModeWalkerObject), turned with aimPart (ControlModeWalker)
     s32 pulseActive;        // 0xBF0: set while the marker pulses
     f32 pulseStartTime;     // 0xBF4: the time the pulse began
     f32 pulseFadeStart;     // 0xBF8: the time the pulse's fade began
@@ -1232,7 +1232,7 @@ struct Jetpack : SwitchedCollider {
     f32 modeStartTime;      // 0x614: the clock when the mode was set
     AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's animation (a speed of 0 ends a charm hit at once)
     f32 heading;            // 0x61C: the angle about z of the matrix at 0x620 outside modes 2 to 4 (ControlJetpack)
-    Mat3 targetRot;        // 0x620: the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
+    Mat3 targetRot;         // 0x620: the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
     void* aimMarker;        // 0x650: an object put in aimFrame's frame at start, whose third row ControlJetpack sets to the aimed point there
     void* stateGraph;       // 0x654: the graph of the walker
     void* stateWalker;      // 0x658: the state walker
@@ -1254,10 +1254,10 @@ struct Jetpack : SwitchedCollider {
     u8 pad6AC[0x6B4 - 0x6AC];
     f32 posYWeight;         // 0x6B4: the weight of the animation for a positive y aim
     u8 pad6B8[0x6C0 - 0x6B8];
-    void* leanBlend;      // 0x6C0: the animations of modes 2, 1, 3 and 4 (SetJetpackMode)
+    void* leanBlend;        // 0x6C0: the animations of modes 2, 1, 3 and 4 (SetJetpackMode)
     void* mode1Anim;        // 0x6C4: the animation of mode 1
-    void* charmHitAnim;        // 0x6C8: the animation of mode 3
-    void* fallAnim;        // 0x6CC: the animation of mode 4
+    void* charmHitAnim;     // 0x6C8: the animation of mode 3
+    void* fallAnim;         // 0x6CC: the animation of mode 4
     s32 pulseActive;        // 0x6D0: set while the marker pulses
     f32 pulseStartTime;     // 0x6D4: the time the pulse began
     f32 pulseFadeStart;     // 0x6D8: the time the pulse's fade began
@@ -1269,11 +1269,11 @@ struct Jetpack : SwitchedCollider {
     f32 aimY;               // 0x6F0: the aim's y value, eased by its rate
     f32 aimRateX;           // 0x6F4: their speeds
     f32 aimRateY;           // 0x6F8: the rate of aimY
-    f32 steerX;              // 0x6FC: the pose's two values, eased by f704 and f708 (ControlJetpack)
-    f32 steerY;              // 0x700: the pose's y value, eased by its rate
-    f32 steerRateX;          // 0x704: the rate of poseX
-    f32 steerRateY;          // 0x708: the rate of poseY
-    s32 fallReleasePending;     // 0x70C: set, the player is handed back to its own control
+    f32 steerX;             // 0x6FC: the pose's two values, eased by f704 and f708 (ControlJetpack)
+    f32 steerY;             // 0x700: the pose's y value, eased by its rate
+    f32 steerRateX;         // 0x704: the rate of poseX
+    f32 steerRateY;         // 0x708: the rate of poseY
+    s32 fallReleasePending; // 0x70C: set, the player is handed back to its own control
 };
 
 // 0x1C, Mz. Ruby's dodge collider: judges Sly's presses against her notes on the beat
@@ -1310,7 +1310,7 @@ struct HitCountCollider : SwitchedCollider {
     f32 heading;            // 0x644: the heading the stick asks for
     f32 aimHeading;         // 0x648: the heading of the second stick
     u8 pad64C[0x650 - 0x64C];
-    Vec4 desiredVelocity; // 0x650
+    Vec4 desiredVelocity;   // 0x650
     PlacedObject* aimObject; // 0x660: an object it turns with itself (UpdateHitCountCollider sets its matrix)
     void* walkerGraph;      // 0x664
     void* walker;           // 0x668

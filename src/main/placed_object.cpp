@@ -1832,7 +1832,7 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     s32 kind;               // 0x08
     u8 pad0C[0x10 - 0x0C];
     ScaledTransform block;  // 0x10
-    Vec4 pos;              // 0x60
+    Vec4 pos;               // 0x60
     PlacedObject* obj;      // 0x70
     void* sub;              // 0x74
     ModelPart* part;        // 0x78

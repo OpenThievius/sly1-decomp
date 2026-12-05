@@ -42,24 +42,24 @@ struct ChildGroupObject : Collider {
     f32 playerBlastRadius;  // 0x560: 200.0
     s32 contactBlast;       // 0x564: set, the blast reaches the parts in contact with it (CollectContactingParts); clear, the colliders in its radius
     f32 pushStrength;       // 0x568: 800.0
-    ChildValueRange massRange;       // 0x56C: 50.0, 5000.0
+    ChildValueRange massRange; // 0x56C: 50.0, 5000.0
     f32 maxMass;            // 0x574: 5000.0
     s32 count;              // 0x578: the objects of arr (at most 16)
     s32 arr[16];            // 0x57C: children of kind 0x27 that slot 16 found
-    void* memberGroup;        // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
+    void* memberGroup;      // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
     ChildGroupQuad speedCurve;      // 0x5D0
-    ChildValueRange speedRange;      // 0x5E0
+    ChildValueRange speedRange;     // 0x5E0
     u8 pad5E8[0x5F0 - 0x5E8];
-    ChildGroupQuad spinCurve;       // 0x5F0
-    ChildValueRange spinRange;       // 0x600
-    s32 poseMode;            // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
-    s32 poseRecorded;            // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
-    Vec4 hitPos;           // 0x610: the position it was given when hit, or the object's own
+    ChildGroupQuad spinCurve; // 0x5F0
+    ChildValueRange spinRange; // 0x600
+    s32 poseMode;           // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
+    s32 poseRecorded;       // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
+    Vec4 hitPos;            // 0x610: the position it was given when hit, or the object's own
                             // (RecordChildGroupPose); the centre of its repulsion (ApplyChildGroupRepulsion)
-    Mat3 hitRot;           // 0x620: the orientation it records then
-    Vec4 hitVelocity;      // 0x650: the object's velocity then
+    Mat3 hitRot;            // 0x620: the orientation it records then
+    Vec4 hitVelocity;       // 0x650: the object's velocity then
     Vec4 hitAngularVelocity; // 0x660: the object's angularVelocity then
     Collider* hitter;       // 0x670: the object it was given
     s32 announceBlast;      // 0x674: 1 at set-up
@@ -68,7 +68,7 @@ struct ChildGroupObject : Collider {
     void* slot;             // 0x680: a copy of the other's (CopyToFrontMemory, 0x24 bytes; slot 9)
     void* active;           // 0x684
     s32 entryCount;         // 0x688
-    ChildHitRecord* entries;       // 0x68C: entryCount of them (0xC0 bytes allocated when active)
+    ChildHitRecord* entries; // 0x68C: entryCount of them (0xC0 bytes allocated when active)
 };
 
 // The movie player's object (movie_player.cpp): the lists of objects it asks about (slot 56),
@@ -77,22 +77,22 @@ struct ContactListObject : ChildGroupObject {
     f32 initialSpeed;       // 0x690: the speed a target follower launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
     PlacedObject* anchorObject; // 0x694
     u8 pad698[0x6A0 - 0x698];
-    Vec4 anchorOffset;     // 0x6A0
+    Vec4 anchorOffset;      // 0x6A0
     Animation* animation;   // 0x6B0: the animation slot 0x130 starts into f6B4
     void* animationPlayer;  // 0x6B4: given back by slot 7 (StopAnimationPlayer)
     s32 ready;              // 0x6B8: 1 at set-up (slot 0); slot 27 tests it
-    s32 acceptedIdCount;           // 0x6BC: the objects of acceptedIds
-    s32 acceptedIds[4];        // 0x6C0: their ids
-    s32 acceptedKindCount;           // 0x6D0: the ids of acceptedKinds
-    s32 acceptedKinds[4];        // 0x6D4: object kinds (AddContactListKind)
+    s32 acceptedIdCount;    // 0x6BC: the objects of acceptedIds
+    s32 acceptedIds[4];     // 0x6C0: their ids
+    s32 acceptedKindCount;  // 0x6D0: the ids of acceptedKinds
+    s32 acceptedKinds[4];   // 0x6D4: object kinds (AddContactListKind)
     void* allowedContact;   // 0x6E4: an object it may always touch (TestContactListMayContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 pad6E8[0x6F0 - 0x6E8];
 };
 
 // Class 0x3D, a contact-list object without gravity that keeps a velocity of its own.
 struct ContactListGlider : ContactListObject {
-    f32 glideSpeed;           // 0x6F0: the speed of the velocity it keeps (LaunchContactListObjectWithoutGravity)
-    f32 turnRate;            // 0x6F4: how fast it turns to that velocity (StepContactListObjectWithoutGravity)
+    f32 glideSpeed;         // 0x6F0: the speed of the velocity it keeps (LaunchContactListObjectWithoutGravity)
+    f32 turnRate;           // 0x6F4: how fast it turns to that velocity (StepContactListObjectWithoutGravity)
     f32 bankScale;          // 0x6F8: the weight of the sideways acceleration in the up hint its rotation is
                             // built from (with the world's gravity negated; MoveTimedContactListObject)
     f32 arrivalTime;
@@ -111,19 +111,19 @@ typedef char check_ContactListObject[sizeof(ContactListObject) == 0x6F0 ? 1 : -1
 typedef char check_ContactListGlider[sizeof(ContactListGlider) == 0x710 ? 1 : -1];
 typedef char check_StandIn[sizeof(StandIn) == 0x6A0 ? 1 : -1];
 
-void InitChildGroupObject(ChildGroupObject* self);                          // slot 0
-void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other);              // slot 9
-void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream);                          // slot 10
-void StartChildGroupObject(ChildGroupObject* self);                          // slot 16
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, s32 a2, s32 a3, s32 a4, void* arg5);   // slot 58
-void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s32 kind);                       // slot 60
-void InitContactListObject(ContactListObject* self);                          // slot 0
-void LoadContactListObject(ContactListObject* self, BufferedStream* stream);                          // slot 10
+void InitChildGroupObject(ChildGroupObject* self);                                  // slot 0
+void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other);         // slot 9
+void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream);          // slot 10
+void StartChildGroupObject(ChildGroupObject* self);                                 // slot 16
+void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, s32 a2, s32 a3, s32 a4, void* arg5); // slot 58
+void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s32 kind); // slot 60
+void InitContactListObject(ContactListObject* self);                                // slot 0
+void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // slot 10
 void UnregisterContactListObject(ContactListObject* self);                          // slot 7
-void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);          // slot 27
+void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);               // slot 27
 void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2);    // slot 36
-s32 TestContactListMayContact(ContactListObject* self, void* key);                // slot 56
-s32 TestStandInMayContact(StandIn* self, Collider* value);                // slot 56
-void StopStandIn(StandIn* self, ContactPair* pair, s32 kind);                          // slot 60
+s32 TestContactListMayContact(ContactListObject* self, void* key);                  // slot 56
+s32 TestStandInMayContact(StandIn* self, Collider* value);                          // slot 56
+void StopStandIn(StandIn* self, ContactPair* pair, s32 kind);                       // slot 60
 
 #endif

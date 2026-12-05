@@ -30,8 +30,8 @@ extern Player* g_player;
 extern const Vec4 g_unitXVector;  // 1 0 0 0
 extern const Vec4 g_unitYVector;  // 0 1 0 0
 extern const Vec4 g_unitZVector;  // 0 0 1 0
-extern const Vec4 g_zeroVector;  // 0 0 0 0
-extern const Vec4 g_unitScale;  // 1 1 1 0: a scale of one, and the factor of a box's corners
+extern const Vec4 g_zeroVector;   // 0 0 0 0
+extern const Vec4 g_unitScale;    // 1 1 1 0: a scale of one, and the factor of a box's corners
 
 // The two packet streams (PacketWriter, packet_writer.h): 20 views of g_vifPacketWriter in 6 files, 6 of g_gsPacketWriter in
 // 4. Their objects are 0x24 and 0x28 bytes (the VIF writer ends with the count at 0x20, the GS

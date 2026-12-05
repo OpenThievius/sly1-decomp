@@ -166,7 +166,7 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
 // What the player watches while it follows the path (+0x2230) in states 0x17 and 0x1B: a record
 // whose second word points to an object with a float at +0x34, and a float at +0x14.
 struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 time; };   // an AnimationPlayer: its animation and time
-struct PathWatchTarget { u8 pad00[0x34]; f32 length; };   // the animation's length (Animation::length)
+struct PathWatchTarget { u8 pad00[0x34]; f32 length; };                                     // the animation's length (Animation::length)
 
 void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
                             s32 unused6);

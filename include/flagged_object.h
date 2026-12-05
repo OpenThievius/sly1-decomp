@@ -23,7 +23,7 @@ struct FlaggedObject : Collider {
     s32 childId;            // 0x5A0: the id of the first child of kind 0x74 (-1 until found)
     void* child;            // 0x5A4: that object
     void* stateGraph;       // 0x5A8: the object of id 0x545 (the loader's table g_flaggedObjectLinks)
-    StateWalker* handle;        // 0x5AC: a handle CreateStateWalker makes for f5A8
+    StateWalker* handle;    // 0x5AC: a handle CreateStateWalker makes for f5A8
     s32 flagIndex;          // 0x5B0: an index of the table at g_flagTable (TakeFlagTableIndex)
     s32 ordinal;            // 0x5B4: the world's count at +0x2304 when it was made
     u8 pad5B8[0x5C0 - 0x5B8];
@@ -32,9 +32,9 @@ struct FlaggedObject : Collider {
 typedef char check_FlaggedObject[sizeof(FlaggedObject) == 0x5C0 ? 1 : -1];
 
 void InitFlaggedObject(FlaggedObject* self);                  // slot 0
-void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src);                  // slot 9
-void CollectChildLists(FlaggedObject* self, BufferedStream* stream);                  // slot 10
-void ResolveListIds(FlaggedObject* self);                  // slot 15
-void StartFlaggedObject(FlaggedObject* self);                  // slot 16
+void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src); // slot 9
+void CollectChildLists(FlaggedObject* self, BufferedStream* stream); // slot 10
+void ResolveListIds(FlaggedObject* self);                     // slot 15
+void StartFlaggedObject(FlaggedObject* self);                 // slot 16
 
 #endif

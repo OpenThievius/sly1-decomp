@@ -42,13 +42,13 @@ struct PathCurveVt {
     void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x28: the nearest point
     void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x2C: the nearest point, from time t
     void (*findNearestNearLength)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x30: the nearest point, from an arc length
-    void* m13;                                                               // 0x34
+    void* m13;                                                                   // 0x34
 };
 
 // Kind 0 (0x1C bytes). The count, times, arc lengths and points are read in this order by
 // ReadPathCurve (wrap first); the arc lengths are filled by slot 9.
 struct PathCurve {
-    const PathCurveVt* vt;     // 0x00
+    const PathCurveVt* vt;  // 0x00
     s32 kind;               // 0x04: 0 or 1
     s32 wrap;               // 0x08: nonzero, the times repeat (WrapCurveTime)
     s32 count;              // 0x0C: number of keys
@@ -64,8 +64,8 @@ struct SplinePathCurve : PathCurve {
     void* outTan;           // 0x20
     u8 pad24[0x30 - 0x24];
     f32 samples[20][4];       // 0x30: 20 samples of one segment
-    f32 sampleLengths[20];         // 0x170: their arc lengths
-    s32 sampledSegment;             // 0x1C0: the segment sampled, or -1
+    f32 sampleLengths[20];    // 0x170: their arc lengths
+    s32 sampledSegment;       // 0x1C0: the segment sampled, or -1
     u8 pad1C4[0x1D0 - 0x1C4];
 };
 

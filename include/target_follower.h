@@ -22,7 +22,7 @@ struct LeadTimeRef {
 };
 
 struct FollowerStateEdge {
-    LeadTimeRef* ref;             // 0x00
+    LeadTimeRef* ref;       // 0x00
     s32 a;                  // 0x04
     s32 b;                  // 0x08
     u8 pad0C[0x14 - 0x0C];
@@ -32,7 +32,7 @@ struct FollowerStateGraph {
     u8 pad0[0x38];
     u32 f38;                // 0x38
     s32 count;              // 0x3C
-    FollowerStateEdge* items;         // 0x40
+    FollowerStateEdge* items; // 0x40
 };
 
 // A message (type 0x13) carries a code: 0x2FD, 0x2FE, 0x2FF and 0x300 start the player's steps.
@@ -49,13 +49,13 @@ struct FollowerTuning {
 };
 
 struct TargetFollower : Collider {
-    FollowerStateGraph* stateGraph;        // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
+    FollowerStateGraph* stateGraph; // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
     void* stateWalker;      // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
-    FollowableObject* followedObject;    // 0x558: the class 0x2A object it follows (SetFollowedObject)
-    ObjectList followables;         // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
+    FollowableObject* followedObject; // 0x558: the class 0x2A object it follows (SetFollowedObject)
+    ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
     void* heightObject;     // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of f568
-    ObjectPool* launchPool;      // 0x570: the object pool (class 0x8C) it launches from (slot 16)
+    ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (slot 16)
     f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
     s32 f57C;               // 0x57C: loaded (id 0x2F8)
@@ -91,9 +91,9 @@ struct TargetFollower : Collider {
 typedef char check_TargetFollower[sizeof(TargetFollower) == 0x5E0 ? 1 : -1];
 
 void InitTargetFollower(TargetFollower* self);                          // slot 0
-void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream);                          // slot 10
-void HandleTargetFollowerNotification(TargetFollower* self, s32 type, FollowerNotification* packet);  // slot 13
-void ResolveTargetFollowerLinks(TargetFollower* self);                          // slot 16
+void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream); // slot 10
+void HandleTargetFollowerNotification(TargetFollower* self, s32 type, FollowerNotification* packet); // slot 13
+void ResolveTargetFollowerLinks(TargetFollower* self);                  // slot 16
 void StepTargetFollower(TargetFollower* self, f32 t);                   // slot 28
 
 #endif

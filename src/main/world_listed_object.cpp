@@ -286,7 +286,7 @@ struct LookSourceTail {
 // +0x2D0), as far as it reads it.
 struct LookSource {
     u8 pad00[0xB0];
-    Vec4 acceleration;     // 0xB0: FillLookDirectionBlock copies it to the block's 0x10, an effect's
+    Vec4 acceleration;      // 0xB0: FillLookDirectionBlock copies it to the block's 0x10, an effect's
                             // Effect::acceleration (SpawnRecordEffects fills the block at Effect::drag);
                             // the source is still when it, drag and fC4 are 0
     f32 drag;               // 0xC0: copied to the block's 0x00, an effect's Effect::drag

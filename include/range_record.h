@@ -18,15 +18,15 @@ struct RangeRecord {
     f32 nearRange;          // 0x04: -1 at set-up (InitRangeRecord); HasRangeRecordRanges tests it, StoreRangeRecordNear sets it
     f32 farRange;           // 0x08: -1 at set-up; StoreRangeRecordNear copies nearRange into it while negative, StoreRangeRecordFar sets it
     u8 pad0C[0x10 - 0x0C];
-    Vec4 origin;           // 0x10: the point the range is measured from (UpdateRangeRecordBounds)
-    Vec4 direction;        // 0x20: the direction it is measured along: g_unitZVector scaled by -1
+    Vec4 origin;            // 0x10: the point the range is measured from (UpdateRangeRecordBounds)
+    Vec4 direction;         // 0x20: the direction it is measured along: g_unitZVector scaled by -1
                             // (InitRangeRecord); the x axis of the packet's basis
-    Vec4 upHint;           // 0x30: g_unitYVector (InitRangeRecord), StoreRangeRecordVector sets it: the z hint
+    Vec4 upHint;            // 0x30: g_unitYVector (InitRangeRecord), StoreRangeRecordVector sets it: the z hint
                             // of the packet's basis (BuildBasisFromXAndZHint)
     f32 innerDistance;      // 0x40: 100 at set-up; StoreRangeRecordInner, ScaleRangeRecordByAngle
     f32 outerDistance;      // 0x44: 400 at set-up; StoreRangeRecordOuter, ScaleRangeRecordByAngle
     u8 pad48[0x50 - 0x48];
-    Vec4 boundsCenter;     // 0x50: the middle of the range, the centre of its bounding sphere (UpdateRangeRecordBounds)
+    Vec4 boundsCenter;      // 0x50: the middle of the range, the centre of its bounding sphere (UpdateRangeRecordBounds)
     f32 halfLength;         // 0x60: half its length (UpdateRangeRecordBounds)
     u8 pad64[0x70 - 0x64];
     u8 viewProjection[0x40]; // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet

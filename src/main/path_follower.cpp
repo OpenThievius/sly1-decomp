@@ -307,7 +307,7 @@ void RecoverPlayerFromHit(Player* self)
 struct HitMessage {
     s32 kind;               // 0x00
     u8 pad04[0x20 - 0x04];
-    Vec4 point;            // 0x20: where the hit is: the member's position at the height of the point found
+    Vec4 point;             // 0x20: where the hit is: the member's position at the height of the point found
     f32 f30;                // 0x30
     u8 pad34[0x38 - 0x34];
     Collider* source;       // 0x38

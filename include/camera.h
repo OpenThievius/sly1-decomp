@@ -35,7 +35,7 @@ struct Camera : BaseObject {
         struct {
             union {
                 s32 rotation[4];    // 0x80: the camera's rotation rows
-                f32 forward[4];         // 0x80: ComputeCameraRelativeStickHeading reads the first two as floats
+                f32 forward[4];     // 0x80: ComputeCameraRelativeStickHeading reads the first two as floats
             };
             s32 rotationRow1[4];    // 0x90: the camera's second rotation row
             s32 rotationRow2[4];    // 0xA0: the camera's third rotation row
@@ -49,7 +49,7 @@ struct Camera : BaseObject {
                             //       draw (WriteListedObjectParticlePacket)
     union {
         struct {
-            Vec4 f100; // 0x100
+            Vec4 f100;             // 0x100
             Mat3 m110;             // 0x110
         };
         Mat4 viewProjection;    // 0x100: the view and projection together (UpdateCameraMatrices)
@@ -62,12 +62,12 @@ struct Camera : BaseObject {
         };
         Mat4 inverseViewProjection; // 0x140
     };
-    Vec4 frustum[4];       // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
+    Vec4 frustum[4];        // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
     f32 distanceScale;      // 0x1C0: scales the spawner range and the VU1 draw distance
     f32 zoom;               // 0x1C4: the current zoom
     f32 zoomGoal;           // 0x1C8: the zoom UpdateCamera approaches
     union {
-        s32 zoomSpeedBits;           // 0x1CC
+        s32 zoomSpeedBits;  // 0x1CC
         f32 zoomSpeed;      // 0x1CC: the speed of the zoom approach
     };
     f32 zoomProfile;        // 0x1D0: the ramp profile of the zoom approach
@@ -75,7 +75,7 @@ struct Camera : BaseObject {
     f32 aspectScale;        // 0x1E0: scales the yaw offset with f1C4 (UpdateOrbitCameraPlacement)
     f32 nearDistance;       // 0x1E4: the near clip distance
     f32 farDistance;        // 0x1E8: the far clip distance
-    f32 nearClearance; // 0x1EC: the radius the near plane's corners need
+    f32 nearClearance;      // 0x1EC: the radius the near plane's corners need
     f32 projectionScaleX;   // 0x1F0: ProjectPointToCamera divides the screen x by it
     f32 projectionScaleY;   // 0x1F4: and the screen y
     f32 fogNear;            // 0x1F8: the distance fog starts
@@ -90,7 +90,7 @@ struct Camera : BaseObject {
     s32 snapping;           // 0x224: a snap is in progress this frame
     s32 hasSnapValue;       // 0x228: set when the snap carries a value
     f32 snapValue;          // 0x22C: the value a snap with a source carries
-    Vec4 aimOffset;        // 0x230: from p to the screen point's place on the view ray
+    Vec4 aimOffset;         // 0x230: from p to the screen point's place on the view ray
                             //       (SetCameraAimOffsetFromScreenPoint); sprung toward zero and added to
                             //       the point aimed at (AimCameraAtPointWithSpring)
     Vec4 aimOffsetVelocity; // 0x240: its velocity in that spring; zeroed when the offset is set
@@ -109,24 +109,24 @@ struct Camera : BaseObject {
     u8 pad2C4[0x2D0 - 0x2C4];
     s32 lookFocus[4];       // 0x2D0: the point the view was last looking at
     void* currentTarget;    // 0x2E0: the target object the camera last tracked
-    void* f2E4; // 0x2E4
-    void* f2E8; // 0x2E8
-    BaseObject* f2EC; // 0x2EC
+    void* f2E4;             // 0x2E4
+    void* f2E8;             // 0x2E8
+    BaseObject* f2EC;       // 0x2EC
     CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in the list at f344
     void* objects[8];       // 0x344: up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
     u8 pad368[0x370 - 0x368];
-    Mat3 groundFrame;      // 0x370: the forward axis flattened to the ground, the side axis and
+    Mat3 groundFrame;       // 0x370: the forward axis flattened to the ground, the side axis and
                            //       the up axis (BuildCameraGroundFrame, which also fills negatedGroundFrame)
-    Mat3 negatedGroundFrame;           // 0x3A0: groundFrame's axes negated (BuildCameraGroundFrame); DrawPhasedEffect turns each piece of its strip by it
+    Mat3 negatedGroundFrame; // 0x3A0: groundFrame's axes negated (BuildCameraGroundFrame); DrawPhasedEffect turns each piece of its strip by it
     s32 stackCount;         // 0x3D0: how many entries are in use
-    CameraControllerEntry stack[8];    // 0x3D4: the first is in action
-    CameraController baseController;           // 0x454: g_cameraControllerMethods
-    TargetCameraController targetController;       // 0x460: g_targetCameraControllerMethods
-    FrameCameraController frameController;       // 0x4C0: g_frameCameraControllerMethods
-    ValueCameraController valueController;       // 0x510: g_valueCameraControllerMethods
-    OnOffCameraController onOffController;       // 0x520: g_onOffCameraControllerMethods
+    CameraControllerEntry stack[8]; // 0x3D4: the first is in action
+    CameraController baseController; // 0x454: g_cameraControllerMethods
+    TargetCameraController targetController; // 0x460: g_targetCameraControllerMethods
+    FrameCameraController frameController; // 0x4C0: g_frameCameraControllerMethods
+    ValueCameraController valueController; // 0x510: g_valueCameraControllerMethods
+    OnOffCameraController onOffController; // 0x520: g_onOffCameraControllerMethods
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];

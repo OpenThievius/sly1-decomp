@@ -75,7 +75,7 @@ struct MarkStacks {
     s32 rootCount;              // 0x0000: AddUniqueMarkRoot
     MarkEntry* roots[0x140];    // 0x0004
     s32 listCount;              // 0x0504: AddMarkRootList
-    KeyedScriptValueList* lists[0x80];   // 0x0508
+    KeyedScriptValueList* lists[0x80]; // 0x0508
     s32 objectCount;            // 0x0708: PushMarkObject, PopMarkObject
     MarkEntry* objects[0x200];  // 0x070C
     s32 chainCount;             // 0x0F0C: PushMarkChain, PopMarkChain

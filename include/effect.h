@@ -29,7 +29,7 @@
 #include "placed_object.h"
 
 struct EffectOwner;     // the owner (include/effect_owner.h)
-struct Collider;     // the body some records follow (include/collider.h)
+struct Collider;        // the body some records follow (include/collider.h)
 struct Effect;
 struct Oscillator;  // class 0x8D (include/oscillator.h)
 
@@ -54,10 +54,10 @@ struct EffectKindMethods {
 
 // What a record runs when it ends (+0x118, the list ReleaseEffect walks).
 struct EffectEndHook {
-    void (*fn)(void* payload, s32 kind, Effect* owner);      // 0x00
+    void (*fn)(void* payload, s32 kind, Effect* owner);     // 0x00
     void* payload;                                          // 0x04
     u8 pad08[0x10 - 0x08];                                  // 0x08
-    EffectEndHook* next;                                        // 0x10
+    EffectEndHook* next;                                    // 0x10
 };
 
 // The parameter block a kind-0x10 record points to (+0x130): g_coinCollectEffectParams, g_extraLifeCollectEffectParams and
@@ -74,48 +74,48 @@ struct __attribute__((aligned(16))) T219C_Params {
 };
 
 struct Effect {
-    const EffectKindMethods* vt;       // 0x00
+    const EffectKindMethods* vt; // 0x00
     s32 kind;               // 0x04
     s32 uses;               // 0x08: CountEffectUse counts one, ReleaseEffect ends at 0
-    EffectOwner* owner;             // 0x0C: the 0x1E object whose list holds it
-    Effect* next;            // 0x10: the link in EffectOwner::effects
-    Effect* prev;            // 0x14
+    EffectOwner* owner;     // 0x0C: the 0x1E object whose list holds it
+    Effect* next;           // 0x10: the link in EffectOwner::effects
+    Effect* prev;           // 0x14
     f32 start;              // 0x18: the time it began (g_gameTime)
     f32 life;               // 0x1C: how long it lasts (UpdateEffect)
     union {
-        s32 objectBits;            // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
+        s32 objectBits;     // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
         void* object;       // 0x20: the object it shows: drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     };
-    Collider* target;            // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
+    Collider* target;       // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 pad28[0x30 - 0x28];  // 0x28
     union {
-        EffectQuad scaleCurveQuad;       // 0x30
+        EffectQuad scaleCurveQuad; // 0x30
         f32 scaleCurve[3];  // 0x30: its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
     };
-    EffectQuad alphaCurve;           // 0x40
-    Vec4 rotation[3];      // 0x50: the placement (DrawEffect reads it with the one at +0x80)
+    EffectQuad alphaCurve;    // 0x40
+    Vec4 rotation[3];         // 0x50: the placement (DrawEffect reads it with the one at +0x80)
     EffectQuad pos;           // 0x80: the effect's current point
     EffectQuad prevPos;       // 0x90: the point it was at last frame
     union {
         EffectQuad velocity;       // 0xA0
-        u8 padA0[0xB0 - 0xA0];  // 0xA0
+        u8 padA0[0xB0 - 0xA0];     // 0xA0
     };
     union {
         f32 drag;           // 0xB0: its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block TurnMatrixBySpin reads (MoveEffect)
-        s32 dragBits;            // 0xB0
+        s32 dragBits;       // 0xB0
     };
     u8 padB4[0xC0 - 0xB4];  // 0xB4
     union {
-        EffectQuad accelerationQuad;       // 0xC0
+        EffectQuad accelerationQuad; // 0xC0
         Vec4 acceleration;  // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 3, 7 and 26
     };
     u8 padD0[0x100 - 0xD0]; // 0xD0
     Vec4 spin;             // 0x100: a spin the effect turns by (MoveEffect)
     union {
-        s32 spinDragBits;           // 0x110
+        s32 spinDragBits;   // 0x110
         f32 spinDrag;       // 0x110: its drag, per second (MoveEffect)
     };
-    Oscillator* oscillator; // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
+    Oscillator* oscillator;     // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
     EffectEndHook* hooks;       // 0x118: run at its end (ReleaseEffect)
     u8 pad11C[0x120 - 0x11C];   // 0x11C
     union {
@@ -136,7 +136,7 @@ struct Effect {
     union {
         f32 friction;       // 0x128: kind 24's friction at a contact (HandleEffectContact; 0.8 for the others)
         f32 messageCarry;   // 0x128: kind 27's fraction of a message carried to the next update (SendEffectMessagesAtRate)
-        s32 pieceCount;           // 0x128
+        s32 pieceCount;     // 0x128
         Effect* anchorObject; // 0x128: a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor), held under the effect's type as SplitTrailSegment passes either anchor on
     };
     s32 startPointId;               // 0x12C: kind 18's point the strip starts at (DrawPhasedEffect)
@@ -147,7 +147,7 @@ struct Effect {
     };
     union {
         void* source;       // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
-        s32 sourceBits;           // 0x134
+        s32 sourceBits;     // 0x134
     };
     u8 pad138[0x140 - 0x138];   // 0x138
 };

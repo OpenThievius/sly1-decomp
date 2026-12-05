@@ -119,11 +119,11 @@ struct __attribute__((aligned(16))) PartRequest {
     f32 fade;               // 0x50
     f32 fade2;              // 0x54
     u8 pad58[8];
-    Vec4 at;               // 0x60
+    Vec4 at;                // 0x60
     PlacedObject* owner;    // 0x70
     void* state;            // 0x74: the owner's record at +0x22C
     ModelPart* part;        // 0x78
-    ModelPartState* partState;  // 0x7C
+    ModelPartState* partState; // 0x7C
 };
 
 // One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.

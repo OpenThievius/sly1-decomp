@@ -17,7 +17,7 @@ struct BufferedStream {
     s32 flags;              // 0x00: the fourth argument (InitBufferedStream, ReadBufferedStreamBytes)
     s32 mode;               // 0x04: -1 at set-up (OpenBufferedMemoryStream, CloseBufferedStream)
     sptr end;               // 0x08: the buffer's end, aligned to 64
-    s32 bufferSize;              // 0x0C: the usable size of the buffer: the size given less the bytes the 64-byte alignment of end skips (InitBufferedStream); its megabytes set the read count
+    s32 bufferSize;         // 0x0C: the usable size of the buffer: the size given less the bytes the 64-byte alignment of end skips (InitBufferedStream); its megabytes set the read count
     s32 totalSize;          // 0x10: CloseBufferedStream
     s32 bytesToRead;        // 0x14: CloseBufferedStream
     union {

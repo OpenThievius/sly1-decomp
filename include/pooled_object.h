@@ -24,9 +24,9 @@ struct PooledObject : Collider {
     f32 landEventValue;     // 0x560: handed to SendPointEventToWorldListener when it lands (UpdateHeldPooledObject)
     f32 fadeOutTime;        // 0x564: handed to FadeOutPlacedObject when the state becomes 5
     f32 delay;              // 0x568: slot 17 waits this long in state 4
-    PooledKeptPair keep56C;         // 0x56C: kept by slot 9
+    PooledKeptPair keep56C; // 0x56C: kept by slot 9
     void* watchedAnimation; // 0x574: not read here
-    void* watched;        // 0x578: the object whose message (kind 6) clears it (slot 13)
+    void* watched;          // 0x578: the object whose message (kind 6) clears it (slot 13)
     union {
         s32 holderBits;     // 0x57C: the same, cleared as an integer when the state leaves 2
         Collider* holder;   // 0x57C: in state 2, the object it follows (UpdateHeldPooledObject)
@@ -40,19 +40,19 @@ struct PooledObject : Collider {
         f32 holdHeight;     // 0x584: in state 2, its height above the holder (UpdateHeldPooledObject)
     };
     void* taker;          // 0x588: the class 0x23 object that took it (AcquirePooledObject; TestPooledHolderMayContact)
-    void* memberGroup;        // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
+    void* memberGroup;    // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
 };
 
 typedef char check_PooledObject[sizeof(PooledObject) == 0x590 ? 1 : -1];
 
-void InitPooledObject(PooledObject* self);                          // slot 0
-void AddToWorldQueue(PooledObject* self);                          // slot 3
+void InitPooledObject(PooledObject* self);                              // slot 0
+void AddToWorldQueue(PooledObject* self);                               // slot 3
 void RemoveFromWorldQueue(PooledObject* self);                          // slot 6
-void CopyPooledObject(PooledObject* self, Collider* other);              // slot 9
-void LoadPooledObject(PooledObject* self, BufferedStream* stream);                          // slot 10
-void HandlePooledObjectNotification(PooledObject* self, s32 kind, void* msg);     // slot 13
-void StartPooledObject(PooledObject* self);                          // slot 16
-void UpdatePooledObject(PooledObject* self, f32 dt);                  // slot 17
+void CopyPooledObject(PooledObject* self, Collider* other);             // slot 9
+void LoadPooledObject(PooledObject* self, BufferedStream* stream);      // slot 10
+void HandlePooledObjectNotification(PooledObject* self, s32 kind, void* msg); // slot 13
+void StartPooledObject(PooledObject* self);                             // slot 16
+void UpdatePooledObject(PooledObject* self, f32 dt);                    // slot 17
 void SetPooledObjectState(PooledObject* self, s32 state);               // sets the state
 
 #endif

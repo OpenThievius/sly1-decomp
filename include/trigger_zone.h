@@ -33,11 +33,11 @@ struct ZoneSideRecord {
 // class that LoadZoneCollider loads): its helpers take the record's address.
 struct TriggerZoneRecord {
     u8 pad00[4];
-    Collider* owner;             // 0x04: the object it is in (CollectZoneChildren)
-    ZoneSideRecord pairs[2];        // 0x08, 0x90
+    Collider* owner;        // 0x04: the object it is in (CollectZoneChildren)
+    ZoneSideRecord pairs[2]; // 0x08, 0x90
     f32 seekTime;           // 0x118: the time handed to FindOrCreateSeekedAnimationPlayer (RunZoneRecordEntries)
     s32 persistent;         // 0x11C
-    s32 flagIndex;              // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
+    s32 flagIndex;          // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
     f32 stamp;              // 0x124: the clock when the mode changed (g_gameTime)
     f32 duration;           // 0x128
     s32 mode;               // 0x12C: SetZoneMode changes it
@@ -48,7 +48,7 @@ struct TriggerZoneRecord {
     s32 sequenceId;         // 0x140: -1 at set-up
     u8 pad144[4];
     s32 targetEntryCount;           // 0x148: the entries of targetEntries (UpsertKeyedEntry)
-    u8 targetEntries[0x80];      // 0x14C
+    u8 targetEntries[0x80];         // 0x14C
 };
 
 struct __attribute__((aligned(16))) TriggerZoneQuad {
@@ -62,7 +62,7 @@ struct ZoneRotationEntry {
 
 struct TriggerZone : Collider {
     s32 state;              // 0x550: 0 and 1 test the hit, 2 and 4 end it, 3 waits (UpdateTriggerZone)
-    TriggerZoneRecord zone;            // 0x554
+    TriggerZoneRecord zone; // 0x554
     s32 countIdsIn;         // 0x720: ids an object must have, if any (PassesTriggerFilters); AddIncludedId appends
     s32 idsIn[8];           // 0x724
     s32 countIdsOut;        // 0x744: ids it must not have; AddExcludedId appends
@@ -83,9 +83,9 @@ struct TriggerZone : Collider {
             ZoneRotationEntry entries[2];     // 0x7F0: rotations (StartTriggerZone reads the last one's rows)
         };
     };
-    Vec4 testPoint;        // 0x850: state 1: the up axis picked by the zone's facing, times 100 (StartTriggerZone):
+    Vec4 testPoint;         // 0x850: state 1: the up axis picked by the zone's facing, times 100 (StartTriggerZone):
                             //        the point, in the zone's frame, its limits are tested at
-    Vec4 firstLimitNormal; // 0x860: the normal of the limit at the first point (a contact of kind 10 is
+    Vec4 firstLimitNormal;  // 0x860: the normal of the limit at the first point (a contact of kind 10 is
                             //        made along it when the object is past it): state 0: the unit line
                             //        through the quads; state 1: a row of the last rotation
                             //        (StartTriggerZone); negated so that it faces away from secondLimitNormal
@@ -99,10 +99,10 @@ typedef char check_Zone28[sizeof(TriggerZoneRecord) == 0x1CC ? 1 : -1];
 typedef char check_TriggerZone[sizeof(TriggerZone) == 0x890 ? 1 : -1];
 
 void InitTriggerZone(TriggerZone* self);                          // slot 0
-void CopyTriggerZone(TriggerZone* self, TriggerZone* src);                          // slot 9
-void LoadTriggerZone(TriggerZone* self, BufferedStream* stream);                          // slot 10
+void CopyTriggerZone(TriggerZone* self, TriggerZone* src);        // slot 9
+void LoadTriggerZone(TriggerZone* self, BufferedStream* stream);  // slot 10
 void StepTriggerZone(TriggerZone* self, f32 t);                   // slot 28
-void UpdateTriggerZone(TriggerZone* self, f32 dt);                          // slot 17
-s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev);          // slot 45 (handleEvent)
+void UpdateTriggerZone(TriggerZone* self, f32 dt);                // slot 17
+s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev);   // slot 45 (handleEvent)
 
 #endif

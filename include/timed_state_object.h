@@ -19,16 +19,16 @@ struct TimedStateObject : Collider {
     f32 stamp;              // 0x554: the clock when the state changed (g_gameTime)
     f32 limit;              // 0x558: how long state 1 lasts
     f32 param;              // 0x55C: handed to FadeOutPlacedObject when the state becomes 2
-    TimedStateFilterObject* child;             // 0x560
-    s32 acceptAll;              // 0x564
+    TimedStateFilterObject* child; // 0x560
+    s32 acceptAll;          // 0x564
     u8 pad568[0x570 - 0x568];
 };
 
 typedef char check_TimedStateObject[sizeof(TimedStateObject) == 0x570 ? 1 : -1];
 
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, void* msg);     // slot 13
-void UpdateTimedState(TimedStateObject* self, f32 dt);                          // slot 17
-s32 TestTimedStateContact(TimedStateObject* self, Collider* other);               // slot 57
-void SetTimedState(TimedStateObject* self, s32 state);               // sets the state
+void UpdateTimedState(TimedStateObject* self, f32 dt);                              // slot 17
+s32 TestTimedStateContact(TimedStateObject* self, Collider* other);                 // slot 57
+void SetTimedState(TimedStateObject* self, s32 state);                              // sets the state
 
 #endif

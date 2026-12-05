@@ -402,9 +402,9 @@ struct AimAxis {
     f32 a;                  // 0x00
     f32 b;                  // 0x04
     f32 c;                  // 0x08
-    u8 pad0C[0x10 - 0x0C]; // 0x0C
+    u8 pad0C[0x10 - 0x0C];  // 0x0C
     ValueRange limits;      // 0x10
-    u8 pad18[0x20 - 0x18]; // 0x18
+    u8 pad18[0x20 - 0x18];  // 0x18
 
     f32 Apply(f32 x) { return limits.Limit(a + x * (b + x * c)); }
 };

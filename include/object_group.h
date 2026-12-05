@@ -43,7 +43,7 @@ struct ObjectGroupKeptWords {
 // (CopyObjectGroup) makes new cells that point at the copy's objects).
 struct ObjectGroup : PlacedObject {
     GroupList cells;           // 0x2D0
-    ObjectGroupKeptWords kept;            // 0x2DC: restored after the common copy
+    ObjectGroupKeptWords kept; // 0x2DC: restored after the common copy
     u8 pad2E4[0x2F0 - 0x2E4];
 };
 
@@ -52,7 +52,7 @@ typedef char check_ObjectGroup[sizeof(ObjectGroup) == 0x2F0 ? 1 : -1];
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitObjectGroup(ObjectGroup* self);                       // 0x53 slot 0
 void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);       // 0x53 slot 10
-void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);             // 0x53 slot 9
-void StartObjectGroup(ObjectGroup* self);                       // 0x53 slot 16
+void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);     // 0x53 slot 9
+void StartObjectGroup(ObjectGroup* self);                      // 0x53 slot 16
 
 #endif

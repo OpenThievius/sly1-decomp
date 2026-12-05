@@ -39,7 +39,7 @@ struct MemoryCard {
     s32 displayMode;        // 0x18: UpdateMemoryCard, SetMemoryCardDisplayMode, UpdateElementStack
     f32 displayModeTime;    // 0x1C: UpdateMemoryCard, SetMemoryCardDisplayMode
     f32 nextPollTime;       // 0x20: UpdateMemoryCard, PollMemoryCard
-    s32 cardType;                // 0x24: the card's type, GetCardInfo's first output (PollMemoryCard; PAL's tests it against 2)
+    s32 cardType;           // 0x24: the card's type, GetCardInfo's first output (PollMemoryCard; PAL's tests it against 2)
     s32 freeBlocks;         // 0x28: CreateMemoryCardSaveFiles (compared with the blocks a save needs), PollMemoryCard
     s32 formatted;          // 0x2C: PollMemoryCard
     CardSlot slots[3];      // 0x30: the three save files read from the card (LoadMemoryCardSaveSlots)
@@ -50,19 +50,19 @@ struct MemoryCard {
         void* saveSlot;     // 0x4F44: the slot the game in play is saved to: set by the pause menu
                             // when a slot is loaded or a new game started in it (UpdatePauseMenu,
                             // ActivatePauseMenuSelection); a save happens only while it is set
-        s32 saveSlotBits;          // 0x4F44: UpdateMemoryCard, SetMemoryCardDisplayMode, StartMemoryCardSave, UpdateElementStack
+        s32 saveSlotBits;   // 0x4F44: UpdateMemoryCard, SetMemoryCardDisplayMode, StartMemoryCardSave, UpdateElementStack
     };
     union {
         void* newestSlot;   // 0x4F48: the used slot with the latest time, picked by SetMemoryCardState
                             // in state 5 and cleared on leaving it; UpdateElementStack loads it as the
                             // save slot
-        s32 newestSlotBits;          // 0x4F48: UpdateElementStack
+        s32 newestSlotBits; // 0x4F48: UpdateElementStack
     };
     union {
         void* pickedSlot;   // 0x4F4C: the slot picked on the pause menu's save page (ActivatePauseMenuSelection),
                             // made the save slot once an overwrite is confirmed; the erase job
                             // writes it (WriteSelectedMemoryCardSlot)
-        s32 pickedSlotBits;          // 0x4F4C: WriteSelectedMemoryCardSlot
+        s32 pickedSlotBits; // 0x4F4C: WriteSelectedMemoryCardSlot
     };
 };
 

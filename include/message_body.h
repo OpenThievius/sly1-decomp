@@ -10,7 +10,7 @@
 #include "common.h"
 
 struct MessageBody {
-    s32 sourceId;               // 0x00
+    s32 sourceId;           // 0x00
     s32 f4;                 // 0x04: HandleJetpackNotification, HandleTintBlendColliderNotification, HandlePlayerLinkedColliderNotification
     s32 code;               // 0x08
 };

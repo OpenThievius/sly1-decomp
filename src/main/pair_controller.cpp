@@ -94,7 +94,7 @@ struct RampParams { s64 a __attribute__((packed)); s32 b; };
 // heading by.
 struct HeadingFrame {
     Mat3 rot;          // 0x00
-    RampParams ramp;    // 0x30
+    RampParams ramp;   // 0x30
 };
 
 extern const f32 g_walkerControlRamp[4];

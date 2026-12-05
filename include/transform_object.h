@@ -63,7 +63,7 @@ struct MemberObject : TransformObject {
 // go to every member (BroadcastMessageToMembers).
 struct MemberGroup : MemberObject {
     s32 count;              // 0x90
-    MemberObject* members[8];        // 0x94
+    MemberObject* members[8]; // 0x94
     u8 padB4[0xC0 - 0xB4];
 };
 
@@ -71,8 +71,8 @@ struct MemberGroup : MemberObject {
 struct CappedWordList {
     u8 pad0[0x4C];
     s32 cap;  // 0x4C
-    U32P* items;  // 0x50
-    s32 source;  // 0x54
+    U32P* items; // 0x50
+    s32 source; // 0x54
 };
 
 struct EffectSpawnerRecord;   // effect_spawner.h
@@ -81,7 +81,7 @@ struct EffectSpawnerRecord;   // effect_spawner.h
 struct RecordMember : MemberObject {
     EffectSpawnerRecord* rec;   // 0x90: shared with its copies (CopyRecordMember counts them; GetOwnedSpawnRecord makes it its own before a change)
     s32 targetId;               // 0x94
-    s32 memberTargetId;               // 0x98
+    s32 memberTargetId;         // 0x98
     u8 pad9C[0xA0 - 0x9C];
 };
 
@@ -95,8 +95,8 @@ struct HoldingMember : RecordMember {
     s32 idB4;               // 0xB4
     f32 delay;              // 0xB8
     s32 chained;            // 0xBC: set, a spawn message chains the two objects it holds to the effects
-    BaseObject* effectOwner;            // 0xC0
-    BaseObject* particleOwner;            // 0xC4
+    BaseObject* effectOwner; // 0xC0
+    BaseObject* particleOwner; // 0xC4
     u8 padC8[0xD0 - 0xC8];
 };
 
@@ -156,23 +156,23 @@ typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitTransformObject(TransformObject* self);                       // 0x73 slot 0
 void ReadTransformObject(TransformObject* self, void* stream);         // 0x73 slot 10
-void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other);          // 0x73 slot 21
-void TransformObjectIntoFrame(TransformObject* self, BaseObject* other);          // 0x73 slot 22
-void StartMemberObject(MemberObject* self);                       // 0x77 slot 16
-void SendMemberObjectMessage();                                // 0x77 slot 27 (empty)
-void CopyGroupMembers(MemberGroup* self, MemberGroup* src);                       // 0x78 slot 9
-void LoadGroupMembers(MemberGroup* self, void* src);         // 0x78 slot 10
-void ResolveGroupMembers(MemberGroup* self);                       // 0x78 slot 15
-void BroadcastMessageToMembers(MemberGroup* self, void* message);        // 0x78 slot 27
-void InitRecordMember(RecordMember* self);                       // 0x79 slot 0
-void CopyRecordMember(RecordMember* self, RecordMember* src);                       // 0x79 slot 9
-void LoadRecordMember(RecordMember* self, void* stream);         // 0x79 slot 10
-void ResolveRecordMemberTargets(RecordMember* self);                       // 0x79 slot 15
-void SendRecordMemberMessage(void);                            // 0x79 slot 27 (empty)
-void InitHoldingMember(HoldingMember* self);                       // 0x7A slot 0
+void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other); // 0x73 slot 21
+void TransformObjectIntoFrame(TransformObject* self, BaseObject* other); // 0x73 slot 22
+void StartMemberObject(MemberObject* self);                            // 0x77 slot 16
+void SendMemberObjectMessage();                                        // 0x77 slot 27 (empty)
+void CopyGroupMembers(MemberGroup* self, MemberGroup* src);            // 0x78 slot 9
+void LoadGroupMembers(MemberGroup* self, void* src);                   // 0x78 slot 10
+void ResolveGroupMembers(MemberGroup* self);                           // 0x78 slot 15
+void BroadcastMessageToMembers(MemberGroup* self, void* message);      // 0x78 slot 27
+void InitRecordMember(RecordMember* self);                             // 0x79 slot 0
+void CopyRecordMember(RecordMember* self, RecordMember* src);          // 0x79 slot 9
+void LoadRecordMember(RecordMember* self, void* stream);               // 0x79 slot 10
+void ResolveRecordMemberTargets(RecordMember* self);                   // 0x79 slot 15
+void SendRecordMemberMessage(void);                                    // 0x79 slot 27 (empty)
+void InitHoldingMember(HoldingMember* self);                           // 0x7A slot 0
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other); // 0x7A slot 13
-void ResolveHoldingMemberTargets(HoldingMember* self);                       // 0x7A slot 15
+void ResolveHoldingMemberTargets(HoldingMember* self);                 // 0x7A slot 15
 void SendMessageAfterDelay(HoldingMember* self, void* message);        // 0x7A slot 27
-EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own);            // the record, made the object's own first
+EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own); // the record, made the object's own first
 
 #endif

@@ -424,7 +424,7 @@ struct SpawnTable {
 struct SpawnRecordParts {
     s32 f0;                 // 0x00
     SpawnVectors vectors;   // 0x10
-    EffectSpawnData block;            // 0xA0
+    EffectSpawnData block;  // 0xA0
     SpawnTable table;       // 0x120
     u8 pad1F0[0x200 - 0x1F0];
 };
@@ -479,10 +479,10 @@ struct MeshTriangle {
 };
 struct MeshData {
     s32 vertexCount;        // 0x00
-    Vec4* vertices;        // 0x04
+    Vec4* vertices;         // 0x04
     s32 triangleCount;      // 0x08
-    MeshTriangle* triangles;    // 0x0C
-    Vec4* normals;         // 0x10
+    MeshTriangle* triangles; // 0x0C
+    Vec4* normals;          // 0x10
     f32 totalArea;          // 0x14
     u8 pad18[0x20 - 0x18];
     Vec4 extent;           // 0x20
@@ -1277,10 +1277,10 @@ struct SpawnTriangle {
 
 struct SpawnMesh {
     u8 pad00[4];
-    Vec4* verts;           // 0x04
+    Vec4* verts;            // 0x04
     s32 count;              // 0x08
     SpawnTriangle* tris;    // 0x0C
-    Vec4* normals;         // 0x10
+    Vec4* normals;          // 0x10
     f32 area;               // 0x14
 };
 
@@ -1310,7 +1310,7 @@ struct SpawnShape {
     u8 pad30[0x40 - 0x30];
     s32 mode;               // 0x40
     u8 pad44[0x50 - 0x44];
-    Vec4 dir;              // 0x50
+    Vec4 dir;               // 0x50
     SpawnRange jitter;      // 0x60
     u8 pad68[4];
     void* anchor;           // 0x6C

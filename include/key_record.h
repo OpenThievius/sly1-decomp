@@ -17,9 +17,9 @@ struct KeyRecord {
                            // RequestStagedBank compares two banks' idA ^ idB)
     s32 word0C;            // 0x0C
     s32 word10;            // 0x10
-    s32 maskA;               // 0x14: OpenKeyRecord
+    s32 maskA;             // 0x14: OpenKeyRecord
     s32 idB;               // 0x18
-    s32 maskB;               // 0x1C: OpenKeyRecord
+    s32 maskB;             // 0x1C: OpenKeyRecord
 };
 
 typedef char check_KeyRecord[sizeof(KeyRecord) == 0x20 ? 1 : -1];

@@ -12,16 +12,16 @@
 #include "base_object.h"
 
 struct PlacedObject;
-struct Attachment;   // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
-struct LinkRecord;     // the 0xC0-byte record at +0x224 (attachment.h)
+struct Attachment;          // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
+struct LinkRecord;          // the 0xC0-byte record at +0x224 (attachment.h)
 struct AimAttachment;       // the aim attachment at +0x200 (attachment.h)
-struct TiltValueAttachment;       // the own-value attachment at +0x204 (attachment.h)
-struct OwnerPointerAttachment;       // the value-pointer attachment at +0x2C0 (attachment.h)
+struct TiltValueAttachment; // the own-value attachment at +0x204 (attachment.h)
+struct OwnerPointerAttachment; // the value-pointer attachment at +0x2C0 (attachment.h)
 struct RangeRecord;         // the 0x2E0-byte record at +0x284 (range_record.h)
 struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
 struct Animation;           // class 0x83 (animation.h)
 struct ObjectEvent;         // what slot 45 takes (object_event.h)
-struct OscPart;            // the oscillator part at +0x278 (oscillator.h)
+struct OscPart;             // the oscillator part at +0x278 (oscillator.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
@@ -46,7 +46,7 @@ struct __attribute__((packed)) ObjectListLink {
 // An entry of the list at +0x2C4: an object id slot 16 (StartPlacedObject) resolves and starts.
 struct StartKeyNode {
     s32 key;        // 0x00
-    StartKeyNode* next;    // 0x04
+    StartKeyNode* next; // 0x04
 };
 
 // An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, SetupBlinkObject): its kind,
@@ -87,8 +87,8 @@ struct __attribute__((aligned(16))) ColorRecord {
         struct {
             s32 preset;     // 0x00: the preset's index, -1 when none (SetColorPreset)
             u8 pad04[0x10 - 0x04];
-            Vec4 firstColor;      // 0x10: a colour (SetColorRecordFirstColor)
-            Vec4 secondColor;      // 0x20: a second one (SetColorRecordSecondColor)
+            Vec4 firstColor; // 0x10: a colour (SetColorRecordFirstColor)
+            Vec4 secondColor; // 0x20: a second one (SetColorRecordSecondColor)
             f32 factor;     // 0x30: 2.0 in the presets (SetColorRecordFactor)
         };
     };
@@ -100,21 +100,21 @@ struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*stepBeforeMove)(PlacedObject* self);              // 0x80: slot 28, run by slot 27 with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...)
     void (*setPosition)(PlacedObject* self, Vec4* pos);      // 0x84: slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition)
     void (*setRotation)(PlacedObject* self, Mat3* rot);      // 0x88: slot 30, set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation)
-    void (*copyFrameFrom)(PlacedObject* self, PlacedObject* other);  // 0x8C: slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame)
+    void (*copyFrameFrom)(PlacedObject* self, PlacedObject* other); // 0x8C: slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame)
     void (*setVelocity)(PlacedObject* self, Vec4* v);        // 0x90: slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity)
     void (*setSpin)(PlacedObject* self, Vec4* v);            // 0x94: slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin)
     void* getPositionAt;                                     // 0x98: slot 34, the position and rate at a time (GetPlacedObjectPositionAt)
     void* getRotationAt;                                     // 0x9C: slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt)
-    void (*applyTransform)(PlacedObject* self, void* a, void* b);  // 0xA0: slot 36, the slot before the draw slot (ApplyPlacedObjectTransform and 11 overrides)
+    void (*applyTransform)(PlacedObject* self, void* a, void* b); // 0xA0: slot 36, the slot before the draw slot (ApplyPlacedObjectTransform and 11 overrides)
     void (*draw)(PlacedObject* self, void* a, void* m);      // 0xA4: slot 37 (DrawPlacedObject, DrawCollider and 17 overrides)
-    void (*queueModelParts)(PlacedObject* self, void* a, void* m);  // 0xA8: slot 38, queue the model parts' draws; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws)
-    void (*updateAttachmentFrames)(PlacedObject* self, void* frame);  // 0xAC: slot 39 (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames)
+    void (*queueModelParts)(PlacedObject* self, void* a, void* m); // 0xA8: slot 38, queue the model parts' draws; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws)
+    void (*updateAttachmentFrames)(PlacedObject* self, void* frame); // 0xAC: slot 39 (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames)
     // 0xB0: slot 40, 0 in every class: the attachments that give a position (GetSnapshotPosition
     // and the other pose sources of pose_source.cpp) hand it what they give when it is set, as
     // they hand slot 41 the orientation, for the owner to adjust [inference].
     void (*adjustAttachedPosition)(PlacedObject* self, Vec4* pos, Vec4* vec);
-    void (*applyFrameOffsetToPose)(PlacedObject* self, Mat3* rot, Vec4* v);  // 0xB4: slot 41, the orientation an attachment gives, offset by the +0x224 record's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it)
-    void (*removeFrameOffsetFromPose)(PlacedObject* self, void* out);        // 0xB8: slot 42, undo slot 41 (RemoveObjectFrameOffsetFromPose)
+    void (*applyFrameOffsetToPose)(PlacedObject* self, Mat3* rot, Vec4* v); // 0xB4: slot 41, the orientation an attachment gives, offset by the +0x224 record's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it)
+    void (*removeFrameOffsetFromPose)(PlacedObject* self, void* out); // 0xB8: slot 42, undo slot 41 (RemoveObjectFrameOffsetFromPose)
     void (*chooseActiveAttachments)(PlacedObject* self);     // 0xBC: slot 43, pick the attachments that give the position, orientation and values (ChooseActiveAttachments)
     void (*updateLinkConstraint)(PlacedObject* self);        // 0xC0: slot 44 (UpdateLinkConstraint, SimulateChain); slot 37 calls it
     s32 (*handleEvent)(PlacedObject* self, ObjectEvent* ev); // 0xC4: slot 45, take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent)
@@ -129,12 +129,12 @@ struct PlacedObjectDescriptor : BaseObjectDescriptor {
 struct FoundList;
 
 struct PlacedObject : BaseObject {
-    ObjectList children;        // 0x34: the child objects, linked at BaseObject::next (offset 0x1C)
+    ObjectList children;    // 0x34: the child objects, linked at BaseObject::next (offset 0x1C)
     ObjectListLink pendingStartLink; // 0x40: the link in World::pendingStarts (offset 0x40, InitWorldPools;
                             // RegisterPlacedObject appends a root to it)
     ObjectListLink rootListLink; // 0x48: the link in World::rootPlacedObjects or steppedRootObjects (offset
                             // 0x48, InitWorldPools; UpdateGroupsNearCamera walks the roots by it)
-    PlacedObject* root;              // 0x50: the topmost object above it (itself at the top)
+    PlacedObject* root;     // 0x50: the topmost object above it (itself at the top)
     PlacedObject* linkListOwner; // 0x54: the owner of its link list (MergeObjectLinkLists); given back with DissolveObjectLinkList by slot 7
     ObjectListLink linkListEntry; // 0x58: the link in its owner's linkList
     ObjectList linkList;    // 0x60: the objects of its link list, linked at linkListEntry (offset 0x58); a
@@ -146,14 +146,14 @@ struct PlacedObject : BaseObject {
     f32 fadeDistanceNear;   // 0x84: FLT_MAX at set-up
     s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
     void* f8C;              // 0x8C: no reader that is a placed object (config/unnamed.tsv)
-    s32 savedLinearAnchorMode;             // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
-    s32 savedAngularAnchorMode;             // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
+    s32 savedLinearAnchorMode; // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
+    s32 savedAngularAnchorMode; // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
     s32 f98[1];             // 0x98
     u8 pad9C[0xA0 - 0x9C];
     Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, slot 20), given back to
                             // slot 32 when unfrozen
     Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to slot 33
-    u64 savedAnchorFlags;            // 0xC0: bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
+    u64 savedAnchorFlags;  // 0xC0: bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
     u8 padC8[0xD0 - 0xC8];
     Mat3 rot;              // 0xD0: the placement matrix (the common block), in the parent's frame
     Vec4 pos;              // 0x100: the position (the common block; slot 29), in the parent's frame
@@ -173,7 +173,7 @@ struct PlacedObject : BaseObject {
                             // (InitSnapshotPoseSource, InitLinkedPoseSource)
     Mat3 initialRot;       // 0x1A0: rot then, passed to slot 42
     Vec4 initialAngles;    // 0x1D0: the Euler angles of initialRot (MatrixToEulerAngles)
-    ObjectList attachments;     // 0x1E0: the attachments (Attachment records), linked at Attachment::link (offset 8)
+    ObjectList attachments; // 0x1E0: the attachments (Attachment records), linked at Attachment::link (offset 8)
     Attachment* positionAttachment; // 0x1EC: the attachment that gives the position (slot 4)
     Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (slot 5)
     void* matrixAttachment; // 0x1F4
@@ -209,13 +209,13 @@ struct PlacedObject : BaseObject {
     };
     s32 valueCount;         // 0x26C: the number of indexedAttachments entries
     f32* currentValues;     // 0x270: the object's value array, valueCount floats
-    f32* defaultValues; // 0x274: the values currentValues returns to
+    f32* defaultValues;     // 0x274: the values currentValues returns to
     OscPart* oscillatorPart; // 0x278: the part an oscillator moves the object by (oscillator.h); its owner's
                             // displacement is added to the object's points, and StartAttachedSet calls slot 50
                             // while it is set
     s32 elemCount;          // 0x27C
-    PlacedObjectElement** elems;         // 0x280: elemCount of them
-    RangeRecord* rangeRecord;   // 0x284: a 0x2E0-byte record in the world's list at 0x1C00
+    PlacedObjectElement** elems; // 0x280: elemCount of them
+    RangeRecord* rangeRecord; // 0x284: a 0x2E0-byte record in the world's list at 0x1C00
     ColorRecord* colorRecord; // 0x288: a 0x40-byte record
     f32 xyScale;            // 0x28C
     f32 zScale;             // 0x290
@@ -230,13 +230,13 @@ struct PlacedObject : BaseObject {
     AnimationStart* animationStart; // 0x2A0
     f32 f2A4;               // 0x2A4: a radius (MoveEffectsAndBounds sets it with sphereRadius, outerRadius and boundRadius)
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges
-    SoundRecord* soundRecord;   // 0x2AC: a 0x24-byte record
+    SoundRecord* soundRecord; // 0x2AC: a 0x24-byte record
     u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
     u8 pad2B5[0x2B8 - 0x2B5];
     s32 keyedValueCount;    // 0x2B8
     void* keyedValues;      // 0x2BC
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
-    StartKeyNode* keys;            // 0x2C4: slot 16 resolves each and empties the list
+    StartKeyNode* keys;     // 0x2C4: slot 16 resolves each and empties the list
     union {
         u64 flags;          // 0x2C8
         struct {

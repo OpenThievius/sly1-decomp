@@ -101,7 +101,7 @@ struct PooledEnd {
 };
 struct PooledContact {
     PooledEnd end[2];       // 0x00
-    Vec4 normal;           // 0x80: BodyContact::normal
+    Vec4 normal;            // 0x80: BodyContact::normal
     f32 depth;              // 0x90: how far the two ends are pressed into each other
     f32 friction;           // 0x94: the surface pair's friction
     f32 bounce;             // 0x98: the surface pair's bounce
@@ -728,8 +728,8 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
 // A 0x30-byte hit CollectMeshHits gives: the contact point, the normal, the depth, a kind (6 a
 // face, 5 an edge, 4 a vertex) and the part hit.
 struct MeshHitEntry {
-    Vec4 point;            // 0x00
-    Vec4 normal;           // 0x10
+    Vec4 point;             // 0x00
+    Vec4 normal;            // 0x10
     f32 depth;              // 0x20
     s32 kind;               // 0x24
     void* part;             // 0x28
@@ -740,8 +740,8 @@ struct MeshHitEntry {
 struct VertexHit {
     s32 index;              // 0x00
     u8 pad4[0xC];
-    Vec4 point;            // 0x10
-    Vec4 normal;           // 0x20
+    Vec4 point;             // 0x10
+    Vec4 normal;            // 0x20
     f32 depth;              // 0x30
     u8 pad34[0xC];
 };

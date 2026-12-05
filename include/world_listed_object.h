@@ -45,8 +45,8 @@ struct WorldListedObject : PlacedObject {
     u8 curve310[0x10];      // 0x310: remapped from the source's +0x160
     s32 mode;               // 0x320: 2 gives each owned record an extra record (AcquireOwnedRecord); 1 when the source is still
     u8 pad324[0x330 - 0x324];
-    u8 spin[0x50];      // 0x330: zeroed, then filled from the source by FillLookDirectionBlock unless mode is set
-    AnimRecord* flagRecord;           // 0x380: its anim record (AssignAnimRecord); UpdateWorldListedObject and UpdateMatchingListedObjects test its mask
+    u8 spin[0x50];          // 0x330: zeroed, then filled from the source by FillLookDirectionBlock unless mode is set
+    AnimRecord* flagRecord; // 0x380: its anim record (AssignAnimRecord); UpdateWorldListedObject and UpdateMatchingListedObjects test its mask
     s32 regCount;           // 0x384: a power of two up to 16 (RebuildAnimRecordEntries)
     u8 pad388[0x390 - 0x388];
     TextureRegWrite regs[32]; // 0x390: one for each texture entry, the first ones doubled to fill regCount
@@ -56,18 +56,18 @@ struct WorldListedObject : PlacedObject {
     s32 particleMode;       // 0x618: from the source's +0x190
     f32 f61C;               // 0x61C: from the source's +0x194
     s32 particleCount;      // 0x620: cleared by ResetFirstListedObject
-    OffsetList members;               // 0x624
-    WorldListedObject* next;          // 0x630: in World::registeredListedObjects (UpdateMatchingListedObjects)
+    OffsetList members;     // 0x624
+    WorldListedObject* next; // 0x630: in World::registeredListedObjects (UpdateMatchingListedObjects)
     u8 pad634[0x640 - 0x634];
 };
 
 typedef char check_WorldListedObject[sizeof(WorldListedObject) == 0x640 ? 1 : -1];
 
 void InitWorldListedObject(WorldListedObject* self);                       // slot 0
-void LeaveWorldLists(WorldListedObject* self);                       // slot 6
-void ReleaseWorldListedObject(WorldListedObject* self);                       // slot 7
-void UpdateWorldListedObject(WorldListedObject* self, f32 dt);                       // slot 17
-void CopyWorldListedObject(WorldListedObject* self, BaseObject* src);             // slot 23
+void LeaveWorldLists(WorldListedObject* self);                             // slot 6
+void ReleaseWorldListedObject(WorldListedObject* self);                    // slot 7
+void UpdateWorldListedObject(WorldListedObject* self, f32 dt);             // slot 17
+void CopyWorldListedObject(WorldListedObject* self, BaseObject* src);      // slot 23
 struct ScaledBlockSource;
 void SubmitWorldListedObjectBlock(WorldListedObject* owner, s32 unused, ScaledBlockSource* src); // slot 37
 

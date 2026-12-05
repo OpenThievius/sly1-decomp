@@ -11,13 +11,13 @@
 struct SoundStateObject;  // the attachment (sound_state_object.h)
 
 struct PairedObject : Collider {
-    s32 state;  // 0x550: -1 at set-up (InitPairedObject); SetPairedState sets it
+    s32 state;      // 0x550: -1 at set-up (InitPairedObject); SetPairedState sets it
     f32 stateTime;  // 0x554: the time of the last state change (SetPairedState)
-    void* controller;  // 0x558: the object SetPairedState hands to the state's functions
+    void* controller; // 0x558: the object SetPairedState hands to the state's functions
     void* partner;  // 0x55C: an object (HandlePairedHit tells its slot 31 when it is hit)
-    SoundStateObject* attachment;  // 0x560
-    f32 maxSpeed;  // 0x564: the fastest it steers (SteerPairedObjectWithinArea)
-    f32 maxTurn;  // 0x568: the fastest it turns, in radians a second (SteerPairedObjectWithinArea)
+    SoundStateObject* attachment; // 0x560
+    f32 maxSpeed;   // 0x564: the fastest it steers (SteerPairedObjectWithinArea)
+    f32 maxTurn;    // 0x568: the fastest it turns, in radians a second (SteerPairedObjectWithinArea)
     u8 pad56C[0x570 - 0x56C];
     Vec4 steerTarget;  // 0x570: the offset state 2 steers to (UpdatePairedObject); its y (0x574) is scaled by the controller's
     f32 nextOffsetTime; // 0x580: the clock time after which state 2 moves the offset on (UpdatePairedObject)
@@ -27,18 +27,18 @@ struct PairedObject : Collider {
     void* pairedAnimation; // 0x590
     void* attachAnimation; // 0x594
     void* removeAnimation; // 0x598
-    void* activeHandle;  // 0x59C: the one started last (stopped on the next change)
+    void* activeHandle; // 0x59C: the one started last (stopped on the next change)
     union {
-        void* graphState7; // 0x5A0
+        void* graphState7;       // 0x5A0
         PairedObject* nextFree;  // 0x5A0: the link of the controller's free and paired lists
     };
-    void* graphState8; // 0x5A4
+    void* graphState8;  // 0x5A4
     void* soundHandle;  // 0x5A8: the sound (CreateStateWalker) started by states 7 and 8
-    void* notifyRecord;  // 0x5AC: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
+    void* notifyRecord; // 0x5AC: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
                             //        is the object HandlePairedHit sends a message to
     union {
         PairedObject* nextActive;  // 0x5B0: the link of the controller's active list
-        u8 blob5B0[8];  // 0x5B0: kept across slot 9 (CopyPairedObject)
+        u8 blob5B0[8];             // 0x5B0: kept across slot 9 (CopyPairedObject)
     };
     u8 pad5B8[0x5C0 - 0x5B8];
 };

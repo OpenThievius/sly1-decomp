@@ -264,7 +264,7 @@ struct ZoneCollider;
 // g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation
 // curves (anim_curve.h), in the order of their factories; nothing refers to those four.
 struct AttachmentAndCurveBases {
-    AttachmentMethods attachment;        // 0x00
+    AttachmentMethods attachment; // 0x00
     PositionCurveVt position;   // 0x28
     RotationCurveVt rotation;   // 0x38
     ScaleCurveVt scale;         // 0x48

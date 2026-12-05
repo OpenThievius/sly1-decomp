@@ -12,15 +12,15 @@
 struct TextureRenderObject : PlacedObject {
     void* drawRange;        // 0x2D0: the range record BuildTexturePackets builds for; QueuePlacedObjectDraw tests it before drawing
     s32 firstPacketQwc;     // 0x2D4: the first DMA packet BuildTexturePackets builds (DrawPlacedObjectParts sends it)
-    void* firstPacket;       // 0x2D8: its size
-    s32 secondPacketQwc;     // 0x2DC: the second packet
-    void* secondPacket;      // 0x2E0: its size
+    void* firstPacket;      // 0x2D8: its size
+    s32 secondPacketQwc;    // 0x2DC: the second packet
+    void* secondPacket;     // 0x2E0: its size
     u8 pad2E4[0x2F0 - 0x2E4];
 };
 
 typedef char check_TextureRenderObject[sizeof(TextureRenderObject) == 0x2F0 ? 1 : -1];
 
 void InitTextureRenderObject(TextureRenderObject* self);                          // 0x61 slot 0
-void QueuePlacedObjectDraw(TextureRenderObject* self, s32 unused, void* a2);    // 0x61 slot 37
+void QueuePlacedObjectDraw(TextureRenderObject* self, s32 unused, void* a2);      // 0x61 slot 37
 
 #endif

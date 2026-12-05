@@ -44,25 +44,25 @@ struct SequenceStep {
 typedef char check_SequenceStep[sizeof(SequenceStep) == 0x28 ? 1 : -1];
 
 struct StepSequence : PlacedObject {
-    s32 mode;            // 0x2D0: 1 and 2 are set by SetStepSequenceModeOne and SetStepSequenceCameraMode
-    s32 state;           // 0x2D4: the state machine's state (0 to 6)
-    f32 stateTime;            // 0x2D8: when the state was entered
-    s32 stepCount;           // 0x2DC: number of steps (written by ReadSequenceSteps)
-    void* steps;         // 0x2E0: the steps (written by ReadSequenceSteps)
-    s32 stepIndex;            // 0x2E4: the step being played
+    s32 mode;               // 0x2D0: 1 and 2 are set by SetStepSequenceModeOne and SetStepSequenceCameraMode
+    s32 state;              // 0x2D4: the state machine's state (0 to 6)
+    f32 stateTime;          // 0x2D8: when the state was entered
+    s32 stepCount;          // 0x2DC: number of steps (written by ReadSequenceSteps)
+    void* steps;            // 0x2E0: the steps (written by ReadSequenceSteps)
+    s32 stepIndex;          // 0x2E4: the step being played
     s32 waitFlags;          // 0x2E8: the conditions a step still waits for
     s32 waitKey;            // 0x2EC: which button or condition the key wait is for
-    IdLinkedObject* leftSpeaker;  // 0x2F0: the caption speaker of the left arc (g_leftArcElement's target; a type 1 message)
+    IdLinkedObject* leftSpeaker; // 0x2F0: the caption speaker of the left arc (g_leftArcElement's target; a type 1 message)
     IdLinkedObject* rightSpeaker; // 0x2F4: that of the right arc (g_rightArcElement's; a type 2 message)
-    AnimationPlayer* animationPlayer;  // 0x2F8: the player StopAnimationPlayer ends (HandleStepSequenceMessage reads its animation);
+    AnimationPlayer* animationPlayer; // 0x2F8: the player StopAnimationPlayer ends (HandleStepSequenceMessage reads its animation);
                             // cleared when message 6 brings it back (HandleStepSequenceNotification)
     f32 waitDeadline;       // 0x2FC: the time the timer wait ends
-    s32 cameraAnchorId;          // 0x300: -1 at load; else the id of the object the target camera controller is anchored to (SetStepSequenceState, HandleStepSequenceMessage)
-    void* playedSlot;        // 0x304: the word that records the sequence as played: the level's indexed target slot
+    s32 cameraAnchorId;     // 0x300: -1 at load; else the id of the object the target camera controller is anchored to (SetStepSequenceState, HandleStepSequenceMessage)
+    void* playedSlot;       // 0x304: the word that records the sequence as played: the level's indexed target slot
                             // playedSlotIndex (GetIndexedTargetSlot), else ownPlayedSlot; set to 1 when it plays
                             // (SetStepSequenceState), read to allow the skip (ControlPlayer, ChooseStepSequenceState)
-    u8 ownPlayedSlot[4];      // 0x308: the word used when the level has no slot (StartStepSequence)
-    s32 playedSlotIndex;           // 0x30C: -1 at load; then the sequence's own id (StartStepSequence)
+    u8 ownPlayedSlot[4];    // 0x308: the word used when the level has no slot (StartStepSequence)
+    s32 playedSlotIndex;    // 0x30C: -1 at load; then the sequence's own id (StartStepSequence)
     s32 extraTargetCount;   // 0x310: the entries of extraTargets
     void* extraTargets[4];  // 0x314: up to four extra target slots
     s32 startPending;       // 0x324: set when the sequence should start as soon as it can
@@ -82,8 +82,8 @@ extern StepSequence* g_playerStepSequence;
 
 void InitStepSequence(StepSequence* self);                          // 0x65 slot 0
 void LoadStepSequence(StepSequence* self, void* arg);               // 0x65 slot 10
-void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value);     // 0x65 slot 13
-void StartStepSequence(StepSequence* self);                          // 0x65 slot 16
-void UpdateStepSequence(StepSequence* self, f32 dt);                          // 0x65 slot 17
+void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value); // 0x65 slot 13
+void StartStepSequence(StepSequence* self);                         // 0x65 slot 16
+void UpdateStepSequence(StepSequence* self, f32 dt);                // 0x65 slot 17
 
 #endif

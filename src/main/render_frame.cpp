@@ -190,7 +190,7 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 struct FrameColorEntry {
     u8 pad00[0x10];
     Quad16 firstColor;             // 0x10
-    Quad16 secondColor;             // 0x20
+    Quad16 secondColor;            // 0x20
     u8 pad30[0x40 - 0x30];
 };
 
@@ -204,8 +204,8 @@ struct FrameColorOutput {
 struct FrameColorRecord {
     FrameColorEntry* begin;   // 0x00
     FrameColorEntry* end;     // 0x04
-    Quad16* run;                // 0x08: one quadword for each entry
-    FrameColorOutput* out;       // 0x0C
+    Quad16* run;              // 0x08: one quadword for each entry
+    FrameColorOutput* out;    // 0x0C
 };
 
 // A colour as four words, packed into one: each word a byte, the first lowest.

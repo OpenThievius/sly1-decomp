@@ -60,9 +60,9 @@ struct Pickup : PlacedObject {
     void* stateGraph;       // 0x2E4: the graph of its state walker (SetPickupState)
     void* host;             // 0x2E8: its state walker (CreateStateWalker in SetPickupState)
     BaseObject* joinedObject; // 0x2EC: a class 0x75 object enabled only at rest and vanishing (SetPickupState)
-    Vec4 motionPos;        // 0x2F0: pushed clear of what it overlaps (BouncePickupOffSurfaces)
-    Vec4 motionVel;        // 0x300: its motion, split along the push (BouncePickupOffSurfaces)
-    Vec4 motionAccel;      // 0x310: the push (ApplyPickupScale sets it, MovePickup adds it to the motion)
+    Vec4 motionPos;         // 0x2F0: pushed clear of what it overlaps (BouncePickupOffSurfaces)
+    Vec4 motionVel;         // 0x300: its motion, split along the push (BouncePickupOffSurfaces)
+    Vec4 motionAccel;       // 0x310: the push (ApplyPickupScale sets it, MovePickup adds it to the motion)
     union {
         f32 glintChance;    // 0x320: the chance of a glint (effect 0x19) as its face turns past the camera [inference: a glint]
         s32 i320;
@@ -85,7 +85,7 @@ struct Pickup : PlacedObject {
     f32 bounceRetention;    // 0x354
     f32 slideRetention;     // 0x358
     f32 spinAngle;          // 0x35C: an angle about v360, eased to 0 in state 4 (MovePickup)
-    Vec4 spinAxis;         // 0x360: its axis (ApplyPickupScale)
+    Vec4 spinAxis;          // 0x360: its axis (ApplyPickupScale)
     s32 orbitSettled;       // 0x370: set once an orbiting charm has come to rest beside Sly (MovePickup)
     union {
         u8 tail374[8];      // 0x374: copied unaligned by CopyPickup
@@ -126,13 +126,13 @@ typedef char check_DeadlineNotifier[sizeof(SprintHourglass) == 0x390 ? 1 : -1];
 typedef char check_ArmedStateNotifier[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
-void InitPickup(Pickup* self);                       // 0x55 slot 0
-void LoadPickup(Pickup* self, void* arg);         // 0x55 slot 10
-void CopyPickup(Pickup* self, void* arg);          // 0x55 slot 9
-void StartPickup(Pickup* self);                       // 0x55 slot 16
-s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);           // 0x55 slot 45
+void InitPickup(Pickup* self);                               // 0x55 slot 0
+void LoadPickup(Pickup* self, void* arg);                    // 0x55 slot 10
+void CopyPickup(Pickup* self, void* arg);                    // 0x55 slot 9
+void StartPickup(Pickup* self);                              // 0x55 slot 16
+s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);      // 0x55 slot 45
 void UpdatePickup(Pickup* self, f32 dt);                     // 0x55 slot 17 (original assembly)
-void SetPickupState(Pickup* self, s32 state);              // 0x55 slot 47
+void SetPickupState(Pickup* self, s32 state);                // 0x55 slot 47
 void InitCoinPickup(CoinPickup* self);                       // 0x58 slot 0
 void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target);
 void UpdateCoinPickup(CoinPickup* self, f32 dt);

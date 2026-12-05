@@ -19,7 +19,7 @@ struct ZoneCollider : Collider {
     s32 countInside;        // 0x598: the objects inside at the last update (UpdateZoneCollider keeps them)
     void* inside[8];        // 0x59C: TestListedEntriesAccepted hands each to a script list
     s32 testsActiveCollider; // 0x5BC: set to 1 when there are no ids
-    TriggerZoneRecord zone;            // 0x5C0: its helpers take the record's address (InitZoneRecord, 0013E950, 0013EA38, 0013EB68)
+    TriggerZoneRecord zone; // 0x5C0: its helpers take the record's address (InitZoneRecord, 0013E950, 0013EA38, 0013EB68)
     s32 timedModeNext;      // 0x78C: UpdateZoneCollider's next mode when a timed mode 2 runs out (1 if set, else 0)
     s32 reportInside;       // 0x790: tested by slot 10 (then zone.f13C = 1)
     u8 pad794[0x7A0 - 0x794];
@@ -28,11 +28,11 @@ struct ZoneCollider : Collider {
 // The child (0x7C0): two objects it finds in the level, by id (slot 15), and its link in the
 // list the class 0x47 keeps at +0x55C (SetListLinkOffset gives that list the offset 0x7B0).
 struct FollowableObject : ZoneCollider {
-    s32 anchorId;              // 0x7A0: -1 at set-up
+    s32 anchorId;           // 0x7A0: -1 at set-up
     void* anchor;           // 0x7A4: the object of that id, or the first of kind 0x7E (slot 15)
-    s32 tuneObjectId;              // 0x7A8: -1 at set-up
+    s32 tuneObjectId;       // 0x7A8: -1 at set-up
     EntryTableObject* tuneObject; // 0x7AC: the object of tuneObjectId, whose entries and launch tuning a target follower (class 0x47) uses
-    ObjectListLink link7B0;         // 0x7B0: the link in class 0x47's list
+    ObjectListLink link7B0; // 0x7B0: the link in class 0x47's list
     u8 pad7B8[0x7C0 - 0x7B8];
 };
 
@@ -40,11 +40,11 @@ typedef char check_ZoneCollider[sizeof(ZoneCollider) == 0x7A0 ? 1 : -1];
 typedef char check_FollowableObject[sizeof(FollowableObject) == 0x7C0 ? 1 : -1];
 
 void InitZoneCollider(ZoneCollider* self);                          // slot 0
-void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src);                          // slot 9
-void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream);                          // slot 10
-void StartZoneCollider(ZoneCollider* self);                          // slot 16
-void InitFollowableObject(FollowableObject* self);                          // slot 0
-void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg);                // slot 13
-void ResolveFollowableObjectLinks(FollowableObject* self);                          // slot 15
+void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src);       // slot 9
+void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream);  // slot 10
+void StartZoneCollider(ZoneCollider* self);                         // slot 16
+void InitFollowableObject(FollowableObject* self);                  // slot 0
+void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg); // slot 13
+void ResolveFollowableObjectLinks(FollowableObject* self);          // slot 15
 
 #endif

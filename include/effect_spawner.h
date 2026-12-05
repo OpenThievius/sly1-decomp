@@ -34,12 +34,12 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         struct {
             union {
                 PathCurve* keyCurve;     // 0x20: the key-frame curve found by index (LoadEffectSpawner)
-                s32 linkCount;        // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
+                s32 linkCount;           // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
             };
             void* links;            // 0x24: the kind 3 link records
             u8 pad28[0x40 - 0x28];
         };
-        Vec4 sourcePoint;      // 0x20: a point (PlaceEffectAtSource)
+        Vec4 sourcePoint;   // 0x20: a point (PlaceEffectAtSource)
         f32 box20[8];       // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
     };
     u8 pad40[0x78 - 0x40];
@@ -63,7 +63,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     RecordMember* member;   // 0x18C: the member object the record belongs to (its rec at 0x90 is this record)
     u8 pad190[0x198 - 0x190];
     s32 skipCameraFacing;   // 0x198: clear, a particle's second frame turns toward the camera (EmitParticleChunk)
-    ParticleRange range19C;       // 0x19C: the range of a particle's second frame
+    ParticleRange range19C; // 0x19C: the range of a particle's second frame
     s32 randomTurn;         // 0x1A4: set, each particle gets a random turn
     u8 pad1A8[0x1B0 - 0x1A8];
     s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets effectMode (StartEffectSpawner); with
@@ -82,7 +82,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         s32 targetId;       // 0x1F0: kind 27: the id of the object it sends messages to (ResolveEffectTarget); -1 by default
     };
     union {
-        s32 placedMode;           // 0x1F4: kind 23: the effect's mode (PlaceEffectAtSource)
+        s32 placedMode;     // 0x1F4: kind 23: the effect's mode (PlaceEffectAtSource)
         f32 bounce;         // 0x1F4: kind 24's bounce, the effect's own (RandomizeEffectSpin); 0.8 by default
         f32 messageRate;    // 0x1F4: kind 27's messages per unit of time, the effect's own (ResolveEffectTarget); 10 by default
     };
@@ -93,7 +93,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
 typedef char check_Rec50[sizeof(EffectSpawnerRecord) == 0x200 ? 1 : -1];
 
 struct EffectSpawner : PlacedObject {
-    EffectSpawnerRecord* rec;             // 0x2D0
+    EffectSpawnerRecord* rec; // 0x2D0
     s32 mode;               // 0x2D4: -1 at setup; the mode, 0 to 3, chosen when it starts (StartEffectSpawner)
     s32 remaining;          // 0x2D8: -1 at setup
     union {
@@ -105,11 +105,11 @@ struct EffectSpawner : PlacedObject {
     };
     s32 scaleByVolume;      // 0x2E4: set, the volume of the record's box scales the rate
     f32 chance;             // 0x2E8: the chance it starts active
-    ParticleRange active;         // 0x2EC: how long it then stays active
+    ParticleRange active;   // 0x2EC: how long it then stays active
     f32 targetCount;        // 0x2F4
     union {
         s64 key2F8;         // 0x2F8: the two ids, tested together against -1
-        s32 linkIds[2];       // 0x2F8, 0x2FC
+        s32 linkIds[2];     // 0x2F8, 0x2FC
     };
     s32 id300;              // 0x300
     s32 id304;              // 0x304
@@ -125,17 +125,17 @@ struct EffectSpawner : PlacedObject {
     f32 margin;             // 0x338: half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 activeUntil;        // 0x340: -1.0 at setup
-    BaseObject* effectOwner;           // 0x344: objects it must let go of when told (slot 13)
-    BaseObject* particleOwner;           // 0x348
+    BaseObject* effectOwner; // 0x344: objects it must let go of when told (slot 13)
+    BaseObject* particleOwner; // 0x348
     s32 changed;            // 0x34C
 };
 
 typedef char check_EffectSpawner[sizeof(EffectSpawner) == 0x350 ? 1 : -1];
 
 void InitEffectSpawner(EffectSpawner* self);                       // slot 0
-void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src);                       // slot 9
-void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream);            // slot 10
-void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p);     // slot 13
-void ResolveEffectSpawnerLinks(EffectSpawner* self);                       // slot 15
+void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src);   // slot 9
+void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream); // slot 10
+void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p); // slot 13
+void ResolveEffectSpawnerLinks(EffectSpawner* self);               // slot 15
 
 #endif

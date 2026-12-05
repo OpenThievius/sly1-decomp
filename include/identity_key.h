@@ -17,7 +17,7 @@
 struct IdentityKey {
     union {
         u32 words[8];           // 0x00: PlayMovie, g_levelInfos's entries (u32)
-        s32 signedWords[8];           // 0x00: FindKeyIndex, StartFadeSkip, SessionKey, FindLevelInfoByKey (s32 words 2 and 6)
+        s32 signedWords[8];     // 0x00: FindKeyIndex, StartFadeSkip, SessionKey, FindLevelInfoByKey (s32 words 2 and 6)
     };
 };
 
@@ -25,6 +25,6 @@ typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
 extern const IdentityKey g_watchedMovieKey;    // global_tables.cpp
 extern const IdentityKey g_titleLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by D_eu_00263710)
-extern IdentityKey g_loadedLevelKey;      // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
+extern IdentityKey g_loadedLevelKey;           // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
 
 #endif

@@ -96,9 +96,9 @@ struct GameProgress {
     s32 size;               // 0x04
     s32 sum;                // 0x08: ChecksumGameProgress's checksum (ReadMemoryCardSlotFile keeps a handle there)
     f32 totalTime;          // 0x0C: EnterLevel, ResumeAtSavedLevel, FormatGameSummary
-    EpisodeRecord episodes[6];  // 0x10: Paris and the five episodes
+    EpisodeRecord episodes[6]; // 0x10: Paris and the five episodes
     s32 episodeIndex;       // 0x19D8: the episode being played
-    s32 levelIndex;     // 0x19DC: the level being played, its number within the episode
+    s32 levelIndex;         // 0x19DC: the level being played, its number within the episode
     s32 lives;              // 0x19E0: 5 at the start, at most 99; LoseLife's game over is a count below 0
     s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
@@ -120,9 +120,9 @@ typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
 
 extern GameProgress g_saveDataBlock;      // .bss: the head (label g_saveDataBlock, 0x10) and D_0027C230 (0x19F0)
-extern EpisodeRecord D_0027C230[];  // .bss: g_saveDataBlock.episodes, the label the two record pointers name
-extern GameProgress* g_saveData;     // game_progress.cpp: = g_saveDataBlock
-extern EpisodeRecord* g_currentEpisode;     // game_progress.cpp: = D_0027C230
-extern LevelRecord* g_currentLevel;     // game_progress.cpp: = D_0027C230
+extern EpisodeRecord D_0027C230[];        // .bss: g_saveDataBlock.episodes, the label the two record pointers name
+extern GameProgress* g_saveData;          // game_progress.cpp: = g_saveDataBlock
+extern EpisodeRecord* g_currentEpisode;   // game_progress.cpp: = D_0027C230
+extern LevelRecord* g_currentLevel;       // game_progress.cpp: = D_0027C230
 
 #endif

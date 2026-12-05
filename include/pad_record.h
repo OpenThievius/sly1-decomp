@@ -96,7 +96,7 @@ struct PadRecord {
 typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];
 
 extern PadRecord g_padRecord;      // pad_input.cpp
-extern PadRecord g_blankPadRecord;      // pad_input.cpp
+extern PadRecord g_blankPadRecord; // pad_input.cpp
 // Which readers see g_padRecord rather than g_blankPadRecord (bits 1, 2 and 4), and the flags it
 // is chosen from (UpdatePadRouting sets it from them; SetPadSelectFlags and ClearPadSelectFlags set and clear
 // them). pad_input.cpp defines both.

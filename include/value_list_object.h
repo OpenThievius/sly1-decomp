@@ -10,8 +10,8 @@
 // 0x86: registers itself in its level (InitValueListObject) and loads a list of values
 // (LoadValueList).
 struct ValueListObject : BaseObject {
-    s32 itemCount;            // 0x34: filled by ReadLinkedItemArray with f38
-    void* items;           // 0x38
+    s32 itemCount;          // 0x34: filled by ReadLinkedItemArray with f38
+    void* items;            // 0x38
     s32 valueCount;         // 0x3C: number of values
     s32* values;            // 0x40
 };
@@ -19,6 +19,6 @@ struct ValueListObject : BaseObject {
 typedef char check_ValueListObject[sizeof(ValueListObject) == 0x44 ? 1 : -1];
 
 void InitValueListObject(ValueListObject* self);                 // slot 0
-void LoadValueList(ValueListObject* self, void* stream);   // slot 10
+void LoadValueList(ValueListObject* self, void* stream);         // slot 10
 
 #endif

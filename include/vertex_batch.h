@@ -16,7 +16,7 @@ struct CameraBlock16 { u8 b[16]; };
 
 struct VertexBatch {
     u8 pad000[0x40];        // 0x00: the transform SetVertexBatchTransform builds
-    u8 rigidInverse[0x40];    // 0x40: its rigid inverse
+    u8 rigidInverse[0x40];  // 0x40: its rigid inverse
     CameraBlock16 fogTerms; // 0x80: a copy of 16 bytes of the camera at +0x208
     f32 scale;              // 0x90: 1.0 at set-up
     s32 f94;                // 0x94: -1 at set-up; 4 once lights were selected (SelectVertexBatchLights)

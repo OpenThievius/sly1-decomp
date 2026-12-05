@@ -18,22 +18,22 @@ struct __attribute__((packed)) PackedS64 {
 };
 
 struct ObjectGatherer : Collider {
-    s32 state;            // 0x550: -1 at set-up (StartObjectGatherer, slot 16); HandleObjectGathererObjectEvent (slot 45) tests it for 3
+    s32 state;              // 0x550: -1 at set-up (StartObjectGatherer, slot 16); HandleObjectGathererObjectEvent (slot 45) tests it for 3
     f32 modeStartTime;      // 0x554: g_gameClock[1] when the mode last changed (SetObjectGathererState)
     f32 modeEndTime;        // 0x558: when the mode next changes
     f32 nextSoundTime;      // 0x55C: slot 0 (InitObjectGatherer) stores RandomGaussian of the clock
     s32 ring;               // 0x560: which of the found objects the ring is on (ApplyObjectGathererLodObject)
-    s32 lowCount;               // 0x564: how many of lowObjects are filled (slot 10, LoadObjectGatherer)
-    void* lowObjects[16];         // 0x568: the found objects of ids 0x269..0x278
-    s32 highCount;               // 0x5A8: how many of highObjects are filled
-    void* highObjects[16];         // 0x5AC: those of ids 0x279..0x287
-    void* lodObject;          // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
-    f32 ringStepInStateOne;            // 0x5F0: how far the point moves before the ring advances in state 1
-    f32 ringStepInStateTwo;            // 0x5F4: the same in state 2
-    void* group;             // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
+    s32 lowCount;           // 0x564: how many of lowObjects are filled (slot 10, LoadObjectGatherer)
+    void* lowObjects[16];   // 0x568: the found objects of ids 0x269..0x278
+    s32 highCount;          // 0x5A8: how many of highObjects are filled
+    void* highObjects[16];  // 0x5AC: those of ids 0x279..0x287
+    void* lodObject;        // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
+    f32 ringStepInStateOne; // 0x5F0: how far the point moves before the ring advances in state 1
+    f32 ringStepInStateTwo; // 0x5F4: the same in state 2
+    void* group;            // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
                             //        object HandleObjectGathererObjectEvent sends a message to
     void* companionObject;  // 0x5FC: the object turned on and off with the gatherer
-    PackedS64 q600;            // 0x600: kept by slot 9 (CopyObjectGatherer)
+    PackedS64 q600;         // 0x600: kept by slot 9 (CopyObjectGatherer)
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
     f32 idleTimeMax;        // 0x60C: 1.0 at set-up
     f32 wanderRadius;       // 0x610: the radius mode 1 picks its point within
@@ -43,9 +43,9 @@ struct ObjectGatherer : Collider {
     f32 upwardPush;         // 0x620: the weight of the upward push
     f32 neighborRadius;     // 0x624: how near another gatherer is sent to state 2
     u8 pad628[0x630 - 0x628];
-    Vec4 heading;          // 0x630: the direction it heads in
-    Vec4 wanderPoint;      // 0x640: the point mode 1 picks, within wanderRadius of initialPos
-    Vec4 ringAdvancePos;   // 0x650: worldPos when the ring last advanced (slot 16 copies it first): once
+    Vec4 heading;           // 0x630: the direction it heads in
+    Vec4 wanderPoint;       // 0x640: the point mode 1 picks, within wanderRadius of initialPos
+    Vec4 ringAdvancePos;    // 0x650: worldPos when the ring last advanced (slot 16 copies it first): once
                             //        it moves ringStepInStateOne (state 1) or ringStepInStateTwo (state 2) from it, the ring advances
     void* candidate;        // 0x660: the candidate object chosen in mode 2
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up

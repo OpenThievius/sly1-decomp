@@ -43,8 +43,8 @@ struct PoseSource {
 struct FlaggedSource { u8 pad[0x18]; s32 flag; };
 struct BlendSourceEntry {
     s32 key;                // 0x00: the object id FindEntryByObjectId matches
-    PoseSource* mover;         // 0x04
-    FlaggedSource* sub;         // 0x08
+    PoseSource* mover;      // 0x04
+    FlaggedSource* sub;     // 0x08
     u8 pad0C[0x1C - 0x0C];
 };
 
@@ -88,8 +88,8 @@ struct GridBlendSlot {
 };
 
 struct AimBlendGrid : BaseObject {
-    s32 rootObjectId;            // 0x34: -1 at construction
-    s32 sampledObjectId;           // 0x38: -1 at construction
+    s32 rootObjectId;       // 0x34: -1 at construction
+    s32 sampledObjectId;    // 0x38: -1 at construction
     void* rootObject;       // 0x3C
     void* sampledObject;    // 0x40
     u8 pad44[0x48 - 0x44];
@@ -107,17 +107,17 @@ struct AimBlendGrid : BaseObject {
     f32 secondBlendY;       // 0x88
     f32 secondBlendZ;       // 0x8C
     Quad16 originPoint;     // 0x90
-    CollisionMesh mesh;            // 0xA0: the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
-    GridRecord* pointRecords;    // 0xC4: fA4 records of 100 bytes
+    CollisionMesh mesh;     // 0xA0: the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
+    GridRecord* pointRecords; // 0xC4: fA4 records of 100 bytes
     s32 cellCount;          // 0xC8
     u8* cells;              // 0xCC: fC8 records of 16 bytes
     s32 nodeCount;          // 0xD0
     s32 fD4;                // 0xD4
-    AimPlaneNode* nodes;           // 0xD8
-    AimPlaneEdge* leaves;         // 0xDC
+    AimPlaneNode* nodes;    // 0xD8
+    AimPlaneEdge* leaves;   // 0xDC
     f32 fE0;                // 0xE0
-    GridBlendSlot slots[24];       // 0xE4
-    BlendAnimationView* blendAnimation;   // 0x3E4
+    GridBlendSlot slots[24]; // 0xE4
+    BlendAnimationView* blendAnimation; // 0x3E4
     u8 pad3E8[0x3F0 - 0x3E8];
 };
 
@@ -125,6 +125,6 @@ typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];
 
 void InitAimBlendGrid(AimBlendGrid* self);                  // 0x8B slot 0
 // LoadAimBlendGrid (slot 10) takes the level stream the source file declares.
-void StartAimBlendGrid(AimBlendGrid* self);                  // 0x8B slot 16
+void StartAimBlendGrid(AimBlendGrid* self);                 // 0x8B slot 16
 
 #endif

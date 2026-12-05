@@ -20,12 +20,12 @@ struct Stream83;  // the level stream an animation is read from (ReadBufferedS16
 // the stream.
 struct AnimationTrack {
     s32 target;             // 0x00
-    PositionCurve* pos;         // 0x04
-    RotationCurve* rot;         // 0x08
-    ScaleCurve* scale;     // 0x0C
-    WeightCurve* weight;   // 0x10
+    PositionCurve* pos;     // 0x04
+    RotationCurve* rot;     // 0x08
+    ScaleCurve* scale;      // 0x0C
+    WeightCurve* weight;    // 0x10
     s32 morphCount;         // 0x14
-    WeightCurve** morph;   // 0x18
+    WeightCurve** morph;    // 0x18
 };
 
 // A value that moves with a speed and an acceleration (StartClampedKinematicValue steps it by the frame time).
@@ -67,7 +67,7 @@ struct AnimEvent {
 struct Animation : BaseObject {
     f32 length;             // 0x34: seconds (the stream's 1/60 s count times 1/60)
     s32 trackCount;         // 0x38
-    AnimationTrack* tracks;        // 0x3C
+    AnimationTrack* tracks; // 0x3C
     s32 id;                 // 0x40
     s32 endMode;            // 0x44
     s32 enabled;            // 0x48: StartClampedKinematicValue queues its callback while set
@@ -82,12 +82,12 @@ struct Animation : BaseObject {
     u8 players[0x78 - 0x6C]; // 0x6C: the list of its animation players, linked at their +0x3C (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
     s32 key;                // 0x78: the key a player's track attachments are given (CreateAnimationPlayer)
     f32 speedScale;         // 0x7C: handed to the player as its speed scale
-    MotionState kin;              // 0x80
+    MotionState kin;        // 0x80
     u8 pad8C[0x90 - 0x8C];
     f32 lo;                 // 0x90
     f32 hi;                 // 0x94
     f32 out;                // 0x98
-    AnimationTrack* movedTrack;    // 0x9C: the track MoveAnimationTrackToEnd moved to the end (MoveObjectAnimationTrackToEnd tests it)
+    AnimationTrack* movedTrack; // 0x9C: the track MoveAnimationTrackToEnd moved to the end (MoveObjectAnimationTrackToEnd tests it)
     s32 targetCount;        // 0xA0
     s32* targets;           // 0xA4
     u8 padA8[0xB0 - 0xA8];
@@ -105,11 +105,11 @@ typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitAnimation(Animation* self);                      // 0x83 slot 0
-void CopyAnimation(void);                           // 0x83 slot 9 (the base class's copy)
+void CopyAnimation(void);                                 // 0x83 slot 9 (the base class's copy)
 void LoadAnimation(Animation* self, Stream83* stream);    // 0x83 slot 10
-void StartClampedKinematicValue(Animation* self);                      // 0x83 slot 16
-void SkipAnimationPlayerCopy();                               // 0x84 slot 9 (empty)
-void SkipAnimationPlayerLoad();                               // 0x84 slot 10 (empty)
-void SkipAnimationPlayerStart();                               // 0x84 slot 16 (empty)
+void StartClampedKinematicValue(Animation* self);         // 0x83 slot 16
+void SkipAnimationPlayerCopy();                           // 0x84 slot 9 (empty)
+void SkipAnimationPlayerLoad();                           // 0x84 slot 10 (empty)
+void SkipAnimationPlayerStart();                          // 0x84 slot 16 (empty)
 
 #endif

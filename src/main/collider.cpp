@@ -2158,14 +2158,14 @@ void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider*
 // A BodyContact with the fields the group solve reads and writes.
 struct GroupSolveContact {
     ContactEnd03 end[2];            // 0x00
-    Vec4 normal;                   // 0x80
+    Vec4 normal;                    // 0x80
     f32 depth;                      // 0x90
     u8 pad94[0x98 - 0x94];
     f32 bounce;                     // 0x98
     s32 kind;                       // 0x9C
     f32 limit;                      // 0xA0
     u8 padA4[0xB0 - 0xA4];
-    Vec4 relVel;                   // 0xB0
+    Vec4 relVel;                    // 0xB0
     f32 push;                       // 0xC0
     f32 impulse;                    // 0xC4
     f32 speed;                      // 0xC8

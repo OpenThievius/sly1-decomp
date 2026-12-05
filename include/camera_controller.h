@@ -31,15 +31,15 @@ struct CameraControllerVt {
     CameraControllerFn deactivate;  // 0x04: it has stopped being the top
     CameraControllerFn pushed;      // 0x08: it was pushed (PushCameraController)
     CameraControllerFn removed;     // 0x0C: it was removed (RemoveCameraControllers)
-    void (*update)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);    // 0x10: every frame, the top one
-    void* m05;                                          // 0x14: unused
+    void (*update)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt); // 0x10: every frame, the top one
+    void* m05;                      // 0x14: unused
 };
 
 // The base: the table, the camera, and a word that ActivateValueCameraController sets (g_valueCameraControllerMethods) and a
 // controller of g_onOffCameraControllerMethods uses as a pointer (its target, a class 0x63 object).
 struct CameraController {
     const CameraControllerVt* vt;       // 0x00
-    Camera* owner;             // 0x04: SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
+    Camera* owner;                      // 0x04: SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
     union {
         s32 value;          // 0x08: SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
         f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw (UpdateTargetCameraController
@@ -103,7 +103,7 @@ struct FrameCameraController : CameraController {
     u8 pad0C[0x10 - 0x0C];  // 0x0C
     Vec4 targetOffset;      // 0x10: rotated by the target's frame and added to the eye and the
                             //       point looked at (UpdateFrameCameraController); no code writes it
-    CameraFrameBlock frame;        // 0x20
+    CameraFrameBlock frame; // 0x20
 };
 
 // g_onOffCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
@@ -111,7 +111,7 @@ struct OnOffCameraController : CameraController {
     u8 pad0C[0x20 - 0x0C];  // 0x0C
     s32 mode;               // 0x20: the view's mode (OnOffCameraView, on_off_object.cpp): 0 at start, 1
                             // or 2 the orbit side, 4 free; set to 4 when no free span is found
-    s32 active;           // 0x24: ActivateOnOffCameraController sets it to 1
+    s32 active;             // 0x24: ActivateOnOffCameraController sets it to 1
     u8 pad28[0x60 - 0x28];  // 0x28
     f32 lastMoveTime;       // 0x60: the game time the camera last moved or was held
     u8 pad64[0x70 - 0x64];  // 0x64
@@ -120,7 +120,7 @@ struct OnOffCameraController : CameraController {
 // One entry of the camera's stack (Camera::stack), sorted by key.
 struct CameraControllerEntry {
     s32 key;                // 0x00: the entries are ordered by it (PushCameraController)
-    CameraController* ctl;             // 0x04: the controller
+    CameraController* ctl;  // 0x04: the controller
     void* target;           // 0x08: an object it works on (UpdateCamera calls its slot 73)
     void* arg;              // 0x0C: passed to the controller's slots
 };

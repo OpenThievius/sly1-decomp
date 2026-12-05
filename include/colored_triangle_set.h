@@ -25,7 +25,7 @@ struct TriangleColor { u8 c[4]; };
 struct TriangleList {
     TriangleColor col;      // 0x00
     s32 count;              // 0x04
-    TriangleIndices* triangles;     // 0x08
+    TriangleIndices* triangles; // 0x08
 };
 
 struct ColoredTriangleSet : BaseObject {

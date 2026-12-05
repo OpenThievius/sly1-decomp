@@ -23,7 +23,7 @@ typedef ScriptValue* (*ScriptBuiltinFn)(ScriptValue* ret, s32 count, ScriptValue
 // evaluates `count` arguments, and when `rest` is set gathers the remaining ones into one tag
 // 0x1E chain (tag 0 when there are none) after them.
 struct ScriptBuiltin {
-    ScriptBuiltinFn fn;           // 0x00: EvalScriptCall calls it
+    ScriptBuiltinFn fn;     // 0x00: EvalScriptCall calls it
     s32 count;              // 0x04: EvalScriptCall; the arguments evaluated one by one
     s32 rest;               // 0x08: EvalScriptCall; nonzero: the rest as a chain in args[count]
 };
@@ -36,7 +36,7 @@ typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 // size is not known.
 struct ScriptHostCall {
     void* self;             // 0x00: EvalScriptCall, CompareScriptValues
-    ScriptValue* (*fn)(ScriptValue* ret, void* self, s32 count, ScriptValue* args);   // 0x04: EvalScriptCall, CompareScriptValues
+    ScriptValue* (*fn)(ScriptValue* ret, void* self, s32 count, ScriptValue* args); // 0x04: EvalScriptCall, CompareScriptValues
     s32 count;              // 0x08: EvalScriptCall
 };
 
@@ -47,8 +47,8 @@ struct ScriptHostCall {
 // CopyScriptScope copies one.
 struct ScriptScope {
     s32 count;              // 0x00: SetScriptScopeParent, FindScriptVariable, CopyScriptScope
-    ScriptScope* parents[4];    // 0x04: SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
-    KeyedScriptValue* head;       // 0x14: DefineScriptVariable, FindScriptVariable, CopyScriptScope
+    ScriptScope* parents[4]; // 0x04: SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
+    KeyedScriptValue* head; // 0x14: DefineScriptVariable, FindScriptVariable, CopyScriptScope
     s32 busy;               // 0x18: FindScriptVariable
 };
 

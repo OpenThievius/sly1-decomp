@@ -24,7 +24,7 @@ struct StateResetObject : PlacedObject {
     f32 stateTime;          // 0x2D4: the game time its state last changed
     f32 stateDuration;      // 0x2D8: how long state 2 lasts (UpdateItemTimeouts)
     s32 id2DC;              // 0x2DC
-    s32 groupId;              // 0x2E0: -1 for none
+    s32 groupId;            // 0x2E0: -1 for none
     s32 targetCount;        // 0x2E4
     u8 targets[1];          // 0x2E8: the table of up to four keyed walker targets
     u8 pad2E9[0x328 - 0x2E9];
@@ -42,7 +42,7 @@ struct GuardSquad;          // include/guard_squad.h
 struct StateResetGroup {
     void* vtbl;             // 0x00: g_stateResetGroupMethods
     s32 count;              // 0x04
-    StateResetObject* items[8];          // 0x08
+    StateResetObject* items[8]; // 0x08
     s32 scheduled;          // 0x28: UpdateItemTimeouts is queued
     GuardSquad* owner;      // 0x2C: the keeper that made it (GroupAnimationEventObjects)
 };
@@ -52,7 +52,7 @@ typedef char check_StateResetGroup[sizeof(StateResetGroup) == 0x30 ? 1 : -1];
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitStateResetObject(StateResetObject* self);                       // 0x62 slot 0
 void HandleStateResetNotification(StateResetObject* self, s32 kind, StateResetMsg* msg); // 0x62 slot 13
-void StartStateResetObject(StateResetObject* self);                       // 0x62 slot 16
-void UpdateStateResetObject(void);                            // 0x62 slot 17 (empty)
+void StartStateResetObject(StateResetObject* self);                      // 0x62 slot 16
+void UpdateStateResetObject(void);                                       // 0x62 slot 17 (empty)
 
 #endif

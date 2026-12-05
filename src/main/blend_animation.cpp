@@ -63,7 +63,7 @@ struct BlendCurveView {
         struct {
             s32 weightCfg;  // 0x08: as cfg, for a weight curve
             s32 weightSeq;  // 0x0C
-            s32 weightTargets;  // 0x10
+            s32 weightTargets; // 0x10
             s32 index;      // 0x14: kind 4's index among the source's weight curves
         };
     };

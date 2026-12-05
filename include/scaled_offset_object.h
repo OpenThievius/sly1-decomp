@@ -18,7 +18,7 @@ struct ScaledOffsetObject : Collider {
 typedef char check_ScaledOffsetObject[sizeof(ScaledOffsetObject) == 0x560 ? 1 : -1];
 
 void InitScaledOffsetObject(ScaledOffsetObject* self);                  // slot 0
-void LoadScaledOffsetObject(ScaledOffsetObject* self, void* p);    // slot 10
-void StartScaledOffsetObject(ScaledOffsetObject* self);                  // slot 16
+void LoadScaledOffsetObject(ScaledOffsetObject* self, void* p);         // slot 10
+void StartScaledOffsetObject(ScaledOffsetObject* self);                 // slot 16
 
 #endif

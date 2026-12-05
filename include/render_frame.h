@@ -36,8 +36,8 @@ struct RenderFrame {
 
 typedef char check_RenderFrame[sizeof(RenderFrame) == 0x48 ? 1 : -1];
 
-extern RenderFrame g_renderFrames[2];   // render_frame.cpp
-extern RenderFrame* g_buildFrame;     // render_frame.cpp
+extern RenderFrame g_renderFrames[2]; // render_frame.cpp
+extern RenderFrame* g_buildFrame;   // render_frame.cpp
 // Where the frame being built writes its next quadword of frame data (BeginRenderFrame points it
 // at the frame's data; the model drawing advances it a quadword at a time).
 extern Quad4* g_buildFrameData;     // render_frame.cpp

@@ -93,24 +93,24 @@ typedef char check_ListedKeepObject[sizeof(ListedKeepObject) == 0x40 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // 0x6E slot 10
-void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other);   // 0x6E slot 21
+void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // 0x6E slot 21
 void InitTargetCurve(TargetCurve* self);                          // 0x6F slot 0
-void RegisterTargetCurve(TargetCurve* self);                          // 0x6F slot 6
-void UnregisterTargetCurve(TargetCurve* self);                          // 0x6F slot 7
-void CopyTargetCurve(TargetCurve* self, TargetCurve* src);                          // 0x6F slot 9
-void PostLoadTargetCurve(TargetCurve* self);                          // 0x6F slot 15
-void InitTargetVector(TargetVector* self);                         // 0x70 slot 0
-void RegisterTargetVector(TargetVector* self);                         // 0x70 slot 6
-void UnregisterTargetVector(TargetVector* self);                         // 0x70 slot 7
-void CopyTargetVector(TargetVector* self, TargetVector* src);                         // 0x70 slot 9
-void StartTargetVector(TargetVector* self);                         // 0x70 slot 16
-void InitRail(Rail* self);                                  // 0x71 slot 0
-void RegisterRail(Rail* self);                                  // 0x71 slot 6
+void RegisterTargetCurve(TargetCurve* self);                      // 0x6F slot 6
+void UnregisterTargetCurve(TargetCurve* self);                    // 0x6F slot 7
+void CopyTargetCurve(TargetCurve* self, TargetCurve* src);        // 0x6F slot 9
+void PostLoadTargetCurve(TargetCurve* self);                      // 0x6F slot 15
+void InitTargetVector(TargetVector* self);                        // 0x70 slot 0
+void RegisterTargetVector(TargetVector* self);                    // 0x70 slot 6
+void UnregisterTargetVector(TargetVector* self);                  // 0x70 slot 7
+void CopyTargetVector(TargetVector* self, TargetVector* src);     // 0x70 slot 9
+void StartTargetVector(TargetVector* self);                       // 0x70 slot 16
+void InitRail(Rail* self);                                        // 0x71 slot 0
+void RegisterRail(Rail* self);                                    // 0x71 slot 6
 void UnregisterRail(Rail* self);                                  // 0x71 slot 7
-void CopyRail(Rail* self, Rail* src);                                  // 0x71 slot 9
-void StartRail(Rail* self);                                  // 0x71 slot 16
-void RegisterListedKeepObject(ListedKeepObject* self);                     // 0x72 slot 6
-void UnregisterListedKeepObject(ListedKeepObject* self);                     // 0x72 slot 7
+void CopyRail(Rail* self, Rail* src);                             // 0x71 slot 9
+void StartRail(Rail* self);                                       // 0x71 slot 16
+void RegisterListedKeepObject(ListedKeepObject* self);            // 0x72 slot 6
+void UnregisterListedKeepObject(ListedKeepObject* self);          // 0x72 slot 7
 void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src); // 0x72 slot 9
 
 #endif

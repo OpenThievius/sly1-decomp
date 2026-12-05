@@ -28,13 +28,13 @@ struct ObjectSubGroup : PlacedObject {
     void* meshPoints;       // 0x2F0  the points,
     s32 meshLinkCount;      // 0x2F4  and the links' count
     void* faceTree;         // 0x2F8: and the links (the face tree)
-    LevelInfo* levelEntry; // 0x2FC: the level entry it shows (GetLevelIdByKey)
+    LevelInfo* levelEntry;  // 0x2FC: the level entry it shows (GetLevelIdByKey)
     s32 defaultFadeValue;   // 0x300
     s32 flagSource;         // 0x304: which entry word holds the flag
     s32 flaggedFadeText;    // 0x308
     s32 flaggedFadeValue;   // 0x30C
     s32 count;              // 0x310: how many children
-    BaseObject** items;            // 0x314: the children, each created by CreateTypedRecord
+    BaseObject** items;     // 0x314: the children, each created by CreateTypedRecord
     s32 exitFadeStyle;      // 0x318: the ScreenFadeStyle of the fade out of the level
     f32 fadeTime;           // 0x31C
     f32 nearWaitTime;       // 0x320: the time the player must have been in range of f2E8 (UpdateObjectSubGroup)
@@ -46,6 +46,6 @@ typedef char check_ObjectSubGroup[sizeof(ObjectSubGroup) == 0x330 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void LoadObjectSubGroup(ObjectSubGroup* self, void* s3);         // 0x7D slot 10
-void StartObjectSubGroup(ObjectSubGroup* self);                       // 0x7D slot 16
+void StartObjectSubGroup(ObjectSubGroup* self);                  // 0x7D slot 16
 
 #endif

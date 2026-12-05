@@ -16,12 +16,12 @@ struct __attribute__((packed)) PackedWord8 {
 struct PairController;  // pair_controller.h
 
 struct SoundStateObject : Collider {
-    s32 state;  // 0x550: -1 at set-up (InitSoundStateObject)
+    s32 state;      // 0x550: -1 at set-up (InitSoundStateObject)
     f32 stateTime;  // 0x554: the time of the last state change (SetSoundStateObjectState)
-    PairController* controller;  // 0x558: the pair controller that keeps it in its lists (ResolvePairControllerLinks); no reader
+    PairController* controller; // 0x558: the pair controller that keeps it in its lists (ResolvePairControllerLinks); no reader
     void* soundId;  // 0x55C: the sound's id (slot 16 starts it)
-    void* soundHandle;  // 0x560: the sound's handle (CreateStateWalker)
-    BaseObject* anchorChild;  // 0x564: the first child of kind 0x7E (slot 16)
+    void* soundHandle; // 0x560: the sound's handle (CreateStateWalker)
+    BaseObject* anchorChild; // 0x564: the first child of kind 0x7E (slot 16)
     union {
         PackedWord8 keptBytes;  // 0x568: kept across slot 9 (CopySoundStateObject)
         SoundStateObject* listNext; // 0x568: the link in the gauge collider's lists (RaiseAssistForSwampSkiffResult)

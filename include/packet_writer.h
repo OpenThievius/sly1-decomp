@@ -20,7 +20,7 @@ struct PacketWriter;
 
 struct PacketWriterVt {
     s16 adj0; s16 idx0; void* fn0;                                              // 0x00
-    s16 adj1; s16 idx1; void (*close)(PacketWriter* self, s32 flag);                   // 0x08
+    s16 adj1; s16 idx1; void (*close)(PacketWriter* self, s32 flag);            // 0x08
 };
 
 // Two of these sit on a caller's stack as 0x30 bytes (BuildTexturePackets and UploadFontImages), so the
@@ -37,7 +37,7 @@ struct PacketWriter {
     };
     s32 padsOnClose;        // 0x10: nonzero: closing pads `cur` to 16 bytes (CloseDmaTag)
     s32 closesThroughTable; // 0x14: nonzero (set by InitGifPacket): closing calls the virtual (CloseDmaTag)
-    const PacketWriterVt* vt;     // 0x18
+    const PacketWriterVt* vt; // 0x18
     union {
         u32* openTag;       // 0x1C: the open packet's header word (CloseGifTag)
         u8* block;          // (BeginGifTag)

@@ -41,7 +41,7 @@ struct PalLayoutBuilder : LayoutBuilder {
 
 // The base element (US ScreenElement), 0x570 bytes.
 struct PalScreenElement {
-    const ScreenElementMethods* vt;   // 0x000
+    const ScreenElementMethods* vt; // 0x000
     Font* font;                 // 0x004
     u16 text[0x200];            // 0x008: the text, 16-bit; its first character is the visible flag
     PalTextLines lines;         // 0x408: the text's line breaks
@@ -260,7 +260,7 @@ struct PalButtonHintElement : PalScreenElement {
 // US StackedCaptionGroup.
 struct PalStackedCaptionGroup : PalScreenElement {
     s32 count;                  // 0x570
-    PalButtonHintElement items[4];  // 0x574: 0x570 bytes each
+    PalButtonHintElement items[4]; // 0x574: 0x570 bytes each
 };
 
 // US CyclingGlyphElement.
@@ -276,8 +276,8 @@ struct PalTitleElement : PalScreenElement {
 // US PromptElement.
 struct PalPromptElement : PalScreenElement {
     s32 controllerConnected;                  // 0x570: US PromptElement::controllerConnected
-    s32 offersResume;                  // 0x574: US PromptElement::offersResume
-    s32 pending;                // 0x578
+    s32 offersResume;                         // 0x574: US PromptElement::offersResume
+    s32 pending;                              // 0x578
 };
 
 #endif

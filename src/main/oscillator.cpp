@@ -551,8 +551,8 @@ struct OscillatorEntry {
         Vec4 cosineB;      // 0x30: kind 0: the cosine term's vector of the frames B rows
         Vec4 angleNoise;   // 0x30: kind 1: a NoiseBlend (the second angle)
     };
-    Vec4 sineA;            // 0x40: kind 0: the sine term's vector of the frames A rows
-    Vec4 sineB;            // 0x50: kind 0: the sine term's vector of the frames B rows
+    Vec4 sineA;             // 0x40: kind 0: the sine term's vector of the frames A rows
+    Vec4 sineB;             // 0x50: kind 0: the sine term's vector of the frames B rows
     s32 row;                // 0x60: kind 0: the first of the two rows it writes
     f32 scale;              // 0x64
     f32 frequency;          // 0x68: how fast the phase advances with the game clock

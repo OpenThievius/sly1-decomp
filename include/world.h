@@ -72,8 +72,8 @@ struct CloneBatch { s32 count; PlacedObject** values; };
 struct World : BaseObject {
     s32 colliderCount;      // 0x34: the 0x03 objects in the world (RegisterCollider, UnregisterCollider)
     s32 bodyCount;          // 0x38: the bodies among them (0x03 objects without a parent)
-    ObjectList bodies;          // 0x3C: the bodies, linked at Collider::bodyLink (offset 0x2D0)
-    ObjectList rootObjects;     // 0x48: the objects without a parent (AddObjectToParentList)
+    ObjectList bodies;      // 0x3C: the bodies, linked at Collider::bodyLink (offset 0x2D0)
+    ObjectList rootObjects; // 0x48: the objects without a parent (AddObjectToParentList)
     ObjectList rootPlacedObjects; // 0x54: the placed objects without a parent (RegisterPlacedObject)
     UpdatedObjectList pendingStarts; // 0x60: the objects IsObjectTreeAtRest tries to start
     UpdatedObjectList updatedObjects; // 0x6C: the objects updated every frame
@@ -82,55 +82,55 @@ struct World : BaseObject {
     void* objectsById[0x95]; // 0x1884: the objects by id, chained at BaseObject::nextById (GatherObjectsById)
     void* sweepAxes;        // 0x1AD8: 0x4800 bytes, the three sweep axes (world_contacts.cpp)
     void* tablePairFlags;   // 0x1ADC: 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
-    BodyContactTable* tables;     // 0x1AE0: the bodies' contact tables (ReleaseContactTable numbers one by its place)
+    BodyContactTable* tables; // 0x1AE0: the bodies' contact tables (ReleaseContactTable numbers one by its place)
     BodyContactTable* freeTables; // 0x1AE4: the tables not in use (TakeContactTable takes the first)
     BodyContactTable* usedTables; // 0x1AE8: the tables in use
     s32 sweepSorted;        // 0x1AEC: whether the sweep axes are sorted
-    FreeListPool contactRowPool;  // 0x1AF0: 0x10-byte records, the contact rows (ReleaseContactTable gives them back)
-    FreeListPool contactPool;     // 0x1AFC: 0xE0-byte records, the contacts (ExtractContactsByPartMode)
+    FreeListPool contactRowPool; // 0x1AF0: 0x10-byte records, the contact rows (ReleaseContactTable gives them back)
+    FreeListPool contactPool; // 0x1AFC: 0xE0-byte records, the contacts (ExtractContactsByPartMode)
     FreeListPool attachRecordPool; // 0x1B08: the 0x10-byte attach records (TakeAttachRecord, ReleaseAttachRecords)
-    FreeListPool queuedCallPool;  // 0x1B14: the 0x14-byte QueuedCall entries (TakeCallRecord, ReleaseCallRecords)
-    FreeListPool attachmentPool;  // 0x1B20: the Attachment records (CreatePoseSource takes one, ReleasePoseSource gives it back)
-    FreeListPool effectPool;      // 0x1B2C: the 0x140-byte Effect records (CreateEffect), 0x180 of them
-    EffectOwner* freeEffectOwners;  // 0x1B38: the unused effect owners, linked through nextFree
+    FreeListPool queuedCallPool; // 0x1B14: the 0x14-byte QueuedCall entries (TakeCallRecord, ReleaseCallRecords)
+    FreeListPool attachmentPool; // 0x1B20: the Attachment records (CreatePoseSource takes one, ReleasePoseSource gives it back)
+    FreeListPool effectPool; // 0x1B2C: the 0x140-byte Effect records (CreateEffect), 0x180 of them
+    EffectOwner* freeEffectOwners; // 0x1B38: the unused effect owners, linked through nextFree
     EffectOwner* sharedEffectOwner; // 0x1B3C: the owner handed to every flag 0 request
     FreeListPool listedRecordPool; // 0x1B40: the 0x10C0-byte records world-listed objects own (AcquireOwnedRecord)
-    FreeListPool renderSlotPool;  // 0x1B4C: the pooled slots a render node holds (PushFreeSlot in render_frame)
+    FreeListPool renderSlotPool; // 0x1B4C: the pooled slots a render node holds (PushFreeSlot in render_frame)
     FreeListPool animationPlayerPool; // 0x1B58: the 0xEC-byte AnimationPlayer records (NewAnimationPlayer)
-    ObjectList animationPlayers;  // 0x1B64: the animation players (link offset 0x34)
+    ObjectList animationPlayers; // 0x1B64: the animation players (link offset 0x34)
     ObjectList listedAnimationPlayers; // 0x1B70: the animation players of listed objects (link offset 0x34)
     UpdatedObjectList endedAnimationPlayers; // 0x1B7C: the players that ended, given back to animationPlayerPool after the update
     FreeListPool walkerHandlePool; // 0x1B88: the 0x40-byte StateWalker handles (CreateStateWalker)
-    ObjectList walkerHandles;   // 0x1B94: the handles in use (CreateStateWalker adds each)
+    ObjectList walkerHandles; // 0x1B94: the handles in use (CreateStateWalker adds each)
     FreeListPool soundRecordPool; // 0x1BA0: the free sound records (StopWorldSoundRecords)
-    ObjectList soundRecords;    // 0x1BAC: the sound records (StopWorldSoundRecords walks them)
+    ObjectList soundRecords; // 0x1BAC: the sound records (StopWorldSoundRecords walks them)
     FreeListPool soundLevelEntryPool; // 0x1BB8: the sound level entries (RemoveSoundLevelEntry gives one back)
     ObjectList soundLevelEntries; // 0x1BC4: the sound level entries in use (ClearSoundLevels walks them)
     FreeListPool delayedMessagePool; // 0x1BD0: the 0x70-byte delayed messages SendMessageAfterDelay queues in delayedMessages
     ObjectList delayedMessages; // 0x1BDC: the queued delayed messages (link offset 0x64)
-    ObjectList coneVolumes;     // 0x1BE8: class 0x51's objects (RemoveConeVolumeFromWorldList)
+    ObjectList coneVolumes; // 0x1BE8: class 0x51's objects (RemoveConeVolumeFromWorldList)
     FreeListPool rangeRecordPool; // 0x1BF4: the 0x2E0-byte records of PlacedObject::rangeRecord
-    ObjectList rangeRecords;    // 0x1C00: the PlacedObject::rangeRecord records in use
-    FreeListPool touchNodePool;   // 0x1C0C: the 8-byte touch nodes (AllocateTouchNode, FreeTouchNodes)
-    FreeListPool clockNodePool;   // 0x1C18: the nodes of the two lists below (UpdateEffectSpawner's AddObjectNodeToWorld)
+    ObjectList rangeRecords; // 0x1C00: the PlacedObject::rangeRecord records in use
+    FreeListPool touchNodePool; // 0x1C0C: the 8-byte touch nodes (AllocateTouchNode, FreeTouchNodes)
+    FreeListPool clockNodePool; // 0x1C18: the nodes of the two lists below (UpdateEffectSpawner's AddObjectNodeToWorld)
     ObjectList worldClockNodes; // 0x1C24: the nodes of objects on the world clock
-    ObjectList stepClockNodes;  // 0x1C30: the nodes of objects on the frame step clock
-    ObjectList objectGroups;    // 0x1C3C: class 0x53's objects
-    ObjectList objectCyclers;   // 0x1C48: class 0x40's objects (offset 0x5DC)
-    ObjectList pickupList;      // 0x1C54: the pickups (include/pickup.h)
+    ObjectList stepClockNodes; // 0x1C30: the nodes of objects on the frame step clock
+    ObjectList objectGroups; // 0x1C3C: class 0x53's objects
+    ObjectList objectCyclers; // 0x1C48: class 0x40's objects (offset 0x5DC)
+    ObjectList pickupList;  // 0x1C54: the pickups (include/pickup.h)
     ObjectList objectGatherers; // 0x1C60: class 0x41's objects (offset 0x600)
-    ObjectList gatherTargets;   // 0x1C6C: class 0x7C's objects (RegisterGatherTarget, UnregisterGatherTarget)
-    ObjectList pooledObjects;   // 0x1C78: class 0x46's objects (offset 0x56C)
-    ObjectList listedPoints;    // 0x1C84: class 0x81's objects
-    ObjectList rails;           // 0x1C90: the rails (class 0x71)
+    ObjectList gatherTargets; // 0x1C6C: class 0x7C's objects (RegisterGatherTarget, UnregisterGatherTarget)
+    ObjectList pooledObjects; // 0x1C78: class 0x46's objects (offset 0x56C)
+    ObjectList listedPoints; // 0x1C84: class 0x81's objects
+    ObjectList rails;       // 0x1C90: the rails (class 0x71)
     ObjectList listedKeepObjects; // 0x1C9C: class 0x72's objects
-    ObjectList timedGroups;     // 0x1CA8: class 0x31's objects (offset 0xAF0)
+    ObjectList timedGroups; // 0x1CA8: class 0x31's objects (offset 0xAF0)
     ObjectList registeredListedObjects; // 0x1CB4: class 0x4D's objects after their slot 6 registers them
     ObjectList unregisteredListedObjects; // 0x1CC0: class 0x4D's objects from their slot 0 until slot 6
-    ObjectList listedAgents;    // 0x1CCC: class 0x10's objects (offset 0xC10)
+    ObjectList listedAgents; // 0x1CCC: class 0x10's objects (offset 0xC10)
     ObjectList runningColorFades; // 0x1CD8: the colour fades that are running (StartColorFade), linked at +0x34
-    Vault* vault;               // 0x1CE4: the level's vault while it is not opened (StartVault)
-    BaseObject* keyedObjects[31];  // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
+    Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)
+    BaseObject* keyedObjects[31]; // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
                                    //         [11] is class 0x32's default for its +0x5D4 (SetupSequencedObject),
                                    //         [30] is told (slot 27) when a 0x55-family object ends
     union {
@@ -149,14 +149,14 @@ struct World : BaseObject {
     s32 volumeChannel2On;   // 0x1D78: 0 silences volume channel 2 at load (LoadWorld)
     f32 volumeChannel1Factor; // 0x1D7C
     s32 soundCount;         // 0x1D80: the number of soundEntries (AddWorldSoundEntry)
-    WorldSoundEntry soundEntries[16];  // 0x1D84: the level's sounds, started by StartWorldSoundEntries
+    WorldSoundEntry soundEntries[16]; // 0x1D84: the level's sounds, started by StartWorldSoundEntries
     void* valueListObject;  // 0x1EC4: the class 0x86 object (InitValueListObject)
     QueuedCall* queuedCallHead; // 0x1EC8: the callback list's first entry (AppendQueuedCall appends, RunQueuedCalls runs them)
     QueuedCall* queuedCallTail; // 0x1ECC: its last
     s32 regroupCount;       // 0x1ED0: objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
     PlacedObject** regroupObjects; // 0x1ED4: 0x1000 bytes, the queue QueueObjectForRegroup appends to
     u8 pad1ED8[0x1EE0 - 0x1ED8];
-    Vec4 gravity;          // 0x1EE0: every 0x03 object's at set-up (InitCollider)
+    Vec4 gravity;           // 0x1EE0: every 0x03 object's at set-up (InitCollider)
     s32 scriptEntryCount;   // 0x1EF0: the number of f1EF4 entries
     void* scriptEntries;    // 0x1EF4: 8-byte entries, a key and a value (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
     s32 scopeVariableId;    // 0x1EF8
@@ -164,7 +164,7 @@ struct World : BaseObject {
     CloneBatch cloneBatches[8]; // 0x1F00: the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
     u8 pad1F40[0x2300 - 0x1F40];
     s32 clueBottleCount;    // 0x2300: the level's clue bottles (InitClueBottle numbers them)
-    s32 flaggedObjectCount;          // 0x2304: numbers class 0x38's objects (InitFlaggedObject)
+    s32 flaggedObjectCount; // 0x2304: numbers class 0x38's objects (InitFlaggedObject)
     f32 deadlineTime;       // 0x2308: the game time the timer notifier waits for
     f32 timerDuration;      // 0x230C
     void* commentaryRecord; // 0x2310
@@ -188,6 +188,6 @@ typedef char check_World[sizeof(World) == 0x2360 ? 1 : -1];
 extern World* g_currentWorld;
 
 void InitWorldPools(World* self);      // 0x6C slot 0
-void UpdateWorld(World* self, f32 dt);      // 0x6C slot 17 (every frame)
+void UpdateWorld(World* self, f32 dt); // 0x6C slot 17 (every frame)
 
 #endif

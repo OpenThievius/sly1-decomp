@@ -19,9 +19,9 @@
 // One link's step of the chain StartChainLink builds (and one more for the tip): where the link is,
 // how it moves, which way it points at rest, its length and its object.
 struct ChainStep {
-    Vec4 pos;              // 0x00: the link's world position (its object's worldPos at start)
-    Vec4 vel;              // 0x10: its velocity (ComputeObjectMotionInFrame; SimulateChain integrates it)
-    Vec4 restOffset;       // 0x20: the next link's position in this link's frame (the head's tipOffset for
+    Vec4 pos;               // 0x00: the link's world position (its object's worldPos at start)
+    Vec4 vel;               // 0x10: its velocity (ComputeObjectMotionInFrame; SimulateChain integrates it)
+    Vec4 restOffset;        // 0x20: the next link's position in this link's frame (the head's tipOffset for
                             //       the last): SimulateChain turns the link so that it points along its segment
     f32 length;             // 0x30: the length of the segment from the link above (its offset's length)
     PlacedObject* node;     // 0x34: the link's object
@@ -40,7 +40,7 @@ struct ChainLink : PlacedObject {
     f32 maxBend;            // 0x2EC: the angle a step may bend from the one before
     s32 iterations;         // 0x2F0: the substeps SimulateChain divides the frame into
     u8 pad2F4[0x300 - 0x2F4];
-    Vec4 gravity;          // 0x300: added to every free step's velocity each frame
+    Vec4 gravity;           // 0x300: added to every free step's velocity each frame
     s32 headSwings;         // 0x310: nonzero, the head's own segment swings too (steps from 1; its rest direction is the
                             //        head's rotation in its parent's frame) and a chain of one link is kept; zero, the
                             //        first segment follows the head (steps from 2) [inference]

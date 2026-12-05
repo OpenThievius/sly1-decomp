@@ -551,7 +551,7 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
 // A hit CollectMeshHits gives (0x30 bytes): the surface's normal at 0x10, the depth at 0x20.
 struct PickupMeshHit {
     u8 pad0[0x10];
-    Vec4 normal;           // 0x10
+    Vec4 normal;            // 0x10
     f32 depth;              // 0x20
     u8 pad24[0x30 - 0x24];
 };

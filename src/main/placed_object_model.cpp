@@ -1605,7 +1605,7 @@ struct MeshRangeCache {
 };
 struct PartLightCache {
     u8 pad0[4];
-    MeshRangeCache* items;    // 0x04
+    MeshRangeCache* items;  // 0x04
     s32 lightFrame;         // 0x08
     s32 lightCount;         // 0x0C
     u8 pad10[0x18 - 0x10];
@@ -1622,10 +1622,10 @@ struct PartDrawRequest {
     f32 alpha;              // 0x54
     u8 pad58[8];
     Quad16 center;          // 0x60
-    PartOwner* owner;    // 0x70
-    PartSkin* skin;      // 0x74
+    PartOwner* owner;       // 0x70
+    PartSkin* skin;         // 0x74
     ModelPart* part;        // 0x78
-    PartLightCache* cache; // 0x7C
+    PartLightCache* cache;  // 0x7C
 };
 struct PartHeaderBatch {
     Mat4A m;                // 0x00

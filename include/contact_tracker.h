@@ -21,7 +21,7 @@ struct ContactTracker;
 // owner's children and from the ids it keeps, AddTrackedKey adds an id, AddTrackedNode adds an
 // object, RemoveTrackedNode removes one).
 struct ContactTrackerRecord {
-    ContactTracker* owner;             // 0x00: the object it is in
+    ContactTracker* owner;  // 0x00: the object it is in
     u32 hitKind;            // 0x04: the kind of hit it deals (HitKind: knockback at set-up, a pit or
                             // water in some owners): the player's immunity test, InitHitRequest
     f32 f08;                // 0x08: 150.0 at set-up
@@ -45,8 +45,8 @@ struct HeldContact {
 // sets up the record; slot 17 (CollectTouchingObjects) collects up to ten of the other bodies' objects it
 // touches in `slots`.
 struct ContactTracker : Collider {
-    ContactTrackerRecord rec;              // 0x550
-    HeldContact slots[10];       // 0x670
+    ContactTrackerRecord rec; // 0x550
+    HeldContact slots[10];  // 0x670
     s32 count;              // 0x850
     u8 pad854[0x860 - 0x854];
 };
@@ -61,11 +61,11 @@ typedef char check_OverlapTracker[sizeof(OverlapTracker) == 0x860 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitContactTracker(ContactTracker* self);                       // 0x36 slot 0
-void CopyContactTracker(ContactTracker* self, ContactTracker* src);                       // 0x36 slot 9
-void StartContactTracker(ContactTracker* self);                       // 0x36 slot 16
-void CollectTouchingObjects(ContactTracker* self, f32 dt);                       // 0x36 slot 17
+void CopyContactTracker(ContactTracker* self, ContactTracker* src);  // 0x36 slot 9
+void StartContactTracker(ContactTracker* self);                      // 0x36 slot 16
+void CollectTouchingObjects(ContactTracker* self, f32 dt);           // 0x36 slot 17
 void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf); // 0x36 slot 36 (the common slot)
-int PrepareContactTrackerHit(ContactTracker* self, void* source, HitRequest* offer);                        // 0x36 slot 71
-void InitOverlapTracker(OverlapTracker* o);                       // 0x37 slot 0
+int PrepareContactTrackerHit(ContactTracker* self, void* source, HitRequest* offer); // 0x36 slot 71
+void InitOverlapTracker(OverlapTracker* o);                          // 0x37 slot 0
 
 #endif

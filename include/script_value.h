@@ -49,8 +49,8 @@ struct ScriptValue {
         f32 f;                  // 0x04: 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
         f32* v;                 // 0x04: 0x16..0x1A, the pooled floats (SetScriptValueVectorA..SetScriptValueTriple, AreScriptValuesEqual)
         void* p;                // 0x04: 0x1C 0x20 (SetScriptValuePointer, SetScriptValuePointerB); a payload (CloneScriptValue, ReleaseScriptValuePayload)
-        ScriptValueNode* node;      // 0x04: 0x1E (SetScriptValueChain, CloneScriptValue)
-        ScriptValueRecord* rec;           // 0x04: 0x1F (SetScriptValueRecord, CloneScriptValue)
+        ScriptValueNode* node;  // 0x04: 0x1E (SetScriptValueChain, CloneScriptValue)
+        ScriptValueRecord* rec; // 0x04: 0x1F (SetScriptValueRecord, CloneScriptValue)
     };
 
     // The 16-byte vector a tag 0x16 or 0x18 value points to (FindScriptObjectsInBox). Inlined on an
@@ -77,8 +77,8 @@ typedef char check_ScriptValueNode[sizeof(ScriptValueNode) == 0xC ? 1 : -1];
 // of them, AddKeyedValue pushes one, UpdateKeyedValue and FindKeyedValue find one by key.
 struct KeyedScriptValue {
     s32 key;                    // 0x00: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
-    ScriptValue value;              // 0x04: AddKeyedValue, UpdateKeyedValue (AssignScriptValue), FindKeyedValue
-    KeyedScriptValue* next;           // 0x0C: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
+    ScriptValue value;          // 0x04: AddKeyedValue, UpdateKeyedValue (AssignScriptValue), FindKeyedValue
+    KeyedScriptValue* next;     // 0x0C: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
 };
 
 typedef char check_KeyedScriptValue[sizeof(KeyedScriptValue) == 0x10 ? 1 : -1];
@@ -96,10 +96,10 @@ typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : 
 // EvalScriptBody and CallScriptFunction run it; CompareScriptValues compares paramCount, takesRest, scope and body.
 struct ScriptValueRecord {
     s32 scope;                     // 0x00: the scope it was defined in (EvalScriptLambda)
-    s32 params;                     // 0x04: the chain of its parameter nodes
-    s32 paramCount;                     // 0x08: how many parameters
-    s32 takesRest;                     // 0x0C: 1 when a tag-0x13 marker makes it take the rest of the arguments
-    s32 body;                    // 0x10: its body (EvalScriptBody, CallScriptFunction)
+    s32 params;                    // 0x04: the chain of its parameter nodes
+    s32 paramCount;                // 0x08: how many parameters
+    s32 takesRest;                 // 0x0C: 1 when a tag-0x13 marker makes it take the rest of the arguments
+    s32 body;                      // 0x10: its body (EvalScriptBody, CallScriptFunction)
 };
 
 typedef char check_ScriptValueRecord[sizeof(ScriptValueRecord) == 0x14 ? 1 : -1];

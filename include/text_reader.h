@@ -24,7 +24,7 @@ struct TextReader {
         char* start;        // 0x00: the text's start, as WrapTextLines backs up to it
     };
     char* cur;              // 0x04: ReadTextChar
-    Font* font;            // 0x08: ReadTextChar, SumTextWidth, DrawAlignedText
+    Font* font;             // 0x08: ReadTextChar, SumTextWidth, DrawAlignedText
     Font* defaultFont;      // 0x0C: the third argument; ReadTextChar, MeasureTextHeight, MeasureText
     Font inlineFont;        // 0x10: ReadTextChar, DrawAlignedText; InitTextReader sets its word 0x4C
     s32 fontChanged;        // 0x98: RewindTextReader, ReadTextChar, DrawAlignedText

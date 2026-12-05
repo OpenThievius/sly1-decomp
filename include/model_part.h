@@ -23,7 +23,7 @@ struct FadeCubic {
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * (c[2] + t * c[3])); }
 };
 struct ModelPartFade {
-    Vec4 axis;             // 0x00: the part's facing, turned by the object's transform
+    Vec4 axis;              // 0x00: the part's facing, turned by the object's transform
     FadeCubic cubic;        // 0x10: its weight by how squarely the camera sees it
 };
 
@@ -52,7 +52,7 @@ struct ModelLink {
 // One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the
 // three packets the strip builders made for it, and the bones that move it.
 struct ModelStrip {
-    Vec4 pos;              // 0x00: the centre of its bounding sphere (w unused)
+    Vec4 pos;               // 0x00: the centre of its bounding sphere (w unused)
     f32 radius;             // 0x10
     u32 f14;                // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->f12
     StripMesh* mesh;        // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
@@ -75,7 +75,7 @@ struct ModelMorph {
 };
 
 struct ModelPart {
-    Vec4 pos;              // 0x00: the part's point in the object
+    Vec4 pos;               // 0x00: the part's point in the object
     f32 radius;             // 0x10
     s32 kind;               // 0x14: its draw request's kind (a byte of the stream); 2 once a sparkle holds it
     s32 lit;                // 0x18: set by the lit strip builder: DrawModelPart collects lights for it

@@ -44,12 +44,12 @@ struct WeightCurveVt {
     WeightCurveEval eval;      // 0x00
     WeightCurveRead read;      // 0x04
     WeightCurveTimes times;    // 0x08
-    void* m3;                   // 0x0C: 0
+    void* m3;                  // 0x0C: 0
 };
 
 struct WeightCurve {
     const WeightCurveVt* vt;   // 0x00
-    s32 kind;                   // 0x04: 0..4
+    s32 kind;                  // 0x04: 0..4
 };
 
 // A key of a kind 0 curve (g_weightCurveKind0Methods): a value with a kind (5: a constant to the next key)
@@ -68,11 +68,11 @@ struct ControlPointWeightKey {
     f32 time;               // 0x00
     f32 value;              // 0x04
     s32 c;                  // 0x08
-    f32 inHandleTime;                  // 0x0C: the in-handle's time, read from the stream (ReadControlPointWeightCurve); the segment ending at this key passes it as SolveBezierSegment's endHandleTime
-    f32 inHandleValue;                  // 0x10: the in-handle's value: value minus the stream's offset; SolveBezierSegment's endHandleValue
+    f32 inHandleTime;       // 0x0C: the in-handle's time, read from the stream (ReadControlPointWeightCurve); the segment ending at this key passes it as SolveBezierSegment's endHandleTime
+    f32 inHandleValue;      // 0x10: the in-handle's value: value minus the stream's offset; SolveBezierSegment's endHandleValue
     s32 kind;               // 0x14: 5 holds the value over the segment it starts (EvaluateControlPointWeightCurve)
-    f32 outHandleTime;                  // 0x18: the out-handle's time; SolveBezierSegment's startHandleTime for the segment this key starts
-    f32 outHandleValue;                  // 0x1C: the out-handle's value: value plus the stream's offset; SolveBezierSegment's startHandleValue
+    f32 outHandleTime;      // 0x18: the out-handle's time; SolveBezierSegment's startHandleTime for the segment this key starts
+    f32 outHandleValue;     // 0x1C: the out-handle's value: value plus the stream's offset; SolveBezierSegment's startHandleValue
 };
 
 // A key of a kind 2 curve (g_weightCurveKind2Methods): linear (ReadLinearWeightCurve, EvaluateLinearWeightCurve).
@@ -84,31 +84,31 @@ struct LinearWeightKey {
 // Kinds 0..2: a count and the keys.
 struct TangentWeightCurve : WeightCurve {
     s32 count;              // 0x08
-    TangentWeightKey* keys;      // 0x0C
+    TangentWeightKey* keys; // 0x0C
 };
 struct ControlPointWeightCurve : WeightCurve {
     s32 count;              // 0x08
-    ControlPointWeightKey* keys;      // 0x0C
+    ControlPointWeightKey* keys; // 0x0C
 };
 struct LinearWeightCurve : WeightCurve {
     s32 count;              // 0x08
-    LinearWeightKey* keys;      // 0x0C
+    LinearWeightKey* keys;  // 0x0C
 };
 
 // What a blend (kinds 3 and 4) is made of: an animation-like record with a length at +0x34
 // and a table of (weight, record) pairs at +0xB8 (stride +0xB0, count +0xB4).
 struct BlendSource {
-    u8 pad00[0x34]; // 0x00
+    u8 pad00[0x34];         // 0x00
     f32 length;             // 0x34
 };
 struct BlendEntry {
     f32 weight;             // 0x00
-    BlendSource* sub;      // 0x04
+    BlendSource* sub;       // 0x04
 };
 struct BlendConfig {
-    u8 pad00[0x34]; // 0x00
+    u8 pad00[0x34];         // 0x00
     f32 length;             // 0x34
-    u8 pad38[0xB0 - 0x38]; // 0x38
+    u8 pad38[0xB0 - 0x38];  // 0x38
     s32 stride;             // 0xB0
     s32 count;              // 0xB4
     u8* base;               // 0xB8: count records of `stride` bytes (BlendEntry first)
@@ -120,14 +120,14 @@ struct BlendTimeScale {
 struct BlendSequence {
     s32 stride;             // 0x00: the offset of a record's (start, scale) pairs
     s32 count;              // 0x04
-    BlendTimeScale* pairs; // 0x08
+    BlendTimeScale* pairs;  // 0x08
 };
 
 // Kinds 3 and 4: a weighted mix of other weight curves, one for each record of the config
 // (EvaluateAngleBlendCurve mixes angles, EvaluateValueBlendCurve sums values).
 struct AngleBlendWeightCurve : WeightCurve {
     BlendConfig* cfg;      // 0x08
-    BlendSequence* seq;      // 0x0C
+    BlendSequence* seq;    // 0x0C
     WeightCurve** targets; // 0x10: one for each record of cfg
 };
 struct ValueBlendWeightCurve : AngleBlendWeightCurve {
@@ -149,39 +149,39 @@ struct PositionCurveVt {
     PositionCurveEval eval;         // 0x00
     PositionCurveRead read;         // 0x04
     PositionCurveTimes times;       // 0x08
-    void* m3;                   // 0x0C: 0
+    void* m3;                       // 0x0C: 0
 };
 
 struct PositionCurve {
     const PositionCurveVt* vt;      // 0x00
-    s32 kind;                   // 0x04: 0..2
+    s32 kind;                       // 0x04: 0..2
 };
 
 // A key of a kind 1 curve: a time and three vectors (ReadVectorKeys reads it, EvaluateVectorKeyCurve
 // evaluates it).
 struct __attribute__((aligned(16))) VectorKey {
     f32 time;               // 0x00
-    u8 pad04[0x10 - 0x04]; // 0x04
-    Vec4 v0;               // 0x10
-    Vec4 v1;               // 0x20
-    Vec4 v2;               // 0x30
+    u8 pad04[0x10 - 0x04];  // 0x04
+    Vec4 v0;                // 0x10
+    Vec4 v1;                // 0x20
+    Vec4 v2;                // 0x30
 };
 
 // Kind 0 (g_positionCurveKind0Methods, 0x30 bytes): a base vector and a weight curve for each axis (ReadAxisCurves
 // reads them, GatherAxisCurveTimes gathers their key times).
 struct AxisPositionCurve : PositionCurve {
-    s32 closed;                 // 0x08: the first and last values are under 1.0 apart (or there are none)
-    u8 pad0C[0x10 - 0x0C]; // 0x0C
+    s32 closed;                // 0x08: the first and last values are under 1.0 apart (or there are none)
+    u8 pad0C[0x10 - 0x0C];     // 0x0C
     Vec4 base;                 // 0x10
     WeightCurve* axis[3];      // 0x20
-    u8 pad2C[0x30 - 0x2C]; // 0x2C
+    u8 pad2C[0x30 - 0x2C];     // 0x2C
 };
 
 // Kind 1 (g_positionCurveKind1Methods, 0x14 bytes).
 struct VectorKeyPositionCurve : PositionCurve {
     s32 closed;                 // 0x08: the last key is within 1.0 of the first (squared) or there is one key
     s32 count;                  // 0x0C
-    VectorKey* keys;          // 0x10
+    VectorKey* keys;            // 0x10
 };
 
 // Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): nothing read yet.
@@ -211,24 +211,24 @@ struct RotationCurveVt {
 
 struct RotationCurve {
     const RotationCurveVt* vt;      // 0x00
-    s32 kind;                   // 0x04: 0..2
+    s32 kind;                       // 0x04: 0..2
 };
 
 // Kind 0 (g_rotationCurveKind0Methods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
 // curve ends where it began (ReadAxisRotationCurve).
 struct AxisRotationCurve : RotationCurve {
-    s32 closed;                 // 0x08
-    u8 pad0C[0x10 - 0x0C]; // 0x0C
+    s32 closed;                // 0x08
+    u8 pad0C[0x10 - 0x0C];     // 0x0C
     Vec4 base;                 // 0x10
     WeightCurve* axis[3];      // 0x20
-    u8 pad2C[0x30 - 0x2C]; // 0x2C
+    u8 pad2C[0x30 - 0x2C];     // 0x2C
 };
 
 // Kind 1 (g_rotationCurveKind1Methods, 0x14 bytes): keys as the position curves' kind 1.
 struct KeyedRotationCurve : RotationCurve {
     s32 closed;                 // 0x08: set by ReadKeyedRotationCurve as ReadAxisRotationCurve does
     s32 count;                  // 0x0C
-    VectorKey* keys;          // 0x10
+    VectorKey* keys;            // 0x10
 };
 
 // Kind 2 (g_rotationCurveKind2Methods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
@@ -249,26 +249,26 @@ struct ScaleCurveVt {
     ScaleCurveEval eval;       // 0x00
     ScaleCurveRead read;       // 0x04
     ScaleCurveTimes times;     // 0x08
-    void* m3;                   // 0x0C: 0
+    void* m3;                  // 0x0C: 0
 };
 
 struct ScaleCurve {
     const ScaleCurveVt* vt;    // 0x00
-    s32 kind;                   // 0x04: 0..1
+    s32 kind;                  // 0x04: 0..1
 };
 
 // Kind 0 (g_scaleCurveKind0Methods, 0x30 bytes): as the position curves' kind 0.
 struct AxisScaleCurve : ScaleCurve {
-    u8 pad08[0x10 - 0x08]; // 0x08
+    u8 pad08[0x10 - 0x08];     // 0x08
     Vec4 base;                 // 0x10
     WeightCurve* axis[3];      // 0x20
-    u8 pad2C[0x30 - 0x2C]; // 0x2C
+    u8 pad2C[0x30 - 0x2C];     // 0x2C
 };
 
 // Kind 1 (g_scaleCurveKind1Methods, 0x10 bytes): keys as the position curves' kind 1.
 struct KeyedScaleCurve : ScaleCurve {
     s32 count;                  // 0x08
-    VectorKey* keys;          // 0x0C
+    VectorKey* keys;            // 0x0C
 };
 
 typedef char check_AnimCurve[sizeof(AnimCurve) == 0x08 ? 1 : -1];

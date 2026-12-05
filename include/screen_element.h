@@ -20,7 +20,7 @@
 #include "common.h"
 struct BaseObject;
 
-struct Font;       // the font (include/font.h): a game object with a GCC vtable at +0x4C
+struct Font;        // the font (include/font.h): a game object with a GCC vtable at +0x4C
 struct FrameStyle;  // a text frame's style (include/font_frame.h)
 struct WarpPage;    // a warp page, class 0x67 (include/warp_page.h)
 struct PadRecord;   // the pad's state (include/pad_record.h)
@@ -75,7 +75,7 @@ struct ScreenElementMethods {
     void (*hide)(ScreenElement* self);                             // 0x3C: HideScreenElement
     void (*setMode)(ScreenElement* self, s32 mode);                // 0x40: SetScreenElementMode
     void (*setClock)(ScreenElement* self, f32* clock);             // 0x44: use another clock (SetScreenElementClock)
-    s32 (*isOnScreenWith)(ScreenElement* self, ScreenElement* other);  // 0x48: both on screen together (AreScreenElementsTogether)
+    s32 (*isOnScreenWith)(ScreenElement* self, ScreenElement* other); // 0x48: both on screen together (AreScreenElementsTogether)
     void (*m19)(ScreenElement* self);                              // 0x4C: unused, 0 in every table
 };
 
@@ -95,17 +95,17 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 // The base element, 0x260 bytes (the four sub-elements of g_stackedCaptionGroupMethods's object are this big).
 struct ScreenElement {
     const ScreenElementMethods* vt;         // 0x00
-    Font* font;                // 0x04: the font object (GetFontById) the text is drawn with
-    char text[0x200];           // 0x08: the text; its first byte is the element's visible flag
+    Font* font;                             // 0x04: the font object (GetFontById) the text is drawn with
+    char text[0x200];                       // 0x08: the text; its first byte is the element's visible flag
     union {
         u32 color;              // 0x208: 0xFF808080 is "no tint"; the alpha is the top byte
-        S32P colorWord;   // 0x208
-        RgbaBytes rgba;        // 0x208
+        S32P colorWord;         // 0x208
+        RgbaBytes rgba;         // 0x208
     };
     f32 scale;                  // 0x20C: text size
-    FrameStyle* frame;         // 0x210: the style of the frame drawn behind the text (its font first), or 0
+    FrameStyle* frame;          // 0x210: the style of the frame drawn behind the text (its font first), or 0
     s32 index;                  // 0x214: position in g_screenElements
-    ElementPlace* place;         // 0x218: its record of g_elementPlaces
+    ElementPlace* place;        // 0x218: its record of g_elementPlaces
     f32 x;                      // 0x21C: where it is now
     f32 y;                      // 0x220
     f32 shownX;                 // 0x224: where it rests when shown
@@ -150,11 +150,11 @@ struct TimerElement : ScreenElement {
     s32 lastSecond;             // 0x270
     s32 lastTenth;              // 0x274
     f32 warnAt;                 // 0x278: the time to warn at, FLT_MAX for none
-    S32P warnColor;       // 0x27C: the colour shown once warned
-    TimerElementFn onWarn;        // 0x280
+    S32P warnColor;             // 0x27C: the colour shown once warned
+    TimerElementFn onWarn;      // 0x280
     s32 warned;                 // 0x284
     f32 limit;                  // 0x288: the time it stops at
-    TimerElementFn onEnd;         // 0x28C
+    TimerElementFn onEnd;       // 0x28C
     s32 hideWhenStopped;        // 0x290: set by InitTimerElement and StopTimer, 0 by StartTimer
 };
 
@@ -170,15 +170,15 @@ struct GaugeBar : ScreenElement {
         s32 segmentsLeft;   // 0x26C: counted down by DecrementGaugeCount
     };
     s32 cellsLeft;          // 0x270: the cells left of the current segment
-    f32 fill;                   // 0x274: the filled part of the bar
-    f32 fillTarget;             // 0x278
-    f32 changedAt;              // 0x27C: the clock when the value last changed, 0 for never
-    f32 barX;                   // 0x280: the bar's place inside the element
-    f32 barY;                   // 0x284
-    f32 barW;                   // 0x288
-    f32 barH;                   // 0x28C
-    f32 letterX;                // 0x290
-    f32 letterY;                // 0x294
+    f32 fill;               // 0x274: the filled part of the bar
+    f32 fillTarget;         // 0x278
+    f32 changedAt;          // 0x27C: the clock when the value last changed, 0 for never
+    f32 barX;               // 0x280: the bar's place inside the element
+    f32 barY;               // 0x284
+    f32 barW;               // 0x288
+    f32 barH;               // 0x28C
+    f32 letterX;            // 0x290
+    f32 letterY;            // 0x294
 };
 
 // g_buttonHintElementMethods: the base without any field of its own.
@@ -215,8 +215,8 @@ struct TitleElement : ScreenElement {
 // g_promptElementMethods.
 struct PromptElement : ScreenElement {
     s32 controllerConnected;                  // 0x260: g_padConnectionMode == 3 (the pad record's connection mode); RebuildPromptText picks the no-controller text without it
-    s32 offersResume;                  // 0x264: g_resumePromptSource->offersResume is nonzero; RebuildPromptText then offers Resume Game rather than New Game
-    s32 pending;                // 0x268
+    s32 offersResume;                         // 0x264: g_resumePromptSource->offersResume is nonzero; RebuildPromptText then offers Resume Game rather than New Game
+    s32 pending;                              // 0x268
 };
 
 // g_letterboxElementMethods and g_letterGlyphElementMethods have no field of their own.
@@ -294,8 +294,8 @@ struct CaptionBox : ScreenElement {
     s32 lineCount;              // 0x26C: line breaks found in the text
     s32 lineBreaks[16];         // 0x270: the character index of each
     u8 pad2B0[0x2F0 - 0x2B0];
-    f32 charsPerSecond;         // 0x2F0: 15.0 (InitTextPanel), the typing speed (IsTextPanelTextTyped)
-    u32 highlight;              // 0x2F4: 0x80FFFFFF (InitTextPanel)
+    f32 charsPerSecond;     // 0x2F0: 15.0 (InitTextPanel), the typing speed (IsTextPanelTextTyped)
+    u32 highlight;          // 0x2F4: 0x80FFFFFF (InitTextPanel)
     char buttonGlyph;       // 0x2F8: the button glyph drawn beside the text (0 none)
     u8 pad2F9[0x2FC - 0x2F9];
     BaseObject* subject;        // 0x2FC: the subject, set by SetTextPanelSubject
@@ -306,7 +306,7 @@ struct CaptionBox : ScreenElement {
     Font* smallFont;            // 0x310: a copy of the font at 0.7 by 0.8 (SetupTextPanel)
     f32 tickScroll;             // 0x314: the scroll of the tick marks
     s32 bandsQwc;               // 0x318: the quadword count of the GS packet of the bands behind the panel (SetupTextPanel)
-    void* bandsPacket;           // 0x31C: where the packet's copy in front memory starts
+    void* bandsPacket;          // 0x31C: where the packet's copy in front memory starts
     s32 palette;                // 0x320: 0 .. 2, the colour pair DrawTextPanelCenterFrame picks
     void* child;                // 0x324: the game object the box follows (its kind at +0x2D0, its state at +0x2D4)
     s32 bankState;              // 0x328: which glyph bank is loaded (ReleasePanelEntries), 1 lists the two counters (RefreshPanelEntries)
@@ -320,7 +320,7 @@ struct CaptionBox : ScreenElement {
             u8 pad358[0x35C - 0x358];
             GlyphBankSlot entries[31]; // 0x35C: `count` of them; 31 fill the object to g_spinningSpriteElement (0x458 bytes)
         } bank;                 // named: Sony's compiler, which builds the libraries, rejects an anonymous struct
-        CaptionMarker markers[31];   // 0x358: the same `count`, read as each object and its effect (CollectPanelEntriesOfClass)
+        CaptionMarker markers[31]; // 0x358: the same `count`, read as each object and its effect (CollectPanelEntriesOfClass)
     };
 };
 
@@ -384,14 +384,14 @@ struct AimReticle : ScreenElement {
     u8 pad268[0x270 - 0x268];
     f32 aim[4];                 // 0x270: the aim, x and y in -1..1, and the zoom (SteerWalkerAimAtNearestTarget); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
     void* target;               // 0x280: the class 0x75 object the aim chose last (SteerWalkerAimAtNearestTarget)
-    void* icon;                   // 0x284: FindAnimRecord(0x36A) (StartModeWalkerObject)
+    void* icon;                 // 0x284: FindAnimRecord(0x36A) (StartModeWalkerObject)
     f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (StartJetpack, StartModeWalkerObject)
 };
 
 // g_stackedCaptionGroupMethods (g_stackedCaptionGroup): four sub-elements of the same kind (g_buttonHintElementMethods) stacked, drawn together.
 struct StackedCaptionGroup : ScreenElement {
     s32 count;                  // 0x260: how many of `items` are in use (DrawItemColumn)
-    ButtonHintElement items[4];         // 0x264: 0x260 bytes each (InitItemColumn)
+    ButtonHintElement items[4]; // 0x264: 0x260 bytes each (InitItemColumn)
 };
 
 // The base's functions (src/main/object_pool.cpp and screen_element.cpp).
@@ -420,43 +420,43 @@ void SetScreenElementClock(ScreenElement* self, f32* clock);
 // The 37 objects, in .data in address order (GCC writes uninitialised globals in the order
 // they are first declared; g_screenElements lists them in its own order). Each is of the variant of
 // its table (g_buttonHintElement and the four sub-elements of g_stackedCaptionGroup have the base's table g_buttonHintElementMethods).
-extern CounterCaption g_livesCaption;    // g_livesCaptionMethods
-extern CounterCaption g_clueBottleCaption;    // g_clueBottleCaptionMethods
-extern CounterCaption g_keyCountCaption;    // g_keyCountCaptionMethods
+extern CounterCaption g_livesCaption;        // g_livesCaptionMethods
+extern CounterCaption g_clueBottleCaption;   // g_clueBottleCaptionMethods
+extern CounterCaption g_keyCountCaption;     // g_keyCountCaptionMethods
 extern CounterCaption g_coinCountCaption;    // g_coinCountCaptionMethods
-extern CounterCaption g_pairControllerCountCaption;    // g_pairControllerCountCaptionMethods
-extern CounterCaption g_minigameCountCaption;    // g_minigameCountCaptionMethods
-extern CounterCaption g_raceLapCaption;    // g_raceLapCaptionMethods
-extern CounterCaption g_nitroCountCaption;    // g_nitroCountCaptionMethods
+extern CounterCaption g_pairControllerCountCaption; // g_pairControllerCountCaptionMethods
+extern CounterCaption g_minigameCountCaption; // g_minigameCountCaptionMethods
+extern CounterCaption g_raceLapCaption;      // g_raceLapCaptionMethods
+extern CounterCaption g_nitroCountCaption;   // g_nitroCountCaptionMethods
 extern CounterCaption g_racePlaceCaption;    // g_racePlaceCaptionMethods
 extern CounterCaption g_hitCountCaptionA;    // g_hitCountCaptionAMethods
 extern CounterCaption g_hitCountCaptionB;    // g_hitCountCaptionBMethods
-extern GaugeBar g_gaugeBarElement;    // g_gaugeBarElementMethods
-extern CounterCaption g_swampSkiffFuelCaption;    // g_swampSkiffFuelCaptionMethods
-extern TimerElement g_timerElement;    // g_timerElementMethods
-extern SprintCaption g_timerCaption;   // g_timerCaptionMethods
-extern ButtonHintElement g_buttonHintElement;    // g_buttonHintElementMethods
-extern PointerTextCaption g_pointerTextCaption;    // g_pointerTextCaptionMethods
-extern CopiedTextCaption g_copiedTextCaption;    // g_copiedTextCaptionMethods
-extern HintGlyphElement g_hintGlyphElement;    // g_hintGlyphElementMethods
-extern WarpPageList g_mapScreenList;    // g_mapScreenListMethods
-extern ObjectScreenCaption g_selectionCaption;   // g_selectionCaptionMethods
-extern MovieSelector g_movieSelector;       // g_movieSelector
-extern PauseMenu g_pauseMenuElement;    // g_pauseMenuElementMethods
-extern CaptionBox g_typedTextCaptionBox;    // g_typedTextCaptionBoxMethods
-extern AimReticle g_spinningSpriteElement;    // g_spinningSpriteElementMethods
-extern HeldItemSparkle g_leftArcElement;    // g_arcElementMethods
+extern GaugeBar g_gaugeBarElement;           // g_gaugeBarElementMethods
+extern CounterCaption g_swampSkiffFuelCaption; // g_swampSkiffFuelCaptionMethods
+extern TimerElement g_timerElement;          // g_timerElementMethods
+extern SprintCaption g_timerCaption;         // g_timerCaptionMethods
+extern ButtonHintElement g_buttonHintElement; // g_buttonHintElementMethods
+extern PointerTextCaption g_pointerTextCaption; // g_pointerTextCaptionMethods
+extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods
+extern HintGlyphElement g_hintGlyphElement;  // g_hintGlyphElementMethods
+extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
+extern ObjectScreenCaption g_selectionCaption; // g_selectionCaptionMethods
+extern MovieSelector g_movieSelector;        // g_movieSelector
+extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
+extern CaptionBox g_typedTextCaptionBox;     // g_typedTextCaptionBoxMethods
+extern AimReticle g_spinningSpriteElement;   // g_spinningSpriteElementMethods
+extern HeldItemSparkle g_leftArcElement;     // g_arcElementMethods
 extern HeldItemSparkle g_rightArcElement;    // g_arcElementMethods
-extern LetterboxElement g_letterboxElement;    // g_letterboxElementMethods
-extern CounterCaption g_firstTallyCaption;    // g_firstTallyCaptionMethods
-extern CounterCaption g_secondTallyCaption;    // g_secondTallyCaptionMethods
-extern TitleElement g_titleElement;    // g_titleElementMethods
-extern PromptElement g_promptElement;    // g_promptElementMethods
-extern StackedCaptionGroup g_stackedCaptionGroup;    // g_stackedCaptionGroupMethods
-extern BeatGlyphElement g_mzRubyCallGlyphElement;    // g_letterGlyphElementMethods
-extern BeatGlyphElement g_mzRubyResponseGlyphElement;    // g_letterGlyphElementMethods
-extern CyclingGlyphElement g_cyclingGlyphElement;    // g_cyclingGlyphElementMethods
-extern CounterCaption g_completionPercentCaption;    // g_completionPercentCaptionMethods
+extern LetterboxElement g_letterboxElement;  // g_letterboxElementMethods
+extern CounterCaption g_firstTallyCaption;   // g_firstTallyCaptionMethods
+extern CounterCaption g_secondTallyCaption;  // g_secondTallyCaptionMethods
+extern TitleElement g_titleElement;          // g_titleElementMethods
+extern PromptElement g_promptElement;        // g_promptElementMethods
+extern StackedCaptionGroup g_stackedCaptionGroup; // g_stackedCaptionGroupMethods
+extern BeatGlyphElement g_mzRubyCallGlyphElement; // g_letterGlyphElementMethods
+extern BeatGlyphElement g_mzRubyResponseGlyphElement; // g_letterGlyphElementMethods
+extern CyclingGlyphElement g_cyclingGlyphElement; // g_cyclingGlyphElementMethods
+extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionMethods
 
 // The base is the stride of g_stackedCaptionGroupMethods's four sub-elements (InitItemColumn steps 0x260 bytes).
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];

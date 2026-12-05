@@ -35,7 +35,7 @@ struct PointObject : BaseObject {
 struct TargetPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_targetPointList
     s32 sneakMode;          // 0x58: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetPoint, ChooseNearbyPlayerTarget)
-    f32 circleRadius;           // 0x5C: the radius of the circle round the point
+    f32 circleRadius;       // 0x5C: the radius of the circle round the point
     s32 targetId;           // 0x60: -1 for none (-1 at setup)
     OnOffObject* target;    // 0x64: the object targetId names (its forcedState cleared after loading)
     s32 sneakUsesOnOffObject; // 0x68: 1 at setup: sneaking round it, the player hands his on-off object to target, or to his own orbiting the point (SetPlayerState)
@@ -86,22 +86,22 @@ typedef char check_ListedPointObject[sizeof(ListedPointObject) == 0x60 ? 1 : -1]
 typedef char check_TextPointObject[sizeof(TextPointObject) == 0x60 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
-void LoadPointObject(PointObject* self, void* other);         // 0x7E slot 10
+void LoadPointObject(PointObject* self, void* other);                      // 0x7E slot 10
 void ReparentPointObject(PointObject* self, BaseObject* value);            // 0x7E slot 21
 void ConvertPointObjectPosition(PointObject* self, void* other);           // 0x7E slot 22
-void InitTargetPoint(TargetPoint* self);                       // 0x7F slot 0
-void RegisterTargetPoint(TargetPoint* self);                       // 0x7F slot 6
-void UnregisterTargetPoint(TargetPoint* self);                       // 0x7F slot 7
-void CopyTargetPoint(TargetPoint* self, TargetPoint* src);                       // 0x7F slot 9
-void PostLoadTargetPoint(TargetPoint* self);                       // 0x7F slot 15
-void RegisterPointObject(TargetFindingPoint* self);                       // 0x80 slot 6
-void UnregisterPointObject(TargetFindingPoint* self);                       // 0x80 slot 7
-void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src);             // 0x80 slot 9
-void StartPointObject(TargetFindingPoint* self);                       // 0x80 slot 16
+void InitTargetPoint(TargetPoint* self);                                   // 0x7F slot 0
+void RegisterTargetPoint(TargetPoint* self);                               // 0x7F slot 6
+void UnregisterTargetPoint(TargetPoint* self);                             // 0x7F slot 7
+void CopyTargetPoint(TargetPoint* self, TargetPoint* src);                 // 0x7F slot 9
+void PostLoadTargetPoint(TargetPoint* self);                               // 0x7F slot 15
+void RegisterPointObject(TargetFindingPoint* self);                        // 0x80 slot 6
+void UnregisterPointObject(TargetFindingPoint* self);                      // 0x80 slot 7
+void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src);   // 0x80 slot 9
+void StartPointObject(TargetFindingPoint* self);                           // 0x80 slot 16
 void InitListedPointObject(ListedPointObject* self);                       // 0x81 slot 0
-void RegisterListedPointObject(ListedPointObject* self);                       // 0x81 slot 6
-void UnregisterListedPointObject(ListedPointObject* self);                       // 0x81 slot 7
-void CopyListedPointObject(ListedPointObject* self, ListedPointObject* src);                       // 0x81 slot 9
-void LoadTextPointObject(TextPointObject* self, void* other);         // 0x82 slot 10
+void RegisterListedPointObject(ListedPointObject* self);                   // 0x81 slot 6
+void UnregisterListedPointObject(ListedPointObject* self);                 // 0x81 slot 7
+void CopyListedPointObject(ListedPointObject* self, ListedPointObject* src); // 0x81 slot 9
+void LoadTextPointObject(TextPointObject* self, void* other);              // 0x82 slot 10
 
 #endif

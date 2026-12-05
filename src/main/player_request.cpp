@@ -912,7 +912,7 @@ void FinishPlayerDeath(void* self)
 struct AnimRecord;
 // A point of the ring in camera space and its angle about the centre.
 struct __attribute__((aligned(16))) RingEntry {
-    Vec4 pos;              // 0x00
+    Vec4 pos;               // 0x00
     f32 angle;              // 0x10
     u8 pad14[0x20 - 0x14];
 };

@@ -11,18 +11,18 @@
 #include "time_polynomial.h"
 
 struct HitTarget : Collider {
-    s32 state;  // 0x550: -1 at set-up (InitHitTarget); SetHitTargetState sets it
+    s32 state;      // 0x550: -1 at set-up (InitHitTarget); SetHitTargetState sets it
     f32 stateTime;  // 0x554: the time of the last state change
-    void* controller;  // 0x558: told when the state leaves 9 (SetHitTargetState)
+    void* controller; // 0x558: told when the state leaves 9 (SetHitTargetState)
     void* partner;  // 0x55C
     void* soundId;  // 0x560: the sound's id (slot 16 starts it with CreateStateWalker)
-    void* soundHandle;  // 0x564: its handle; SetHitTargetState changes the sound by state
-    s32 hitLimit;  // 0x568: 8 at set-up: the hits the object takes (ApplyHitTargetHit)
-    f32 recoverDelay;  // 0x56C: 1.0 at set-up (ChooseHitTargetState)
-    f32 hitInterval;  // 0x570: 0.2 at set-up (the time between two hits)
-    void* notifyRecord;  // 0x574: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
+    void* soundHandle; // 0x564: its handle; SetHitTargetState changes the sound by state
+    s32 hitLimit;   // 0x568: 8 at set-up: the hits the object takes (ApplyHitTargetHit)
+    f32 recoverDelay; // 0x56C: 1.0 at set-up (ChooseHitTargetState)
+    f32 hitInterval; // 0x570: 0.2 at set-up (the time between two hits)
+    void* notifyRecord; // 0x574: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
                             //        is the object ApplyHitTargetHit sends a message to
-    EffectSpawner* scaledObject;  // 0x578: the object UpdateHitTarget scales (its 0x2DC and 0x2E0)
+    EffectSpawner* scaledObject; // 0x578: the object UpdateHitTarget scales (its 0x2DC and 0x2E0)
     union {
         struct {
             f32 spawnerIntervalMin; // 0x57C: the two floats slot 16 copies from scaledObject's 0x2DC

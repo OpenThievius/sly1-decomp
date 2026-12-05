@@ -9,7 +9,7 @@
 
 struct MeshHitSample {
     u8 pad00[0x10];
-    Vec4 normal;           // 0x10
+    Vec4 normal;            // 0x10
     f32 depth;              // 0x20: how deep the hit is (ComputeCameraHitClearance ramps from it)
     u8 pad24[0x30 - 0x24];
 };

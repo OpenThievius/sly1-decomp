@@ -27,8 +27,8 @@ struct IdLinkedObject : PlacedObject {
     f32 f2DC;               // 0x2DC: 0.5 at set-up
     f32 f2E0;               // 0x2E0: 0.5 at set-up
     u8 pad2E4[0x2F0 - 0x2E4];
-    Vec4 v2F0;             // 0x2F0: (0, 0, 50) at set-up
-    Vec4 v300;             // 0x300: (100, 80, 50) at set-up
+    Vec4 v2F0;              // 0x2F0: (0, 0, 50) at set-up
+    Vec4 v300;              // 0x300: (100, 80, 50) at set-up
     Vec4 closeUpOffset;     // 0x310: added to the close-up camera's point (mode 4)
     f32 closeUpScreenX;     // 0x320: 0.3 at set-up; where it sits across the close-up's screen
                             //       (0 left, 1 right: the view turns by twice it less one)
@@ -45,6 +45,6 @@ typedef char check_IdLinkedObject[sizeof(IdLinkedObject) == 0x340 ? 1 : -1];
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitIdLinkedObject(IdLinkedObject* self);                        // 0x66 slot 0
 void StartIdLinkedObject(IdLinkedObject* self);                       // 0x66 slot 16
-void SetObjectLinkId(IdLinkedObject* self, s32 id);               // sets linkId (called by slot 16)
+void SetObjectLinkId(IdLinkedObject* self, s32 id);                   // sets linkId (called by slot 16)
 
 #endif

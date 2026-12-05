@@ -25,14 +25,14 @@ struct ImageRecord {
         s32 w0;             // 0x0
         struct {
             u16 width;         // 0x0
-            u16 height;         // 0x2
+            u16 height;        // 0x2
         };
     };
-    u32 flags;                 // 0x4
+    u32 flags;                       // 0x4
     u8 pixelFormat;                  // 0x8
     u8 bufferWidth;                  // 0x9
-    u16 bumpSize;       // 0x0A
-    u32 bytes;          // 0x0C: its size (ReadImageRecordA)
+    u16 bumpSize;                    // 0x0A
+    u32 bytes;                       // 0x0C: its size (ReadImageRecordA)
     union {
         s32 dataOffset; // 0x10: as read from the file, an offset
         void* data;     // made absolute by ReadImageRecordA
@@ -45,8 +45,8 @@ typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-by
 // A palette record (g_imageRecordsB holds them; a font points to one at +0x58; same readers).
 struct PaletteRecord {
     u32 flags;                 // 0x0
-    u16 colorCount;                 // 0x4
-    u16 bumpSize;       // 0x06
+    u16 colorCount;            // 0x4
+    u16 bumpSize;              // 0x06
     union {
         s32 dataOffset; // 0x08: as read from the file, an offset
         void* data;     // made absolute by ReadImageRecordA
@@ -71,16 +71,16 @@ struct Vec4U;
 struct PacketWriter;
 
 struct FontVt {
-    s16 adj0; s16 idx0; void* fn0;                                              // 0x00
-    s16 adj1; s16 idx1; Font* (*clone)(Font* self, f32 sx, f32 sy);           // 0x08
+    s16 adj0; s16 idx0; void* fn0;                                             // 0x00
+    s16 adj1; s16 idx1; Font* (*clone)(Font* self, f32 sx, f32 sy);            // 0x08
     s16 adj2; s16 idx2; s32 (*has)(Font* self, s32 key);                       // 0x10
     s16 adj3; s16 idx3; f32 (*width)(Font* self, s32 key);                     // 0x18
-    s16 adj4; s16 idx4; void (*begin)(Font* self, Vec4U* clip, PacketWriter* s);  // 0x20
+    s16 adj4; s16 idx4; void (*begin)(Font* self, Vec4U* clip, PacketWriter* s); // 0x20
     s16 adj5; s16 idx5; void (*flush)(Font* self, PacketWriter* s);            // 0x28
-    s16 adj6; s16 idx6; f32 (*draw)(f32 x, f32 y, Font* self, s32 key, s32 color, PacketWriter* s);  // 0x30
-    s16 adj7; s16 idx7; void (*end)(Font* self, Vec4U* clip, PacketWriter* s);    // 0x38
-    s16 adj8; s16 idx8; void (*drawTurned)(Font* self, s32 key, u32 color, PacketWriter* s, f32 x, f32 y);  // 0x40
-    s16 adj9; s16 idx9; void (*drawBox)(Font* self, void* item, void* rect, void* s);  // 0x48
+    s16 adj6; s16 idx6; f32 (*draw)(f32 x, f32 y, Font* self, s32 key, s32 color, PacketWriter* s); // 0x30
+    s16 adj7; s16 idx7; void (*end)(Font* self, Vec4U* clip, PacketWriter* s); // 0x38
+    s16 adj8; s16 idx8; void (*drawTurned)(Font* self, s32 key, u32 color, PacketWriter* s, f32 x, f32 y); // 0x40
+    s16 adj9; s16 idx9; void (*drawBox)(Font* self, void* item, void* rect, void* s); // 0x48
 };
 
 // The object: its first 0x4C bytes are the font's metrics and a small stack of scales
@@ -92,7 +92,7 @@ struct Font {
     s32 advance;            // 0x04: width of a character the table lacks (GetFontCharWidth, DrawFontGlyph)
     s32 height;             // 0x08: line height in texels
     s32 depth;              // 0x0C: how many scales the stack holds
-    FontScale stack[4];      // 0x10: the pushed (x, y) scales
+    FontScale stack[4];     // 0x10: the pushed (x, y) scales
     s32 useTestWord;        // 0x30
     u8 pad34[4];            // 0x34
     union {
@@ -102,21 +102,21 @@ struct Font {
     s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry
     f32 sx;                 // 0x44: horizontal scale
     f32 sy;                 // 0x48: vertical scale
-    const FontVt* vt;     // 0x4C
+    const FontVt* vt;       // 0x4C
     s32 id;                 // 0x50: index in g_fonts (LoadFont)
-    ImageRecord* imgA;       // 0x54
-    PaletteRecord* imgB;       // 0x58
+    ImageRecord* imgA;      // 0x54
+    PaletteRecord* imgB;    // 0x58
     u8 pad5C[4];            // 0x5C
     union {
         s64 texWord;        // 0x60: the 64-bit register word (bits 30..33 give the texture size)
         u64 texWordU;
     };
     s32 imageTagCount;      // 0x68
-    void* imageTagData;      // 0x6C
+    void* imageTagData;     // 0x6C
     s32 paletteTagCount;    // 0x70
-    void* paletteTagData;    // 0x74
+    void* paletteTagData;   // 0x74
     s32 glyphCount;         // 0x78
-    FontGlyph* glyphs;    // 0x7C
+    FontGlyph* glyphs;      // 0x7C
     u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent
     u8 pad84[4];            // 0x84
 

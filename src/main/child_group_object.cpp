@@ -248,7 +248,7 @@ struct ContactSide {
 
 struct ContactPair {
     ContactSide side[2];    // 0x00
-    Vec4 normal;           // 0x80: BodyContact::normal, seen from side 0
+    Vec4 normal;            // 0x80: BodyContact::normal, seen from side 0
 };
 
 // Called for a contact of the group with another collider (side which of the pair); unless a pose

@@ -58,7 +58,7 @@ enum FadeRequestKind {
 struct FadeRequest {
     s32 kind;               // 0x00: FadeRequestKind
     union {
-        IdentityKey* key;       // 0x04: the level to load; StartScreenFade and StartFadeSkip compare it with g_loadedLevelKey
+        IdentityKey* key;   // 0x04: the level to load; StartScreenFade and StartFadeSkip compare it with g_loadedLevelKey
         u8* text;           // 0x04: the same key, as some callers spell it
     };
     s32 arrivalKeyA;        // 0x08: where the player arrives in the level loaded, -1 for none (FindArrivalPoint);

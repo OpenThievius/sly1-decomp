@@ -695,7 +695,7 @@ void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
 
 // A face of a mesh's tree as the walk reads it: its plane.
 struct TreeFace {
-    Vec4 normal;           // 0x00
+    Vec4 normal;            // 0x00
     f32 offset;             // 0x10
 };
 
@@ -818,7 +818,7 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* segStart, Vec4* segEnd, s32* gr
 // A node of a plane tree: its plane and the two sides (the boxes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove are
 // such nodes, with a box for a plane); QueryPlaneTreePoint appends the nodes of the pieces it cuts.
 struct PlaneTreePlane {
-    Vec4 normal;           // 0x00
+    Vec4 normal;            // 0x00
     f32 offset;             // 0x10
 };
 

@@ -682,7 +682,7 @@ struct ReleasedObjectClass {
     void (*addToParent)(ReleasedObject* self);                 // 0x18: slot 2, into the parent's list (BaseObjectDescriptor::addToParent)
     u8 pad1C[0x84 - 0x1C];
     void (*setPosition)(ReleasedObject* self, Vec4* pos);     // 0x84: slot 29 (PlacedObjectDescriptor::setPosition)
-    void (*setRotation)(ReleasedObject* self, void* rot);      // 0x88: slot 30, the orientation
+    void (*setRotation)(ReleasedObject* self, void* rot);     // 0x88: slot 30, the orientation
     void (*copyFrameFrom)(ReleasedObject* self, Vec4* v);     // 0x8C: slot 31
     void (*setVelocity)(ReleasedObject* self, Vec4* vel);     // 0x90: slot 32
     void (*setSpin)(ReleasedObject* self, Vec4* spin);        // 0x94: slot 33

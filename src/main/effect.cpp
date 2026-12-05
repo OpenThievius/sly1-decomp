@@ -1642,8 +1642,8 @@ void AdvanceEffectPhases(Effect* c, f32 dt)
 // piece starts, the point whose x and y head to the next one and whose z is its width, then
 // what DrawPhasedEffect works out for it.
 struct PhasedEffectPoint {
-    Vec4 base;             // 0x00
-    Vec4 at;               // 0x10
+    Vec4 base;              // 0x00
+    Vec4 at;                // 0x10
     f32 heading;            // 0x20: the angle to the next point, 0 to 2 pi
     f32 length;             // 0x24: the distance to the next point in x and y
     f32 turn;               // 0x28: the turn to the next point's heading, over its width
@@ -1847,8 +1847,8 @@ s32 CompareByFloatKeyAscending(AngledPoint* a, AngledPoint* b)
 // A point of ComputeProjectedHull: where it is, where it projects (x and y over z), and its
 // angle about the lowest one (0x30 bytes).
 struct HullPoint {
-    Vec4 world;            // 0x00
-    Vec4 screen;           // 0x10
+    Vec4 world;             // 0x00
+    Vec4 screen;            // 0x10
     f32 angle;              // 0x20
     u8 pad24[0x30 - 0x24];
 };
