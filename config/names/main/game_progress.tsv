@@ -7,11 +7,11 @@ func_0015F8B0	RegisterObjectGroup	for a group of 2 or more, records it in each m
 func_0015F930	RemoveValueFromArray	finds value scanning the array from its last entry, shifts the tail down with func_001F5B08 and decrements the count
 func_0015F9A0	UnregisterObjectGroup	removes the group from each member's group table (func_0015F930) and dissolves the first member's link list that still exists
 func_0015FA58	RegroupQueuedObjects	clears bit 39 on each queued object and, for those that head their own link list, re-merges every group they belong to, then empties the queue
-func_0015FB28	VisitObjectTree	calls the class's visit hook (+0x60 of its descriptor) on the object, then recurses into each child whose class flag bit 0 is set
+func_0015FB28	SetObjectTreeFrozen	calls the class's setFrozen slot (+0x60 of its descriptor, slot 20) on the object, then recurses into each child (list at +0x34) whose class flag bit 0 (a placed-object kind) is set
 func_0015FBA0	GetPlacedObjectFrozen	returns bit 38 of the flags, the bit SetPlacedObjectFrozen sets and clears, and stores it in *out
 func_0015FBB8	SetPlacedObjectFrozen	slot 20 of class 0x02: on, saves the vectors at +0x150/+0x160 to +0xA0/+0xB0, zeroes them through slots 32/33 and sets bit 38 of the flags; off, clears the bit and restores them
 func_0015FCD8	SetColliderFrozen	slot 20 of class 0x03: on, saves the anchor modes to 0x90/0x94, clears the anchors, zeroes the vectors at 0x170/0x180, gives back the touched list and calls the base func_0015FBB8(1); off, calls it with 0 and restores the modes
-func_0015FD78	UpdateGroupsNearCamera	original assembly: for each group head among the world's objects (+0x54 pointing to itself) marks the whole group (bit 37 of +0x2C8) active when a member is within its radius (+0x80 plus +0x2A8) of the camera or its mode bits force it, visiting the members' trees (VisitObjectTree) and adding them to or removing them from the world's lists at +0x60 and +0x6C
+func_0015FD78	UpdateGroupsNearCamera	original assembly: for each group head among the world's objects (+0x54 pointing to itself) marks the whole group (bit 37 of +0x2C8) active when a member is within its radius (+0x80 plus +0x2A8) of the camera or its mode bits force it, freezing or unfreezing the members' trees (SetObjectTreeFrozen) and adding them to or removing them from the world's lists at +0x60 and +0x6C
 func_0015FF58	UpdateWorldObjectLists	runs RegroupQueuedObjects, then UpdateGroupsNearCamera on the world; UpdateWorldDeltaLists calls it
 func_0015FF88	ResolveLookupIds	looks each of the idCount ids up with func_0015A480 and appends the non-null hits to found, then passes found to func_0015F8B0; slot 16
 func_00160050	AddLookupId	stores a value at ids[idCount] and increments idCount

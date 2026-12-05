@@ -25,12 +25,28 @@ union FloatRange {
     };
 };
 
+// ObjectCycler::mode.
+enum ObjectCyclerMode {
+    OBJECT_CYCLER_MODE_LOOP = 0,  // flies with a looping sound, showing its objects in turn every frame
+    OBJECT_CYCLER_MODE_PERCH = 1, // flaps its objects back and forth, lands on perches and sends messages
+};
+
+// ObjectCycler::state (SetObjectCyclerState).
+enum ObjectCyclerState {
+    OBJECT_CYCLER_STATE_NONE = -1,   // at set-up, and between two flights
+    OBJECT_CYCLER_STATE_FLY = 0,     // flies a Hermite arc to a random point about its home
+    OBJECT_CYCLER_STATE_STRUCK = 1,  // hit: falls, shrinks and drops its coins for 2 s
+    OBJECT_CYCLER_STATE_GONE = 2,    // taken out of its parent after being struck
+    OBJECT_CYCLER_STATE_APPEAR = 3,  // flies as in FLY while it grows to full size
+    OBJECT_CYCLER_STATE_LAND = 5,    // flies to the landing point FindObjectCyclerGroundPoint found
+    OBJECT_CYCLER_STATE_PERCH = 6,   // sits upright and still, showing its perched objects
+};
+
 // 0x40: mode 0 shows one object and keeps a handle at 0x5E4 (StartSoundEffect makes it), mode 1
-// steps through its objects with the timers below. State -1 at set-up; 0, 1, 3, 5 and 6 are
-// the ones UpdateObjectCycler and DrawObjectCycler distinguish.
+// steps through its objects with the timers below.
 struct ObjectCycler : Collider {
-    s32 mode;               // 0x550: 0 or 1
-    s32 state;              // 0x554: -1 at set-up
+    s32 mode;               // 0x550: ObjectCyclerMode
+    s32 state;              // 0x554: ObjectCyclerState, NONE at set-up
     f32 stateStart;         // 0x558: the time the state started
     f32 stateEnd;           // 0x55C: the time it ends
     s32 startState;         // 0x560: the state slot 16 starts in
@@ -84,7 +100,7 @@ void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src);    // 0x40 slot 9
 void LoadObjectCycler(ObjectCycler* self, void* stream);         // 0x40 slot 10
 void StartObjectCycler(ObjectCycler* self);                      // 0x40 slot 16
 void UpdateObjectCycler(ObjectCycler* self, f32 dt);             // 0x40 slot 17
-void SetObjectCyclerHandle(ObjectCycler* self, s32 flag);        // 0x40 slot 20
+void SetObjectCyclerHandle(ObjectCycler* self, s32 stop);        // 0x40 slot 20
 void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2);   // 0x40 slot 37
 
 #endif

@@ -13,46 +13,46 @@ struct PalMovieStreamHeader {
     s32 stride;             // 0x14
 };
 
-extern s32 D_eu_00263710;
+extern s32 D_eu_00263710;   // the language being played (0 first)
 s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
 
-s32 FeedMovieStream(MovieStream* self, s32 left, u8* right)
+s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
 {
-    s32 n;
-    s32 b;
+    s32 taken;
+    s32 blockStream;
 
-    if (self->state == 0) {
+    if (self->state == MOVIE_STREAM_CLOSED) {
         return 0;
     }
     // Keep only the blocks of one stream: the first block seen of stream 0 or of the language
-    // being played (D_eu_00263710 + 1) chooses it.
-    b = right[3];
-    if (self->streamId == -1) {
-        if (b == 0 || b == D_eu_00263710 + 1) {
-            self->streamId = b;
+    // being played (D_eu_00263710 + 1) chooses it; the others are taken and dropped.
+    blockStream = data[3];
+    if (self->streamId == MOVIE_STREAM_ID_UNKNOWN) {
+        if (blockStream == 0 || blockStream == D_eu_00263710 + 1) {
+            self->streamId = blockStream;
         }
     }
-    if (self->streamId != b) {
+    if (self->streamId != blockStream) {
         return 1;
     }
     // The header first, then the sink is opened from it; the rest goes to the data ring.
-    left -= 4;
-    right += 4;
-    if (self->state == 1) {
-        n = FillRingBufferFromMemory(&self->headerRing, left, right);
-        left -= n;
-        right += n;
+    size -= 4;
+    data += 4;
+    if (self->state == MOVIE_STREAM_HEADER) {
+        taken = FillRingBufferFromMemory(&self->headerRing, size, data);
+        size -= taken;
+        data += taken;
         if (self->headerRing.space > 0) {
             return 1;
         }
         if (InitIopRingSinkByKind(&self->sink, (PalMovieStreamHeader*)self->header) != 0) {
-            self->state = 2;
+            self->state = MOVIE_STREAM_FILLING;
         } else {
-            self->state = 0;
+            self->state = MOVIE_STREAM_CLOSED;
         }
     }
-    if (self->dataRing.space >= left) {
-        FillRingBufferFromMemory(&self->dataRing, left, right);
+    if (self->dataRing.space >= size) {
+        FillRingBufferFromMemory(&self->dataRing, size, data);
         return 1;
     }
     return 0;

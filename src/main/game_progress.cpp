@@ -59,9 +59,22 @@
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
 #include "placed_model_parts.h"
+#include "gs_registers.h"
 
-struct VisitClass { u8 pad0[8]; s32 flags; u8 pad1[0x54]; void (*visit)(void* self, void* arg); };
-struct VisitNode { VisitClass* cls; u8 pad0[0x18]; VisitNode* next; u8 pad1[0x14]; VisitNode* child; };
+// Bits of PlacedObject::flags (placed_object.cpp names the first two the same way).
+#define PLACED_FLAG_IN_START_LISTS ((u64)1 << 37)   // its group is active: in the world's pendingStarts (UpdateGroupsNearCamera)
+#define PLACED_FLAG_FROZEN ((u64)1 << 38)           // SetPlacedObjectFrozen
+#define PLACED_FLAG_REGROUP_QUEUED ((u64)1 << 39)   // in the world's regroup queue (QueueObjectForRegroup)
+#define PLACED_FLAG_GROUP_MODE_SHIFT 40           // two bits: how the object's group decides it is active
+                                                  // (0 and 3: active when the camera is near)
+#define GROUP_MODE_FORCE_ON 1                     // keeps its group active
+#define GROUP_MODE_FORCE_OFF 2                    // keeps its group inactive
+// Bits of a class descriptor's flags (placed_object.cpp names them the same way).
+#define DESC_FLAG_PLACED 1      // a placed-object kind
+#define DESC_FLAG_UPDATED 2     // kept in the world's updatedObjects
+
+// The first word of a saved game (GameProgress::type) [inference: its format number].
+#define GAME_PROGRESS_FORMAT 0x12
 
 struct CountedArray
 {
@@ -87,13 +100,6 @@ struct Counter
     s32 count;
 };
 
-struct ColoredVertexBatch {
-    u8 pad0[0xF8];
-    u8* mode;
-};
-
-typedef void* (*MemoryFillFn)(void*,s32,s32);
-
 struct KeyedPointSet { u8 pad0[4]; s32 count; u8* base; };
 struct KeyedEdge { s16 k0; s16 k1; u8 pad[4]; KeyedEdge* next; };
 struct EdgeHolder { u8 pad0[0x14]; KeyedEdge* head; };
@@ -101,8 +107,6 @@ struct ContactHit { EdgeHolder* holder; u8 pad[8]; };
 
 // An entry of a table of functions (g_gifPacketMethods, defined below).
 typedef void (*Fn_Table)();
-
-struct FlushedVertexBatch { u8 pad0[0xF8]; u8* mode; u8 pad1[0x28]; s32 vertexCount; };
 
 struct AppendVertexBatch {
     u8 pad0[0xF8];
@@ -194,7 +198,7 @@ void RegisterObjectGroup(World* self, FoundList* group);
 void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
 void UnregisterObjectGroup(World* self, FoundList* s);
 void RegroupQueuedObjects(World* self);
-void VisitObjectTree(VisitNode* self, void* context);
+void SetObjectTreeFrozen(PlacedObject* self, s32 frozen);
 s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out);
 void SetPlacedObjectFrozen(PlacedObject* self, s32 flag);
 void UpdateWorldObjectLists(World* self);
@@ -211,9 +215,9 @@ s32 ComputeCompletedGoals(void);
 void UnlockEpisodeMovie(s32 n);
 void MarkBossBeaten(s32 n);
 void UnlockGoalRewards(s32 mode);
-void FadeOutToGoalMovie(s32 kind);
+void FadeOutToGoalMovie(s32 goal);
 void ResetGameProgress(GameProgress* self);
-s32 ChecksumGameProgress(GameProgress* s);
+s32 ChecksumGameProgress(GameProgress* progress);
 void EnterLevel(LevelInfo* key, s32 flags);
 void AddElapsedTime(f32 dx);
 LevelRecord* GetLevelRecord(s32 id);
@@ -239,7 +243,7 @@ s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 ma
 PacketWriter* InitGifPacket(PacketWriter* self);
 void EndGifPacket(PacketWriter* self);
 void CloseGifTag(PacketWriter* writer, s32 endPacket);
-void CountGifEntry(PacketWriter* self, s32 packed, s32 reg);
+void CountGifEntry(PacketWriter* self, s32 format, s32 reg);
 void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
 void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers);
 void AddGifRgbaEntry(PacketWriter* self, u32 value);
@@ -399,55 +403,50 @@ extern const char g_levelNameATemporaryTruce[24] = "A Temporary Truce";
 extern const char g_levelNameSinkingPeril[16] = "Sinking Peril";
 extern const char g_levelNameAStrangeReunion[24] = "A Strange Reunion";
 
-// Adds the object to the world's regroup queue, once: bit 0x80 of its high flags marks it as
-// queued (cleared by RegroupQueuedObjects).
-void QueueObjectForRegroup(World* owner, PlacedObject* obj)
+// Adds the object to the world's regroup queue (drained by RegroupQueuedObjects each frame), once:
+// PLACED_FLAG_REGROUP_QUEUED marks it as queued until then.
+void QueueObjectForRegroup(World* world, PlacedObject* obj)
 {
     u64 flags = obj->flags;
-    u64 bit = (u64)0x8000 << 24;
-    if (!(flags & bit))
+    if (!(flags & PLACED_FLAG_REGROUP_QUEUED))
     {
-        obj->flags = flags | bit;
-        s32 n = owner->regroupCount;
-        owner->regroupObjects[n] = obj;
-        owner->regroupCount = n + 1;
+        obj->flags = flags | PLACED_FLAG_REGROUP_QUEUED;
+        s32 count = world->regroupCount;
+        world->regroupObjects[count] = obj;
+        world->regroupCount = count + 1;
     }
 }
 
 // Joins other's link list onto the end of self's, pointing every member of other at self as its
 // owner; nothing happens if they are the same object.
-void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other)
+void MergeObjectLinkLists(World* world, PlacedObject* self, PlacedObject* other)
 {
     ListFrame frame;
     if (self != other) {
-        PlacedObject* e = (PlacedObject*)other->linkList.head;
-        if (e != 0) {
-            e->linkListOwner = self;
-            for (e = (PlacedObject*)e->linkListEntry.next; e != 0; e = (PlacedObject*)e->linkListEntry.next) {
-                e->linkListOwner = self;
-            }
+        for (PlacedObject* member = (PlacedObject*)other->linkList.head; member != 0; member = (PlacedObject*)member->linkListEntry.next) {
+            member->linkListOwner = self;
         }
-        SpliceListToEnd((ObjectList*)&self->linkList.head, (ObjectList*)&other->linkList.head);
+        SpliceListToEnd(&self->linkList, &other->linkList);
     }
 }
 
 // Breaks the link list owned by owner apart: every other member gets a list of its own again,
 // and every member (the owner included) is queued for regrouping.
-void DissolveObjectLinkList(World* self, PlacedObject* owner)
+void DissolveObjectLinkList(World* world, PlacedObject* owner)
 {
-    LinkListWalk it;
-    PlacedObject* node;
-    BeginLinkListWalk::Of(&it, &owner->linkList);
-    while ((node = NextInLinkList::Of(&it)) != 0) {
-        if (node != owner) {
-            RemoveFromList(&owner->linkList, node);
-            node->linkListOwner = node;
-            node->linkList.tail = node;
-            node->linkList.head = node;
+    LinkListWalk walk;
+    PlacedObject* member;
+    BeginLinkListWalk::Of(&walk, &owner->linkList);
+    while ((member = NextInLinkList::Of(&walk)) != 0) {
+        if (member != owner) {
+            RemoveFromList(&owner->linkList, member);
+            member->linkListOwner = member;
+            member->linkList.tail = member;
+            member->linkList.head = member;
         }
-        QueueObjectForRegroup(self, node);
+        QueueObjectForRegroup(world, member);
     }
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = (ListFrame*)walk.prev;
 }
 
 // Joins the link lists of the group's attached objects into one: starting from the first
@@ -470,124 +469,111 @@ void MergeObjectGroupMembers(World* self, FoundList* group)
 }
 
 // Adds a group of two or more objects to each member's list of groups (at most four) and merges
-// the members' link lists.
-void RegisterObjectGroup(World* self, FoundList* group)
+// the members' link lists. ResolveLookupIds registers the groups.
+void RegisterObjectGroup(World* world, FoundList* group)
 {
     if (group->count >= 2) {
         for (s32 i = 0; i < group->count; i++) {
-            PlacedObject* item = group->objects[i];
-            u32 n = item->linkGroupCount;
-            if (n < 4) {
-                item->linkGroups[n] = group;
-                item->linkGroupCount = n + 1;
+            PlacedObject* member = group->objects[i];
+            u32 groupCount = member->linkGroupCount;
+            if (groupCount < 4) {
+                member->linkGroups[groupCount] = group;
+                member->linkGroupCount = groupCount + 1;
             }
         }
-        MergeObjectGroupMembers(self, group);
+        MergeObjectGroupMembers(world, group);
     }
 }
 
 // Removes the last entry equal to value from the pointer array, moving the later ones down and
 // decrementing the array's count; does nothing if it is not there.
-void RemoveValueFromArray(CountedArray* list, void** arr, void* value)
+void RemoveValueFromArray(CountedArray* list, void** entries, void* value)
 {
     s32 i = list->count;
-    void** p = (void**)(i * sizeof(void*) + (uptr)arr);
-    i--;
-    for (;;)
-    {
-        if (i < 0)
-        {
+    // One past the last entry, written as a byte sum: entries + i and &entries[i] swap the add's operands.
+    void** entry = (void**)(i * sizeof(void*) + (uptr)entries);
+    for (i--; ; i--) {
+        if (i < 0) {
             return;
         }
-        p--;
-        if (*p == value)
-        {
+        entry--;
+        if (*entry == value) {
             break;
         }
-        i--;
     }
-    (void)MoveMemory(arr, arr + 1, (list->count - i) * sizeof(void*) - sizeof(void*));
+    (void)MoveMemory(entries, entries + 1, (list->count - i) * sizeof(void*) - sizeof(void*));
     list->count--;
 }
 
 // Takes a group of two or more objects out of each member's group list and then dissolves the
 // link list of the first member that has one.
-void UnregisterObjectGroup(World* self, FoundList* s)
+void UnregisterObjectGroup(World* world, FoundList* group)
 {
     s32 i;
-    PlacedObject* obj;
-    if (s->count >= 2) {
-        for (i = 0; i < s->count; i++) {
-            obj = s->objects[i];
-            RemoveValueFromArray((CountedArray*)&obj->linkGroupCount, (void**)obj->linkGroups, s);
+    PlacedObject* member;
+    if (group->count >= 2) {
+        for (i = 0; i < group->count; i++) {
+            member = group->objects[i];
+            RemoveValueFromArray((CountedArray*)&member->linkGroupCount, (void**)member->linkGroups, group);
         }
-        for (i = 0; i < s->count; i++) {
-            obj = s->objects[i];
-            if (obj->linkListOwner != 0) {
-                DissolveObjectLinkList(self, obj->linkListOwner);
+        for (i = 0; i < group->count; i++) {
+            member = group->objects[i];
+            if (member->linkListOwner != 0) {
+                DissolveObjectLinkList(world, member->linkListOwner);
                 break;
             }
         }
     }
 }
 
-// Drains the world's regroup queue (QueueObjectForRegroup): clears each queued object's bit
-// 0x80 and, for an object that heads its own list, re-merges the link lists of the groups it
-// belongs to.
-void RegroupQueuedObjects(World* self)
+// Drains the world's regroup queue (QueueObjectForRegroup), last queued first: clears each
+// object's PLACED_FLAG_REGROUP_QUEUED and, for an object that heads its own link list, re-merges
+// the link lists of the groups it belongs to. Runs each frame (UpdateWorldObjectLists).
+void RegroupQueuedObjects(World* world)
 {
-    s32 i = self->regroupCount;
-    i--;
-    if (i >= 0) {
-        u64 mask = ((u64)~0x80 << 32) | 0xFFFFFFFF;
-        do {
-            PlacedObject* obj = self->regroupObjects[i];
-            obj->flags &= mask;
-            if (obj->linkListOwner == obj) {
-                s32 j = obj->linkGroupCount;
-                j--;
-                for (; j >= 0; j--) {
-                    MergeObjectGroupMembers(self, obj->linkGroups[j]);
-                }
+    s32 i = world->regroupCount;
+    for (i--; i >= 0; i--) {
+        PlacedObject* obj = world->regroupObjects[i];
+        obj->flags &= ~PLACED_FLAG_REGROUP_QUEUED;
+        if (obj->linkListOwner == obj) {
+            s32 j = obj->linkGroupCount;
+            for (j--; j >= 0; j--) {
+                MergeObjectGroupMembers(world, obj->linkGroups[j]);
             }
-            i--;
-        } while (i >= 0);
+        }
     }
-    self->regroupCount = 0;
+    world->regroupCount = 0;
 }
 
-// Calls the class's visit method on a node, then recurses into each child whose class has flag
-// 1.
-void VisitObjectTree(VisitNode* self, void* context)
+// Freezes (frozen non-zero) or unfreezes an object through its class's setFrozen slot, then does
+// the same to each child of a placed-object class, down the whole tree. UpdateGroupsNearCamera
+// freezes a group's members when it becomes inactive and unfreezes them when it becomes active.
+void SetObjectTreeFrozen(PlacedObject* self, s32 frozen)
 {
     ListFrame frame;
-    if (self->cls->visit != 0)
-        self->cls->visit(self, context);
-    VisitNode* node = self->child;
-    if (node != 0)
-    {
-        do
-        {
-            if (node->cls->flags & 1)
-                VisitObjectTree(node, context);
-            node = node->next;
-        } while (node != 0);
+    if (self->desc->setFrozen != 0)
+        self->desc->setFrozen(self, frozen);
+    for (PlacedObject* child = (PlacedObject*)self->children.head; child != 0; child = (PlacedObject*)child->next) {
+        if (child->desc->flags & DESC_FLAG_PLACED)
+            SetObjectTreeFrozen(child, frozen);
     }
 }
 
-// Gives whether the placed object is frozen (flag bit 38, SetPlacedObjectFrozen), also through out.
+// Gives whether the placed object is frozen (PLACED_FLAG_FROZEN, SetPlacedObjectFrozen), also
+// through out.
 s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
 {
-    s32 bit = (s32)(self->flags >> 38) & 1;
-    *out = bit;
-    return bit;
+    s32 frozen = (self->flags & PLACED_FLAG_FROZEN) != 0;
+    *out = frozen;
+    return frozen;
 }
 
-// Freezes (flag non-zero) or unfreezes a placed object: freezing saves its velocity and spin, stops
-// its sound, zeroes both and sets flag bit 38; unfreezing clears the bit and restores them.
-void SetPlacedObjectFrozen(PlacedObject* self, s32 flag)
+// Class slot 20 (setFrozen) of the placed objects: freezing (frozen non-zero) saves the velocity
+// and spin, stops the object's sound, zeroes both and sets PLACED_FLAG_FROZEN; unfreezing clears
+// the flag, restores them and starts the sound again.
+void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
 {
-    if (flag != 0) {
+    if (frozen != 0) {
         self->frozenVelocity = self->velocity;
         self->frozenAngularVelocity = self->angularVelocity;
         self->eventTimerWord = 0;
@@ -596,24 +582,24 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 flag)
         }
         self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
         self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
-        self->flags |= (u64)1 << 38;
+        self->flags |= PLACED_FLAG_FROZEN;
     } else {
-        self->flags &= ~((u64)1 << 38);
+        self->flags &= ~PLACED_FLAG_FROZEN;
         self->desc02()->setVelocity(self, &self->frozenVelocity);
         self->desc02()->setSpin(self, &self->frozenAngularVelocity);
-        SoundRecord* c = self->soundRecord;
-        if (c != 0) {
-            StartSoundEffect(c->soundId, (PlayingSound**)&c->sound, (BaseObject*)self, 0, c->outerRange, c->innerRange, c->baseVolume, c->pitch, c->startParam, (f32*)&c->b14, 0);
+        SoundRecord* sound = self->soundRecord;
+        if (sound != 0) {
+            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->sound, (BaseObject*)self, 0, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, (f32*)&sound->b14, 0);
         }
     }
 }
 
-// Freezes or unfreezes a collider: freezing saves its two modes, sets both anchors to 3, zeroes
-// two vectors, frees the touch nodes and freezes the object; unfreezing undoes that and
-// restores the modes.
-void SetColliderFrozen(Collider* self, s32 flag)
+// The colliders' setFrozen slot: freezing saves the two anchor modes, sets both anchors to 3,
+// zeroes the accelerations, frees the touch nodes and freezes the object; unfreezing unfreezes
+// it and restores the anchor modes.
+void SetColliderFrozen(Collider* self, s32 frozen)
 {
-    if (flag != 0) {
+    if (frozen != 0) {
         self->savedLinearAnchorMode = self->linearAnchorMode;
         self->savedAngularAnchorMode = self->angularAnchorMode;
         SetColliderAnchors(self, 3, 0, 3, 0);
@@ -629,74 +615,77 @@ void SetColliderFrozen(Collider* self, s32 flag)
     }
 }
 
-// Marks each group active (bit 37 of its members' flags) when a member's mode bits force it or the
-// camera sees a member within its radius, and moves the members into or out of the world's lists.
-void UpdateGroupsNearCamera(World* self)
+// Each frame (UpdateWorldObjectLists): decides for each group (a root heading its own link list)
+// whether it is active, and starts or stops the members whose state changes: unfrozen and put in
+// the world's pendingStarts (and updatedObjects), or frozen and taken out.
+void UpdateGroupsNearCamera(World* world)
 {
-    for (PlacedObject* g = (PlacedObject*)self->rootPlacedObjects.head; g != 0; g = (PlacedObject*)g->rootListLink.next) {
-        if (g->linkListOwner != g) {
+    for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root != 0; root = (PlacedObject*)root->rootListLink.next) {
+        if (root->linkListOwner != root) {
             continue;
         }
-        // The group is active as soon as one member is forced on (mode 1) or seen by the camera
-        // within its fade distance; mode 2 forces the whole group off.
-        PlacedObject* m = (PlacedObject*)g->linkList.head;
-        PlacedObject* first = m;
+        // The group is active as soon as one member is forced on or seen by the camera within its
+        // fade distance; a member forced off makes the whole group inactive.
+        // Written with gotos: break and a flag both make GCC keep the mode constants in saved
+        // registers and grow the frame.
+        PlacedObject* member = (PlacedObject*)root->linkList.head;
+        PlacedObject* first = member;
         s32 active;
-        for (; m != 0; m = (PlacedObject*)m->linkListEntry.next) {
+        for (; member != 0; member = (PlacedObject*)member->linkListEntry.next) {
             Camera* cam = g_camera;
-            s32 mode = (s32)(m->flags >> 40) & 3;
-            if (mode == 1) {
-                goto done;
+            s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
+            if (mode == GROUP_MODE_FORCE_ON) {
+                goto decided;
             }
-            if (mode == 2) {
-                m = 0;
-                goto done;
+            if (mode == GROUP_MODE_FORCE_OFF) {
+                member = 0;
+                goto decided;
             }
-            if ((m->visibilityMask & cam->areaMask) == cam->areaMask) {
-                f32 r = m->fadeDistanceFar + m->boundRadius;
-                u128 diff = Vu0::Sub(Vu0::Q(m->worldPos), Vu0::Q(cam->position));
-                f32 d = Vu0::ToFloatMoved(Vu0::Dot(diff, diff));
-                if (!(r * r < d)) {
-                    goto done;
+            if ((member->visibilityMask & cam->areaMask) == cam->areaMask) {
+                f32 reach = member->fadeDistanceFar + member->boundRadius;
+                u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(cam->position));
+                f32 distanceSquared = Vu0::ToFloatMoved(Vu0::Dot(offset, offset));
+                if (!(reach * reach < distanceSquared)) {
+                    goto decided;
                 }
             }
         }
         // Start or stop each member whose state changes.
-    done:
-        active = m != 0;
-        m = first;
-        if (m == 0) {
+    decided:
+        active = member != 0;
+        member = first;
+        if (member == 0) {
             continue;
         }
-        u64 bit = (u64)active << 37;
-        u64 mask = ~((u64)1 << 37);
-        while (m != 0) {
-            if (active != ((s32)(m->flags >> 37) & 1)) {
+        u64 activeBit = (u64)active << 37;
+        u64 keepMask = ~PLACED_FLAG_IN_START_LISTS;
+        while (member != 0) {
+            if (active != ((member->flags & PLACED_FLAG_IN_START_LISTS) != 0)) {
                 if (active != 0) {
-                    VisitObjectTree((VisitNode*)m, 0);
-                    AppendToList((ObjectList*)&self->pendingStarts, m);
-                    if (m->desc->flags & 2) {
-                        AppendToList((ObjectList*)&self->updatedObjects, m);
+                    SetObjectTreeFrozen(member, 0);
+                    AppendToList((ObjectList*)&world->pendingStarts, member);
+                    if (member->desc->flags & DESC_FLAG_UPDATED) {
+                        AppendToList((ObjectList*)&world->updatedObjects, member);
                     }
                 } else {
-                    VisitObjectTree((VisitNode*)m, (void*)1);
-                    RemoveFromList((ObjectList*)&self->pendingStarts, m);
-                    if (m->desc->flags & 2) {
-                        RemoveFromList((ObjectList*)&self->updatedObjects, m);
+                    SetObjectTreeFrozen(member, 1);
+                    RemoveFromList((ObjectList*)&world->pendingStarts, member);
+                    if (member->desc->flags & DESC_FLAG_UPDATED) {
+                        RemoveFromList((ObjectList*)&world->updatedObjects, member);
                     }
                 }
-                m->flags = (m->flags & mask) | bit;
+                member->flags = (member->flags & keepMask) | activeBit;
             }
-            m = (PlacedObject*)m->linkListEntry.next;
+            member = (PlacedObject*)member->linkListEntry.next;
         }
     }
 }
 
 // Per-frame step: regroups the queued objects, then updates the groups near the camera.
-void UpdateWorldObjectLists(World* self)
+void UpdateWorldObjectLists(World* world)
 {
-    RegroupQueuedObjects(self);
-    UpdateGroupsNearCamera(self);
+    RegroupQueuedObjects(world);
+    UpdateGroupsNearCamera(world);
 }
 
 // Starts the object, looks up each of its ids under its parent (the first object found with
@@ -704,14 +693,18 @@ void UpdateWorldObjectLists(World* self)
 void ResolveLookupIds(IdLookupObject* self)
 {
     StartObject(self);
-    World* cur = self->world;
-    FoundList* sub = &self->found;
-    sub->items = (BaseObject**)AllocateFrontMemory(self->idCount * 4);
+    World* world = self->world;
+    FoundList* found = &self->found;
+    found->items = (BaseObject**)AllocateFrontMemory(self->idCount * sizeof(BaseObject*));
     for (s32 i = 0; i < self->idCount; i++) {
-        BaseObject* r = FindFirstObjectByIdMode1(cur, self->ids[i], self->parent);
-        if (r != 0) { s32 n = sub->count; sub->items[n] = r; sub->count = n + 1; }
+        BaseObject* obj = FindFirstObjectByIdMode1(world, self->ids[i], self->parent);
+        if (obj != 0) {
+            s32 count = found->count;
+            found->items[count] = obj;
+            found->count = count + 1;
+        }
     }
-    RegisterObjectGroup(cur, &self->found);
+    RegisterObjectGroup(world, &self->found);
 }
 
 // Appends an id to the object's list of ids to look up (ResolveLookupIds).
@@ -928,7 +921,11 @@ void FadeOutToGoalMovie(s32 goal)
 {
     s32 movie = MOVIE_NONE;
 
-    if (goal != LEVEL_FLAG_VAULT) { if (goal < 5) { if (goal == LEVEL_FLAG_KEY) { movie = MOVIE_TEN_SECONDS; } } } else { movie = MOVIE_THIEVIUS_RACCOONUS; }
+    switch (goal) {
+    case LEVEL_FLAG_KEY: movie = MOVIE_TEN_SECONDS; break;
+    case LEVEL_FLAG_VAULT: movie = MOVIE_THIEVIUS_RACCOONUS; break;
+    case LEVEL_FLAG_SPRINT: break;  // every sprint: no movie here (UnlockGoalRewards unlocks two)
+    }
     StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
@@ -939,11 +936,11 @@ void FadeOutToGoalMovie(s32 goal)
 // and level 0x003 (Paris, France) as the one to play, then applies the pad pattern setting.
 void ResetGameProgress(GameProgress* self)
 {
-    FillMemory(self, 0, 0x1A00);
-    self->type = 0x12;
+    FillMemory(self, 0, sizeof(GameProgress));
+    self->type = GAME_PROGRESS_FORMAT;
     self->episodeIndex = 0;
     self->vaultRewards = 0;
-    self->size = 0x1A00;
+    self->size = sizeof(GameProgress);
     self->levelIndex = 3;
     self->lives = 5;
     self->lastPowerUp = -1;
@@ -951,12 +948,12 @@ void ResetGameProgress(GameProgress* self)
 }
 
 // Byte sum of the save record from its total-time field to its end.
-s32 ChecksumGameProgress(GameProgress* s)
+s32 ChecksumGameProgress(GameProgress* progress)
 {
-    u8* p = (u8*)&s->totalTime;
+    u8* byte = (u8*)&progress->totalTime;
     s32 sum = 0;
-    for (s32 i = 0; i < (u8*)(s + 1) - (u8*)&s->totalTime; i++) {
-        sum += *p++;
+    for (s32 i = 0; i < (u8*)(progress + 1) - (u8*)&progress->totalTime; i++) {
+        sum += *byte++;
     }
     return sum;
 }
@@ -994,11 +991,11 @@ void EnterLevel(LevelInfo* worldKey, s32 flags)
 }
 
 // Adds the frame's seconds to the time played: in all, in the episode and in the level.
-void AddElapsedTime(f32 dx)
+void AddElapsedTime(f32 seconds)
 {
-    g_saveData->totalTime += dx;
-    g_currentEpisode->elapsedTime += dx;
-    g_currentLevel->elapsedTime += dx;
+    g_saveData->totalTime += seconds;
+    g_currentEpisode->elapsedTime += seconds;
+    g_currentLevel->elapsedTime += seconds;
 }
 
 // The saved record of the level with the id, or 0 for -1.
@@ -1031,12 +1028,15 @@ void ResetGameSession(void)
     ResetLivesAndCharms();
 }
 
+// The lives Sly has at the start of a game and after a game over.
+#define SLY_STARTING_LIVES 5
+
 // Gives Sly the five lives he starts with and no lucky charms, and clears the level's flag table:
 // a new game, or a level entered after a game over.
 void ResetLivesAndCharms(void)
 {
     GameProgress* save = g_saveData;
-    save->lives = 5;
+    save->lives = SLY_STARTING_LIVES;
     save->luckyCharms = 0;
     ResetFlagTable(&g_flagTable);
 }
@@ -1048,43 +1048,55 @@ void ResetGameSessionAndFade(void)
     StartLevelFade((IdentityKey*)&g_titleLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 }
 
+// GameProgress::optionFlags bits of the Options menu's sound items [inference: the menu's Music
+// and Speakers toggles, pause_menu.cpp choices 15 and 16].
+enum SoundOptionFlag {
+    SOUND_OPTION_MONO = 0x40,       // Speakers: Mono (ApplySoundOptionFlag tells the IOP)
+    SOUND_OPTION_MUSIC_OFF = 0x80,  // Music: Off (SilenceVolumeChannel3 mutes channel 3)
+};
+
+// The world object (id 0x494) whose animation players stop when a saved game resumes on the title
+// level, as FindFirstObjectById finds it.
+enum {
+    RESUME_ANIMATIONS_SEARCH = OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+    RESUME_ANIMATIONS_ID = 0x494,
+};
+
 // Resumes the game at the level and entry in the save data: looks the entry up, and starts the
 // object fade to it, or, when the game is already there with no time played, only restores the
 // sound options and the player's animations.
 void ResumeAtSavedLevel(void)
 {
     // The saved level's key, the title level's when there is none.
-    SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
-    if (k == 0) {
-        k = (SessionKey*)&g_titleLevelKey;
+    SessionKey* key = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
+    if (key == 0) {
+        key = (SessionKey*)&g_titleLevelKey;
     }
     ClearTwoWords(D_002623D8);
-    if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {
-        StartLevelFade(k, -1, SCREEN_FADE_STYLE_SLOW);
-    } else if (g_elementStack.resumeState == 1) {
+    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
+        StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
+    } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         // Already in the saved level with no time played: once no fade runs, restore the sound
         // options, stop the animations of object 0x494 and resume play.
         if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
-            SilenceVolumeChannel3(g_saveData->optionFlags & 0x80);
-            ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
-            Animation* r = (Animation*)FindFirstObjectById(g_currentWorld, 0x105, 0x494, 0);
-            if (r != 0) {
-                PlayerListWalk frame((AnimationPlayerList*)r->players);
-                void* head = *(void**)r->players;
-                frame.cursor = (u8*)head + frame.next_off;
-                void* node = head;
-                if (node != 0) {
-                    do {
-                        StopAnimationPlayer((AnimationPlayer*)node);
-                        node = frame.Next();
-                    } while (node != 0);
+            SilenceVolumeChannel3(g_saveData->optionFlags & SOUND_OPTION_MUSIC_OFF);
+            ApplySoundOptionFlag(g_saveData->optionFlags & SOUND_OPTION_MONO);
+            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, RESUME_ANIMATIONS_SEARCH, RESUME_ANIMATIONS_ID, 0);
+            if (animation != 0) {
+                PlayerListWalk walk((AnimationPlayerList*)animation->players);
+                for (void* player = walk.Next(); player != 0; player = walk.Next()) {
+                    StopAnimationPlayer((AnimationPlayer*)player);
                 }
             }
-            g_elementStack.resumeState = -1;
-            SetElementStackState(&g_elementStack, 3);
+            g_elementStack.resumeState = ELEMENT_STACK_NO_RESUME;
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         }
     }
 }
+
+// The levels in g_levelInfos and the bosses (one per episode 1 to 5) the percentage counts.
+#define COMPLETION_LEVEL_COUNT 0x2E
+#define COMPLETION_BOSS_COUNT 5
 
 // The completion percentage shown on the pause screen. Every level outside episode 0 (Paris and
 // the hideout) is worth a point for being visited and one for each goal it has (key, vault, sprint)
@@ -1095,11 +1107,11 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     u8* save = (u8*)progress;
     s32 total = 0;
     s32 done = 0;
-    u32 i;
-    s32 k;
+    u32 levelIndex;
+    s32 boss;
     // A point per level outside episode 0 for its visit, and one per goal it has that is done.
-    for (i = 0; i < 0x2E; i++) {
-        LevelInfo* level = (LevelInfo*)g_levelInfos + i;
+    for (levelIndex = 0; levelIndex < COMPLETION_LEVEL_COUNT; levelIndex++) {
+        LevelInfo* level = (LevelInfo*)g_levelInfos + levelIndex;
         u32 id = level->id;
         s32 episode = (s32)id >> 8;
         if (episode != 0) {
@@ -1117,10 +1129,11 @@ s32 ComputeCompletionPercent(GameProgress* progress)
         }
     }
     // A point per boss beaten.
-    for (k = 0; k < 5; k++) {
+    for (boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
         total++;
-        // episodes[k + 1].flags by address: a field access here changes retail's code
-        if (*(u32*)(save + 0x8A4 + k * 0x44C) & EPISODE_FLAG_BOSS_BEATEN) done++;
+        // episodes[boss + 1].flags by address: the field access (and indexing a pointer to
+        // episodes[1]) add instructions
+        if (*(u32*)(save + 0x8A4 + boss * 0x44C) & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
     if (done == 0) return 0;
     if (done == total) return 100;
@@ -1144,31 +1157,36 @@ s32 HasLuckyCharm()
 
 LINKER_REMNANT(func_00160C90);
 
-// Gives the address of slot index in a table of 12 words at self-0xCD8 (indices 0x33B to
-// 0x346), or 0 outside it.
-void* GetIndexedTargetSlot(void* self,s32 index)
+// The script-visible ids GetIndexedTargetSlot maps onto a table of 12 words, and where that table
+// sits relative to the object.
+#define TARGET_SLOT_FIRST_ID 0x33B
+#define TARGET_SLOT_COUNT 12
+
+// Gives the address of the word for id in a table of 12 words at self - 0xCD8 + 0x33B * 4 (ids
+// 0x33B to 0x346), or 0 outside it.
+void* GetIndexedTargetSlot(void* self, s32 id)
 {
-    if ((u32)(index-0x33B)>=12) return 0;
+    if ((u32)(id - TARGET_SLOT_FIRST_ID) >= TARGET_SLOT_COUNT) return 0;
     // address arithmetic over a variable index
-    else return (u8*)self+(index*4-0xCD8);
+    else return (u8*)self + (id * 4 - 0xCD8);
 }
 
 // Zeroes 8 bytes.
-void ClearTwoWords(void* p)
+void ClearTwoWords(void* words)
 {
-    FillMemory(p, 0, 8);
+    FillMemory(words, 0, 8);
 }
 
 // Sets the counter to 0.
-void ResetCounter(Counter* c)
+void ResetCounter(Counter* counter)
 {
-    c->count = 0;
+    counter->count = 0;
 }
 
 // Adds one to the counter and gives the new count.
-s32 IncrementCounter(Counter* c)
+s32 IncrementCounter(Counter* counter)
 {
-    return ++c->count;
+    return ++counter->count;
 }
 
 // Drops one reference from the count.
@@ -1200,10 +1218,15 @@ void GetEpisodeBlueprintsReward(u32* out)
 }
 
 // The most lucky charms Sly can wear at once: a blue charm, then a gold one over it.
+#define SLY_MAX_LUCKY_CHARMS 2
+
 s32 GetMaxLuckyCharms(void)
 {
-    return 2;
+    return SLY_MAX_LUCKY_CHARMS;
 }
+
+// The level index of an episode's hub, in GameProgress::levelIndex.
+#define EPISODE_HUB_LEVEL_INDEX 1
 
 // Takes a life when Sly dies, then restarts play:
 // - in a hub (entry 1 of an episode), the hub reloads at the point Sly arrived at, even on the
@@ -1221,7 +1244,7 @@ void LoseLife(void)
     // the streamed voice line holding the lock.
     PopActiveSequenceElement(g_currentWorld);
     StopLockedStreamVoice();
-    if (g_saveData->levelIndex == 1) {
+    if (g_saveData->levelIndex == EPISODE_HUB_LEVEL_INDEX) {
         FadeRequest reload;
         reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         // g_loadedLevelKey is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
@@ -1257,25 +1280,28 @@ void ClearRecordBody(CollisionMesh* self)
 void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
 {
     dst->vertCount = src->vertCount;
-    dst->verts = CopyToFrontMemory(src->vertCount << 4, src->verts);
+    dst->verts = CopyToFrontMemory(src->vertCount * sizeof(Vec4), src->verts);
     dst->faceCount = src->faceCount;
-    dst->faces = CopyToFrontMemory(src->faceCount << 5, src->faces);
-    dst->points = CopyToFrontMemory(src->faceCount << 4, src->points);
-    dst->words = CopyToFrontMemory(src->faceCount << 2, src->words);
+    dst->faces = CopyToFrontMemory(src->faceCount * sizeof(MeshFace), src->faces);
+    dst->points = CopyToFrontMemory(src->faceCount * sizeof(Vec4), src->points);
+    dst->words = CopyToFrontMemory(src->faceCount * sizeof(u32), src->words);
     dst->edgeCount = src->edgeCount;
     dst->edges = src->edges;
     if (matrix != 0) {
+        // Vertices and face points move as points (w 1), face normals as directions (w 0); each
+        // face's distance is recomputed from its first vertex.
         for (s32 i = 0; i < dst->vertCount; i++) {
-            Vec4* v = &((Vec4*)dst->verts)[i];
-            TransformByMatrixWithW((const Quad16*)matrix, v, 1.0f, v);
+            Vec4* vertex = &((Vec4*)dst->verts)[i];
+            TransformByMatrixWithW((const Quad16*)matrix, vertex, 1.0f, vertex);
         }
         for (s32 i = 0; i < dst->faceCount; i++) {
             MeshFace* face = &((MeshFace*)dst->faces)[i];
             TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
-            Vec4* vert = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
-            *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vert)));
-            Vec4* p = &((Vec4*)dst->points)[i];
-            TransformByMatrixWithW((const Quad16*)matrix, p, 1.0f, p);
+            // verts + ref by address: &verts[ref] adds the operands the other way round
+            Vec4* vertex = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
+            *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex)));
+            Vec4* point = &((Vec4*)dst->points)[i];
+            TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
         }
     }
 }
@@ -1285,48 +1311,49 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
 // duplicates, up to maxOut) to out. Returns how many.
 s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out)
 {
-    sptr buf[4];
+    sptr hitsEnd[4]; // the query's output: hitsEnd[0] is moved past the last hit written
 
     // The plane-tree hits of dst's point at key.
     PushBackMemoryMark();
-    u8* k = (u8*)AllocateBackMemory(src->count * 12);
-    buf[0] = (sptr)k;
-    if (QueryPlaneTreePoint((PlaneTreeNode*)src->base, (Vec4*)(dst->base + key * 16), 1.0f, (PlaneTreeOutput*)buf) != 2) {
+    ContactHit* hits = (ContactHit*)AllocateBackMemory(src->count * sizeof(ContactHit));
+    hitsEnd[0] = (sptr)hits;
+    if (QueryPlaneTreePoint((PlaneTreeNode*)src->base, (Vec4*)(dst->base + key * 16), 1.0f, (PlaneTreeOutput*)hitsEnd) != 2) {
         PopBackMemoryMark();
         return 0;
     }
     // Each plane-tree hit holds a chain of edges: keep those with an end at key, each once.
     s32 i = 0;
-    s32 n = ((s32)(buf[0] - (sptr)k) * (s32)0xAAAAAAAB) >> 2;
-    s32 j = 0;
-    if (n > 0) {
-        for (; i < n; i++) {
-            ContactHit* e = (ContactHit*)(k + i * 12);
-            KeyedEdge* p = e->holder->head;
-            if (p == 0) {
+    s32 hitCount = (ContactHit*)hitsEnd[0] - hits;
+    s32 found = 0;
+    if (hitCount > 0) {
+        for (; i < hitCount; i++) {
+            KeyedEdge* edge = hits[i].holder->head;
+            if (edge == 0) {
                 continue;
             }
-            KeyedEdge** o = (KeyedEdge**)(j * sizeof(KeyedEdge*) + (uptr)out);
-            while (p != 0) {
-                if (key == p->k0 || key == p->k1) {
+            // out + found by address: retail adds the scaled index first (&out[found] and
+            // found + out swap the operands)
+            KeyedEdge** slot = (KeyedEdge**)(found * sizeof(KeyedEdge*) + (uptr)out);
+            while (edge != 0) {
+                if (key == edge->k0 || key == edge->k1) {
                     s32 m;
-                    for (m = 0; m < j; m++) {
-                        if (p == out[m]) {
+                    for (m = 0; m < found; m++) {
+                        if (edge == out[m]) {
                             break;
                         }
                     }
-                    if (m >= j && j < maxOut) {
-                        *o = p;
-                        o++;
-                        j++;
+                    if (m >= found && found < maxOut) {
+                        *slot = edge;
+                        slot++;
+                        found++;
                     }
                 }
-                p = p->next;
+                edge = edge->next;
             }
         }
     }
     PopBackMemoryMark();
-    return j;
+    return found;
 }
 
 extern const Fn_Table g_gifPacketMethods[6] = { 0, 0, 0, (Fn_Table)(void (*)(PacketWriter* f, s32 n))CloseGifTag, 0, 0 };
@@ -1345,23 +1372,20 @@ PacketWriter* InitGifPacket(PacketWriter* self)
 }
 
 // Closes the writer's open GIF tag and ends the packet; with no tag open it first writes a one-
-// register tag (descriptor 0xE) so the packet still ends properly.
+// register A+D tag so the packet still ends properly.
 void EndGifPacket(PacketWriter* self)
 {
+    // Close in both branches: one Close after an if (no else) schedules the calls differently
     if (self->openTag != 0) {
-        const PacketWriterVt* s = self->vt;
-        // the class's this-adjustment from its vtable, not a field
-        s->close((PacketWriter*)((u8*)self + s->adj1), 1);
+        self->Close(1);
     } else {
-        BeginGifTag(self, 0, 1, 0xE);
-        const PacketWriterVt* s = self->vt;
-        // the class's this-adjustment from its vtable, not a field
-        s->close((PacketWriter*)((u8*)self + s->adj1), 1);
+        BeginGifTag(self, 0, 1, GIF_REG_AD);
+        self->Close(1);
     }
 }
 
 // Closes the open GIF tag: pads the data to a quadword, then stores into the tag the loop count
-// (entries / registers) and, if n is set, the 0x8000 end-of-packet bit.
+// (entries / registers) and, if endPacket is set, the end-of-packet bit.
 void CloseGifTag(PacketWriter* writer, s32 endPacket)
 {
     if (writer->openTag == 0)
@@ -1373,10 +1397,11 @@ void CloseGifTag(PacketWriter* writer, s32 endPacket)
         *(u64*)cursor = 0;
     }
     u32* tag = writer->openTag;
+    // the load in both branches: one load before the if changes the code
     u32 word;
     if (endPacket) {
         word = *tag;
-        word |= 0x8000;
+        word |= GIF_TAG_EOP;
     } else {
         word = *tag;
     }
@@ -1385,132 +1410,137 @@ void CloseGifTag(PacketWriter* writer, s32 endPacket)
     writer->openTag = 0;
 }
 
-// Counts one entry on the open tag; the format (1 PACKED, 0 REGLIST) and the register the entry
-// writes are not read.
-void CountGifEntry(PacketWriter* self, s32 packed, s32 reg) { ++self->entryCount; }
+// CountGifEntry's format argument.
+enum GifEntryFormat {
+    GIF_ENTRY_REGLIST = 0,
+    GIF_ENTRY_PACKED = 1,
+};
 
-// Writes a PACKED GIF tag with EOP set for nloop loops of nreg registers (prim, register
-// descriptor word data) after closing any open tag, and gives back through out the start of the
+// Counts one entry on the open tag; the format (GifEntryFormat) and the register (GifRegister) the
+// entry writes are not read.
+void CountGifEntry(PacketWriter* self, s32 format, s32 reg) { ++self->entryCount; }
+
+// Writes a PACKED GIF tag for loopCount loops of registerCount registers (prim, register
+// descriptors registers) after closing any open tag, and gives back through out the start of the
 // room reserved for the data, which it then skips.
-void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out)
+void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 loopCount, s32 registerCount, u64 registers, u8** out)
 {
-    PacketWriter* w = self;
-    const PacketWriterVt* sub = w->vt;
-    // the class's this-adjustment from its vtable, not a field
-    sub->close((PacketWriter*)((u8*)self + sub->adj1), 0);
+    PacketWriter* writer = self;
+    self->Close(0);
 
-    u8* p = w->cur;
-    u64 tag = (prim << 47) | (1ULL << 46) | (u64)nloop | ((u64)nreg << 60);
-    w->cur = p + 16;
-    // packet record, not an object
-    *(u64*)(p + 8) = data;
-    *(u64*)p = tag;
+    u8* tagStart = writer->cur;
+    u64 tag = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
+    writer->cur = tagStart + 16;
+    // the tag's two doublewords: packet data, not an object
+    *(u64*)(tagStart + 8) = registers;
+    *(u64*)tagStart = tag;
     if (out != 0) {
-        *out = w->cur;
+        *out = writer->cur;
     }
-    w->cur = w->cur + nloop * nreg * 16;
+    writer->cur = writer->cur + loopCount * registerCount * 16;
 }
 
-// Closes any open GIF tag and starts a new one at the writer's cursor with EOP set (the prim word,
-// the register count and the register descriptor); the entry count is reset.
+// Closes any open GIF tag and starts a new PACKED one at the writer's cursor (the prim word, the
+// register count and the register descriptors); CloseGifTag fills in its loop count later.
 void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers)
 {
-    const PacketWriterVt* vt = self->vt;
-    // the class's this-adjustment from its vtable, not a field
-    vt->close((PacketWriter*)((u8*)self + vt->adj1), 0);
-    u8* blk = self->cur;
-    s64 lo = ((s64)registerCount << 60) | ((s64)1 << 46);
-    s64 hdr = ((s64)prim << 47) | lo;
-    // packet record, not an object
-    self->cur = blk + 0x10;
-    *(s64*)blk = hdr;
-    // packet record, not an object
-    *(u64*)(blk + 8) = registers;
-    self->block = blk;
+    self->Close(0);
+    u8* tagStart = self->cur;
+    s64 fields = ((s64)registerCount << GIF_TAG_NREG_SHIFT) | ((s64)1 << GIF_TAG_PRE_SHIFT);
+    s64 tag = ((s64)prim << GIF_TAG_PRIM_SHIFT) | fields;
+    self->cur = tagStart + 0x10;
+    // the tag's two doublewords: packet data, not an object
+    *(s64*)tagStart = tag;
+    *(u64*)(tagStart + 8) = registers;
+    self->block = tagStart;
     self->registerCount = registerCount;
     self->entryCount = 0;
 }
 
-// Appends one RGBA entry: the four bytes of the packed colour, each widened to a word, as one
+// Appends one RGBAQ entry: the four bytes of the packed colour, each widened to a word, as one
 // quadword.
-void AddGifRgbaEntry(PacketWriter* self, u32 value)
+void AddGifRgbaEntry(PacketWriter* self, u32 color)
 {
-    CountGifEntry(self, 1, 1);
-    u32* p = (u32*)self->cur;
-    self->cur = (u8*)(p + 4);
-    p[0] = value & 0xFF;
-    p[1] = (value & 0xFF00) >> 8;
-    p[2] = (value >> 16) & 0xFF;
-    p[3] = value >> 24;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_RGBAQ);
+    u32* entry = (u32*)self->cur;
+    self->cur = (u8*)(entry + 4);
+    entry[0] = color & 0xFF;
+    entry[1] = (color & 0xFF00) >> 8;
+    entry[2] = (color >> 16) & 0xFF;
+    entry[3] = color >> 24;
 }
 
-// Appends one UV entry (two words) to the open tag.
-void AddGifUvEntry(PacketWriter* self,s32 u,s32 v)
+// Appends one UV entry (the texel coordinates) to the open tag.
+void AddGifUvEntry(PacketWriter* self, s32 u, s32 v)
 {
-    CountGifEntry(self,1,3);
-    s32* p=(s32*)self->cur;
-    self->cur+=16;
-    p[0]=u;
-    p[1]=v;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_UV);
+    s32* entry = (s32*)self->cur;
+    self->cur += 16;
+    entry[0] = u;
+    entry[1] = v;
 }
 
 // Appends one ST entry (s, t, q floats) to the open tag.
-void AddGifStEntry(PacketWriter* self,f32 s,f32 t,f32 q)
+void AddGifStEntry(PacketWriter* self, f32 s, f32 t, f32 q)
 {
-    CountGifEntry(self,1,2);
-    f32* p=(f32*)self->cur;
-    self->cur+=16;
-    p[0]=s;
-    p[1]=t;
-    p[2]=q;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_ST);
+    f32* entry = (f32*)self->cur;
+    self->cur += 16;
+    entry[0] = s;
+    entry[1] = t;
+    entry[2] = q;
 }
 
-// Appends one XYZ entry to the open tag: two words and a 64-bit value.
+// Appends one XYZ2 entry to the open tag: x and y words, then z as a doubleword.
 void AddGifXyzEntry(PacketWriter* self, s32 x, s32 y, u64 z)
 {
-    CountGifEntry(self, 1, 5);
-    u8* p = self->cur;
-    // packet record, not an object
-    self->cur = p + 0x10;
-    *(s32*)(p + 0x0) = x;
-    *(s32*)(p + 0x4) = y;
-    *(u64*)(p + 0x8) = z;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZ2);
+    u8* entry = self->cur;
+    self->cur = entry + 0x10;
+    // the entry's words: packet data, not an object
+    *(s32*)(entry + 0x0) = x;
+    *(s32*)(entry + 0x4) = y;
+    *(u64*)(entry + 0x8) = z;
 }
 
-// Appends one XYZF entry (x, y, z, then the 8-bit fog value shifted left 4) to the open tag as
+// Appends one XYZF2 entry (x, y, z, then the 8-bit fog value shifted left 4) to the open tag as
 // one quadword.
 void AddGifXyzfEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
-    CountGifEntry(self, 1, 4);
-    u32* p = (u32*)self->cur;
-    self->cur = (u8*)(p + 4);
-    p[0] = x;
-    p[1] = y;
-    p[2] = z;
-    p[3] = (fog & 0xFF) << 4;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
+    u32* entry = (u32*)self->cur;
+    self->cur = (u8*)(entry + 4);
+    entry[0] = x;
+    entry[1] = y;
+    entry[2] = z;
+    entry[3] = (fog & 0xFF) << 4;
 }
 
-// Appends one XYZF entry to the open tag; like AddGifXyzfEntry but with the 0x8000 (no-draw)
-// bit set in the last word.
+// Bit 111 of a PACKED XYZF2 quadword (bit 15 of its last word): the GS takes the vertex without
+// drawing (ADC).
+#define GIF_PACKED_XYZ_NO_KICK 0x8000
+
+// Appends one XYZF2 entry to the open tag; like AddGifXyzfEntry with a 24-bit z, and the vertex
+// does not kick a primitive.
 void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
-    CountGifEntry(self, 1, 4);
-    u32* p = (u32*)self->cur;
-    self->cur = (u8*)(p + 4);
-    p[0] = x;
-    p[1] = y;
-    p[2] = (z & 0xFFFFFF) << 4;
-    p[3] = ((fog & 0xFF) << 4) | 0x8000;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
+    u32* entry = (u32*)self->cur;
+    self->cur = (u8*)(entry + 4);
+    entry[0] = x;
+    entry[1] = y;
+    entry[2] = (z & 0xFFFFFF) << 4;
+    entry[3] = ((fog & 0xFF) << 4) | GIF_PACKED_XYZ_NO_KICK;
 }
 
-// Appends an A+D (register 0xE) entry: the register address and the data.
+// Appends an A+D entry: the data, then the register (GsRegister) it goes to.
 void AddGifRegisterWrite(PacketWriter* self, u64 reg, u64 data)
 {
-    CountGifEntry(self, 1, 14);
-    u64* p = self->curDwords;
-    self->curDwords = p + 2;
-    p[0] = data;
-    p[1] = reg;
+    CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_AD);
+    u64* entry = self->curDwords;
+    self->curDwords = entry + 2;
+    entry[0] = data;
+    entry[1] = reg;
 }
 
 LINKER_REMNANT(func_00161760);
@@ -1519,28 +1549,27 @@ LINKER_REMNANT(func_00161760);
 // its register descriptor word); the entry count is reset.
 void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers)
 {
-    const PacketWriterVt* sub = self->vt;
-    // the class's this-adjustment from its vtable, not a field
-    sub->close((PacketWriter*)((u8*)self + sub->adj1), 0);
-    u64* p = self->curDwords;
-    self->curDwords = p + 2;
-    p[1] = registers;
-    p[0] = ((u64)registerCount << 60) | ((u64)0x8000 << 43);
+    self->Close(0);
+    u64* tag = self->curDwords;
+    self->curDwords = tag + 2;
+    tag[1] = registers;
+    tag[0] = ((u64)registerCount << GIF_TAG_NREG_SHIFT) | ((u64)GIF_FLG_REGLIST << GIF_TAG_FLG_SHIFT);
     self->registerCount = registerCount;
-    self->last = p;
+    self->last = tag;
     self->entryCount = 0;
 }
 
-// Appends one 64-bit REGLIST entry: tag in the low word and the float's bits in the high word.
-void AddGifRegListFloat(PacketWriter* self, s32 tag, f32 value)
+// Appends one 64-bit REGLIST entry: low in the low word and the float's bits in the high word
+// (an RGBAQ entry: the colour, then q).
+void AddGifRegListFloat(PacketWriter* self, s32 low, f32 value)
 {
-    CountGifEntry(self, 0, 1);
+    CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_RGBAQ);
     s32 bits = *(s32*)&value;
     u64 hi = (u64)(s64)bits << 32;
-    u64 lo = (u64)(u32)tag;
-    u64* p = (u64*)self->cur;
-    self->cur = (u8*)(p + 1);
-    *p = lo | hi;
+    u64 lo = (u64)(u32)low;
+    u64* entry = (u64*)self->cur;
+    self->cur = (u8*)(entry + 1);
+    *entry = lo | hi;
 }
 
 LINKER_REMNANT(func_00161858);
@@ -1549,23 +1578,23 @@ LINKER_REMNANT(func_00161858);
 // bit 16).
 void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v)
 {
-    CountGifEntry(self, 0, 3);
+    CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_UV);
     u64 packed = (u64)u | (u64)(v << 16);
-    u64* p = self->curDwords;
-    self->curDwords = p + 1;
-    *p = packed;
+    u64* entry = self->curDwords;
+    self->curDwords = entry + 1;
+    *entry = packed;
 }
 
-// Appends one XYZF entry in a REGLIST tag, packed into a single 64-bit word (x, y, a 24-bit z,
+// Appends one XYZF2 entry in a REGLIST tag, packed into a single 64-bit word (x, y, a 24-bit z,
 // then fog in the top byte).
 void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog)
 {
-    CountGifEntry(self, 0, 4);
-    u64 lo = (u64)x | (u64)(y << 16);
-    u64 mid = z & 0xFFFFFF;
-    u64* p = self->curDwords;
-    self->curDwords = p + 1;
-    *p = (lo | (mid << 32)) | ((u64)fog << 56);
+    CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_XYZF2);
+    u64 xy = (u64)x | (u64)(y << 16);
+    u64 depth = z & 0xFFFFFF;
+    u64* entry = self->curDwords;
+    self->curDwords = entry + 1;
+    *entry = (xy | (depth << 32)) | ((u64)fog << 56);
 }
 
 LINKER_REMNANT(func_00161950);
@@ -1574,16 +1603,18 @@ LINKER_REMNANT(func_00161950);
 void AddGifImageTag(PacketWriter* self, s32 count)
 {
     self->Close(0);
-    u64* p = self->curDwords;
-    self->curDwords = p + 2;
-    p[0] = (u64)count | ((u64)2 << 58);
-    p[1] = 0;
+    u64* tag = self->curDwords;
+    self->curDwords = tag + 2;
+    tag[0] = (u64)count | ((u64)GIF_FLG_IMAGE << GIF_TAG_FLG_SHIFT);
+    tag[1] = 0;
 }
 
-// Clears a vertex batch, sets its defaults (scale 1.0, no light selection, a copy of 16 bytes
-// of the camera at +0x208) and resets it with ResetVertexBatch.
+// Clears a vertex batch, sets its defaults (scale 1.0, no light selection, a copy of the camera's
+// fog terms) and resets it with ResetVertexBatch.
 u8* InitVertexBatch(VertexBatch* batch)
 {
+    // An empty count-down over 0x94 steps, kept as retail has it [inference: what is left of a
+    // constructor loop over the batch's records]
     s32 i;
     for (i = 0x93; i != -1; i--) {
     }
@@ -1609,8 +1640,8 @@ void DestroyVertexBatch(VertexBatch* self, s32 flag)
     }
 }
 
-// Flushes the batch, then sets its transform from a position and rotation and
-// stores the rigid inverse at +0x40.
+// Flushes the batch, then sets its transform from a position and rotation and stores the
+// transform's rigid inverse.
 void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
 {
     FlushVertexBatch(batch);
@@ -1618,124 +1649,124 @@ void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
     InvertRigidTransform(pos, rot, (Quad16*)batch->rigidInverse);
 }
 
-// The lights a batch is lit by: CollectLightsForSphere (main_loop.cpp) takes the world, the
-// sphere's centre in a1 and its radius in $f12, which this function passes on untouched (the
-// caller, trail_ribbon.cpp's builder, sets both), then a mask, a maximum and the three outputs.
-struct LightedVertexBatch {
-    u8 pad0[0x94];
-    s32 f94;
-    u8 pad98[4];
-    s32 strongestLight;
-    u8 padA0[0xB0 - 0xA0];
-    s32 flaggedLightCount;
-    s32 lightCount;
-    LightObject* lights[16]; // 0xB8: the lights CollectLightsForSphere gives
-    u8* mode;
-};
-
 // Chooses the lights for a vertex batch around a sphere (center, radius) with
-// CollectLightsForSphere, or clears the selection when the batch's mode is not 0.
+// CollectLightsForSphere (up to 16 lights, mask 1), or clears the selection when the batch's mode
+// is not 0 (unlit). The caller, trail_ribbon.cpp's builder, sets the centre and radius.
 void SelectVertexBatchLights(VertexBatch* batch, void* center, f32 radius)
 {
-    LightedVertexBatch* self = (LightedVertexBatch*)batch;
-    if (*self->mode != 0) {
-        self->lightCount = 0;
-        self->f94 = -1;
-        self->flaggedLightCount = 0;
+    if (*batch->mode != 0) {
+        batch->lightCount = 0;
+        batch->f94 = -1;
+        batch->flaggedLightCount = 0;
     } else {
-        self->strongestLight = CollectLightsForSphere(g_currentWorld, (const Vec4*)center, radius, 1, 0x10, &self->flaggedLightCount,
-                                           &self->lightCount, self->lights);
-        self->f94 = 4;
+        batch->strongestLight = CollectLightsForSphere(g_currentWorld, (const Vec4*)center, radius, 1, 0x10,
+                                                       &batch->flaggedLightCount, &batch->lightCount, batch->lights);
+        batch->f94 = 4;
     }
 }
 
-// Clears the batch's two buffer counters and its 0x1720-byte vertex area.
+// The bytes of the vertex area ResetVertexBatch clears: all but the area's last 8 bytes.
+#define VERTEX_BATCH_CLEARED_BYTES 0x1720
+
+// Clears the batch's mode, vertex count and vertex area.
 void ResetVertexBatch(VertexBatch* batch)
 {
-    *(s32*)&batch->mode=0;
-    batch->vertexCount=0;
-    ((MemoryFillFn)FillMemory)(batch->vertices,0,0x1720);
+    batch->mode = 0;
+    batch->vertexCount = 0;
+    FillMemory(batch->vertices, 0, VERTEX_BATCH_CLEARED_BYTES);
 }
 
 // Flushes the batch, sets its mode pointer to value and resets the vertex colour to opaque
 // white.
 void SetVertexBatchMode(VertexBatch* batch, u8* value)
 {
-    ColoredVertexBatch* self = (ColoredVertexBatch*)batch;
     u32 white;
     FlushVertexBatch(batch);
-    self->mode = value;
+    batch->mode = value;
     white = 0xFFFFFFFF;
     SetVertexColor(batch, &white);
 }
+
+// The VIF UNPACK formats the vertex packets use (the command's vn/vl bits).
+enum VifUnpackFormat {
+    VIF_UNPACK_V3_32 = 0x8,     // three floats
+    VIF_UNPACK_V4_32 = 0xC,     // four words
+    VIF_UNPACK_V4_16 = 0xD,     // four halfwords
+    VIF_UNPACK_V4_8 = 0xE,      // four bytes
+};
+
+// Where the vertex packets unpack into VU memory (quadword addresses): the header, and the first
+// vertex array after it.
+#define VERTEX_PACKET_HEADER_ADDR 0xB
+#define VERTEX_PACKET_ARRAYS_ADDR 0x24
 
 // Turns an unlit vertex batch into a VIF unpack packet in the VIF writer: the unpack header, then
 // each vertex's position, colour and texture coordinates, with the batch's GIF tags copied in.
 void BuildUnlitVertexPacket(VertexBatch* batch)
 {
     UnlitVertexBatch* self = (UnlitVertexBatch*)batch;
-    UnlitUnpackHeader* hd;
-    f32* out1;
-    VifPoint* out2;
-    u8* out3;
-    s32 count;
-    CopiedGifTags* dst;
-    s32 base;
+    UnlitUnpackHeader* header;
+    f32* texCoords;
+    VifPoint* points;
+    u8* colors;
+    s32 copySize;
+    CopiedGifTags* tags;
+    s32 address;
     s32 i;
-    s32 k;
-    UnlitVertex* c;
+    s32 frameIndex;
+    UnlitVertex* vertex;
 
     // The header: three arrays per vertex and where the frame data starts.
-    base = 0x24;
-    ReserveVifUnpack(&g_vifPacketWriter, 0xD, 3, 0xB, 0, (u8**)&hd);
-    FillMemory(hd, 0, 0x18);
-    hd->arrayCount = 3;
-    hd->arrayOffset = base;
-    base = self->vertexCount * 3 + 0x24;
-    hd->frameDataOffset = base;
+    address = VERTEX_PACKET_ARRAYS_ADDR;
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, 0, (u8**)&header);
+    FillMemory(header, 0, sizeof(UnlitUnpackHeader));
+    header->arrayCount = 3;
+    header->arrayOffset = address;
+    address = self->vertexCount * 3 + VERTEX_PACKET_ARRAYS_ADDR;
+    header->frameDataOffset = address;
     WriteVifStcycl(&g_vifPacketWriter, 1, 3);
     // Texture coordinates and positions (w carries the vertex's flag), then the first microprogram.
-    ReserveVifUnpack(&g_vifPacketWriter, 8, self->vertexCount, hd->arrayOffset, 0, (u8**)&out1);
-    ReserveVifUnpack(&g_vifPacketWriter, 0xC, self->vertexCount, hd->arrayOffset + 2, 0, (u8**)&out2);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, self->vertexCount, header->arrayOffset, 0, (u8**)&texCoords);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, self->vertexCount, header->arrayOffset + 2, 0, (u8**)&points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < self->vertexCount; i++) {
-        c = &self->e[i];
-        out1[0] = c->texU;
-        out1[1] = c->texV;
-        out1[2] = 1.0f;
-        out2->v = c->v;
-        out2->w = c->flag != 0 ? self->base + 32768.0f : self->base;
-        out1 += 3;
-        out2++;
+        vertex = &self->e[i];
+        texCoords[0] = vertex->texU;
+        texCoords[1] = vertex->texV;
+        texCoords[2] = 1.0f;
+        points->v = vertex->v;
+        points->w = vertex->flag != 0 ? self->base + 32768.0f : self->base;
+        texCoords += 3;
+        points++;
     }
     WriteVifMscal(&g_vifPacketWriter, g_unlitBatchProgram);
     WriteVifStcycl(&g_vifPacketWriter, 1, 3);
     // Colours: the mesh's colour times the vertex's, scaled so that 255 by 255 gives 128 (full).
-    ReserveVifUnpack(&g_vifPacketWriter, 0xE, self->vertexCount, hd->arrayOffset + 1, 0, &out3);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, self->vertexCount, header->arrayOffset + 1, 0, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < self->vertexCount; i++) {
-        s32 j;
-        c = &self->e[i];
-        for (j = 0; j < 4; j++) {
-            out3[j] = (self->mesh->col[j] * c->rgba[j] + 0x100) / 0x1FE;
+        s32 channel;
+        vertex = &self->e[i];
+        for (channel = 0; channel < 4; channel++) {
+            colors[channel] = (self->mesh->col[channel] * vertex->rgba[channel] + 0x100) / 0x1FE;
         }
-        out3 += 4;
+        colors += 4;
     }
     // The mesh's GIF tags of the current frame, closed with the vertex count, then the last
     // microprogram.
-    for (k = 0; k < self->mesh->count; k++) {
-        MeshFrameData* pair = &self->mesh->ents[k];
+    for (frameIndex = 0; frameIndex < self->mesh->count; frameIndex++) {
+        MeshFrameData* frameData = &self->mesh->ents[frameIndex];
         s32 frame;
-        ReserveVifUnpack(&g_vifPacketWriter, 0xC, pair->n, base, &count, (u8**)&dst);
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->n, address, &copySize, (u8**)&tags);
         frame = 0;
         if (self->mesh->sub != 0) {
             frame = self->mesh->sub->n;
         }
-        CopyMemory(dst, pair->data + ((frame * pair->n) << 4), count);
-        dst->w[0] |= 0x8000 | self->vertexCount;
-        dst->w[4] |= 0x8000;
-        hd->frameOffsets[k] = base;
-        base += pair->n;
+        CopyMemory(tags, frameData->data + ((frame * frameData->n) << 4), copySize);
+        tags->w[0] |= GIF_TAG_EOP | self->vertexCount;
+        tags->w[4] |= GIF_TAG_EOP;
+        header->frameOffsets[frameIndex] = address;
+        address += frameData->n;
     }
     WriteVifMscalf(&g_vifPacketWriter, g_unlitBatchFinishProgram);
 }
@@ -1746,38 +1777,37 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
 void BuildLitVertexPacket(VertexBatch* batch)
 {
     LitVertexBatch* self = (LitVertexBatch*)batch;
-    LitUnpackHeader* hdr;
+    LitUnpackHeader* header;
     VifPoint* points;
     Mat4* normals;
     u8* colors;
     Vec3* texCoords;
-    s32 size;
-    u32* dst;
-    s32 off = 0x24;
-    s32 j;
+    s32 copySize;
+    u32* tags;
+    s32 address = VERTEX_PACKET_ARRAYS_ADDR;
+    s32 column;
     s32 i;
-    LitVertex* v;
+    LitVertex* vertex;
 
     // The header: four arrays per vertex, the normals padded to a multiple of four, and where the
     // frame data starts.
-    ReserveVifUnpack(&g_vifPacketWriter, 0xD, 3, 0xB, 0, (u8**)&hdr);
-    FillMemory((ByteSpan*)hdr, 0, 0x18);
-    hdr->arrayCount = 4;
-    hdr->arrayOffset = off;
-    off += self->n * 4;
-    hdr->f2 = off;
-    off += (((self->n + 3) & ~3) - self->n) * 4;
-    hdr->fE = off;
-    off += self->n;
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, 0, (u8**)&header);
+    FillMemory((ByteSpan*)header, 0, sizeof(LitUnpackHeader));
+    header->arrayCount = 4;
+    header->arrayOffset = address;
+    address += self->n * 4;
+    header->f2 = address;
+    address += (((self->n + 3) & ~3) - self->n) * 4;
+    header->fE = address;
+    address += self->n;
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
     // Positions, w carrying the vertex's flag.
-    ReserveVifUnpack(&g_vifPacketWriter, 0xC, self->n, hdr->arrayOffset + 3, 0, (u8**)&points);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, self->n, header->arrayOffset + 3, 0, (u8**)&points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
-    for (i = 0; i < self->n; i++)
-    {
-        v = &self->verts[i];
-        points->v = v->pos;
-        if (v->flag != 0)
+    for (i = 0; i < self->n; i++) {
+        vertex = &self->verts[i];
+        points->v = vertex->pos;
+        if (vertex->flag != 0)
             points->w = self->base + 32768.0f;
         else
             points->w = self->base + 28672.0f;
@@ -1785,33 +1815,27 @@ void BuildLitVertexPacket(VertexBatch* batch)
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
     // Normals four vertices at a time as matrix columns, and colours, for the first microprogram.
-    ReserveVifUnpack(&g_vifPacketWriter, 0xC, (self->n + 3) & ~3, hdr->arrayOffset, 0, (u8**)&normals);
-    ReserveVifUnpack(&g_vifPacketWriter, 0xE, self->n, hdr->arrayOffset + 1, 0, &colors);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (self->n + 3) & ~3, header->arrayOffset, 0, (u8**)&normals);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, self->n, header->arrayOffset + 1, 0, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchProgram);
-    for (i = 0; i < self->n; i += 4)
-    {
-        for (j = 0; j < 4; j++)
-        {
-            if (i + j < self->n)
-            {
-                normals->m[0][j] = self->verts[i + j].nx;
-                normals->m[1][j] = self->verts[i + j].ny;
-                normals->m[2][j] = self->verts[i + j].nz;
-            }
-            else
-            {
-                normals->m[0][j] = normals->m[1][j] = normals->m[2][j] = 0.0f;
+    for (i = 0; i < self->n; i += 4) {
+        for (column = 0; column < 4; column++) {
+            if (i + column < self->n) {
+                normals->m[0][column] = self->verts[i + column].nx;
+                normals->m[1][column] = self->verts[i + column].ny;
+                normals->m[2][column] = self->verts[i + column].nz;
+            } else {
+                normals->m[0][column] = normals->m[1][column] = normals->m[2][column] = 0.0f;
             }
         }
         FillMemory((ByteSpan*)normals->m[3], 0, 0x10);
         normals++;
     }
-    for (i = 0; i < self->n; i++)
-    {
-        v = &self->verts[i];
-        for (s32 m = 0; m < 4; m++)
-            colors[m] = (self->mesh->col[m] * v->col[m] + 0x100) / 0x1FE;
+    for (i = 0; i < self->n; i++) {
+        vertex = &self->verts[i];
+        for (s32 channel = 0; channel < 4; channel++)
+            colors[channel] = (self->mesh->col[channel] * vertex->col[channel] + 0x100) / 0x1FE;
         colors += 4;
     }
     // The batch's textures by reference, in their own DMA tags.
@@ -1823,66 +1847,70 @@ void BuildLitVertexPacket(VertexBatch* batch)
     WriteVifMscal(&g_vifPacketWriter, g_litBatchSecondProgram);
     WriteVifFlushE(&g_vifPacketWriter);
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
-    ReserveVifUnpack(&g_vifPacketWriter, 8, self->n, hdr->arrayOffset, 0, (u8**)&texCoords);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, self->n, header->arrayOffset, 0, (u8**)&texCoords);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchThirdProgram);
-    for (i = 0; i < self->n; i++)
-    {
-        v = &self->verts[i];
-        texCoords->x = v->u;
-        texCoords->y = v->v;
+    for (i = 0; i < self->n; i++) {
+        vertex = &self->verts[i];
+        texCoords->x = vertex->u;
+        texCoords->y = vertex->v;
         texCoords->z = 1.0f;
         texCoords++;
     }
     // The mesh's GIF tags of the current frame, closed with the vertex count, then the last
     // microprogram.
-    s32 k = 0;
-    for (s32 t = 0; t < self->mesh->count; t++)
-    {
-        MeshFrameData* e = &self->mesh->ents[t];
-        ReserveVifUnpack(&g_vifPacketWriter, 0xC, e->n, off, &size, (u8**)&dst);
-        MeshFrameCursor* sub = self->mesh->sub;
-        s32 m = sub ? sub->n : 0;
-        CopyMemory((ByteSpan*)dst, e->data + m * e->n * 16, size);
-        dst[0] |= 0x8000 | self->n;
-        dst[4] |= 0x8000;
-        hdr->frameOffsets[k] = off;
-        k++;
-        off += e->n;
+    s32 slot = 0;
+    for (s32 t = 0; t < self->mesh->count; t++) {
+        MeshFrameData* frameData = &self->mesh->ents[t];
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->n, address, &copySize, (u8**)&tags);
+        MeshFrameCursor* cursor = self->mesh->sub;
+        s32 frame = cursor ? cursor->n : 0;
+        CopyMemory((ByteSpan*)tags, frameData->data + frame * frameData->n * 16, copySize);
+        tags[0] |= GIF_TAG_EOP | self->n;
+        tags[4] |= GIF_TAG_EOP;
+        header->frameOffsets[slot] = address;
+        slot++;
+        address += frameData->n;
     }
     WriteVifMscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
 }
 
-// Sends the vertex batch: nothing in mode 0, a batch of fewer than 3 vertices is just reset,
-// otherwise it flips the VIF base offset, writes an unpack header and copies the batch words into
-// the packet.
+// What a vertex batch's mode byte (*VertexBatch::mode) picks: 0 is the lit packet, 1, 6, 7 and 8
+// the unlit one; any other mode sends only the batch's own words.
+#define VERTEX_BATCH_MODE_LIT 0
+
+// The quadwords at the start of the batch that FlushVertexBatch sends to VU memory first.
+#define VERTEX_BATCH_HEADER_QUADS 11
+
+// Sends the vertex batch: nothing without a mode, a batch of fewer than 3 vertices is just reset,
+// otherwise it flips the VIF base offset, copies the batch's own words into the packet behind an
+// unpack header and adds the vertices by the mode's packet kind; then the batch is reset.
 void FlushVertexBatch(VertexBatch* batch)
 {
-    FlushedVertexBatch* self = (FlushedVertexBatch*)batch;
-    if (self->mode == 0) {
+    if (batch->mode == 0) {
         return;
     }
     // Fewer than three vertices make no triangle: drop them.
-    if (self->vertexCount < 3) {
+    if (batch->vertexCount < 3) {
         ResetVertexBatch(batch);
         return;
     }
     {
         // Send the batch's own words to VU memory, then the vertices by the mode's packet kind.
         FlipVifBaseOffset();
-        PacketWriter* s = &g_vifPacketWriter;
-        s32 size = WriteVifUnpackHeader(s, 12, 11, 0);
-        WordCopy::Words((s32*)s->cur, (s32*)self, size >> 2);
-        s->cur += size;
+        PacketWriter* writer = &g_vifPacketWriter;
+        s32 size = WriteVifUnpackHeader(writer, VIF_UNPACK_V4_32, VERTEX_BATCH_HEADER_QUADS, 0);
+        WordCopy::Words((s32*)writer->cur, (s32*)batch, size >> 2);
+        writer->cur += size;
         WriteVifMscal(&g_vifPacketWriter, g_flushBatchProgram);
-        switch (*self->mode) {
+        switch (*batch->mode) {
         case 1:
         case 6:
         case 7:
         case 8:
             BuildUnlitVertexPacket(batch);
             break;
-        case 0:
+        case VERTEX_BATCH_MODE_LIT:
             BuildLitVertexPacket(batch);
             break;
         }
@@ -1891,43 +1919,47 @@ void FlushVertexBatch(VertexBatch* batch)
 }
 
 // Sets the position of the vertex the batch builds next.
-void SetVertexPosition(VertexBatch* body, Vec3* v)
+void SetVertexPosition(VertexBatch* batch, Vec3* position)
 {
-    body->x = v->x;
-    body->y = v->y;
-    body->z = v->z;
+    batch->x = position->x;
+    batch->y = position->y;
+    batch->z = position->z;
 }
 
 LINKER_REMNANT(func_001626A0);
 
 // Copies a packed 32-bit colour into the batch as the colour of the vertices that follow.
-void SetVertexColor(VertexBatch* batch, void* src)
+void SetVertexColor(VertexBatch* batch, void* color)
 {
-    batch->color = *(U32P*)src;
+    batch->color = *(U32P*)color;
 }
 
 // Sets the texture coordinates of the vertex the batch builds next.
-void SetVertexTexCoord(VertexBatch* dst, U64P* src)
+void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord)
 {
-    dst->texCoord.v = src->v;
+    batch->texCoord.v = texCoord->v;
 }
 
-// Adds a vertex with value to the batch's record list; when the list reaches its limit (0x50, or
-// 0x94 in the other mode) it flushes the batch and keeps the last two records as the start of the
-// next strip.
-void AddVertex(VertexBatch* batch, s32 value)
+// The vertices a batch holds before AddVertex flushes it: fewer for the lit packet, whose
+// vertices take more VU memory.
+#define VERTEX_BATCH_MAX_LIT 0x50
+#define VERTEX_BATCH_MAX_UNLIT 0x94
+
+// Adds the vertex being built (its last word set to flag) to the batch; when the batch is full it
+// flushes it and keeps the last two vertices as the start of the next strip.
+void AddVertex(VertexBatch* batch, s32 flag)
 {
     AppendVertexBatch* self = (AppendVertexBatch*)batch;
-    s32 n;
+    s32 count;
     s64 max;
 
-    self->cur.value = value;
-    n = self->count;
-    max = (*self->mode == 0) ? 0x50 : 0x94;
-    self->recs[n] = self->cur;
-    n++;
-    self->count = n;
-    if (n == max) {
+    self->cur.value = flag;
+    count = self->count;
+    max = (*self->mode == VERTEX_BATCH_MODE_LIT) ? VERTEX_BATCH_MAX_LIT : VERTEX_BATCH_MAX_UNLIT;
+    self->recs[count] = self->cur;
+    count++;
+    self->count = count;
+    if (count == max) {
         BatchVertexWords lastTwo[2];
         u8* mode = self->mode;
         CopyMemory(lastTwo, &self->recs[self->count - 2], sizeof(lastTwo));
@@ -1942,11 +1974,11 @@ void AddVertex(VertexBatch* batch, s32 value)
 // that have one, in order.
 void CollectNonNullRefs(RefOwner* owner)
 {
-    owner->refs = (void**)AllocateFrontMemory(owner->capacity << 2);
-    s32 n = 0;
+    owner->refs = (void**)AllocateFrontMemory(owner->capacity * sizeof(void*));
+    s32 found = 0;
     for (s32 i = 0; i < owner->count; i++) {
-        void* ref = owner->parts[i].animator;
-        if (ref != 0)
-            owner->refs[n++] = ref;
+        void* animator = owner->parts[i].animator;
+        if (animator != 0)
+            owner->refs[found++] = animator;
     }
 }

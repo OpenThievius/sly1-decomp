@@ -7,7 +7,6 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     s32 discBusy;
     s32 callResult;
     s32 result;
-    u32 pendingMark;
 
     // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
@@ -26,11 +25,9 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     }
     // Mark the result pending, wait out any call in flight on the bank service, call it and spin
     // until the IOP writes the result.
-    s32* resultWord = &g_iopChannel2Result.result;
-    pendingMark = 0xFFFFFFFFu;
-    *resultWord = (s32)pendingMark;
-    g_iopChannel2Args[1] = word1;
-    g_iopChannel2Args[0] = location;
+    g_soundBankLoadResult.result = IOP_RESULT_PENDING;
+    g_soundBankLoadArgs[1] = word1;
+    g_soundBankLoadArgs[0] = location;
     while (IsRemoteCallPending(&g_iopBankLoadRpc)) {
         if (D_eu_0025D6B8 == 0) {
             PrintFormatted(g_rpcCollisionMessage);
@@ -38,19 +35,20 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PollIopCommands();
         SyncDataCache(0);
     }
-    callResult = CallRemoteService(&g_iopBankLoadRpc, 3, 1, g_iopChannel2Args, 8, &g_iopChannel2Result.result, 4, 0, 0);
-    result = g_iopChannel2Result.result;
+    callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
+                                   2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), 0, 0);
+    result = g_soundBankLoadResult.result;
     if (callResult < 0) {
         if (D_eu_0025D6B8 == 0) {
             PrintFormatted(g_bankLoadFailureMessages);
         }
-        g_soundBankLoadError = 0x106;
+        g_soundBankLoadError = SOUND_BANK_ERROR_RPC_FAILED;
         return 0;
     }
-    if ((u32)result == 0xFFFFFFFFu) {
+    if ((u32)result == IOP_RESULT_PENDING) {
         do {
             SyncDataCache(0);
-        } while ((u32)g_iopChannel2Result.result == 0xFFFFFFFFu);
+        } while (g_soundBankLoadResult.result == IOP_RESULT_PENDING);
     }
-    return g_iopChannel2Result.result;
+    return g_soundBankLoadResult.result;
 }

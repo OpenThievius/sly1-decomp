@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL only: the level that has the key a0 in any of its five languages (a key the same pointer or
 // with the same two words), or 0.
-extern u8 D_eu_002490F0[];
+#include "pal_level_info.h"
 u8* FindLevelInfoByAnyKey(u8* a0)
 {
     s32 v;
-    u8* a5 = D_eu_002490F0;
+    u8* a5 = (u8*)D_eu_002490F0;
     u8* end = a5 + 0x1EE8;
     do {
         u32 k = 0;

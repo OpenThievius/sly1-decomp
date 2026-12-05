@@ -28,6 +28,8 @@ struct TrailOwner {
     TrailRing* ring;
 };
 
+// The texture coordinates of a point's two vertices: (0, 1.0f) for the first edge, (0, 0) for
+// the second (the second array is 16 zero bytes).
 u8 g_trailEdgeTexCoord[8] = { 0, 0, 0, 0, 0, 0, 0x80, 0x3F };
 u8 g_trailZeroTexCoord[16] = { 0 };
 
@@ -41,18 +43,39 @@ void ResetTrailRing(TrailRing* self)
 // A point's frame as AddTrailPoint steps it from the last placement to the new one.
 struct TrailFrame { Mat3 rot; Vec4 pos; };
 
+// A turn of more than this (radians, about 11 degrees) since the last point is filled in with
+// one point per this much of the turn.
+#define TRAIL_TURN_STEP 0.2f
+#define TRAIL_TURN_STEPS_PER_RADIAN 5.0f
+
 // The larger of two floats.
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
+
+// Stores a point (its two edges, its alpha and the time now) at point, the ring's next slot; when the
+// ring is full the oldest point is dropped.
+static inline void PushTrailPoint(TrailRing* self, TrailPoint* point, f32 alpha, Vec4* edgePoints)
+{
+    point->time = g_gameClock.time;
+    point->alpha = alpha;
+    Vu0::Q(point->firstEdge) = Vu0::Q(edgePoints[0]);
+    Vu0::Q(point->secondEdge) = Vu0::Q(edgePoints[1]);
+    if ((u32)++self->next >= TRAIL_RING_SIZE)
+        self->next = 0;
+    if (self->next == self->oldest) {
+        if ((u32)++self->oldest >= TRAIL_RING_SIZE)
+            self->oldest = 0;
+    }
+}
 
 // Adds a point to the trail ring of a target object: the trail's edge offsets are turned by mat
 // (the target's frame by default) and added to pos, the motion of each edge in the target's root
 // frame gives the speed, and the speed sets the point's alpha and width; nothing is done without a
-// batch mode, a target or a time step.
-void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f32 dt)
+// batch mode, a target or a time step. Each frame the trail is on (BlendPlayerPose for the cane).
+void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale, f32 dt)
 {
-    Vec4 pts[2];
-    Vec4 motion[2];
-    TrailPoint* e;
+    Vec4 edgePoints[2];
+    Vec4 edgeMotion[2];
+    TrailPoint* point;
     s32 i;
     f32 speed;
     f32 alpha;
@@ -64,196 +87,180 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
         mat = &self->target->worldRot;
     // The edges' places and their motion.
     for (i = 0; i < self->edgeCount; i++) {
-        Vu0::Q(pts[i]) = Vu0::Rotate(*mat, Vu0::Q(self->edgeOffsets[i]));
-        Vu0::Q(pts[i]) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(pts[i]));
-        ComputeObjectMotionInFrame(self->target, self->target->root, &pts[i], &motion[i], 0, 0, 0);
+        Vu0::Q(edgePoints[i]) = Vu0::Rotate(*mat, Vu0::Q(self->edgeOffsets[i]));
+        Vu0::Q(edgePoints[i]) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(edgePoints[i]));
+        ComputeObjectMotionInFrame(self->target, self->target->root, &edgePoints[i], &edgeMotion[i], 0, 0, 0);
     }
     // The speed: the faster edge's, or the one edge's (none when it has no spread), plus scale
     // times the reach of the edges.
     if (self->edgeCount == 1) {
-        f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(motion[0])));
-        pts[1] = pts[0];
-        speed = len;
+        f32 edgeSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[0])));
+        edgePoints[1] = edgePoints[0];
+        speed = edgeSpeed;
         if (self->edgeSpread == 0.0f)
             speed = 0.0f;
     } else {
-        speed = MaxF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(motion[0]))), Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(motion[1]))));
+        speed = MaxF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[1]))));
     }
     if (scale != 0.0f) {
-        f32 m = 0.0f;
+        f32 reach = 0.0f;
         for (i = 0; i < self->edgeCount; i++)
-            m = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->edgeOffsets[i]))) >? m;
-        speed += scale * m;
+            reach = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->edgeOffsets[i]))) >? reach;
+        speed += scale * reach;
     }
-    // The point's alpha follows the speed; a run of invisible points is not stored past the first.
-    if (flag == 0)
+    // The point's alpha follows the speed (none while hidden); a run of invisible points is not
+    // stored past the first.
+    if (hidden == 0)
         alpha = g_unitRange.Clamp(self->speedAlpha.Eval(speed));
     else
         alpha = 0.0f;
-    if (alpha == 0.0f) {
-        if (self->oldest == self->next)
-            goto done;
-        if (self->elems[(self->next + 0x3F) & 0x3F].alpha == 0.0f)
-            goto done;
-    }
-    // A spread pushes the two edges apart along the camera's third axis, so that a single edge
-    // still makes a ribbon.
-    if (0.0f < self->edgeSpread) {
-        f32 f = self->edgeSpread;
-        Vu0::Q(pts[0]) = Vu0::MulAddX(Vu0::Q(pts[0]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(f));
-        Vu0::Q(pts[1]) = Vu0::MulAddX(Vu0::Q(pts[1]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(-f));
-    }
-    {
-        // A turn of more than about 11 degrees since the last point is filled in with points along
-        // the turn (one per 0.2 radian), so that the ribbon curves; otherwise one point. The ring
-        // keeps the newest 64, dropping the oldest.
-        Mat3 step;
+    if (alpha != 0.0f || (self->oldest != self->next &&
+                          self->elems[(self->next + TRAIL_RING_SIZE - 1) & (TRAIL_RING_SIZE - 1)].alpha != 0.0f)) {
+        // A spread pushes the two edges apart along the camera's third axis, so that a single edge
+        // still makes a ribbon.
+        if (0.0f < self->edgeSpread) {
+            f32 spread = self->edgeSpread;
+            Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(spread));
+            Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(-spread));
+        }
+        // A sharp turn since the last point is filled in with points along the turn, so that the
+        // ribbon curves; otherwise one point.
+        Mat3 turn;
         Vec4 axis;
         f32 angle;
-        MultiplyMatrices3x3(&self->lastRot, mat, &step);
-        MatrixToAxisAngle(&step, &angle, &axis);
-        if (0.2f < __builtin_fabsf(angle) && self->oldest != self->next) {
-            s32 n = (s32)(__builtin_fabsf(angle) * 5.0f) + 1;
-            f32 fn;
-            s32 k;
-            Mat3 cur = self->lastRot;
+        MultiplyMatrices3x3(&self->lastRot, mat, &turn);
+        MatrixToAxisAngle(&turn, &angle, &axis);
+        if (TRAIL_TURN_STEP < __builtin_fabsf(angle) && self->oldest != self->next) {
+            s32 steps = (s32)(__builtin_fabsf(angle) * TRAIL_TURN_STEPS_PER_RADIAN) + 1;
+            f32 stepCount;
+            s32 step;
+            Mat3 stepRot = self->lastRot;
             TrailFrame frame;
-            Vec4 dp;
-            fn = (f32)n;
-            BuildAxisAngleMatrix(&axis, angle / fn, &step);
+            Vec4 posStep;
+            stepCount = (f32)steps;
+            // turn becomes one step's rotation; the position moves a straight share each step.
+            BuildAxisAngleMatrix(&axis, angle / stepCount, &turn);
             Vu0::Q(frame.pos) = Vu0::Q(self->lastPos);
-            f32 ninv = -1.0f / fn;
-            f32 inv = 1.0f / fn;
-            u128 invScalar = Vu0::Scalar(inv);
+            f32 negShare = -1.0f / stepCount;
+            f32 share = 1.0f / stepCount;
+            u128 shareScalar = Vu0::Scalar(share);
             u128 end = Vu0::Q(*pos);
-            Vu0::Q(dp) = Vu0::MulXSum(end, invScalar, Vu0::Q(frame.pos), Vu0::Scalar(ninv));
-            for (k = 0; k < n; k++) {
-                Mat3 a;
-                Mat3 b;
-                Vu0::Q(a.r[0]) = Vu0::Q(b.r[0]) = Vu0::RotateRows(Vu0::Q(step.r[0]), Vu0::Q(step.r[1]), Vu0::Q(step.r[2]), Vu0::Q(cur.r[0]));
-                Vu0::Q(a.r[1]) = Vu0::Q(b.r[1]) = Vu0::RotateRows(Vu0::Q(step.r[0]), Vu0::Q(step.r[1]), Vu0::Q(step.r[2]), Vu0::Q(cur.r[1]));
-                Vu0::Q(a.r[2]) = Vu0::Q(b.r[2]) = Vu0::RotateRows(Vu0::Q(step.r[0]), Vu0::Q(step.r[1]), Vu0::Q(step.r[2]), Vu0::Q(cur.r[2]));
-                frame.rot = b;
-                cur = a;
-                Vu0::Q(frame.pos) = Vu0::Add(Vu0::Q(frame.pos), Vu0::Q(dp));
+            Vu0::Q(posStep) = Vu0::MulXSum(end, shareScalar, Vu0::Q(frame.pos), Vu0::Scalar(negShare));
+            for (step = 0; step < steps; step++) {
+                Mat3 nextRot;
+                Mat3 frameRot;
+                Vu0::Q(nextRot.r[0]) = Vu0::Q(frameRot.r[0]) = Vu0::RotateRows(Vu0::Q(turn.r[0]), Vu0::Q(turn.r[1]), Vu0::Q(turn.r[2]), Vu0::Q(stepRot.r[0]));
+                Vu0::Q(nextRot.r[1]) = Vu0::Q(frameRot.r[1]) = Vu0::RotateRows(Vu0::Q(turn.r[0]), Vu0::Q(turn.r[1]), Vu0::Q(turn.r[2]), Vu0::Q(stepRot.r[1]));
+                Vu0::Q(nextRot.r[2]) = Vu0::Q(frameRot.r[2]) = Vu0::RotateRows(Vu0::Q(turn.r[0]), Vu0::Q(turn.r[1]), Vu0::Q(turn.r[2]), Vu0::Q(stepRot.r[2]));
+                frame.rot = frameRot;
+                stepRot = nextRot;
+                Vu0::Q(frame.pos) = Vu0::Add(Vu0::Q(frame.pos), Vu0::Q(posStep));
                 for (i = 0; i < self->edgeCount; i++) {
-                    Vu0::Q(pts[i]) = Vu0::Rotate(cur, Vu0::Q(self->edgeOffsets[i]));
-                    Vu0::Q(pts[i]) = Vu0::Add(Vu0::Q(frame.pos), Vu0::Q(pts[i]));
+                    Vu0::Q(edgePoints[i]) = Vu0::Rotate(stepRot, Vu0::Q(self->edgeOffsets[i]));
+                    Vu0::Q(edgePoints[i]) = Vu0::Add(Vu0::Q(frame.pos), Vu0::Q(edgePoints[i]));
                 }
-                e = &self->elems[self->next];
-                e->time = g_gameClock.time;
-                e->alpha = alpha;
-                Vu0::Q(e->firstEdge) = Vu0::Q(pts[0]);
-                Vu0::Q(e->secondEdge) = Vu0::Q(pts[1]);
-                if ((u32)++self->next >= 0x40)
-                    self->next = 0;
-                if (self->next == self->oldest) {
-                    if ((u32)++self->oldest >= 0x40)
-                        self->oldest = 0;
-                }
+                point = &self->elems[self->next];
+                PushTrailPoint(self, point, alpha, edgePoints);
             }
         } else {
-            e = &self->elems[self->next];
-            e->time = g_gameClock.time;
-            e->alpha = alpha;
-            Vu0::Q(e->firstEdge) = Vu0::Q(pts[0]);
-            Vu0::Q(e->secondEdge) = Vu0::Q(pts[1]);
-            if ((u32)++self->next >= 0x40)
-                self->next = 0;
-            if (self->next == self->oldest) {
-                if ((u32)++self->oldest >= 0x40)
-                    self->oldest = 0;
-            }
+            point = &self->elems[self->next];
+            PushTrailPoint(self, point, alpha, edgePoints);
         }
     }
-done:
+    // The placement the next point's turn is measured from.
     self->lastPos = *pos;
     self->lastRot = *mat;
 }
 
 // Queues the ribbon draw (DrawTrailRibbon) as a deferred request sorted by the target's distance
-// along the camera's view; nothing when the ring holds fewer than 2 points.
-void QueueTrailRibbonDraw(TrailRing* self, u8* cam)
+// along the camera's view; nothing when the ring holds fewer than 2 points. DrawPlayer calls it
+// while the cane trail is on.
+void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
 {
-    DeferredRequest req;
-    Vec4 diff;
+    DeferredRequest request;
+    Vec4 toTarget;
+    Camera* camera = (Camera*)cameraObject;
     s32 count = self->next - self->oldest;
     if (count < 0) {
-        count += 0x40;
+        count += TRAIL_RING_SIZE;
     }
     if (count >= 2) {
-        FillMemory(&req, 0, sizeof(DeferredRequest));
-        req.callback = (void*)DrawTrailRibbon;
-        req.group = 0xD;
-        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(*(Vec4*)(cam + 0x40)));
-        req.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(*(Vec4*)(cam + 0x80))));
-        *(f32*)&req.block.q[4] = 1.0f;
-        req.arg = self;
-        QueueDeferredRequest(&req);
+        FillMemory(&request, 0, sizeof(DeferredRequest));
+        request.callback = (void*)DrawTrailRibbon;
+        // Group 13, one of the groups drawn farthest first (BucketDeferredRequests).
+        request.group = 0xD;
+        Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
+        request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));
+        // The transform block's word at 0x50 is 1 (DrawTrailRibbon itself does not read it).
+        *(f32*)&request.block.q[4] = 1.0f;
+        request.arg = self;
+        QueueDeferredRequest(&request);
     }
 }
 
-// Draws the trail as a ribbon: starts a vertex batch with the ring's batch mode and the target's
-// lights, then goes through the ring's points from the oldest, giving each vertex a colour whose
-// alpha falls with its age (seconds since it was added), and flushes the batch.
+// Draws the trail as a ribbon (the deferred request QueueTrailRibbonDraw queued): starts a vertex
+// batch with the ring's batch mode and the target's lights, then goes through the ring's points
+// from the oldest, giving each vertex a colour whose alpha falls with its age (seconds since it
+// was added), and flushes the batch.
 void DrawTrailRibbon(TrailOwner* self)
 {
-    VertexBatch b;
-    Rgba4 c;
-    Rgba4 c2;
-    TrailRing* r = self->ring;
-    s32 none = -1;
-    s32 best = none;
-    u32 size = sizeof(TrailPoint);
-    u32 idx;
-    InitVertexBatch(&b);
-    *(u32*)&c = 0xFFFFFFFF;
+    VertexBatch batch;
+    Rgba4 color;
+    Rgba4 vertexColor;
+    TrailRing* ring = self->ring;
+    s32 firstVisible = -1;
+    // A named stride: retail keeps the size in a register across the loop.
+    u32 stride = sizeof(TrailPoint);
+    u32 index;
+    InitVertexBatch(&batch);
+    *(u32*)&color = 0xFFFFFFFF; // white
     BeginDmaTag(&g_vifPacketWriter);
-    b.f98 = 0;
-    SetVertexBatchTransform(&b, ((u8*)&g_zeroVector), (u8*)&g_identityMatrix);
-    SetVertexBatchMode(&b, (u8*)r->batchMode);
-    SelectVertexBatchLights(&b, ((u8*)&g_zeroVector), r->target->boundRadius);
-    // Two vertices a point, from the oldest: the first edge at the point's faded alpha, the second
-    // edge further faded.
-    idx = r->oldest;
-    if (idx != r->next) {
+    batch.f98 = 0;
+    SetVertexBatchTransform(&batch, ((u8*)&g_zeroVector), (u8*)&g_identityMatrix);
+    SetVertexBatchMode(&batch, (u8*)ring->batchMode);
+    SelectVertexBatchLights(&batch, ((u8*)&g_zeroVector), ring->target->boundRadius);
+    // Two vertices a point, from the oldest: the first edge at the point's faded alpha (texture
+    // v 1), the second edge further faded (v 0).
+    index = ring->oldest;
+    if (index != ring->next) {
         do {
+            // zero as a local: a literal 0.0f in the test changes the code.
             f32 zero = 0.0f;
-            f32 full = 255.0f;
-            TrailPoint* e = (TrailPoint*)((u8*)r->elems + idx * size);
-            f32 t = g_gameClock.time - e->time;
-            f32 v = g_unitRange.Clamp(r->ageAlpha.Eval(t));
-            f32 alpha = self->alphaScale * e->alpha * v;
+            f32 alphaMax = 255.0f;
+            TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);
+            f32 age = g_gameClock.time - point->time;
+            f32 ageFade = g_unitRange.Clamp(ring->ageAlpha.Eval(age));
+            f32 alpha = self->alphaScale * point->alpha * ageFade;
             if (zero < alpha) {
-                alpha = alpha * full;
-                if (best <= none)
-                    best = idx;
-                c.a = (s32)alpha;
+                alpha = alpha * alphaMax;
+                if (firstVisible < 0)
+                    firstVisible = index;
+                color.a = (s32)alpha;
             } else {
-                c.a = 0;
+                color.a = 0;
             }
-            SetVertexTexCoord(&b, (U64P*)g_trailEdgeTexCoord);
-            idx++;
-            c2 = c;
-            SetVertexColor(&b, &c2);
-            SetVertexPosition(&b, (Vec3*)e->firstEdge);
-            AddVertex(&b, 0);
-            c.a = (s32)((f32)c.a * r->edgeAlphaScale);
-            SetVertexTexCoord(&b, (U64P*)g_trailZeroTexCoord);
-            c2 = c;
-            SetVertexColor(&b, &c2);
-            SetVertexPosition(&b, (Vec3*)e->secondEdge);
-            AddVertex(&b, 0);
-            if (idx >= 0x40)
-                idx = 0;
-        } while (idx != r->next);
+            SetVertexTexCoord(&batch, (U64P*)g_trailEdgeTexCoord);
+            index++;
+            vertexColor = color;
+            SetVertexColor(&batch, &vertexColor);
+            SetVertexPosition(&batch, (Vec3*)point->firstEdge);
+            AddVertex(&batch, 0);
+            color.a = (s32)((f32)color.a * ring->edgeAlphaScale);
+            SetVertexTexCoord(&batch, (U64P*)g_trailZeroTexCoord);
+            vertexColor = color;
+            SetVertexColor(&batch, &vertexColor);
+            SetVertexPosition(&batch, (Vec3*)point->secondEdge);
+            AddVertex(&batch, 0);
+            if (index >= TRAIL_RING_SIZE)
+                index = 0;
+        } while (index != ring->next);
     }
     // The points before the first visible one are dropped from the ring.
-    if (best >= 0)
-        r->oldest = best;
+    if (firstVisible >= 0)
+        ring->oldest = firstVisible;
     else
-        r->oldest = r->next;
-    FlushVertexBatch(&b);
+        ring->oldest = ring->next;
+    FlushVertexBatch(&batch);
     CloseDmaTag(&g_vifPacketWriter);
-    DestroyVertexBatch(&b, 2);
+    DestroyVertexBatch(&batch, 2);
 }

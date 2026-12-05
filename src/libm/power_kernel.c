@@ -9,6 +9,19 @@ f32 AbsoluteValue(f32 x);
 f32 SquareRootKernel(f32 x);
 f32 ScaleByPowerOfTwo(f32 x, s32 n);
 
+/* A float's bit fields and the patterns of a few values. */
+#define FLOAT_ABS_MASK 0x7fffffff          /* everything but the sign */
+#define FLOAT_INFINITY_BITS 0x7f800000
+#define FLOAT_ONE_BITS 0x3f800000
+#define FLOAT_MANTISSA_MASK 0x7fffff
+#define FLOAT_MIN_NORMAL_BITS 0x800000     /* the smallest normal float, the exponent's lowest bit */
+#define FLOAT_MANTISSA_BITS 23             /* the exponent's shift */
+#define FLOAT_EXPONENT_BIAS 0x7f
+/* Clears the low 12 mantissa bits: the head of a two-part value, whose products are exact. The
+ * three-statement chop is written out each time: a static inline helper was tried and changes
+ * the code. */
+#define HEAD_CHOP_MASK 0xfffff000
+
 static const f32 g_bases[] = { 1.0f, 1.5f };
 static const f32 g_log2BaseHead[] = { 0.0f, 5.84960938e-01f };
 static const f32 g_log2BaseTail[] = { 0.0f, 1.56322085e-06f };
@@ -53,14 +66,14 @@ f32 PowerKernel(f32 x, f32 y)
 
     FLOAT_TO_BITS(xBits, x);
     FLOAT_TO_BITS(yBits, y);
-    xMag = xBits & 0x7fffffff;
-    yMag = yBits & 0x7fffffff;
+    xMag = xBits & FLOAT_ABS_MASK;
+    yMag = yBits & FLOAT_ABS_MASK;
 
     /* y = 0 gives 1; a NaN gives NaN. */
     if (yMag == 0) {
         return g_one;
     }
-    if (xMag > 0x7f800000 || yMag > 0x7f800000) {
+    if (xMag > FLOAT_INFINITY_BITS || yMag > FLOAT_INFINITY_BITS) {
         return x + y;
     }
 
@@ -70,25 +83,25 @@ f32 PowerKernel(f32 x, f32 y)
         if (yMag > 0x4b7fffff) {
             yIntKind = 2;
         } else if (yMag > 0x3f7fffff) {
-            slot = (yMag >> 23) - 0x7f;
-            word = yMag >> (23 - slot);
-            if ((word << (23 - slot)) == yMag) {
+            slot = (yMag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
+            word = yMag >> (FLOAT_MANTISSA_BITS - slot);
+            if ((word << (FLOAT_MANTISSA_BITS - slot)) == yMag) {
                 yIntKind = 2 - (word & 1);
             }
         }
     }
 
     /* y infinite, +-1, 2 and 0.5 have their own answers. */
-    if (yMag == 0x7f800000) {
-        if (xMag == 0x3f800000) {
+    if (yMag == FLOAT_INFINITY_BITS) {
+        if (xMag == FLOAT_ONE_BITS) {
             return y - y;
-        } else if (xMag > 0x3f800000) {
+        } else if (xMag > FLOAT_ONE_BITS) {
             return (yBits >= 0) ? y : g_zero;
         } else {
             return (yBits < 0) ? -y : g_zero;
         }
     }
-    if (yMag == 0x3f800000) {
+    if (yMag == FLOAT_ONE_BITS) {
         if (yBits < 0) {
             return g_one / x;
         }
@@ -103,13 +116,13 @@ f32 PowerKernel(f32 x, f32 y)
 
     /* x zero, infinite or +-1: |x| or its reciprocal, with the sign or NaN a negative x gives. */
     absX = AbsoluteValue(x);
-    if (xMag == 0x7f800000 || xMag == 0 || xMag == 0x3f800000) {
+    if (xMag == FLOAT_INFINITY_BITS || xMag == 0 || xMag == FLOAT_ONE_BITS) {
         value = absX;
         if (yBits < 0) {
             value = g_one / value;
         }
         if (xBits < 0) {
-            if (((xMag - 0x3f800000) | yIntKind) == 0) {
+            if (((xMag - FLOAT_ONE_BITS) | yIntKind) == 0) {
                 value = (value - value) / (value - value);
             } else if (yIntKind == 1) {
                 value = -value;
@@ -138,21 +151,21 @@ f32 PowerKernel(f32 x, f32 y)
         partB = scratch * g_invLn2Tail - corr * g_invLn2;
         log2Head = partA + partB;
         FLOAT_TO_BITS(chopBits, log2Head);
-        chopBits &= 0xfffff000;
+        chopBits &= HEAD_CHOP_MASK;
         BITS_TO_FLOAT(log2Head, chopBits);
         log2Tail = partB - (log2Head - partA);
     } else {
         /* Otherwise log2(|x|) in two parts: the mantissa reduced near 1 or 1.5, then a series in
          * s = (m - b) / (m + b). */
         n = 0;
-        if (xMag < 0x800000) {
+        if (xMag < FLOAT_MIN_NORMAL_BITS) {
             absX *= g_subnormalScale;
             n -= 24;
             FLOAT_TO_BITS(xMag, absX);
         }
-        n += (xMag >> 23) - 0x7f;
-        word = xMag & 0x7fffff;
-        xMag = word | 0x3f800000;
+        n += (xMag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
+        word = xMag & FLOAT_MANTISSA_MASK;
+        xMag = word | FLOAT_ONE_BITS;
         if (word <= 0x1cc471) {
             slot = 0;
         } else if (word < 0x5db3d7) {
@@ -160,7 +173,7 @@ f32 PowerKernel(f32 x, f32 y)
         } else {
             slot = 0;
             n += 1;
-            xMag -= 0x800000;
+            xMag -= FLOAT_MIN_NORMAL_BITS;
         }
         BITS_TO_FLOAT(absX, xMag);
 
@@ -169,7 +182,7 @@ f32 PowerKernel(f32 x, f32 y)
         factor = partA * partB;
         factorHead = factor;
         FLOAT_TO_BITS(chopBits, factorHead);
-        chopBits &= 0xfffff000;
+        chopBits &= HEAD_CHOP_MASK;
         BITS_TO_FLOAT(factorHead, chopBits);
         chopBits = ((xMag >> 1) | 0x20000000) + 0x40000 + (slot << 21);
         BITS_TO_FLOAT(splitHead, chopBits);
@@ -181,14 +194,14 @@ f32 PowerKernel(f32 x, f32 y)
         factor2 = factorHead * factorHead;
         splitHead = 3.0f + factor2 + poly;
         FLOAT_TO_BITS(chopBits, splitHead);
-        chopBits &= 0xfffff000;
+        chopBits &= HEAD_CHOP_MASK;
         BITS_TO_FLOAT(splitHead, chopBits);
         splitTail = poly - ((splitHead - 3.0f) - factor2);
         partA = factorHead * splitHead;
         partB = factorTail * splitHead + splitTail * factor;
         prodHead = partA + partB;
         FLOAT_TO_BITS(chopBits, prodHead);
-        chopBits &= 0xfffff000;
+        chopBits &= HEAD_CHOP_MASK;
         BITS_TO_FLOAT(prodHead, chopBits);
         prodTail = partB - (prodHead - partA);
         logHead = g_twoOver3Ln2Head * prodHead;
@@ -196,7 +209,7 @@ f32 PowerKernel(f32 x, f32 y)
         scratch = (f32)n;
         log2Head = ((logHead + logTail) + g_log2BaseHead[slot]) + scratch;
         FLOAT_TO_BITS(chopBits, log2Head);
-        chopBits &= 0xfffff000;
+        chopBits &= HEAD_CHOP_MASK;
         BITS_TO_FLOAT(log2Head, chopBits);
         log2Tail = logTail - (((log2Head - scratch) - g_log2BaseHead[slot]) - logHead);
     }
@@ -215,13 +228,14 @@ f32 PowerKernel(f32 x, f32 y)
     prodHead = yHead * log2Head;
     value = prodTail + prodHead;
     FLOAT_TO_BITS(word, value);
+    /* 0x43000000 is 128.0f (2^128 overflows), 0xc3160000 is -150.0f (2^-150 underflows). */
     if (word > 0x43000000) {
         return factor * g_tenTo30 * g_tenTo30;
     } else if (word == 0x43000000) {
         if (prodTail + g_overflowMargin > value - prodHead) {
             return factor * g_tenTo30 * g_tenTo30;
         }
-    } else if ((word & 0x7fffffff) > 0x43160000) {
+    } else if ((word & FLOAT_ABS_MASK) > 0x43160000) {
         return factor * g_tenToMinus30 * g_tenToMinus30;
     } else if ((u32)word == 0xc3160000) {
         if (prodTail <= value - prodHead) {
@@ -231,14 +245,14 @@ f32 PowerKernel(f32 x, f32 y)
 
     /* 2 to that power: its integer part n kept apart, the rest through a series for exp, then
      * scaled by 2^n. */
-    mag = word & 0x7fffffff;
-    slot = (mag >> 23) - 0x7f;
+    mag = word & FLOAT_ABS_MASK;
+    slot = (mag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     n = 0;
     if (mag > 0x3f000000) {
-        n = word + (0x800000 >> (slot + 1));
-        slot = ((n & 0x7fffffff) >> 23) - 0x7f;
-        BITS_TO_FLOAT(scratch, n & ~(0x7fffff >> slot));
-        n = ((n & 0x7fffff) | 0x800000) >> (23 - slot);
+        n = word + (FLOAT_MIN_NORMAL_BITS >> (slot + 1));
+        slot = ((n & FLOAT_ABS_MASK) >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
+        BITS_TO_FLOAT(scratch, n & ~(FLOAT_MANTISSA_MASK >> slot));
+        n = ((n & FLOAT_MANTISSA_MASK) | FLOAT_MIN_NORMAL_BITS) >> (FLOAT_MANTISSA_BITS - slot);
         if (word < 0) {
             n = -n;
         }
@@ -246,7 +260,7 @@ f32 PowerKernel(f32 x, f32 y)
     }
     scratch = prodTail + prodHead;
     FLOAT_TO_BITS(chopBits, scratch);
-    chopBits &= 0xfffff000;
+    chopBits &= HEAD_CHOP_MASK;
     BITS_TO_FLOAT(scratch, chopBits);
     partA = scratch * g_ln2Head;
     partB = (prodTail - (scratch - prodHead)) * g_ln2 + scratch * g_ln2Tail;
@@ -257,8 +271,8 @@ f32 PowerKernel(f32 x, f32 y)
     poly = (value * log2Head) / (log2Head - g_two) - (corr + value * corr);
     value = g_one - (poly - value);
     FLOAT_TO_BITS(word, value);
-    word += n << 23;
-    if ((word >> 23) <= 0) {
+    word += n << FLOAT_MANTISSA_BITS;
+    if ((word >> FLOAT_MANTISSA_BITS) <= 0) {
         value = ScaleByPowerOfTwo(value, n);
     } else {
         BITS_TO_FLOAT(value, word);

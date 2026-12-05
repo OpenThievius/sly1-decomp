@@ -11,9 +11,10 @@ static const f32 g_tenTo30 = 1.0e30f;
  * fraction, infinities and NaNs come back unchanged (NaN as x + x). */
 f32 RoundDown(f32 x)
 {
-    s32 bits = *(s32*)&x;
-    s32 exponent = ((bits >> 23) & 0xff) - 0x7f;
-    s32 fractionMask;
+    s32 bits, exponent, fractionMask;
+
+    FLOAT_TO_BITS(bits, x);
+    exponent = ((bits >> 23) & 0xff) - 0x7f;
 
     if (exponent < 0x17) {
         /* |x| under 1: 0 for a positive x, -1 for a negative one (the addition raises inexact) */
@@ -45,6 +46,6 @@ f32 RoundDown(f32 x)
         }
         return x;
     }
-    *(s32*)&x = bits;
+    BITS_TO_FLOAT(x, bits);
     return x;
 }

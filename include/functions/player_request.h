@@ -21,9 +21,9 @@ struct TurningCollider;
 struct Vec4;
 
 void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation** out);
-void SumBlendEntryVectors(s32 n, PlayerBlendItem* items, f32* scale, Vec4* out);
+void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, f32* scale, Vec4* out);
 s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
-s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...);
+s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, ...);
 void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend, void* player);
 void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend);
 void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnimation** out);

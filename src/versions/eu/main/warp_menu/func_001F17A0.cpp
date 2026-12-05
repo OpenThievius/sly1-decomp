@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the y scale and offset are 234.30508 where US has 246.4.
-void ProjectWarpEntryToScreen(WarpPage* self, s32 idx, s32 flag, f32* out)
+void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out)
 {
-    Vec4 v;
-    BaseObject* o;
-    if (flag != 0) {
-        o = (BaseObject*)self->entries[idx].secondAnchor;
+    Vec4 point;
+    BaseObject* anchor;
+    if (useSecond != 0) {
+        anchor = (BaseObject*)self->entries[entry].secondAnchor;
     } else {
-        o = (BaseObject*)self->entries[idx].firstAnchor;
+        anchor = (BaseObject*)self->entries[entry].firstAnchor;
     }
-    if (o != 0) {
-        TransformPointBetweenFrames((PlacedObject*)o->parent, self, (Vec4*)((u8*)o + 0x40), &v);
-        Camera* g = g_camera;
-        Vu0::Q(v) = Vu0::Rotate(g->rotation, Vu0::Q(v));
-        Vu0::Q(v) = Vu0::Add(Vu0::Q(g->position), Vu0::Q(v));
-        ProjectPointToCamera(g, &v, out);
+    if (anchor != 0) {
+        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, (Vec4*)((u8*)anchor + 0x40), &point);
+        Camera* camera = g_camera;
+        Vu0::Q(point) = Vu0::Rotate(camera->rotation, Vu0::Q(point));
+        Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
+        ProjectPointToCamera(camera, &point, out);
+        // From -1..1 (y up) to pixels (y down).
         out[0] = out[0] * 320.0f + 320.0f;
         out[1] = out[1] * -234.30508f + 234.30508f;
     } else {

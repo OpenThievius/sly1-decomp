@@ -24,6 +24,8 @@
 #include "pad_record.h"
 #include "camera.h"
 #include "object_finder.h"
+#include "class_id.h"
+#include "attachment.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/entry_queue.h"
@@ -46,116 +48,128 @@ extern f32 g_pathProbeDistance;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
+// Where a queue looks up an entry's object: the group level nearest the queue, attached or not.
+#define QUEUE_OBJECT_SEARCH (OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST)
+
+// The script events the queue sends.
+enum EntryQueueEvent {
+    ENTRY_QUEUE_EVENT_BOUND = 0x17,     // BindEntryQueueToObject
+    ENTRY_QUEUE_EVENT_SIGNAL = 0x18,    // a QUEUE_ENTRY_SCRIPT_EVENT, with its value
+    ENTRY_QUEUE_EVENT_UNBOUND = 0x19,   // UnbindEntryQueue: the queue has finished
+};
+
+#define PAD_SELECT_ENTRY_QUEUE 4        // the pad select bit a bound queue holds (SetPadSelectFlags)
+#define QUEUE_PLAYER_ANCHOR_DROP 75.0f  // a player's anchor is this far below his position (his feet [inference])
+#define QUEUE_FOCUS_HEIGHT 125.0f       // the player looks at this height above a node's anchor
+#define PI_F 3.14159274f
+
 // The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
 // and the script commands that add entries. Its .rodata (0x24B000-0x24B054) is the jump tables
 // of StartNextQueueEntry and CheckQueueEntryDone; its .data (0x263E34-0x263E48) the five floats its VU0
 // functions read; its .bss the spare entry g_queueOverflowEntry.
-f32 D_00263E34 = -200.0f;
+f32 g_queueHookGoalDrop = -200.0f;
 f32 g_queueGoalReachDistance = 25.0f;
 f32 g_queuePathReachTolerance = 15.0f;
-f32 g_entrySubState2Delay = 0.200000003f;
-f32 g_entrySubState3Delay = 0.5f;
+f32 g_queueFallLeapDelay = 0.200000003f;
+f32 g_queueDoubleJumpLeapDelay = 0.5f;
 
-// Initialises the object, allocates the entry buffer (0xA00 bytes, 0x80 entries) and sets flag68.
+// Slot 0: initialises the object, allocates the entry buffer (0xA00 bytes, ENTRY_QUEUE_CAPACITY
+// entries) and has the queue take the pad select flags while bound.
 void InitEntryQueue(EntryQueue* self)
 {
     InitObject(self);
-    self->buffer = AllocateFrontMemory(0xA00);
-    self->flag68 = 1;
+    self->buffer = AllocateFrontMemory(ENTRY_QUEUE_CAPACITY * sizeof(QueueEntry));
+    self->takesPadSelect = 1;
 }
 
-// Gives the world position and heading of a node object of a queue entry: for kinds 0x7E, 0x73,
-// 0x6E (a point on a path curve nearest the player) and 2 from the object, otherwise (or with no
-// object) the player's own position 75 units down and its heading. Either output may be 0.
-void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* out, f32* heading)
+// Gives the world position and heading a queue entry's node stands for: a point object's position,
+// a frame's position and the heading of its x axis, the point of a path curve nearest the player
+// and the curve's heading there, or a placed object's position and the heading of its x axis;
+// otherwise (or with no node) the player's own anchor and heading. Either output may be 0.
+void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor, f32* outHeading)
 {
-    Vec4 v;
-    Vec4 a;
-    Vec4 b;
-    Vec4 c;
+    Vec4 anchor;
+    Vec4 local;
+    Vec4 tangent;
+    Vec4 worldTangent;
     Player* player = (Player*)self->player;
-    f32 angle;
+    f32 heading;
 
-    if (node == 0)
+    // A point: its world position, the player's heading.
+    if (node != 0 && IsObjectOfKind(node, CLASS_POINT_OBJECT))
     {
-        goto tail;
+        ConvertPositionToWorld(node, &anchor);
+        heading = player->heading;
     }
-    // A marker (0x7E): its world position, the player's heading.
-    if (IsObjectOfKind(node, 0x7E))
+    // A frame: its position and the heading of its x axis.
+    else if (node != 0 && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT))
     {
-        ConvertPositionToWorld(node, &v);
-        angle = player->heading;
+        GetObjectWorldPosition(node, &anchor);
+        GetObjectWorldRotation(node, (Mat3*)&local);
+        heading = ArctangentOfRatio(local.y, local.x);
     }
-    // A frame object (0x73): its position and the heading of its x axis.
-    else if (IsObjectOfKind(node, 0x73))
+    // A path curve: the point nearest the player and the heading along the curve there.
+    else if (node != 0 && IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT))
     {
-        GetObjectWorldPosition(node, &v);
-        GetObjectWorldRotation(node, (Mat3*)&a);
-        angle = ArctangentOfRatio(a.y, a.x);
-    }
-    // A path curve (0x6E): the point nearest the player and the heading along the curve there.
-    else if (IsObjectOfKind(node, 0x6E))
-    {
-        TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &player->pos, &a);
+        TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &player->pos, &local);
         {
             PathCurve* curve = ((PathCurveObject*)node)->curve;
-            void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestPoint;
-            if (fn)
+            void (*findNearestPoint)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestPoint;
+            if (findNearestPoint)
             {
-                fn(curve, &a, 0, &a, &b, 0, 0);
+                findNearestPoint(curve, &local, 0, &local, &tangent, 0, 0);
             }
         }
-        TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &a, &v);
-        TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &c);
-        angle = ArctangentOfRatio(c.y, c.x);
+        TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &local, &anchor);
+        TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &tangent, &worldTangent);
+        heading = ArctangentOfRatio(worldTangent.y, worldTangent.x);
     }
     // A placed object: its position and the heading of its world x axis.
-    else if (IsObjectOfKind(node, 2))
+    else if (node != 0 && IsObjectOfKind(node, CLASS_PLACED_OBJECT))
     {
-        v = ((PlacedObject*)node)->worldPos;
-        angle = ArctangentOfRatio(((f32*)node)[0x114 / 4], ((f32*)node)[0x110 / 4]);
+        anchor = ((PlacedObject*)node)->worldPos;
+        heading = ArctangentOfRatio(((PlacedObject*)node)->worldRot.r[0].y, ((PlacedObject*)node)->worldRot.r[0].x);
     }
     else
     {
-    tail:
-        v = player->pos;
-        v.z -= 75.0f;
-        angle = player->heading;
+        anchor = player->pos;
+        anchor.z -= QUEUE_PLAYER_ANCHOR_DROP;
+        heading = player->heading;
     }
-    if (out)
+    if (outAnchor)
     {
-        *out = v;
+        *outAnchor = anchor;
     }
-    if (heading)
+    if (outHeading)
     {
-        *heading = angle;
+        *outHeading = heading;
     }
 }
 
 // Ends any current aim at a node (the player keeps the aim's offset from his position as the
 // pose offset, eased to zero) and, when target is given, makes the player hold his focus on the
-// node's anchor, 125 units above it.
+// node's anchor, QUEUE_FOCUS_HEIGHT above it.
 void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target)
 {
-    Player* p = (Player*)self->player;
+    Player* player = (Player*)self->player;
     if (self->aimTarget != 0) {
-        Vu0::Q(p->poseOffset) = Vu0::Sub(Vu0::Q(p->focusPoint), Vu0::Q(p->pos));
-        p->holdFocus = 0;
-        p->poseOffset.z = 0.0f;
+        Vu0::Q(player->poseOffset) = Vu0::Sub(Vu0::Q(player->focusPoint), Vu0::Q(player->pos));
+        player->holdFocus = 0;
+        player->poseOffset.z = 0.0f;
         self->aimTarget = 0;
     }
     if (target != 0) {
-        p->holdFocus = 1;
-        GetNodeAnchorAndHeading(self, target, &p->focusPoint, 0);
-        p->focusPoint.z += 125.0f;
-        p->poseOffset = g_zeroVector;
+        player->holdFocus = 1;
+        GetNodeAnchorAndHeading(self, target, &player->focusPoint, 0);
+        player->focusPoint.z += QUEUE_FOCUS_HEIGHT;
+        player->poseOffset = g_zeroVector;
         self->aimTarget = target;
     }
 }
 
-// Releases the on/off object the queue was forcing (back to no forced state, restarting it if the
-// queue had set it up) and, if next is given, takes it over, forced to state 1 with the player as
-// its switched collider.
+// Releases the on/off object the queue was forcing (back to no forced state, taking it out of its
+// parent's list again if the queue had put it there) and, if next is given, takes it over, forced
+// on with the player as its switched collider.
 void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
 {
     if (self->forcedOnOffObject != 0) {
@@ -168,9 +182,9 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
     }
     if (next != 0) {
         self->forcedOnOffObject = next;
-        s32 isNull = IsObjectAttached(next) == 0;
-        self->startedForced = isNull;
-        if (isNull != 0) {
+        s32 wasDetached = IsObjectAttached(next) == 0;
+        self->startedForced = wasDetached;
+        if (wasDetached != 0) {
             next->desc->addToParent(next);
         }
         next->switchedCollider = self->player;
@@ -179,291 +193,288 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
 }
 
 // Moves an entry queue (a scripted sequence that drives the player) to its next entry and starts
-// it by kind: 0 remembers the object, 1 puts the player at an arrival point or node, 4 waits, 5
-// starts a jump, 6 and 7 walk toward a node or along a path curve. Most set pendingEntry for
+// it by kind (QueueEntryKind). The entries that take time set pendingEntry for
 // DrivePlayerFromEntryQueue and CheckQueueEntryDone to carry on.
 void StartNextQueueEntry(EntryQueue* self)
 {
     // The next entry, and the object it names (looked up from the last one remembered).
-    s32 n = self->entryIndex + 1;
-    self->entryIndex = n;
-    if (n >= self->entryCount) {
+    s32 index = self->entryIndex + 1;
+    self->entryIndex = index;
+    if (index >= self->entryCount) {
         return;
     }
-    QueueEntry* e = &((QueueEntry*)self->buffer)[n];
-    Player* p = (Player*)self->player;
-    BaseObject* obj = (BaseObject*)FindFirstObjectById(self->world, 0x104, e->id, self->lastFoundObject);
-    switch (e->kind) {
-    // Remember the object for the entries that follow.
-    case 0:
-        self->lastFoundObject = obj;
+    QueueEntry* entry = &((QueueEntry*)self->buffer)[index];
+    Player* player = (Player*)self->player;
+    BaseObject* node = (BaseObject*)FindFirstObjectById(self->world, QUEUE_OBJECT_SEARCH, entry->id, self->lastFoundObject);
+    switch (entry->kind) {
+    case QUEUE_ENTRY_FIND_OBJECT:
+        self->lastFoundObject = node;
         break;
-    // Put the player at an arrival point, or standing (falling) at the node facing its heading.
-    case 1: {
+    // Put the player at an arrival point, or falling at the node facing its heading.
+    case QUEUE_ENTRY_PLACE_PLAYER: {
         Vec4 pos;
         Mat3 rot;
         f32 heading;
-        if (obj != 0 && IsObjectOfKind(obj, 0x74)) {
-            PlaceAtArrivalPoint((TransformSet*)obj);
-            goto done;
+        if (node != 0 && IsObjectOfKind(node, CLASS_ARRIVAL_POINT)) {
+            PlaceAtArrivalPoint((TransformSet*)node);
+            break;
         }
-        GetNodeAnchorAndHeading(self, obj, &pos, &heading);
-        p->groundContactPoint = pos;
-        pos.z += 75.0f;
-        p->focusPoint = pos;
-        p->desc02()->setPosition(p, &pos);
-        p->heading = heading;
+        GetNodeAnchorAndHeading(self, node, &pos, &heading);
+        player->groundContactPoint = pos;
+        pos.z += QUEUE_PLAYER_ANCHOR_DROP;
+        player->focusPoint = pos;
+        player->desc02()->setPosition(player, &pos);
+        player->heading = heading;
         BuildAxisAngleMatrix(&g_unitZVector, heading, &rot);
-        p->desc02()->setRotation(p, &rot);
-        p->desc02()->setVelocity(p, (Vec4*)&g_zeroVector);
-        p->desc02()->setSpin(p, (Vec4*)&g_zeroVector);
-        SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-        p->groundContact = 0;
+        player->desc02()->setRotation(player, &rot);
+        player->desc02()->setVelocity(player, (Vec4*)&g_zeroVector);
+        player->desc02()->setSpin(player, (Vec4*)&g_zeroVector);
+        SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
+        player->groundContact = 0;
         self->pendingEntry = 0;
         break;
     }
-    // Walk to the node; a node of a kind the player attaches to is taken at once
-    // (ChooseNearbyPlayerTarget).
-    case 6: {
-        self->pendingEntry = e;
-        if (obj == 0) {
+    // Walk to the node; a node the player takes with Circle (a target point or curve, a
+    // collision part, a climbable or a hook) is taken at once (ChooseNearbyPlayerTarget), and on
+    // a rail the place on it nearest the node becomes the target.
+    case QUEUE_ENTRY_WALK_TO_NODE: {
+        self->pendingEntry = entry;
+        if (node == 0) {
             break;
         }
-        if (IsObjectOfKind(obj, 0x7F) || IsObjectOfKind(obj, 0x6F) || IsObjectOfKind(obj, 0x3A)
-            || IsObjectOfKind(obj, 0x70) || IsObjectOfKind(obj, 0x76)) {
-            s32 t = ChooseNearbyPlayerTarget(p, obj, &p->contextMode);
-            if (t != -1) {
-                SetPlayerState(p, PLAYER_STATE_CONTEXT, t);
+        if (IsObjectOfKind(node, CLASS_TARGET_POINT) || IsObjectOfKind(node, CLASS_TARGET_CURVE)
+            || IsObjectOfKind(node, CLASS_LISTED_COLLISION_PART) || IsObjectOfKind(node, CLASS_TARGET_VECTOR)
+            || IsObjectOfKind(node, CLASS_HOOK)) {
+            s32 subState = ChooseNearbyPlayerTarget(player, node, &player->contextMode);
+            if (subState != -1) {
+                SetPlayerState(player, PLAYER_STATE_CONTEXT, subState);
             }
         }
-        if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
+        if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             Vec4 pos;
-            GetNodeAnchorAndHeading(self, obj, &pos, 0);
-            TransformPointBetweenFrames(0, (PlacedObject*)p->targetTrack->parent, &pos, &pos);
-            PathCurve* d = p->targetTrack->curve;
-            if (d->vt->findNearestPoint == 0) {
-                break;
+            GetNodeAnchorAndHeading(self, node, &pos, 0);
+            TransformPointBetweenFrames(0, (PlacedObject*)player->targetTrack->parent, &pos, &pos);
+            PathCurve* rail = player->targetTrack->curve;
+            if (rail->vt->findNearestPoint != 0) {
+                rail->vt->findNearestPoint(rail, &pos, 0, 0, 0, &self->targetTrackPos, 0);
             }
-            d->vt->findNearestPoint(d, &pos, 0, 0, 0, &self->targetTrackPos, 0);
         }
-        goto done;
+        break;
     }
     // Move along the player's aim curve to the point nearest the node.
-    case 7: {
+    case QUEUE_ENTRY_FOLLOW_AIM_CURVE: {
         Vec4 pos;
-        self->pendingEntry = e;
-        GetNodeAnchorAndHeading(self, obj, &pos, 0);
-        TransformPointBetweenFrames(0, (PlacedObject*)p->aimCurve->parent, &pos, &pos);
-        PathCurve* d = p->aimCurve->curve;
-        if (d->vt->findNearestPoint == 0) {
-            break;
+        self->pendingEntry = entry;
+        GetNodeAnchorAndHeading(self, node, &pos, 0);
+        TransformPointBetweenFrames(0, (PlacedObject*)player->aimCurve->parent, &pos, &pos);
+        PathCurve* curve = player->aimCurve->curve;
+        if (curve->vt->findNearestPoint != 0) {
+            curve->vt->findNearestPoint(curve, &pos, 0, 0, 0, 0, &self->targetPathPos);
         }
-        d->vt->findNearestPoint(d, &pos, 0, 0, 0, 0, &self->targetPathPos);
-        goto done;
+        break;
     }
-    // Wait (the time is checked in CheckQueueEntryDone).
-    case 4:
-        if (obj != 0) {
-            self->pendingEntry = e;
-            break;
+    // Wait (the time is checked in CheckQueueEntryDone; the player faces the node).
+    case QUEUE_ENTRY_WAIT:
+        if (node != 0) {
+            self->pendingEntry = entry;
         }
-        goto done;
-    // Jump to the node: from the current velocity (0), a fresh jump (1) or a double jump (2), aimed
-    // so as to land on the node where it will be.
-    case 5: {
+        break;
+    // Jump to the node with the entry's velocity (QueueJumpVelocity), aimed so as to land on
+    // the node where it will be.
+    case QUEUE_ENTRY_JUMP: {
         Vec4 start;
         Vec4 vel;
         Vec4 goal;
         Vec4 drift;
         f32 rise;
-        self->pendingEntry = e;
-        s32 sub = e->value != 0 ? 0 : 2;
-        if (obj == 0) {
-            SetPlayerState(p, PLAYER_STATE_AIR, sub);
-            goto done;
+        self->pendingEntry = entry;
+        s32 airSubState = entry->value != QUEUE_JUMP_KEEP_VELOCITY ? PLAYER_SUBSTATE_JUMP : PLAYER_SUBSTATE_FALL;
+        if (node == 0) {
+            SetPlayerState(player, PLAYER_STATE_AIR, airSubState);
+            break;
         }
-        start = p->pos;
+        start = player->pos;
         rise = 0.0f;
-        p->jumpKind = 0;
-        switch (p->state) {
-        case 1:
-            p->jumpKind = 2;
+        // The jump the player makes from where he is.
+        player->jumpKind = PLAYER_JUMP_KIND_STANDING;
+        switch (player->state) {
+        case PLAYER_STATE_RUN:
+            player->jumpKind = PLAYER_JUMP_KIND_RUNNING;
             break;
-        case 3:
-        case 7:
-            p->jumpKind = 1;
+        case PLAYER_STATE_SWING:
+        case PLAYER_STATE_CLIMB:
+            player->jumpKind = PLAYER_JUMP_KIND_FROM_HOLD;
             break;
-        case 8:
-            p->jumpKind = 4;
+        case PLAYER_STATE_LEDGE_HANG:
+            player->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
             break;
         }
-        switch (e->value) {
-        case 0:
-            vel = p->velocity;
+        switch (entry->value) {
+        case QUEUE_JUMP_KEEP_VELOCITY:
+            vel = player->velocity;
             break;
-        case 1:
-            ComputePlayerJumpVelocity(p, &vel);
+        case QUEUE_JUMP_FRESH:
+            ComputePlayerJumpVelocity(player, &vel);
             break;
-        case 2: {
-            ComputePlayerJumpVelocity(p, &vel);
-            rise = -vel.z / p->gravity.z;
-            Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(p->gravity), Vu0::Scalar(rise));
-            u128 h = Vu0::Scalar(rise * 0.5f);
-            Vu0::Q(start) = Vu0::MulAddX2(Vu0::Q(start), Vu0::Q(vel), h, Vu0::Q(goal), h);
-            drift = p->velocity;
-            p->velocity = goal;
-            ComputeUpwardBoostVelocityUnitSlope(p, &vel);
-            p->velocity = drift;
+        // A double jump: the first jump rises for `rise` seconds to its top, where the boost
+        // starts from the place and velocity it reaches.
+        case QUEUE_JUMP_DOUBLE: {
+            ComputePlayerJumpVelocity(player, &vel);
+            rise = -vel.z / player->gravity.z;
+            Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(player->gravity), Vu0::Scalar(rise));
+            u128 halfRise = Vu0::Scalar(rise * 0.5f);
+            Vu0::Q(start) = Vu0::MulAddX2(Vu0::Q(start), Vu0::Q(vel), halfRise, Vu0::Q(goal), halfRise);
+            drift = player->velocity;
+            player->velocity = goal;
+            ComputeUpwardBoostVelocityUnitSlope(player, &vel);
+            player->velocity = drift;
             break;
         }
         default:
             break;
         }
-        GetNodeAnchorAndHeading(self, obj, &goal, 0);
-        ComputeObjectMotionInFrame((PlacedObject*)obj->parent, 0, &goal, &drift, 0, 0, 0);
+        // The node's anchor once the rise is over, carried by its frame's motion; a hook is
+        // aimed below its anchor, to be caught with the cane.
+        GetNodeAnchorAndHeading(self, node, &goal, 0);
+        ComputeObjectMotionInFrame((PlacedObject*)node->parent, 0, &goal, &drift, 0, 0, 0);
         Vu0::Q(goal) = Vu0::MulAddX(Vu0::Vec::Of(goal), Vu0::Vec::Of(drift), Vu0::Vec::Scalar(rise)).q;
-        if (IsObjectOfKind(obj, 0x76)) {
-            goal.z += D_00263E34;
+        if (IsObjectOfKind(node, CLASS_HOOK)) {
+            goal.z += g_queueHookGoalDrop;
         }
-        f32 left;
-        if (SolveArrivalTimeAtHeight(p, &start, &vel, &goal, &drift, &left)) {
-            SetPlayerState(p, PLAYER_STATE_AIR, sub);
-            Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(goal), Vu0::Q(drift), Vu0::Scalar(left));
-            Vec4 v;
-            Vu0::Set(v, Vu0::DivX(Vu0::Sub(Vu0::Q(goal), Vu0::Q(p->pos)), Vu0::Scalar(left + rise)));
-            v.z = p->velocity.z;
-            p->desc02()->setVelocity(p, &v);
-            Vec4 d;
-            Vu0::Q(d) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(p->pos));
-            f32 h = ArctangentOfRatio(d.y, d.x);
-            p->heading = h;
-            p->stickHeading = h;
+        // When the jump can reach the goal's height, the horizontal velocity that gets there in
+        // time, and the heading toward it.
+        f32 fallTime;
+        if (SolveArrivalTimeAtHeight(player, &start, &vel, &goal, &drift, &fallTime)) {
+            SetPlayerState(player, PLAYER_STATE_AIR, airSubState);
+            Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(goal), Vu0::Q(drift), Vu0::Scalar(fallTime));
+            Vec4 aimVel;
+            Vu0::Set(aimVel, Vu0::DivX(Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos)), Vu0::Scalar(fallTime + rise)));
+            aimVel.z = player->velocity.z;
+            player->desc02()->setVelocity(player, &aimVel);
+            Vec4 toGoal;
+            Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos));
+            f32 heading = ArctangentOfRatio(toGoal.y, toGoal.x);
+            player->heading = heading;
+            player->stickHeading = heading;
         }
-        p->landHard = e->landHard;
+        player->landHard = entry->landHard;
         break;
     }
-    // Play an animation, waited for unless the entry runs on.
-    case 9: {
-        void* player;
-        if (obj == 0 || !IsObjectOfKind(obj, 0x83)) {
+    // Play the node's animation, waited for unless the entry runs on.
+    case QUEUE_ENTRY_PLAY_ANIMATION: {
+        void* animationPlayer;
+        if (node == 0 || !IsObjectOfKind(node, CLASS_ANIMATION)) {
             break;
         }
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)obj, 0, 0.0f, 1.0f, 0, (AnimationPlayer**)&player);
-        if (e->state != 0) {
-            goto done;
+        CreateAnimationPlayerWithoutPresetTargets((Animation*)node, 0, 0.0f, 1.0f, 0, (AnimationPlayer**)&animationPlayer);
+        if (entry->noWait == 0) {
+            self->animationPlayer = animationPlayer;
         }
-        self->animationPlayer = player;
         break;
     }
-    // Make the player look at the node.
-    case 10:
-        SetEntryQueueTargetNode(self, obj);
-        goto done;
-    // A move: cane attack (2), jump attack (4) or dive (8).
-    case 8:
-        switch (e->value) {
-        case 2:
-            SetPlayerCaneMode(p, PLAYER_CANE_MODE_ATTACK);
-            goto done;
-        case 4:
-            SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_ATTACK);
-            goto done;
-        case 8:
-            SetPlayerState(p, PLAYER_STATE_DIVE, PLAYER_SUBSTATE_DIVE);
-            goto done;
+    case QUEUE_ENTRY_LOOK_AT_NODE:
+        SetEntryQueueTargetNode(self, node);
+        break;
+    case QUEUE_ENTRY_MOVE:
+        switch (entry->value) {
+        case QUEUE_MOVE_CANE_ATTACK:
+            SetPlayerCaneMode(player, PLAYER_CANE_MODE_ATTACK);
+            break;
+        case QUEUE_MOVE_JUMP_ATTACK:
+            SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_ATTACK);
+            break;
+        case QUEUE_MOVE_DIVE:
+            SetPlayerState(player, PLAYER_STATE_DIVE, PLAYER_SUBSTATE_DIVE);
+            break;
         }
-        goto done;
-    // Script event 0x18 with the entry's value.
-    case 2: {
-        s32* eventArg = &e->value;
-        TriggerScriptEvent(self, 0x18, 1, &eventArg);
-        goto done;
-    }
-    // Take over an on/off object.
-    case 3:
-        if (obj != 0 && !IsObjectOfKind(obj, 0x63)) {
-            obj = 0;
-        }
-        ReplaceQueueOnOffObject(self, (OnOffObject*)obj);
-        goto done;
-    // Set the game clock's speed.
-    case 11:
-        SetGameClockScale(e->valueF);
+        break;
+    case QUEUE_ENTRY_SCRIPT_EVENT: {
+        s32* eventArg = &entry->value;
+        TriggerScriptEvent(self, ENTRY_QUEUE_EVENT_SIGNAL, 1, &eventArg);
         break;
     }
-done:
+    // Take over the node if it is an on/off object (else release the one held).
+    case QUEUE_ENTRY_FORCE_ON_OFF:
+        if (node != 0 && !IsObjectOfKind(node, CLASS_ON_OFF_OBJECT)) {
+            node = 0;
+        }
+        ReplaceQueueOnOffObject(self, (OnOffObject*)node);
+        break;
+    case QUEUE_ENTRY_CLOCK_SCALE:
+        SetGameClockScale(entry->valueF);
+        break;
+    }
     self->entryStartTime = g_gameTime;
 }
 
-// Tells whether the running entry has finished: kind 4 when its time has passed, 5 when the
-// player left state 2, 6 when the player is near the node, 7 when its path position is near the
-// target, 8 by the player's aim mode or state, 9 when the entry's animation has ended, 12 when
-// the jump sub state ended. Other kinds are done at once.
-s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
+// Tells whether a running entry has finished (other kinds are done at once).
+s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry)
 {
     s32 done;
-    Player* pl = (Player*)self->player;
-    void* obj = FindFirstObjectById(pl->world, 0x104, e->id, self->lastFoundObject);
-    switch (e->kind) {
+    Player* player = (Player*)self->player;
+    void* node = FindFirstObjectById(player->world, QUEUE_OBJECT_SEARCH, entry->id, self->lastFoundObject);
+    switch (entry->kind) {
     default:
         done = 1;
         break;
     // Waiting: the entry's time has passed.
-    case 4:
-        done = e->valueF < g_gameTime - self->entryStartTime;
+    case QUEUE_ENTRY_WAIT:
+        done = entry->valueF < g_gameTime - self->entryStartTime;
         break;
     // Jumping: the player has left the air.
-    case 5:
-        done = pl->state != 2;
+    case QUEUE_ENTRY_JUMP:
+        done = player->state != PLAYER_STATE_AIR;
         break;
-    // Walking: the player is within reach of the node.
-    case 6: {
-        if (obj == 0) {
+    // Walking: the player is within reach of the node, measured flat.
+    case QUEUE_ENTRY_WALK_TO_NODE: {
+        if (node == 0) {
             done = 1;
             break;
         }
         Vec4 pos;
-        GetNodeAnchorAndHeading(self, (BaseObject*)obj, &pos, 0);
-        Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(pl->worldPos), Vu0::Vec::Of(pos));
+        GetNodeAnchorAndHeading(self, (BaseObject*)node, &pos, 0);
+        Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(player->worldPos), Vu0::Vec::Of(pos));
         done = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(gap, gap))) < g_queueGoalReachDistance;
         break;
     }
     // Along the aim curve: the target position is reached.
-    case 7:
-        done = __builtin_fabsf(pl->pathPos - self->targetPathPos) < g_queuePathReachTolerance;
+    case QUEUE_ENTRY_FOLLOW_AIM_CURVE:
+        done = __builtin_fabsf(player->pathPos - self->targetPathPos) < g_queuePathReachTolerance;
         break;
-    // An animation: it has stopped.
-    case 9: {
-        void* p = self->animationPlayer;
-        done = p == 0 || ((f32*)p)[6] == 0.0f;
-        if (done && p != 0) {
-            StopAnimationPlayer((AnimationPlayer*)p);
+    // An animation: it has stopped (and is let go).
+    case QUEUE_ENTRY_PLAY_ANIMATION: {
+        AnimationPlayer* animationPlayer = (AnimationPlayer*)self->animationPlayer;
+        done = animationPlayer == 0 || animationPlayer->speed == 0.0f;
+        if (done && animationPlayer != 0) {
+            StopAnimationPlayer(animationPlayer);
             self->animationPlayer = 0;
         }
         break;
     }
-    case 8:
-        switch (e->value) {
-        case 2:
-            done = pl->caneMode == PLAYER_CANE_MODE_NONE;
+    // A move: the cane is back, or the player has left the air or the dive.
+    case QUEUE_ENTRY_MOVE:
+        switch (entry->value) {
+        case QUEUE_MOVE_CANE_ATTACK:
+            done = player->caneMode == PLAYER_CANE_MODE_NONE;
             break;
-        case 4:
-            done = pl->state != 2;
+        case QUEUE_MOVE_JUMP_ATTACK:
+            done = player->state != PLAYER_STATE_AIR;
             break;
-        case 8:
-            done = pl->state != 10;
+        case QUEUE_MOVE_DIVE:
+            done = player->state != PLAYER_STATE_DIVE;
             break;
         default:
             done = 1;
             break;
         }
         break;
-    // Done once air sub states 12 and 13 end; a context mode below the barrel is left for standing.
-    case 12:
-        if (pl->state == 2 && (u32)(pl->subState - 12) < 2) {
+    // Done once a leap to a curve or a point ends; a ledge sneak it led to is left for standing.
+    case QUEUE_ENTRY_WAIT_LEAP_END:
+        if (player->state == PLAYER_STATE_AIR
+            && (u32)(player->subState - PLAYER_SUBSTATE_LEAP_TO_CURVE) < 2) {
             done = 0;
-        } else if (pl->state == PLAYER_STATE_CONTEXT && (u32)pl->contextMode < PLAYER_CONTEXT_MODE_BARREL) {
-            SetPlayerState(pl, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
+        } else if (player->state == PLAYER_STATE_CONTEXT && (u32)player->contextMode < PLAYER_CONTEXT_MODE_BARREL) {
+            SetPlayerState(player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
             done = 1;
         } else {
             done = 1;
@@ -474,14 +485,14 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
 }
 
 // Moves the queue on: starts the first entry when none has started, then keeps starting the next
-// entry while the current one is done, and drops the pending entry once it is done.
+// entry while the current one runs on or is done, and drops the pending entry once it is done.
 void AdvanceEntryQueue(EntryQueue* self)
 {
     if (self->entryIndex < 0 && self->entryCount > 0)
         StartNextQueueEntry(self);
     while (self->entryIndex < self->entryCount) {
         QueueEntry* entry = &((QueueEntry*)self->buffer)[self->entryIndex];
-        if (entry->state == 0 && !CheckQueueEntryDone(self, entry))
+        if (entry->noWait == 0 && !CheckQueueEntryDone(self, entry))
             break;
         StartNextQueueEntry(self);
     }
@@ -489,155 +500,163 @@ void AdvanceEntryQueue(EntryQueue* self)
         self->pendingEntry = 0;
 }
 
-// Per-frame, fakes the pad input the player reads while an entry runs: sets the stick heading
-// toward the node (or along the path curve in the direction of the target position) and its level
-// from the entry's value, presses the button bit 0x20 where the state asks for it, and for kind 5
-// triggers a target jump once the player has been in its sub state long enough.
+// Per frame, while the player is bound to the queue, fakes the pad input he reads for the pending
+// entry: the stick heading toward the node (or along a rail or the aim curve toward the target
+// place) and its level, Circle held while he is in a context move, and for a jump the leap to the
+// node once he has been in the air long enough.
 void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
 {
-    Vec4 a;
-    Vec4 b;
-    Vec4 c;
-    Vec4 d;
+    Vec4 pos;
     Vec4 dir;
+    Vec4 worldPos;
+    Vec4 worldDir;
+    Vec4 screenDir;
     f32 heading;
-    QueueEntry* e = (QueueEntry*)self->pendingEntry;
-    Player* p = (Player*)self->player;
-    // No entry running: no stick, but keep pressing 0x20 in state 6.
-    if (e == 0) {
-        p->stickLevel = 0.0f;
-        if (p->state == 6) {
-            pad->buttons |= 0x20;
+    QueueEntry* entry = (QueueEntry*)self->pendingEntry;
+    Player* player = (Player*)self->player;
+    // No entry running: no stick, but keep holding Circle in a context move.
+    if (entry == 0) {
+        player->stickLevel = 0.0f;
+        if (player->state == PLAYER_STATE_CONTEXT) {
+            pad->buttons |= PAD_BUTTON_CIRCLE;
         }
         return;
     }
     {
-        BaseObject* o = (BaseObject*)FindFirstObjectById(p->world, 0x104, e->id, self->lastFoundObject);
-        switch (e->kind) {
+        BaseObject* node = (BaseObject*)FindFirstObjectById(player->world, QUEUE_OBJECT_SEARCH, entry->id, self->lastFoundObject);
+        switch (entry->kind) {
         // Waiting: face the node, stand still.
-        case 4:
-            if (o != 0) {
-                GetNodeAnchorAndHeading(self, o, 0, &heading);
-                p->stickHeading = p->heading = heading;
+        case QUEUE_ENTRY_WAIT:
+            if (node != 0) {
+                GetNodeAnchorAndHeading(self, node, 0, &heading);
+                player->stickHeading = player->heading = heading;
             }
-            p->stickLevel = 0.0f;
-            if (p->state == 6) {
-                pad->buttons |= 0x20;
+            player->stickLevel = 0.0f;
+            if (player->state == PLAYER_STATE_CONTEXT) {
+                pad->buttons |= PAD_BUTTON_CIRCLE;
             }
             return;
-        // Jumping: once in the air long enough, aim at the node's target; a double jump when asked.
-        case 5:
-            if (p->state == 2 && o != 0) {
-                if ((p->subState == 2 && g_entrySubState2Delay < g_gameTime - p->subStateStartTime) || (p->subState == 3 && g_entrySubState3Delay < g_gameTime - p->subStateStartTime)) {
-                    if (IsObjectOfKind(o, 0x81) || IsObjectOfKind(o, 0x71) || IsObjectOfKind(o, 0x6F) || IsObjectOfKind(o, 0x7F) || IsObjectOfKind(o, 0x70) || IsObjectOfKind(o, 0x76)) {
-                        SetPlayerState(p, 2, ChoosePlayerTargetByCost(p, o));
+        // Jumping: once falling or double jumping long enough, leap to a node the player can
+        // take; the double jump at the top when asked.
+        case QUEUE_ENTRY_JUMP:
+            if (player->state == PLAYER_STATE_AIR && node != 0) {
+                if ((player->subState == PLAYER_SUBSTATE_FALL && g_queueFallLeapDelay < g_gameTime - player->subStateStartTime)
+                    || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_queueDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
+                    if (IsObjectOfKind(node, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind(node, CLASS_RAIL)
+                        || IsObjectOfKind(node, CLASS_TARGET_CURVE) || IsObjectOfKind(node, CLASS_TARGET_POINT)
+                        || IsObjectOfKind(node, CLASS_TARGET_VECTOR) || IsObjectOfKind(node, CLASS_HOOK)) {
+                        SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(player, node));
                     }
                 }
             }
-            if (e->value == 2 && p->subState == 2 && p->canDoubleJump != 0) {
-                SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_DOUBLE_JUMP);
+            if (entry->value == QUEUE_JUMP_DOUBLE && player->subState == PLAYER_SUBSTATE_FALL && player->canDoubleJump != 0) {
+                SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_DOUBLE_JUMP);
             }
-            p->stickLevel = 0.0f;
+            player->stickLevel = 0.0f;
             return;
-        // Walking: on a rail, push along it toward the target position (the shorter way round on
-        // a closed one); otherwise straight at the node.
-        case 6:
-            if (o != 0) {
-                if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                    Rail* r = p->targetTrack;
-                    PathCurve* s = r->curve;
-                    BaseObject* frame = r->parent;
-                    if (s->vt->sampleAtTime != 0) {
-                        s->vt->sampleAtTime(s, p->trackPos, &a, &b);
+        // Walking: on a rail, push along it toward the target place (the shorter way round on a
+        // closed one); otherwise straight at the node. A ledge sneak holds Circle.
+        case QUEUE_ENTRY_WALK_TO_NODE:
+            if (node != 0) {
+                if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
+                    Rail* rail = player->targetTrack;
+                    PathCurve* curve = rail->curve;
+                    BaseObject* frame = rail->parent;
+                    if (curve->vt->sampleAtTime != 0) {
+                        curve->vt->sampleAtTime(curve, player->trackPos, &pos, &dir);
                     }
-                    TransformPointBetweenFrames((PlacedObject*)frame, 0, &a, &c);
-                    TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &b, &d);
-                    d.z = 0.0f;
-                    Vu0::Set(d, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_unitXVector)));
-                    s32 flip = 0;
-                    p->stickHeading = ArctangentOfRatio(d.y, d.x);
-                    s = p->targetTrack->curve;
-                    if (s->wrap != 0) {
-                        f32 fwd;
-                        f32 back;
-                        if (self->targetTrackPos < p->trackPos) {
-                            fwd = p->trackPos - self->targetTrackPos;
-                            back = s->vt->endTime(s) + self->targetTrackPos - p->trackPos;
+                    TransformPointBetweenFrames((PlacedObject*)frame, 0, &pos, &worldPos);
+                    TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &dir, &worldDir);
+                    worldDir.z = 0.0f;
+                    Vu0::Set(worldDir, Vu0::NormalizeOr(Vu0::Q(worldDir), Vu0::Q(g_unitXVector)));
+                    player->stickHeading = ArctangentOfRatio(worldDir.y, worldDir.x);
+                    // Turn back when the target place is behind (on a closed rail, when the way
+                    // back is shorter). Written out here and below: an inline helper for the test
+                    // (with a flag, or returning the comparisons) takes other registers.
+                    s32 turnBack = 0;
+                    curve = player->targetTrack->curve;
+                    if (curve->wrap != 0) {
+                        f32 backward;
+                        f32 forward;
+                        if (self->targetTrackPos < player->trackPos) {
+                            backward = player->trackPos - self->targetTrackPos;
+                            forward = curve->vt->endTime(curve) + self->targetTrackPos - player->trackPos;
                         } else {
-                            back = self->targetTrackPos - p->trackPos;
-                            fwd = s->vt->endTime(s) + p->trackPos - self->targetTrackPos;
+                            forward = self->targetTrackPos - player->trackPos;
+                            backward = curve->vt->endTime(curve) + player->trackPos - self->targetTrackPos;
                         }
-                        if (fwd < back) {
-                            flip = 1;
+                        if (backward < forward) {
+                            turnBack = 1;
                         }
-                    } else if (self->targetTrackPos < p->trackPos) {
-                        flip = 1;
+                    } else if (self->targetTrackPos < player->trackPos) {
+                        turnBack = 1;
                     }
-                    if (flip) {
-                        p->stickHeading = WrapAngle(p->stickHeading + 3.14159274f);
+                    if (turnBack) {
+                        player->stickHeading = WrapAngle(player->stickHeading + PI_F);
                     }
                 } else {
-                    GetNodeAnchorAndHeading(self, o, &a, 0);
-                    Vu0::Q(b) = Vu0::Sub(Vu0::Q(a), Vu0::Q(p->worldPos));
-                    p->stickHeading = ArctangentOfRatio(b.y, b.x);
+                    GetNodeAnchorAndHeading(self, node, &pos, 0);
+                    Vu0::Q(dir) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
+                    player->stickHeading = ArctangentOfRatio(dir.y, dir.x);
                 }
             }
-            p->stickLevel = __builtin_fabsf(e->valueF);
-            if (p->state == PLAYER_STATE_CONTEXT && p->contextMode < PLAYER_CONTEXT_MODE_BARREL && p->contextMode >= PLAYER_CONTEXT_MODE_SNEAK) {
-                pad->buttons |= 0x20;
+            player->stickLevel = __builtin_fabsf(entry->valueF);
+            if (player->state == PLAYER_STATE_CONTEXT && player->contextMode < PLAYER_CONTEXT_MODE_BARREL && player->contextMode >= PLAYER_CONTEXT_MODE_SNEAK) {
+                pad->buttons |= PAD_BUTTON_CIRCLE;
             }
             return;
-        // Along the aim curve: the curve's direction on screen, toward the target position.
-        case 7: {
-            PathCurve* s = p->aimCurve->curve;
-            if (s->vt->sampleAtLength != 0) {
-                s->vt->sampleAtLength(s, p->pathPos + g_pathProbeDistance, &a, 0);
-                s = p->aimCurve->curve;
-                if (s->vt->sampleAtLength != 0) {
-                    s->vt->sampleAtLength(s, p->pathPos - g_pathProbeDistance, &b, 0);
+        // Along the aim curve: the stick points the way the curve runs on screen, from a point
+        // behind the player to one ahead, or back the other way when the target place is behind.
+        case QUEUE_ENTRY_FOLLOW_AIM_CURVE: {
+            PathCurve* curve = player->aimCurve->curve;
+            if (curve->vt->sampleAtLength != 0) {
+                curve->vt->sampleAtLength(curve, player->pathPos + g_pathProbeDistance, &pos, 0);
+                curve = player->aimCurve->curve;
+                if (curve->vt->sampleAtLength != 0) {
+                    curve->vt->sampleAtLength(curve, player->pathPos - g_pathProbeDistance, &dir, 0);
                 }
             }
-            TransformPointBetweenFrames((PlacedObject*)p->aimCurve->parent, 0, &a, &a);
-            TransformPointBetweenFrames((PlacedObject*)p->aimCurve->parent, 0, &b, &b);
-            ProjectPointToCamera(g_camera, &a, (f32*)&c);
-            ProjectPointToCamera(g_camera, &b, (f32*)&d);
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(c), Vu0::Q(d));
-            dir.z = 0.0f;
-            Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitYVector)));
-            s32 flip = 0;
-            p->stickHeading = ArctangentOfRatio(dir.y, dir.x);
-            pad->stickX = dir.x;
-            pad->stickY = dir.y;
-            s = p->aimCurve->curve;
-            if (s->wrap != 0) {
-                f32 fwd;
-                f32 back;
-                if (self->targetPathPos < p->pathPos) {
-                    fwd = p->pathPos - self->targetPathPos;
-                    back = s->vt->endLength(s) + self->targetPathPos - p->pathPos;
+            TransformPointBetweenFrames((PlacedObject*)player->aimCurve->parent, 0, &pos, &pos);
+            TransformPointBetweenFrames((PlacedObject*)player->aimCurve->parent, 0, &dir, &dir);
+            ProjectPointToCamera(g_camera, &pos, (f32*)&worldPos);
+            ProjectPointToCamera(g_camera, &dir, (f32*)&worldDir);
+            Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));
+            screenDir.z = 0.0f;
+            Vu0::Set(screenDir, Vu0::NormalizeOr(Vu0::Q(screenDir), Vu0::Q(g_unitYVector)));
+            player->stickHeading = ArctangentOfRatio(screenDir.y, screenDir.x);
+            pad->stickX = screenDir.x;
+            pad->stickY = screenDir.y;
+            s32 turnBack = 0;
+            curve = player->aimCurve->curve;
+            if (curve->wrap != 0) {
+                f32 backward;
+                f32 forward;
+                if (self->targetPathPos < player->pathPos) {
+                    backward = player->pathPos - self->targetPathPos;
+                    forward = curve->vt->endLength(curve) + self->targetPathPos - player->pathPos;
                 } else {
-                    back = self->targetPathPos - p->pathPos;
-                    fwd = s->vt->endLength(s) + p->pathPos - self->targetPathPos;
+                    forward = self->targetPathPos - player->pathPos;
+                    backward = curve->vt->endLength(curve) + player->pathPos - self->targetPathPos;
                 }
-                if (fwd < back) {
-                    flip = 1;
+                if (backward < forward) {
+                    turnBack = 1;
                 }
-            } else if (self->targetPathPos < p->pathPos) {
-                flip = 1;
+            } else if (self->targetPathPos < player->pathPos) {
+                turnBack = 1;
             }
-            if (flip) {
-                p->stickHeading = WrapAngle(p->stickHeading + 3.14159274f);
+            if (turnBack) {
+                player->stickHeading = WrapAngle(player->stickHeading + PI_F);
                 pad->stickX = -pad->stickX;
                 pad->stickY = -pad->stickY;
             }
-            p->stickLevel = 1.0f;
+            player->stickLevel = 1.0f;
             return;
         }
         }
     }
 }
 
-// Advances the queue and tells whether there are entries and not all have finished.
+// Advances the queue and tells whether it has entries and has not run through them all.
 s32 IsEntryQueueRunning(EntryQueue* self)
 {
     AdvanceEntryQueue(self);
@@ -647,7 +666,7 @@ s32 IsEntryQueueRunning(EntryQueue* self)
     return 0;
 }
 
-// Unbinds the queue if it is bound, empties it and sets the index to 0.
+// Unbinds the queue if it is bound and empties it.
 void ResetEntryQueue(EntryQueue* self)
 {
     if (self->player != 0) {
@@ -659,23 +678,23 @@ void ResetEntryQueue(EntryQueue* self)
     self->entryIndex = 0;
 }
 
-// Connects the queue to the player: restarts it from the first entry, sends script event 0x17
-// and, if flag68 is set, takes a pad select flag.
+// Binds the queue to the player it will drive: restarts it before its first entry, sends
+// ENTRY_QUEUE_EVENT_BOUND and, when the queue takes them, holds the pad select flags.
 void BindEntryQueueToObject(EntryQueue* self, Player* player)
 {
     player->entryQueue = self;
     self->player = player;
     self->entryIndex = -1;
-    TriggerScriptEvent(self, 0x17, 0, 0);
-    if (self->flag68 != 0) {
-        SetPadSelectFlags(4);
+    TriggerScriptEvent(self, ENTRY_QUEUE_EVENT_BOUND, 0, 0);
+    if (self->takesPadSelect != 0) {
+        SetPadSelectFlags(PAD_SELECT_ENTRY_QUEUE);
         AcquirePadSelectFlag(self->world);
     }
 }
 
-// Detaches the queue from its player: releases the forced on/off object and the aim node, stops
-// the animation player, restores the clock scale to 1, marks the queue as finished (script event
-// 25) and releases the pad select flags if it took them.
+// Lets go of the player: releases the forced on/off object and the look target, stops the
+// animation player, puts the clock back to normal speed, marks every entry as run, sends
+// ENTRY_QUEUE_EVENT_UNBOUND and releases the pad select flags if it held them.
 void UnbindEntryQueue(EntryQueue* self)
 {
     if (self->player != 0) {
@@ -691,122 +710,120 @@ void UnbindEntryQueue(EntryQueue* self)
         self->pendingEntry = 0;
         ((Player*)self->player)->entryQueue = 0;
         self->player = 0;
-        TriggerScriptEvent(self, 25, 0, 0);
-        if (self->flag68 != 0) {
-            ClearPadSelectFlags(4);
+        TriggerScriptEvent(self, ENTRY_QUEUE_EVENT_UNBOUND, 0, 0);
+        if (self->takesPadSelect != 0) {
+            ClearPadSelectFlags(PAD_SELECT_ENTRY_QUEUE);
             ReleasePadSelectFlag(self->world);
         }
     }
 }
 
-// The entry AddQueueEntry hands out once the queue's 0x80 entries are used (0x14 bytes).
-static u8 g_queueOverflowEntry[0x14];
+// The entry AddQueueEntry hands out once the queue is full, so the adders can fill it in.
+static QueueEntry g_queueOverflowEntry;
 
-// Adds an entry (0x14 bytes, cleared, with the kind, the object id and noWait) at the end of the queue's
-// buffer and gives it back; once the 0x80 entries are used it hands out a spare entry instead.
-void* AddQueueEntry(EntryQueue* pool, s32 kind, s32 id, s32 noWait)
+// Adds a cleared entry with its kind, object id and noWait at the end of the queue and gives it
+// back; once the queue is full it hands out the spare entry instead.
+void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait)
 {
-    if (pool->entryCount >= 0x80) {
-        return g_queueOverflowEntry;
+    if (queue->entryCount >= ENTRY_QUEUE_CAPACITY) {
+        return &g_queueOverflowEntry;
     }
-    s32 n = pool->entryCount;
-    u8* e = (u8*)pool->buffer + n * 0x14;
-    pool->entryCount = n + 1;
-    FillMemory(e, 0, 0x14);
-    s32* f = (s32*)e;
-    f[0] = kind;
-    f[1] = id;
-    f[2] = noWait;
-    return e;
+    s32 index = queue->entryCount;
+    QueueEntry* entry = &((QueueEntry*)queue->buffer)[index];
+    queue->entryCount = index + 1;
+    FillMemory(entry, 0, sizeof(QueueEntry));
+    entry->kind = kind;
+    entry->id = id;
+    entry->noWait = noWait;
+    return entry;
 }
 
-// Adds a kind 0 entry, which remembers the object with the id; gives the entry back.
+// The script commands that add entries (the adders); those that give the entry back let the
+// script fill in its values.
+
+// Adds a QUEUE_ENTRY_FIND_OBJECT entry for the object with the id.
 void* AddQueueEntryKind0(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 0, id, 1);
+    return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_FIND_OBJECT, id, 1);
 }
 
-// Adds a kind 1 entry, which puts the player at the arrival point or node with the id; gives the entry
-// back.
+// Adds a QUEUE_ENTRY_PLACE_PLAYER entry: the player is put at the arrival point or node with the id.
 void* AddQueueEntryKind1(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 1, id, 1);
+    return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_PLACE_PLAYER, id, 1);
 }
 
-// Adds a kind 10 entry, which aims the player at the node with the id; gives the entry back.
+// Adds a QUEUE_ENTRY_LOOK_AT_NODE entry: the player looks at the node with the id.
 void* AddQueueEntryKind10(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 10, id, 1);
+    return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_LOOK_AT_NODE, id, 1);
 }
 
-// Adds a kind 2 entry, which sends script event 0x18 with the given value when it starts.
+// Adds a QUEUE_ENTRY_SCRIPT_EVENT entry, which sends ENTRY_QUEUE_EVENT_SIGNAL with the value.
 void AddQueueEntryKind2(void* self, s32 value)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 2, -1, 1);
-    o->value = value;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_SCRIPT_EVENT, -1, 1);
+    entry->value = value;
 }
 
-// Adds a kind 3 entry, which forces the on/off object given on or off; gives the entry back.
+// Adds a QUEUE_ENTRY_FORCE_ON_OFF entry: the on/off object with the id is forced on.
 void* AddQueueEntryKind3(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 3, id, 1);
+    return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_FORCE_ON_OFF, id, 1);
 }
 
-// Adds a kind 4 entry, a wait whose time is the given float.
+// Adds a QUEUE_ENTRY_WAIT entry of the given seconds, facing the node with the id.
 void AddQueueEntryKind4(void* self, s32 id, f32 time)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 4, id, 0);
-    o->valueF = time;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_WAIT, id, 0);
+    entry->valueF = time;
 }
 
-// Adds a kind 9 entry, which plays the animation of the given object; gives the entry back.
+// Adds a QUEUE_ENTRY_PLAY_ANIMATION entry for the animation with the id.
 void* AddQueueEntryKind9(EntryQueue* self, s32 id, s32 noWait)
 {
-    return AddQueueEntry(self, 9, id, noWait);
+    return AddQueueEntry(self, QUEUE_ENTRY_PLAY_ANIMATION, id, noWait);
 }
 
-// Adds a kind 5 entry (a jump): how its velocity is taken (0 the player's, 1 a jump's, 2 a boosted
-// jump's) and the player's landHard. With noWait set the queue does not wait for an entry to end
-// (AdvanceEntryQueue).
+// Adds a QUEUE_ENTRY_JUMP entry onto the node with the id: how its velocity is taken
+// (QueueJumpVelocity) and the player's landHard.
 void AddQueueEntryKind5(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 5, id, noWait);
-    o->value = velocityMode;
-    o->landHard = landHard;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_JUMP, id, noWait);
+    entry->value = velocityMode;
+    entry->landHard = landHard;
 }
 
-// Adds a kind 6 entry (walk toward a node) with a float value.
-void AddQueueEntryKind6(EntryQueue* self, s32 id, s32 noWait, f32 value)
+// Adds a QUEUE_ENTRY_WALK_TO_NODE entry toward the node with the id, at the stick level given.
+void AddQueueEntryKind6(EntryQueue* self, s32 id, s32 noWait, f32 stickLevel)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 6, id, noWait);
-    o->valueF = value;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_WALK_TO_NODE, id, noWait);
+    entry->valueF = stickLevel;
 }
 
-// Adds a kind 7 entry (walk along a path curve) with a float value.
+// Adds a QUEUE_ENTRY_FOLLOW_AIM_CURVE entry toward the node with the id (the value is not read).
 void AddQueueEntryKind7(EntryQueue* self, s32 id, s32 noWait, f32 value)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 7, id, noWait);
-    o->valueF = value;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_FOLLOW_AIM_CURVE, id, noWait);
+    entry->valueF = value;
 }
 
-// Adds a kind 8 entry, an action on the player chosen by action (2 aim mode 3, 4 state 2/7, 8
-// state 0xA/0x1F).
-void AddQueueEntryKind8(void* self, s32 id, s32 action, s32 noWait)
+// Adds a QUEUE_ENTRY_MOVE entry making the move given (QueueMove).
+void AddQueueEntryKind8(void* self, s32 id, s32 move, s32 noWait)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 8, id, noWait);
-    o->value = action;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_MOVE, id, noWait);
+    entry->value = move;
 }
 
-// Adds a kind 11 entry, which sets the game clock scale to the given float.
-void AddQueueEntryKind11(void* self, f32 value)
+// Adds a QUEUE_ENTRY_CLOCK_SCALE entry, setting the game clock's speed to the given scale.
+void AddQueueEntryKind11(void* self, f32 scale)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 11, -1, 1);
-    o->valueF = value;
+    QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_CLOCK_SCALE, -1, 1);
+    entry->valueF = scale;
 }
 
-// Adds a kind 12 entry, which waits for the player's jump sub state to end; gives the entry back
-// as a number.
+// Adds a QUEUE_ENTRY_WAIT_LEAP_END entry; gives the entry back as a number.
 s32 AddQueueEntryKind12(void* self)
 {
-    return (s32)AddQueueEntry((EntryQueue*)self, 0xC, -1, 0);
+    return (s32)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_WAIT_LEAP_END, -1, 0);
 }

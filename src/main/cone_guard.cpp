@@ -29,33 +29,47 @@
 #include "functions/placed_object.h"
 
 #include "gathered_event_object.h"
+#include "agent_state.h"
+#include "switched_collider.h"
 
-typedef s32 (*SlotFnRet)(void* self);
+#define CONE_GUARD_CLASS_SWITCHED_COLLIDER 0x05 // the player and the other switched colliders
+#define CONE_GUARD_HIT_PHASE_DYING 2            // getHitPhase: going down
 
-// Initialises the agent with its sight cone: ranges 1000 and 1500, angles 45 and 180 degrees, a
-// leash of 2000 by 300, target range up to 300 and a limit of 60 degrees, and both zone ids unset.
+// The sight cone and leash a cone guard starts with (level data may change them).
+#define CONE_GUARD_NEAR_RANGE 1000.0f
+#define CONE_GUARD_FAR_RANGE 1500.0f
+#define CONE_GUARD_FAR_ANGLE 0.78539816f        // 45 degrees either way at farRange
+#define CONE_GUARD_NEAR_ANGLE 3.14159265f       // 180 degrees: all around up close
+#define CONE_GUARD_LEASH_DISTANCE 2000.0f
+#define CONE_GUARD_LEASH_HEIGHT 300.0f
+#define CONE_GUARD_ATTACK_RANGE_MAX 300.0f
+#define CONE_GUARD_ATTACK_ANGLE_LIMIT 1.04719755f   // 60 degrees
+
+// Slot 0 of the cone guard: initialises the agent with its sight cone (ranges 1000 and 1500,
+// angles 180 and 45 degrees), a leash of 2000 by 300, an attack range up to 300 within 60 degrees,
+// and both zone ids unset.
 void InitConeGuard(ConeGuard* self)
 {
     InitAgent(self);
-    self->nearRange = 1000.0f;
-    self->farRange = 1500.0f;
-    self->farAngle = 0.78539816f;
-    self->nearAngle = 3.14159265f;
-    self->leashDistance = 2000.0f;
+    self->nearRange = CONE_GUARD_NEAR_RANGE;
+    self->farRange = CONE_GUARD_FAR_RANGE;
+    self->farAngle = CONE_GUARD_FAR_ANGLE;
+    self->nearAngle = CONE_GUARD_NEAR_ANGLE;
+    self->leashDistance = CONE_GUARD_LEASH_DISTANCE;
     self->sightZoneId = -1;
-    self->leashHeight = 300.0f;
+    self->leashHeight = CONE_GUARD_LEASH_HEIGHT;
     self->zoneId = -1;
-    self->attackRangeMax = 300.0f;
+    self->attackRangeMax = CONE_GUARD_ATTACK_RANGE_MAX;
     self->attackRangeMin = 0;
-    self->attackAngleLimit = 1.04719755f;
+    self->attackAngleLimit = CONE_GUARD_ATTACK_ANGLE_LIMIT;
 }
 
-// Starts the agent, then resolves its zone and sight zone objects by id (where the ids are set)
-// and, if it has a main clip, gives each animation event object it gathers a state reset record
-// (once) holding that object.
+// Slot 16 of the cone guard: starts the agent, then resolves its zone and sight zone objects by id
+// (where the ids are set) and, if it has a main clip, gives each animation event object the clip
+// names a state reset group (once) holding that object.
 void StartConeGuard(ConeGuard* self)
 {
-    GatheredObjects out;
+    GatheredObjects gathered;
     s32 i;
 
     StartAgent(self);
@@ -67,13 +81,13 @@ void StartConeGuard(ConeGuard* self)
     }
     if (self->mainClip != 0) {
         PushBackMemoryMark();
-        GatherAnimationEventObjects((Animation*)self->mainClip, self, &out.count, (BaseObject***)&out.items);
-        for (i = 0; i < out.count; i++) {
-            GatheredEventObject* e = out.items[i];
-            if (e->group == 0) {
-                void* t = CreateStateResetGroup();
-                e->group = (s32)t;
-                AppendToSmallList((StateResetGroup*)t, (StateResetObject*)e);
+        GatherAnimationEventObjects((Animation*)self->mainClip, self, &gathered.count, (BaseObject***)&gathered.items);
+        for (i = 0; i < gathered.count; i++) {
+            GatheredEventObject* eventObject = gathered.items[i];
+            if (eventObject->group == 0) {
+                void* group = CreateStateResetGroup();
+                eventObject->group = (s32)group;
+                AppendToSmallList((StateResetGroup*)group, (StateResetObject*)eventObject);
             }
         }
         PopBackMemoryMark();
@@ -86,58 +100,62 @@ void DrawConeGuard(ConeGuard* self, void* camera, void* matrix)
     DrawAgent(self, camera, matrix);
 }
 
-// Decides whether the agent may act on its target (1) or not (0). It says no while the pad select
-// flag is held, in states 0x10 and 0xB, or when the target is outside the leash (height, XY
-// distance or a zone shape), which also clears engaged. Otherwise the target must be in the sight
-// zone or within farRange and a bearing limit blended from nearAngle to farAngle, and targetable.
+// The cone guard's sight test (AgentDescriptor slot at 0x16C): whether it sees its target (1) or
+// not (0). Never while the pad select flag is held, while hurt or defeated, or when the target is
+// off the leash (outside the zone, too far above or below, or too far from home), which also
+// drops the engagement. Once engaged (or launched by an object pool) it keeps seeing; otherwise
+// the target must be in the sight zone or the cone, and not hidden.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
         return 0;
     }
-    if (self->state == 0x10) {
+    if (self->state == AGENT_STATE_HURT) {
         return 0;
     }
-    if (self->state == 0xB) {
+    if (self->state == AGENT_STATE_DEFEATED) {
         return 0;
     }
-    // Off the leash: no target, a kind-5 target whose slot 81 gives 2, outside the zone, too far
-    // above or below, or too far from home.
+    // Off the leash: disabled, no target, a switched collider going down, outside the zone, too far
+    // above or below, or too far from home
     Collider* target = (Collider*)self->desc08()->selectTarget(self);
-    s32 inside;
+    s32 offLeash;
     if (self->disabled != 0 || target == 0) {
-        inside = 1;
-    } else if (IsObjectOfKind(target, 5) != 0 && ((SlotFnRet*)target->desc)[81](target) == 2) {
-        inside = 1;
+        offLeash = 1;
+    } else if (IsObjectOfKind(target, CONE_GUARD_CLASS_SWITCHED_COLLIDER) != 0
+               && ((SwitchedCollider*)target)->desc05()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
+        offLeash = 1;
     } else if (self->zone != 0) {
-        inside = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
+        offLeash = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
     } else if (__builtin_fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
-        inside = 1;
+        offLeash = 1;
     } else {
-        u128 d = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->initialPos));
-        f32 len = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
-        inside = self->leashDistance < len;
+        u128 fromHome = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->initialPos));
+        f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromHome, fromHome)));
+        offLeash = self->leashDistance < distance;
     }
-    if (inside != 0) {
+    if (offLeash != 0) {
         self->engaged = 0;
         return 0;
     }
-    // Once engaged it keeps seeing; otherwise the target must be in the sight zone or the cone (a
-    // full half turn either way up close, narrowing to farAngle at farRange), and not hidden.
-    if (self->engagedQuad != 0) {
+    // Engaged or launched (one doubleword test of both flags), it keeps seeing; otherwise the
+    // target must be in the sight zone or the cone (a full half turn either way up close,
+    // narrowing to farAngle at farRange), and not hidden
+    if (self->engagedOrLaunched != 0) {
         return 1;
     }
     if (self->sightZone == 0 || TestPointAgainstObjectShape(self->sightZone, &target->worldPos) == 0) {
-        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
-        f32 len = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
-        if (!(len < self->farRange)) {
+        u128 toTarget = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
+        f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toTarget, toTarget)));
+        if (!(distance < self->farRange)) {
             return 0;
         }
+        // The widest bearing: nearAngle up close, blended linearly to farAngle at farRange
         f32 limit;
-        if (len < self->nearRange) {
+        if (distance < self->nearRange) {
             limit = self->nearAngle;
         } else {
-            f32 t = (len - self->nearRange) / (self->farRange - self->nearRange);
+            f32 t = (distance - self->nearRange) / (self->farRange - self->nearRange);
             limit = t * self->farAngle + (1.0f - t) * self->nearAngle;
         }
         if (!(__builtin_fabsf(ComputeAgentTargetBearing(self)) <= limit)) {

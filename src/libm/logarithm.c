@@ -16,7 +16,7 @@ f32 Logarithm(f32 x)
     f32 value = LogarithmKernel(x);
 
     /* Only x <= 0 is an error, and nothing is reported when errors are off */
-    if (g_mathErrorMode == -1 || IsNotANumber(x) || x > 0.0f) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x) || x > 0.0f) {
         return value;
     }
     /* Mode 0 answers the largest negative float, the others -infinity */
@@ -24,22 +24,22 @@ f32 Logarithm(f32 x)
     error.function = "logf";
     error.firstArg = error.secondArg = (double)x;
     if (g_mathErrorMode == 0) {
-        error.result = -3.40282346638528859812e+38;
+        error.result = -3.40282346638528859812e+38; /* -FLT_MAX */
     } else {
         error.result = -g_mathInfinity;
     }
     /* Zero is a range error (pole), a negative a domain error */
     if (x == 0.0f) {
-        error.kind = 2;
-        if (g_mathErrorMode == 2) {
-            *GetErrorNumberAddress() = 0x22;
+        error.kind = MATH_ERROR_SINGULARITY;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY) {
+            *GetErrorNumberAddress() = MATH_ERRNO_RANGE;
         } else if (!HandleMathError(&error)) {
-            *GetErrorNumberAddress() = 0x21;
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
     } else {
-        error.kind = 1;
-        if (g_mathErrorMode == 2 || !HandleMathError(&error)) {
-            *GetErrorNumberAddress() = 0x21;
+        error.kind = MATH_ERROR_DOMAIN;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
     }
     if (error.errorCode != 0) {

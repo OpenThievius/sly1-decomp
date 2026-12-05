@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: copies the 16-bit zero-terminated string n to self (its length and the terminator,
-// two bytes each, by CopyMemory) and returns self.
-s32 GetWideStringLength(s32 n);
-void CopyMemory(void* self, s32 n, s32 count);
+// Only in PAL: copies the 16-bit zero-terminated string src to dst (its length and the terminator,
+// two bytes each, by CopyMemory) and returns dst.
+s32 GetWideStringLength(s32 src);
+void CopyMemory(void* dst, s32 src, s32 count);
 
-void* CopyWideString(void* self, s32 n)
+void* CopyWideString(void* dst, s32 src)
 {
-    s32 r = GetWideStringLength(n);
+    s32 length = GetWideStringLength(src);
 
-    CopyMemory(self, n, (r + 1) << 1);
-    return self;
+    CopyMemory(dst, src, (length + 1) << 1);
+    return dst;
 }

@@ -15,18 +15,18 @@ f32 ArctangentOfRatio(f32 y, f32 x)
     MathError report;
     f32 value = ArctangentOfRatioKernel(y, x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x) || IsNotANumber(y)) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x) || IsNotANumber(y)) {
         return value;
     }
     if (x == 0.0f && y == 0.0f) {
         report.firstArg = (double)y;
         report.secondArg = (double)x;
-        report.kind = 1;
+        report.kind = MATH_ERROR_DOMAIN;
         report.function = "atan2f";
         report.result = 0.0;
         report.errorCode = 0;
-        if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
-            *GetErrorNumberAddress() = 0x21;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&report)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
         if (report.errorCode != 0) {
             *GetErrorNumberAddress() = report.errorCode;

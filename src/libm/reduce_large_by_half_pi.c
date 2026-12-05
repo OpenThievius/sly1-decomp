@@ -56,6 +56,8 @@ s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s
         terms[i] = sum;
     }
 
+    /* The pass below runs again with more terms when the fraction comes out zero (a goto: a
+     * for (;;) loop left by break, or kept going by continue, changes the register allocation). */
     lastTerm = termCount;
 recompute:
     /* Break the terms into 8-bit chunks, lowest first, carrying into the top term. */
@@ -101,6 +103,7 @@ recompute:
                 chunks[i] = 0xFF - j;
             }
         }
+        /* With the point inside the top chunk, keep only its fraction bits. */
         if (chunkExp > 0) {
             switch (chunkExp) {
             case 1:

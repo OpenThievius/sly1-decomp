@@ -5,37 +5,36 @@ const char* GetTextTableEntry(s32 id);
 
 void SelectPowerUp(s32 powerUp)
 {
+    // End what the old power-up was doing: a roll stops, a mine fades out
     switch (g_selectedPowerUp) {
     case POWER_UP_ROLL:
-        if ((*(Player**)&g_player) == 0)
-            goto tail;
-        if ((*(Player**)&g_player)->state == PLAYER_STATE_ROLL)
-            SetPlayerState((*(Player**)&g_player), 0, -1);
+        if (g_player != 0 && g_player->state == PLAYER_STATE_ROLL)
+            SetPlayerState(g_player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
         break;
     case POWER_UP_MINE:
-        if ((*(Player**)&g_player) == 0)
-            goto tail;
-        if ((*(Player**)&g_player)->mine != 0) {
-            if (IsObjectAttached((*(Player**)&g_player)->mine) != 0)
-                FadeOutPlacedObject((*(Player**)&g_player)->mine, 0.5f);
+        if (g_player != 0 && g_player->mine != 0) {
+            if (IsObjectAttached(g_player->mine) != 0)
+                FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
     }
-    if ((*(Player**)&g_player) != 0) {
+    // The game's speed back to normal, the decoy let go, the stun off
+    if (g_player != 0) {
         g_stepScale = 1.0f;
-        if ((*(Player**)&g_player)->decoy != 0) {
-            if (IsObjectAttached((*(Player**)&g_player)->decoy) != 0)
-                TakeCountedColliderTouch((*(Player**)&g_player)->decoy, (*(Player**)&g_player), 1);
+        if (g_player->decoy != 0) {
+            if (IsObjectAttached(g_player->decoy) != 0)
+                TakeCountedColliderTouch(g_player->decoy, g_player, 1);
         }
-        SetStunActive((*(Player**)&g_player), 0);
-        if ((*(Player**)&g_player) != 0) {
-            if ((void*)(*(Player**)&g_player) == GetActiveSwitchedCollider())
+        SetStunActive(g_player, 0);
+        // Only the player in control keeps a selection
+        if (g_player != 0) {
+            if ((void*)g_player == GetActiveSwitchedCollider())
                 g_selectedPowerUp = powerUp;
         }
     }
-tail:
+    // Show the new label under Triangle, longer when Sly is not in control
     if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
-        SetScreenElementHoldTime(&g_buttonHintElement, ((*(Player**)&g_player) != 0 && (void*)(*(Player**)&g_player) == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
+        SetScreenElementHoldTime(&g_buttonHintElement, (g_player != 0 && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry((s32)g_powerUpLabels[powerUp]));
         g_buttonHintElement.vt->show(&g_buttonHintElement);

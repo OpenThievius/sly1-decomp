@@ -4,13 +4,9 @@
 
 s32 AreMenusClosed(void)
 {
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
-    if (((PalPauseMenu*)&g_pauseMenuElement)->open != 0) goto fail;
-    if (((PalPauseMenu*)&g_pauseMenuElement)->mode != 0) goto fail;
-    if (((PalWarpPageList*)&g_mapScreenList)->open != 0) goto fail;
-    if (((PalWarpPageList*)&g_mapScreenList)->mode == 0) goto ok;
-fail:
-    return 0;
-ok:
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || ((PalPauseMenu*)&g_pauseMenuElement)->open != 0 || ((PalPauseMenu*)&g_pauseMenuElement)->mode != 0
+        || ((PalWarpPageList*)&g_mapScreenList)->open != 0 || ((PalWarpPageList*)&g_mapScreenList)->mode != 0) {
+        return 0;
+    }
     return 1;
 }

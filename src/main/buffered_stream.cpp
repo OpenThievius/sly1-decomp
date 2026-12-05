@@ -54,24 +54,25 @@ struct LoadProgress;
 
 // A stream that reads the disc in whole sectors, as RefillBufferedStreamFromSectors reads it.
 struct SectorStreamState {
-    s32 flags;      // 0x00
+    s32 flags;          // 0x00: BufferedStreamFlag
     s32 mode;
-    u8* base;       // 0x08
-    s32 total;      // 0x0C
+    u8* buffer;         // 0x08: the ring of chunks
+    s32 bufferSize;     // 0x0C
     u8 pad10[0x10];
-    u8* pos;        // 0x20
-    s32 rem;        // 0x24
+    u8* readPos;        // 0x20: where the reader is
+    s32 available;      // 0x24: the bytes handed to the reader by the last refill
     u8 pad28[0x10];
-    s32 done;       // 0x38
-    s32 size;       // 0x3C
-    s32 left;       // 0x40
-    s32 start;      // 0x44
-    s32 sector;     // 0x48
-    s32 count;      // 0x4C
-    s32 cur;        // 0x50
-    s32 readIdx;    // 0x54
-    s32 writeIdx;   // 0x58
+    s32 readDone;       // 0x38: the bytes of the read in flight that have arrived
+    s32 readSize;       // 0x3C: the bytes of the read in flight (0: none)
+    s32 bytesLeft;      // 0x40: the bytes still to request from the disc
+    s32 readStart;      // 0x44: where in its chunk the last (re)issued request began
+    s32 sector;         // 0x48: the next sector to request
+    s32 chunkCount;     // 0x4C
+    s32 filledChunks;   // 0x50: chunks requested and not yet consumed
+    s32 readChunk;      // 0x54: the chunk the reader is in
+    s32 writeChunk;     // 0x58: the chunk being filled
 };
+typedef char check_SectorStreamState[sizeof(SectorStreamState) == 0x5C ? 1 : -1];
 
 // A stream that reads a file, as RefillBufferedStreamFromFile reads it.
 struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
@@ -98,12 +99,57 @@ extern "C" s32 GetDiscError();
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 void UpdateLoadProgress(LoadProgress* self, s32 value);
 
+// What a stream reads from (BufferedStream::mode).
+enum BufferedStreamMode {
+    BUFFERED_STREAM_MODE_CLOSED = -1,
+    BUFFERED_STREAM_MODE_FILE = 0,      // a file opened through the IOP
+    BUFFERED_STREAM_MODE_SECTORS = 1,   // whole disc sectors into a ring of chunks
+    BUFFERED_STREAM_MODE_MEMORY = 2,    // a block already in memory
+};
+
+// BufferedStream::flags.
+enum BufferedStreamFlag {
+    BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC = 2,    // read the disc through the low-level reader
+    BUFFERED_STREAM_FLAG_PACKED = 4,            // the data is packed (UnpackBufferedStream)
+};
+
+// DestroyBufferedStream's flags: free the stream's own memory too.
+#define BUFFERED_STREAM_DESTROY_FREE 1
+
+#define BUFFERED_STREAM_ALIGN 0x40          // the buffer's start alignment
+#define BUFFERED_STREAM_CHUNK_UNIT 0x100000 // a sector stream gets one ring chunk per MiB of buffer
+#define BUFFERED_STREAM_MIN_CHUNKS 2
+#define DISC_SECTOR_BYTES 0x800
+#define BUFFERED_STREAM_REFILL_MAX 0x8000   // the most bytes one refill hands over
+
+// The unpacker's window: 8 KiB of the scratchpad, with the overflow of a full window written past
+// it and carried to the start of the next one.
+#define UNPACK_WINDOW ((u8*)0x70000000)
+#define UNPACK_WINDOW_OVERFLOW ((u8*)0x70002000)
+#define UNPACK_WINDOW_BYTES 0x2000
+#define UNPACK_WINDOW_MASK (UNPACK_WINDOW_BYTES - 1)
+#define UNPACK_FLAG_BYTE_MARK 0xFF00    // eight 1 bits above a fresh flag byte count its items
+#define UNPACK_FLAG_BYTE_LIVE 0x100     // still set while the flag byte has items left
+#define UNPACK_FLAG_LITERAL 1
+#define UNPACK_COPY_OFFSET_BITS 13      // a copy: 13 bits of window offset, 3 bits of length - 3
+#define UNPACK_COPY_MIN_LENGTH 3
+
+// A missing child of a face tree node, and a link of a plane tree that is a leaf mask.
+#define FACE_TREE_NO_CHILD 0xFFFF
+#define PLANE_LINK_LEAF 0x80000000
+
+// The sectors that hold the given bytes.
+static inline s32 SectorsFor(s32 bytes)
+{
+    return ((bytes + DISC_SECTOR_BYTES - 1) & -DISC_SECTOR_BYTES) / DISC_SECTOR_BYTES;
+}
+
 // Initialises a stream over a buffer of size bytes rounded up to a 0x40 boundary, with no
 // mode, no data and the given flags.
 BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags)
 {
-    sptr align = ((sptr)buffer + 0x3F) & -0x40;
-    self->mode = -1;
+    sptr align = ((sptr)buffer + BUFFERED_STREAM_ALIGN - 1) & -BUFFERED_STREAM_ALIGN;
+    self->mode = BUFFERED_STREAM_MODE_CLOSED;
     self->flags = flags;
     self->nextPtr = 0;
     self->ptr = 0;
@@ -121,34 +167,34 @@ BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s
 void DestroyBufferedStream(BufferedStream* self, s32 flags)
 {
     CloseBufferedStream(self);
-    if (flags & 1) FreeObjectMemory(self);
+    if (flags & BUFFERED_STREAM_DESTROY_FREE) FreeObjectMemory(self);
 }
 
 // Sets the stream up to read size bytes from a disc sector: mode 1, nothing read yet, and
 // a chunk count of at least 2 (buffer size in MiB).
-s32 OpenBufferedSectorStream(BufferedStream* r, s32 sector, s32 size)
+s32 OpenBufferedSectorStream(BufferedStream* stream, s32 sector, s32 size)
 {
-    r->mode = 1;
-    r->sector = sector;
-    r->totalSize = size;
-    r->bytesToRead = size;
-    r->bytesLeft = size;
-    r->nextPtr = r->end;
-    r->f38 = 0;
-    r->f44 = 0;
-    r->discOpen = 0;
-    s32 count = r->bufferSize / 0x100000;
-    s32 m = 2;
-    if (m < count) m = count;
-    r->f50 = 0;
-    r->f54 = 0;
-    r->chunkCount = m;
-    r->lastChunk = m - 1;
+    stream->mode = BUFFERED_STREAM_MODE_SECTORS;
+    stream->sector = sector;
+    stream->totalSize = size;
+    stream->bytesToRead = size;
+    stream->bytesLeft = size;
+    stream->nextPtr = stream->end;
+    stream->f38 = 0;
+    stream->f44 = 0;
+    stream->discOpen = 0;
+    s32 megabytes = stream->bufferSize / BUFFERED_STREAM_CHUNK_UNIT;
+    s32 chunks = BUFFERED_STREAM_MIN_CHUNKS;
+    if (chunks < megabytes) chunks = megabytes;
+    stream->f50 = 0;
+    stream->f54 = 0;
+    stream->chunkCount = chunks;
+    stream->lastChunk = chunks - 1;
     return 1;
 }
 
 // Sets the stream to read size bytes from memory at data (mode 2).
-void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data) { self->remaining = size; self->cur = data; self->mode = 2; }
+void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data) { self->remaining = size; self->cur = data; self->mode = BUFFERED_STREAM_MODE_MEMORY; }
 
 // Opens a sector stream from a (sector, size) pair.
 s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair)
@@ -160,16 +206,16 @@ s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair)
 // pointers, counts and unpack state.
 void CloseBufferedStream(BufferedStream* self)
 {
-    s32 next = -1;
+    s32 closed = BUFFERED_STREAM_MODE_CLOSED;
     switch (self->mode) {
-    case 0:
+    case BUFFERED_STREAM_MODE_FILE:
         if (self->fileHandle >= 0) {
             CloseFile(self->fileHandle);
         }
         break;
-    case 1:
+    case BUFFERED_STREAM_MODE_SECTORS:
         if (self->discOpen != 0) {
-            if ((self->flags & 2) != 0) {
+            if ((self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) != 0) {
                 StopDiscRead();
             } else {
                 CloseDiscStream();
@@ -179,7 +225,7 @@ void CloseBufferedStream(BufferedStream* self)
     default:
         break;
     }
-    self->mode = next;
+    self->mode = closed;
     self->nextPtr = 0;
     self->ptr = 0;
     self->nextCount = 0;
@@ -198,10 +244,10 @@ s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 // Starts reading len sectors from sector into dst, through the low-level or the stream reader as
 // the stream's flag 2 says, retrying until the request is accepted.
 struct SectorReadIssue {
-    static void Read(SectorStreamState* self, s32 sector, s32 len, void* dst)
+    static void Read(SectorStreamState* self, s32 sector, s32 sectorCount, void* dst)
     {
-        if (self->flags & 2) StartLowLevelDiscReadUntilAccepted(sector, len, dst);
-        else StartDiscReadUntilAccepted(sector, len, dst);
+        if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) StartLowLevelDiscReadUntilAccepted(sector, sectorCount, dst);
+        else StartDiscReadUntilAccepted(sector, sectorCount, dst);
     }
 };
 
@@ -212,80 +258,80 @@ struct SectorReadIssue {
 void RefillBufferedStreamFromSectors(SectorStreamState* self)
 {
     // Consume what was read; at the end of a chunk move on to the next chunk of the ring.
-    self->pos += self->rem;
-    self->rem = 0;
-    s32 chunk = (self->total / self->count) & -0x800;
-    if (self->cur > 0) {
-        s32 n = self->readIdx + 1;
-        if (self->pos == self->base + n * chunk) {
-            n = n % self->count;
-            self->cur--;
-            self->readIdx = n;
-            self->pos = n * chunk + self->base;
+    self->readPos += self->available;
+    self->available = 0;
+    s32 chunkBytes = (self->bufferSize / self->chunkCount) & -DISC_SECTOR_BYTES;
+    if (self->filledChunks > 0) {
+        s32 chunk = self->readChunk + 1;
+        if (self->readPos == self->buffer + chunk * chunkBytes) {
+            chunk = chunk % self->chunkCount;
+            self->filledChunks--;
+            self->readChunk = chunk;
+            self->readPos = chunk * chunkBytes + self->buffer;
         }
     }
     do {
         // The read in flight: note how far it got; once done, advance the sector, or reissue
         // the rest after an error.
-        if (self->size > 0) {
-            s32 got;
-            if (self->flags & 2) got = GetDiscReadPosition();
-            else got = 0;
-            got = MinOf::Of(got + self->start, self->size);
-            if (self->done < got) {
-                self->done = got;
+        if (self->readSize > 0) {
+            s32 arrived;
+            if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) arrived = GetDiscReadPosition();
+            else arrived = 0;
+            arrived = MinOf::Of(arrived + self->readStart, self->readSize);
+            if (self->readDone < arrived) {
+                self->readDone = arrived;
             } else {
                 s32 busy;
-                if (self->flags & 2) busy = SyncDiscNCommand(1);
+                if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) busy = SyncDiscNCommand(1);
                 else busy = SyncDiscRead(1);
                 if (busy == 0) {
-                    s32 err;
-                    if (self->flags & 2) err = GetDiscError();
-                    else err = GetDiscReadError();
-                    if (err == 0) {
-                        s32 size = self->size;
-                        self->done = size;
-                        self->sector += size / 0x800;
-                        self->left -= size;
-                        self->size = 0;
-                        self->start = 0;
+                    s32 error;
+                    if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) error = GetDiscError();
+                    else error = GetDiscReadError();
+                    if (error == 0) {
+                        s32 readSize = self->readSize;
+                        self->readDone = readSize;
+                        self->sector += readSize / DISC_SECTOR_BYTES;
+                        self->bytesLeft -= readSize;
+                        self->readSize = 0;
+                        self->readStart = 0;
                     } else {
-                        s32 done = self->done;
-                        u8* dst = self->base + self->writeIdx * chunk + done;
-                        s32 len = ((self->size - done + 0x7FF) & -0x800) / 0x800;
-                        self->start = done;
-                        s32 sector = self->sector + done / 0x800;
-                        SectorReadIssue::Read(self, sector, len, dst);
+                        s32 readDone = self->readDone;
+                        u8* dst = self->buffer + self->writeChunk * chunkBytes + readDone;
+                        s32 sectorCount = SectorsFor(self->readSize - readDone);
+                        self->readStart = readDone;
+                        s32 sector = self->sector + readDone / DISC_SECTOR_BYTES;
+                        SectorReadIssue::Read(self, sector, sectorCount, dst);
                     }
                 }
             }
         }
-        s32 cur = self->cur;
+        s32 filledChunks = self->filledChunks;
         // A free chunk and data left: start reading into it.
-        if (cur < self->count && self->size == 0 && self->left > 0) {
-            s32 size = MinOf::Of(self->left, chunk);
-            self->done = 0;
-            self->size = size;
-            s32 n = (self->writeIdx + 1) % self->count;
-            self->cur = cur + 1;
-            s32 len = ((size + 0x7FF) & -0x800) / 0x800;
-            u8* dst = self->base + n * chunk;
+        if (filledChunks < self->chunkCount && self->readSize == 0 && self->bytesLeft > 0) {
+            s32 readSize = MinOf::Of(self->bytesLeft, chunkBytes);
+            self->readDone = 0;
+            self->readSize = readSize;
+            s32 chunk = (self->writeChunk + 1) % self->chunkCount;
+            self->filledChunks = filledChunks + 1;
+            s32 sectorCount = SectorsFor(readSize);
+            u8* dst = self->buffer + chunk * chunkBytes;
             s32 sector = self->sector;
-            self->writeIdx = n;
-            SectorReadIssue::Read(self, sector, len, dst);
+            self->writeChunk = chunk;
+            SectorReadIssue::Read(self, sector, sectorCount, dst);
         }
         // What can be consumed now: the rest of the current chunk (only what has arrived while it
-        // is the one being read), at most 0x8000 bytes.
-        if (self->cur == 0) {
-            self->rem = 0;
+        // is the one being read), at most BUFFERED_STREAM_REFILL_MAX bytes.
+        if (self->filledChunks == 0) {
+            self->available = 0;
         } else {
             s32 singleBuffer = 1; // only the buffer being read is queued: it may still be loading
-            s32 lim = chunk;
-            if (self->cur == singleBuffer) lim = self->done;
-            s32 avail = lim - (self->pos - (self->base + self->readIdx * chunk));
-            self->rem = MinOf::Of(avail, 0x8000);
+            s32 limit = chunkBytes;
+            if (self->filledChunks == singleBuffer) limit = self->readDone;
+            s32 unread = limit - (self->readPos - (self->buffer + self->readChunk * chunkBytes));
+            self->available = MinOf::Of(unread, BUFFERED_STREAM_REFILL_MAX);
         }
-    } while (self->rem == 0 && self->left > 0);
+    } while (self->available == 0 && self->bytesLeft > 0);
 }
 
 // Reads the next piece of the file (at most 0x8000 bytes, and no more than is left) into the
@@ -295,7 +341,7 @@ void RefillBufferedStreamFromFile(FileStreamState* self)
     s32 size = self->bufferSize;
     s32 limit = self->fileLeft;
     self->fillPtr = self->buffer;
-    size = (size > 0x8000) ? MinOf::Of(0x8000, limit) : MinOf::Of(size, limit);
+    size = (size > BUFFERED_STREAM_REFILL_MAX) ? MinOf::Of(BUFFERED_STREAM_REFILL_MAX, limit) : MinOf::Of(size, limit);
     self->fillCount = ReadFile(self->fileHandle, self->fillPtr, size);
 }
 
@@ -307,141 +353,145 @@ struct MaxOf { static s32 Of(s32 a, s32 b) { return a < b ? b : a; } };
 void RefillBufferedStream(BufferedStream* self)
 {
     switch (self->mode) {
-    case 0: RefillBufferedStreamFromFile((FileStreamState*)self); break;
-    case 1: RefillBufferedStreamFromSectors((SectorStreamState*)self); break;
+    case BUFFERED_STREAM_MODE_FILE: RefillBufferedStreamFromFile((FileStreamState*)self); break;
+    case BUFFERED_STREAM_MODE_SECTORS: RefillBufferedStreamFromSectors((SectorStreamState*)self); break;
     }
-    s32 value = self->bytesToRead - self->nextCount;
-    value = MaxOf::Of(0, value);
-    self->bytesToRead = value;
-    if (self->progress) UpdateLoadProgress((LoadProgress*)self->progress, value);
+    s32 toRead = self->bytesToRead - self->nextCount;
+    toRead = MaxOf::Of(0, toRead);
+    self->bytesToRead = toRead;
+    if (self->progress) UpdateLoadProgress((LoadProgress*)self->progress, toRead);
 }
 
-// Decompresses the next block of the stream into the scratchpad at 0x70000000 (0x2000 bytes at a
+// Decompresses the next block of the stream into the scratchpad window (UNPACK_WINDOW_BYTES at a
 // time): a flag byte per eight items says whether each is a literal byte or a back-reference copy,
 // in the manner of an LZ scheme; the bytes left over at the end are carried to the next call.
-void UnpackBufferedStream(BufferedStream* d)
+void UnpackBufferedStream(BufferedStream* stream)
 {
-    u8* base = (u8*)0x70000000;
+    u8* window = UNPACK_WINDOW;
     s32 pos = 0;
-    s32 n = d->nextCount;
-    u8* p = d->next;
-    s32 flags = d->unpackFlags;
-    s32 more;
-    s32 carry = d->unpackCarry;
+    s32 inputLeft = stream->nextCount;
+    u8* input = stream->next;
+    s32 flags = stream->unpackFlags;
+    s32 windowOpen;
+    s32 carry = stream->unpackCarry;
     // The bytes carried over from the last call open the window.
     if (carry > 0) {
-        CopyBytes((void*)0x70000000, (void*)0x70002000, carry);
-        pos = d->unpackCarry;
+        CopyBytes(UNPACK_WINDOW, UNPACK_WINDOW_OVERFLOW, carry);
+        pos = stream->unpackCarry;
     }
-    while ((more = pos < 0x2000) != 0) {
+    while ((windowOpen = pos < UNPACK_WINDOW_BYTES) != 0) {
         // A new flag byte every eight items (the high bits count them).
         flags >>= 1;
-        if (!(flags & 0x100)) {
-            if (--n < 0) {
-                RefillBufferedStream(d);
-                if (d->nextCount <= 0) break;
-                p = d->next;
-                n = d->nextCount - 1;
+        if (!(flags & UNPACK_FLAG_BYTE_LIVE)) {
+            if (--inputLeft < 0) {
+                RefillBufferedStream(stream);
+                if (stream->nextCount <= 0) break;
+                input = stream->next;
+                inputLeft = stream->nextCount - 1;
             }
-            flags = *p++ + 0xFF00;
+            flags = *input++ + UNPACK_FLAG_BYTE_MARK;
         }
-        if (--n < 0) {
-            RefillBufferedStream(d);
-            if (d->nextCount <= 0) break;
-            p = d->next;
-            n = d->nextCount - 1;
+        // Each input byte is counted off, refilling the buffer when it is used up (an inline helper
+        // taking input and inputLeft by reference was tried: it puts them in the frame).
+        if (--inputLeft < 0) {
+            RefillBufferedStream(stream);
+            if (stream->nextCount <= 0) break;
+            input = stream->next;
+            inputLeft = stream->nextCount - 1;
         }
-        s32 b = *p++;
+        s32 low = *input++;
         // A literal byte, or a copy of 3 to 10 bytes from earlier in the 8 KiB window.
-        if (flags & 1) {
-            base[pos++] = b;
+        if (flags & UNPACK_FLAG_LITERAL) {
+            window[pos++] = low;
         } else {
-            if (--n < 0) {
-                RefillBufferedStream(d);
-                p = d->next;
-                n = d->nextCount - 1;
+            // (The copy's second byte is taken without checking for the end of the stream.)
+            if (--inputLeft < 0) {
+                RefillBufferedStream(stream);
+                input = stream->next;
+                inputLeft = stream->nextCount - 1;
             }
-            u32 v = b + (*p++ << 8);
-            s32 cnt = ((s32)v >> 13) + 2;
-            s32 src = v & 0x1FFF;
-            for (; cnt >= 0; cnt--) {
-                base[pos++] = base[src++ & 0x1FFF];
+            u32 copy = low + (*input++ << 8);
+            s32 copiesLeft = ((s32)copy >> UNPACK_COPY_OFFSET_BITS) + UNPACK_COPY_MIN_LENGTH - 1;
+            s32 src = copy & UNPACK_WINDOW_MASK;
+            for (; copiesLeft >= 0; copiesLeft--) {
+                window[pos++] = window[src++ & UNPACK_WINDOW_MASK];
             }
         }
     }
-    d->cur = base;
+    stream->cur = window;
     // A full window leaves its overflow to carry into the next call.
-    if (more == 0) {
-        d->remaining = 0x2000;
-        d->unpackCarry = pos - 0x2000;
+    if (windowOpen == 0) {
+        stream->remaining = UNPACK_WINDOW_BYTES;
+        stream->unpackCarry = pos - UNPACK_WINDOW_BYTES;
     } else {
-        d->remaining = pos;
-        d->unpackCarry = 0;
+        stream->remaining = pos;
+        stream->unpackCarry = 0;
     }
-    d->next = p;
-    d->nextCount = n;
-    d->unpackFlags = flags;
+    stream->next = input;
+    stream->nextCount = inputLeft;
+    stream->unpackFlags = flags;
 }
 
 // Reads the given number of bytes from the stream into out, refilling the buffer (by unpacking or
 // reading the next block) whenever it runs dry. Does nothing for a stream in an error state.
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out)
+void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out)
 {
     u8* dst = (u8*)out;
     if (self->remaining < 0) {
         return;
     }
-    if (remaining <= 0) {
+    if (bytes <= 0) {
         return;
     }
     do {
-        s32 cnt = self->remaining;
+        s32 buffered = self->remaining;
         // Buffer empty: unpack or read the next block; nothing more ends the stream.
-        if (cnt == 0) {
-            if (self->flags & 4) {
+        if (buffered == 0) {
+            if (self->flags & BUFFERED_STREAM_FLAG_PACKED) {
                 UnpackBufferedStream(self);
             } else {
                 RefillBufferedStream(self);
-                s32 nc = self->nextCount;
-                sptr np = self->nextPtr;
-                self->remaining = nc;
-                self->ptr = np;
-                self->nextPtr = np + nc;
+                s32 arrived = self->nextCount;
+                sptr start = self->nextPtr;
+                self->remaining = arrived;
+                self->ptr = start;
+                self->nextPtr = start + arrived;
                 self->nextCount = 0;
             }
-            cnt = self->remaining;
-            if (cnt == 0) {
+            buffered = self->remaining;
+            if (buffered == 0) {
                 self->remaining = -1;
                 return;
             }
         }
-        s32 n;
-        if (remaining < cnt) {
-            n = remaining;
+        s32 chunk;
+        if (bytes < buffered) {
+            chunk = bytes;
         } else {
-            n = cnt;
+            chunk = buffered;
         }
         if (dst != 0) {
-            CopyMemory(dst, (void*)self->ptr, n);
-            dst += n;
+            CopyMemory(dst, (void*)self->ptr, chunk);
+            dst += chunk;
         }
-        remaining -= n;
-        self->ptr += n;
-        self->remaining -= n;
-    } while (remaining > 0);
+        bytes -= chunk;
+        self->ptr += chunk;
+        self->remaining -= chunk;
+    } while (bytes > 0);
 }
 
-// Skips ahead to the next multiple of n in the stream's position, reducing the bytes remaining
-// by the same amount.
-void AlignBufferedStreamPosition(BufferedStream* self, s32 n)
+// Skips ahead to the next multiple of alignment in the stream's position, reducing the bytes
+// remaining by the same amount.
+void AlignBufferedStreamPosition(BufferedStream* self, s32 alignment)
 {
     sptr head = self->ptr;
-    sptr t = head - 1;
-    t = t + n;
-    sptr aligned = t & -n;
-    s32 delta = aligned - head;
+    // (head + alignment - 1) & -alignment, from the byte before head; the one-expression forms
+    // (both orders of the sum) schedule the add differently.
+    sptr lastByte = head - 1;
+    sptr aligned = (lastByte + alignment) & -alignment;
+    s32 skipped = aligned - head;
     self->ptr = aligned;
-    self->remaining -= delta;
+    self->remaining -= skipped;
 }
 
 // Reads one unsigned byte from the stream.
@@ -449,9 +499,9 @@ s32 ReadBufferedU8(BufferedStream* self)
 {
     s32 count = self->remaining;
     if (count >= 1) {
-        u8* p = self->cur;
-        s32 value = p[0];
-        self->cur = p + 1;
+        u8* bytes = self->cur;
+        s32 value = bytes[0];
+        self->cur = bytes + 1;
         self->remaining = count - 1;
         return value;
     }
@@ -465,9 +515,9 @@ u16 ReadBufferedU16(BufferedStream* self)
 {
     s32 count = self->remaining;
     if (count >= 2) {
-        u8* p = self->cur;
-        s32 value = p[0] | (p[1] << 8);
-        self->cur = p + 2;
+        u8* bytes = self->cur;
+        s32 value = bytes[0] | (bytes[1] << 8);
+        self->cur = bytes + 2;
         self->remaining = count - 2;
         return value;
     }
@@ -481,9 +531,9 @@ u32 ReadBufferedU32(BufferedStream* self)
 {
     s32 count = self->remaining;
     if (count >= 4) {
-        u8* p = self->cur;
-        u32 value = p[0] + (p[1] << 8) + (p[2] << 16) + (p[3] << 24);
-        self->cur = p + 4;
+        u8* bytes = self->cur;
+        u32 value = bytes[0] + (bytes[1] << 8) + (bytes[2] << 16) + (bytes[3] << 24);
+        self->cur = bytes + 4;
         self->remaining = count - 4;
         return value;
     }
@@ -499,9 +549,9 @@ s32 ReadBufferedS8(BufferedStream* self)
 {
     s32 count = self->remaining;
     if (count >= 1) {
-        u8* p = self->cur;
-        s32 value = (s8)p[0];
-        self->cur = p + 1;
+        u8* bytes = self->cur;
+        s32 value = (s8)bytes[0];
+        self->cur = bytes + 1;
         self->remaining = count - 1;
         return value;
     }
@@ -514,12 +564,12 @@ s32 ReadBufferedS8(BufferedStream* self)
 s32 ReadBufferedS16(BufferedStream* self)
 {
     if (self->remaining >= 2) {
-        u8* p = self->cur;
-        u8 lo = p[0];
-        s32 hi = p[1];
-        self->cur = p + 2;
+        u8* bytes = self->cur;
+        u8 low = bytes[0];
+        s32 high = bytes[1];
+        self->cur = bytes + 2;
         self->remaining -= 2;
-        return lo | ((s16)(hi << 8));
+        return low | ((s16)(high << 8));
     }
     s16 value;
     ReadBufferedStreamBytes(self, 2, &value);
@@ -531,9 +581,9 @@ s32 ReadBufferedS32(BufferedStream* self)
 {
     s32 count = self->remaining;
     if (count >= 4) {
-        u8* p = self->cur;
-        s32 value = p[0] + (p[1] << 8) + (p[2] << 16) + ((s8)p[3] << 24);
-        self->cur = p + 4;
+        u8* bytes = self->cur;
+        s32 value = bytes[0] + (bytes[1] << 8) + (bytes[2] << 16) + ((s8)bytes[3] << 24);
+        self->cur = bytes + 4;
         self->remaining = count - 4;
         return value;
     }
@@ -545,25 +595,25 @@ s32 ReadBufferedS32(BufferedStream* self)
 LINKER_REMNANT(func_00137DF0);
 
 // Reads a little-endian float from the stream.
-f32 ReadBufferedFloat(BufferedStream* r)
+f32 ReadBufferedFloat(BufferedStream* self)
 {
-    s32 left = r->remaining;
-    if (left >= 4) {
-        u8* p = r->cur;
-        u32 v = p[0] + (p[1] << 8) + (p[2] << 16) + (p[3] << 24);
-        r->cur = p + 4;
-        r->remaining = left - 4;
-        return *(f32*)&v;
+    s32 count = self->remaining;
+    if (count >= 4) {
+        u8* bytes = self->cur;
+        u32 bits = bytes[0] + (bytes[1] << 8) + (bytes[2] << 16) + (bytes[3] << 24);
+        self->cur = bytes + 4;
+        self->remaining = count - 4;
+        return *(f32*)&bits;
     }
     f32 value;
-    ReadBufferedStreamBytes(r, 4, &value);
+    ReadBufferedStreamBytes(self, 4, &value);
     return value;
 }
 
 // Reads a vector of three floats (12 bytes) from the stream.
-void ReadBufferedVector3(BufferedStream* src, void* dst)
+void ReadBufferedVector3(BufferedStream* self, void* out)
 {
-    ReadBufferedStreamBytes(src, 12, dst);
+    ReadBufferedStreamBytes(self, 12, out);
 }
 
 // Reads a vector of four floats (16 bytes) from the stream.
@@ -572,29 +622,29 @@ void ReadBufferedVector4(BufferedStream* self, void* out) { ReadBufferedStreamBy
 // Reads a 3x3 rotation stored as three 12-byte rows into rows of 16 bytes.
 void ReadBufferedRotation3(BufferedStream* self, void* out)
 {
-    u8* buffer = (u8*)out;
-    ReadBufferedStreamBytes(self, 0xC, buffer);
-    ReadBufferedStreamBytes(self, 0xC, buffer + 0x10);
-    ReadBufferedStreamBytes(self, 0xC, buffer + 0x20);
+    Vec4* rows = (Vec4*)out;
+    ReadBufferedStreamBytes(self, 12, &rows[0]);
+    ReadBufferedStreamBytes(self, 12, &rows[1]);
+    ReadBufferedStreamBytes(self, 12, &rows[2]);
 }
 
 // Reads a 4x4 matrix stored as four 12-byte rows into rows of 16 bytes, setting the fourth
 // column to (0, 0, 0, 1).
 void ReadBufferedMatrix4(BufferedStream* self, void* out)
 {
-    u8* p = (u8*)out;
-    u8* a = p + 0x10;
-    u8* b = p + 0x20;
-    u8* c = p + 0x30;
+    Vec4* rows = (Vec4*)out;
+    Vec4* row1 = rows + 1;
+    Vec4* row2 = rows + 2;
+    Vec4* row3 = rows + 3;
 
-    ReadBufferedStreamBytes(self, 12, p);
-    ReadBufferedStreamBytes(self, 12, a);
-    ReadBufferedStreamBytes(self, 12, b);
-    ReadBufferedStreamBytes(self, 12, c);
-    *(s32*)(p + 0xC) = 0;
-    *(s32*)(a + 0xC) = 0;
-    *(s32*)(b + 0xC) = 0;
-    *(f32*)(c + 0xC) = 1.0f;
+    ReadBufferedStreamBytes(self, 12, rows);
+    ReadBufferedStreamBytes(self, 12, row1);
+    ReadBufferedStreamBytes(self, 12, row2);
+    ReadBufferedStreamBytes(self, 12, row3);
+    rows->w = 0.0f;
+    row1->w = 0.0f;
+    row2->w = 0.0f;
+    row3->w = 1.0f;
 }
 
 // Reads a collision mesh from the stream: the radius, the vertices (16 bytes each), then the faces
@@ -602,118 +652,121 @@ void ReadBufferedMatrix4(BufferedStream* self, void* out)
 void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
 {
     // The vertices.
-    s32 i = 0;
+    s32 vert = 0;
     mesh->radius = ReadBufferedFloat(in);
-    s32 n = ReadBufferedU16(in);
-    mesh->vertCount = n;
-    mesh->verts = AllocateFrontMemory(n << 4);
-    while (i < mesh->vertCount) {
-        ReadBufferedVector3(in, (u8*)mesh->verts + (i << 4));
-        i++;
+    s32 vertCount = ReadBufferedU16(in);
+    mesh->vertCount = vertCount;
+    mesh->verts = AllocateFrontMemory(vertCount * sizeof(Vec4));
+    while (vert < mesh->vertCount) {
+        ReadBufferedVector3(in, (Vec4*)mesh->verts + vert);
+        vert++;
     }
     // The faces: three vertex indices give each its plane; then its float, point and edges, each
     // edge also linked into the list of the face across it.
     s32 face = 0;
-    s32 fc = ReadBufferedU16(in);
-    mesh->faceCount = fc;
-    mesh->faces = AllocateZeroedFrontMemory(fc << 5);
-    mesh->points = AllocateFrontMemory(mesh->faceCount << 4);
-    mesh->words = AllocateFrontMemory(mesh->faceCount << 2);
-    s32 ec = ReadBufferedU16(in);
-    mesh->edgeCount = ec;
-    void* edges = AllocateZeroedFrontMemory(ec << 4);
+    s32 faceCount = ReadBufferedU16(in);
+    mesh->faceCount = faceCount;
+    mesh->faces = AllocateZeroedFrontMemory(faceCount * sizeof(MeshFace));
+    mesh->points = AllocateFrontMemory(mesh->faceCount * sizeof(Vec4));
+    mesh->words = AllocateFrontMemory(mesh->faceCount * sizeof(f32));
+    s32 edgeCount = ReadBufferedU16(in);
+    mesh->edgeCount = edgeCount;
+    void* edges = AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
     mesh->edges = edges;
     MeshEdge* nextEdge = (MeshEdge*)edges;
+    // (The vertices are read through mesh->verts each time: a Vec4* local for them changes the
+    // loop's register use.)
     while (face < mesh->faceCount) {
-        MeshFace* f = (MeshFace*)((u8*)mesh->faces + (face << 5));
-        s32 k = 0;
-        s32 idx[3];
-        idx[0] = ReadBufferedU16(in);
-        idx[1] = ReadBufferedU16(in);
-        idx[2] = ReadBufferedU16(in);
-        Vec4 e1;
-        Vec4 e2;
-        Vu0::Q(e1) = Vu0::Sub(Vu0::Q(((Vec4*)mesh->verts)[idx[1]]), Vu0::Q(((Vec4*)mesh->verts)[idx[0]]));
-        Vu0::Q(e2) = Vu0::Sub(Vu0::Q(((Vec4*)mesh->verts)[idx[2]]), Vu0::Q(((Vec4*)mesh->verts)[idx[0]]));
-        u128 nrm = Vu0::Cross(Vu0::Q(e1), Vu0::Q(e2));
-        u128 unit = Vu0::DivX(nrm, Vu0::Length(nrm));
-        Vu0::Q(f->normal) = unit;
-        f->ref = idx[0];
-        Vu0::StoreX(f->dist, Vu0::Dot(unit, Vu0::Q(((Vec4*)mesh->verts)[f->ref])));
+        MeshFace* thisFace = (MeshFace*)mesh->faces + face;
+        s32 edge = 0;
+        s32 corner[3];
+        corner[0] = ReadBufferedU16(in);
+        corner[1] = ReadBufferedU16(in);
+        corner[2] = ReadBufferedU16(in);
+        // The plane: the unit normal of the two sides from the first corner, and its distance.
+        Vec4 side1;
+        Vec4 side2;
+        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(((Vec4*)mesh->verts)[corner[1]]), Vu0::Q(((Vec4*)mesh->verts)[corner[0]]));
+        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(((Vec4*)mesh->verts)[corner[2]]), Vu0::Q(((Vec4*)mesh->verts)[corner[0]]));
+        u128 normal = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
+        u128 unit = Vu0::DivX(normal, Vu0::Length(normal));
+        Vu0::Q(thisFace->normal) = unit;
+        thisFace->ref = corner[0];
+        Vu0::StoreX(thisFace->dist, Vu0::Dot(unit, Vu0::Q(((Vec4*)mesh->verts)[thisFace->ref])));
         ((f32*)mesh->words)[face] = ReadBufferedFloat(in);
-        ReadBufferedVector3(in, (u8*)mesh->points + (face << 4));
-        s32 cnt = ReadBufferedU8(in);
-        while (k < cnt) {
+        ReadBufferedVector3(in, (Vec4*)mesh->points + face);
+        s32 faceEdges = ReadBufferedU8(in);
+        while (edge < faceEdges) {
             MeshEdge* e = nextEdge;
             nextEdge = e + 1;
             e->v[0] = ReadBufferedU16(in);
             e->v[1] = ReadBufferedU16(in);
             e->face[0] = face;
             e->face[1] = ReadBufferedU16(in);
-            if (k == 0) {
-                f->edges = e;
+            if (edge == 0) {
+                thisFace->edges = e;
             } else {
                 e[-1].next = e;
             }
-            MeshFace* g = (MeshFace*)((u8*)mesh->faces + (e->face[1] << 5));
-            k++;
-            e->link = g->acrossEdges;
-            g->acrossEdges = e;
+            MeshFace* across = (MeshFace*)mesh->faces + e->face[1];
+            edge++;
+            e->link = across->acrossEdges;
+            across->acrossEdges = e;
         }
         face++;
     }
 }
 
 // Reads a face tree (a binary tree over a mesh's faces) from the stream: the counts, then for each
-// node the face, the two child indexes (0xFFFF for none) and the rest of its record, linked to the
-// nodes and faces by pointer.
-void ReadFaceTree(BufferedStream* self, CollisionMesh* in, MeshTree* out)
+// node the face and the two child indexes (FACE_TREE_NO_CHILD for none), linked to the nodes and
+// faces by pointer.
+void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out)
 {
-    s32 x = ReadBufferedU16(self);
-    out->count = x;
-    s32 y = ReadBufferedU16(self);
-    out->count2 = y;
-    out->nodes = (FaceTreeNode*)AllocateZeroedFrontMemory(12 * out->count);
+    s32 count = ReadBufferedU16(self);
+    out->count = count;
+    s32 count2 = ReadBufferedU16(self);
+    out->count2 = count2;
+    out->nodes = (FaceTreeNode*)AllocateZeroedFrontMemory(sizeof(FaceTreeNode) * out->count);
     for (s32 i = 0; i < out->count; i++) {
-        FaceTreeNode* e = out->nodes + i;
-        s32 v = ReadBufferedU16(self);
-        e->face = (u8*)in->faces + (v << 5);
-        s32 w = ReadBufferedU16(self);
-        if ((w & 0xFFFF) != 0xFFFF) {
-            e->back = out->nodes + w;
+        FaceTreeNode* node = out->nodes + i;
+        s32 face = ReadBufferedU16(self);
+        node->face = (MeshFace*)mesh->faces + face;
+        s32 back = ReadBufferedU16(self);
+        if ((back & 0xFFFF) != FACE_TREE_NO_CHILD) {
+            node->back = out->nodes + back;
         }
-        s32 z = ReadBufferedU16(self);
-        if ((z & 0xFFFF) != 0xFFFF) {
-            e->front = out->nodes + z;
+        s32 front = ReadBufferedU16(self);
+        if ((front & 0xFFFF) != FACE_TREE_NO_CHILD) {
+            node->front = out->nodes + front;
         }
     }
 }
 
-// Reads an array of linked items (32 bytes each) from the stream: a count, then each item's vector,
-// a float and two link words; a link with the top bit set is kept as a plain value, otherwise it is
-// an index turned into a pointer into the same array.
+// Reads an array of plane nodes (32 bytes each) from the stream: a count, then each one's normal,
+// offset and two link words; a link with PLANE_LINK_LEAF set is kept as a leaf mask, otherwise it
+// is an index turned into a pointer into the same array.
 void ReadLinkedItemArray(BufferedStream* src, s32* count, LinkedItem** out)
 {
-    s32 n = ReadBufferedU16(src);
-    *count = n;
-    *out = (LinkedItem*)AllocateZeroedFrontMemory(n << 5);
+    s32 itemCount = ReadBufferedU16(src);
+    *count = itemCount;
+    *out = (LinkedItem*)AllocateZeroedFrontMemory(itemCount * sizeof(LinkedItem));
 
     for (s32 i = 0; i < *count; i++) {
         LinkedItem* item = &(*out)[i];
         ReadBufferedVector3(src, item);
         item->offset = ReadBufferedFloat(src);
 
-        s32 v = ReadBufferedU32(src);
-        if ((v & 0x80000000) != 0) {
-            item->linkA = v;
+        s32 link = ReadBufferedU32(src);
+        if ((link & PLANE_LINK_LEAF) != 0) {
+            item->linkA = link;
         } else {
-            item->linkA = (s32)((*out) + v);
+            item->linkA = (s32)((*out) + link);
         }
-        v = ReadBufferedU32(src);
-        if ((v & 0x80000000) != 0) {
-            item->linkB = v;
+        link = ReadBufferedU32(src);
+        if ((link & PLANE_LINK_LEAF) != 0) {
+            item->linkB = link;
         } else {
-            item->linkB = (s32)((*out) + v);
+            item->linkB = (s32)((*out) + link);
         }
     }
 }
@@ -734,18 +787,18 @@ LINKER_REMNANT(func_00138510);
 // Skips a block stored as a 16-bit length followed by that many bytes.
 void SkipBufferedBlock(BufferedStream* self)
 {
-    s32 n = ReadBufferedU16(self);
-    ReadBufferedStreamBytes(self, n, 0);
+    s32 length = ReadBufferedU16(self);
+    ReadBufferedStreamBytes(self, length, 0);
 }
 
 // Reads a 0x20-byte block and gives a copy of it in front memory through *out, or 0 when its
 // two key words (1 and 7) are equal, which marks it as absent.
 void ReadOptionalBufferedBlock(BufferedStream* self, u8** out)
 {
-    OptionalBlock r;
-    ReadBufferedStreamBytes(self, 0x20, &r);
-    if (r.w[1] != r.w[7]) {
-        *out = (u8*)CopyToFrontMemory(0x20, &r);
+    OptionalBlock block;
+    ReadBufferedStreamBytes(self, sizeof(block), &block);
+    if (block.w[1] != block.w[7]) {
+        *out = (u8*)CopyToFrontMemory(sizeof(block), &block);
     } else {
         *out = 0;
     }

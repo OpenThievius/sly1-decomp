@@ -6,30 +6,31 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
     if (glyph != 0) {
         PushFontScale(style->font, style->scaleX, style->scaleY);
         // The frame's grid: x0 to x3 and y0 to y3 are the outer and inner edges of its corners,
-        // the padding outside the layout's rectangle; the glyph's texture is cut at its middle
+        // the padding outside the layout's rectangle; u0 to u2 and v0 to v2 cut the glyph's
+        // texture at its middle
         f32 top = layout->y;
-        f32 sx = self->sx;
+        f32 scaleX = self->sx;
         f32 left = layout->x;
         s32 uRight = glyph->u + glyph->w;
-        f32 x2 = left + layout->w + style->paddingX * sx;
-        f32 cornerWidth = (f32)glyph->w * sx;
-        f32 x1 = left - style->paddingX * sx;
-        s32 texHeight = 1 << (s32)((self->texWordU >> 30) & 0xF);
+        f32 x2 = left + layout->w + style->paddingX * scaleX;
+        f32 cornerWidth = (f32)glyph->w * scaleX;
+        f32 x1 = left - style->paddingX * scaleX;
+        s32 texHeight = FontTextureHeight(self);
         s32 height = self->height;
-        f32 sy = self->sy;
+        f32 scaleY = self->sy;
         s32 vTop = texHeight - glyph->v;
         f32 x0 = x1 - cornerWidth;
         s32 vBottom = texHeight - (glyph->v + height);
         f32 u1 = (f32)((glyph->u + uRight) / 2);
         f32 v1 = (f32)((vTop + vBottom) / 2);
         f32 u0 = (f32)glyph->u;
-        f32 y1 = top - style->paddingY * sy;
+        f32 y1 = top - style->paddingY * scaleY;
         f32 v0 = (f32)vTop;
         f32 x3 = x2 + cornerWidth;
-        f32 y2 = top + layout->h + style->paddingY * sy;
-        f32 y0 = y1 - (f32)height * sy;
-        f32 y3 = y2 + (f32)height * sy;
-        self->vt->begin((Font*)((u8*)self + self->vt->adj4), 0, writer);
+        f32 y2 = top + layout->h + style->paddingY * scaleY;
+        f32 y0 = y1 - (f32)height * scaleY;
+        f32 y3 = y2 + (f32)height * scaleY;
+        self->Begin(0, writer);
         f32 v2 = (f32)vBottom;
         f32 u2 = (f32)uRight;
         // The four corners, then the top, bottom, left and right edges and the middle, each
@@ -44,6 +45,6 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
         DrawFontQuad(self, style->color, x2, y1, x3, y2, u1, v1, u2, v1, writer);
         DrawFontQuad(self, style->color, x1, y1, x2, y2, u1, v1, u1, v1, writer);
         PopFontScale(style->font);
-        self->vt->end((Font*)((u8*)self + self->vt->adj7), 0, writer);
+        self->End(0, writer);
     }
 }

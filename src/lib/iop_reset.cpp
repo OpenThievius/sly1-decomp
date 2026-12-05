@@ -20,6 +20,22 @@
 #include "functions/remote_call.h"
 #include "functions/request_thread.h"
 
+// The registers this file shares with the IOP, their status bits, the reset command and the
+// transfer's flags, named for what this file does with them.
+enum {
+    IOP_REG_STATUS = 4,                        // status bits the IOP sets (IsIopResetDone polls it)
+    IOP_REG_RECEIVE_BUFFER = (s32)0x80000000,  // where the IOP receives commands
+    IOP_REG_CALLS_READY = (s32)0x80000002      // nonzero once the remote calls are set up
+};
+enum {
+    IOP_STATUS_LINK_READY = 0x10000,     // cleared after a reset so the link is set up again
+    IOP_STATUS_COMMANDS_READY = 0x20000, // likewise for the command channel
+    IOP_STATUS_RESET_DONE = 0x40000      // the IOP is back from the reset
+};
+#define IOP_COMMAND_RESET ((s32)0x80000003)
+#define IOP_TRANSFER_MODE_RESET 0x44 // the flags the reset packet's transfer is sent with
+#define IOP_RESET_PACKET_SIZE 0x68 // the header, the length, the option and 80 bytes of text
+
 // A transfer to the IOP: the data, where it goes, its size and its flags (the command channel's
 // DmaTransfer, which holds the address as a word).
 struct IopTransfer {
@@ -80,40 +96,37 @@ static IopResetCommand g_iopResetPacket __attribute__((aligned(64)));
 // IOP to come back.
 s32 SendIopReset(char* text, void* option)
 {
-    IopTransfer span;
-    s32 len;
+    IopTransfer transfer;
+    s32 textLength;
     s32 iopBuffer;
 
     // Stop the transfers to the IOP and find the IOP's receive buffer
     StopIopDma(text, option);
-    iopBuffer = ReadIopRegister(0x80000000);
+    iopBuffer = ReadIopRegister(IOP_REG_RECEIVE_BUFFER);
     // Build the packet: the option, the text and its length, the reset command, a size of 0x68
     g_iopResetPacket.option = option;
-    len = 0;
-    if (text[0] != 0) {
-        do {
-            g_iopResetPacket.text[len] = (u8)text[len];
-            len++;
-        } while (text[len] != 0);
+    for (textLength = 0; text[textLength] != 0; textLength++) {
+        g_iopResetPacket.text[textLength] = (u8)text[textLength];
     }
     g_iopResetPacket.words[1] = 0;
-    g_iopResetPacket.len = len;
-    g_iopResetPacket.cmd = (s32)0x80000003;
+    g_iopResetPacket.len = textLength;
+    g_iopResetPacket.cmd = IOP_COMMAND_RESET;
+    // The header's packet size (byte 0) and no extra data (bytes 1 to 3)
     g_iopResetPacket.hdr = g_iopResetPacket.hdr & 0xFFFFFFFF000000FFULL;
-    *(u8*)&g_iopResetPacket = 0x68;
+    *(u8*)&g_iopResetPacket = IOP_RESET_PACKET_SIZE;
     // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
     // transfer; once it is queued, clear the ready flags so the links are set up again
-    span.src = &g_iopResetPacket;
-    span.dst = iopBuffer;
-    span.size = 0x68;
-    span.mode = 0x44;
-    WriteBackDataCacheRange(&g_iopResetPacket, 0x68);
-    WriteIopRegister(4, 0x40000);
-    if (StartIopDma(&span, 1) != 0) {
-        WriteIopRegister(4, 0x10000);
-        WriteIopRegister(4, 0x20000);
-        WriteIopRegister(0x80000002, 0);
-        WriteIopRegister(0x80000000, 0);
+    transfer.src = &g_iopResetPacket;
+    transfer.dst = iopBuffer;
+    transfer.size = IOP_RESET_PACKET_SIZE;
+    transfer.mode = IOP_TRANSFER_MODE_RESET;
+    WriteBackDataCacheRange(&g_iopResetPacket, IOP_RESET_PACKET_SIZE);
+    WriteIopRegister(IOP_REG_STATUS, IOP_STATUS_RESET_DONE);
+    if (StartIopDma(&transfer, 1) != 0) {
+        WriteIopRegister(IOP_REG_STATUS, IOP_STATUS_LINK_READY);
+        WriteIopRegister(IOP_REG_STATUS, IOP_STATUS_COMMANDS_READY);
+        WriteIopRegister(IOP_REG_CALLS_READY, 0);
+        WriteIopRegister(IOP_REG_RECEIVE_BUFFER, 0);
         return 1;
     }
     return 0;
@@ -123,7 +136,7 @@ s32 SendIopReset(char* text, void* option)
 // polls it).
 s32 IsIopResetDone(void)
 {
-    if ((ReadIopRegister(4) & 0x40000) != 0) {
+    if ((ReadIopRegister(IOP_REG_STATUS) & IOP_STATUS_RESET_DONE) != 0) {
         ClearImageEndRecordWord();
         return 1;
     }
@@ -134,33 +147,34 @@ s32 IsIopResetDone(void)
 // the remote calls down (LoadIopModules resets it with the IOP image).
 s32 ResetIop(char* argument)
 {
-    char buf[80];
+    char commandLine[80];
     char* end = argument;
-    const char* pre = "rom0:UDNL ";
-    char* dst;
+    const char* prefix = "rom0:UDNL ";
+    char* write;
     char* base;
 
     // The command line is the prefix and the argument: refuse one too long for the buffer
     while (*end != 0) {
         end++;
     }
+    // The prefix and the terminator take 11 bytes
     base = argument - 11;
-    if ((u32)(end - base) > 80) {
+    if ((u32)(end - base) > sizeof(commandLine)) {
         PrintBuffered("too long parameter '%s'\n", argument);
         return 0;
     }
     // Shut the remote calls down before the IOP they talk to goes away
     InitRemoteCalls(0);
     ShutDownRemoteCalls();
-    dst = buf;
-    while (*pre != 0) {
-        *dst++ = *pre++;
+    write = commandLine;
+    while (*prefix != 0) {
+        *write++ = *prefix++;
     }
     while (*argument != 0) {
-        *dst++ = *argument++;
+        *write++ = *argument++;
     }
-    *dst = 0;
-    return SendIopReset(buf, 0);
+    *write = 0;
+    return SendIopReset(commandLine, 0);
 }
 
 // The messages of the IOP's terminal, which no code reads.
@@ -189,7 +203,7 @@ void CreateLibrarySemaphores(void)
 // Returns the address of the first word equal to a value from 0x80000000 on.
 s32* FindKernelWord(s32 value)
 {
-    s32* word = (s32*)0x80000000;
+    s32* word = (s32*)0x80000000; // the start of the kernel's memory
     while (*word != value)
         word++;
     return word;

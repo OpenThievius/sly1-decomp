@@ -57,12 +57,20 @@ struct FrameTarget {
     s32 flag;               // 0x0C: or-ed into the first tag (SubmitMeshQueueEntry)
 };
 // The pool of mesh queue entries (in .bss): QueueMeshStrip and PrepareRangeRecord take the next
-// one, up to 0x4000.
+// one, up to MESH_QUEUE_CAPACITY.
+#define MESH_QUEUE_CAPACITY 0x4000
 extern FrameTarget g_meshQueueEntries[];
 struct FrameLink {
     FrameSource* src;       // 0x00
     FrameTarget* dst;       // 0x04
     FrameLink* next;        // 0x08
+};
+
+// AnimCursor::flags: what moving the cursor changes.
+enum AnimCursorFlag {
+    ANIM_CURSOR_FRAMES = 0x1,       // a frame index: FlushCursors points its links at the frame's data
+    ANIM_CURSOR_COORDS = 0x2,       // a pair of texture coordinates
+    ANIM_CURSOR_STREAM_FLAG = 0x4,  // set by the stream (AnimatorParams::flag)
 };
 
 // The animated position of an object (0x1C bytes at +0x10). SetCursorFrame (a frame index) and
@@ -91,13 +99,16 @@ struct AnimRecordEntry {
     };
 };
 
+// AnimRecord::maskC bit: the record is drawn in every camera area, whatever the camera's mask.
+#define ANIM_RECORD_ALL_AREAS 0x10000000
+
 // A record of g_animRecords (0x28 bytes each, LoadScreenResources reads them): FindAnimRecord finds one
 // by its key. Its owner is the object that binds it.
 struct AnimRecord {
     u8 kind;                // 0x00
     u8 flags;               // 0x01
     s16 key;                // 0x02
-    u8 pad04[0x08 - 0x04];
+    u8 rangeColor[4];       // 0x04: halved into the uniforms of a range record that links it (BuildRangeRecordPacket)
     u8 color[4];            // 0x08: halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
     u32 maskC;              // 0x0C: a range record that links it is drawn when it has 0x10000000 or every bit of the camera's mask (RangeRecordMatchesKinds)
     s16 linkKey;            // 0x10: the key of the record a kind 0 record takes its third pass's textures from (BuildAnimRecordGifPackets)
@@ -129,6 +140,19 @@ typedef f32 (*AnimProgress)(CursorAnimator* self);
 typedef void (*AnimFollow)(CursorAnimator* self, void* unused, void* other);
 typedef AnimCursor* (*AnimFind)(CursorAnimator* self, const AnimRecord* rec);
 typedef void (*AnimOutputs)(CursorAnimator* self, void** out);
+
+// CursorAnimator::type: which table and size ReadAnimator gives it.
+enum CursorAnimatorType {
+    ANIMATOR_NONE = 0,              // the stream's "no animator"
+    ANIMATOR_FRAME_RUN = 1,
+    ANIMATOR_FRAME_PING_PONG = 2,
+    ANIMATOR_RANDOM_JUMP = 3,
+    ANIMATOR_ANGLE_FRAME = 4,
+    ANIMATOR_CROSSFADE = 5,
+    ANIMATOR_SCROLL = 6,
+    ANIMATOR_CIRCLE = 7,
+    ANIMATOR_TRIANGLE = 8,
+};
 
 // The base (0x2C bytes).
 struct CursorAnimator {

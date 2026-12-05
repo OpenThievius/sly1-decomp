@@ -6,11 +6,11 @@ extern char D_eu_0027F0B0[];
 void* FindLevelInfo(s32 key);
 char* GetTextTableEntry(s32 id);
 
-char* GetLevelName(s32 key)
+char* GetLevelName(s32 id)
 {
-    PalLevelInfo* o = (PalLevelInfo*)FindLevelInfo(key);
-    if (o != 0) {
-        return GetTextTableEntry(o->nameId);
+    PalLevelInfo* level = (PalLevelInfo*)FindLevelInfo(id);
+    if (level != 0) {
+        return GetTextTableEntry(level->nameId);
     }
     return D_eu_0027F0B0;
 }

@@ -8,21 +8,22 @@ void DecrementGaugeCount(PalGaugeBar* self)
 {
     self->cellsLeft = self->cellsLeft - 1;
     if (self->cellsLeft <= 0) {
-        s32 t = self->segmentsLeft - 1;
-        self->segmentsLeft = t;
-        if (t <= 0) {
+        s32 segmentsLeft = self->segmentsLeft - 1;
+        self->segmentsLeft = segmentsLeft;
+        if (segmentsLeft <= 0) {
             self->cellsLeft = 0;
             self->segmentsLeft = 0;
         } else {
             self->cellsLeft = self->cellsPerSegment;
         }
     }
+    // The full segments still to go, then the cells of the current one
     f32 total = (f32)self->cellCount;
-    s32 stage = self->segmentsLeft - 1;
-    if (stage < 0) {
-        stage = 0;
+    s32 fullSegments = self->segmentsLeft - 1;
+    if (fullSegments < 0) {
+        fullSegments = 0;
     }
-    f32 done = (f32)(stage * self->cellsPerSegment + self->cellsLeft);
-    self->fillTarget = done / total;
+    f32 cellsLeft = (f32)(fullSegments * self->cellsPerSegment + self->cellsLeft);
+    self->fillTarget = cellsLeft / total;
     self->changedAt = D_eu_00262B5C[0];
 }

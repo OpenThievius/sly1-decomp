@@ -3,47 +3,47 @@
 // PAL: the list's mode, page and scales are at 0x560, 0x570, 0x58C and 0x590 (US 0x250, 0x260, 0x27C, 0x280).
 
 // Slot 4 (handlePad): the map's input while it is open on a page, as US's.
-void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* t)
+void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* pad)
 {
-    s32 loc[2];
+    s32 place[2];   // the cursor entry's episode and level
     s32 available;
     s32 stepX;
     s32 stepY;
 
     if (self->current == 0) return;
-    if (self->current->mode != 2) return;
+    if (self->current->mode != WARP_PAGE_BROWSING) return;
     if (self->current->warpChosen != 0) return;
-    if ((t->flags & 0x910) != 0 || t->connectionMode == 1) {
+    if ((pad->flags & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == 1) {
         PopStackElement(&g_elementStack);
-        ClearPadPressedBits(&g_padRecord, 0x910);
+        ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;
     }
     if (self->mode != self->current->mode) return;
 
-    available = IsWarpEntryAvailable(self->current, self->current->cursor, &loc[0], &loc[1]);
-    stepX = GetPadHorizontalStep(t);
-    stepY = GetPadVerticalStep(t);
-    t->nextStepTimeX = g_gameClock.elapsed + t->stepDelayX;
-    t->nextStepTimeY = g_gameClock.elapsed + t->stepDelayY;
+    available = IsWarpEntryAvailable(self->current, self->current->cursor, &place[0], &place[1]);
+    stepX = GetPadHorizontalStep(pad);
+    stepY = GetPadVerticalStep(pad);
+    pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
+    pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
     if (stepY < 0) {
-        MoveWarpCursor(self->current, 0);
+        MoveWarpCursor(self->current, WARP_CURSOR_UP);
     } else if (stepY > 0) {
-        MoveWarpCursor(self->current, 1);
+        MoveWarpCursor(self->current, WARP_CURSOR_DOWN);
     } else if (stepX < 0) {
-        MoveWarpCursor(self->current, 2);
+        MoveWarpCursor(self->current, WARP_CURSOR_LEFT);
     } else if (stepX > 0) {
-        MoveWarpCursor(self->current, 3);
-    } else if ((t->flags & 0x40) != 0) {
-        ClearPadPressedBits(&g_padRecord, 0x40);
+        MoveWarpCursor(self->current, WARP_CURSOR_RIGHT);
+    } else if ((pad->flags & PAD_BUTTON_CROSS) != 0) {
+        ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (available != 0) {
-                IdentityKey* v = (IdentityKey*)LookupLevelInfo((loc[0] << 8) | loc[1]);
+                IdentityKey* levelKey = (IdentityKey*)LookupLevelInfo((place[0] << 8) | place[1]);
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
-                StartLevelFade(v, -1, SCREEN_FADE_STYLE_MAP);
+                StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);
             } else {
-                StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(WARP_SOUND_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         } else {
             PopStackElement(&g_elementStack);

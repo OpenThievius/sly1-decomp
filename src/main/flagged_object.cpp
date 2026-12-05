@@ -11,6 +11,7 @@
 #include "world.h"
 #include "object_event.h"
 #include "screen_fade.h"
+#include "class_id.h"
 #include "flag_table.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -32,6 +33,22 @@
 
 extern s32 g_timerCaptionState;
 
+// "No flag raised yet": the flag table's point when cleared (FLT_MAX in every coordinate).
+#define FLAG_TABLE_NO_POINT 3.4028235e+38f
+// A raised flag may be raised again only this far from where it was last raised.
+#define FLAG_RERAISE_DISTANCE 1000.0f
+// The pad pattern a hit on the flagged object plays, and for how long (seconds).
+#define FLAG_HIT_PAD_PATTERN 2
+#define FLAG_HIT_PAD_SECONDS 0.2f
+
+// The keys of a flagged object's state graph its walker is sent to.
+enum FlaggedObjectStateKey {
+    FLAGGED_STATE_UNRAISED = 0x546,         // started with its flag clear
+    FLAGGED_STATE_ALREADY_RAISED = 0x547,   // started with its flag set (a checkpoint passed before)
+    FLAGGED_STATE_RAISED = 0x548,           // the flag raised now for the first time
+    FLAGGED_STATE_RAISED_AGAIN = 0x549,     // the flag raised again
+};
+
 // The file's .rodata: the FLT_MAX literal of ResetFlagTable, then the literal of
 // UpdateFlaggedObject.
 
@@ -51,8 +68,9 @@ void ResetFlagTable(FlagTable* table)
     table->live.count = 0;
     FillMemory(table->live.bits, 0, sizeof(table->live.bits));
     table->changed = 0;
-    Vu0::Q(table->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
-    FillMemory(&table->saved, 0, 0x20C);
+    Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
+    // The snapshot together with the two arrival keys after it
+    FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalKeyA) + sizeof(table->checkpointArrivalKeyB));
     table->hasCheckpointArrival = 0;
     table->checkpointArrivalKeyA = -1;
     table->checkpointArrivalKeyB = -1;
@@ -106,25 +124,21 @@ s32 TakeFlagTableIndex(FlagTable* table)
 // Whether the flag with this index is set in the table's live flags.
 s32 TestFlagTableBit(FlagTable* table, s32 index)
 {
-    u8* bits = (u8*)table;
     s32 mask = 1 << (index & 7);
-    bits += index / 8;
-    return (bits[0xC] & mask) != 0;
+    return (table->live.bits[index / 8] & mask) != 0;
 }
 
 // Sets one flag of the table, raising the live count and marking the table changed when it was
 // clear.
 void SetFlagTableBit(FlagTable* self, s32 bit)
 {
-    u8* base = self->live.bits;
-    u8* byte = base + bit / 8;
+    u8* bits = self->live.bits;
+    u8* byte = bits + bit / 8;
     s32 mask = 1 << (bit & 7);
-    s32 cur = *byte & mask;
-    if (cur == 0) {
+    s32 wasSet = *byte & mask;
+    if (wasSet == 0) {
         self->changed = 1;
-        goto done;
     }
-done:
     if (!(*byte & mask)) {
         *byte = (u8)(*byte | mask);
         self->live.count++;
@@ -135,16 +149,14 @@ done:
 // was set.
 void ClearFlagTableBit(FlagTable* self, s32 bit)
 {
-    u8* base = self->live.bits;
-    u8* byte = base + bit / 8;
+    u8* bits = self->live.bits;
+    u8* byte = bits + bit / 8;
     s32 mask = 1 << (bit & 7);
-    s32 cur = *byte & mask;
-    if (cur != 0) {
+    s32 wasSet = *byte & mask;
+    if (wasSet != 0) {
         self->changed = 1;
-        goto done;
     }
-done:
-    if ((*byte & mask) != 0) {
+    if (*byte & mask) {
         *byte = (u8)(*byte & ~mask);
         self->live.count--;
     }
@@ -176,11 +188,8 @@ void InitFlaggedObject(FlaggedObject* self)
     InitCollider(self);
     self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
     self->childId = -1;
-    World* in = self->world;
-    s32 n = in->flaggedObjectCount;
-    self->ordinal = n;
-    n = n + 1;
-    in->flaggedObjectCount = n;
+    World* world = self->world;
+    self->ordinal = world->flaggedObjectCount++;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
@@ -201,20 +210,17 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
     void* node = head;
     if (node != 0) {
         do {
-            if (IsObjectOfKind((BaseObject*)node, 0x7B)) {
-                s32 n = self->countB;
-                self->objsB[n] = node;
-                self->countB = n + 1;
+            // Written with a goto: a flag, or a Resolve call in each branch, both change the code
+            if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE)) {
+                self->objsB[self->countB++] = node;
             } else {
-                if (!IsObjectOfKind((BaseObject*)node, 0x83)) {
-                    goto skip;
+                if (!IsObjectOfKind((BaseObject*)node, CLASS_ANIMATION)) {
+                    goto nextChild;
                 }
-                s32 n = self->countA;
-                self->objsA[n] = node;
-                self->countA = n + 1;
+                self->objsA[self->countA++] = node;
             }
             ResolveAndStartObject((BaseObject*)node);
-skip:
+nextChild:
             void* next = *(void**)frame.cursor;
             frame.cursor = (void*)((s32)next + frame.next_off);
             node = next;
@@ -227,25 +233,18 @@ skip:
 void ResolveListIds(FlaggedObject* self)
 {
     PostLoadPlacedObject(self);
-    s32 i = 0;
-    while (i < self->nIdsA) {
+    s32 i;
+    for (i = 0; i < self->nIdsA; i++) {
         void* found = FindFirstObjectByIdMode4(self->world, self->idsA[i], self);
         if (found != 0) {
-            s32 k = self->countA;
-            self->objsA[k] = found;
-            self->countA = k + 1;
+            self->objsA[self->countA++] = found;
         }
-        i++;
     }
-    i = 0;
-    while (i < self->nIdsB) {
+    for (i = 0; i < self->nIdsB; i++) {
         void* found = FindFirstObjectByIdMode4(self->world, self->idsB[i], self);
         if (found != 0) {
-            s32 k = self->countB;
-            self->objsB[k] = found;
-            self->countB = k + 1;
+            self->objsB[self->countB++] = found;
         }
-        i++;
     }
 }
 
@@ -266,7 +265,7 @@ void StartFlaggedObject(FlaggedObject* self)
         u8* obj;
         ListWalkBegin::Of(&it, (ObjectList*)&self->children);
         while ((obj = ListWalkNext::Of(&it)) != 0) {
-            if (IsObjectOfKind((BaseObject*)obj, 0x74) != 0) {
+            if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT) != 0) {
                 self->childId = GetAliasId((BaseObject*)obj);
                 if (self->childId == -1)
                     self->childId = ((BaseObject*)obj)->id;
@@ -277,12 +276,12 @@ void StartFlaggedObject(FlaggedObject* self)
     } else {
         self->child = FindFirstObjectByIdMode4(self->world, self->childId, self);
     }
-    // The state walker starts at 0x546, or goes straight to 0x547 when the flag is already set
+    // The state walker starts unraised, or goes straight to already raised when the flag is set
     if (self->stateGraph != 0) {
-        self->handle = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, 0x546, 0);
+        self->handle = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, FLAGGED_STATE_UNRAISED, 0);
 
         if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) != 0)
-            SetStateWalkerTarget(self->handle, 0x547);
+            SetStateWalkerTarget(self->handle, FLAGGED_STATE_ALREADY_RAISED);
     }
 }
 
@@ -290,11 +289,11 @@ void StartFlaggedObject(FlaggedObject* self)
 // copies of the objects in both of its lists.
 void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
 {
-    s32 keepB = self->flagIndex;
-    s32 keepA = self->ordinal;
+    s32 ownFlagIndex = self->flagIndex;
+    s32 ownOrdinal = self->ordinal;
     CopyCollider(self, src);
-    self->flagIndex = keepB;
-    self->ordinal = keepA;
+    self->flagIndex = ownFlagIndex;
+    self->ordinal = ownOrdinal;
     for (s32 i = 0; i < self->countA; i++) {
         self->objsA[i] = CreateObjectCopy((BaseObject*)self->objsA[i], self->world, self);
     }
@@ -326,16 +325,16 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
             return;
         }
         u128 offset = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->worldPos));
-        if (Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < 1000.0f) {
+        if (Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < FLAG_RERAISE_DISTANCE) {
             return;
         }
-        Vu0::Q(table->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
+        Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
     }
     // The player inside one of the trigger shapes raises the flag at that shape's position
     for (s32 i = 0; i < self->countB; i++) {
-        void* obj = self->objsB[i];
-        if (TestPointAgainstObjectShape((ObjectGatherer*)obj, &player->worldPos)) {
-            GetObjectWorldPosition((BaseObject*)obj, (Vec4*)g_flagTableSaved);
+        void* shape = self->objsB[i];
+        if (TestPointAgainstObjectShape((ObjectGatherer*)shape, &player->worldPos)) {
+            GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTableSaved);
             RaiseObjectFlag(self);
             break;
         }
@@ -350,7 +349,7 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
     void* active = GetActiveSwitchedCollider();
     if (ev->source == active) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-            StartPadRecordPattern(&g_padRecord, 2, 0.2f);
+            StartPadRecordPattern(&g_padRecord, FLAG_HIT_PAD_PATTERN, FLAG_HIT_PAD_SECONDS);
         }
         RaiseObjectFlag(self);
         return 1;
@@ -361,30 +360,29 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
 // Sets the object's bit in the flag table (a checkpoint reached): lowers the assist level for it
 // (LowerAssistForProgress), saves a snapshot
 // of the flag table with the child's id and the alias id of its tree, starts the animations of
-// the A list and moves its state walker to key 0x548 or 0x549.
+// the A list and moves its state walker to raised, or raised again.
 void RaiseObjectFlag(FlaggedObject* self)
 {
     LowerAssistForProgress(&g_assistController, self);
-    // The walker's next key: 0x549 when the flag was already set, else 0x548
     s32 stateKey;
     if (self->handle != 0) {
-        stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0x549 : 0x548;
+        stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? FLAGGED_STATE_RAISED_AGAIN : FLAGGED_STATE_RAISED;
     }
     // The snapshot names the outermost alias of the object's tree when its child is inside it
-    s32 idx = -1;
+    s32 aliasId = -1;
     SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf((BaseObject*)self->child, self)) {
         for (BaseObject* node = self; node != 0; node = node->parent) {
             ObjectAlias* alias = node->alias;
             if (alias != 0) {
-                idx = alias->id;
+                aliasId = alias->id;
             }
         }
-        if (idx == -1) {
-            idx = self->id;
+        if (aliasId == -1) {
+            aliasId = self->id;
         }
     }
-    SaveFlagTableSnapshot((FlagTable*)g_flagTable, self->childId, idx);
+    SaveFlagTableSnapshot((FlagTable*)g_flagTable, self->childId, aliasId);
     for (s32 i = 0; i < self->countA; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objsA[i], 0, 0.0f, 1.0f, 0, 0);
     }
@@ -393,18 +391,18 @@ void RaiseObjectFlag(FlaggedObject* self)
     }
 }
 
-// Adds an id to the object's second list of ids.
-void AppendFlaggedObjectIdB(FlaggedObject* self, s32 value)
+// Adds an id to the object's B list of ids (the trigger shapes ResolveListIds looks up); the
+// level loader's property setter calls it.
+void AppendFlaggedObjectIdB(FlaggedObject* self, s32 id)
 {
-    self->idsB[self->nIdsB++] = value;
+    self->idsB[self->nIdsB++] = id;
 }
 
-// Adds an id to the object's first list of ids.
-void AppendFlaggedObjectIdA(FlaggedObject* obj, void* item)
+// Adds an id to the object's A list of ids (the animations ResolveListIds looks up); the id
+// comes in a pointer-sized argument.
+void AppendFlaggedObjectIdA(FlaggedObject* self, void* id)
 {
-    s32 n = obj->nIdsA;
-    obj->idsA[n] = (s32)item;
-    obj->nIdsA = n + 1;
+    self->idsA[self->nIdsA++] = (s32)id;
 }
 
 // Sets the id of the child StartFlaggedObject looks up.

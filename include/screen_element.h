@@ -32,21 +32,88 @@ struct __attribute__((packed)) F32P { f32 v; };
 // A colour as four bytes (red, green, blue, alpha), copied as a whole.
 struct RgbaBytes { u8 c[4]; };
 
+// The elements' indices in g_screenElements (ScreenElement::index, ElementPlace::anchor).
+enum ScreenElementIndex {
+    SCREEN_ELEMENT_LETTERBOX = 0,
+    SCREEN_ELEMENT_BINOCUCOM = 1,
+    SCREEN_ELEMENT_SPINNING_SPRITE = 2,
+    SCREEN_ELEMENT_LIVES = 3,
+    SCREEN_ELEMENT_CLUE_BOTTLES = 4,
+    SCREEN_ELEMENT_KEYS = 5,
+    SCREEN_ELEMENT_COINS = 6,
+    SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT = 7,
+    SCREEN_ELEMENT_MINIGAME_COUNT = 8,
+    SCREEN_ELEMENT_RACE_LAP = 9,
+    SCREEN_ELEMENT_NITRO_COUNT = 10,
+    SCREEN_ELEMENT_RACE_PLACE = 11,
+    SCREEN_ELEMENT_HIT_COUNT_A = 12,
+    SCREEN_ELEMENT_HIT_COUNT_B = 13,
+    SCREEN_ELEMENT_GAUGE_BAR = 14,
+    SCREEN_ELEMENT_SWAMP_SKIFF_FUEL = 15,
+    SCREEN_ELEMENT_TIMER = 16,
+    SCREEN_ELEMENT_TIMER_CAPTION = 17,
+    SCREEN_ELEMENT_BUTTON_HINT = 18,
+    SCREEN_ELEMENT_POINTER_TEXT = 19,
+    SCREEN_ELEMENT_COPIED_TEXT = 20,
+    SCREEN_ELEMENT_HINT_GLYPH = 21,
+    SCREEN_ELEMENT_MAP_SCREEN = 22,
+    SCREEN_ELEMENT_SELECTION = 23,
+    SCREEN_ELEMENT_MOVIE_SELECTOR = 24,
+    SCREEN_ELEMENT_PAUSE_MENU = 25,
+    SCREEN_ELEMENT_LEFT_ARC = 26,
+    SCREEN_ELEMENT_RIGHT_ARC = 27,
+    SCREEN_ELEMENT_FIRST_TALLY = 28,
+    SCREEN_ELEMENT_SECOND_TALLY = 29,
+    SCREEN_ELEMENT_TITLE = 30,
+    SCREEN_ELEMENT_PROMPT = 31,
+    SCREEN_ELEMENT_STACKED_CAPTIONS = 32,
+    SCREEN_ELEMENT_MZ_RUBY_CALL = 33,
+    SCREEN_ELEMENT_MZ_RUBY_RESPONSE = 34,
+    SCREEN_ELEMENT_CYCLING_GLYPH = 35,
+    SCREEN_ELEMENT_COMPLETION_PERCENT = 36,
+    SCREEN_ELEMENT_COUNT = 37,
+    SCREEN_ELEMENT_NONE = -1        // ElementPlace::anchor: placed against the screen alone
+};
+
+// A screen element's mode (ScreenElement::mode, SetScreenElementMode).
+enum ScreenElementMode {
+    SCREEN_ELEMENT_MODE_HIDDEN = 0,
+    SCREEN_ELEMENT_MODE_SLIDING_IN = 1,
+    SCREEN_ELEMENT_MODE_SHOWN = 2,
+    SCREEN_ELEMENT_MODE_SLIDING_OUT = 3
+};
+
+// The screen edge an element slides in from (ElementPlace::from).
+enum ScreenEdge {
+    SCREEN_EDGE_LEFT = 0,
+    SCREEN_EDGE_RIGHT = 1,
+    SCREEN_EDGE_TOP = 2,
+    SCREEN_EDGE_BOTTOM = 3
+};
+
+// Where an element sits against its anchor (ElementPlace::relation).
+enum ElementRelation {
+    ELEMENT_RELATION_RIGHT_OF = 0,
+    ELEMENT_RELATION_LEFT_OF = 1,
+    ELEMENT_RELATION_BELOW = 2,
+    ELEMENT_RELATION_ABOVE = 3
+};
+
 // Where an element goes: one 20-byte record of g_elementPlaces per element, in the order of
 // g_screenElements (PlaceScreenElement reads them, InitScreenElement picks the element's).
 struct ElementPlace {
     f32 dx;         // 0x00: distance from the edge (0 centred, > 0 from the left or top, < 0 from the right or bottom)
     f32 dy;         // 0x04
-    s32 from;       // 0x08: the side the element slides in from (0 left, 1 right, 2 top, 3 bottom)
-    s32 anchor;     // 0x0C: the index of the element it is placed against, -1 for the screen
-    s32 relation;   // 0x10: which side of that element (0 .. 3), -1 for none
+    s32 from;       // 0x08: the side the element slides in from (ScreenEdge)
+    s32 anchor;     // 0x0C: the index of the element it is placed against, SCREEN_ELEMENT_NONE for the screen
+    s32 relation;   // 0x10: which side of that element (ElementRelation), -1 for none
 };
 
 typedef char check_ElementPlace[sizeof(ElementPlace) == 20 ? 1 : -1];   // InitScreenElement steps 20 bytes
 
 // g_elementPlaces: the 37 elements' places and a word after them.
 struct ElementPlaceTable {
-    ElementPlace e[37];
+    ElementPlace e[SCREEN_ELEMENT_COUNT];
     s32 end;
 };
 
@@ -119,7 +186,7 @@ struct ScreenElement {
     f32 holdTime;               // 0x244: seconds to stay (slot 12), 0 for always
     f32 outTime;                // 0x248: seconds to slide out (slot 13)
     f32 offset;                 // 0x24C: how far into the slide it was when the mode began
-    s32 mode;                   // 0x250: 0 hidden, 1 sliding in, 2 shown, 3 sliding out
+    s32 mode;                   // 0x250: a ScreenElementMode
     f32 since;                  // 0x254: the clock when the mode began
     f32* clock;                 // 0x258: the clock it reads (g_elapsedTime by default)
     s32 open;                   // 0x25C: 1 while the menu screen is open (the menus' show and hide set it; the other elements leave it 0)
@@ -138,12 +205,33 @@ struct CounterCaption : ScreenElement {
     s32 own;                    // 0x27C: g_completionPercentCaption only: a count of its own that `target` points at (UpdatePauseMenu)
 };
 
+// What a timer is doing (TimerElement::state, SetTimerState).
+enum TimerState {
+    TIMER_STATE_STOPPED = 0,    // hides itself a second later in modes 1 and 2 (UpdateTimerElement)
+    TIMER_STATE_SHOWN = 1,      // on screen at its start time, not yet counting (StartTimer)
+    TIMER_STATE_COUNTING = 2,   // counts at its rate, ticking (StepTimer)
+};
+
+// The timer's warnAt when it has no warning time (FLT_MAX: never reached).
+#define TIMER_NO_WARNING 3.4028235e+38f
+// The timer's colour after StartTimer: opaque mid grey.
+#define TIMER_COLOR_GREY 0xFF808080
+// The timer font's clock icon, drawn as the first character of the timer's text.
+#define TIMER_GLYPH_CLOCK 'T'
+// The timer's sounds (StepTimer): the tick of each odd and even second, the two ticks per second
+// of the last ten seconds of a countdown (at tenths 9 and 4), and the sound at the limit.
+#define TIMER_SOUND_END 1
+#define TIMER_SOUND_TICK_ODD 0x72
+#define TIMER_SOUND_TICK_EVEN 0x73
+#define TIMER_SOUND_COUNTDOWN_TICK 0x7E
+#define TIMER_SOUND_COUNTDOWN_TOCK 0x7F
+
 struct TimerElement;
 typedef void (*TimerElementFn)(TimerElement* self, s32 arg);
 
 // The timer (g_timerElementMethods): counts up or down and shows minutes and seconds.
 struct TimerElement : ScreenElement {
-    s32 state;                  // 0x260: 0 off, 1 waiting, 2 counting (SetTimerState)
+    s32 state;                  // 0x260: a TimerState (SetTimerState)
     f32 stateSince;             // 0x264: the clock when the state began
     f32 time;                   // 0x268: seconds on the timer
     f32 rate;                   // 0x26C: seconds per second, negative to count down

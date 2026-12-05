@@ -4,71 +4,73 @@
 
 void UpdatePowerUps(Player* self, PadRecord* pad)
 {
-    s32 ok;
+    s32 idle;
     // Drop a selection the world no longer allows
     if (g_selectedPowerUp >= 0) {
         if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
-            SelectPowerUp(-1);
-            g_saveData->lastPowerUp = -1;
+            SelectPowerUp(POWER_UP_NONE);
+            g_saveData->lastPowerUp = POWER_UP_NONE;
         }
     }
     // Whether the selected power-up is idle, so that the selection may change
     switch (g_selectedPowerUp) {
     case POWER_UP_NONE:
-        ok = 1;
+        idle = 1;
         break;
     case POWER_UP_SLOW:
     case POWER_UP_FAST:
-        ok = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
+        // Idle once the game's speed is back to normal
+        idle = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
     case POWER_UP_ROLL:
-        ok = 0;
+        idle = 0;
         if (g_player == 0 || g_player->state != PLAYER_STATE_ROLL) {
-            ok = 1;
+            idle = 1;
         }
         break;
     case POWER_UP_DIVE:
-        ok = 0;
+        idle = 0;
         if (g_player == 0) {
-            ok = 1;
+            idle = 1;
             break;
         }
         {
-            // Busy in state 10, or diving to collect
+            // Busy diving, on the ground or in the air to collect
             s32 state = g_player->state;
-            if (state == 10) {
+            if (state == PLAYER_STATE_DIVE) {
                 break;
             }
-            if (state == 2 && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
+            if (state == PLAYER_STATE_AIR && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 break;
             }
         }
-        ok = 1;
+        idle = 1;
         break;
     case POWER_UP_DECOY:
-        ok = g_player->state != PLAYER_STATE_DECOY;
+        idle = g_player->state != PLAYER_STATE_DECOY;
         break;
     case POWER_UP_STUN:
-        ok = 0;
+        idle = 0;
         if (g_player->state != PLAYER_STATE_STUN) {
-            ok = g_player->stunActive == 0;
+            idle = g_player->stunActive == 0;
         }
         break;
     case POWER_UP_MINE:
-        ok = g_player->state != PLAYER_STATE_MINE;
+        idle = g_player->state != PLAYER_STATE_MINE;
         break;
     }
+    // Nothing changes while Sly is hurt or a text box is open
     if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
-        ok = 0;
+        idle = 0;
     }
     if (((PalBinocucomScreen*)&g_binocucomScreen)->mode != 0) {
-        ok = 0;
+        idle = 0;
     }
     // L2 and R2 step to the next usable power-up
-    if (ok && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
-        s32 m = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
-        g_saveData->lastPowerUp = -1;
-        SelectPowerUp(m);
+    if (idle && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
+        s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
+        g_saveData->lastPowerUp = POWER_UP_NONE;
+        SelectPowerUp(next);
     }
     // Run the selected power-up on Triangle
     switch (g_selectedPowerUp) {
@@ -86,7 +88,8 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     // A press in the air slows the game until Sly is out of the air; on the ground, holding
     // Triangle slows it only with the perpetual slow reward
     case POWER_UP_SLOW:
-        if (g_padSelectFlags & 3) {
+        // Not while a menu or a scene has the pad
+        if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_CONTROLS_ONLY)) {
             self->slowDownHeld = 0;
         } else if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowDownHeld = 0;

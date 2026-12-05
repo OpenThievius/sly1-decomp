@@ -10,6 +10,7 @@
 #include "remote_call_client.h"
 #include "asm_func.h"
 #include "system.h"
+#include "pad_library.h"
 
 /* A port's slot: the buffer of its two frames, its DMA words and the IOP's address they are
  * sent to (iopBuffer, from the open request's reply), whether it is open. */
@@ -19,36 +20,40 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 f14;
+    s32 f14; /* cleared by ResetPadModule; nothing left in retail reads them */
     s32 f18;
 } PadSlot;
 
-/* One of the two frames of a slot's buffer, 0x80 bytes. */
+/* One of the two frames of a slot's buffer, 0x80 bytes, which the IOP's pad module writes: the
+ * controller's report, what it told of itself when identified (its actuators, its modes, its
+ * button mask), the slot's state and its last request's. */
 typedef struct PadFrame {
-    u8 head[0x30];
-    u8 replyTable[8][4];
-    u16 values[4];
-    s32 count;
+    u8 report[0x20];          /* the controller's report (ReadPadFrame copies it out) */
+    u8 head20[0x10];
+    u8 actuators[8][4];       /* four bytes for each actuator (pad_input.cpp's PadActuatorInfo) */
+    u16 modeIds[4];           /* the ids of the controller's modes */
+    s32 count;                /* bumped each time the module rewrites the frame */
     u8 pad5C[4];
-    s32 size;
-    u8 infoLevel;
-    u8 idByte;
-    u8 maskLevel;
+    s32 size;                 /* the report's size, in bytes */
+    u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
+    u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
+    u8 maskLevel;             /* 2 and more: the button mask is known */
     u8 f67;
-    u8 valueCount;
-    u8 currentIndex;
-    u8 tableCount;
+    u8 modeCount;             /* the entries of modeIds */
+    u8 currentMode;           /* the index of the mode the controller is in */
+    u8 actuatorCount;         /* the entries of actuators */
     u8 pad6B[5];
-    u8 state;
-    u8 mode;
-    u8 valid;
+    u8 state;                 /* PadSlotState */
+    u8 requestState;          /* PadRequestState */
+    u8 valid;                 /* 1 once the controller has replied */
     u8 pad73[6];
-    u8 maskByte0;
+    u8 maskByte0;             /* the button mask, least significant byte first */
     u8 maskByte1;
     u8 maskByte2;
     u8 maskByte3;
     u8 pad7D[3];
 } PadFrame;
+typedef char check_PadFrame[sizeof(PadFrame) == 0x80 ? 1 : -1];
 
 /* One transfer of the IOP's DMA: the source, the IOP's destination, the size and the mode. */
 typedef struct PadDmaTransfer {
@@ -57,6 +62,33 @@ typedef struct PadDmaTransfer {
     s32 size;
     s32 attr;
 } PadDmaTransfer;
+
+/* The commands of the IOP's pad module. */
+enum PadModuleCommand {
+    PAD_COMMAND_OPEN = 1,           /* opens a port's slot on a frame buffer */
+    PAD_COMMAND_SET_MODE = 6,       /* puts the controller in a mode (two words: the mode, its lock) */
+    PAD_COMMAND_SET_ACTUATORS = 8,  /* tells the controller which bytes drive its actuators */
+    PAD_COMMAND_SET_MASK = 10,      /* sets the controller's button mask */
+    PAD_COMMAND_RESET = 0x10,       /* closes everything */
+    PAD_COMMAND_VERSION = 0x12,     /* returns the module's version */
+};
+
+/* The remote services of the pad module, and the module version (major part) the library needs. */
+#define PAD_SERVICE_COMMANDS 0x80000100
+#define PAD_SERVICE_SECOND 0x80000101
+#define PAD_MODULE_MAJOR_VERSION 4
+
+/* The size of the request buffer each call sends and receives back. */
+#define PAD_REQUEST_SIZE 0x80
+/* The actuator bytes a slot's DMA words carry. */
+#define PAD_ACTUATOR_BYTES 6
+/* The full button mask: the sixteen buttons and the two analog sticks' clicks [inference], and
+ * the mask SendFullPadMask sends. */
+#define PAD_MASK_FULL 0x3FFFF
+#define PAD_MASK_REQUESTED 0xFFF
+/* The EE data cache's lines, and COP0 Status's EIE bit (interrupts enabled). */
+#define DATA_CACHE_LINE_MASK 0x3F
+#define COP0_STATUS_EIE 0x10000
 
 /* The requests sent to the pad module, each a view of the request buffer. */
 typedef struct PadRequest {
@@ -118,6 +150,18 @@ static PadSlot g_padSlots[2][4];
 static u32 g_padDmaBuffers[2][4][8] __attribute__((aligned(64)));
 static u8 g_padRequest[0x80] __attribute__((aligned(64)));
 
+/* The words of a slot's DMA buffer (g_padDmaBuffers), sent to the IOP whole. */
+enum PadDmaWord {
+    PAD_DMA_COUNT = 0,      /* bumped by each send; its low bit picks the half of the IOP buffer */
+    PAD_DMA_KIND = 1,       /* what the words carry: 1, actuator bytes */
+    PAD_DMA_SIZE = 2,       /* the bytes they carry */
+    PAD_DMA_DATA = 3,       /* the bytes themselves */
+    PAD_DMA_WORDS = 8,
+};
+#define PAD_DMA_KIND_ACTUATORS 1
+/* The busy-wait between two tries at binding a pad service. */
+#define PAD_BIND_RETRY_SPIN 0x10000
+
 /* Sends a slot's DMA words to the IOP, into the half of its IOP buffer the new count selects.
  * The record table holds sixteen transfers, of which one is sent: retail's frame has 0x100
  * bytes of locals with the record at its bottom (docs/TOOLCHAIN.md, "A local's size is the
@@ -138,13 +182,13 @@ s32 SendPadDma(s32 port, s32 slot)
         return 0;
     }
     /* Bump the count and send to the half of the IOP buffer it selects. */
-    count = dma[0] + 1;
+    count = dma[PAD_DMA_COUNT] + 1;
     dst = (u8*)g_padSlots[port][slot].iopBuffer + ((count & 1) << 5);
-    dma[0] = count;
-    RefreshPadFrames(dma, dma + 8);
+    dma[PAD_DMA_COUNT] = count;
+    RefreshPadFrames(dma, dma + PAD_DMA_WORDS);
     transfers[0].dst = dst;
     transfers[0].src = dma;
-    transfers[0].size = 0x20;
+    transfers[0].size = PAD_DMA_WORDS * sizeof(u32);
     transfers[0].attr = 0;
     id = StartIopDma(transfers, 1);
     if (id == 0) {
@@ -159,46 +203,50 @@ s32 SendPadDma(s32 port, s32 slot)
 /* The message of a function the linker stripped. */
 const char g_padDmaInvalidMessage[] = "libpad: tPadDma Structure Invalid\n";
 
-/* Binds the two pad clients to the services 0x80000100 and 0x80000101, retrying until bound, and
- * initialises the module (InitPadSystem calls it). */
+/* Binds the two pad clients to the pad module's services, retrying until bound, checks the
+ * module's version and resets it (InitPadSystem calls it at start). */
 s32 InitPadLibrary(s32 mode)
 {
-    s32 i;
+    s32 spin;
     s32 version;
     s32 major;
 
     g_padLibraryInitialised = 1;
     /* Bind both services, spinning between tries. */
-    while (BindRemoteService(&g_padClients[0], 0x80000100, 0), g_padClients[0].server == 0) {
-        for (i = 0x10000; i != -1; i--) {
+    for (;;) {
+        BindRemoteService(&g_padClients[0], PAD_SERVICE_COMMANDS, 0);
+        if (g_padClients[0].server != 0)
+            break;
+        for (spin = PAD_BIND_RETRY_SPIN; spin != -1; spin--) {
         }
     }
     for (;;) {
-        BindRemoteService(&g_padClients[1], 0x80000101, 0);
+        BindRemoteService(&g_padClients[1], PAD_SERVICE_SECOND, 0);
         if (g_padClients[1].server != 0)
             break;
-        for (i = 0x10000; i != -1; i--) {
+        for (spin = PAD_BIND_RETRY_SPIN; spin != -1; spin--) {
         }
     }
     /* The module must be version 4.x. */
     version = GetPadModuleVersion();
     major = version >> 8;
-    if (major != 4) {
+    if (major != PAD_MODULE_MAJOR_VERSION) {
         if (g_padDiagnosticsEnabled != 0) {
             PrintFormatted("libpad: Module version mismatch ");
-            PrintFormatted("[libpad.a = %d.%d, padman.irx = %d.%d]\n", 4, 0, major, version & 0xFF);
+            PrintFormatted("[libpad.a = %d.%d, padman.irx = %d.%d]\n", PAD_MODULE_MAJOR_VERSION, 0, major, version & 0xFF);
         }
         return 0;
     }
     return ResetPadModule(mode);
 }
 
-/* Closes every slot of both ports, then sends the pad module command 0x10 and returns its result
+/* Marks every slot of both ports closed, then has the module reset and returns its result
  * (InitPadLibrary's last step). */
 s32 ResetPadModule(s32 mode)
 {
     s32 i;
 
+    /* Both ports in one pass: an inner loop over the ports compiles longer. */
     for (i = 0; i < 4; i++) {
         g_padSlots[0][i].open = 0;
         g_padSlots[0][i].f18 = 0;
@@ -207,15 +255,15 @@ s32 ResetPadModule(s32 mode)
         g_padSlots[1][i].f18 = 0;
         g_padSlots[1][i].f14 = 0;
     }
-    ((PadRequest*)g_padRequest)->command = 0x10;
+    ((PadRequest*)g_padRequest)->command = PAD_COMMAND_RESET;
     ((PadRequest*)g_padRequest)->buffer = 0;
-    if (CallRemoteService(g_padClients, 1, 0, g_padRequest, 0x80, g_padRequest, 0x80, 0, 0) < 0)
+    if (CallRemoteService(g_padClients, 1, 0, g_padRequest, PAD_REQUEST_SIZE, g_padRequest, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     return ((PadRequest*)g_padRequest)->result;
 }
 
-/* Opens a port's slot on a 64-byte aligned buffer of two frames, printing its
- * messages on a bad buffer or a slot already open (InitPadRecord calls it). */
+/* Opens a port's slot on a 64-byte aligned buffer of two frames, printing its messages on a bad
+ * buffer or a slot already open (InitPadRecord calls it). */
 s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
 {
     PadRequest* request;
@@ -223,7 +271,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
     u32* dma;
     s32 i;
 
-    if ((u32)buffer & 0x3F) {
+    if ((u32)buffer & DATA_CACHE_LINE_MASK) {
         if (g_padDiagnosticsEnabled != 0)
             PrintFormatted("libpad: buffer addr is not 64 byte align. %08x\n", buffer);
         return 0;
@@ -233,36 +281,37 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
             PrintFormatted("libpad: pad port is already open [%d][%d]\n", port, slot);
         return 0;
     }
-    /* Both frames: no count, state 5, request mode 2, data 0xFF. */
+    /* Both frames: no count, a request running, a blank report (all buttons up) of no size. */
     frame = (PadFrame*)buffer;
     for (i = 0; i < 2; i++) {
         frame->count = 0;
-        frame->state = 5;
-        frame->mode = 2;
+        frame->state = PAD_SLOT_STATE_EXECCMD;
+        frame->requestState = PAD_REQUEST_BUSY;
         frame->f67 = 0;
-        FillMemory(frame, 0xFF, 0x20);
+        FillMemory(frame, 0xFF, sizeof(frame->report));
         frame->size = 0;
         frame++;
     }
     /* Ask the module to open the slot, then keep its IOP buffer and the slot's DMA words. */
     request = (PadRequest*)g_padRequest;
-    request->command = 1;
+    request->command = PAD_COMMAND_OPEN;
     request->port = port;
     request->slot = slot;
     request->buffer = buffer;
-    if (CallRemoteService(g_padClients, 1, 0, request, 0x80, request, 0x80, 0, 0) < 0)
+    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     dma = g_padDmaBuffers[port][slot];
     g_padSlots[port][slot].open = 1;
     g_padSlots[port][slot].iopBuffer = request->iopBuffer;
     g_padSlots[port][slot].buffer = buffer;
     g_padSlots[port][slot].dma = dma;
-    dma[0] = 0;
+    dma[PAD_DMA_COUNT] = 0;
     g_padSlots[port][slot].dmaId = 0;
     return request->result;
 }
 
-/* Refreshes a slot's two frames from memory and returns the one with the higher count. */
+/* Refreshes a slot's two frames from memory and returns the one with the higher count, the one
+ * the module wrote last. */
 PadFrame* GetNewerPadFrame(s32 port, s32 slot)
 {
     PadFrame* frames = (PadFrame*)g_padSlots[port][slot].buffer;
@@ -273,7 +322,8 @@ PadFrame* GetNewerPadFrame(s32 port, s32 slot)
     return &frames[newer];
 }
 
-/* Copies the newer frame of an open slot into data and returns its size (PollPadInput calls it). */
+/* Copies the controller's latest report of an open slot into dst and returns its size
+ * (PollPadInput calls it each frame). */
 s32 ReadPadFrame(s32 port, s32 slot, u8* dst)
 {
     PadFrame* frame;
@@ -285,47 +335,47 @@ s32 ReadPadFrame(s32 port, s32 slot, u8* dst)
     return frame->size;
 }
 
-/* Returns the state of an open slot's newer frame (5 for a stable slot with a request running),
- * or 0x63 when closed (UpdatePadConnection polls it). */
+/* Returns an open slot's state, a stable slot with a request running counting as running, or
+ * PAD_SLOT_STATE_CLOSED (UpdatePadConnection polls it). */
 s32 GetPadSlotState(s32 port, s32 slot)
 {
     PadFrame* frame;
 
     if (g_padSlots[port][slot].open == 0)
-        return 0x63;
+        return PAD_SLOT_STATE_CLOSED;
     frame = GetNewerPadFrame(port, slot);
-    if (frame->state == 6) {
-        if (frame->mode == 2)
-            return 5;
+    if (frame->state == PAD_SLOT_STATE_STABLE) {
+        if (frame->requestState == PAD_REQUEST_BUSY)
+            return PAD_SLOT_STATE_EXECCMD;
     }
     return frame->state;
 }
 
 LINKER_REMNANT(func_00204608);
 
-/* Sets the request mode of an open slot's newer frame (2 while a request runs). */
+/* Sets the request state of an open slot (busy once a request is sent). */
 s32 SetPadRequestMode(s32 port, s32 slot, s32 mode)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
-    GetNewerPadFrame(port, slot)->mode = mode;
+    GetNewerPadFrame(port, slot)->requestState = mode;
     return 1;
 }
 
-/* Returns the request mode of an open slot's newer frame (UpdatePadConnection reads it). */
+/* Returns the request state of an open slot (UpdatePadConnection waits on it). */
 u32 GetPadRequestMode(s32 port, s32 slot)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
-    return GetNewerPadFrame(port, slot)->mode;
+    return GetNewerPadFrame(port, slot)->requestState;
 }
 
 LINKER_REMNANT(func_002046C8);
 
-/* For an open slot whose reply is valid (+0x72 is 1, +0x64 at least 2), returns the count at
- * +0x6A when the index is -1 and 0 when the index is at or past it, else byte kind-1 (kind 1 to
- * 4) of the four-byte entry at index of the table at +0x30; the pad connection code (case 2)
- * compares them with its mode and counts. */
+/* Tells of an open, identified controller's actuators: with index -1 how many it has, else byte
+ * kind-1 (kind 1 to 4, pad_input.cpp's PadActuatorInfo plus one) of actuator index; 0 for
+ * anything unknown (the pad connection code reads them to set up vibration). The switch
+ * stays: a range test with actuators[index][kind - 1] compiles differently. */
 s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
 {
     PadFrame* frame;
@@ -338,30 +388,30 @@ s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
         return 0;
     if (frame->infoLevel < 2)
         return 0;
-    count = frame->tableCount;
+    count = frame->actuatorCount;
     if (index >= count)
         return 0;
     if (index == -1)
         return count;
     switch (kind) {
     case 1:
-        return frame->replyTable[index][0];
+        return frame->actuators[index][0];
     case 2:
-        return frame->replyTable[index][1];
+        return frame->actuators[index][1];
     case 3:
-        return frame->replyTable[index][2];
+        return frame->actuators[index][2];
     case 4:
-        return frame->replyTable[index][3];
+        return frame->actuators[index][3];
     }
     return 0;
 }
 
 LINKER_REMNANT(func_002047F0);
 
-/* For an open slot whose reply is valid (+0x72 is 1) and not in mode 2, returns by kind 1 to 4
- * the high nibble of the byte at +0x65 (0 for 0xF3), the list entry at position +0x69, that
- * position, or the entry at an index of the list at +0x50 (index -1 gives the count at +0x68);
- * the pad connection code reads kinds 1 and 2 to choose its next mode. */
+/* Tells of an open controller that has replied and has no request running, by kind: 1 its type
+ * (0 when unknown), 2 the id of its current mode, 3 that mode's index, 4 the id of mode index
+ * (index -1: how many modes); the modes are 0 while only its type is known. The pad
+ * connection code reads kinds 1 and 2 to choose its next step. */
 s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index)
 {
     PadFrame* frame;
@@ -371,35 +421,35 @@ s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index)
     frame = GetNewerPadFrame(port, slot);
     if (frame->valid != 1)
         return 0;
-    if (frame->mode == 2)
+    if (frame->requestState == PAD_REQUEST_BUSY)
         return 0;
     switch (kind) {
     case 1:
-        if (frame->idByte == 0xF3)
+        if (frame->typeByte == 0xF3)
             return 0;
-        return frame->idByte >> 4;
+        return frame->typeByte >> 4;
     case 2:
         if (frame->infoLevel == 1)
             return 0;
-        return frame->values[frame->currentIndex];
+        return frame->modeIds[frame->currentMode];
     case 3:
         if (frame->infoLevel == 1)
             return 0;
-        return frame->currentIndex;
+        return frame->currentMode;
     case 4:
         if (frame->infoLevel == 1)
             return 0;
         if (index == -1)
-            return frame->valueCount;
-        if (index < frame->valueCount)
-            return frame->values[index];
+            return frame->modeCount;
+        if (index < frame->modeCount)
+            return frame->modeIds[index];
         return 0;
     }
     return 0;
 }
 
-/* Sends the pad module command 6 with two words for a slot and marks the request running on
- * success (UpdatePadConnection calls it). */
+/* Asks the module to put a slot's controller in a mode (the mode and its lock: pad_input.cpp's
+ * PadMainMode) and marks the request running when sent (UpdatePadConnection calls it). */
 s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 firstWord, s32 secondWord)
 {
     PadModeRequest* request = (PadModeRequest*)g_padRequest;
@@ -407,21 +457,21 @@ s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 firstWord, s32 secondWord)
 
     request->firstWord = firstWord;
     request->secondWord = secondWord;
-    request->command = 6;
+    request->command = PAD_COMMAND_SET_MODE;
     request->port = port;
     request->slot = slot;
-    if (CallRemoteService(g_padClients, 1, 0, request, 0x80, request, 0x80, 0, 0) < 0)
+    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     result = request->result;
     if (result == 1) {
-        SetPadRequestMode(port, slot, 2);
+        SetPadRequestMode(port, slot, PAD_REQUEST_BUSY);
         result = request->result;
     }
     return result;
 }
 
-/* Stores the bytes for a slot's actuators and sends them (UpdatePadPattern and
- * StopPadPatternOutput call it). */
+/* Sends a slot's controller the six bytes that drive its actuators (the vibration), through the
+ * slot's DMA words (UpdatePadPattern and StopPadPatternOutput call it). */
 s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src)
 {
     u32* dma;
@@ -432,41 +482,41 @@ s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src)
     if (GetNewerPadFrame(port, slot)->valid != 1)
         return 0;
     dma = g_padSlots[port][slot].dma;
-    bytes = (u8*)(dma + 3);
-    for (i = 0; i < 6; i++)
+    bytes = (u8*)(dma + PAD_DMA_DATA);
+    for (i = 0; i < PAD_ACTUATOR_BYTES; i++)
         bytes[i] = src[i];
     ok = 1;
-    dma[1] = 1;
-    dma[2] = 6;
+    dma[PAD_DMA_KIND] = PAD_DMA_KIND_ACTUATORS;
+    dma[PAD_DMA_SIZE] = PAD_ACTUATOR_BYTES;
     if (SendPadDma(port, slot) != 1)
         ok = 0;
     return ok;
 }
 
-/* Sends the pad module command 8 with six bytes for a slot and marks the request running on
- * success (UpdatePadConnection calls it). */
+/* Tells the module which of the six actuator bytes drives which of a slot's actuators and marks
+ * the request running when sent (UpdatePadConnection calls it). */
 s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src)
 {
     PadActRequest* request = (PadActRequest*)g_padRequest;
     s32 i;
 
-    request->command = 8;
+    request->command = PAD_COMMAND_SET_ACTUATORS;
     request->port = port;
     request->slot = slot;
     i = 0;
     do {
         request->bytes[i] = src[i];
         i++;
-    } while (i < 6);
-    if (CallRemoteService(g_padClients, 1, 0, request, 0x80, request, 0x80, 0, 0) < 0)
+    } while (i < PAD_ACTUATOR_BYTES);
+    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     if (request->result == 1)
-        SetPadRequestMode(port, slot, 2);
+        SetPadRequestMode(port, slot, PAD_REQUEST_BUSY);
     return request->result;
 }
 
-/* For an open slot with a valid reply of at least two, returns the four bytes of the newer frame
- * at +0x79 as one 32-bit mask (HasFullPadMask compares it with 0x3FFFF). */
+/* Returns the button mask of an open, identified controller whose mask is known, else 0
+ * (HasFullPadMask compares it with the full mask). */
 s32 GetPadButtonMask(s32 port, s32 slot)
 {
     PadFrame* frame;
@@ -480,11 +530,11 @@ s32 GetPadButtonMask(s32 port, s32 slot)
         return 0;
     if (frame->maskLevel < 2)
         return 0;
+    /* The u64 shifts are retail's: the plain int form compiles differently. */
     return frame->maskByte0 + ((u64)frame->maskByte1 << 8) + ((u64)frame->maskByte2 << 16) + ((u64)frame->maskByte3 << 24);
 }
 
-/* Sends the pad module command 10 with a mask for a slot and marks the request running on
- * success. */
+/* Asks the module to set a slot's button mask and marks the request running when sent. */
 s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
 {
     PadInfoRequest* request = (PadInfoRequest*)g_padRequest;
@@ -492,47 +542,46 @@ s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
     s32 result;
 
     request->data = mask;
-    request->command = 10;
+    request->command = PAD_COMMAND_SET_MASK;
     request->port = port;
     request->slot = slot;
-    status = CallRemoteService(g_padClients, 1, 0, request, 0x80, request, 0x80, 0, 0);
+    status = CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0);
     if (status < 0)
         return 0;
     result = request->result;
     if (result == 1) {
-        SetPadRequestMode(port, slot, 2);
+        SetPadRequestMode(port, slot, PAD_REQUEST_BUSY);
         result = request->result;
     }
     return result;
 }
 
-/* Tells whether an open slot's button mask (GetPadButtonMask) is 0x3FFFF (UpdatePadConnection calls
- * it). */
+/* Tells whether an open slot's controller reports the full button mask (UpdatePadConnection
+ * calls it). */
 s32 HasFullPadMask(s32 port, s32 slot)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
-    return GetPadButtonMask(port, slot) == 0x3FFFF;
+    return GetPadButtonMask(port, slot) == PAD_MASK_FULL;
 }
 
-/* Sends SendPadMaskRequest with the mask 0xFFF for an open slot (UpdatePadConnection calls it). */
+/* Asks for the button mask 0xFFF on an open slot (UpdatePadConnection calls it). */
 s32 SendFullPadMask(s32 port, s32 slot)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
-    return SendPadMaskRequest(port, slot, 0xFFF);
+    return SendPadMaskRequest(port, slot, PAD_MASK_REQUESTED);
 }
 
 LINKER_REMNANT(func_00204DA0);
 
-/* Sends the pad module command 0x12 and returns its result, the version whose major part
- * InitPadLibrary compares with 4. */
+/* Returns the module's version, major part in the second byte (InitPadLibrary checks it). */
 s32 GetPadModuleVersion(void)
 {
     PadRequest* request = (PadRequest*)g_padRequest;
 
-    request->command = 0x12;
-    if (CallRemoteService(g_padClients, 1, 0, request, 0x80, request, 0x80, 0, 0) < 0)
+    request->command = PAD_COMMAND_VERSION;
+    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     return request->result;
 }
@@ -544,10 +593,10 @@ ASM_FUNC(func_00204E20);
 void RefreshPadFrames(void* start, void* end)
 {
     u32 enabled = ReadCop0Status();
-    enabled &= 0x10000;
+    enabled &= COP0_STATUS_EIE;
     if (enabled)
         DisableInterrupts();
-    InvalidateDataCacheRange((u32)start & ~0x3F, (u32)end & ~0x3F);
+    InvalidateDataCacheRange((u32)start & ~DATA_CACHE_LINE_MASK, (u32)end & ~DATA_CACHE_LINE_MASK);
     if (enabled)
         EnableInterrupts();
 }

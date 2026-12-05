@@ -28,7 +28,7 @@ void* GetActiveSwitchedCollider();
 void* GetCurrentSwitchedCollider(void);
 s32 FindSwitchedColliderIndex(void* obj);
 void AddToSwitchedColliderList(SwitchedCollider* self);
-void RemoveFromSwitchedColliderList(SwitchedCollider* value);
+void RemoveFromSwitchedColliderList(SwitchedCollider* self);
 void RegisterSwitchedCollider(SwitchedCollider* self);
 void UnregisterSwitchedCollider(SwitchedCollider* self);
 void ActivateSwitchedColliderIndex(s32 index);
@@ -37,10 +37,10 @@ void ActivateSwitchedCollider(void* value);
 SwitchedColliderData* GetActiveSwitchedColliderData();
 void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out);
 void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value);
-void HandleStepSequenceSkipButtons(void* self, PadRecord* rec);
+void HandleStepSequenceSkipButtons(void* self, PadRecord* pad);
 void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt);
 void FinishSwitchedCollider(SwitchedCollider* self);
 void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
-void* GetSwitchedColliderTarget(SwitchedCollider* p);
+void* GetSwitchedColliderTarget(SwitchedCollider* self);
 
 #endif

@@ -18,7 +18,7 @@ struct Vec4;
 
 s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode);
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t);
+void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t);
 f32 ScoreRailAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetPointAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t);
@@ -32,7 +32,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad);
 void CollectPlayerTargetSpans(Player* self, TargetProbe* probe, u8* footPart);
 void UpdatePlayerTargetPhase(Player* self);
 void PinPlayerToTarget(Player* self);
-void SetPlayerOnOffPhase(Player* self, s32 n);
+void SetPlayerOnOffPhase(Player* self, s32 phase);
 void ResetPlayerOnOffObject(Player* self);
 void StepPlayerAlongTarget(Player* self);
 s32 HasNoAlertedGuardSquad(Player* self);

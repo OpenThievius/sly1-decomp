@@ -13,19 +13,23 @@ void SetupScreenElementText(PalScreenElement* self);
 void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
 
 // Starts the gauge's count from its episode's segments and returns the number of cells.
-static inline s32 StartGaugeCount(PalGaugeBar* g)
+static inline s32 StartGaugeCount(PalGaugeBar* gauge)
 {
-    s32 cells = g->segmentCount * g->cellsPerSegment;
-    g->segmentsLeft = g->segmentCount;
-    g->cellsLeft = g->cellsPerSegment;
+    s32 cells = gauge->segmentCount * gauge->cellsPerSegment;
+    gauge->segmentsLeft = gauge->segmentCount;
+    gauge->cellsLeft = gauge->cellsPerSegment;
     return cells;
 }
 
+// Sets up the gauge element (its init slot): font 4 at scale 1, the number of segments and cells
+// per segment by the current episode (the bar starts full in episodes 2 and 3, else rises to
+// full), the bar's place from the gauge constants, and the element's size and the letter's place
+// from the font: the icon above, then the letter centred below it.
 void InitGauge(PalGaugeBar* self)
 {
-    s32 n = 4;
+    s32 count = GAUGE_FONT;  // the font id, later the cell count
     SetupScreenElementText(self);
-    self->font = GetFontById(n);
+    self->font = GetFontById(count);
     self->scale = 1.0f;
     self->fillTarget = 1.0f;
     self->fill = 0.0f;
@@ -55,20 +59,20 @@ void InitGauge(PalGaugeBar* self)
     default:
         return;
     }
-    f32 t = self->scale;
-    self->barX = D_eu_0027DB00 * t;
-    self->barY = D_eu_0027DB04 * t;
-    self->barW = D_eu_0027DB08 * t;
-    self->barH = D_eu_0027DB0C * t;
-    PushFontScale(self->font, t, t);
-    f32 h = (f32)self->font->height * self->font->sy;
-    f32 w = self->font->Width(0x7A);
-    f32 h2 = (f32)self->font->height * self->font->sy;
-    SetScreenElementSize(self, h, (w + h2) + 5.0f);
+    f32 scale = self->scale;
+    self->barX = D_eu_0027DB00 * scale;
+    self->barY = D_eu_0027DB04 * scale;
+    self->barW = D_eu_0027DB08 * scale;
+    self->barH = D_eu_0027DB0C * scale;
+    PushFontScale(self->font, scale, scale);
+    f32 lineHeight = (f32)self->font->height * self->font->sy;
+    f32 iconWidth = self->font->Width(GAUGE_GLYPH_ICON);
+    f32 letterHeight = (f32)self->font->height * self->font->sy;
+    SetScreenElementSize(self, lineHeight, (iconWidth + letterHeight) + 5.0f);
     PopFontScale(self->font);
     self->changedAt = 0;
-    n = StartGaugeCount(self);
-    self->letterX = h * 0.5f;
-    self->letterY = (w + 5.0f) + h2 * 0.5f;
-    self->cellCount = n;
+    count = StartGaugeCount(self);
+    self->letterX = lineHeight * 0.5f;
+    self->letterY = (iconWidth + 5.0f) + letterHeight * 0.5f;
+    self->cellCount = count;
 }

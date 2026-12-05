@@ -35,66 +35,67 @@ void ResetRingBuffer(RingBuffer* ring)
     ring->space = ring->size;
 }
 
-// Reads up to n bytes (all of the free space where n is not positive or exceeds it) from the reader
-// port into the ring buffer, one contiguous run at a time up to the wrap point. Advances writePos
-// and the filled/written/space counters; gives back the bytes read. A non-positive n makes it do a
-// single pass.
-s32 FillRingBuffer(RingBuffer* self, s32 n, MemoryReader* port)
+// Reads up to maxBytes bytes (all of the free space where maxBytes is not positive or exceeds it)
+// from the reader into the ring buffer, one contiguous run at a time up to the wrap point. Advances
+// writePos and the filled/written/space counters; gives back the bytes read. A non-positive
+// maxBytes makes it do a single pass.
+s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
 {
     s32 total = 0;
-    s32 rem = n;
-    if (n <= 0 || self->space < n) {
-        rem = self->space;
+    s32 remaining = maxBytes;
+    if (maxBytes <= 0 || self->space < maxBytes) {
+        remaining = self->space;
     }
-    while (rem != 0) {
-        s32 avail = self->size - self->writePos;
-        s32 cnt = rem < avail ? rem : avail;
-        s32 got = port->methods->read((MemoryReader*)((u8*)port + port->methods->adj1), cnt, self->buf + self->writePos);
+    while (remaining != 0) {
+        s32 untilWrap = self->size - self->writePos;
+        s32 chunk = remaining < untilWrap ? remaining : untilWrap;
+        // The reader's virtual read, called on the reader adjusted by the vtable's this-offset
+        s32 got = reader->methods->read((MemoryReader*)((u8*)reader + reader->methods->adj1), chunk, self->buf + self->writePos);
         if (got == 0) {
             break;
         }
         total += got;
-        rem -= got;
+        remaining -= got;
         self->writePos += got;
         self->writePos %= self->size;
         self->filled += got;
         self->space -= got;
         self->written += got;
-        if (n <= 0) {
+        if (maxBytes <= 0) {
             break;
         }
     }
     return total;
 }
 
-// Moves up to n bytes (all of the filled bytes where n is not positive or exceeds them) from the
-// ring buffer into the sink, one contiguous run at a time up to the wrap point. Advances readPos
-// and updates the held/space counters by whether the sink reports itself idle; gives back the bytes
-// moved. A non-positive n makes it do a single pass.
-s32 DrainRingBuffer(RingBuffer* self, s32 n, TransferSink* sink)
+// Moves up to maxBytes bytes (all of the filled bytes where maxBytes is not positive or exceeds
+// them) from the ring buffer into the sink, one contiguous run at a time up to the wrap point.
+// Advances readPos; the moved bytes stay held (until ConsumeSpan) while the sink reports itself
+// idle, else they are free space at once. Gives back the bytes moved. A non-positive maxBytes makes
+// it do a single pass.
+s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
 {
     s32 total = 0;
-    s32 rem = n;
-    if (rem <= 0 || self->filled < rem)
-        rem = self->filled;
-    for (;;) {
-        if (rem == 0)
-            break;
+    s32 remaining = maxBytes;
+    if (remaining <= 0 || self->filled < remaining)
+        remaining = self->filled;
+    while (remaining != 0) {
         s32 chunk = self->size - self->readPos;
-        if (rem < chunk)
-            chunk = rem;
+        if (remaining < chunk)
+            chunk = remaining;
         s32 moved = sink->Put(chunk, self->buf + self->readPos);
         if (moved == 0)
             break;
-        self->readPos = (self->readPos += moved) % self->size;
+        self->readPos += moved;
+        self->readPos %= self->size;
         self->filled -= moved;
         if (sink->Idle() != 0)
             self->held += moved;
         else
             self->space += moved;
-        rem -= moved;
+        remaining -= moved;
         total += moved;
-        if (n <= 0)
+        if (maxBytes <= 0)
             break;
     }
     return total;
@@ -116,33 +117,33 @@ s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src)
     return 0;
 }
 
-// Releases n held bytes (all of them for 0) back as free space.
-void ConsumeSpan(RingBuffer* ring, s32 n)
+// Releases count held bytes (all of them for 0) back as free space, once the sink is done with them.
+void ConsumeSpan(RingBuffer* ring, s32 count)
 {
-    if (n == 0) {
-        n = ring->held;
-        if (n == 0) {
+    if (count == 0) {
+        count = ring->held;
+        if (count == 0) {
             return;
         }
     }
-    ring->space += n;
-    ring->held -= n;
+    ring->space += count;
+    ring->held -= count;
 }
 
 // Reads up to want bytes from the memory reader into dst, advances it and gives back the count
 // read.
 s32 ReadMemoryReader(MemoryReader* self, s32 want, void* dst)
 {
-    s32 n = self->remain;
+    s32 count = self->remain;
     u8* base = self->base;
     s32 pos = self->pos;
-    if (want < n) {
-        n = want;
+    if (want < count) {
+        count = want;
     }
-    CopyBytes(dst, base + pos, n);
-    self->pos += n;
-    self->remain -= n;
-    return n;
+    CopyBytes(dst, base + pos, count);
+    self->pos += count;
+    self->remain -= count;
+    return count;
 }
 
 // A reader that gives back no data: always 0.

@@ -10,6 +10,9 @@
 #include "asm_func.h"
 #include "system.h"
 
+// The COP0 Status register's EIE bit: interrupts are enabled (public EE documentation).
+#define COP0_STATUS_EIE 0x10000
+
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 s32 DisableInterruptCauseSyscall(s32 cause);
@@ -153,72 +156,49 @@ ASM_FUNC(func_001F6D20);
 
 ASM_FUNC(func_001F6D30);
 
-// Runs DisableInterruptCauseSyscall on a cause with interrupts held off while it runs (if they
-// were on), then restores them.
+// Calls a system call with interrupts held off while it runs, if they were on (the Status
+// register's EIE bit), then turns them back on; the four wrappers below are this around their call.
+template <s32 (*SystemCall)(s32)>
+inline s32 CallWithInterruptsHeld(s32 argument)
+{
+    u32 enabled = ReadCop0Status();
+    enabled &= COP0_STATUS_EIE;
+    if (enabled) {
+        DisableInterrupts();
+    }
+    s32 result = SystemCall(argument);
+    Sync();
+    if (enabled) {
+        EnableInterrupts();
+    }
+    return result;
+}
+
+// Disables an interrupt cause (DisableInterruptCauseSyscall) with interrupts held off.
 extern "C" s32 DisableInterruptCause(s32 cause)
 {
-    u32 enabled = ReadCop0Status();
-    enabled &= 0x10000;
-    if (enabled) {
-        DisableInterrupts();
-    }
-    s32 result = DisableInterruptCauseSyscall(cause);
-    Sync();
-    if (enabled) {
-        EnableInterrupts();
-    }
-    return result;
+    return CallWithInterruptsHeld<DisableInterruptCauseSyscall>(cause);
 }
 
-// Runs EnableInterruptCauseSyscall (0x14) on a cause the same way; InitDisplay and InitRenderFrames
-// call it after AddInterruptHandler.
+// Enables an interrupt cause (EnableInterruptCauseSyscall, 0x14) with interrupts held off;
+// InitDisplay and InitRenderFrames call it after AddInterruptHandler.
 s32 EnableInterruptCause(s32 cause)
 {
-    u32 enabled = ReadCop0Status();
-    enabled &= 0x10000;
-    if (enabled) {
-        DisableInterrupts();
-    }
-    s32 result = EnableInterruptCauseSyscall(cause);
-    Sync();
-    if (enabled) {
-        EnableInterrupts();
-    }
-    return result;
+    return CallWithInterruptsHeld<EnableInterruptCauseSyscall>(cause);
 }
 
-// Runs DisableDmaInterruptSyscall (0x17) on a channel the same way; ShutDownCommandChannel and the
-// colour conversion's set-ups call it.
+// Disables a DMA channel's interrupt (DisableDmaInterruptSyscall, 0x17) with interrupts held off;
+// ShutDownCommandChannel and the colour conversion's set-ups call it.
 s32 DisableDmaInterrupt(s32 channel)
 {
-    u32 enabled = ReadCop0Status();
-    enabled &= 0x10000;
-    if (enabled) {
-        DisableInterrupts();
-    }
-    s32 result = DisableDmaInterruptSyscall(channel);
-    Sync();
-    if (enabled) {
-        EnableInterrupts();
-    }
-    return result;
+    return CallWithInterruptsHeld<DisableDmaInterruptSyscall>(channel);
 }
 
-// Runs EnableDmaInterruptSyscall (0x16) on a channel the same way; InitCommandChannel and the
-// colour conversion's set-ups call it.
+// Enables a DMA channel's interrupt (EnableDmaInterruptSyscall, 0x16) with interrupts held off;
+// InitCommandChannel and the colour conversion's set-ups call it.
 s32 EnableDmaInterrupt(s32 channel)
 {
-    u32 enabled = ReadCop0Status();
-    enabled &= 0x10000;
-    if (enabled) {
-        DisableInterrupts();
-    }
-    s32 result = EnableDmaInterruptSyscall(channel);
-    Sync();
-    if (enabled) {
-        EnableInterrupts();
-    }
-    return result;
+    return CallWithInterruptsHeld<EnableDmaInterruptSyscall>(channel);
 }
 
 char D_00276970[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };

@@ -9,20 +9,19 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
     }
     g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_NONE;
     switch (state) {
-    case CLOCKWERK_HEAD_STATE_FIGHT:
-        {
-            PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
-            bar->segmentsLeft = bar->segmentCount = 4;
-            bar->cellsLeft = bar->cellsPerSegment = 4;
-            bar->cellCount = 0x10;
-            bar->fillTarget = 1.0f;
-            bar->fill = 0.0f;
-            bar->changedAt = -1.0f;
-        }
+    case CLOCKWERK_HEAD_STATE_FIGHT: {
+        PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
+        bar->segmentsLeft = bar->segmentCount = CLOCKWERK_HEAD_METER_SEGMENTS;
+        bar->cellsLeft = bar->cellsPerSegment = CLOCKWERK_HEAD_METER_CELLS_PER_SEGMENT;
+        bar->cellCount = CLOCKWERK_HEAD_HITS;
+        bar->fillTarget = 1.0f;
+        bar->fill = 0.0f;
+        bar->changedAt = -1.0f;
         SetWorldActiveFollower(self->world, self);
         break;
+    }
     case CLOCKWERK_HEAD_STATE_DEFEATED:
-        MarkBossBeaten(5);
+        MarkBossBeaten(CLOCKWERK_EPISODE);
         StartMemoryCardSave(&g_memoryCard);
         break;
     }

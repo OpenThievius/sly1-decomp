@@ -58,4 +58,12 @@ typedef char check_PacketWriter[sizeof(PacketWriter) == 0x30 ? 1 : -1];
 // The cast between a pointer and an integer is the operation itself (a mask on the address).
 #define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & 0xFFFFFFF))
 
+// A DMA source-chain tag's id, in bits 28 to 30 of its first word (the quadword count in the low
+// 16 bits, the address in the high word); the tag's second dword is zero or a VIF code.
+#define DMA_TAG_CNT 0x10000000       // the data follows the tag
+#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (stalls on the VIF)
+#define DMA_TAG_CALL 0x50000000      // the tag's address holds a chain ending in a RET tag
+#define DMA_TAG_RET 0x60000000       // back after the CALL tag
+#define DMA_TAG_END 0x70000000       // the chain ends after this tag's data
+
 #endif

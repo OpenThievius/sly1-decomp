@@ -63,10 +63,7 @@ struct Pickup : PlacedObject {
     Vec4 motionPos;         // 0x2F0: pushed clear of what it overlaps (BouncePickupOffSurfaces)
     Vec4 motionVel;         // 0x300: its motion, split along the push (BouncePickupOffSurfaces)
     Vec4 motionAccel;       // 0x310: the push (ApplyPickupScale sets it, MovePickup adds it to the motion)
-    union {
-        f32 glintChance;    // 0x320: the chance of a glint (effect 0x19) as its face turns past the camera [inference: a glint]
-        s32 i320;
-    };
+    f32 glintChance;        // 0x320: the chance of a glint (effect 0x19) as its face turns past the camera [inference: a glint]
     PlacedObject* glintAnchorAway; // 0x324: where the glint goes when it turns away from the camera
     PlacedObject* glintAnchorToward; // 0x328: and toward it (UpdatePickup)
     s32 belowCameraPlane;   // 0x32C: which side of the camera's plane it was last frame
@@ -76,10 +73,7 @@ struct Pickup : PlacedObject {
     s32 landed;             // 0x33C: set once it has landed on a slope (BouncePickupOffSurfaces)
     s32 collectible;        // 0x340: touch and contact collect it only when set; a nitro clears it
     f32 f344;               // 0x344
-    union {
-        f32 minBounceSpeed; // 0x348
-        s32 i348;
-    };
+    f32 minBounceSpeed;     // 0x348: the least speed a bounce off the floor keeps (BouncePickupOffSurfaces)
     f32 collisionRadius;    // 0x34C: the sphere it bounces with
     f32 touchRadius;        // 0x350: how close Sly's mesh must come to collect it
     f32 bounceRetention;    // 0x354

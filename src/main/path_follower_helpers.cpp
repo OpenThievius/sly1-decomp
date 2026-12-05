@@ -32,6 +32,7 @@
 #include "object_finder.h"
 #include "state_graph.h"
 #include "effect_spawner.h"
+#include "path_race.h"
 #include "functions/flagged_object.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
@@ -44,10 +45,41 @@
 // A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"
 
+// The follower's wheels: the first two are the front ones, which steer [inference: left and right
+// from the tilt's signs].
+enum FollowerWheel {
+    FOLLOWER_WHEEL_FRONT_LEFT = 0,
+    FOLLOWER_WHEEL_FRONT_RIGHT = 1,
+    FOLLOWER_WHEEL_REAR_LEFT = 2,
+    FOLLOWER_WHEEL_REAR_RIGHT = 3,
+    FOLLOWER_WHEEL_COUNT = 4
+};
+
+// A wheel throws its first emitter's particles only above this speed.
+#define WHEEL_PARTICLE_MIN_SPEED 500.0f
+// The sound bank whose levels use the narrower turn range [inference: one vehicle's set].
+#define WHEEL_PARTICLE_NARROW_SOUND_BANK 3
+// The flags of every wheel emission (the emitter's own meaning).
+#define WHEEL_EMIT_FLAGS 0xC0
+// PathEmitter's table slot (byte offset) that emits a WheelEmit.
+#define PATH_EMITTER_EMIT_SLOT 0x7C
+
+// The race progress: three markers a lap, each worth a tenth of the assist's rise; the first
+// three places always raise it.
+#define RACE_MARKERS_PER_LAP 3
+#define RACE_PROGRESS_PER_MARKER 0.1f
+#define RACE_ASSIST_PLACES 3
+
+// PathMarker::kind as AdvancePathFollowerEntry reads it.
+enum PathMarkerKind {
+    PATH_MARKER_KIND_LAP = 0,       // a lap marker, passed in order
+    PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
+};
+
 // The record a wheel's emitter (PathEmitter's slot at 0x7C) takes: flags, the spawn data and
 // how many to spawn.
 struct WheelEmit {
-    s32 flags;              // 0x00: 0xC0
+    s32 flags;              // 0x00: WHEEL_EMIT_FLAGS
     u8 pad04[0x3C - 0x04];
     void* spawn;            // 0x3C: the WheelSpawn
     s32 count;              // 0x40
@@ -92,106 +124,112 @@ f32 g_followerSlideGainCoefficients[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_followerSlideGainLimits[2] = { 0.0f, 1.0f };
 f32 g_followerSlideSidewaysFactor = 0.75f;
 
-// The wheels' particles: the nitro effect's fade over the boost, then for each wheel the emitters of its two
-// spawn counts (the first with a random turn and tilt, the second plain).
+// The wheels' particles, each frame the follower runs: the nitro effect's fade over the boost,
+// then for each wheel the emitters of its two owed particle counts (the first thrown back with a
+// random turn and tilt, the second plain at the contact).
 void EmitPathFollowerWheelParticles(PathFollower* self)
 {
     // The nitro's effect fades with the boost and stops at nothing.
     if (self->nitroEffect != 0) {
-        f32 t = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
-        self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(t));
-        EffectSpawner* o = self->nitroEffect;
-        if (o->rateScale == 0.0f) {
-            ((void (*)(BaseObject*))o->desc->removeFromParent)(o);
+        f32 boostFraction = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
+        self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(boostFraction));
+        EffectSpawner* effect = self->nitroEffect;
+        if (effect->rateScale == 0.0f) {
+            ((void (*)(BaseObject*))effect->desc->removeFromParent)(effect);
         }
     }
     f32 one = 1.0f;
     f32 zero = 0.0f;
     WheelSpawn spawn;
-    for (u32 i = 0; i < 4; i++) {
-        FollowerObjectSlot* s = &self->wheels[i];
+    for (u32 wheel = 0; wheel < FOLLOWER_WHEEL_COUNT; wheel++) {
+        FollowerObjectSlot* slot = &self->wheels[wheel];
         // The first emitter, when it owes a particle and the follower is fast: thrown back from
         // the wheel's contact at the follower's speed, turned and tilted at random (the front
         // wheels also by the steering).
-        if (one <= s->firstEmitterOwed) {
-            if (500.0f < self->targetSpeed) {
-                Vec4 off;
-                Vec4 dir;
-                Mat3 m;
-                Mat3 n;
-                f32* range = (g_currentWorld->soundBank == 3) ? g_wheelParticleTurnRangeBank3 : g_wheelParticleTurnRange;
-                // The angle is a statement of its own: &m is formed at the call, after it.
-                f32 a = RandomFloatInRange(range[0], range[1]);
-                BuildAxisAngleMatrix(&g_unitYVector, a, &m);
+        if (one <= slot->firstEmitterOwed) {
+            if (WHEEL_PARTICLE_MIN_SPEED < self->targetSpeed) {
+                Vec4 radiusOffset;
+                Vec4 direction;
+                Mat3 rotation;
+                Mat3 tiltRotation;
+                f32* turnRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_NARROW_SOUND_BANK) ? g_wheelParticleTurnRangeBank3 : g_wheelParticleTurnRange;
+                // The angle is a statement of its own: &rotation is formed at the call, after it.
+                f32 turn = RandomFloatInRange(turnRange[0], turnRange[1]);
+                BuildAxisAngleMatrix(&g_unitYVector, turn, &rotation);
                 // The tilt's range through a pointer, as the turn's: loop.c then moves its
                 // address out of the loop with the %hi of its first word.
-                f32* tilt = g_wheelParticleTiltRange;
-                f32 b = RandomFloatInRange(tilt[0], tilt[1]);
-                switch ((s32)i) {
-                case 0:
-                    b = b + self->steerAngle;
+                f32* tiltRange = g_wheelParticleTiltRange;
+                f32 tilt = RandomFloatInRange(tiltRange[0], tiltRange[1]);
+                switch ((s32)wheel) {
+                case FOLLOWER_WHEEL_FRONT_LEFT:
+                    tilt = tilt + self->steerAngle;
                     break;
-                case 1:
-                    b = self->steerAngle - b;
+                case FOLLOWER_WHEEL_FRONT_RIGHT:
+                    tilt = self->steerAngle - tilt;
                     break;
-                case 2:
+                case FOLLOWER_WHEEL_REAR_LEFT:
                     break;
-                case 3:
-                    b = -b;
+                case FOLLOWER_WHEEL_REAR_RIGHT:
+                    tilt = -tilt;
                     break;
                 }
-                s32 front = (s32)i < 2;
-                BuildAxisAngleMatrix(&g_unitZVector, b, &n);
-                MulRotation(&m, n, m);
-                TransformPointBetweenFrames(0, self, &s->contactPoint, &spawn.pos);
-                // The offset stored in each arm: the join after them makes CSE read it back
-                // from memory, as retail does; cross-jumping merges the two tails.
-                if (front) {
-                    Vu0::Q(off) = Vu0::FromFloats(zero, zero, self->frontWheelRadius);
+                s32 isFront = (s32)wheel < FOLLOWER_WHEEL_REAR_LEFT;
+                BuildAxisAngleMatrix(&g_unitZVector, tilt, &tiltRotation);
+                MulRotation(&rotation, tiltRotation, rotation);
+                TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
+                // The start: the contact moved up to the wheel's centre and back down along the
+                // turned axis, so the particle leaves the rim. The offset is stored in each arm:
+                // the join after them makes CSE read it back from memory, as retail does;
+                // cross-jumping merges the two tails.
+                if (isFront) {
+                    Vu0::Q(radiusOffset) = Vu0::FromFloats(zero, zero, self->frontWheelRadius);
                 } else {
-                    Vu0::Q(off) = Vu0::FromFloats(zero, zero, self->rearWheelRadius);
+                    Vu0::Q(radiusOffset) = Vu0::FromFloats(zero, zero, self->rearWheelRadius);
                 }
-                Vu0::Q(spawn.pos) = Vu0::Sub(Vu0::Add(Vu0::Q(spawn.pos), Vu0::Q(off)),
-                                             Vu0::Rotate(m, Vu0::Q(off)));
-                TransformDirectionBetweenFrames(0, self, &s->contactDirection, &dir);
-                BuildBasisFromX(&dir, &spawn.basis);
+                Vu0::Q(spawn.pos) = Vu0::Sub(Vu0::Add(Vu0::Q(spawn.pos), Vu0::Q(radiusOffset)),
+                                             Vu0::Rotate(rotation, Vu0::Q(radiusOffset)));
+                TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
+                BuildBasisFromX(&direction, &spawn.basis);
                 Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, zero, zero);
-                Vu0::Q(spawn.vel) = Vu0::RotateUntied(m, Vu0::Q(spawn.vel));
-                WheelEmit rec;
-                rec.flags = 0xC0;
-                rec.count = (s32)s->firstEmitterOwed;
-                rec.spawn = &spawn;
-                PathEmitter* e = (self->activeZone != 0) ? self->activeZone->firstEmitter : self->firstEmitter;
-                if (e != 0) {
-                    if (e->takesLocalSpawn == 0) {
+                Vu0::Q(spawn.vel) = Vu0::RotateUntied(rotation, Vu0::Q(spawn.vel));
+                WheelEmit emission;
+                emission.flags = WHEEL_EMIT_FLAGS;
+                emission.count = (s32)slot->firstEmitterOwed;
+                emission.spawn = &spawn;
+                // The zone's emitter while in one, else the follower's own.
+                PathEmitter* emitter = (self->activeZone != 0) ? self->activeZone->firstEmitter : self->firstEmitter;
+                if (emitter != 0) {
+                    if (emitter->takesLocalSpawn == 0) {
                         TransformStateToAncestorFrame(self, 0, &spawn.pos, &spawn.basis, &spawn.vel, 0);
                     }
-                    ((EmitFn)e->vt[0x7C / 4])(e, &rec);
+                    ((EmitFn)emitter->vt[PATH_EMITTER_EMIT_SLOT / 4])(emitter, &emission);
                 }
             }
-            s->firstEmitterOwed = s->firstEmitterOwed - (f32)(s32)s->firstEmitterOwed;
+            // Keep the fraction of a particle still owed.
+            slot->firstEmitterOwed = slot->firstEmitterOwed - (f32)(s32)slot->firstEmitterOwed;
         }
         // The second emitter: plain particles at the contact.
-        if (one <= s->secondEmitterOwed) {
-            Vec4 dir;
-            WheelEmit rec;
-            FillMemory(&spawn, 0, 0x60);
-            TransformPointBetweenFrames(0, self, &s->contactPoint, &spawn.pos);
-            TransformDirectionBetweenFrames(0, self, &s->contactDirection, &dir);
-            BuildBasisFromX(&dir, &spawn.basis);
-            rec.flags = 0xC0;
-            rec.count = (s32)s->secondEmitterOwed;
-            rec.spawn = &spawn;
-            PathEmitter* e = (self->activeZone != 0) ? self->activeZone->secondEmitter : self->secondEmitter;
-            if (e != 0) {
-                ((EmitFn)e->vt[0x7C / 4])(e, &rec);
+        if (one <= slot->secondEmitterOwed) {
+            Vec4 direction;
+            WheelEmit emission;
+            FillMemory(&spawn, 0, sizeof(spawn));
+            TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
+            TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
+            BuildBasisFromX(&direction, &spawn.basis);
+            emission.flags = WHEEL_EMIT_FLAGS;
+            emission.count = (s32)slot->secondEmitterOwed;
+            emission.spawn = &spawn;
+            PathEmitter* emitter = (self->activeZone != 0) ? self->activeZone->secondEmitter : self->secondEmitter;
+            if (emitter != 0) {
+                ((EmitFn)emitter->vt[PATH_EMITTER_EMIT_SLOT / 4])(emitter, &emission);
             }
-            s->secondEmitterOwed = s->secondEmitterOwed - (f32)rec.count;
+            slot->secondEmitterOwed = slot->secondEmitterOwed - (f32)emission.count;
         }
     }
 }
 
-// Spends a nitro: its boost starts now (nitroTime) and its effect object is started (slot 2).
+// Spends a nitro when the driver fires one: its boost starts now (nitroTime) and its effect
+// object is added back to the world (EmitPathFollowerWheelParticles fades and removes it).
 void UseNitro(PathFollower* self)
 {
     self->nitroTime = g_gameTime;
@@ -202,92 +240,92 @@ void UseNitro(PathFollower* self)
     }
 }
 
-// Records the follower's race progress: from its lap and marker (3 markers per lap, a tenth each,
-// kept 0..1) it raises the assist level and extra-life meter when it is in the first places (or the place's bit is set
-// in the entry), and then goes on with the places behind it.
+// Records how far the player's follower got in a lost race (AdvancePathFollowerEntry when a rival
+// finished first, ActivatePauseMenuSelection on a retry): from its laps and marker (three markers
+// a lap, a tenth each, kept 0..1) it raises the assist level when it is in the first three places
+// (or its place was reached before), and marks its place and every place behind it reached in the
+// level's record.
 void RecordPathFollowerProgress(PathFollower* self)
 {
     f32 lo = 0.0f;
     f32 hi = 1.0f;
-    s32 idx = self->lap - 1;
-    f32 f = (f32)(idx * 3 + self->currentMarker->index) * 0.1f;
-    if (f < lo) {
-        f = lo;
-    } else if (hi < f) {
-        f = hi;
+    s32 lapsDone = self->lap - 1;
+    f32 progress = (f32)(lapsDone * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
+    if (progress < lo) {
+        progress = lo;
+    } else if (hi < progress) {
+        progress = hi;
     }
     // In the first three places, or a place reached before, the assist rises; then this place and
-    // every place behind it are marked reached in the level's record.
-    s32 mark = self->placeCount - self->place;
-    s32 t = 0;
-    if (mark >= 3) {
-        s32 mk = 1 << (mark & 7);
-        t = g_currentLevel->progressMarks[mark / 8] & mk;
+    // every place behind it are marked reached in the level's record (a bit per place).
+    s32 placeMark = self->placeCount - self->place;
+    s32 reachedBefore = 0;
+    if (placeMark >= RACE_ASSIST_PLACES) {
+        s32 bit = 1 << (placeMark & 7);
+        reachedBefore = g_currentLevel->progressMarks[placeMark / 8] & bit;
     }
-    if (mark < 3 || t) {
-        RaiseAssistForFailure(&g_assistController, f);
+    if (placeMark < RACE_ASSIST_PLACES || reachedBefore) {
+        RaiseAssistForFailure(&g_assistController, progress);
     }
-    if (mark >= 0) {
-        do {
-            LevelRecord* g = g_currentLevel;
-            u8* bb = g->progressMarks;
-            u8* byte = bb + mark / 8;
-            s32 mask = 1 << (mark & 7);
-            if ((*byte & mask) == 0) {
-                *byte = (u8)(*byte | mask);
-                g->progressMarkCount++;
-            }
-            mark--;
-        } while (mark >= 0);
+    for (; placeMark >= 0; placeMark--) {
+        LevelRecord* level = g_currentLevel;
+        u8* marks = level->progressMarks;
+        u8* byte = marks + placeMark / 8;
+        s32 bit = 1 << (placeMark & 7);
+        if ((*byte & bit) == 0) {
+            *byte = (u8)(*byte | bit);
+            level->progressMarkCount++;
+        }
     }
 }
 
-// For each entry marker the follower moves into or out of: kind 0 advances the current entry,
-// counts the laps and at the last one moves the state walker on; kind 1 holds the marker at +0xAFC
-// while inside it. Its loop's constants leave the loop as retail's only at this file's threshold
-// of 94 (docs/toolchain/loops.md, "A threshold of 94").
-void AdvancePathFollowerEntry(PathFollower* self, s32 v)
+// For each entry marker the follower moves into or out of, each frame it drives: a lap marker
+// entered in order advances the current marker, counts the laps and past the last one moves the
+// race's state walker on; a zone marker is the follower's active zone (activeZone) while inside
+// it. Its loop's constants leave the loop as retail's only at this file's threshold of 94
+// (docs/toolchain/loops.md, "A threshold of 94").
+void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
-        PathMarker* e = &self->markers[i];
-        s32 r = TestPointAgainstObjectShape((ObjectGatherer*)e->item, &self->pos);
-        if (r == e->inside) {
+        PathMarker* marker = &self->markers[i];
+        s32 inside = TestPointAgainstObjectShape((ObjectGatherer*)marker->item, &self->pos);
+        if (inside == marker->inside) {
             continue;
         }
-        s32 kind = e->kind;
-        e->inside = r;
+        s32 kind = marker->kind;
+        marker->inside = inside;
         switch (kind) {
         // A lap marker entered in order: the first marker ends a lap; past the last lap the race
-        // walker moves on (0x432 for the player first, 0x430 for another racer first, 0x431 for
-        // the player after).
-        case 0:
-            if (r != 0 && e->next == self->currentMarker) {
-                self->currentMarker = e;
-                if (e == self->firstMarker) {
-                    s32 n = self->lap + 1;
-                    self->lap = n;
-                    if (self->lapCount < n) {
-                        void* w = ((StateGraph*)FindFirstObjectById(self->world, 4, 0x42C, self))->walkers.head;
+        // walker moves on (won for the player first, rival finished for another racer first,
+        // lost for the player after).
+        case PATH_MARKER_KIND_LAP:
+            if (inside != 0 && marker->next == self->currentMarker) {
+                self->currentMarker = marker;
+                if (marker == self->firstMarker) {
+                    s32 lap = self->lap + 1;
+                    self->lap = lap;
+                    if (self->lapCount < lap) {
+                        void* walker = ((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self))->walkers.head;
                         s32 key;
-                        GetStateWalkerTargetKey((StateWalker*)w, &key);
+                        GetStateWalkerTargetKey((StateWalker*)walker, &key);
                         if (key == -1) {
-                            GetStateWalkerCurrentKey((StateWalker*)w, &key);
+                            GetStateWalkerCurrentKey((StateWalker*)walker, &key);
                         }
                         if (self == GetActiveSwitchedCollider()) {
                             self->lap = self->lapCount;
                         }
                         switch (key) {
-                        case 0x42F:
+                        case RACE_KEY_RACING:
                             if (self == GetActiveSwitchedCollider()) {
-                                SetStateWalkerTarget((StateWalker*)w, 0x432);
+                                SetStateWalkerTarget((StateWalker*)walker, RACE_KEY_WON);
                                 ResetAssist(&g_assistController);
                             } else {
-                                SetStateWalkerTarget((StateWalker*)w, 0x430);
+                                SetStateWalkerTarget((StateWalker*)walker, RACE_KEY_RIVAL_FINISHED);
                             }
                             break;
-                        case 0x430:
+                        case RACE_KEY_RIVAL_FINISHED:
                             if (self == GetActiveSwitchedCollider()) {
-                                SetStateWalkerTarget((StateWalker*)w, 0x431);
+                                SetStateWalkerTarget((StateWalker*)walker, RACE_KEY_LOST);
                                 RecordPathFollowerProgress(self);
                             }
                             break;
@@ -297,9 +335,9 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
             }
             break;
         // A zone marker: its emitters while inside.
-        case 1:
-            if (r != 0) {
-                self->activeZone = (PathEmitters*)e;
+        case PATH_MARKER_KIND_ZONE:
+            if (inside != 0) {
+                self->activeZone = (PathEmitters*)marker;
             } else {
                 self->activeZone = 0;
             }
@@ -309,8 +347,11 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
 }
 
 // Per-frame update of the follower's engine sound (when its sound is playing): eases a speed value
-// toward the target speed (as a 0..1 fraction of g_followerSoundSpeedScale) and derives the sound's
-// pitch and volume from it and from how much of the velocity is along the follower's forward axis.
+// toward the target speed (as a 0..1 fraction of g_followerSoundSpeedScale) and derives the two
+// engine sounds' pitch and volume from it and from how much of the velocity is along the
+// follower's forward axis, then the tyres' slide sound from its sideways drift. Each curve is a
+// quadratic of the mix, clamped to its limits. (The three 0..1 clamps are written out: an inline
+// clamp helper changes the code.)
 void UpdatePathFollowerSound(PathFollower* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
@@ -318,25 +359,25 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
         return;
     }
     // The engines: their pitch and volume from a mix of the forward speed and the eased speed.
-    f32 t = self->targetSpeed / g_followerSoundSpeedScale;
+    f32 targetFraction = self->targetSpeed / g_followerSoundSpeedScale;
     f32 lo = 0.0f;
     f32 hi = 1.0f;
-    if (t < lo) {
-        t = lo;
-    } else if (hi < t) {
-        t = hi;
+    if (targetFraction < lo) {
+        targetFraction = lo;
+    } else if (hi < targetFraction) {
+        targetFraction = hi;
     }
-    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, t, dt, (RampProfile*)g_followerSpeedRamp, 0);
-    f32 fwd = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
+    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, (RampProfile*)g_followerSpeedRamp, 0);
+    f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
     f32 lo1 = 0.0f;
     f32 hi1 = 1.0f;
     f32 share;
-    if (fwd < lo1) {
+    if (forwardFraction < lo1) {
         share = lo1;
-    } else if (hi1 < fwd) {
+    } else if (hi1 < forwardFraction) {
         share = hi1;
     } else {
-        share = fwd;
+        share = forwardFraction;
     }
     f32 mix = ((ValueRange*)g_followerSoundMixLimits)->Limit(((QuadraticCurve*)g_followerSoundMixCoefficients)->Eval(self->drive));
     mix = (1.0f - mix) * share + mix * g_followerSoundBoost * self->soundSpeed;
@@ -347,21 +388,21 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     SetSoundRecordVolume(*(PlayingSound**)self->engineSoundB,
                          ((ValueRange*)g_followerEngineBVolumeLimits)->Clamp(((QuadraticCurve*)g_followerEngineBVolumeCoefficients)->Eval(mix)));
     // The slide: by the sideways drift (and the overspeed), scaled by the drive.
-    Vec4 local;
+    Vec4 localVelocity;
     Vec4 drift;
-    TransformDirectionBetweenFrames(0, self, &self->velocity, &local);
-    Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(local), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
+    TransformDirectionBetweenFrames(0, self, &self->velocity, &localVelocity);
+    Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(localVelocity), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
     drift.x = drift.x * g_followerSlideSidewaysFactor;
-    f32 d = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;
+    f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;
     f32 lo2 = 0.0f;
     f32 hi2 = 1.0f;
     f32 slide;
-    if (d < lo2) {
+    if (driftFraction < lo2) {
         slide = lo2;
-    } else if (hi2 < d) {
+    } else if (hi2 < driftFraction) {
         slide = hi2;
     } else {
-        slide = d;
+        slide = driftFraction;
     }
     slide = slide * ((ValueRange*)g_followerSlideGainLimits)->Clamp(((QuadraticCurve*)g_followerSlideGainCoefficients)->Eval(self->drive));
     SetSoundRecordPitch(*(PlayingSound**)self->slideSound, ((QuadraticCurve*)g_followerSlidePitchCoefficients)->Eval(slide) + self->slidePitchOffset);

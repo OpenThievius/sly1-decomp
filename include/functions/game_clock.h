@@ -8,7 +8,7 @@
 
 struct GameClock;
 
-void SetGameClockScale(f32 x);
+void SetGameClockScale(f32 scale);
 void AdvanceGameClock(GameClock* self);
 void AdvanceGameClockElapsed(GameClock* self);
 void SetGameClockTime(GameClock* self, f32 value);

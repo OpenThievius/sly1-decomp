@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_level_info.h"
 // The id of the level that has this key in any language (FindLevelInfoByAnyKey), or -1.
 u8* FindLevelInfoByAnyKey(u8* a0);
 
-s32 GetLevelIdByKey(LevelInfo* key)
+s32 GetLevelIdByKey(LevelInfo* worldKey)
 {
-    u8* o = FindLevelInfoByAnyKey((u8*)key);
-    s32 r;
+    PalLevelInfo* level = (PalLevelInfo*)FindLevelInfoByAnyKey((u8*)worldKey);
+    s32 id;
 
-    if (o != 0) {
-        r = *(s32*)(o + 0xA0);
+    if (level != 0) {
+        id = level->id;
     } else {
-        r = -1;
+        id = -1;
     }
-    return r;
+    return id;
 }

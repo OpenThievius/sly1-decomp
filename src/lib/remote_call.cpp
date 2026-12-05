@@ -14,6 +14,33 @@
 #include "asm_func.h"
 #include "functions/command_channel.h"
 #include "functions/request_thread.h"
+#include "ee_registers.h"
+
+// The commands of the remote calls on the command channel.
+#define REMOTE_CMD_EE_READY 0x80000002      // this side's remote calls are up (also the IOP register that says so)
+#define REMOTE_CMD_REPLY 0x80000008         // a reply to the other side's request
+#define REMOTE_CMD_BIND 0x80000009          // look a service up by its id
+#define REMOTE_CMD_CALL 0x8000000A          // a request to a service
+#define REMOTE_CMD_IOP_CALL 0x8000000C      // a call from the IOP that only needs an answer
+
+// RemoteCallPacket::flags: bit 0 the packet is in use; bits 16 up its index in the pool.
+#define REMOTE_PACKET_IN_USE 0x1
+#define REMOTE_PACKET_TAKEN 0x5             // what TakeRequestPacket sets beside the index (bit 2 [inference: the request kind])
+#define REMOTE_PACKET_INDEX_SHIFT 16
+#define REMOTE_PACKET_SIZE 0x40
+#define REMOTE_POOL_PACKETS 0x20            // packets in each pool (0x800 bytes)
+
+// The mode bits of BindRemoteService and CallRemoteService.
+#define REMOTE_MODE_NO_WAIT 0x1             // return once sent; a call's callback runs on the reply
+#define REMOTE_MODE_NO_WRITEBACK 0x2        // the buffers are already out of the data cache
+
+// What BindRemoteService and CallRemoteService return.
+enum RemoteCallResult {
+    REMOTE_CALL_OK = 0,
+    REMOTE_CALL_NO_PACKET = -1,
+    REMOTE_CALL_NOT_SENT = -2,
+    REMOTE_CALL_NO_SEMAPHORE = -3,
+};
 
 // A packet of the command channel: the channel's header, then the request. This is a request of
 // this side, taken from the pool of TakeRequestPacket: its self word is its own address, and a
@@ -44,10 +71,10 @@ struct IopCallPacket {
     u32 self;
     s32 id;
     u32 client;
-    u32 cmd;
-    s32 f24;
-    s32 f28;
-    s32 f2C;
+    u32 cmd;                // 0x20: what the IOP asks (an IOP call's first word, a lookup's service id)
+    s32 arg0;               // 0x24: an IOP call's second and third words; a lookup reply's record,
+    s32 arg1;               // 0x28: call address and word 0x14 of the service
+    s32 arg2;               // 0x2C
     s32 f30;
     s32 f34;
     s32 f38;
@@ -164,7 +191,7 @@ static RemoteCallState g_remoteCallState;
 
 // Sets the remote calls up once: the command channel, the three packet pools (32 packets of 0x40
 // bytes each, used uncached) and the four command handlers, then tells the IOP this side is
-// ready (command 0x80000002) unless it already knows.
+// ready (REMOTE_CMD_EE_READY) unless it already knows.
 extern "C" void InitRemoteCalls(s32 mode)
 {
     DisableInterrupts();
@@ -177,33 +204,33 @@ extern "C" void InitRemoteCalls(s32 mode)
     InitCommandChannel();
     DisableInterrupts();
     RemoteCallState* state = &g_remoteCallState;
-    state->packets = (RemoteCallPacket*)((u32)D_00626000 | 0x20000000);
-    state->packetCount = 0x20;
+    state->packets = (RemoteCallPacket*)((u32)D_00626000 | EE_UNCACHED);
+    state->packetCount = REMOTE_POOL_PACKETS;
     state->fC = 0;
     state->f10 = 0;
-    state->replies = (IopCallPacket*)((u32)D_00626800 | 0x20000000);
-    state->replyCount = 0x20;
-    state->thirdPool = (RemoteCallPacket*)((u32)D_00627000 | 0x20000000);
-    state->thirdPoolCount = 0x20;
+    state->replies = (IopCallPacket*)((u32)D_00626800 | EE_UNCACHED);
+    state->replyCount = REMOTE_POOL_PACKETS;
+    state->thirdPool = (RemoteCallPacket*)((u32)D_00627000 | EE_UNCACHED);
+    state->thirdPoolCount = REMOTE_POOL_PACKETS;
     state->replyCursor = 0;
     // The id counter is set after the pools: Sony's compiler then stores it after the pool
     // sizes (docs/TOOLCHAIN.md, "A run of stores in two alias classes").
     state->nextId = 1;
-    SetCommandHandler(0x80000008, (CommandHandler)HandleRemoteCallReply, state);
-    SetCommandHandler(0x80000009, (CommandHandler)AnswerServiceLookup, state);
-    SetCommandHandler(0x8000000A, (CommandHandler)QueueServerRequest, state);
-    SetCommandHandler(0x8000000C, (CommandHandler)AnswerIopCall, state);
+    SetCommandHandler(REMOTE_CMD_REPLY, (CommandHandler)HandleRemoteCallReply, state);
+    SetCommandHandler(REMOTE_CMD_BIND, (CommandHandler)AnswerServiceLookup, state);
+    SetCommandHandler(REMOTE_CMD_CALL, (CommandHandler)QueueServerRequest, state);
+    SetCommandHandler(REMOTE_CMD_IOP_CALL, (CommandHandler)AnswerIopCall, state);
     EnableInterrupts();
     // First time since the IOP started: announce, and wait for its answer.
-    if (ReadIopRegister(0x80000002) != 0) {
+    if (ReadIopRegister(REMOTE_CMD_EE_READY) != 0) {
         return;
     }
     RemoteCallPacket* packet = (RemoteCallPacket*)D_00626000 + 1;
     packet->head[3] = 1;
-    SendCommand(0x80000002, packet, 0x10, 0, 0, 0);
+    SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->head), 0, 0, 0);
     while (GetChannelWord(0) == 0) {
     }
-    WriteIopRegister(0x80000002, 1);
+    WriteIopRegister(REMOTE_CMD_EE_READY, 1);
 }
 
 // Shuts the command channel down (ShutDownCommandChannel) and clears g_remoteCallsReady (ResetIop
@@ -221,26 +248,23 @@ RemoteCallPacket* TakeRequestPacket(RemoteCallState* self)
     DisableInterrupts();
     s32 count = self->packetCount;
     s32 index = 0;
-    RemoteCallPacket* item = self->packets;
-    if (count > 0) {
-        do {
-            if ((item->flags & 1) == 0) {
-                item->flags = (index << 16) | 5;
-                s32 id;
-                self->nextId++;
-                if (self->nextId == 1) {
-                    id = self->nextId++;
-                } else {
-                    id = self->nextId;
-                }
-                item->self = item;
-                item->id = id;
-                EnableInterrupts();
-                return item;
+    RemoteCallPacket* packet = self->packets;
+    for (; index < count; index++, packet++) {
+        if ((packet->flags & REMOTE_PACKET_IN_USE) == 0) {
+            packet->flags = (index << REMOTE_PACKET_INDEX_SHIFT) | REMOTE_PACKET_TAKEN;
+            // The next id (the counter steps once more when it comes round to 1).
+            s32 id;
+            self->nextId++;
+            if (self->nextId == 1) {
+                id = self->nextId++;
+            } else {
+                id = self->nextId;
             }
-            index++;
-            item++;
-        } while (index < count);
+            packet->self = packet;
+            packet->id = id;
+            EnableInterrupts();
+            return packet;
+        }
     }
     EnableInterrupts();
     return 0;
@@ -250,55 +274,59 @@ RemoteCallPacket* TakeRequestPacket(RemoteCallState* self)
 void FreeRequestPacket(RemoteCallPacket* packet)
 {
     packet->id = 0;
-    packet->flags &= ~1u;
+    packet->flags &= ~(u32)REMOTE_PACKET_IN_USE;
 }
 
 // Returns the next packet of the reply ring, wrapping at its count.
 IopCallPacket* NextReplyPacket(RemoteCallState* state)
 {
     s32 index = state->replyCursor % state->replyCount;
-    s32 off = index << 6;
+    IopCallPacket* packet = &state->replies[index];
     state->replyCursor = index + 1;
-    return (IopCallPacket*)((u8*)state->replies + off);
+    return packet;
 }
 
-// The handler of the IOP's replies: runs the client's callback for 0x8000000A, copies the found
-// service for 0x80000009, signals the waiting client's semaphore and frees its packet.
+// The handler of REMOTE_CMD_REPLY, the IOP's answer to a request: runs the client's callback for a
+// call, keeps the service found for a lookup, then signals the waiting client's semaphore and
+// frees its packet.
 void HandleRemoteCallReply(RemoteCallPacket* reply)
 {
     RemoteCallClient* client;
-    u32 cmd = reply->cmd;
     // By the command answered: a call (run its end callback), a lookup (keep the service found),
     // or another.
-    if (cmd == 0x8000000A) goto call_path;
-    if (cmd > 0x8000000A) {
+    // Written with gotos: a switch tests BIND first, and if/else chains lay the arms out in
+    // another order than retail's (tests, the other commands, the call, the lookup).
+    u32 cmd = reply->cmd;
+    if (cmd == REMOTE_CMD_CALL) goto answered_call;
+    if (cmd > REMOTE_CMD_CALL) {
         client = (RemoteCallClient*)reply->client;
-        goto after;
+        goto wake_client;
     }
-    if (cmd == 0x80000009) goto set_fields;
+    if (cmd == REMOTE_CMD_BIND) goto answered_lookup;
     client = (RemoteCallClient*)reply->client;
-    goto after;
-call_path:
+    goto wake_client;
+answered_call:
     client = (RemoteCallClient*)reply->client;
     if (client->callback != 0) {
         ((RemoteCallEndFn)client->callback)((void*)client->callbackArg);
         client = (RemoteCallClient*)reply->client;
     }
-    goto after;
-set_fields:
+    goto wake_client;
+answered_lookup:
     client = (RemoteCallClient*)reply->client;
     client->server = reply->sendBytes;
     client->callAddr = reply->recvAddr;
     client->f18 = reply->recvBytes;
-after:
+wake_client:
+    // Wake the waiting client and give its packet back.
     s32 sema = client->sema;
     if (sema >= 0) PostSemaphoreFromInterrupt(sema);
     FreeRequestPacket(client->packet.ptr);
     client->packet.ptr = 0;
 }
 
-// Answers an IOP call with a 0x8000000C packet from the reply ring through
-// SendCommandFromInterrupt.
+// The handler of REMOTE_CMD_IOP_CALL: answers the IOP's call with a packet from the reply ring,
+// sent back from the interrupt with the three words the call carried.
 void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools)
 {
     IopCallPacket* reply = NextReplyPacket(pools);
@@ -306,8 +334,8 @@ void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools)
     u32 client = src->client;
     reply->self = sender;
     reply->client = client;
-    reply->cmd = 0x8000000C;
-    SendCommandFromInterrupt(0x80000008, reply, 0x40, (void*)src->cmd, src->f24, src->f28);
+    reply->cmd = REMOTE_CMD_IOP_CALL;
+    SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, (void*)src->cmd, src->arg0, src->arg1);
 }
 
 // Walks the groups of services in g_remoteCallState and returns the entry whose first word is the
@@ -326,8 +354,8 @@ ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools)
     return 0;
 }
 
-// Answers a 0x80000009 lookup with the entry FindRemoteService finds (or zeros) through
-// SendCommandFromInterrupt.
+// The handler of REMOTE_CMD_BIND from the IOP: answers the lookup with the service this side
+// serves under that id (its record, call address and word 0x14), or zeros.
 void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
 {
     IopCallPacket* reply = NextReplyPacket(pools);
@@ -335,23 +363,23 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     u32 client = src->client;
     reply->self = sender;
     reply->client = client;
-    reply->cmd = 0x80000009;
+    reply->cmd = REMOTE_CMD_BIND;
     ServiceRecord* service = FindRemoteService(src->cmd, pools);
     if (service == 0) {
-        reply->f24 = 0;
-        reply->f28 = 0;
-        reply->f2C = 0;
+        reply->arg0 = 0;
+        reply->arg1 = 0;
+        reply->arg2 = 0;
     } else {
-        reply->f24 = (s32)service;
-        reply->f28 = service->callAddr;
-        reply->f2C = service->f14;
+        reply->arg0 = (s32)service;
+        reply->arg1 = service->callAddr;
+        reply->arg2 = service->f14;
     }
-    SendCommandFromInterrupt(0x80000008, reply, 0x40, 0, 0, 0);
+    SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, 0, 0, 0);
 }
 
-// Binds a client to the IOP service cmd: sends the lookup (0x80000009) and, unless mode bit 1
-// asks for no waiting, waits on a semaphore for the reply. 0, or -1 no packet, -2 not sent,
-// -3 no semaphore.
+// Binds a client to the IOP service cmd: sends the lookup (REMOTE_CMD_BIND) and, unless the mode
+// has REMOTE_MODE_NO_WAIT, waits on a semaphore for the reply (HandleRemoteCallReply fills the
+// client in). Returns a RemoteCallResult.
 extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 {
     SemaphoreParams params;
@@ -361,7 +389,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     self->f10 = 0;
     self->server = 0;
     packet = TakeRequestPacket(&g_remoteCallState);
-    if (packet == 0) return -1;
+    if (packet == 0) return REMOTE_CALL_NO_PACKET;
     // The id is read before the client's packet word is written: that word is a union member,
     // whose store holds every later load (docs/toolchain/alias-classes.md, "A store that
     // conflicts with two classes").
@@ -371,30 +399,30 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     packet->cmd = cmd;
     packet->self = packet;
     packet->client = (u32)self;
-    if ((mode & 1) == 0) {
+    if ((mode & REMOTE_MODE_NO_WAIT) == 0) {
         params.initCount = 0;
         params.maxCount = 1;
         sema = NewSemaphore(&params);
         self->sema = sema;
         if (sema < 0) {
             FreeRequestPacket(packet);
-            return -3;
+            return REMOTE_CALL_NO_SEMAPHORE;
         }
-        if (SendCommand(0x80000009, packet, 0x40, 0, 0, 0) == 0) {
+        if (SendCommand(REMOTE_CMD_BIND, packet, REMOTE_PACKET_SIZE, 0, 0, 0) == 0) {
             FreeRequestPacket(packet);
             FreeSemaphore(self->sema);
-            return -2;
+            return REMOTE_CALL_NOT_SENT;
         }
         AwaitSemaphore(self->sema);
         FreeSemaphore(self->sema);
-        return 0;
+        return REMOTE_CALL_OK;
     }
     self->sema = -1;
-    if (SendCommand(0x80000009, packet, 0x40, 0, 0, 0) != 0) {
-        return 0;
+    if (SendCommand(REMOTE_CMD_BIND, packet, REMOTE_PACKET_SIZE, 0, 0, 0) != 0) {
+        return REMOTE_CALL_OK;
     }
     FreeRequestPacket(packet);
-    return -2;
+    return REMOTE_CALL_NOT_SENT;
 }
 
 // Appends an incoming request to its server's list and, when the server's thread is idle, wakes it
@@ -428,9 +456,10 @@ void QueueServerRequest(ServerRequestPacket* self)
     QueueThreadRequest(list->threadId);
 }
 
-// Calls the client's service with the command cmd: send bytes go out, recv bytes come back. Mode
-// bit 2 skips writing the data cache back; mode bit 1 returns at once (callback runs on the
-// reply), else it waits on a semaphore. Returns as BindRemoteService does.
+// Calls the client's service with the command cmd: sendSize bytes of send go out, recvSize bytes
+// come back to recv. REMOTE_MODE_NO_WRITEBACK skips writing the buffers out of the data cache;
+// REMOTE_MODE_NO_WAIT returns once sent (callback runs on the reply), else it waits on a
+// semaphore. Returns a RemoteCallResult.
 extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize,
                       RemoteCallEndFn callback, void* callbackArg)
 {
@@ -439,7 +468,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
     s32 sema;
 
     packet = TakeRequestPacket(&g_remoteCallState);
-    if (packet == 0) return -1;
+    if (packet == 0) return REMOTE_CALL_NO_PACKET;
     // As in BindRemoteService, the id is read before the client's packet word is written.
     s32 id = packet->id;
     self->packet.ptr = packet;
@@ -453,7 +482,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
     packet->self = packet;
     packet->serverRecord = self->server;
     packet->client = (u32)self;
-    if ((mode & 2) == 0) {
+    if ((mode & REMOTE_MODE_NO_WRITEBACK) == 0) {
         // Make the buffers visible to the IOP's DMA.
         if (send == recv) {
             WriteBackDataCacheRange(send, sendSize < recvSize ? recvSize : sendSize);
@@ -462,18 +491,20 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
             if (recvSize > 0) WriteBackDataCacheRange(recv, recvSize);
         }
     }
-    if (mode & 1) {
+    if (mode & REMOTE_MODE_NO_WAIT) {
+        // Written as an if/else: `wantsReply = callback != 0` compiles to an sltu where retail
+        // stores one of two constants.
         if (callback == 0) {
             packet->wantsReply = 0;
         } else {
             packet->wantsReply = 1;
         }
         self->sema = -1;
-        if (SendCommand(0x8000000A, packet, 0x40, send, self->callAddr, sendSize) != 0) {
-            return 0;
+        if (SendCommand(REMOTE_CMD_CALL, packet, REMOTE_PACKET_SIZE, send, self->callAddr, sendSize) != 0) {
+            return REMOTE_CALL_OK;
         }
         FreeRequestPacket(packet);
-        return -2;
+        return REMOTE_CALL_NOT_SENT;
     }
     params.initCount = 0;
     params.maxCount = 1;
@@ -481,29 +512,31 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
     self->sema = sema;
     if (sema < 0) {
         FreeRequestPacket(packet);
-        return -3;
+        return REMOTE_CALL_NO_SEMAPHORE;
     }
     packet->wantsReply = 1;
-    if (SendCommand(0x8000000A, packet, 0x40, send, self->callAddr, sendSize) == 0) {
+    if (SendCommand(REMOTE_CMD_CALL, packet, REMOTE_PACKET_SIZE, send, self->callAddr, sendSize) == 0) {
         FreeSemaphore(self->sema);
         FreeRequestPacket(packet);
-        return -2;
+        return REMOTE_CALL_NOT_SENT;
     }
     AwaitSemaphore(self->sema);
     FreeSemaphore(self->sema);
-    return 0;
+    return REMOTE_CALL_OK;
 }
 
 // Whether the client's call is still in flight: its packet is still its own and still in use.
 extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 {
     RemoteCallPacket* packet = self->packet.ptr;
+    // Written with a jump to the true result: a single return of the three tests compiles to a
+    // different branch layout.
     if (packet != 0 && self->id == packet->id) {
-        u32 inUse = packet->flags & 1;
-        if (inUse != 0) goto yes;
+        u32 inUse = packet->flags & REMOTE_PACKET_IN_USE;
+        if (inUse != 0) goto pending;
     }
     return 0;
-yes:
+pending:
     return 1;
 }
 

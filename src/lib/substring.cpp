@@ -4,29 +4,29 @@
 // from a .c source. No data of its own. Retail pads it to 0x1F6900, where Sony's kernel library
 // starts.
 
-// The C library's substring search (strstr): returns the first place in s where t occurs, s itself
-// when t is empty, or 0 when it does not occur.
-char* func_001F6880(char* s, char* t)
+// The C library's substring search (strstr): returns the first place in text where pattern occurs, text
+// itself when pattern is empty, or 0 when it does not occur.
+char* func_001F6880(char* text, char* pattern)
 {
-    int i;
-    if (*s == 0) {
-        if (*t) {
+    int offset;
+    if (*text == 0) {
+        if (*pattern) {
             return 0;
         }
-        return s;
+        return text;
     }
-    while (*s) {
-        i = 0;
+    while (*text) {
+        offset = 0;
         while (1) {
-            if (t[i] == 0) {
-                return s;
+            if (pattern[offset] == 0) {
+                return text;
             }
-            if (t[i] != s[i]) {
+            if (pattern[offset] != text[offset]) {
                 break;
             }
-            i++;
+            offset++;
         }
-        s++;
+        text++;
     }
     return 0;
 }

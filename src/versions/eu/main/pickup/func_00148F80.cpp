@@ -8,12 +8,12 @@ void CollectExtraLife(ExtraLifePickup* pickup)
     PalCounterCaption* caption = (PalCounterCaption*)&g_livesCaption;
     caption->vt->show((ScreenElement*)caption);
     GameProgress* save = g_saveData;
-    if (save->lives < 99) {
+    if (save->lives < PICKUP_MAX_LIVES) {
         save->lives = save->lives + 1;
         caption->rate = 250.0f;
         caption->onDone = 0;
         caption->doneArg = 0;
     } else {
-        save->lives = 99;
+        save->lives = PICKUP_MAX_LIVES;
     }
 }

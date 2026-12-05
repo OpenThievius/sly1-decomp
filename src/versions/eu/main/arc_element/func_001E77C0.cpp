@@ -2,78 +2,79 @@
 #include "pal_screen_element.h"
 // PAL: fields 0x310 further on, 69 points where US has 57, and the rest 0x520 further on.
 
-// Per-frame update of the arc screen element (a ring of 69 points): works out the mode and phase
-// from whether it has a current and a target object and the display mode, calls SetArcMode and
-// SetArcPhase, and steps each point's level and target by their rates.
+#define PAL_ARC_POINT_COUNT 69
+
+// Per-frame update of the arc: picks its mode and phase from the objects it has (a held one, a
+// target) and the Binocucom screen, grows or shrinks it, and outside a cutscene caption runs a
+// pulse along it that brightens the point it reaches while every point eases back toward a faint
+// random level. The left arc's pulse and points are livelier.
 void UpdateArc(PalHeldItemSparkle* self)
 {
     UpdateScreenElementSlide((ScreenElement*)self);
-    s32 state = self->mode;
-    s32 sub = self->phase;
-    switch (state)
+    s32 mode = self->mode;
+    s32 phase = self->phase;
+    switch (mode)
     {
-    // Hidden: shown at once for a current object, or sliding in for a target when D_00270448
-    // allows it
-    case 0:
+    // Hidden: shown at once with a held object, sliding in for a target while the Binocucom
+    // screen shows
+    case SCREEN_ELEMENT_MODE_HIDDEN:
         if (self->current != 0)
         {
-            state = 2;
+            mode = SCREEN_ELEMENT_MODE_SHOWN;
         }
         else if (self->target != 0)
         {
-            state = D_00270448 != 0;
+            mode = ((PalBinocucomScreen*)&g_binocucomScreen)->mode != SCREEN_ELEMENT_MODE_HIDDEN;
         }
         break;
-    // Sliding out: the arc stays gone
-    case 3:
-        sub = 3;
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        phase = ARC_PHASE_GONE;
         break;
-    // Shown: the arc grows (phase 0), stays (1), shrinks (2) or waits for a new target (3)
-    case 2:
-        switch (sub)
+    case SCREEN_ELEMENT_MODE_SHOWN:
+        switch (phase)
         {
-        case 0:
+        case ARC_PHASE_GROWING:
         {
-            f32 f = self->size + g_gameClock.step * 5.0f;
-            self->size = f;
-            if (1.0f <= f)
+            f32 size = self->size + g_gameClock.step * ARC_GROW_RATE;
+            self->size = size;
+            if (1.0f <= size)
             {
                 self->size = 1.0f;
-                sub = 1;
+                phase = ARC_PHASE_FULL;
             }
             break;
         }
-        case 2:
+        case ARC_PHASE_SHRINKING:
         {
-            f32 f = self->size - g_gameClock.step * 5.0f;
-            self->size = f;
-            if (f <= 0.0f)
+            f32 size = self->size - g_gameClock.step * ARC_GROW_RATE;
+            self->size = size;
+            if (size <= 0.0f)
             {
                 self->size = 0.0f;
-                sub = 3;
+                phase = ARC_PHASE_GONE;
             }
             break;
         }
-        case 3:
+        // Gone: grows again for a new target, else slides out
+        case ARC_PHASE_GONE:
             if (self->target != 0)
             {
-                sub = 0;
+                phase = ARC_PHASE_GROWING;
             }
             else
             {
-                state = 3;
+                mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
             }
             break;
         }
-        // A pulse runs along the arc brightening the point it reaches, while each point's
-        // level eases toward a random low target
-        if (g_displayMode != 4)
+        if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION)
         {
+            // The pulse runs from 0 to its target; there it starts again at 1 with new speeds
             self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
                 self->pulse = 1.0f;
-                if (self->index == 0x1A)
+                if (self->index == SCREEN_ELEMENT_LEFT_ARC)
                 {
                     self->pulseA = RandomFloatInRange(1.0f, 1.4f);
                     self->pulseB = RandomFloatInRange(0.6f, 0.8f);
@@ -86,54 +87,44 @@ void UpdateArc(PalHeldItemSparkle* self)
                     self->pulseC = RandomFloatInRange(0.3f, 0.5f);
                 }
             }
-            s32 idx = (s32)(self->pulse * 68.999f);
-            f32 d = RandomFloatInRange(0.1f, 0.2f);
-            if (self->index == 0x1A)
+            // Brighten the point under the pulse (twice as much on the left arc)
+            // (just under the point count, so a pulse of 1 lands on the last point)
+            s32 pulsePoint = (s32)(self->pulse * 68.999f);
+            f32 boost = RandomFloatInRange(0.1f, 0.2f);
+            if (self->index == SCREEN_ELEMENT_LEFT_ARC)
             {
-                d = d + d;
+                boost = boost + boost;
             }
-            f32 lo = 0.0f;
-            f32 hi = 1.0f;
-            f32 v = self->pts[idx].level + d;
-            if (v < lo)
+            self->pts[pulsePoint].level = FadeClamp::Of(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
+            // Each point eases toward its target; one that got there picks new speeds and a new
+            // faint target
+            for (s32 i = 0; i < PAL_ARC_POINT_COUNT; i++)
             {
-                v = lo;
-            }
-            else if (hi < v)
-            {
-                v = hi;
-            }
-            self->pts[idx].level = v;
-            s32 big = 0x1A;
-            f32* q;
-            SparklePoint* e;
-            s32 i;
-            for (q = &self->pts[0].rateA, e = self->pts, i = 0; i < 69; q += 11, i++, e++)
-            {
-                if (AreFloatsNearlyEqual(e->level, e->target, 1e-4f) != 0)
+                SparklePoint* point = &self->pts[i];
+                if (AreFloatsNearlyEqual(point->level, point->target, 1e-4f) != 0)
                 {
-                    if (self->index == big)
+                    if (self->index == SCREEN_ELEMENT_LEFT_ARC)
                     {
-                        e->rateA = RandomFloatInRange(0.6f, 0.8f);
-                        e->rateB = RandomFloatInRange(0.4f, 0.6f);
-                        e->rateC = RandomFloatInRange(0.05f, 0.2f);
+                        point->rateA = RandomFloatInRange(0.6f, 0.8f);
+                        point->rateB = RandomFloatInRange(0.4f, 0.6f);
+                        point->rateC = RandomFloatInRange(0.05f, 0.2f);
                     }
                     else
                     {
-                        e->rateA = RandomFloatInRange(0.3f, 0.4f);
-                        e->rateB = RandomFloatInRange(0.2f, 0.3f);
-                        e->rateC = RandomFloatInRange(0.1f, 0.4f);
+                        point->rateA = RandomFloatInRange(0.3f, 0.4f);
+                        point->rateB = RandomFloatInRange(0.2f, 0.3f);
+                        point->rateC = RandomFloatInRange(0.1f, 0.4f);
                     }
-                    e->target = RandomFloatInRange(0.0f, 0.05f);
+                    point->target = RandomFloatInRange(0.0f, 0.05f);
                 }
                 else
                 {
-                    e->level = ApproachValueWithRamp(e->level, e->target, g_gameClock.step, (RampProfile*)q, 0);
+                    point->level = ApproachValueWithRamp(point->level, point->target, g_gameClock.step, (RampProfile*)&point->rateA, 0);
                 }
             }
         }
         break;
     }
-    self->vt->setMode((ScreenElement*)self, state);
-    SetArcPhase(self, sub);
+    self->vt->setMode((ScreenElement*)self, mode);
+    SetArcPhase(self, phase);
 }

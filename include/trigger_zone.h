@@ -35,7 +35,7 @@ struct TriggerZoneRecord {
     u8 pad00[4];
     Collider* owner;        // 0x04: the object it is in (CollectZoneChildren)
     ZoneSideRecord pairs[2]; // 0x08, 0x90
-    f32 seekTime;           // 0x118: the time handed to FindOrCreateSeekedAnimationPlayer (RunZoneRecordEntries)
+    f32 clipSpeed;          // 0x118: the speed the zone plays its clips at (FindOrCreateSeekedAnimationPlayer's speed, RunZoneRecordEntries)
     s32 persistent;         // 0x11C
     s32 flagIndex;          // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
     f32 stamp;              // 0x124: the clock when the mode changed (g_gameTime)

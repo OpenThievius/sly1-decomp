@@ -22,6 +22,7 @@ f32 Cosine(f32 x)
     FLOAT_TO_BITS(magnitude, x);
     magnitude = magnitude & 0x7fffffff;
 
+    /* |x| up to about pi/4 needs no reduction; infinity and NaN give NaN. */
     if (magnitude <= 0x3F490FD8) {
         return CosineKernel(x, 0.0f);
     }

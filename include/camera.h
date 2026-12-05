@@ -20,6 +20,21 @@ struct CameraPlacement {
     Vec4 trackedPosition;   // 0x40: pose.position plus the camera's tracking offset
 };
 
+// Player::cameraSpringMode: which springs UpdateCameraTargetTracking runs for the player.
+enum CameraSpringMode {
+    CAMERA_SPRING_NORMAL = 0,       // tracking and look offsets at the normal rates
+    CAMERA_SPRING_SLOW = 1,         // a weak tracking spring; the look offset only slows down
+    CAMERA_SPRING_POSITION_ONLY = 2 // only the tracking offset moves
+};
+
+// RemoveCameraControllers' flags: which fields an entry must match to be removed.
+enum CameraControllerMatch {
+    CAMERA_MATCH_KEY = 1 << 0,
+    CAMERA_MATCH_CONTROLLER = 1 << 1,
+    CAMERA_MATCH_TARGET = 1 << 2,
+    CAMERA_MATCH_ARGUMENT = 1 << 3
+};
+
 // InitCamera (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
 // then five sub-objects at 0x454, 0x460, 0x4C0, 0x510 and 0x520.
 //

@@ -22,7 +22,7 @@ void AttachObject(BaseObject* self);
 void RegisterObject(BaseObject* self);
 void RemoveObjectFromParentList(BaseObject* self);
 void AddObjectKeyToOwner(BaseObject* self);
-void AddObjectKeyIfLevelInRange(BaseObject* self, void* target);
+void AddObjectKeyIfLevelInRange(BaseObject* self, void* levelRange);
 void DetachObject(BaseObject* self);
 void UnregisterObject(BaseObject* self);
 void ResolveAndStartObject(BaseObject* self);
@@ -34,7 +34,7 @@ BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
 void CloneObject(BaseObject* self, BaseObject* src);
 void CopyObjectData(BaseObject* self, BaseObject* src);
 void AddCallbackNode(World* world, ObjectCallback** head, void* fn, void* ctx);
-void RemoveCallbackNode(World* mgr, ObjectCallback** link, void* fn, void* ctx);
+void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx);
 void AddObjectCallback(BaseObject* self, void* fn, void* ctx);
 void RemoveObjectCallback(BaseObject* self, void* fn, void* ctx);
 void AddObjectListener(BaseObject* self, BaseObject* src);

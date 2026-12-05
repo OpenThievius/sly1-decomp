@@ -11,7 +11,7 @@ struct ModuleBlob;
 s32 BindModuleLoader(void);
 s32 IsModuleLoaderMismatched(void);
 s32 ForgetModuleLoader(void);
-s32 SendModuleLoadRequest(ModuleBlob* src, s32 size, ModuleBlob* data, s32* out, s32 cmd);
-s32 LoadIopModuleFile(ModuleBlob* src, s32 size, ModuleBlob* data);
+s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* outReplyWord, s32 cmd);
+s32 LoadIopModuleFile(ModuleBlob* name, s32 size, ModuleBlob* args);
 
 #endif

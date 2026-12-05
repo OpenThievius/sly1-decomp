@@ -9,5 +9,5 @@ void InitWarpMenu(PalWarpPageList* self)
     SetScreenElementScale((ScreenElement*)self, 0.6f);
     self->color = 0xDF7F7F7F;
     self->current = 0;
-    FillMemory(&self->nodes, 0, 0x18);
+    FillMemory(&self->nodes, 0, sizeof(self->nodes));
 }

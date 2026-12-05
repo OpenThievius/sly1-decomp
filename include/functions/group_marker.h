@@ -10,9 +10,9 @@ struct DeferredRequest;
 struct PacketWriter;
 struct World;
 
-void QueueDeferredRequest(DeferredRequest* src);
+void QueueDeferredRequest(DeferredRequest* request);
 int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b);
-s32 BucketDeferredRequests(s32 n, DeferredRequest* items, void** out);
+s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out);
 void RunWorldFrameLists(World* self, void* camera);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
@@ -24,7 +24,7 @@ void PrepareStandardGroup(void);
 void PrepareAlternateBlockGroup(void);
 void PrepareUnzoomedGroup(void);
 void SubmitDeferredRequests(World* world, void* camera);
-void WriteColoredSpritePacket(s32 r, s32 g, s32 b, s32 a, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* p);
+void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* writer);
 void InitGroupMarkers(void);
 
 #endif

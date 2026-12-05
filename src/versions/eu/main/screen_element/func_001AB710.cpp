@@ -8,50 +8,51 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip
 void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
-// Draws the timer: a frame box, the first character (a fixed glyph), then the time text after it,
+// Draws the timer: its frame box, the clock icon, then the time text after it,
 // in the warning colour once the timer has warned.
 void DrawTimerElement(PalTimerElement* self)
 {
-    PalTextBoxLayout L;
-    Quad4 tag;
-    S32P warn;
-    PalTextReader buf;
+    PalTextBoxLayout layout;
+    Quad4 scratch;  // first the colour word Color reads, then the clock icon's one-character string
+    S32P warnColor;
+    PalTextReader reader;
     if (self->text[0] != 0) {
-        f32 w = self->w;
-        f32 h = self->h;
+        f32 width = self->w;
+        f32 height = self->h;
         s32 color = self->color;
-        L.Pos(self->x, self->y);
-        L.Size(w, h);
-        tag.w[0] = color;
-        L.Color(&tag.w[0]);
-        L.SetHorizontalAlign(0);
-        L.SetVerticalAlign(0);
-        SetTextLayoutVerticalPlacement(&L, 0);
-        void* obj = self->frame;
-        if (obj != 0) {
-            Font* sub = *(Font**)obj;
-            if (sub != 0) {
-                const FontVt* d = sub->vt;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        scratch.w[0] = color;
+        layout.Color(&scratch.w[0]);
+        layout.SetHorizontalAlign(0);
+        layout.SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(&layout, 0);
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            Font* frameFont = frame->font;
+            if (frameFont != 0) {
+                const FontVt* vt = frameFont->vt;
                 // the class's this-adjustment from its vtable, not a field
-                d->drawBox((Font*)((u8*)sub + d->adj9), obj, &L, &g_gsPacketWriter);
+                vt->drawBox((Font*)((u8*)frameFont + vt->adj9), frame, &layout, &g_gsPacketWriter);
             }
         }
-        f32 v = self->scale;
-        u8* dp = (u8*)&g_gsPacketWriter;
-        PushFontScale(self->font, v, v);
-        ((u8*)&tag)[0] = 0x54;
-        ((u8*)&tag)[1] = 0;
-        DrawFontString(self->font, (const char*)&tag, &L, 0, (PacketWriter*)dp);
-        f32 r = MeasureFontString(self->font, (const char*)&tag);
-        f32 a = self->x + r;
-        L.y = self->y;
-        L.x = a;
+        f32 scale = self->scale;
+        u8* writer = (u8*)&g_gsPacketWriter;
+        PushFontScale(self->font, scale, scale);
+        ((u8*)&scratch)[0] = TIMER_GLYPH_CLOCK;
+        ((u8*)&scratch)[1] = 0;
+        DrawFontString(self->font, (const char*)&scratch, &layout, 0, (PacketWriter*)writer);
+        // The time follows the icon, from the element's top
+        f32 iconWidth = MeasureFontString(self->font, (const char*)&scratch);
+        f32 textX = self->x + iconWidth;
+        layout.y = self->y;
+        layout.x = textX;
         if (self->warned != 0) {
-            warn = self->warnColor;
-            *(S32P*)&L.color = warn;
+            warnColor = self->warnColor;
+            *(S32P*)&layout.color = warnColor;
         }
-        InitWideTextReader(&buf, &self->text[1], self->font, 0);
-        DrawWrappedAlignedText(&buf, &L, 0, dp);
+        InitWideTextReader(&reader, &self->text[1], self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, writer);
         PopFontScale(self->font);
     }
 }

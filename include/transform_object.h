@@ -39,14 +39,15 @@ struct MeshObject : TransformObject {
 // and starts it.
 struct TransformSet : TransformObject {
     Vec4 arrivalVelocity;  // 0x80: the velocity the arriving object is given
-    u8 pad90[0x98 - 0x90];
+    s32 isFallback;         // 0x90: nonzero: FindArrivalPoint takes it when no point has the id asked for [inference]
+    s32 isMapArrival;       // 0x94: nonzero: FindArrivalPoint takes it during a fade from the map [inference]
     s32 hasHeading;         // 0x98: set when the arrival turns the camera
     f32 headingOffset;      // 0x9C: added to the arrival's heading
     s32 count;              // 0xA0
     BaseObject** objects;   // 0xA4
     s32 idCount;            // 0xA8
     s32* ids;               // 0xAC
-    u8 padB0[0xB4 - 0xB0];
+    s32 arrivalId;          // 0xB0: the id FindArrivalPoint matches (a fade's arrival key)
     s32 keyedCount;         // 0xB4: the entries in keyed
     u8 keyed[0x100 - 0xB8]; // 0xB8: four keyed entries (ZoneTargetEntry)
 };

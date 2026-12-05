@@ -7,6 +7,25 @@
 
 f32 PowerKernel(f32 x, f32 y);
 
+/* Fills the error report's kind, function name, argument copies and no error code. */
+static __inline__ void StartReport(MathError* report, int kind, f32 x, f32 y)
+{
+    report->kind = kind;
+    report->function = "powf";
+    report->errorCode = 0;
+    report->firstArg = (double)x;
+    report->secondArg = (double)y;
+}
+
+/* Sets the error number the error hook chose, if any, and gives the report's result. */
+static __inline__ f32 FinishReport(MathError* report)
+{
+    if (report->errorCode != 0) {
+        *GetErrorNumberAddress() = report->errorCode;
+    }
+    return (f32)report->result;
+}
+
 /* Checked x to the power y: runs PowerKernel and reports through the error hook ("powf") the 0 to
  * the power 0 case (result 1), a zero base with a negative power (-infinity, kind 1), a finite
  * overflow to infinity (kind 3, sign from x and an odd y), a finite underflow to 0 (kind 4) and a
@@ -24,50 +43,32 @@ f32 Power(f32 x, f32 y)
     if (IsNotANumber(x)) {
         /* NaN to the power 0: 1 in mode 2, else a domain error whose result is the NaN */
         if (y == 0.0f) {
-            report.kind = 1;
-            report.function = "powf";
-            report.errorCode = 0;
-            report.firstArg = (double)x;
-            report.secondArg = (double)y;
+            StartReport(&report, 1, x, y);
             report.result = (double)x;
             if (g_mathErrorMode == 2) {
                 report.result = 1.0;
             } else if (!HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
-            if (report.errorCode != 0) {
-                *GetErrorNumberAddress() = report.errorCode;
-            }
-            return (f32)report.result;
+            return FinishReport(&report);
         }
         return value;
     }
     if (x == 0.0f) {
         /* 0 to the power 0: 1 unless the mode is 0, where it is a domain error with result 0 */
         if (y == 0.0f) {
-            report.kind = 1;
-            report.function = "powf";
-            report.errorCode = 0;
-            report.firstArg = (double)x;
-            report.secondArg = (double)y;
+            StartReport(&report, 1, x, y);
             report.result = 0.0;
             if (g_mathErrorMode != 0) {
                 report.result = 1.0;
             } else if (!HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
-            if (report.errorCode != 0) {
-                *GetErrorNumberAddress() = report.errorCode;
-            }
-            return (f32)report.result;
+            return FinishReport(&report);
         }
         /* 0 to a negative power: a domain error, -infinity (0 in mode 0) */
         if (IsFinite(y) && y < 0.0f) {
-            report.kind = 1;
-            report.function = "powf";
-            report.errorCode = 0;
-            report.firstArg = (double)x;
-            report.secondArg = (double)y;
+            StartReport(&report, 1, x, y);
             if (g_mathErrorMode == 0) {
                 report.result = 0.0;
             } else {
@@ -76,10 +77,7 @@ f32 Power(f32 x, f32 y)
             if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
-            if (report.errorCode != 0) {
-                *GetErrorNumberAddress() = report.errorCode;
-            }
-            return (f32)report.result;
+            return FinishReport(&report);
         }
         return value;
     }
@@ -87,11 +85,7 @@ f32 Power(f32 x, f32 y)
     if (!IsFinite(value) && IsFinite(x) && IsFinite(y)) {
         if (IsNotANumber(value)) {
             /* A NaN result (a negative base, a non-integer power): a domain error */
-            report.kind = 1;
-            report.function = "powf";
-            report.errorCode = 0;
-            report.firstArg = (double)x;
-            report.secondArg = (double)y;
+            StartReport(&report, 1, x, y);
             if (g_mathErrorMode == 0) {
                 report.result = 0.0;
             } else {
@@ -103,11 +97,9 @@ f32 Power(f32 x, f32 y)
         } else {
             /* Overflow: the largest float (mode 0) or infinity, negative for a negative x and
              * an odd y */
-            report.kind = 3;
-            report.function = "powf";
-            report.errorCode = 0;
-            report.firstArg = (double)x;
-            report.secondArg = (double)y;
+            StartReport(&report, 3, x, y);
+            /* Each branch halves y and tests its parity itself: one shared test negating the
+             * result changes the code */
             if (g_mathErrorMode == 0) {
                 report.result = 3.40282346638528859812e+38;
                 y *= 0.5;
@@ -125,26 +117,16 @@ f32 Power(f32 x, f32 y)
                 *GetErrorNumberAddress() = 0x22;
             }
         }
-        if (report.errorCode != 0) {
-            *GetErrorNumberAddress() = report.errorCode;
-        }
-        return (f32)report.result;
+        return FinishReport(&report);
     }
     /* Underflow to 0 from finite arguments */
     if (value == 0.0f && IsFinite(x) && IsFinite(y)) {
-        report.kind = 4;
-        report.function = "powf";
-        report.errorCode = 0;
-        report.firstArg = (double)x;
-        report.secondArg = (double)y;
+        StartReport(&report, 4, x, y);
         report.result = 0.0;
         if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
             *GetErrorNumberAddress() = 0x22;
         }
-        if (report.errorCode != 0) {
-            *GetErrorNumberAddress() = report.errorCode;
-        }
-        return (f32)report.result;
+        return FinishReport(&report);
     }
     return value;
 }

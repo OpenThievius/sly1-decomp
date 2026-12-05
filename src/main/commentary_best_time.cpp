@@ -19,6 +19,7 @@
 #include "memory_card.h"
 #include "layout_builder.h"
 #include "font_frame.h"
+#include "text_reader.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
 #include "functions/pad_input.h"
@@ -35,11 +36,23 @@ struct BestTimeTextBuffer { char c[0x40]; };
 
 extern s32 D_002701C4;
 extern s32 g_timerRateExponent;
-extern f32 D_0027240C;
+extern f32 g_letterboxBlend;
 
 extern "C" f32 Power(f32 x, f32 y);
-void SetBestTimeState(SprintCaption* self, s32 n);
-void SetPauseMenuLayerPage(PauseMenu* y, s32 a, s32 b);
+void SetBestTimeState(SprintCaption* self, s32 newState);
+void SetPauseMenuLayerPage(PauseMenu* menu, s32 layer, s32 page);
+
+#define LEVEL_ENTRY_COUNT 33            // the records of g_levelEntries
+#define CAPTION_FRAME_FONT 2            // the font the caption's frame is drawn with (as the binocucom's)
+#define CAPTION_COLOR 0xDF7F7F7F        // the caption's text colour (A B G R: white at 0xDF alpha)
+#define SOUND_SPRINT_START 0x6D         // the sound as the Master Thief Sprint begins
+#define LETTERBOX_CAPTION_LIFT 66.40000915527344f // the caption moves up this far times g_letterboxBlend
+
+// The key FindLevelEntry and IsSprintUnlocked take for the level being played: episode and level.
+static inline s32 CurrentLevelKey()
+{
+    return (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
+}
 
 extern const char g_levelCredits0100[24] = "Nate Fox\nHokyo Lim";
 extern const char g_levelCredits0102[32] = "Rob McDaniel\nSuzanne Kaufmann";
@@ -78,63 +91,75 @@ BuiltFrameStyle g_commentaryFrameStyle(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 
 BestTimeTextBuffer g_bestTimeText = {};
 
-// The entry of the table of 33 level entries whose level id is key, or null.
-void* FindLevelEntry(s32 key)
+// The entry of g_levelEntries whose level id is levelKey (CurrentLevelKey), or null.
+void* FindLevelEntry(s32 levelKey)
 {
-    const LevelEntry* p = g_levelEntries;
-    const LevelEntry* end = g_levelEntries + 33;
+    const LevelEntry* entry = g_levelEntries;
+    const LevelEntry* end = g_levelEntries + LEVEL_ENTRY_COUNT;
+    // The test is written the other way round, as `==` with the step after it compiles one
+    // instruction longer.
     do {
-        if (key != p->levelId) {
-            p++;
+        if (levelKey != entry->levelId) {
+            entry++;
         } else {
-            return (void*)p;
+            return (void*)entry;
         }
-    } while (p < end);
+    } while (entry < end);
     return 0;
 }
 
 // The record a level entry keeps at +8 (World::commentaryRecord points to it; UpdateBestTimeState streams it):
 // its two words at +4 and +0x1C differ while there is commentary to play.
-struct CommentaryRecord { u8 pad0[4]; s32 a; u8 pad1[0x1C - 8]; s32 b; static s32 differs(CommentaryRecord* r) { if (r == 0) return 0; return r->a != r->b; } };
+struct CommentaryRecord {
+    u8 pad0[4];
+    s32 word04;             // 0x04
+    u8 pad1[0x1C - 8];
+    s32 word1C;             // 0x1C
+    static s32 differs(CommentaryRecord* record)
+    {
+        if (record == 0) return 0;
+        return record->word04 != record->word1C;
+    }
+};
 
-// Sets up the commentary prompt element: its text, the level entry's timer length, commentary
-// record and credits (where the world has none), the frame font and the scale 0.6; it starts in
-// state 1 when the entry's requirement is met, else 0, and when the entry has its bit set and the
-// commentary differs, it shows the prompt text and notes that a press is awaited.
+// Sets up the sprint caption as the level starts: the level entry's sprint time, commentary and
+// credits (where the world has none), the frame font, the scale 0.6 and the colour; the sprint is
+// AVAILABLE once unlocked, and once the level's sprint is beaten the caption prompts for the bonus
+// commentary while there is some to play.
 void InitCommentaryPromptElement(SprintCaption* self)
 {
-    const LevelEntry* e;
+    const LevelEntry* entry;
 
     SetupScreenElementText(self);
     // The level's entry supplies the sprint time, the commentary and the credits when the world
     // has none of its own.
-    e = (const LevelEntry*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
-    if (e) {
-        if (e->timerDuration != 0.0f) {
-            g_currentWorld->timerDuration = e->timerDuration;
+    entry = (const LevelEntry*)FindLevelEntry(CurrentLevelKey());
+    if (entry) {
+        if (entry->timerDuration != 0.0f) {
+            g_currentWorld->timerDuration = entry->timerDuration;
         }
         if (!CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
-            g_currentWorld->commentaryRecord = (CommentaryRecord*)e->record;
+            g_currentWorld->commentaryRecord = (CommentaryRecord*)entry->record;
         }
         if (g_currentWorld->creditsText == 0 || !GetStringLength((const char*)g_currentWorld->creditsText)) {
-            g_currentWorld->creditsText = (void*)e->credits;
+            g_currentWorld->creditsText = (void*)entry->credits;
         }
     }
-    if (IsFontLoaded(2)) {
+    if (IsFontLoaded(CAPTION_FRAME_FONT)) {
         self->frame = &g_commentaryFrameStyle;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
     // retail needs the alias flags of the address (docs/toolchain/alias-classes.md)
-    *&self->color = 0xDF7F7F7F;
-    // The sprint is on offer once unlocked; a level with bit 8 (its sprint beaten [inference])
-    // prompts for its commentary while some is left.
-    if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
+    *&self->color = CAPTION_COLOR;
+    // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
+    // commentary while some is left.
+    if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_OFF);
     }
-    if (g_currentLevel->bits & 8) {
+    if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
             self->vt->setText(self, "Press &2L&. for Bonus Commentary");
             SetScreenElementHoldTime(self, 5.0f);
@@ -149,10 +174,10 @@ void InitCommentaryPromptElement(SprintCaption* self)
     self->f270 = 0;
 }
 
-// The per-frame update of the caption element: slides it, and in states 0 and 1 handles a pending
-// prompt (a press of the pad bit 4 starts the commentary's locked stream voice and shows the
-// credits text, or after five seconds the prompt is hidden); in state 2 follows the timer, moving
-// to state 3 when it stops and showing the best-time caption when the menus and fade are clear.
+// The per-frame update of the caption element: slides it; while the commentary prompt is up, L1
+// starts the commentary's locked stream voice and shows the credits (or five seconds into the
+// level the prompt goes away); during the sprint it follows the timer, finishing the run when the
+// timer stops and showing the timer and the best time when the menus and fade are clear.
 void UpdateBestTimeState(SprintCaption* self)
 {
     UpdateScreenElementSlide(self);
@@ -162,9 +187,11 @@ void UpdateBestTimeState(SprintCaption* self)
     case SPRINT_CAPTION_STATE_OFF:
     case SPRINT_CAPTION_STATE_AVAILABLE:
     {
-        if (self->pressed != 0) {
-        if (g_padRecord.flags & 4) {
-            ClearPadPressedBits(&g_padRecord, 4);
+        if (self->pressed == 0) {
+            break;
+        }
+        if (g_padRecord.flags & PAD_BUTTON_L1) {
+            ClearPadPressedBits(&g_padRecord, PAD_BUTTON_L1);
             StartLockedStreamVoice((KeyRecord*)g_currentWorld->commentaryRecord);
             if (g_currentWorld->creditsText != 0) {
                 SetScreenElementHoldTime(self, 15.0f);
@@ -177,39 +204,48 @@ void UpdateBestTimeState(SprintCaption* self)
             self->vt->hide(self);
             self->pressed = 0;
         }
-        }
-    break;
+        break;
     }
     // Running: the timer counts down; when it stops the run is over. The best time shows while
     // the run is still ahead of it.
     case SPRINT_CAPTION_STATE_RUNNING:
     {
-        TimerElement* o = &g_timerElement;
-        s32 r;
-        if (o->state == 0) {
+        TimerElement* timer = &g_timerElement;
+        s32 visible;
+        if (timer->state == 0) {
             SetBestTimeState(self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
-        SetTimerRate(o, -Power(2.0f, (f32)g_timerRateExponent));
-        r = AreMenusAndFadeClear();
-        if (r) o->vt->show(o); else o->vt->hide(o);
-        if (g_currentLevel->flags & 8) {
-            s32 b = 0;
-            if (r && D_002701C4 == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) b = 1;
-            if (b) g_timerCaption.vt->show(&g_timerCaption); else g_timerCaption.vt->hide(&g_timerCaption);
+        SetTimerRate(timer, -Power(2.0f, (f32)g_timerRateExponent));
+        visible = AreMenusAndFadeClear();
+        if (visible) {
+            timer->vt->show(timer);
+        } else {
+            timer->vt->hide(timer);
         }
+        if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+            s32 showBest = 0;
+            if (visible && D_002701C4 == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) {
+                showBest = 1;
+            }
+            if (showBest) {
+                g_timerCaption.vt->show(&g_timerCaption);
+            } else {
+                g_timerCaption.vt->hide(&g_timerCaption);
+            }
+        }
+        break;
     }
-    break;
     }
 }
 
-// Changes the state of the timer's caption element (0 off, 1 prompt, 2 timer running, 3 finished).
-// Entering 2 plays a sound and starts the timer counting down from the level's time, with the best
-// time as the caption (or a start message if none); entering 3 compares the time left with the
-// best, records a new best (starting a save) and sets the pause menu page for the outcome.
-void SetBestTimeState(SprintCaption* self, s32 n)
+// Changes the state of the sprint caption (SprintCaptionState). Starting the sprint plays a sound
+// and starts the timer counting down from the level's time, with the best time as the caption (or
+// a start message if none); finishing it compares the time left with the best, records a new best
+// (starting a save) and opens the pause menu page for the outcome.
+void SetBestTimeState(SprintCaption* self, s32 newState)
 {
-    if (self->state == n) {
+    if (self->state == newState) {
         return;
     }
     // Leaving the old state.
@@ -227,31 +263,29 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         break;
     }
     // Entering the new one.
-    switch (n) {
+    switch (newState) {
     // Running: no charms, the countdown starts, and the caption shows the best time (tenths under
     // a second) or the start message.
     case SPRINT_CAPTION_STATE_RUNNING: {
-        f32 zero = 0.0f;
-        f32 one = 1.0f;
-        StartSoundEffect(0x6D, 0, 0, 0, 3000.0f, 300.0f, one, zero, zero, 0, 0);
+        StartSoundEffect(SOUND_SPRINT_START, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
-        SetTimerLimit(&g_timerElement, zero, 0);
+        SetTimerLimit(&g_timerElement, 0.0f, 0);
         StartTimerCounting(&g_timerElement);
-        LevelRecord* cam = g_currentLevel;
-        if (cam->flags & 8) {
-            f32 t = cam->sprintBestTimeLeft;
-            if (t < one) {
-                FormatToString((char*)&g_bestTimeText, "Best time: &10.%d", (s32)(t * 10.0f));
+        LevelRecord* level = g_currentLevel;
+        if (level->flags & LEVEL_FLAG_SPRINT) {
+            f32 bestTimeLeft = level->sprintBestTimeLeft;
+            if (bestTimeLeft < 1.0f) {
+                FormatToString((char*)&g_bestTimeText, "Best time: &10.%d", (s32)(bestTimeLeft * 10.0f));
             } else {
-                s32 s = (s32)t;
-                s32 minutes = s / 60;
-                s32 seconds = s % 60;
+                s32 wholeSeconds = (s32)bestTimeLeft;
+                s32 minutes = wholeSeconds / 60;
+                s32 seconds = wholeSeconds % 60;
                 FormatToString((char*)&g_bestTimeText, "Best time: &1%d:%02d", minutes, seconds);
             }
-            SetScreenElementHoldTime(self, zero);
+            SetScreenElementHoldTime(self, 0.0f);
             self->vt->setText(self, g_bestTimeText.c);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
@@ -263,42 +297,42 @@ void SetBestTimeState(SprintCaption* self, s32 n)
     // Finished: time left beats the sprint (first time: count it, maybe unlock the reward),
     // a better time is kept and saved; no time left is a fail. The pause menu tells the outcome.
     case SPRINT_CAPTION_STATE_FINISHED: {
-        TimerElement* o = &g_timerElement;
-        s32 id;
-        f32 t = o->time;
-        if (0.0f < t) {
-            LevelRecord* cam = g_currentLevel;
-            if (cam->flags & 8) {
-                if (cam->sprintBestTimeLeft < t) {
-                    cam->sprintBestTimeLeft = t;
-                    id = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
+        TimerElement* timer = &g_timerElement;
+        s32 page;
+        f32 timeLeft = timer->time;
+        if (0.0f < timeLeft) {
+            LevelRecord* level = g_currentLevel;
+            if (level->flags & LEVEL_FLAG_SPRINT) {
+                if (level->sprintBestTimeLeft < timeLeft) {
+                    level->sprintBestTimeLeft = timeLeft;
+                    page = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
-                    id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
+                    page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
                 }
             } else {
-                id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
-                cam->flags |= 8;
-                cam->sprintBestTimeLeft = o->time;
-                g_currentEpisode->sprintsBeaten = g_currentEpisode->sprintsBeaten + 1;
+                page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
+                level->flags |= LEVEL_FLAG_SPRINT;
+                level->sprintBestTimeLeft = timer->time;
+                g_currentEpisode->sprintsBeaten++;
                 if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
                     UnlockGoalRewards(LEVEL_FLAG_SPRINT);
                     StartMemoryCardSave(&g_memoryCard);
                 }
             }
         } else {
-            id = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
-            if (g_currentLevel->flags & 8) {
-                id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
+            page = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
+            if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+                page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, id);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
         break;
     }
     }
-    self->state = n;
+    self->state = newState;
     self->stateSince = *self->clock;
-    if (n == SPRINT_CAPTION_STATE_RUNNING) {
+    if (newState == SPRINT_CAPTION_STATE_RUNNING) {
         RemoveLuckyCharmPickups(g_currentWorld);
     }
     self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
@@ -306,59 +340,70 @@ void SetBestTimeState(SprintCaption* self, s32 n)
 
 // Draws a frame style's box through its font's drawBox method, when the style has a font.
 struct FrameFont {
-    static void Draw(FrameStyle* h, LayoutBuilder* out, void* tbl)
+    static void Draw(FrameStyle* style, LayoutBuilder* layout, void* packet)
     {
-        if (h->font != 0) {
-            const FontVt* vt = h->font->vt;
+        if (style->font != 0) {
+            const FontVt* vt = style->font->vt;
             // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
+            vt->drawBox((Font*)((u8*)style->font + vt->adj9), style, layout, packet);
         }
     }
 };
 
-// Draws the element's text in its frame: with a text set, scales the font, fades the colour and the
-// frame's by blend, draws the frame font box at the shown position (the vertical offset applied)
-// and the text aligned in it.
+// Scales the alpha (the top byte) of an A B G R colour by blend.
+static inline void FadeAlpha(void* color, f32 blend)
+{
+    u8* alpha = (u8*)color + 3;
+    *alpha = (u8)((f32)*alpha * blend);
+}
+
+// The caption's draw: with a text set, scales the font, fades the text colour and the frame's by
+// the slide's blend, draws the frame box at the shown position (lifted while the letterbox shows)
+// and the text in it from its top left corner.
 void DrawFramedText(SprintCaption* self)
 {
     S32P color;
-    LayoutBuilder out;
-    S32P slot;
-    u8 loc[0xB0];
+    LayoutBuilder layout;
+    S32P savedColor;
+    TextReader reader;
 
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
         color = self->colorWord;
-        ((u8*)&color)[3] = (u8)((f32)((u8*)&color)[3] * self->blend);
-        f32 p = self->w;
-        f32 q = self->h;
-        s32 held = color.v;
-        out.Pos(self->shownX, self->shownY - D_0027240C * 66.40000915527344f);
-        out.Size(p, q);
-        slot.v = held;
-        out.Color(&slot.v);
-        out.SetHorizontalAlign(TEXT_ALIGN_START);
-        out.SetVerticalAlign(TEXT_ALIGN_START);
+        FadeAlpha(&color, self->blend);
+        // The size and the faded colour are read before the position is set, and the colour is
+        // passed from savedColor: setting size and colour straight from self and color compiles
+        // to other code.
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 fadedColor = color.v;
+        layout.Pos(self->shownX, self->shownY - g_letterboxBlend * LETTERBOX_CAPTION_LIFT);
+        layout.Size(width, height);
+        savedColor.v = fadedColor;
+        layout.Color(&savedColor.v);
+        layout.SetHorizontalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
 
-        FrameStyle* h = self->frame;
-        if (h != 0) {
-            slot = *(S32P*)&h->color;
-            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
-            FrameFont::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = slot;
+        // The frame is drawn with its alpha faded too, then given its own colour back.
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            savedColor = *(S32P*)&frame->color;
+            FadeAlpha(&frame->color, self->blend);
+            FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
+            *(S32P*)&self->frame->color = savedColor;
         }
-        InitTextReader((TextReader*)loc, &self->text[0], self->font);
-        DrawAlignedText((TextReader*)loc, &out, 0, &g_gsPacketWriter);
+        InitTextReader(&reader, &self->text[0], self->font);
+        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
 
 LINKER_REMNANT(func_001E0820);
 
-// Sets the best time display to state 3.
+// Ends the Master Thief Sprint run: the caption goes to SPRINT_CAPTION_STATE_FINISHED.
 void FinishBestTimeRun(void* self)
 {
-    SetBestTimeState((SprintCaption*)self, 3);
+    SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_FINISHED);
 }
 
 // The style above is built by the static initialiser GCC writes here (ConstructBestTimeTextStyle), and its

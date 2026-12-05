@@ -8,6 +8,7 @@
 // the cut could lie from 0x169B18 to 0x169C58. The name is ours, after its role.
 #include "common.h"
 #include "game_clock.h"
+#include "player_state.h"
 #include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
@@ -49,32 +50,29 @@
 #include "gathered_event_object.h"
 #include "dma_chain_block.h"
 
+// A walk over an object's children as the game keeps it (list_iter.h's ListFrame): pushed on
+// g_activeListFrames while it lasts.
 struct ChildListWalk {
-    ObjectList* iter;
-    void* cursor;
-    s32 link;
-    void* prev;
+    ObjectList* list;
+    void* nextSlot; // where the next child is read from: the list head, then each child's link
+    s32 linkOffset;
+    void* outerFrame;
 
-    ChildListWalk(ObjectList* i)
+    ChildListWalk(ObjectList* children)
     {
-        cursor = i;
-        iter = i;
-        link = i->offset;
-        prev = g_activeListFrames;
+        nextSlot = children;
+        list = children;
+        linkOffset = children->offset;
+        outerFrame = g_activeListFrames;
         g_activeListFrames = (ListFrame*)this;
     }
-    ~ChildListWalk() { g_activeListFrames = (ListFrame*)prev; }
-    void* First()
-    {
-        void* n = *(void**)cursor;
-        cursor = (u8*)n + link;
-        return n;
-    }
+    ~ChildListWalk() { g_activeListFrames = (ListFrame*)outerFrame; }
+    // The next child, null at the end.
     void* Next()
     {
-        void* n = *(void**)cursor;
-        cursor = (u8*)n + link;
-        return n;
+        void* child = *(void**)nextSlot;
+        nextSlot = (u8*)child + linkOffset;
+        return child;
     }
 };
 
@@ -87,13 +85,33 @@ struct CurveProbe {
     f32 length;
 };
 
+// SetPartHeldByPlayer's matrices when the player takes the part.
 struct HoldMatrices {
-    u8 a[0x30];
-    u8 b[0x30];
-    u8 c[0x30];
-    u8 d[0x10];
-    u8 e[0x10];
+    Mat3 playerUpright;  // the player's rotation turned upright
+    Mat3 partUpright;    // the part's rotation turned upright
+    Mat3 partTilt;       // the rotation that turns the part upright
+    Vec4 tiltAxis;       // partTilt as an axis and an angle (not used further)
+    f32 tiltAngle;
+    u8 pad[0xC];
 };
+typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
+
+// The largest float: no limit.
+#define TARGET_NO_LIMIT 3.4028235e+38f
+// Half a turn, in radians.
+#define TARGET_HALF_TURN 3.14159274f
+// How far the player stands off a target curve, point or held part in each sneak mode.
+#define SNEAK_STAND_OFF 20.0f
+#define SNEAK_REVERSED_STAND_OFF 70.0f
+// How far from the ends of an open target curve the player is kept.
+#define TARGET_CURVE_END_MARGIN 30.0f
+// TargetCurve::openEnds: both ends open.
+#define TARGET_CURVE_BOTH_ENDS_OPEN 3
+// The script events a listed collision part raises when the player takes and lets go of it.
+#define PART_EVENT_TAKEN 2
+#define PART_EVENT_DROPPED 3
+// SetColliderAnchors' mode that pins a held part to its parent [inference].
+#define PART_ANCHOR_PINNED 3
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -102,13 +120,12 @@ ObjectList g_targetCurveList = { 0 };
 ObjectList g_targetPointList = { 0 };
 ObjectList g_partList = { 0 };
 
-// Sets the link offset of the three lists (target curves 0x38, target points 0x50, parts
-// 0x558).
+// Sets the link offset of the three lists: each class's own list link.
 void SetObjectListLinkOffsets()
 {
-    SetListLinkOffset(&g_targetCurveList, 0x38);
-    SetListLinkOffset(&g_targetPointList, 0x50);
-    SetListLinkOffset(&g_partList, 0x558);
+    SetListLinkOffset(&g_targetCurveList, 0x38);  // TargetCurve::link
+    SetListLinkOffset(&g_targetPointList, 0x50);  // TargetPoint::link
+    SetListLinkOffset(&g_partList, 0x558);        // ListedCollisionPart::listLink
 }
 
 // Empties the three lists (target curves, target points, parts).
@@ -119,15 +136,15 @@ void ClearObjectLists()
     ClearList(&g_partList);
 }
 
-// Initialiser of the target curve (class 0x6F): no target id (-1), sneakUsesOnOffObject set, both ends open and the
-// largest float as its range.
+// Initialiser of the target curve (class 0x6F): no target id (-1), sneakUsesOnOffObject set, both
+// ends open and no height limit.
 void InitTargetCurve(TargetCurve* self)
 {
     InitObject(self);
     self->targetId = -1;
     self->sneakUsesOnOffObject = 1;
-    self->openEnds = 3;
-    self->maxHeightAbove = 3.4028235e+38f;
+    self->openEnds = TARGET_CURVE_BOTH_ENDS_OPEN;
+    self->maxHeightAbove = TARGET_NO_LIMIT;
 }
 
 // Registers a target curve as an object and adds it to the list of target curves.
@@ -149,9 +166,9 @@ void UnregisterTargetCurve(TargetCurve* self)
 void PostLoadTargetCurve(TargetCurve* self)
 {
     if (self->targetId != -1) {
-        OnOffObject* r = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
-        self->target = r;
-        r->forcedState = 0;
+        OnOffObject* target = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        self->target = target;
+        target->forcedState = 0;
     }
 }
 
@@ -163,82 +180,86 @@ void CopyTargetCurve(TargetCurve* self, TargetCurve* src)
     self->link = saved;
 }
 
-// Gives the place on a target curve at length t where the player is held: the curve's point (in the
-// world) offset sideways, 20 units to one side for mode 0 and 70 for mode 1, and the heading angle
-// to face along the curve (turned half a turn for mode 1).
-void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 t)
+// Gives the place on a target curve at arc length `length` where the player is held: the curve's
+// point (in the world) stood off sideways by the sneak mode's distance, and the heading that faces
+// along the curve (turned half a turn for the reversed sneak).
+void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
 {
     Vec4 pos;
     Vec4 tangent;
-    PathCurve* o = self->curve;
-    if (o->vt->sampleAtLength != 0) {
-        ((void (*)(PathCurve*, f32, void*, void*))o->vt->sampleAtLength)(o, t, &pos, &tangent);
+    PathCurve* curve = self->curve;
+    if (curve->vt->sampleAtLength != 0) {
+        curve->vt->sampleAtLength(curve, length, &pos, &tangent);
     }
     TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &pos, &pos);
     TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &tangent, &tangent);
-    f32 radius;
+    f32 standOff;
     switch (self->sneakMode) {
-    case 0:
-        radius = 20.0f;
+    case PLAYER_CONTEXT_MODE_SNEAK:
+        standOff = SNEAK_STAND_OFF;
         break;
-    case 1:
-        radius = 70.0f;
+    case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+        standOff = SNEAK_REVERSED_STAND_OFF;
         break;
     default:
-        radius = 0.0f;
+        standOff = 0.0f;
         break;
     }
     if (out) {
-        u128 base = Vu0::Q(pos);
-        u128 k = Vu0::Scalar(radius);
-        Vu0::Q(*out) = Vu0::MulAddX(base, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(tangent), Vu0::Q(g_unitZVector)), Vu0::Q(g_zeroVector)), k);
+        // Sideways is the tangent crossed with up.
+        u128 curvePoint = Vu0::Q(pos);
+        u128 standOffScale = Vu0::Scalar(standOff);
+        u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(tangent), Vu0::Q(g_unitZVector)), Vu0::Q(g_zeroVector));
+        Vu0::Q(*out) = Vu0::MulAddX(curvePoint, side, standOffScale);
     }
     if (angleOut) {
         *angleOut = ArctangentOfRatio(-tangent.x, tangent.y);
-        if (self->sneakMode == 1) {
-            *angleOut = WrapAngle(*angleOut + 3.14159274f);
+        if (self->sneakMode == PLAYER_CONTEXT_MODE_SNEAK_REVERSED) {
+            *angleOut = WrapAngle(*angleOut + TARGET_HALF_TURN);
         }
     }
 }
 
-// Finds the length along a target curve nearest the active switched collider (the player), kept 30
-// units from the ends of an open curve, and puts the place and angle at that length
-// (PlaceOnTargetCurve) in posOut and angleOut. The length is stored in *lengthOut.
+// Finds the arc length along a target curve nearest the active switched collider (the player),
+// kept TARGET_CURVE_END_MARGIN from the ends of an open curve, and puts the place and heading at
+// that length (PlaceOnTargetCurve) in posOut and angleOut. The length is stored in *lengthOut.
 void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* posOut, void* angleOut)
 {
-    CurveProbe f;
-    PlacedObject* node = (PlacedObject*)GetActiveSwitchedCollider();
-    PathCurve* o = self->curve;
-    f.anchor.kind = 1;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &node->worldPos, &f.pos);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &f.anchor.axis);
-    if (o->vt->findNearestPoint != 0) {
-        o->vt->findNearestPoint(o, &f.pos, &f.anchor, 0, 0, 0, &f.length);
+    CurveProbe probe;
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    PathCurve* curve = self->curve;
+    // Ask in the curve's frame, measuring along the ground (up dropped).
+    probe.anchor.kind = 1;
+    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &probe.anchor.axis);
+    if (curve->vt->findNearestPoint != 0) {
+        curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, 0, 0, 0, &probe.length);
     }
-    if (o->wrap == 0) {
-        f32 k = 30.0f;
-        f32 t = self->curve->vt->endLength(self->curve) - k;
-        f32 r = f.length;
-        if (r < k) {
-            r = k;
-        } else if (t < r) {
-            r = t;
+    if (curve->wrap == 0) {
+        // Retail reloads self->curve and keeps the margin in a register: reusing `curve`, the
+        // literal, or clamping probe.length in place all change the code.
+        f32 margin = TARGET_CURVE_END_MARGIN;
+        f32 last = self->curve->vt->endLength(self->curve) - margin;
+        f32 length = probe.length;
+        if (length < margin) {
+            length = margin;
+        } else if (last < length) {
+            length = last;
         }
-        f.length = r;
+        probe.length = length;
     }
-    PlaceOnTargetCurve(self, (Vec4*)posOut, (f32*)angleOut, f.length);
-    *lengthOut = f.length;
+    PlaceOnTargetCurve(self, (Vec4*)posOut, (f32*)angleOut, probe.length);
+    *lengthOut = probe.length;
 }
 
-// Initialiser of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no height limit
-// (the largest float).
+// Initialiser of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no
+// height limit.
 void InitTargetPoint(TargetPoint* self)
 {
     InitObject(self);
-    f32 k = 3.4028235e+38f;
     self->targetId = -1;
     self->sneakUsesOnOffObject = 1;
-    self->maxHeightAbove = k;
+    self->maxHeightAbove = TARGET_NO_LIMIT;
 }
 
 // Registers a target point as an object and adds it to the list of target points.
@@ -260,9 +281,9 @@ void UnregisterTargetPoint(TargetPoint* self)
 void PostLoadTargetPoint(TargetPoint* self)
 {
     if (self->targetId != -1) {
-        OnOffObject* r = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
-        self->target = r;
-        r->forcedState = 0;
+        OnOffObject* target = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        self->target = target;
+        target->forcedState = 0;
     }
 }
 
@@ -274,21 +295,21 @@ void CopyTargetPoint(TargetPoint* self, TargetPoint* src)
     self->link = saved;
 }
 
-// Gives the place on a target point's ring at distance t along it (an angle of t over the ring's
-// radius): the point's position plus the offset at that angle, the radius grown by 20 for mode 0
-// and 70 for mode 1, and the angle to face (turned half a turn for mode 1).
-void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 t)
+// Gives the place on a target point's circle at distance `arcLength` round it (the angle
+// arcLength / circleRadius): the point's position plus the offset at that angle, the radius grown
+// by the sneak mode's stand-off, and the heading (turned half a turn for the reversed sneak).
+void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLength)
 {
     Vec4 offset;
-    f32 angle = t / self->circleRadius;
+    f32 angle = arcLength / self->circleRadius;
     if (out) {
         f32 radius = self->circleRadius;
         switch (self->sneakMode) {
-        case 0:
-            radius += 20.0f;
+        case PLAYER_CONTEXT_MODE_SNEAK:
+            radius += SNEAK_STAND_OFF;
             break;
-        case 1:
-            radius += 70.0f;
+        case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+            radius += SNEAK_REVERSED_STAND_OFF;
             break;
         }
         ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
@@ -297,51 +318,52 @@ void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 t)
     }
     if (angleOut) {
         *angleOut = angle;
-        if (self->sneakMode == 1)
-            *angleOut = WrapAngle(angle + 3.14159274f);
+        if (self->sneakMode == PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
+            *angleOut = WrapAngle(angle + TARGET_HALF_TURN);
     }
 }
 
-// Places a point on the target point's circle (radius at +0x5C), at the angle from the target
-// point toward the active switched collider.
+// Places the player on the target point's circle at the angle from the point toward the active
+// switched collider (PlaceOnTargetPoint).
 void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
 {
-    Vec4 here;
-    Vec4 d;
-    PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
-    ConvertPositionToWorld(self, &here);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->worldPos), Vu0::Q(here));
-    PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(d.y, d.x) * self->circleRadius);
+    Vec4 center;
+    Vec4 toPlayer;
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    ConvertPositionToWorld(self, &center);
+    Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(center));
+    PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
 }
 
 // Initialiser of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
 // rotation ramp) and a leap height limit of 300.
 void InitListedCollisionPart(ListedCollisionPart* self)
 {
-    f32 k = 3.0f;
     InitCollider(self);
-    SetScaledRotationSpring(self, k);
-    SetScaledSpinSpring(self, k);
-    SetScaledPositionRamp(self, k);
+    SetScaledRotationSpring(self, 3.0f);
+    SetScaledSpinSpring(self, 3.0f);
+    SetScaledPositionRamp(self, 3.0f);
     SetScaledRotationRamp(self, 2.0f);
     self->maxHeightAbove = 300.0f;
 }
 
-// Loads a listed collision part: its collider data, then marks its link record (allocating it
-// when missing) and sets its first three rows to the identity.
+// Loads a listed collision part: its collider data, then gives its link record (allocated when
+// missing) a first offset rotation, the identity.
 void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
 {
-    LinkRecord* b;
+    LinkRecord* record;
     Quad16* dst;
     Quad16* src;
 
     LoadCollider(self, stream);
     if (self->linkRecord == 0) {
-        self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
+        self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
     }
-    b = self->linkRecord;
-    b->flags |= 1;
-    dst = (Quad16*)self->linkRecord;
+    record = self->linkRecord;
+    record->flags |= LINK_FIRST_OFFSET;
+    // Copied as three quadwords: a Mat3 assignment copies word by word, and a loop over the rows
+    // is not unrolled.
+    dst = (Quad16*)&self->linkRecord->m[0];
     src = (Quad16*)&g_identityMatrix;
     dst[0] = src[0];
     dst[1] = src[1];
@@ -382,105 +404,104 @@ s32 TestListedCollisionPartMayContact(Collider* self, Collider* other)
 
 // Per-frame step of a listed collision part: the collider's, then, unless the player holds it,
 // steers it toward its own rotation made upright.
-void StepListedCollisionPart(ListedCollisionPart* self, f32 t)
+void StepListedCollisionPart(ListedCollisionPart* self, f32 dt)
 {
-    Mat3U buf;
+    Mat3U upright;
 
-    StepCollider(self, t);
+    StepCollider(self, dt);
     if (self->heldByPlayer != 0) {
         return;
     }
-    RotateMatrixUpright(&self->rot, 0, (Mat3*)&buf);
-    SteerColliderTowardRotation(self, (Mat3*)&buf, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, t);
+    RotateMatrixUpright(&self->rot, 0, (Mat3*)&upright);
+    SteerColliderTowardRotation(self, (Mat3*)&upright, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
 }
 
-// Sets whether the player holds the part: letting go reparents it to nothing, clears the anchors
-// and raises script event 3; taking it reparents it to the player, zeroes its velocities, anchors
-// it and stores the rotation of the player's upright frame relative to its own, raising script
-// event 2. The time of the change is stamped.
-void SetPartHeldByPlayer(ListedCollisionPart* self, s32 v)
+// Sets whether the player holds the part. Letting go reparents it to nothing, frees its anchors
+// and raises PART_EVENT_DROPPED; taking it reparents it to the player, stops it, pins it, and
+// keeps in its link record the player's upright rotation times its own upright rotation (its
+// pose in the player's hands), raising PART_EVENT_TAKEN. The time of the change is stamped.
+void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
 {
-    HoldMatrices f;
+    HoldMatrices hold;
 
-    if (self->heldByPlayer == v) {
+    if (self->heldByPlayer == held) {
         return;
     }
     if (self->heldByPlayer == 1) {
         self->desc->reparent(self, 0);
         SetColliderAnchors(self, 0, 0, 0, 0);
-        TriggerScriptEvent(self, 3, 0, 0);
+        TriggerScriptEvent(self, PART_EVENT_DROPPED, 0, 0);
     }
-    if (v == 1) {
+    if (held == 1) {
         self->desc->reparent(self, (BaseObject*)g_player);
         self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
         self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
-        SetColliderAnchors(self, 3, 0, 3, 0);
-        RotateMatrixUpright(&g_player->worldRot, 0, (Mat3*)f.a);
-        RotateMatrixUpright(&self->worldRot, (Mat3*)f.c, (Mat3*)f.b);
-        MatrixToAxisAngle((Mat3*)f.c, (f32*)f.e, (Vec4*)f.d);
-        MultiplyMatrices3x3((Mat3*)f.a, (Mat3*)f.b, (Mat3*)self->linkRecord);
-        TriggerScriptEvent(self, 2, 0, 0);
+        SetColliderAnchors(self, PART_ANCHOR_PINNED, 0, PART_ANCHOR_PINNED, 0);
+        RotateMatrixUpright(&g_player->worldRot, 0, &hold.playerUpright);
+        RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
+        MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
+        MultiplyMatrices3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
+        TriggerScriptEvent(self, PART_EVENT_TAKEN, 0, 0);
     }
-    self->heldByPlayer = v;
+    self->heldByPlayer = held;
     self->holdTime = g_gameClock.time;
 }
 
-// The number of the object's children of class 70 (a pooled object) whose state is 3 or 4, that
-// is those it is holding at the moment.
+// The number of the object's pooled children (class 0x46) that have been caught (settling or
+// landed), that is those it is holding at the moment.
 s32 CountHeldPooledChildren(PlacedObject* self)
 {
-    ChildListWalk w(&self->children);
+    ChildListWalk walk(&self->children);
     s32 count = 0;
-    void* node = w.First();
-    while (node != 0) {
-        if (IsObjectOfKind((BaseObject*)node, 70)) {
-            s32 x = ((PooledObject*)node)->state;
-            if (1 < (u32)(x - 3)) {
-            } else {
+    void* child = walk.Next();
+    while (child != 0) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_POOLED_OBJECT)) {
+            s32 state = ((PooledObject*)child)->state;
+            if (state == POOLED_STATE_SETTLING || state == POOLED_STATE_LANDED) {
                 count++;
             }
         }
-        node = w.Next();
+        child = walk.Next();
     }
     return count;
 }
 
-// Finds the child of kind 0x46 in state 4 whose state time is the earliest (the one that has been
-// in that state longest); null when there is none.
+// Finds the pooled child (class 0x46) that landed earliest (the one that has been landed
+// longest); null when there is none.
 PooledObject* FindEarliestPooledChild(PlacedObject* self)
 {
-    ChildListWalk w(&self->children);
-    void* best = 0;
-    f32 bestF = 3.4028235e+38f;
-    void* node = w.First();
-    while (node != 0) {
-        if (IsObjectOfKind((BaseObject*)node, 0x46)) {
-            PooledObject* n = (PooledObject*)node;
-            if (n->state == 4 && n->stateTime < bestF) {
-                best = node;
-                bestF = n->stateTime;
+    ChildListWalk walk(&self->children);
+    void* earliest = 0;
+    f32 earliestTime = TARGET_NO_LIMIT;
+    void* child = walk.Next();
+    while (child != 0) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_POOLED_OBJECT)) {
+            PooledObject* pooled = (PooledObject*)child;
+            if (pooled->state == POOLED_STATE_LANDED && pooled->stateTime < earliestTime) {
+                earliest = child;
+                earliestTime = pooled->stateTime;
             }
         }
-        node = w.Next();
+        child = walk.Next();
     }
-    return (PooledObject*)best;
+    return (PooledObject*)earliest;
 }
 
-// Gives the point on the ring around a listed part the player holds (its ring radius plus 70) in
-// the direction of the active switched collider, in the horizontal plane, and the heading angle of
-// that direction turned half a turn.
+// Gives the point on the ring round a part the player holds (its ring radius plus the reversed
+// sneak's stand-off) toward the active switched collider, in the horizontal plane, and the heading
+// of that direction turned half a turn (facing the part).
 void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angleOut)
 {
-    Vec4 d;
-    PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
-    u128 p = Vu0::Q(self->worldPos);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->worldPos), p);
-    d.z = 0.0f;
+    Vec4 toPlayer;
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    u128 center = Vu0::Q(self->worldPos);
+    Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), center);
+    toPlayer.z = 0.0f;
     if (out) {
-        u128 k = Vu0::Scalar(self->ringRadius + 70.0f);
-        Vu0::Q(*out) = Vu0::MulAddX(p, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_unitXVector)), k);
+        u128 radius = Vu0::Scalar(self->ringRadius + SNEAK_REVERSED_STAND_OFF);
+        Vu0::Q(*out) = Vu0::MulAddX(center, Vu0::NormalizeOr(Vu0::Q(toPlayer), Vu0::Q(g_unitXVector)), radius);
     }
     if (angleOut) {
-        *angleOut = WrapAngle(ArctangentOfRatio(d.y, d.x) + 3.14159274f);
+        *angleOut = WrapAngle(ArctangentOfRatio(toPlayer.y, toPlayer.x) + TARGET_HALF_TURN);
     }
 }

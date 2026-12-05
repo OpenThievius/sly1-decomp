@@ -17,8 +17,18 @@ struct __attribute__((packed)) PackedS64 {
     s64 v;
 };
 
+// ObjectGatherer::state (SetObjectGathererState, UpdateObjectGatherer).
+enum ObjectGathererState {
+    GATHERER_STATE_NONE = -1,   // before the first state is set (StartObjectGatherer)
+    GATHERER_STATE_IDLE = 0,    // stands still for idleTimeMin..idleTimeMax seconds
+    GATHERER_STATE_WANDER = 1,  // runs to a random point within wanderRadius of initialPos
+    GATHERER_STATE_FLEE = 2,    // runs to the hiding place chosen away from the active collider
+    GATHERER_STATE_CAUGHT = 3,  // hit: drops its coins and leaves the world
+    GATHERER_STATE_HIDDEN = 4,  // inside the hiding place: suspended, not drawn
+};
+
 struct ObjectGatherer : Collider {
-    s32 state;              // 0x550: -1 at set-up (StartObjectGatherer, slot 16); HandleObjectGathererObjectEvent (slot 45) tests it for 3
+    s32 state;              // 0x550: ObjectGathererState; GATHERER_STATE_NONE at set-up (StartObjectGatherer, slot 16)
     f32 modeStartTime;      // 0x554: g_gameClock[1] when the mode last changed (SetObjectGathererState)
     f32 modeEndTime;        // 0x558: when the mode next changes
     f32 nextSoundTime;      // 0x55C: slot 0 (InitObjectGatherer) stores RandomGaussian of the clock

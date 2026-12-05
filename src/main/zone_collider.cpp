@@ -48,6 +48,105 @@
 #include "memory_reader.h"
 #include "flagged_object.h"
 #include "object_gatherer.h"
+#include "player_state.h"
+
+// The classes this file tests objects against with IsObjectOfKind (config/us/classes.tsv).
+enum ZoneClass {
+    ZONE_CLASS_SWITCHED_COLLIDER = 0x05,    // SwitchedCollider: Sly and the other bodies the pad drives
+    ZONE_CLASS_TIMED_STATE = 0x27,          // TimedStateObject
+    ZONE_CLASS_CLUE_BOTTLE = 0x2E,          // ClueBottle
+    ZONE_CLASS_OBJECT_GROUP = 0x53,         // ObjectGroup
+    ZONE_CLASS_CAMERA = 0x6D,               // Camera
+    ZONE_CLASS_TRANSFORM_OBJECT = 0x73,     // TransformObject: a rotation marker
+    ZONE_CLASS_AIM_SPOT = 0x75,             // AimSpot
+    ZONE_CLASS_HOOK_SPOT = 0x76,            // HookSpot: a hook Sly swings on
+    ZONE_CLASS_HOLDING_MEMBER = 0x7A,       // HoldingMember
+    ZONE_CLASS_POINT_OBJECT = 0x7E,         // PointObject: a point marker
+};
+
+// BaseObjectDescriptor::flags bits this file tests: each marks a class and all its subclasses
+// (config/us/classes.tsv's flags column).
+enum ZoneClassFlag {
+    ZONE_CLASS_FLAG_PLACED_OBJECT = 0x1,    // class 0x02 (PlacedObject) and below: it moves and spins
+    ZONE_CLASS_FLAG_COLLIDER = 0x2,         // class 0x03 (Collider) and below
+    ZONE_CLASS_FLAG_CHILD_GROUP = 0x20,     // class 0x3B (ChildGroupObject) and below
+    ZONE_CLASS_FLAG_ANIMATION = 0x40,       // classes 0x83 (Animation) and 0x84: a clip a zone plays
+};
+
+// MaskedCollider::mask: which objects IsObjectAccepted lets set the collider off (0: any).
+enum MaskedAcceptBit {
+    MASKED_ACCEPT_PLAYER = 0x1,             // the active switched collider (Sly)
+    MASKED_ACCEPT_LISTED = 0x2,             // an object whose id or kind is in its lists
+    MASKED_ACCEPT_CHILD_GROUP = 0x4,        // any object of ZONE_CLASS_FLAG_CHILD_GROUP
+    MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
+};
+
+// MaskedQueueEntry::kind: what becomes of a child of a masked collider (AttachMaskedColliderChildren)
+// and of it when the collider breaks open (HandleMaskedColliderActivation).
+enum MaskedSlotKind {
+    MASKED_SLOT_IGNORED = 0,                // stays where it is and is left alone
+    MASKED_SLOT_FLUNG = 1,                  // stays in the world; flung out on release
+    MASKED_SLOT_HIDDEN_AT_REST = 2,         // out of the world until release, then put back at rest
+    MASKED_SLOT_AT_REST = 3,                // stays in the world; stopped at rest on release
+    MASKED_SLOT_HIDDEN_FLUNG = 4,           // out of the world until release, then flung out (every unlisted child)
+};
+
+#define MASKED_SLOT_CAPACITY 16
+#define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
+#define MASKED_EVENT_KIND_CAPACITY 3
+#define MASKED_SOUND_PARAMS_SIZE 0x24       // the block soundParams points at
+#define MASKED_RECEIVER_LOOKUP 0x101        // FindFirstObjectById's mode for the receiver
+#define MASKED_RELEASE_MESSAGE 9            // SlotMessage::kind of the blast the receiver is sent
+#define MASKED_HIT_PAD_PATTERN 9            // the pad rumble a strike by Sly starts
+#define MASKED_HIT_PAD_SECONDS 0.3f
+#define MASKED_BREAK_SOUND 0x2A             // the sound of a break with no sound parameters
+#define ZONE_ACTIVATE_SOUND 2               // the sound a zone record plays when it activates
+#define ZONE_SOUND_FAR 3000.0f              // StartSoundEffect's default ranges
+#define ZONE_SOUND_NEAR 300.0f
+
+// The notifications (slot sendNotification) this file sends.
+enum ZoneNoticeKind {
+    ZONE_NOTICE_ACTIVATED = 0xC,            // a zone record activated (msg: the record)
+    ZONE_NOTICE_DEACTIVATED = 0xD,          // a zone record deactivated (msg: the record)
+    MASKED_NOTICE_BROKEN = 0xE,             // a masked collider broke open (msg: itself)
+    MASKED_NOTICE_RELEASED = 0xF,           // an object was released from a masked collider (msg->target)
+};
+
+// The script events this file raises (TriggerScriptEvent).
+enum ZoneScriptEvent {
+    ZONE_SCRIPT_ACTIVATED = 2,              // a zone activated, a masked collider broke
+    ZONE_SCRIPT_DEACTIVATED = 3,
+    ZONE_SCRIPT_INSIDE_CHANGED = 0xC,       // the objects inside a reporting zone collider changed
+    ZONE_SCRIPT_HIT = 0x14,                 // a masked collider was struck (argument: its hit count)
+    ZONE_SCRIPT_RESTORED = 0x16,            // as ACTIVATED, for a state restored from the flag table
+};
+
+// TriggerZoneRecord::mode (SetZoneMode).
+enum ZoneMode {
+    ZONE_MODE_UNSET = -1,                   // before the first SetZoneMode
+    ZONE_MODE_OFF = 0,
+    ZONE_MODE_ON = 1,                       // going from off to on activates the record
+    ZONE_MODE_DONE = 2,                     // activated; times out after duration
+    ZONE_MODE_FROZEN = 3,                   // nothing changes it [inference: set by a script]
+    ZONE_MODE_RESETTING = 4,                // goes back to off or on by where the zone stands
+};
+
+// TriggerZone::state: what sets the zone off.
+enum TriggerZoneState {
+    TRIGGER_ZONE_SLIDE = 0,                 // slides between point markers; on at the second one
+    TRIGGER_ZONE_TURN = 1,                  // turns between rotation markers; on at the second one
+    TRIGGER_ZONE_CONTACT = 2,               // a contact with an object that passes the filters
+    TRIGGER_ZONE_STRUCK = 3,                // an event (HandleTriggerZoneEvent)
+    TRIGGER_ZONE_HOOK = 4,                  // Sly swinging on its hook
+};
+
+#define TRIGGER_ZONE_FRONT_ID 0x200         // a marker matching this id goes first in its list
+#define TRIGGER_ZONE_POINT_NEAR 2.0f        // how near a point counts as reached
+#define TRIGGER_ZONE_ANGLE_NEAR 0.1f        // how near a rotation counts as reached (radians)
+#define TRIGGER_ZONE_WALL_SLACK 1e-4f       // how far past a limit before a wall contact is made
+#define TRIGGER_ZONE_WALL_CONTACT 10        // CreatePooledContact's kind for a limit wall
+#define TRIGGER_ZONE_AXIS_PICK 0.9f         // a hinge axis this close to X or Y is taken as that axis
+#define TRIGGER_ZONE_TIP_LENGTH 100.0f      // how far out the limit test points are
 
 // An entry of TriggerZoneRecord::targetEntries (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
 // list of them): an object's id, a key it answers to (-1 any), and the states to set it to.
@@ -57,8 +156,6 @@ struct ZoneTargetEntry {
     s32 onState;            // 0x08: when the flag is set
     s32 offState;           // 0x0C: otherwise
 };
-
-typedef void (*Hook_CE40)(void* self);
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
@@ -75,27 +172,26 @@ f32* g_planeTreeEmptyBelow[4] = { g_planeTreeBelowBounds, 0, 0, 0 };
 f32* g_planeTreeEmptyAbove[3] = { g_planeTreeAboveBounds, 0, 0 };
 s32 g_discSectorCheckState = 0;
 
-// Initialises a masked collider: scale range 0.8 to 1.2, tint of 16 in each channel, a new
-// flag-table index and no receiver.
+// Slot 0: a masked collider breaks between 0.8 and 1.2 times its spread, after one hit, with
+// every attack but the hook counting as a strike, a new flag-table index and no receiver key.
 void InitMaskedCollider(MaskedCollider* self)
 {
-    MaskedCollider* masked = self;
     InitCollider(self);
-    masked->scaleMin = 0.8f;
-    masked->scaleMax = 1.2f;
-    masked->hitLimit = 1;
-    masked->impulseScale = 1.0f;
-    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = OBJECT_EVENT_FLAG_STRIKE;
-    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_STRIKE;
-    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
-    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
-    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
-    masked->flagIndex = TakeFlagTableIndex(&g_flagTable);
-    masked->receiverKey = -1;
+    self->scaleMin = 0.8f;
+    self->scaleMax = 1.2f;
+    self->hitLimit = 1;
+    self->impulseScale = 1.0f;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
+    self->flagIndex = TakeFlagTableIndex(&g_flagTable);
+    self->receiverKey = -1;
 }
 
-// Loads the collider; resolves its receiver from the receiver key (lookup mode 0x101) and
-// starts it, or builds the member group when the key is -1.
+// Slot 10: loads the collider, then finds the receiver of its blast by the receiver key and
+// starts it, or, with no key, builds the member group as the receiver.
 void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -103,25 +199,26 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
         FindOrBuildMemberGroup((void**)&self->receiver, self);
         return;
     }
-    BaseObject* receiver = (BaseObject*)FindFirstObjectById(self->world, 0x101, self->receiverKey, self);
+    BaseObject* receiver = (BaseObject*)FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
     self->receiver = receiver;
     if (receiver != 0) {
         ResolveAndStartObject(receiver);
     }
 }
 
-// Copies the collider but keeps its own flag-table index, and gives the copy its own 0x24-byte
+// Slot 9: copies the collider but keeps its own flag-table index, and gives the copy its own
 // copy of the sound parameters.
 void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
 {
-    s32 saved = self->flagIndex;
+    s32 ownFlagIndex = self->flagIndex;
     CopyCollider(self, other);
-    self->flagIndex = saved;
+    self->flagIndex = ownFlagIndex;
     if (other->soundParams)
-        self->soundParams = CopyToFrontMemory(0x24, other->soundParams);
+        self->soundParams = CopyToFrontMemory(MASKED_SOUND_PARAMS_SIZE, other->soundParams);
 }
 
-// Starts the placed object and queues AttachMaskedColliderChildren for it.
+// Slot 16: starts the placed object and queues AttachMaskedColliderChildren, so the children are
+// taken once the whole level has started.
 void StartMaskedCollider(MaskedCollider* self)
 {
     StartPlacedObject(self);
@@ -132,10 +229,20 @@ void StartMaskedCollider(MaskedCollider* self)
 // GetClueBottleFound reads for each child.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 found; };
 
-// Registers the children of a masked collider in its slot table: skips the kinds that are not its
-// business (0x75, 0x7A, 0x53), for a busy collider only the clue bottles not yet found,
-// enters each child under the first slot with its id (or a new slot of kind 4) and calls the
-// child's method 3.
+// The walk's next child, the cursor moved past it.
+static inline MaskedCollider* NextMaskedChild(ListFrameWithFlag* frame)
+{
+    s32 nextChild = *(s32*)frame->cursor;
+    frame->cursor = nextChild + frame->link;
+    return (MaskedCollider*)nextChild;
+}
+
+// Queued by StartMaskedCollider: takes the things the collider holds (a crate's contents) out of
+// the world until it breaks. A collider already broken (its flag-table bit set, as on a reload)
+// is marked busy and keeps only the clue bottles not yet found. Aim spots, holding members and
+// object groups stay where they are. Each other child is filed under the slot whose key it
+// matches, or a new slot of kind MASKED_SLOT_HIDDEN_FLUNG, and leaves its parent unless its slot
+// keeps it in the world.
 void AttachMaskedColliderChildren(MaskedCollider* self)
 {
     ListFrameWithFlag frame;
@@ -153,31 +260,30 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     s32 head = (s32)self->children.head;
     frame.link = link;
     frame.cursor = head + link;
-    child = (MaskedCollider*)head;
-    while (child != 0) {
-        // Once broken (flag set) only the unfound clue bottles inside come back.
+    for (child = (MaskedCollider*)head; child != 0; child = NextMaskedChild(&frame)) {
         if (self->busy) {
-            if (!IsObjectOfKind(child, 0x2E)) goto next;
+            if (!IsObjectOfKind(child, ZONE_CLASS_CLUE_BOTTLE)) continue;
             GetClueBottleFound((ClueBottle*)child, &frame.found);
-            if (frame.found) goto next;
+            if (frame.found) continue;
         }
-        if (IsObjectOfKind(child, 0x75)) goto next;
-        if (IsObjectOfKind(child, 0x7A)) goto next;
-        if (IsObjectOfKind(child, 0x53)) goto next;
-        if (IsObjectOfKind(child, 0x27)) child->slots[1].kind = (s32)self;
-        // File the child under its keyed slot, or a new slot of kind 4, and take it out of the
-        // world until the collider breaks.
+        if (IsObjectOfKind(child, ZONE_CLASS_AIM_SPOT)) continue;
+        if (IsObjectOfKind(child, ZONE_CLASS_HOLDING_MEMBER)) continue;
+        if (IsObjectOfKind(child, ZONE_CLASS_OBJECT_GROUP)) continue;
+        if (IsObjectOfKind(child, ZONE_CLASS_TIMED_STATE)) ((TimedStateObject*)child)->child = (TimedStateFilterObject*)self;
+        // File it under the slot keyed for it, or a new slot. (A slot that keeps its child in the
+        // world jumps to the next child from inside the switch: retail tests the kind there, and
+        // a flag tested after the search or a switch after it compile differently.)
         for (i = 0; i < self->slotCount; i++) {
             slot = &self->slots[i];
             if (MatchesObjectId(child, slot->key)) {
                 slot->node = (s32)child;
                 switch (slot->kind) {
-                case 0:
-                case 1:
-                case 3:
-                    goto next;
-                case 2:
-                case 4:
+                case MASKED_SLOT_IGNORED:
+                case MASKED_SLOT_FLUNG:
+                case MASKED_SLOT_AT_REST:
+                    goto nextChild;
+                case MASKED_SLOT_HIDDEN_AT_REST:
+                case MASKED_SLOT_HIDDEN_FLUNG:
                 default:
                     break;
                 }
@@ -187,20 +293,17 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         if (i >= self->slotCount) {
             slot = &self->slots[self->slotCount];
             self->slotCount = self->slotCount + 1;
-            slot->kind = 4;
+            slot->kind = MASKED_SLOT_HIDDEN_FLUNG;
             slot->node = (s32)child;
         }
         child->desc->removeFromParent(child);
-    next:
-        s32 nextChild = *(s32*)frame.cursor;
-        frame.cursor = nextChild + frame.link;
-        child = (MaskedCollider*)nextChild;
+    nextChild:;
     }
     *(s32*)&g_activeListFrames = frame.prev;
 }
 
-// Updates the collider; a busy collider is cleared and told through slot 0x48 of its class that
-// its contact ended.
+// Slot 17: updates the collider; a collider marked busy (already broken when its children were
+// taken) breaks open now, through slot handleActivation.
 void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -210,19 +313,18 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
     }
 }
 
-// The masked collider's reaction to an event from another object: ignored while it holds something
-// or if the source is not one of its kinds or accepted (IsObjectAccepted), and taken without effect
-// when absorbed (OBJECT_EVENT_FLAG_ABSORB). On a knock it applies an
-// impulse, and on a strike it shakes the pad when the player did it (not with a projectile), raises
-// script event 0x14 and calls its method 0x48 once the count reaches its limit.
+// Slot 45 (handleEvent): an attack on the collider. Once broken it takes every event without
+// effect. Otherwise it reacts only to a collider of one of its event kinds or one it accepts
+// (IsObjectAccepted), and takes an absorbed event without effect. A knock pushes it; a strike
+// rumbles the pad when Sly did it (not with a projectile), raises the hit script event and
+// breaks it open once the hits reach its limit.
 s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 {
     Vec4 push;
-    Vec4 k;
-    s32* counter;
+    Vec4 impulseScale;
+    s32* hitCount;
     s32 i;
 
-    // Only the kinds it reacts to, or objects it accepts.
     if (self->hold != 0) {
         return 1;
     }
@@ -232,7 +334,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if (ev->source == 0) {
         return 0;
     }
-    if ((ev->source->desc->flags & 2) == 0) {
+    if ((ev->source->desc->flags & ZONE_CLASS_FLAG_COLLIDER) == 0) {
         return 0;
     }
     for (i = 0; i < self->eventKindCount; i++) {
@@ -248,10 +350,9 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) != 0) {
         return 1;
     }
-    // A knock pushes it; a strike counts toward breaking it.
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
-        Vu0::Q(k) = Vu0::FromFloatAt(self->impulseScale);
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(k));
+        Vu0::Q(impulseScale) = Vu0::FromFloatAt(self->impulseScale);
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(impulseScale));
         SetColliderAnchors(self, 0, 0, 0, 0);
         ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &push);
     }
@@ -260,12 +361,12 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     }
     if (ev->source == GetActiveSwitchedCollider()) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-            StartPadRecordPattern(&g_padRecord, 9, 0.3f);
+            StartPadRecordPattern(&g_padRecord, MASKED_HIT_PAD_PATTERN, MASKED_HIT_PAD_SECONDS);
         }
     }
-    counter = &self->hitCount;
+    hitCount = &self->hitCount;
     self->hitCount++;
-    TriggerScriptEvent(self, 0x14, 1, &counter);
+    TriggerScriptEvent(self, ZONE_SCRIPT_HIT, 1, &hitCount);
     if (self->hitCount >= self->hitLimit) {
         self->desc20()->handleActivation(self);
     }
@@ -283,29 +384,33 @@ struct ZoneSound {
     f32 volume;             // 0x0C
 };
 
-// Slot 72: the zone lets go, once. Each queued object it found is put back into the world
-// (kinds 2 and 3 at rest, the others with a random push and spin, upright for classes 0x2E and
-// 0x55) and told so (message 15); unless its flag was already set, the zone tells the object at
-// 0x618 or the world's listener of its radius, scatters at its point and plays its sound. It
-// leaves its parent's list unless kept, marks itself done in the flag table, tells itself
-// (message 14) and its script (event 0x16 if it was done before, 2 if not).
+// Whether a slot's object is released at rest rather than flung (kinds 2 and 3).
+static inline bool IsReleasedAtRest(s32 kind)
+{
+    return (u32)(kind - MASKED_SLOT_HIDDEN_AT_REST) < 2;
+}
+
+// Slot 72 (handleActivation): the collider breaks open, once. Each object it holds is put back
+// into the world (MASKED_SLOT_* says how; clue bottles and pickups are set upright) and told
+// it was released. The first time (its flag-table bit not yet set) it also blasts its receiver
+// (or the world's listener) with its radius, drops its coins at its scatter point and plays its
+// break sound. It leaves its parent's list unless kept, marks itself broken in the flag table and
+// tells itself and its script (restored if it was broken before).
 void HandleMaskedColliderActivation(MaskedCollider* self)
 {
-    s32 wasSet;
+    s32 wasBroken;
     s32 i;
 
     if (self->hold != 0) {
         return;
     }
-    wasSet = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
+    wasBroken = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
     if (self->quiet == 0) {
-        // Put each stored object back into the world: loose ones flung out spinning, those of
-        // kinds 2 and 3 at rest; clue bottles and pickups set upright.
         for (i = 0; i < self->slotCount; i++) {
             MaskedQueueEntry* slot = &self->slots[i];
             MaskedCollider* node;
             ObjectMessage msg;
-            if (slot->kind == 0) {
+            if (slot->kind == MASKED_SLOT_IGNORED) {
                 continue;
             }
             node = (MaskedCollider*)slot->node;
@@ -315,7 +420,8 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             if (IsWorldBodyLimitReached(self->world, node, MatchesObjectId(node, self->matchKey)) != 0) {
                 continue;
             }
-            if ((node->desc->flags & 1) && !((u32)(slot->kind - 2) < 2)) {
+            // Fling it: a random push within the spread, scaled from its position, and a random spin.
+            if ((node->desc->flags & ZONE_CLASS_FLAG_PLACED_OBJECT) && !IsReleasedAtRest(slot->kind)) {
                 Vec4 velocity;
                 Vec4 spinVelocity;
                 f32 randX = RandomFloatInRange(-self->spread, self->spread);
@@ -331,28 +437,31 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 randZ = RandomFloatInRange(-self->spin, self->spin);
                 Vu0::Q(spinVelocity) = Vu0::FromFloats(randX, randY, randZ);
                 node->desc02()->setSpin(node, &spinVelocity);
-                if (node->desc->flags & 2) {
+                if (node->desc->flags & ZONE_CLASS_FLAG_COLLIDER) {
                     SetColliderAnchors(node, 0, 0, 0, 0);
                 }
             }
-            if (slot->kind == 4 || slot->kind == 2) {
+            // Back into the world: a flung collider free in the level, anything else under the
+            // collider's parent.
+            if (slot->kind == MASKED_SLOT_HIDDEN_FLUNG || slot->kind == MASKED_SLOT_HIDDEN_AT_REST) {
                 node->desc->addToParent(node);
             }
-            if (!((u32)(slot->kind - 2) < 2) && (node->desc->flags & 2)) {
+            if (!IsReleasedAtRest(slot->kind) && (node->desc->flags & ZONE_CLASS_FLAG_COLLIDER)) {
                 node->desc->reparent(node, 0);
             } else {
                 node->desc->reparent(node, self->parent);
             }
-            if (node->desc->flags & 1) {
-                if ((u32)(slot->kind - 2) < 2) {
+            // Stopped dead, or a flung clue bottle or pickup turned upright with no spin.
+            if (node->desc->flags & ZONE_CLASS_FLAG_PLACED_OBJECT) {
+                if (IsReleasedAtRest(slot->kind)) {
                     node->desc02()->setVelocity(node, (Vec4*)&g_zeroVector);
                     node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
-                } else if (IsObjectOfKind(node, 0x2E) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
+                } else if (IsObjectOfKind(node, ZONE_CLASS_CLUE_BOTTLE) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
                     Mat3 upright;
                     RotateMatrixUpright(&node->rot, 0, &upright);
                     node->desc02()->setRotation(node, &upright);
                     node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
-                    if (IsObjectOfKind(node, 0x2E)) {
+                    if (IsObjectOfKind(node, ZONE_CLASS_CLUE_BOTTLE)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
                     } else if (IsObjectOfKind(node, PICKUP_CLASS_TREASURE_KEY)) {
                         node->desc02()->setState(node, 1);
@@ -363,14 +472,14 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             }
             msg.p0 = self;
             msg.target = node;
-            node->desc->sendNotification(node, 15, &msg);
+            node->desc->sendNotification(node, MASKED_NOTICE_RELEASED, &msg);
         }
-        // The first break: a blast message or point event, the coin drop and the sound.
-        if (!wasSet) {
+        // The first break: the blast, the coin drop and the sound.
+        if (!wasBroken) {
             Vec4 point;
             SlotMessage release;
             f32 radius;
-            BaseObject* other;
+            BaseObject* receiver;
             switch (self->radiusKind) {
             case 0:
                 radius = MaxF(self->f2A4, self->sphereRadius);
@@ -379,13 +488,13 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 radius = MaxF(self->boundRadius, self->outerRadius);
                 break;
             }
-            other = self->receiver;
-            if (other != 0) {
-                release.kind = 9;
+            receiver = self->receiver;
+            if (receiver != 0) {
+                release.kind = MASKED_RELEASE_MESSAGE;
                 release.owner = self;
                 release.scale = self->releaseScale;
                 release.radius = radius;
-                other->desc->receiveMessage(other, &release);
+                receiver->desc->receiveMessage(receiver, &release);
             } else {
                 SendPointEventToWorldListener((Quad16*)&self->worldPos, radius);
             }
@@ -395,7 +504,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             if (sound != 0) {
                 StartSoundEffect(sound->sound, 0, 0, &self->worldPos, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
             } else {
-                StartSoundEffect(0x2A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(MASKED_BREAK_SOUND, 0, 0, &self->worldPos, ZONE_SOUND_FAR, ZONE_SOUND_NEAR, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         }
         if (self->keep == 0) {
@@ -404,15 +513,16 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     }
     self->hold = 1;
     SetFlagTableBit(&g_flagTable, self->flagIndex);
-    self->desc->sendNotification(self, 14, self);
-    if (wasSet) {
-        TriggerScriptEvent(self, 0x16, 0, 0);
+    self->desc->sendNotification(self, MASKED_NOTICE_BROKEN, self);
+    if (wasBroken) {
+        TriggerScriptEvent(self, ZONE_SCRIPT_RESTORED, 0, 0);
     } else {
-        TriggerScriptEvent(self, 2, 0, 0);
+        TriggerScriptEvent(self, ZONE_SCRIPT_ACTIVATED, 0, 0);
     }
 }
 
-// Sets the hold flag and mirrors it in the collider's flag-table bit.
+// Script setter: holds the collider (broken: it takes events without effect and does not break
+// again) or lets it go, and mirrors that in its flag-table bit.
 void SetObjectHold(MaskedCollider* self, s32 hold)
 {
     self->hold = hold;
@@ -423,127 +533,131 @@ void SetObjectHold(MaskedCollider* self, s32 hold)
     }
 }
 
-// Appends a key of kind 0 to the collider's list of 16 key slots (ignored when full).
+// Appends a slot for the objects matching a key to the collider's slots (ignored when full). A
+// macro: as an inline function the kind constant is loaded later than retail loads it (in the
+// callers whose kind is not 0 or 1).
+#define ADD_MASKED_SLOT(self, slotKey, slotKind)                     \
+    if ((u32)(self)->slotCount < MASKED_SLOT_CAPACITY) {             \
+        (self)->slots[(self)->slotCount].key = (slotKey);            \
+        (self)->slots[(self)->slotCount].kind = (slotKind);          \
+        (self)->slotCount++;                                         \
+    }
+
+// Script setter: the children matching the key are left alone (MASKED_SLOT_IGNORED).
 void AddMaskedColliderKeyKind0(MaskedCollider* self, s32 value)
 {
-    if ((u32)self->slotCount < 16) {
-        self->slots[self->slotCount].key = value;
-        self->slots[self->slotCount].kind = 0;
-        self->slotCount++;
-    }
+    ADD_MASKED_SLOT(self, value, MASKED_SLOT_IGNORED);
 }
 
-// Appends a key of kind 1 to the collider's list of 16 key slots (ignored when full).
+// Script setter: the children matching the key stay in the world and are flung (MASKED_SLOT_FLUNG).
 void AddMaskedColliderKeyKind1(MaskedCollider* self, s32 value)
 {
-    if ((u32)self->slotCount < 16) {
-        self->slots[self->slotCount].key = value;
-        self->slots[self->slotCount].kind = 1;
-        self->slotCount++;
-    }
+    ADD_MASKED_SLOT(self, value, MASKED_SLOT_FLUNG);
 }
 
-// Appends a key of kind 2 to the collider's list of 16 key slots (ignored when full).
+// Script setter: the children matching the key are hidden and come back at rest
+// (MASKED_SLOT_HIDDEN_AT_REST).
 void AddMaskedColliderKeyKind2(MaskedCollider* self, s32 value)
 {
-    if ((u32)self->slotCount < 16) {
-        self->slots[self->slotCount].key = value;
-        self->slots[self->slotCount].kind = 2;
-        self->slotCount++;
-    }
+    ADD_MASKED_SLOT(self, value, MASKED_SLOT_HIDDEN_AT_REST);
 }
 
-// Appends a key of kind 3 to the collider's list of 16 key slots (ignored when full).
+// Script setter: the children matching the key stay in the world and stop at rest
+// (MASKED_SLOT_AT_REST).
 void AddMaskedColliderKeyKind3(MaskedCollider* self, s32 value)
 {
-    if ((u32)self->slotCount < 16) {
-        self->slots[self->slotCount].key = value;
-        self->slots[self->slotCount].kind = 3;
-        self->slotCount++;
+    ADD_MASKED_SLOT(self, value, MASKED_SLOT_AT_REST);
+}
+
+// Turns a bit of the collider's accept mask on or off; a mask left with no bit becomes
+// MASKED_ACCEPT_NOTHING rather than 0 (which accepts everything).
+static inline void SetMaskedAcceptBit(MaskedCollider* self, s32 bit, s32 enabled)
+{
+    if (enabled) {
+        self->mask = (self->mask | bit) & ~MASKED_ACCEPT_NOTHING;
+    } else {
+        self->mask &= ~bit;
+        if (self->mask == 0) self->mask = MASKED_ACCEPT_NOTHING;
     }
 }
 
-// Turns the player bit (1) of the collider's accept mask on or off; the mask becomes 8 when
-// nothing else would be accepted.
+// Script setter: whether Sly can set the collider off.
 void SetAcceptsPlayer(MaskedCollider* self, s32 enabled)
 {
-    if (enabled) {
-        self->mask = (self->mask | 1) & ~8;
-    } else {
-        self->mask &= ~1;
-        if (self->mask == 0) self->mask = 8;
-    }
+    SetMaskedAcceptBit(self, MASKED_ACCEPT_PLAYER, enabled);
 }
 
-// Whether the collider accepts the player (bit 1 of its mask).
+// Script getter: whether Sly can set the collider off.
 void GetAcceptsPlayer(MaskedCollider* self, s32* result)
 {
-    *result = self->mask & 1;
+    *result = self->mask & MASKED_ACCEPT_PLAYER;
 }
 
-// Turns the flagged-objects bit (4) of the collider's accept mask on or off; the mask becomes 8
-// when nothing else would be accepted.
+// Script setter: whether child group objects can set the collider off.
 void SetAcceptsFlaggedObjects(MaskedCollider* self, s32 enabled)
 {
-    if (enabled) {
-        self->mask = (self->mask | 4) & ~8;
-    } else {
-        self->mask &= ~4;
-        if (self->mask == 0) self->mask = 8;
-    }
+    SetMaskedAcceptBit(self, MASKED_ACCEPT_CHILD_GROUP, enabled);
 }
 
-// Whether the collider accepts flagged objects (bit 4 of its mask).
+// Script getter: whether child group objects can set the collider off.
 void GetAcceptsFlaggedObjects(MaskedCollider* self, s32* result)
 {
-    *result = (self->mask >> 2) & 1;
+    *result = (self->mask & MASKED_ACCEPT_CHILD_GROUP) != 0;
 }
 
-// Adds an object id to the collider's list of 4 accepted ids and turns on the list bit (2) of
-// its mask.
-void AddAcceptedObjectId(MaskedCollider* self, s32 value) { if ((u32)self->acceptedIdCount < 4) { self->acceptedIds[self->acceptedIdCount++] = value; self->mask |= 2; } }
-
-// Adds a kind to the collider's list of 4 accepted kinds and turns on the list bit (2) of its
-// mask.
-void AddAcceptedKind(MaskedCollider* self, s32 value)
+// Script setter: adds an object id to the ids the collider accepts (ignored when full).
+void AddAcceptedObjectId(MaskedCollider* self, s32 value)
 {
-    s32 n = self->acceptedKindCount;
-    if ((u32)n < 4) {
-        self->acceptedKinds[n] = value;
-        self->acceptedKindCount = n + 1;
-        self->mask |= 2;
+    if ((u32)self->acceptedIdCount < MASKED_ACCEPTED_CAPACITY) {
+        self->acceptedIds[self->acceptedIdCount++] = value;
+        self->mask |= MASKED_ACCEPT_LISTED;
     }
 }
 
-// Adds an entry to the collider's list of 3 and turns on the list bit (2) of its mask.
-void AddMaskedColliderListEntry(MaskedCollider* self, void* value) { if ((u32)self->eventKindCount < 3) { self->eventKinds[self->eventKindCount++] = value; self->mask |= 2; } }
+// Script setter: adds a class to the classes the collider accepts (ignored when full).
+void AddAcceptedKind(MaskedCollider* self, s32 value)
+{
+    if ((u32)self->acceptedKindCount < MASKED_ACCEPTED_CAPACITY) {
+        self->acceptedKinds[self->acceptedKindCount++] = value;
+        self->mask |= MASKED_ACCEPT_LISTED;
+    }
+}
 
-// The collider's sound parameters, created on first use.
+// Script setter: adds a class whose events the collider always reacts to (ignored when full).
+void AddMaskedColliderListEntry(MaskedCollider* self, void* value)
+{
+    if ((u32)self->eventKindCount < MASKED_EVENT_KIND_CAPACITY) {
+        self->eventKinds[self->eventKindCount++] = value;
+        self->mask |= MASKED_ACCEPT_LISTED;
+    }
+}
+
+// Script getter: the collider's break sound parameters, created on first use.
 void* GetMaskedColliderSoundParams(MaskedCollider* self)
 {
     if (!self->soundParams) InitSoundParams((SoundRecord**)&self->soundParams);
     return self->soundParams;
 }
 
-// Whether a masked collider accepts an object by its mask: no mask accepts everything; bit 0
-// accepts the active switched collider, bit 4 any object of flag 0x20, and bit 2 an object whose id
-// or kind is in the collider's id list or kind list.
+// Whether the collider's accept mask lets an object set it off: an empty mask accepts every
+// object, otherwise Sly, a child group object or an object whose id or class is listed, each
+// when its bit is set.
 s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
 {
     if (self->mask == 0) {
         return 1;
     }
-    if (self->mask & 1) {
+    if (self->mask & MASKED_ACCEPT_PLAYER) {
         if (object == GetActiveSwitchedCollider()) {
             return 1;
         }
     }
-    if (self->mask & 4) {
-        if (object->desc->flags & 0x20) {
+    if (self->mask & MASKED_ACCEPT_CHILD_GROUP) {
+        if (object->desc->flags & ZONE_CLASS_FLAG_CHILD_GROUP) {
             return 1;
         }
     }
-    if ((self->mask & 2) == 0) {
+    if ((self->mask & MASKED_ACCEPT_LISTED) == 0) {
         return 0;
     }
     for (s32 i = 0; i < self->acceptedIdCount; i++) {
@@ -559,8 +673,8 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
     return 0;
 }
 
-// Updates the collider; state 1 moves to state 2 once the object has been tried twice or its
-// time limit has passed since the stamp.
+// Slot 17: updates the collider; a released object (state 1) times out to state 2 once it has
+// been tried twice or its time limit has passed.
 void UpdateTimedState(TimedStateObject* self, f32 dt)
 {
     s32 next;
@@ -577,28 +691,30 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
     SetTimedState(self, next);
 }
 
-// After the base handling, notification 0xF about this object starts the timed state 1.
+// Slot 13: after the base handling, the object's own release from a masked collider
+// (HandleMaskedColliderActivation) starts state 1.
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == 0xF) {
+    if (kind == MASKED_NOTICE_RELEASED) {
         if ((TimedStateObject*)msg->target == self) {
             SetTimedState(self, 1);
         }
     }
 }
 
-// Whether the contact counts: no for an object with flag bit 55, yes when it accepts all, and
-// otherwise no for an object of kind 0x27 unless its child allows it.
+// Whether a contact with another collider counts: never for one flagged COLLIDER_FLAG_KEEP_TRIES,
+// always when the object accepts all, and otherwise not for another timed state object unless
+// the masked collider that held it allows it.
 s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
 {
-    s32 isKind;
-    if (src->colliderFlags & (1ULL << 55)) return 0;
+    s32 isTimedState;
+    if (src->colliderFlags & COLLIDER_FLAG_KEEP_TRIES) return 0;
     if (self->acceptAll != 0) return 1;
-    TimedStateFilterObject* child = self->child;
-    if (child == 0 || child->f694 == 0) {
-        isKind = IsObjectOfKind(src, 0x27);
-        if (isKind != 0) return 0;
+    TimedStateFilterObject* holder = self->child;
+    if (holder == 0 || holder->f694 == 0) {
+        isTimedState = IsObjectOfKind(src, ZONE_CLASS_TIMED_STATE);
+        if (isTimedState != 0) return 0;
     }
     return 1;
 }
@@ -618,74 +734,73 @@ void SetTimedState(TimedStateObject* self, s32 state)
     }
 }
 
-// Initialises the masked collider to accept the player and flagged objects (mask 5).
+// Slot 0: a masked collider that Sly and child group objects set off, dropping the assisted coin
+// count.
 void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
 {
     InitMaskedCollider(self);
-    self->mask = 5;
+    self->mask = MASKED_ACCEPT_PLAYER | MASKED_ACCEPT_CHILD_GROUP;
     self->coinDropCount = -1;
 }
 
-// Initialises the masked collider with mask 1, scale 1.0 and no anchor presets.
+// Slot 0: a masked collider only Sly sets off, with its mass unscaled and no anchor presets.
 void InitMassScalingCollider(MassScalingCollider* self)
 {
     InitMaskedCollider(self);
-    self->mask = 1;
+    self->mask = MASKED_ACCEPT_PLAYER;
     self->scale = 1.0f;
     self->turnAnchorPreset = -1;
     self->moveAnchorPreset = -1;
 }
 
-// When the collider is not held or busy, takes the other object of a contact pair (by index) if
-// accepted: applies its anchor presets, marks the collider busy, remembers the object and
-// scales the mass by the scale.
+// The contact slot: when the collider is neither held nor busy and accepts the other body of the
+// contact (end 1 - index of the BodyContact at table), it applies its anchor presets, marks
+// itself busy, remembers the body and scales its mass.
 void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
 {
     BaseObject* other;
-    s32 one;
 
     if (self->hold != 0) return;
-    one = 1;
-    other = *(BaseObject**)(table + ((one - index) << 6));
+    other = ((BodyContact*)table)->end[1 - index].body;
     if (self->busy != 0) return;
     if (IsObjectAccepted(self, other) == 0) return;
-    if (self->turnAnchorPreset != -1) SetColliderTurnAnchorPreset(self, self->turnAnchorPreset);
-    if (self->moveAnchorPreset != -1) SetColliderMoveAnchorPreset(self, self->moveAnchorPreset);
-    self->busy = one;
+    if (self->turnAnchorPreset != -1) SetColliderLinearAnchorPreset(self, self->turnAnchorPreset);
+    if (self->moveAnchorPreset != -1) SetColliderAngularAnchorPreset(self, self->moveAnchorPreset);
+    self->busy = 1;
     self->cur = other;
     self->mass = self->mass * self->scale;
 }
 
-// After LatchContactObject, remembers the other object of the contact pair as the collider's
-// switched collider when it is of kind 5 and accepted.
+// The contact slot of the latching class: LatchContactObject, then the other body of the contact
+// is remembered when it is an accepted switched collider (Sly).
 void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 index)
 {
     BaseObject* other;
 
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
-    other = *(BaseObject**)(table + ((1 - index) << 6));
-    if (IsObjectOfKind(other, 5) != 0) {
+    other = ((BodyContact*)table)->end[1 - index].body;
+    if (IsObjectOfKind(other, ZONE_CLASS_SWITCHED_COLLIDER) != 0) {
         if (IsObjectAccepted(self, other) != 0) {
             self->latchedCollider = (SwitchedCollider*)other;
         }
     }
 }
 
-// Updates the masked collider and, if a switched collider was latched, sends it the owner
-// message when it is still the active one, then forgets it.
+// Slot 17: updates the masked collider; a latched switched collider that is still the active
+// one (Sly) is hit with the collider's hit kind, then forgotten.
 void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
 {
-    s32 request[4];
+    HitRequest request;
     UpdateMaskedCollider(self, dt);
     if (self->latchedCollider != 0) {
         if (self->latchedCollider != GetActiveSwitchedCollider()) {
             self->latchedCollider = 0;
             return;
         }
-        InitHitRequest((HitRequest*)request, self->hitKind, self);
+        InitHitRequest(&request, self->hitKind, self);
         SwitchedCollider* latched = self->latchedCollider;
-        latched->desc05()->applyHit(latched, request);
+        latched->desc05()->applyHit(latched, &request);
         self->latchedCollider = 0;
     }
 }
@@ -704,16 +819,24 @@ struct TreeWalkEntry {
     TreeFace* face;         // 0x0C: the face crossed at start
 };
 
-// The spans of the segment segStart-segEnd behind the faces of the tree at root, at most max of them, into
-// spans: each run of the segment behind one solid node (of the group groups gives it, when given),
-// from the point it enters to the point it leaves and the faces crossed there.
+// The point a fraction t along the segment from segStart to segEnd.
+static inline u128 PointAlongSegment(Vec4* segStart, Vec4* segEnd, f32 t)
+{
+    return Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(t)).q;
+}
+
+// The collision query for a segment against a mesh's BSP tree: writes into spans (at most max)
+// each run of the segment segStart-segEnd that lies behind the faces of the tree at root (inside
+// the solid), with the points and fractions where it enters and leaves and the faces crossed
+// there; with groups, a run is also split where the solid node's group changes. Gives the count.
 s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
 {
     TreeWalkEntry cur;
     TreeWalkEntry stack[32];
     TreeWalkEntry* top = stack;
     ColliderSpan* span = 0;
-    ColliderSpan* next = spans;
+    ColliderSpan* freeSpan = spans;
+    // The whole segment from the root, and below it on the stack its end (0 to 1, in front).
     cur.node = root;
     cur.start = 0.0f;
     cur.solid = 0;
@@ -723,35 +846,28 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     top->solid = 0;
     top->face = 0;
     for (;;) {
-        f32 one = 1.0f;
         // A leaf: a solid part either extends the open span (same exit face, same group) or
         // starts a new one; then take the next part from the stack.
         while (cur.node == 0) {
             if (cur.solid != 0) {
                 if (span != 0 && cur.face == span->exitFace &&
                     (groups == 0 || span->group == groups[cur.solid - root])) {
-                    {
-                    f32 exitAt = top->start;
-                    Vu0::Q(span->q[1]) = Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - exitAt), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(exitAt)).q;
-                    }
+                    Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->exitFace = top->face;
-                    Quad16* src = (Quad16*)top->face;
-                    if (src == 0) {
-                        src = (Quad16*)&g_zeroVector;
+                    Quad16* exitNormal = (Quad16*)top->face;
+                    if (exitNormal == 0) {
+                        exitNormal = (Quad16*)&g_zeroVector;
                     }
-                    span->q[3] = *src;
+                    span->q[3] = *exitNormal;
                     span->time[1] = top->start;
                 } else {
-                    if (next - spans >= max) {
+                    if (freeSpan - spans >= max) {
                         return max;
                     }
-                    span = next++;
-                    FillMemory(span, 0, 0x70);
-                    Vu0::Q(span->q[0]) = Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - cur.start), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(cur.start)).q;
-                    {
-                    f32 exitAt = top->start;
-                    Vu0::Q(span->q[1]) = Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - exitAt), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(exitAt)).q;
-                    }
+                    span = freeSpan++;
+                    FillMemory(span, 0, sizeof(ColliderSpan));
+                    Vu0::Q(span->q[0]) = PointAlongSegment(segStart, segEnd, cur.start);
+                    Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->entryFace = cur.face;
                     span->exitFace = top->face;
                     if (cur.face != 0) {
@@ -768,7 +884,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                 }
             }
             if (top <= stack) {
-                return next - spans;
+                return freeSpan - spans;
             }
             cur = *top;
             top--;
@@ -777,26 +893,27 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         // the far piece pushed for later.
         FaceTreeNode* node = cur.node;
         TreeFace* face = (TreeFace*)node->face;
-        f32 da = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->offset;
-        f32 db = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->offset;
-        if (da <= 0.0f && db <= 0.0f) {
+        f32 startDistance = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->offset;
+        f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->offset;
+        if (startDistance <= 0.0f && endDistance <= 0.0f) {
             cur.solid = node;
             cur.node = node->back;
             continue;
         }
-        if (0.0f < da && 0.0f < db) {
+        if (0.0f < startDistance && 0.0f < endDistance) {
             cur.solid = 0;
             cur.node = cur.node->front;
             continue;
         }
-        f32 cross = da / (da - db);
-        f32 dIn = db * cur.start + (one - cur.start) * da;
-        f32 dOut = db * top->start + (one - top->start) * da;
-        if (cur.start < cross && cross < top->start) {
+        // Where the segment crosses the plane, and the distances at the part's two ends.
+        f32 crossAt = startDistance / (startDistance - endDistance);
+        f32 partStartDistance = endDistance * cur.start + (1.0f - cur.start) * startDistance;
+        f32 partEndDistance = endDistance * top->start + (1.0f - top->start) * startDistance;
+        if (cur.start < crossAt && crossAt < top->start) {
             top++;
-            top->start = cross;
+            top->start = crossAt;
             top->face = (TreeFace*)cur.node->face;
-            if (dIn <= 0.0f) {
+            if (partStartDistance <= 0.0f) {
                 top->solid = 0;
                 top->node = cur.node->front;
             } else {
@@ -804,7 +921,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                 top->node = cur.node->back;
             }
         }
-        if (dIn < 0.0f || (dIn == 0.0f && dOut <= 0.0f)) {
+        if (partStartDistance < 0.0f || (partStartDistance == 0.0f && partEndDistance <= 0.0f)) {
             cur.solid = cur.node;
             cur.node = cur.node->back;
         } else {
@@ -831,18 +948,28 @@ struct PlaneTreeOutput {
     PlaneTreeNode* cur;     // 0x00: the next node to write
 };
 
-// Classifies a point against a tree of planes within eps: gives 0 (outside), 1 (inside) or 2 (near
-// a plane, in which case the part of the tree that the point's neighbourhood reaches is copied into
-// out). It follows one side while the point is more than eps from the plane, and both sides when it
-// is within eps.
+// QueryPlaneTreePoint's answer: the leaf the point falls in, or a cut through it.
+enum PlaneTreeAnswer {
+    PLANE_TREE_BELOW = 0,   // the leaf an empty below side ends in
+    PLANE_TREE_ABOVE = 1,   // the leaf an empty above side ends in
+    PLANE_TREE_CUT = 2,     // the neighbourhood reaches both: the node written last is the cut
+};
+
+// Classifies a point against a tree of planes within eps: follows the one side while the point
+// is more than eps from a plane and both sides when it is within eps. Two sides that answer
+// differently are joined by a copy of the node appended to output (empty sides replaced by the
+// boxes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove), and the answer is PLANE_TREE_CUT.
 s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutput* output)
 {
+    // (The answer is set and the shared return reached by goto: retail returns through one
+    // copy of it; early returns, or a break out of the loop with the leaf's answer set before or
+    // after it, compile differently.)
     f32 distance;
-    s32 result;
+    s32 answer;
     while (node != 0) {
-        PlaneTreePlane* pl = node->plane;
-        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(pl->normal)));
-        distance = dot - pl->offset;
+        PlaneTreePlane* plane = node->plane;
+        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal)));
+        distance = dot - plane->offset;
         if (eps < distance) {
             node = node->above;
             continue;
@@ -851,88 +978,105 @@ s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutp
             node = node->below;
             continue;
         }
-        s32 lo;
-        s32 hi;
-        PlaneTreeNode* loNode;
-        PlaneTreeNode* hiNode;
+        s32 belowAnswer;
+        s32 aboveAnswer;
+        PlaneTreeNode* belowCut;
+        PlaneTreeNode* aboveCut;
         // Near the plane: classify both sides, and copy a node for the cut when they differ.
         if (node->below != 0) {
-            lo = QueryPlaneTreePoint(node->below, point, eps, output);
-            loNode = output->cur - 1;
+            belowAnswer = QueryPlaneTreePoint(node->below, point, eps, output);
+            belowCut = output->cur - 1;
         } else {
-            lo = 0;
+            belowAnswer = PLANE_TREE_BELOW;
         }
         if (node->above != 0) {
-            hi = QueryPlaneTreePoint(node->above, point, eps, output);
-            hiNode = output->cur - 1;
+            aboveAnswer = QueryPlaneTreePoint(node->above, point, eps, output);
+            aboveCut = output->cur - 1;
         } else {
-            hi = 1;
+            aboveAnswer = PLANE_TREE_ABOVE;
         }
-        if (lo == hi && hi != 2) {
-            result = hi;
+        if (belowAnswer == aboveAnswer && aboveAnswer != PLANE_TREE_CUT) {
+            answer = aboveAnswer;
             goto done;
         }
         output->cur->plane = node->plane;
-        switch (lo) {
-        case 0:
+        switch (belowAnswer) {
+        case PLANE_TREE_BELOW:
             output->cur->below = 0;
             break;
-        case 1:
+        case PLANE_TREE_ABOVE:
             output->cur->below = (PlaneTreeNode*)g_planeTreeEmptyBelow;
             break;
-        case 2:
-            output->cur->below = loNode;
+        case PLANE_TREE_CUT:
+            output->cur->below = belowCut;
             break;
         }
-        switch (hi) {
-        case 0:
+        switch (aboveAnswer) {
+        case PLANE_TREE_BELOW:
             output->cur->above = (PlaneTreeNode*)g_planeTreeEmptyAbove;
             break;
-        case 1:
+        case PLANE_TREE_ABOVE:
             output->cur->above = 0;
             break;
-        case 2:
-            output->cur->above = hiNode;
+        case PLANE_TREE_CUT:
+            output->cur->above = aboveCut;
             break;
         }
-        result = 2;
+        answer = PLANE_TREE_CUT;
         output->cur++;
         goto done;
     }
-    result = eps < distance;
+    // A leaf: the side it is on.
+    answer = eps < distance;
 done:
-    return result;
+    return answer;
 }
 
 LINKER_REMNANT(func_0013E650);
 
 ASM_FUNC(func_0013E658);
 
-// Copies a collision tree for a copy of its mesh: the counts, and a new node array (from front
-// memory) in which every face and node pointer is moved by the offset between the old mesh and the
-// new one.
+// A pointer into one block moved to the same place in a copy of the block.
+static inline void* RelocatePointer(void* pointer, void* oldBase, void* newBase)
+{
+    return (void*)((s32)newBase + ((s32)pointer - (s32)oldBase));
+}
+
+// Copies a mesh's BSP tree for a copy of the mesh (base): the counts, and a new node array (from
+// front memory) whose face and child pointers point at the same places in the copies.
 void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, MeshTree* dst)
 {
     dst->count = src->count;
     dst->count2 = src->count2;
-    dst->nodes = (FaceTreeNode*)AllocateFrontMemory(src->count * 12);
+    dst->nodes = (FaceTreeNode*)AllocateFrontMemory(src->count * sizeof(FaceTreeNode));
     for (s32 i = 0; i < dst->count; i++) {
         FaceTreeNode* srcNode = &src->nodes[i];
         FaceTreeNode* dstNode = &dst->nodes[i];
-        dstNode->face = (void*)((s32)base->faces + ((s32)srcNode->face - (s32)self->faces));
-        dstNode->back = srcNode->back != 0 ? (FaceTreeNode*)((s32)dst->nodes + ((s32)srcNode->back - (s32)src->nodes)) : 0;
-        dstNode->front = srcNode->front != 0 ? (FaceTreeNode*)((s32)dst->nodes + ((s32)srcNode->front - (s32)src->nodes)) : 0;
+        dstNode->face = RelocatePointer(srcNode->face, self->faces, base->faces);
+        dstNode->back = srcNode->back != 0 ? (FaceTreeNode*)RelocatePointer(srcNode->back, src->nodes, dst->nodes) : 0;
+        dstNode->front = srcNode->front != 0 ? (FaceTreeNode*)RelocatePointer(srcNode->front, src->nodes, dst->nodes) : 0;
     }
 }
 
-// Looks up each id of the pair's list under its owner and, for each object found, adds it to
-// the queued objects and starts it.
+#define ZONE_OBJECT_LOOKUP 0x104    // FindFirstObjectById's mode for a zone side's objects
+#define ZONE_QUEUE_CAPACITY 16      // IdQueue and ZoneObjectQueue
+#define ZONE_TARGET_CAPACITY 8      // TriggerZoneRecord::targetEntries
+#define ZONE_DEFERRED_PASS 0xC      // the queue pass DeferZoneRecordActivation activates in
+
+// TriggerZoneRecord::pairs: the clips each side runs (RunZoneRecordEntries's mode).
+enum ZoneSide {
+    ZONE_SIDE_ACTIVATE = 0,
+    ZONE_SIDE_DEACTIVATE = 1,
+};
+
+// Finds the object of each id a zone side has listed (looked up from context) and queues and
+// starts it.
 void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
 {
-    s32 n = list->seen.count;
-    s32* items = list->seen.values;
-    for (s32 i = 0; i < n; i++) {
-        void* object = FindFirstObjectById((World*)self, 0x104, items[i], context);
+    s32 count = list->seen.count;
+    s32* ids = list->seen.values;
+    for (s32 i = 0; i < count; i++) {
+        void* object = FindFirstObjectById((World*)self, ZONE_OBJECT_LOOKUP, ids[i], context);
         if (object) {
             AppendToQueuedObjects(list, (BaseObject*)object);
             ResolveAndStartObject((BaseObject*)object);
@@ -940,47 +1084,42 @@ void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
     }
 }
 
-// Whether the object matches any id of the list.
+// Whether the object matches any id of the list (searched from the last).
 s32 IsObjectInIdList(IdQueue* set, void* key)
 {
     s32 i = set->count - 1;
-    s32* base = set->values;
-    if (i >= 0) {
-        s32* cursor = (s32*)(i * 4 + (s32)base);
-        do {
-            if (MatchesObjectId((BaseObject*)key, *cursor) != 0) {
-                return 1;
-            }
-            i--;
-            cursor--;
-        } while (i >= 0);
+    s32* ids = set->values;
+    for (; i >= 0; i--) {
+        if (MatchesObjectId((BaseObject*)key, ids[i]) != 0) {
+            return 1;
+        }
     }
     return 0;
 }
 
-// Adds an object to the pair's list of queued objects; false once the list has 16.
+// Queues an object on a zone side; false once the queue is full.
 bool AppendToQueuedObjects(ZoneSideRecord* pair, BaseObject* value)
 {
     pair->queued.values[pair->queued.count++] = value;
-    return pair->queued.count < 16;
+    return pair->queued.count < ZONE_QUEUE_CAPACITY;
 }
 
-// Adds a value to a queue of at most 16; false once it is full.
+// Adds a value to an id queue; false once it is full.
 bool AppendToObjectQueue(IdQueue* queue, s32 value)
 {
     queue->values[queue->count++] = value;
-    return queue->count < 16;
+    return queue->count < ZONE_QUEUE_CAPACITY;
 }
 
-// Gives the zone record a flag-table index and no sequence.
+// Gives the zone record a flag-table index and no step sequence.
 void InitZoneRecord(TriggerZoneRecord* self)
 {
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
     self->sequenceId = -1;
 }
 
-// Takes the children of a collider that are of flag 0x40 into the zone record's first queue (and
-// records the collider as its owner), skipping the ones already seen in either of its queues.
+// Slot 10's part for a zone: records the collider as the record's owner and queues the clips
+// (animations) among its children on the activation side, except the ones either side lists.
 void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
 {
     ListFrame it;
@@ -988,10 +1127,10 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     self->owner = collider;
     BaseObject* node;
     while ((node = ListWalkNextBase::Of(&it)) != 0) {
-        if (node->desc->flags & 0x40) {
-            if (IsObjectInIdList(&self->pairs[1].seen, node) == 0) {
-                if (IsObjectInIdList(&self->pairs[0].seen, node) == 0) {
-                    AppendToQueuedObjects(&self->pairs[0], node);
+        if (node->desc->flags & ZONE_CLASS_FLAG_ANIMATION) {
+            if (IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node) == 0) {
+                if (IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node) == 0) {
+                    AppendToQueuedObjects(&self->pairs[ZONE_SIDE_ACTIVATE], node);
                 }
             }
         }
@@ -999,49 +1138,45 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
-// Starts a zone record: mode -1, resolves the objects of both pairs, and, for a persistent
-// record whose flag-table bit is set, queues DeferZoneRecordActivation.
+// Slot 16's part for a zone: no mode yet, the objects both sides list found and queued, and a
+// persistent record already activated in the flag table (on a reload) queued to activate again.
 void StartZoneRecord(TriggerZoneRecord* self)
 {
-    s32 n;
-    ZoneSideRecord* p;
-    void* target;
+    s32 side;
+    void* world;
 
-    self->mode = -1;
-    target = self->owner->world;
-    p = self->pairs;
-    n = 1;
-    do {
-        ResolveZoneObjects(target, p, self->owner);
-        p++;
-    } while (--n >= 0);
+    self->mode = ZONE_MODE_UNSET;
+    world = self->owner->world;
+    for (side = 0; side < 2; side++) {
+        ResolveZoneObjects(world, &self->pairs[side], self->owner);
+    }
     if (self->persistent != 0) {
         if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
-            AppendQueuedCall((World*)target, (void*)DeferZoneRecordActivation, self, 0, 0);
+            AppendQueuedCall((World*)world, (void*)DeferZoneRecordActivation, self, 0, 0);
         }
     }
 }
 
-// Queued call: the first run (mode 0) queues itself once more with mode 0xC, and the run after
-// that activates the zone record, so the activation is deferred by a queue pass.
-void DeferZoneRecordActivation(void* selfp, s32 mode)
+// Queued call: the first run (pass 0) queues itself once more for pass ZONE_DEFERRED_PASS, and
+// that run activates the record as restored, so the level has settled first.
+void DeferZoneRecordActivation(void* selfp, s32 pass)
 {
     TriggerZoneRecord* self = (TriggerZoneRecord*)selfp;
-    if (mode == 0) {
-        AppendQueuedCall(self->owner->world, (void*)DeferZoneRecordActivation, self, 0xC, 0);
+    if (pass == 0) {
+        AppendQueuedCall(self->owner->world, (void*)DeferZoneRecordActivation, self, ZONE_DEFERRED_PASS, 0);
     } else {
         ActivateZoneRecord(self, 1, 1);
     }
 }
 
-// Sets a zone target entry (a flag, then id, key and state) in the zone's table of 8.
+// Sets a target entry (UpsertKeyedEntry) in the zone record's table.
 void SetZoneEntry(TriggerZoneRecord* self, s32 flag, s32 id, s32 key, s32 state)
 {
-    UpsertKeyedEntry((ZoneTargetEntry*)self->targetEntries, 8, &self->targetEntryCount, flag, id, key, state);
+    UpsertKeyedEntry((ZoneTargetEntry*)self->targetEntries, ZONE_TARGET_CAPACITY, &self->targetEntryCount, flag, id, key, state);
 }
 
-// Changes the zone record's mode and stamps the time; going from 0 to 1 activates the record,
-// going to 0 from any mode but -1 deactivates it.
+// Changes the zone record's mode and stamps the time: off to on activates the record, and any
+// set mode to off deactivates it.
 void SetZoneMode(TriggerZoneRecord* self, s32 mode)
 {
     s32 old = self->mode;
@@ -1049,12 +1184,12 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
         return;
     }
     s32 activate = 0;
-    if (old == 0) {
-        activate = (mode == 1);
+    if (old == ZONE_MODE_OFF) {
+        activate = (mode == ZONE_MODE_ON);
     }
     s32 deactivate = 0;
-    if (old != -1) {
-        if (mode == 0) {
+    if (old != ZONE_MODE_UNSET) {
+        if (mode == ZONE_MODE_OFF) {
             deactivate = 1;
         }
     }
@@ -1086,12 +1221,14 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag,
             return 1;
         }
     }
-    s32 n = *count;
-    if (n + 1 >= capacity) {
+    s32 used = *count;
+    if (used + 1 >= capacity) {
         return 0;
     }
-    *count = n + 1;
-    ZoneTargetEntry* added = (ZoneTargetEntry*)((n << 4) + (s32)table);
+    *count = used + 1;
+    // (added as integers, the offset first: &table[used] or byte-pointer forms add the two the
+    // other way round)
+    ZoneTargetEntry* added = (ZoneTargetEntry*)(used * (s32)sizeof(ZoneTargetEntry) + (s32)table);
     added->id = id;
     added->key = key;
     if (flag != 0) {
@@ -1104,89 +1241,91 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag,
     return 1;
 }
 
-// For each of n entries, gathers the object with the entry's id, finds the walker handle with the
-// entry's key on it and sets that walker's target to the entry's on-state (flag set) or off-state
-// (flag clear), unless it is -1. Stops at the first entry whose object cannot be found.
-void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* entries, void* context, s32 flag)
+#define ZONE_WALKER_LOOKUP 0x304    // GatherObjectsByMode's mode for a target entry's object
+
+// For each of count target entries: finds the object with the entry's id, the state walker on it
+// with the entry's key, and sends the walker to the entry's on-state (on set) or off-state,
+// unless that is -1. Stops at the first entry whose object is not found.
+void SetGatheredWalkerTargets(void* self, s32 count, ZoneTargetEntry* entries, void* context, s32 on)
 {
-    s32 count = 0;
     void* found;
-    if (n > 0) {
-        ZoneTargetEntry* entry = entries;
-        do {
-            if (GatherObjectsByMode((World*)self, 0x304, entry->id, context, 1, &found) != 1) {
-                return;
-            }
-            void* walker = FindObjectHandle((PlacedObject*)found, entry->key);
-            if (walker == 0) {
-                count++;
+    for (s32 i = 0; i < count; i++) {
+        ZoneTargetEntry* entry = &entries[i];
+        if (GatherObjectsByMode((World*)self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
+            return;
+        }
+        void* walker = FindObjectHandle((PlacedObject*)found, entry->key);
+        if (walker != 0) {
+            s32 state;
+            if (on != 0) {
+                state = entry->onState;
             } else {
-                s32 state;
-                if (flag != 0) {
-                    state = entry->onState;
-                } else {
-                    state = entry->offState;
-                }
-                if (state != -1) {
-                    SetStateWalkerTarget((StateWalker*)walker, state);
-                }
-                count++;
+                state = entry->offState;
             }
-            entry++;
-        } while (count < n);
-    }
-}
-
-// An object queued in a zone (RunZoneRecordEntries): the id of the object it goes to and a flag.
-struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 flag44; };
-
-// Runs a zone record's queued objects for a mode: seeks the animation players of each (forward or
-// backward by the sign of the seek time and the reversed flag), sets the gathered walker targets
-// and, when the record has a step sequence, resets it (mode 1) or has it choose its state (mode 0).
-void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 restoreSeek, s32 restored)
-{
-    s32 n = self->pairs[mode].queued.count;
-    // Play each queued object's clip toward its end, back toward its start when reversed (or
-    // restored to a past seek).
-    {
-        BaseObject** list = self->pairs[mode].queued.values;
-        s32 i;
-        for (i = 0; i < n; i++) {
-            ZoneQueuedObject* queued = (ZoneQueuedObject*)list[i];
-            void* other;
-            s32 dir;
-            if (MatchesObjectId(self->owner, queued->targetId)) {
-                other = self->owner;
-            } else if (queued->targetId != -1) {
-                other = FindFirstObjectByIdMode4(self->owner->world, queued->targetId, self->owner);
-            } else {
-                other = 0;
-            }
-            if (restoreSeek != 0 && queued->flag44 == 0) {
-                f32 seekTime = self->seekTime;
-                dir = 0;
-                if (seekTime >= 0.0f) {
-                    dir = 2;
-                }
-                FindOrCreateSeekedAnimationPlayer(queued, (BaseObject*)other, dir, 0, 0.0f, seekTime);
-            } else if (self->reversed != 0) {
-                f32 seekTime = self->seekTime;
-                dir = 0;
-                if (seekTime < 0.0f) {
-                    dir = 2;
-                }
-                FindOrCreateSeekedAnimationPlayer(queued, (BaseObject*)other, dir, 0, 0.0f, seekTime);
-            } else {
-                FindOrCreateSeekedAnimationPlayer(queued, (BaseObject*)other, 1, 0, 0.0f, self->seekTime);
+            if (state != -1) {
+                SetStateWalkerTarget((StateWalker*)walker, state);
             }
         }
     }
-    // The state walkers listed for the mode, then the step sequence.
-    SetGatheredWalkerTargets(self->owner->world, self->targetEntryCount, (ZoneTargetEntry*)self->targetEntries, self->owner, mode == 0);
+}
+
+// A clip queued on a zone side (RunZoneRecordEntries): the id of the object it plays on and
+// whether it skips the jump to its end on a restore.
+struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 flag44; };
+
+// FindOrCreateSeekedAnimationPlayer's seek modes as a zone uses them (always with time 0).
+enum ZoneClipSeek {
+    ZONE_CLIP_FROM_START = 0,   // ANIM_SEEK_ABSOLUTE: the start
+    ZONE_CLIP_FROM_HERE = 1,    // ANIM_SEEK_RELATIVE: where it is
+    ZONE_CLIP_FROM_END = 2,     // ANIM_SEEK_FROM_END: the end
+};
+
+// Runs one side of a zone record: plays each clip queued on it at the record's clip speed (on
+// the object of its target id), sends the listed state walkers to their states, and, unless
+// restored, makes the record's step sequence choose its state (activate side) or resets it
+// (deactivate side). A clip normally plays on from where it is; when reversed it starts from the
+// end it plays away from, and on a restore it jumps straight to the end it plays toward.
+void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s32 restored)
+{
+    s32 count = self->pairs[side].queued.count;
+    {
+        BaseObject** list = self->pairs[side].queued.values;
+        s32 i;
+        for (i = 0; i < count; i++) {
+            ZoneQueuedObject* clip = (ZoneQueuedObject*)list[i];
+            void* target;
+            s32 seek;
+            if (MatchesObjectId(self->owner, clip->targetId)) {
+                target = self->owner;
+            } else if (clip->targetId != -1) {
+                target = FindFirstObjectByIdMode4(self->owner->world, clip->targetId, self->owner);
+            } else {
+                target = 0;
+            }
+            if (restoreSeek != 0 && clip->flag44 == 0) {
+                f32 speed = self->clipSpeed;
+                seek = ZONE_CLIP_FROM_START;
+                if (speed >= 0.0f) {
+                    seek = ZONE_CLIP_FROM_END;
+                }
+                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, seek, 0, 0.0f, speed);
+            } else if (self->reversed != 0) {
+                f32 speed = self->clipSpeed;
+                seek = ZONE_CLIP_FROM_START;
+                if (speed < 0.0f) {
+                    seek = ZONE_CLIP_FROM_END;
+                }
+                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, seek, 0, 0.0f, speed);
+            } else {
+                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, ZONE_CLIP_FROM_HERE, 0, 0.0f, self->clipSpeed);
+            }
+        }
+    }
+    SetGatheredWalkerTargets(self->owner->world, self->targetEntryCount, (ZoneTargetEntry*)self->targetEntries, self->owner, side == ZONE_SIDE_ACTIVATE);
     if (self->sequenceId != -1 && restored == 0) {
         void* sequence = FindFirstObjectByIdMode4(self->owner->world, self->sequenceId, self->owner);
-        if (mode != 0) {
-            if (mode == 1) {
+        if (side != ZONE_SIDE_ACTIVATE) {
+            if (side == ZONE_SIDE_DEACTIVATE) {
                 ResetStepSequence((StepSequence*)sequence);
             }
             return;
@@ -1195,100 +1334,100 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 restoreSeek, s3
     }
 }
 
-// Activates a zone record: raises script event 2 (0x16 when restored is set) on its owner, plays its sound
-// unless silent, runs its queued entries, leaves the active mode unless it stays active, sets its
-// saved flag if persistent and sends its owner notification 0xC.
+// Activates a zone record (off to on, or restored from the flag table): raises the script event
+// on its owner, plays the activation sound unless silent or restored, runs the activate side,
+// goes to ZONE_MODE_DONE unless it stays active, marks a persistent record in the flag table and
+// tells the owner.
 void ActivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek, s32 restored)
 {
     if (restored != 0) {
-        TriggerScriptEvent(self->owner, 0x16, 0, 0);
+        TriggerScriptEvent(self->owner, ZONE_SCRIPT_RESTORED, 0, 0);
     } else {
-        TriggerScriptEvent(self->owner, 2, 0, 0);
+        TriggerScriptEvent(self->owner, ZONE_SCRIPT_ACTIVATED, 0, 0);
     }
     if (self->silent == 0) {
         if (restored == 0) {
-            StartSoundEffect(2, 0, self->owner, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(ZONE_ACTIVATE_SOUND, 0, self->owner, 0, ZONE_SOUND_FAR, ZONE_SOUND_NEAR, 1.0f, 0.0f, 0.0f, 0, 0);
         }
     }
-    RunZoneRecordEntries(self, 0, restoreSeek, restored);
+    RunZoneRecordEntries(self, ZONE_SIDE_ACTIVATE, restoreSeek, restored);
     if (self->staysActive == 0) {
-        SetZoneMode(self, 2);
+        SetZoneMode(self, ZONE_MODE_DONE);
     }
     if (self->persistent != 0) {
         SetFlagTableBit(&g_flagTable, self->flagIndex);
     }
-    self->owner->desc->sendNotification(self->owner, 0xC, self);
+    self->owner->desc->sendNotification(self->owner, ZONE_NOTICE_ACTIVATED, self);
 }
 
-// Triggers script event 3, runs the record's off entries and tells the owner (message 13).
+// Deactivates a zone record (back to off): raises the script event, runs the deactivate side and
+// tells the owner.
 void DeactivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek)
 {
-    TriggerScriptEvent(self->owner, 3, 0, 0);
-    RunZoneRecordEntries(self, 1, restoreSeek, 0);
+    TriggerScriptEvent(self->owner, ZONE_SCRIPT_DEACTIVATED, 0, 0);
+    RunZoneRecordEntries(self, ZONE_SIDE_DEACTIVATE, restoreSeek, 0);
     Collider* owner = self->owner;
-    owner->desc->sendNotification(owner, 13, self);
+    owner->desc->sendNotification(owner, ZONE_NOTICE_DEACTIVATED, self);
 }
 
-// Initialises the collider and its zone record.
+// Slot 0: initialises the collider and its zone record.
 void InitTriggerZone(TriggerZone* self)
 {
     InitCollider(self);
     InitZoneRecord(&self->zone);
 }
 
-// Loads the collider and collects the zone's children.
+// Slot 10: loads the collider and collects the zone's clips.
 void LoadTriggerZone(TriggerZone* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     CollectZoneChildren(&self->zone, self);
 }
 
-// Adds a quad to the trigger zone; an object matching id 0x200 puts its quad first (shifting
-// the others up), any other goes last.
+// Adds a point marker's position to a sliding zone's points: the marker matching
+// TRIGGER_ZONE_FRONT_ID goes first (the off end), the others after the ones already there.
 void AddTriggerZoneQuad(TriggerZone* self, void* object, TriggerZoneQuad* quad)
 {
-    s32 n = self->quadCount;
-    s32 idx;
-    if (MatchesObjectId((BaseObject*)object, 0x200)) {
-        idx = 0;
-        if (n > 0) {
-            u8* end = (u8*)self + n * 16;
-            s32 size = n * 16;
-            // address arithmetic over a variable index
+    s32 count = self->quadCount;
+    s32 index;
+    if (MatchesObjectId((BaseObject*)object, TRIGGER_ZONE_FRONT_ID)) {
+        index = 0;
+        if (count > 0) {
+            // (written as self plus the size, then the field's offset 0x7C0: &self->quads[count]
+            // adds the field's offset first)
+            s32 size = count * sizeof(TriggerZoneQuad);
             MoveMemory((u8*)(size + (s32)self) + 0x7C0, &self->quads[0], size);
         }
     } else {
-        idx = n;
+        index = count;
     }
-    self->quads[idx] = *quad;
+    self->quads[index] = *quad;
     self->quadCount++;
 }
 
-// The 0x30-byte entry copied as three quadwords.
-struct __attribute__((aligned(16))) ZoneEntryBlock { u8 bytes[0x30]; };
+// count rotations moved up by one place: the size is the inline's own product, which retail
+// multiplies again apart from the destination's.
+static inline void MoveRotations(void* dst, void* src, s32 count) { MoveMemory(dst, src, count * sizeof(ZoneRotationEntry)); }
 
-// n rotations moved by one place: the size is the inline's own product, which retail multiplies
-// again apart from the destination's.
-static inline void MoveRotations(void* dst, void* src, s32 n) { MoveMemory(dst, src, n * 0x30); }
-
-// Adds a rotation entry to the trigger zone; an object matching id 0x200 puts its entry first
-// (shifting the others up), any other goes last.
+// Adds a rotation marker's rotation to a turning zone's rotations: the marker matching
+// TRIGGER_ZONE_FRONT_ID goes first (the off end), the others after the ones already there.
 void AddTriggerZoneRotation(TriggerZone* self, BaseObject* object, Mat3* rotation)
 {
-    s32 n = self->rotationCount;
-    s32 idx;
-    if (MatchesObjectId(object, 0x200)) {
-        idx = 0;
-        if (n > 0) {
-            MoveRotations(&self->entries[n], &self->entries[0], n);
+    s32 count = self->rotationCount;
+    s32 index;
+    if (MatchesObjectId(object, TRIGGER_ZONE_FRONT_ID)) {
+        index = 0;
+        if (count > 0) {
+            MoveRotations(&self->entries[count], &self->entries[0], count);
         }
     } else {
-        idx = n;
+        index = count;
     }
-    *(ZoneEntryBlock*)&self->entries[idx] = *(ZoneEntryBlock*)rotation;
+    *(Mat3*)&self->entries[index] = *rotation;
     self->rotationCount++;
 }
 
+// A walk over a list, pushed on the active walks while it lives (its words are ListFrame's).
 struct ZoneListFrame {
     void* list;
     void* cursor;
@@ -1304,6 +1443,13 @@ struct ZoneListFrame {
         prev = previous;
     }
     ~ZoneListFrame() { g_activeListFrames = (ListFrame*)prev; }
+    // The next element, the cursor moved past it.
+    void* Next()
+    {
+        void* element = *(void**)cursor;
+        cursor = (void*)((s32)element + linkOffset);
+        return element;
+    }
 };
 
 // The address of a matrix's row i.
@@ -1312,44 +1458,35 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
     return &matrix->r[i];
 }
 
-// The trigger zone's start method: starts the placed object and its zone record, sets mode 0 and
-// takes its child markers: in state 0 each quad marker (kind 0x7E) becomes a stored point, in state
-// 1 each rotation marker (0x73) a stored rotation, and the kind 0x76 child is kept as the marker
-// node. It then constrains the points (state 0) or works out the plane vectors (state 1).
+// Slot 16: starts the placed object and its zone record, off. A sliding zone takes the positions
+// of its point markers, a turning zone the rotations of its rotation markers (which leave the
+// world), and the hook among its children is kept. A sliding zone's points are then held to its
+// slide axis and its two limits face along the line of points; a turning zone's limit planes are
+// the rows of the first and last rotations across its hinge axis, facing away from each other.
 void StartTriggerZone(TriggerZone* self)
 {
     ZoneListFrame frame(&self->children);
     Vec4 work;
     StartPlacedObject(self);
     StartZoneRecord(&self->zone);
-    SetTriggerZoneMode(self, 0);
+    SetTriggerZoneMode(self, ZONE_MODE_OFF);
     s32 state = self->state;
-    // Take the child markers: points in state 0, rotations in state 1, and the hook.
-    void* head = *(void**)frame.cursor;
-    frame.cursor = (void*)((s32)head + frame.linkOffset);
-    PlacedObject* node = (PlacedObject*)head;
-    if (node != 0) {
-        do {
-            if (state == 0 && IsObjectOfKind(node, 0x7E)) {
-                TransformPointBetweenFrames(self, (PlacedObject*)self->parent, (Vec4*)&((TransformObject*)node)->pos, &work);
-                AddTriggerZoneQuad(self, node, (TriggerZoneQuad*)&work);
-            } else if (state == 1 && IsObjectOfKind(node, 0x73) && !IsObjectOfKind(node, 0x75)) {
-                Mat3 rotation;
-                TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &rotation);
-                AddTriggerZoneRotation(self, node, &rotation);
-                node->desc->removeFromParent(node);
-            }
-            if (IsObjectOfKind(node, 0x76)) {
-                self->hook = (HookSpot*)node;
-            }
-            void* next = *(void**)frame.cursor;
-            frame.cursor = (void*)((s32)next + frame.linkOffset);
-            node = (PlacedObject*)next;
-        } while (node != 0);
+    for (PlacedObject* node = (PlacedObject*)frame.Next(); node != 0; node = (PlacedObject*)frame.Next()) {
+        if (state == TRIGGER_ZONE_SLIDE && IsObjectOfKind(node, ZONE_CLASS_POINT_OBJECT)) {
+            TransformPointBetweenFrames(self, (PlacedObject*)self->parent, (Vec4*)&((TransformObject*)node)->pos, &work);
+            AddTriggerZoneQuad(self, node, (TriggerZoneQuad*)&work);
+        } else if (state == TRIGGER_ZONE_TURN && IsObjectOfKind(node, ZONE_CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(node, ZONE_CLASS_AIM_SPOT)) {
+            Mat3 rotation;
+            TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &rotation);
+            AddTriggerZoneRotation(self, node, &rotation);
+            node->desc->removeFromParent(node);
+        }
+        if (IsObjectOfKind(node, ZONE_CLASS_HOOK_SPOT)) {
+            self->hook = (HookSpot*)node;
+        }
     }
     switch (state) {
-    // A sliding zone: points held to its axis; the limits face along the line of points.
-    case 0: {
+    case TRIGGER_ZONE_SLIDE: {
         s32 i;
         for (i = 0; i < self->quadCount; i++) {
             Vu0::Q(work) = Vu0::Sub(Vu0::Q(self->quads[i]), Vu0::Q(self->pos));
@@ -1362,24 +1499,26 @@ void StartTriggerZone(TriggerZone* self)
         Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
         break;
     }
-    // A turning zone: the limit planes from the first and last rotations about the hinge axis.
-    case 1: {
+    case TRIGGER_ZONE_TURN: {
         Mat3 rows;
         Vec4 sideTip;
         Vec4 lastTip;
-        Vec4 dir;
+        Vec4 axis;
         s32 lastIndex = self->rotationCount - 1;
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, self, &self->angularAnchor, &dir);
+        TransformDirectionBetweenFrames((PlacedObject*)self->parent, self, &self->angularAnchor, &axis);
         Vec4* side;
         Vec4* last;
         const Vec4* up;
-        if (0.9f < dir.x) {
+        // By the hinge axis (X, Y or else Z): the limit normals are the next row of the first and
+        // last rotations, the side directions the row after, and the test point lies along the
+        // next unit axis.
+        if (TRIGGER_ZONE_AXIS_PICK < axis.x) {
             rows.r[0] = ((Mat3*)self->entries)->r[2];
             side = &((Mat3*)self->entries)->r[1];
             up = &g_unitYVector;
             last = RowOf((Mat3*)&self->entries[lastIndex], 1);
             rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[2];
-        } else if (0.9f < dir.y) {
+        } else if (TRIGGER_ZONE_AXIS_PICK < axis.y) {
             rows.r[0] = ((Mat3*)self->entries)->r[0];
             side = &((Mat3*)self->entries)->r[2];
             up = &g_unitZVector;
@@ -1397,11 +1536,12 @@ void StartTriggerZone(TriggerZone* self)
         } else {
             rows.r[2] = self->worldPos;
         }
-        CopyMemory(&self->firstLimitNormal, &rows, 0x20);
-        Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(100.0f));
-        Vu0::Q(sideTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*side), Vu0::Scalar(100.0f));
-        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*last), Vu0::Scalar(100.0f));
+        CopyMemory(&self->firstLimitNormal, &rows, 2 * sizeof(Vec4));
+        Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(TRIGGER_ZONE_TIP_LENGTH));
+        Vu0::Q(sideTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*side), Vu0::Scalar(TRIGGER_ZONE_TIP_LENGTH));
+        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*last), Vu0::Scalar(TRIGGER_ZONE_TIP_LENGTH));
 
+        // Turn the limit that faces toward the other one around.
         Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(sideTip));
         if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(work)))) {
             Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->secondLimitNormal), Vu0::Scalar(-1.0f));
@@ -1410,30 +1550,31 @@ void StartTriggerZone(TriggerZone* self)
         }
         break;
     }
-    case 2:
+    case TRIGGER_ZONE_CONTACT:
         break;
     }
 }
 
-// Copies the collider but keeps the zone's own flag-table index and points the zone's owner at
-// itself.
+// Slot 9: copies the collider but keeps the zone's own flag-table index and points the zone's
+// owner at itself.
 void CopyTriggerZone(TriggerZone* self, TriggerZone* src)
 {
-    s32 keep = self->zone.flagIndex;
+    s32 ownFlagIndex = self->zone.flagIndex;
     CopyCollider(self, src);
-    self->zone.flagIndex = keep;
+    self->zone.flagIndex = ownFlagIndex;
     self->zone.owner = self;
 }
 
-// Sets the zone record's mode.
+// Sets the zone record's mode (SetZoneMode).
 void SetTriggerZoneMode(TriggerZone* self, s32 mode)
 {
     SetZoneMode(&self->zone, mode);
 }
 
-// Whether an object may set a trigger zone off: if the zone lists ids to accept, the object must
-// match one, otherwise it must match none of the ids to refuse; the same then for the lists of
-// kinds. With no lists every object passes.
+// Whether an object may set a contact zone off: when the zone lists ids that count, the object
+// must match one, otherwise it must match none of the ids that do not; the same then for the
+// lists of classes. With no lists every object passes. (Four loops written out: a shared inline
+// search, by count or by the count's address, compiles differently.)
 s32 PassesTriggerFilters(TriggerZone* self, void* object)
 {
     if (self->countIdsIn > 0) {
@@ -1486,14 +1627,13 @@ extern const Vec4 D_00249DD0 = { 3.4028235e+38f, 0.0f, 0.0f, 0.0f };
 
 ASM_FUNC(func_0013F8A0);
 
-// Gives the index of the zone's rotation entry closest to the zone's own rotation (the largest
-// rotation cosine of the product), and through out that angle with Arccosine; 0 when there are
-// none.
+// The turning zone's rotation nearest its own rotation (the product of the two with the largest
+// rotation cosine), and through angle the angle between them; 0 when there are none.
 s32 FindLargestEntryIndex(TriggerZone* self, f32* angle)
 {
     Mat3U product;
-    f32 best = 0.0f;
-    s32 idx;
+    f32 bestCosine = 0.0f;
+    s32 bestIndex;
     s32 i;
 
     if (self->rotationCount == 0) {
@@ -1503,38 +1643,37 @@ s32 FindLargestEntryIndex(TriggerZone* self, f32* angle)
         ZoneRotationEntry* entry = &self->entries[i];
         MultiplyMatrices3x3(&self->rot, (Mat3*)entry, (Mat3*)&product);
         f32 cosine = GetMatrixRotationCosine((f32*)&product);
-        if (best < cosine) {
-            best = cosine;
-            idx = i;
+        if (bestCosine < cosine) {
+            bestCosine = cosine;
+            bestIndex = i;
         }
     }
     if (angle != 0) {
-        *angle = Arccosine(best);
+        *angle = Arccosine(bestCosine);
     }
-    return idx;
+    return bestIndex;
 }
 
-// The trigger zone's per-step motion: the collider's, then, in state 0 or 1, steers the zone toward
-// the stored point (state 0) or rotation (state 1) of its chosen index, or the first one while in
-// mode 4.
+// Slot 28: the collider's step, then a sliding or turning zone springs toward its chosen point or
+// rotation, or back to the first (off) one while resetting.
 void StepTriggerZone(TriggerZone* self, f32 dt)
 {
     StepCollider(self, dt);
     switch (self->state) {
-    case 0:
+    case TRIGGER_ZONE_SLIDE:
         if (self->quadCount != 0) {
-            u8* target = (u8*)self->quads;
-            if (self->zone.mode != 4) {
-                target += self->chosenIndex << 4;
+            TriggerZoneQuad* target = self->quads;
+            if (self->zone.mode != ZONE_MODE_RESETTING) {
+                target += self->chosenIndex;
             }
             SteerColliderTowardPosition(self, (Vec4*)target, (f32*)self->positionSpring, (Vec4*)&g_zeroVector, (f32*)self->velocitySpring, dt);
         }
         break;
-    case 1:
+    case TRIGGER_ZONE_TURN:
         if (self->rotationCount != 0) {
-            u8* target = (u8*)self->entries;
-            if (self->zone.mode != 4) {
-                target += self->chosenIndex * 0x30;
+            ZoneRotationEntry* target = self->entries;
+            if (self->zone.mode != ZONE_MODE_RESETTING) {
+                target += self->chosenIndex;
             }
             SteerColliderTowardRotation(self, (Mat3*)target, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
         }
@@ -1542,20 +1681,21 @@ void StepTriggerZone(TriggerZone* self, f32 dt)
     }
 }
 
-// Frees the trigger zone's pooled contacts and makes new ones for the zone's walls: two planes,
-// from the stored points (state 0) or the rotation planes, each tested against the zone's own
-// position; a wall the position is past (by more than 0.0001) gets one contact of kind 10 with no
-// bounce.
+// Rebuilds the limit walls of a sliding or turning zone: frees the extra contacts it made last
+// time, then measures the zone against its two limit planes (a sliding zone's position against
+// the planes through its end points, a turning zone's test point against the planes through its
+// hinge) and, past one by more than TRIGGER_ZONE_WALL_SLACK, makes a bounceless wall contact
+// along that limit's normal.
 void ReleaseTriggerZoneContacts(TriggerZone* self)
 {
-    Vec4 wallPoints[2];
-    Vec4 wallNormals[2];
+    Vec4 limitPoints[2];
+    Vec4 limitNormals[2];
     Vec4 testPos;
     Vec4* where;
-    f32 fa;
-    f32 fb;
-    f32 ga;
-    f32 gb;
+    f32 firstAlong;         // where the zone is, along each limit's normal
+    f32 secondAlong;
+    f32 firstLimit;         // and where the limit is
+    f32 secondLimit;
     s32 i;
 
     if (self->quadCount == 0 && self->rotationCount == 0) {
@@ -1567,124 +1707,127 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
     }
     for (i = 0; i < 2; i++) {
         if (i < self->quadCount) {
-            TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&self->quads[i], &wallPoints[i]);
+            TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&self->quads[i], &limitPoints[i]);
         }
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->firstLimitNormal)[i], &wallNormals[i]);
+        TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->firstLimitNormal)[i], &limitNormals[i]);
     }
-    if (self->state == 0) {
-        // Sliding: the zone's own position against the two end points.
+    if (self->state == TRIGGER_ZONE_SLIDE) {
+        // Sliding: the zone's own position against the two end points (the normals opposite).
         where = &self->worldPos;
-        fa = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[0])));
-        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(wallPoints[0]), Vu0::Q(wallNormals[0])));
-        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(wallPoints[1]), Vu0::Q(wallNormals[1])));
-        fb = -fa;
+        firstAlong = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[0])));
+        firstLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(limitPoints[0]), Vu0::Q(limitNormals[0])));
+        secondLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(limitPoints[1]), Vu0::Q(limitNormals[1])));
+        secondAlong = -firstAlong;
     } else {
         // Turning: a point on the zone against the two limit planes through its hinge.
         TransformPointBetweenFrames(self, 0, &self->testPoint, &testPos);
         where = &testPos;
-        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[0])));
-        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[1])));
-        fa = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(wallNormals[0])));
-        fb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(wallNormals[1])));
+        firstLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[0])));
+        secondLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[1])));
+        firstAlong = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(limitNormals[0])));
+        secondAlong = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(limitNormals[1])));
     }
     // Past a limit: a contact that stops it there.
-    f32 gap = fa - ga;
-    if (gap < -1e-4f) {
-        BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &wallNormals[0], gap, 10, 0, 0, &self->extraContacts);
+    f32 gap = firstAlong - firstLimit;
+    if (gap < -TRIGGER_ZONE_WALL_SLACK) {
+        BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &limitNormals[0], gap, TRIGGER_ZONE_WALL_CONTACT, 0, 0, &self->extraContacts);
         contact->bounce = 0.0f;
     } else {
-        gap = fb - gb;
-        if (gap < -1e-4f) {
-            BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &wallNormals[1], gap, 10, 0, 0, &self->extraContacts);
+        gap = secondAlong - secondLimit;
+        if (gap < -TRIGGER_ZONE_WALL_SLACK) {
+            BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &limitNormals[1], gap, TRIGGER_ZONE_WALL_CONTACT, 0, 0, &self->extraContacts);
             contact->bounce = 0.0f;
         }
     }
 }
 
-// The trigger zone's per-frame update: after the collider's, sets the zone mode by its state. Mode
-// 2 times out to mode 4, and mode 4 settles to mode 0 or 1. In modes 0 and 1, states 2 to 4 test
-// the player's marker or a contact that passes the filters, and the others test how near the
-// nearest stored point or largest entry is (under 2 units or 0.1), and set the chosen index.
+// Slot 17: after the collider's update, works out the zone's mode. Done times out to resetting
+// (the clock held while Sly swings on its hook); resetting goes back to on or off by the zone's
+// state and where it stands. While off or on: a hook zone is on while Sly swings on its hook, a
+// contact zone while an object that passes its filters touches it, and a sliding or turning zone
+// switches when it reaches the other end (TRIGGER_ZONE_POINT_NEAR, TRIGGER_ZONE_ANGLE_NEAR),
+// choosing the nearest end as the one it springs toward.
 void UpdateTriggerZone(TriggerZone* self, f32 dt)
 {
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
-    // 2: done; times out (held while Sly swings on the zone's hook) to 4.
-    case 2: {
+    case ZONE_MODE_DONE: {
         Player* player = g_player;
         f32 duration;
         if (player) {
-            if (player->state == 3 && player->boundObject == self->hook) self->zone.stamp = g_gameTime;
+            if (player->state == PLAYER_STATE_SWING && player->boundObject == self->hook) self->zone.stamp = g_gameTime;
         }
         duration = self->zone.duration;
         if (0.0f <= duration) {
-            if (duration < g_gameTime - self->zone.stamp) SetTriggerZoneMode(self, 4);
+            if (duration < g_gameTime - self->zone.stamp) SetTriggerZoneMode(self, ZONE_MODE_RESETTING);
         }
         break;
     }
-    case 3:
+    case ZONE_MODE_FROZEN:
         break;
-    // 4: resetting; goes back to off or on by where it stands.
-    case 4: {
-        s32 nextMode = -1;
+    case ZONE_MODE_RESETTING: {
+        s32 nextMode = ZONE_MODE_UNSET;
         switch (self->state) {
-        case 0: if (!FindNearestStoredPoint(self, 0)) nextMode = 1; break;
-        case 1: if (!FindLargestEntryIndex(self, 0)) nextMode = 1; break;
-        case 2:
-        case 4: nextMode = 1; break;
-        case 3: nextMode = 0; break;
+        case TRIGGER_ZONE_SLIDE: if (!FindNearestStoredPoint(self, 0)) nextMode = ZONE_MODE_ON; break;
+        case TRIGGER_ZONE_TURN: if (!FindLargestEntryIndex(self, 0)) nextMode = ZONE_MODE_ON; break;
+        case TRIGGER_ZONE_CONTACT:
+        case TRIGGER_ZONE_HOOK: nextMode = ZONE_MODE_ON; break;
+        case TRIGGER_ZONE_STRUCK: nextMode = ZONE_MODE_OFF; break;
         }
-        if (nextMode != -1) SetTriggerZoneMode(self, nextMode);
+        if (nextMode != ZONE_MODE_UNSET) SetTriggerZoneMode(self, nextMode);
         break;
     }
-    // 0 off, 1 on: state 4 follows Sly swinging on the hook, state 2 a contact that passes the
-    // filters, states 0 and 1 the end point or rotation nearest the zone.
-    case 0:
-    case 1: {
+    case ZONE_MODE_OFF:
+    case ZONE_MODE_ON: {
         s32 nextMode = self->zone.mode;
-        s32 st = self->state;
-        switch (st) {
-        case 3:
+        s32 state = self->state;
+        switch (state) {
+        case TRIGGER_ZONE_STRUCK:
             break;
-        case 4: {
+        case TRIGGER_ZONE_HOOK: {
             Player* player = g_player;
-            nextMode = 0;
+            nextMode = ZONE_MODE_OFF;
             if (player) {
-                if (player->state == 3) nextMode = player->boundObject == self->hook;
+                if (player->state == PLAYER_STATE_SWING) nextMode = player->boundObject == self->hook;
             }
             break;
         }
-        case 2: {
+        case TRIGGER_ZONE_CONTACT: {
+            // On while some contact of the body is with this part and an object that passes.
+            // (The search leaves both loops by goto, as retail jumps straight to the mode change;
+            // an inline search returning the mode, or the mode tested in the outer loop's
+            // condition, compiles differently.)
             Collider* root = self->root03();
             ContactRow* row = root->contacts->head;
-            nextMode = 0;
+            nextMode = ZONE_MODE_OFF;
             for (; row; row = row->next) {
                 BodyContact* contact = row->head;
                 for (; contact; contact = contact->next) {
                     s32 side = contact->end[0].body != root;
-                    if (((ContactEnd*)((u8*)contact + (side << 6)))->part == self) {
-                        if (PassesTriggerFilters(self, contact->end[1 - side].body)) { nextMode = 1; goto done; }
+                    if (contact->end[side].part == self) {
+                        if (PassesTriggerFilters(self, contact->end[1 - side].body)) { nextMode = ZONE_MODE_ON; goto setMode; }
                     }
                 }
             }
             break;
         }
         default: {
+            // The end nearest the zone (0 the off end, 1 the on end) and how near it is.
             f32 nearness[2];
             s32 index;
             s32 close;
             s32 mode = self->zone.mode;
             nextMode = mode;
-            if (st == 0) {
+            if (state == TRIGGER_ZONE_SLIDE) {
                 index = FindNearestStoredPoint(self, &nearness[0]);
-                close = nearness[0] < 2.0f;
+                close = nearness[0] < TRIGGER_ZONE_POINT_NEAR;
             } else {
                 index = FindLargestEntryIndex(self, &nearness[1]);
-                close = nearness[1] < 0.1f;
+                close = nearness[1] < TRIGGER_ZONE_ANGLE_NEAR;
             }
             if (close) {
-                if (index == 0 && mode == 1) nextMode = 0;
-                else if (index == 1 && !mode) nextMode = 1;
+                if (index == 0 && mode == ZONE_MODE_ON) nextMode = ZONE_MODE_OFF;
+                else if (index == 1 && !mode) nextMode = ZONE_MODE_ON;
             }
             if (self->chosenIndex != index) {
                 ClearRootTries(self);
@@ -1693,37 +1836,36 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
             break;
         }
         }
-    done:
+    setMode:
         SetTriggerZoneMode(self, nextMode);
         break;
     }
     }
 }
 
-// After the base event handling, a handled event the zone does not absorb
-// (OBJECT_EVENT_FLAG_ABSORB) sets mode 1 on a zone that is in state 3 and in mode 0.
+// Slot 45 (handleEvent): after the base event handling, an event that counts and is not absorbed
+// turns a struck zone on.
 s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);
-    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->state == 3 && self->zone.mode == 0) {
-        SetTriggerZoneMode(self, 1);
+    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->state == TRIGGER_ZONE_STRUCK && self->zone.mode == ZONE_MODE_OFF) {
+        SetTriggerZoneMode(self, ZONE_MODE_ON);
     }
     return handled;
 }
 
-// Initialises the collider and its zone record, sets flag bit 43 and sets both anchors to 3.
+// Slot 0: initialises the collider and its zone record; the zone is a part queries leave out
+// and both its anchors use preset 3.
 void InitZoneCollider(ZoneCollider* self)
 {
-    u64 flagBit = 0x8000;
     InitCollider(self);
     InitZoneRecord(&self->zone);
-    flagBit <<= 28;
-    self->colliderFlags = self->colliderFlags | flagBit;
+    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
-// Loads the collider and collects its zone's children; a collider that reports what is inside
-// keeps its zone active.
+// Slot 10: loads the collider and collects its zone's clips; a collider that reports who is
+// inside keeps its zone on.
 void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -1733,20 +1875,19 @@ void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream)
     }
 }
 
-// Starts the placed object and its zone record, sets mode 0, resolves each listed id to its
-// first object (mode 4 lookup) into the object list, and, when no ids were listed, makes it
-// test the active collider.
+// Slot 16: starts the placed object and its zone record, off, and finds the objects of the ids
+// it watches; with no ids it watches Sly.
 void StartZoneCollider(ZoneCollider* self)
 {
     StartPlacedObject(self);
     StartZoneRecord(&self->zone);
-    SetZoneColliderMode(self, 0);
+    SetZoneColliderMode(self, ZONE_MODE_OFF);
     for (s32 i = 0; i < self->countIds; i++) {
         void* object = FindFirstObjectByIdMode4(self->world, self->ids[i], self);
         if (object != 0) {
-            s32 n = self->countObjs;
-            self->objs[n] = (s32)object;
-            self->countObjs = n + 1;
+            s32 count = self->countObjs;
+            self->objs[count] = (s32)object;
+            self->countObjs = count + 1;
         }
     }
     if (self->countIds == 0) {
@@ -1754,26 +1895,26 @@ void StartZoneCollider(ZoneCollider* self)
     }
 }
 
-// Copies the collider but keeps the zone's own flag-table index and points the zone's owner at
-// itself.
+// Slot 9: copies the collider but keeps the zone's own flag-table index and points the zone's
+// owner at itself.
 void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src)
 {
-    s32 saved = self->zone.flagIndex;
+    s32 ownFlagIndex = self->zone.flagIndex;
     CopyCollider(self, src);
-    self->zone.flagIndex = saved;
+    self->zone.flagIndex = ownFlagIndex;
     self->zone.owner = self;
 }
 
-// Sets the zone record's mode.
-void SetZoneColliderMode(ZoneCollider* self, s32 flag)
+// Sets the zone record's mode (SetZoneMode).
+void SetZoneColliderMode(ZoneCollider* self, s32 mode)
 {
-    SetZoneMode(&self->zone, flag);
+    SetZoneMode(&self->zone, mode);
 }
 
-// The zone collider's per-frame update: after the collider's, a timed mode (2) ends when its
-// duration is over. Otherwise it tests whether any of its objects (or the active switched collider)
-// is inside its radius or plane tree, sets mode 1 if so and 0 if not, and, with reportInside, keeps
-// the list of those inside and sends script event 0xC when it changes.
+// Slot 17: after the collider's update, done times out to on or off (timedModeNext). While off
+// or on the zone is on when any object it watches (or Sly) is inside its sphere or its plane
+// tree; a zone that reports who is inside keeps the attached ones and raises the script event
+// when they change.
 void UpdateZoneCollider(ZoneCollider* self, f32 dt)
 {
     PlacedObject* found[8];
@@ -1781,25 +1922,24 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     PlacedObject* candidate;
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
-    case 2:
+    case ZONE_MODE_DONE:
         if (0.0f <= self->zone.duration && self->zone.duration < g_gameTime - self->zone.stamp) {
             if (self->timedModeNext != 0) {
-                SetZoneColliderMode(self, 1);
+                SetZoneColliderMode(self, ZONE_MODE_ON);
             } else {
-                SetZoneColliderMode(self, 0);
+                SetZoneColliderMode(self, ZONE_MODE_OFF);
             }
         }
         return;
-    case 0:
-    case 1:
+    case ZONE_MODE_OFF:
+    case ZONE_MODE_ON:
         break;
-    case 3:
+    case ZONE_MODE_FROZEN:
     default:
         return;
     }
-    s32 n = 0;
-    s32 hit = 0;
-    // Which of the listed objects (or Sly) are inside its sphere or its plane tree.
+    s32 foundCount = 0;
+    s32 anyInside = 0;
     if (self->testsActiveCollider != 0) {
         candidate = (PlacedObject*)GetActiveSwitchedCollider();
         if (candidate != 0) {
@@ -1811,37 +1951,38 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     }
     for (s32 i = 0; i < self->countObjs; i++) {
         candidate = (PlacedObject*)self->objs[i];
-        if (candidate->desc->flags & 1) {
+        // Its position in the world, by what it is.
+        if (candidate->desc->flags & ZONE_CLASS_FLAG_PLACED_OBJECT) {
             pos = candidate->worldPos;
-        } else if (IsObjectOfKind((Collider*)candidate, 0x6D)) {
+        } else if (IsObjectOfKind((Collider*)candidate, ZONE_CLASS_CAMERA)) {
             pos = ((TransformObject*)candidate)->pos;
-        } else if (IsObjectOfKind((Collider*)candidate, 0x7E)) {
+        } else if (IsObjectOfKind((Collider*)candidate, ZONE_CLASS_POINT_OBJECT)) {
             ConvertPositionToWorld((BaseObject*)candidate, &pos);
-        } else if (IsObjectOfKind((Collider*)candidate, 0x73)) {
+        } else if (IsObjectOfKind((Collider*)candidate, ZONE_CLASS_TRANSFORM_OBJECT)) {
             GetObjectWorldPosition((BaseObject*)candidate, &pos);
         }
         s32 inside = 0;
-        if (((self->colliderFlags & 0x10000000000ULL) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
+        if (((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
             || (self->tree.nodes != 0 && FindPlaneTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
             inside = 1;
         }
         if (inside) {
-            hit = 1;
+            anyInside = 1;
             if (self->reportInside == 0) {
                 break;
             }
             if (IsObjectAttached((BaseObject*)candidate) != 0) {
-                found[n++] = candidate;
+                found[foundCount++] = candidate;
             }
         }
     }
     // Report a change of who is inside.
     if (self->reportInside != 0) {
         s32 changed = 0;
-        if (self->countInside != n) {
+        if (self->countInside != foundCount) {
             changed = 1;
         } else {
-            for (s32 i = 0; i < n; i++) {
+            for (s32 i = 0; i < foundCount; i++) {
                 if (found[i] != self->inside[i]) {
                     changed = 1;
                     break;
@@ -1849,16 +1990,16 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
             }
         }
         if (changed) {
-            self->countInside = n;
-            CopyMemory(self->inside, found, n * 4);
-            TriggerScriptEvent(self, 0xC, 0, 0);
+            self->countInside = foundCount;
+            CopyMemory(self->inside, found, foundCount * sizeof(found[0]));
+            TriggerScriptEvent(self, ZONE_SCRIPT_INSIDE_CHANGED, 0, 0);
         }
     }
-    SetZoneColliderMode(self, hit);
+    SetZoneColliderMode(self, anyInside);
 }
 
-// Appends each of the collider's listed inside entries to the script list; 0 as soon as one is
-// refused, else 1.
+// Script getter: appends each object inside a reporting zone collider to the script list; 0 as
+// soon as the list refuses one, else 1.
 s32 TestListedEntriesAccepted(ZoneCollider* self, void* builder)
 {
     for (s32 i = 0; i < self->countInside; i++) {
@@ -1869,84 +2010,80 @@ s32 TestListedEntriesAccepted(ZoneCollider* self, void* builder)
     return 1;
 }
 
-// Adds an id to the zone record's first seen list (the objects run on activation).
+// Lists an id of a clip the zone record runs when it activates.
 void AppendZoneFirstQueue(void* record, void* unusedOwner, s32 id)
 {
-    AppendToObjectQueue(&((TriggerZoneRecord*)record)->pairs[0].seen, id);
+    AppendToObjectQueue(&((TriggerZoneRecord*)record)->pairs[ZONE_SIDE_ACTIVATE].seen, id);
 }
 
-// Adds an id to the trigger zone's first seen list.
+// Script setter: lists an id of a clip the trigger zone runs when it activates.
 void AppendTriggerZoneFirstQueue(TriggerZone* self, s32 value)
 {
     AppendZoneFirstQueue(&self->zone, self, value);
 }
 
-// Adds an id to the zone collider's first seen list.
+// Script setter: lists an id of a clip the zone collider runs when it activates.
 void AppendZoneColliderFirstQueue(void* self, int value)
 {
     AppendZoneFirstQueue(&((ZoneCollider*)self)->zone, self, value);
 }
 
-// Adds an id to the zone record's second seen list (the objects run on deactivation).
+// Lists an id of a clip the zone record runs when it deactivates.
 void AppendZoneSecondQueue(void* self, void* unusedOwner, int id)
 {
-    AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[1].seen, id);
+    AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[ZONE_SIDE_DEACTIVATE].seen, id);
 }
 
-// Adds an id to the trigger zone's second seen list.
+// Script setter: lists an id of a clip the trigger zone runs when it deactivates.
 void AppendTriggerZoneSecondQueue(TriggerZone* self, int value)
 {
     AppendZoneSecondQueue(&self->zone, self, value);
 }
 
-// Adds an id to the zone collider's second seen list.
+// Script setter: lists an id of a clip the zone collider runs when it deactivates.
 void AppendZoneColliderSecondQueue(ZoneCollider* self, s32 id)
 {
     AppendZoneSecondQueue(&self->zone, self, id);
 }
 
-// Adds an object id to the zone's list of ids that count.
+// Script setter: adds an object id to the contact zone's ids that count.
 void AddIncludedId(TriggerZone* self, s32 value)
 {
     self->idsIn[self->countIdsIn++] = value;
 }
 
-// Adds an object id to the zone's list of ids that do not count.
+// Script setter: adds an object id to the contact zone's ids that do not count.
 void AddExcludedId(TriggerZone* self, s32 value)
 {
-    s32 n = self->countIdsOut;
-    self->idsOut[n] = value;
-    self->countIdsOut = n + 1;
+    self->idsOut[self->countIdsOut++] = value;
 }
 
-// Adds a kind to the zone's list of kinds that count.
+// Script setter: adds a class to the contact zone's classes that count.
 void AddIncludedKind(TriggerZone* self, s32 value)
 {
-    s32 n = self->countKindsIn;
-    self->kindsIn[n] = value;
-    self->countKindsIn = n + 1;
+    self->kindsIn[self->countKindsIn++] = value;
 }
 
-// Adds a kind to the zone's list of kinds that do not count.
+// Script setter: adds a class to the contact zone's classes that do not count.
 void AddExcludedKind(TriggerZone* self, s32 value)
 {
-    s32 i = self->countKindsOut;
-    self->kindsOut[i] = value;
-    self->countKindsOut = i + 1;
+    self->kindsOut[self->countKindsOut++] = value;
 }
 
-// Adds an object id to the collider's list of ids to look for when it starts.
+// Script setter: adds an object id to the ids the zone collider watches (found when it starts).
 void AddZoneColliderId(ZoneCollider* self, s32 value)
 {
-    s32 i = self->countIds;
-    self->ids[i] = value;
-    self->countIds = i + 1;
+    self->ids[self->countIds++] = value;
 }
 
-// Sets a target entry of the trigger zone's record.
+// Script setter: sets a target entry of the trigger zone's record (SetZoneEntry).
 void SetTriggerZoneEntry(TriggerZone* self, s32 flag, s32 id, s32 key, s32 state)
 {
     SetZoneEntry(&self->zone, flag, id, key, state);
 }
 
-void SetZoneColliderEntry(ZoneCollider* self, s32 flag, s32 id, s32 key, s32 state) { SetZoneEntry(&self->zone, flag, id, key, state); }
+// Script setter: sets a target entry of the zone collider's record (SetZoneEntry).
+void SetZoneColliderEntry(ZoneCollider* self, s32 flag, s32 id, s32 key, s32 state)
+{
+    SetZoneEntry(&self->zone, flag, id, key, state);
+}

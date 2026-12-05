@@ -9,15 +9,12 @@
 struct BodyContactTable;
 struct Collider;
 struct ContactRow;
-struct ContactRowList;
-struct ContactRowNode;
-struct ContactRowSource;
 struct World;
 
 void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clr);
-ContactRowNode* PushContactRow(World* self, ContactRowList* list, ContactRowSource* src);
+ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTable* other);
 ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable* key);
-void* FindContactRow(Collider* self, Collider* other);
+ContactRow* FindContactRow(Collider* self, Collider* other);
 s32 GetContactRowHead(Collider* self, Collider* other);
 void AddColliderToSweepAxes(World* self, void* collider);
 void RemoveColliderFromSweepAxes(World* self, void* owner);

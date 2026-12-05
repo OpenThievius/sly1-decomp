@@ -5,13 +5,13 @@ void PlaceScreenElement(PalScreenElement* self);
 
 // Sets the element's width and height (a negative value leaves that one as it is) and places it
 // again.
-void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y)
+void SetScreenElementSize(PalScreenElement* self, f32 width, f32 height)
 {
-    if (0.0f <= x) {
-        self->w = x;
+    if (0.0f <= width) {
+        self->w = width;
     }
-    if (0.0f <= y) {
-        self->h = y;
+    if (0.0f <= height) {
+        self->h = height;
     }
     PlaceScreenElement(self);
 }

@@ -4,14 +4,14 @@
 void SetupScreenElementText(PalScreenElement* self);
 void SetTimerState(PalTimerElement* self, s32 state);
 
-// Sets up a timer element in font 2 with no seconds or tenths shown yet, no warning time and
-// the stopped state.
+// Sets up a timer element (its init slot) in font 2 with no seconds or tenths shown yet, no
+// warning time, hiding when stopped and the stopped state.
 void InitTimerElement(PalTimerElement* self)
 {
     SetupScreenElementText(self);
     self->font = GetFontById(2);
     self->lastTenth = self->lastSecond = -1;
-    self->warnAt = 3.4028235e+38f;
+    self->warnAt = TIMER_NO_WARNING;
     self->hideWhenStopped = 1;
-    SetTimerState(self, 0);
+    SetTimerState(self, TIMER_STATE_STOPPED);
 }

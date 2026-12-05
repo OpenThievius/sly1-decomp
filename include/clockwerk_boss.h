@@ -25,30 +25,11 @@ struct ClockwerkBoss : Collider {
     s32 mode;               // 0x550: its ClockwerkBossMode
     f32 modeTime;           // 0x554: the clock when the mode was set
     AnimationPlayer* modePlayer; // 0x558: the player of the mode's animation (ReplaceAnimationPlayer)
-    union {
-        struct {
-            u8 grpA[0x24];  // 0x55C: the first group of BuildCombinedBlendAnimation (StartClockwerkBoss)
-            f32 fA;         // 0x580: 1.0
-            u8 pad584[0x58C - 0x584];
-        };
-        BlendWeight3 flightWeights[4]; // 0x55C: its four weights (UpdateClockwerkBoss)
-    };
+    BlendWeight3 flightWeights[4]; // 0x55C: the flight blend's weights (StartClockwerkBoss, UpdateClockwerkBoss)
     void* flightBlend;      // 0x58C: the blend mode 0 plays
-    union {
-        struct {
-            f32 fB;         // 0x590: 1.0, the second group
-            u8 padB[0x5C0 - 0x594];
-        };
-        BlendWeight3 hoverWeights[4]; // 0x590: its four weights
-    };
+    BlendWeight3 hoverWeights[4]; // 0x590: the hover blend's weights
     void* hoverBlend;       // 0x5C0: the blend mode 1 plays
-    union {
-        struct {
-            f32 fC;         // 0x5C4: 1.0, the third group
-            u8 padC[0x600 - 0x5C8];
-        };
-        BlendWeight3 lookWeights[5]; // 0x5C4: its five weights
-    };
+    BlendWeight3 lookWeights[5]; // 0x5C4: the look blend's weights
     void* lookBlend;        // 0x600: the five-way blend that turns his head to the jetpack (SetClockwerkBossLookEnabled)
     AnimationPlayer* lookPlayer; // 0x604: its player (ReplaceAnimationPlayer)
     PlacedObject* weakPoint; // 0x608: set by the script (a pointer property, type 0x2003); a shot counts only when its event's target is this object (HandleClockwerkBossObjectEvent)

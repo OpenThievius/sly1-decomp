@@ -114,9 +114,9 @@ ScriptValue* SetScriptTimedObjectMode(ScriptValue* ret, TimedObject* obj, s32 co
 ScriptValue* RequestScriptTimedObjectEnd(ScriptValue* ret, TimedObject* obj, s32 count, ScriptValue* args);
 ScriptValue* SetScriptTimedGroupFadeInTime(ScriptValue* ret, TimedGroup* obj, s32 count, ScriptValue* args);
 ScriptValue* SetScriptTimedGroupFadeOutTime(ScriptValue* ret, TimedGroup* obj, s32 count, ScriptValue* args);
-ScriptValue* SetScriptEffectSpawnerActiveFor(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
-ScriptValue* SetScriptEffectSpawnerActiveForever(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
-ScriptValue* SetScriptEffectSpawnerInactive(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
+ScriptValue* HoldScriptEffectSpawnerFor(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
+ScriptValue* StopScriptEffectSpawner(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
+ScriptValue* ResumeScriptEffectSpawner(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
 ScriptValue* AddScriptSpawnRangeEntry(ScriptValue* ret, EffectSpawner* obj, s32 count, ScriptValue* args);
 ScriptValue* AddScriptRecordMemberRangeEntry(ScriptValue* ret, RecordMember* obj, s32 count, ScriptValue* args);
 ScriptValue* SendScriptHoldingMemberEmptyMessage(ScriptValue* ret, HoldingMember* obj, s32 count, ScriptValue* args);

@@ -395,8 +395,8 @@ struct Player : TurningCollider {
     void* climbGrabAnim;    // 0x1018: the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
     void* climbReleaseAnim; // 0x101C: that of PLAYER_CANE_MODE_CLIMB_RELEASE
     void* jumpAnimDefault;  // 0x1020: the jump animation of kind 0 and the fallback
-    void* jumpAnimKind2;    // 0x1024
-    void* jumpAnimKinds134; // 0x1028
+    void* jumpAnimRunning;  // 0x1024: the jump animation of PLAYER_JUMP_KIND_RUNNING
+    void* jumpAnimFromHold; // 0x1028: the jump animation of PLAYER_JUMP_KIND_FROM_HOLD, 3 and FROM_LEDGE
     u8 pad102C[0x1030 - 0x102C];
     void* leapAnim;         // 0x1030: link 0x90; SetPlayerState plays it in the leaps to a TargetFindingPoint, a spire and a rail
     void* doubleJumpAnim;   // 0x1034: link 0x91; SetPlayerState plays it in PLAYER_SUBSTATE_DOUBLE_JUMP
@@ -741,7 +741,7 @@ struct Agent : TurningCollider {
     f32 leapDuration;       // 0xB98: the time the leap lasts in the clip
     f32 leapFractionRange;  // 0xB9C
     u8 padBA0[0xBA4 - 0xBA0];
-    s32 arrivalTime;        // 0xBA4
+    f32 arrivalTime;        // 0xBA4: the clock when the leap lands (0 when none)
     u8 padBA8[0xBB0 - 0xBA8];
     Vec4 hermiteEnd;        // 0xBB0: the end point of the leap curve
     Vec4 hermiteEndVelocity; // 0xBC0: the end velocity of the leap curve
@@ -807,12 +807,17 @@ struct ConeGuard : Agent {
     s32 sightZoneId;        // 0xC30: the id of the zone that skips the angle test
     ObjectGatherer* sightZone; // 0xC34: the object of id fC30, whose shape CanConeGuardSeeTarget tests
     union {
-        s32 engaged;        // 0xC38: set when the target was found free (CanConeGuardSeeTarget)
-        s64 engagedQuad;    // 0xC38: the same, tested as a doubleword
+        struct {
+            s32 engaged;    // 0xC38: set when the target was found free (CanConeGuardSeeTarget)
+            s32 launched;   // 0xC3C: set when an object pool launches it (LaunchChosenPoolObject): it then always sees
+        };
+        s64 engagedOrLaunched; // 0xC38: both, tested as one doubleword
     };
     s32 disabled;           // 0xC40
     u8 padC44[0xC50 - 0xC44];
 };
+
+typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 
 // 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
 // over a ring of six platforms and is hit once he deflates, four times (RaleighPhase,
@@ -955,24 +960,27 @@ struct MzRubyBoss : Agent {
     void* keyedObjects;     // 0xC9C
 };
 
+// Class 0x14 (tint_blend_collider.cpp): a turning collider Sly steers from inside, whose colour
+// blends to red while it is hit. state: TintBlendState (tint_blend_collider.cpp).
 struct TintBlendCollider : TurningCollider {
-    s32 state;              // 0x720: the mode SetTintBlendColliderState sets
+    s32 state;              // 0x720: the state SetTintBlendColliderState sets (TINT_BLEND_STATE_*)
     f32 stateTime;          // 0x724: the clock when it last changed (SetTintBlendColliderState)
     s32 tinted;             // 0x728: set while its colour is blended
-    f32 tintStartTime;      // 0x72C
-    f32 tintFadeTime;       // 0x730
+    f32 tintStartTime;      // 0x72C: the clock when it was last hit
+    f32 tintFadeTime;       // 0x730: the clock when the hit state ended (FLT_MAX while in it)
     u8 pad734[0x738 - 0x734];
     s32 pressArmed;         // 0x738: set by message 0x15E, cleared by 0x15F
     s32 f73C;               // 0x73C
-    void* heldContacts;     // 0x740
-    void* playerFrameObject; // 0x744: the object whose frame the player takes
-    void* primaryPart;      // 0x748: the part moved by springs
-    void* primaryPartAttachment; // 0x74C
-    void* secondaryPart;    // 0x750
-    void* secondaryPartAttachment; // 0x754
+    void* heldContacts;     // 0x740: BodyContact chain (ExtractContactsByPartMode)
+    void* playerFrameObject; // 0x744: link 0x34E; the object whose frame the player takes
+    PlacedObject* primaryPart; // 0x748: link 0x60; the part moved by springs
+    OwnerSnapshotAttachment* primaryPartAttachment; // 0x74C: its matrix attachment (StartTintBlendCollider)
+    PlacedObject* secondaryPart; // 0x750: link 0x50
+    OwnerSnapshotAttachment* secondaryPartAttachment; // 0x754
     void* walkerGraph;      // 0x758
     StateWalker* walker;    // 0x75C: a handle (SetStateWalkerTarget, TeleportStateWalker take it)
 };
+typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
 
 struct WalkerCollider : SwitchedCollider {
     s32 state;              // 0x610: the walker's state, -1 at set-up

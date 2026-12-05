@@ -9,26 +9,35 @@ void SetupScreenElementText(PalScreenElement* self);
 void InitCounterCaption(PalCounterCaption* self)
 {
     SetupScreenElementText(self);
-    self->font = GetFontById(2);
+    self->font = GetFontById(FONT_ID_COUNTER);
     self->shown = -1;
     self->rate = 6000.0f;
     switch (self->index) {
-    case 3:
+    case SCREEN_ELEMENT_LIVES:
         self->target = &g_saveData->lives;
         break;
-    case 4:
+    case SCREEN_ELEMENT_CLUE_BOTTLES:
         self->target = &g_currentLevel->clueBottlesFound;
         self->limit = &g_currentWorld->clueBottleCount;
         break;
-    case 5:
+    case SCREEN_ELEMENT_KEYS:
         self->target = &g_currentEpisode->keysFound;
         break;
-    case 6:
+    case SCREEN_ELEMENT_COINS:
         self->target = &g_saveData->coins;
         break;
-    case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
-    case 28: case 29:
-    case 36:
+    case SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT:
+    case SCREEN_ELEMENT_MINIGAME_COUNT:
+    case SCREEN_ELEMENT_RACE_LAP:
+    case SCREEN_ELEMENT_NITRO_COUNT:
+    case SCREEN_ELEMENT_RACE_PLACE:
+    case SCREEN_ELEMENT_HIT_COUNT_A:
+    case SCREEN_ELEMENT_HIT_COUNT_B:
+    case SCREEN_ELEMENT_GAUGE_BAR:  // [inference] never a counter caption: the gauge bar has its own set-up
+    case SCREEN_ELEMENT_SWAMP_SKIFF_FUEL:
+    case SCREEN_ELEMENT_FIRST_TALLY:
+    case SCREEN_ELEMENT_SECOND_TALLY:
+    case SCREEN_ELEMENT_COMPLETION_PERCENT:
         self->target = &self->shown;
         break;
     }

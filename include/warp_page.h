@@ -13,6 +13,30 @@
 #include "shapes.h"
 struct AnimationPlayer;
 
+// The page's entries: 0 to 8 are the episode's levels by level index, then two special ones.
+enum WarpEntryIndex {
+    WARP_ENTRY_HUB = 1,         // the episode's hub level [inference]; it opens the first levels
+    WARP_ENTRY_LEVEL_COUNT = 9, // entries below this are levels of the page's episode
+    WARP_ENTRY_BOSS = 9,        // shown once an episode flag of the slot's mask is set [inference: the boss]
+    WARP_ENTRY_HIDEOUT = 10,    // the hideout (episode 0), always available
+    WARP_ENTRY_COUNT = 11,
+};
+
+// WarpPage::mode (SetWarpPageMode).
+enum WarpPageMode {
+    WARP_PAGE_CLOSED = 0,
+    WARP_PAGE_OPENING = 1,      // the open animation plays
+    WARP_PAGE_BROWSING = 2,     // the player moves the cursor
+    WARP_PAGE_WARPING = 3,      // the chosen entry's animation plays, then the load starts
+    WARP_PAGE_CLOSING = 4,      // the close animation plays
+};
+
+// WarpPage::openKind: who opened the page.
+enum WarpPageOpenKind {
+    WARP_OPEN_FROM_MENU = 2,    // the player, from the pause menu (SetWarpMenuOpen)
+    WARP_OPEN_FROM_FADE = 3,    // a map-style screen fade, to show the warp (SetScreenFadeMode)
+};
+
 // One of the page's eleven entries; PostLoadWarpPage clears two values and draws a phase and a
 // speed at random from a range.
 struct WarpEntry {
@@ -44,7 +68,7 @@ struct WarpPage : PlacedObject {
     AnimationPlayer* closePlayer; // 0x2EC: the player ReplaceAnimationPlayer starts
     void* entryPlayer;      // 0x2F0: its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
     s32 slot;               // 0x2F4: 1..5 by id, else the value in the global block at +0x19D8
-    WarpEntry entries[11];  // 0x2F8
+    WarpEntry entries[WARP_ENTRY_COUNT]; // 0x2F8
     s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)
     u8 pad538[0x540 - 0x538];
     Quad16 smoothPoint;     // 0x540: q550 copied whole by SetWarpPageMode

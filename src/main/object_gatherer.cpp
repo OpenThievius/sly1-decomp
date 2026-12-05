@@ -65,12 +65,96 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
+#include "power_up.h"
 
 // A descriptor slot called by its index (the slots past class 0x01's, whose types the
 // descriptors give differently).
 typedef s32 (*SlotTest)(void* self);
 typedef void (*SlotFn)(void* self);
 typedef void (*SlotFnInt)(void* self, s32 a);
+
+// The object set's own descriptor slots: its activation state (GetObjectSetActivationState: 0 not
+// attached, 1 active, 2 inactive), its collect (CollectObjectSet) and the notice to its member
+// group (NotifyObjectSetTarget).
+enum ObjectSetSlot {
+    OBJECT_SET_SLOT_ACTIVATION_STATE = 76,
+    OBJECT_SET_SLOT_COLLECT = 77,
+    OBJECT_SET_SLOT_NOTIFY_TARGET = 78,
+};
+enum ObjectSetActivationState {
+    OBJECT_SET_DETACHED = 0,
+    OBJECT_SET_ACTIVE = 1,
+    OBJECT_SET_INACTIVE = 2,
+};
+
+// The classes this file's families test for (config/us/classes.tsv) [inference: names by use].
+enum ObjectGathererFileClass {
+    OBJECT_SET_CONTACT_CLASS_A = 0x08,      // an object set may touch these two classes only
+    OBJECT_SET_CONTACT_CLASS_B = 0x3B,
+    CLUE_BOTTLE_HOLDER_CLASS = 0x20,        // what a clue bottle may sit in (turned off with it)
+    CLUE_BOTTLE_CLASS = 0x2E,
+    STATE_WALKER_OBJECT_CLASS = 0x5C,
+};
+
+// The class flag that marks a child an object set gathers when it loads.
+#define OBJECT_SET_MEMBER_FLAG 0x40
+
+// A clue bottle's keyframe objects (its bob), ids 0x318 up to 0x337, and its script event on
+// collection.
+#define CLUE_BOTTLE_KEYFRAME_FIRST 0x318
+#define CLUE_BOTTLE_KEYFRAME_END 0x338
+#define OBJECT_SET_EVENT_COLLECTED 2
+
+// The state walker group's keys: every walker starts at one of the two, by the episode flag.
+#define STATE_WALKER_GROUP_KEY_UNSET 0x22E
+#define STATE_WALKER_GROUP_KEY_SET 0x22F
+#define STATE_WALKER_GROUP_MAX 8
+
+// GameProgress::optionFlags bits for scenes played once [inference: Bentley's lines].
+enum OnceSceneFlag {
+    ONCE_SCENE_FIRST_BOTTLE = 0x1,      // sequence 0x348
+    ONCE_SCENE_LAST_BOTTLE = 0x4,       // sequence 0x34A
+    ONCE_SCENE_VAULT_FIRST = 0x8,       // sequence 0x39A
+    ONCE_SCENE_VAULT_SECOND = 0x10,     // sequence 0x39B
+};
+#define SEQUENCE_FIRST_BOTTLE 0x348
+#define SEQUENCE_LAST_BOTTLE 0x34A
+#define SEQUENCE_VAULT_FIRST 0x39A
+#define SEQUENCE_VAULT_SECOND 0x39B
+#define SOUND_LAST_BOTTLE_RECORDED 0x6A
+#define SOUND_LAST_BOTTLE_COLLECTED 0x21
+
+// The vault's state walker keys: at rest, each of the three dials selected and turned up or down,
+// opening and open; a dial's own walker rests on VAULT_KEY_DIGIT0 plus its digit.
+enum VaultWalkerKey {
+    VAULT_KEY_REST = 0x384,
+    VAULT_KEY_DIAL0 = 0x385,
+    VAULT_KEY_DIAL0_UP = 0x386,
+    VAULT_KEY_DIAL0_DOWN = 0x387,
+    VAULT_KEY_DIAL1 = 0x388,
+    VAULT_KEY_DIAL1_UP = 0x389,
+    VAULT_KEY_DIAL1_DOWN = 0x38A,
+    VAULT_KEY_DIAL2 = 0x38B,
+    VAULT_KEY_DIAL2_UP = 0x38C,
+    VAULT_KEY_DIAL2_DOWN = 0x38D,
+    VAULT_KEY_OPENING = 0x38E,
+    VAULT_KEY_OPEN = 0x38F,
+    VAULT_KEY_DIGIT0 = 0x390,
+};
+#define VAULT_DIAL_COUNT 3
+#define VAULT_DIAL_OBJECT_ID 0x37A
+#define VAULT_REACTION_GROUP_COUNT 6
+// VAULT_REWARD_ALL widened to a long, as StartVault tests the reward against it.
+#define VAULT_REWARD_ALL_MASK ((long)(u32)VAULT_REWARD_ALL)
+
+// What the pad asks of the vault's dials.
+enum VaultDialMove {
+    VAULT_MOVE_NONE = -1,
+    VAULT_MOVE_NEXT_DIAL = 0,
+    VAULT_MOVE_PREVIOUS_DIAL = 1,
+    VAULT_MOVE_UP = 2,
+    VAULT_MOVE_DOWN = 3,
+};
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
 // point table at 0xA8 and the record table at 0xC4.
@@ -144,200 +228,197 @@ s32 D_0026ABD0[2] = { 0x130, 0x132 };
 s32 D_0026ABD8[2] = { 2, 0 };
 s32 D_0026ABE0[4] = { 0x10, 0, 0, 0 };
 
-// Initialises the collider and sets f554 to 1.
+// Initialises an object set: the collider, and the set starts active.
 void InitObjectSet(ObjectSet* self)
 {
     InitCollider(self);
     self->activated = 1;
 }
 
-// Loads the collider and the member group, then walks the children: each child whose class flags
-// include 0x40 is added to the set's found list and resolved and started.
+// Loads an object set: the collider and its member group, then gathers every child whose class
+// carries OBJECT_SET_MEMBER_FLAG into the set's found list, resolving and starting each.
 void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup(&self->memberGroup, self);
-    ListWalkFrame fr(&self->children);
-    fr.cursor = (s32)self->children.head + fr.link;
-    BaseObject* p = (BaseObject*)self->children.head;
-    while (p != 0) {
-        if (p->desc->flags & 0x40) {
-            s32 i = self->foundCount;
-            self->found[i] = p;
-            self->foundCount = i + 1;
-            ResolveAndStartObject(p);
+    ListWalkFrame frame(&self->children);
+    frame.cursor = (s32)self->children.head + frame.link;
+    BaseObject* child = (BaseObject*)self->children.head;
+    while (child != 0) {
+        if (child->desc->flags & OBJECT_SET_MEMBER_FLAG) {
+            s32 count = self->foundCount;
+            self->found[count] = child;
+            self->foundCount = count + 1;
+            ResolveAndStartObject(child);
         }
-        s32 nx = *(s32*)fr.cursor;
-        fr.cursor = nx + fr.link;
-        p = (BaseObject*)nx;
+        s32 next = *(s32*)frame.cursor;
+        frame.cursor = next + frame.link;
+        child = (BaseObject*)next;
     }
-    *(s32*)&g_activeListFrames = fr.prev;
+    *(s32*)&g_activeListFrames = frame.prev;
 }
 
-// After loading, looks up each stored key and adds the objects found to the found list.
+// After loading: adds the object each stored key names (AddObjectSetKey) to the found list.
 void PostLoadObjectSet(ObjectSet* self)
 {
     s32 i;
 
     PostLoadPlacedObject(self);
     for (i = 0; i < self->keyCount; i++) {
-        void* r = FindFirstObjectByIdMode4(self->world, self->keys[i], self);
-        if (r != 0) {
-            self->found[self->foundCount++] = r;
+        void* member = FindFirstObjectByIdMode4(self->world, self->keys[i], self);
+        if (member != 0) {
+            self->found[self->foundCount++] = member;
         }
     }
 }
 
-// Starts the placed object, then each found object: sets f558 if it has an animation event of kind
-// 19, and resolves and starts it. Calls slot 3 when slot 76 says it is not ready.
+// Starts an object set: the placed object, then each member (noting in f558 a member with an
+// animation event of kind 19), and turns the set off when it is not attached.
 void StartObjectSet(ObjectSet* self)
 {
     s32 i;
 
     StartPlacedObject(self);
     for (i = 0; i < self->foundCount; i++) {
-        void* node = self->found[i];
-        if (HasAnimationEventKind19((Animation*)node)) {
+        void* member = self->found[i];
+        if (HasAnimationEventKind19((Animation*)member)) {
             self->f558 = 1;
         }
-        ResolveAndStartObject((BaseObject*)node);
+        ResolveAndStartObject((BaseObject*)member);
     }
-    if (((SlotTest*)self->desc)[76](self) == 0) {
+    if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) == OBJECT_SET_DETACHED) {
         self->desc->removeFromParent(self);
     }
 }
 
-// Each frame while the active collider is near: the set moves to a point 100 out from its
-// target, on the ground away from the set.
+// Each frame: an active set the active collider's pickup reach touches (this frame by distance,
+// or last frame by contact) is knocked loose: it flies off away from the collider and upward at
+// the collider's velocity plus g_objectSetPushSpeed, and is collected.
 void UpdateObjectSet(ObjectSet* self, f32 dt)
 {
-    Vec4 d;
+    Vec4 velocity;
     UpdateCollider(self, dt);
-    // Only while the active collider's pickup reach is on and touches the set (or it touched it
-    // last frame).
-    s32 held = self->contactLatched;
+    s32 touched = self->contactLatched;
     self->contactLatched = 0;
-    SwitchedCollider* a = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (a == 0) {
+    SwitchedCollider* active = (SwitchedCollider*)GetActiveSwitchedCollider();
+    if (active == 0) {
         return;
     }
-    if (((SlotTest*)self->desc)[76](self) != 1) {
+    if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) != OBJECT_SET_ACTIVE) {
         return;
     }
-    SwitchedColliderData* r = &a->data;
-    if (r->pickupReachActive == 0) {
+    SwitchedColliderData* data = &active->data;
+    if (data->pickupReachActive == 0) {
         return;
     }
-    if (r->pickupReachObject == 0) {
+    if (data->pickupReachObject == 0) {
         return;
     }
-    if (held == 0) {
-        f32 reach = r->pickupReachRadius + self->reachBonus;
-        u128 e = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(r->pickupReachObject->worldPos));
-        s32 far = reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(e, e));
-        if (far) {
+    if (touched == 0) {
+        f32 reach = data->pickupReachRadius + self->reachBonus;
+        u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
+        s32 outOfReach = reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(gap, gap));
+        if (outOfReach) {
             return;
         }
     }
-    // Fly off: away from the collider and up, at its speed, then collect.
+    // Fly off: the reacher's velocity, plus the flat direction away from it at the push speed,
+    // plus the lift upward; then collect.
     self->desc->reparent(self, 0);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(r->pickupReachObject->worldPos));
-    d.z = 0.0f;
-    u128 base = Vu0::Q(r->pickupReachObject->velocity);
-    u128 out = Vu0::ScalarAt(g_objectSetPushSpeed);
-    Vu0::Q(d) = Vu0::MulAddX2(base, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_zeroVector)), out, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_objectSetLiftSpeed));
-    self->desc02()->setVelocity(self, &d);
-    ((SlotFn*)self->desc)[77](self);
+    Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
+    velocity.z = 0.0f;
+    u128 reacherVelocity = Vu0::Q(data->pickupReachObject->velocity);
+    u128 pushSpeed = Vu0::ScalarAt(g_objectSetPushSpeed);
+    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_objectSetLiftSpeed));
+    self->desc02()->setVelocity(self, &velocity);
+    ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
 }
 
-// Collecting the set: calls slot 7, seeks an animation player on each found object, calls slot 78
-// and triggers script event 2.
+// Collects an object set: calls slot 7, starts each member's seeked animation (last first),
+// notifies the member group and sends script event OBJECT_SET_EVENT_COLLECTED.
 void CollectObjectSet(ObjectSet* self)
 {
-    SlotFn fn = ((SlotFn*)self->desc)[7];
-    fn(self);
+    SlotFn slot7 = ((SlotFn*)self->desc)[7];
+    slot7(self);
     s32 i = self->foundCount;
     i--;
     for (; i >= 0; i--) {
         (void)FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
     }
-    ((SlotFn*)self->desc)[78](self);
-    (void)TriggerScriptEvent(self, 2, 0, 0);
+    ((SlotFn*)self->desc)[OBJECT_SET_SLOT_NOTIFY_TARGET](self);
+    (void)TriggerScriptEvent(self, OBJECT_SET_EVENT_COLLECTED, 0, 0);
 }
 
-// Sends message kind 1, naming this set, to its member group's object, if there is one.
+// Slot 78: tells the set's member group (message kind 1, naming the set) that it was collected.
 void NotifyObjectSetTarget(ObjectSet* self)
 {
-    BaseObject* t = (BaseObject*)self->memberGroup;
-    if (t != 0) {
+    BaseObject* group = (BaseObject*)self->memberGroup;
+    if (group != 0) {
         SlotMessage msg;
         msg.kind = 1;
         msg.owner = self;
-        t->desc->receiveMessage(t, &msg);
+        group->desc->receiveMessage(group, &msg);
     }
 }
 
-// 0 when the set is not attached, else 1 when f554 is set and 2 when not.
+// Slot 76: OBJECT_SET_DETACHED when the set is not attached, else ACTIVE or INACTIVE.
 s32 GetObjectSetActivationState(ObjectSet* self)
 {
     if (IsObjectAttached(self)) {
-        return (self->activated != 0) ? 1 : 2;
+        return (self->activated != 0) ? OBJECT_SET_ACTIVE : OBJECT_SET_INACTIVE;
     }
-    return 0;
+    return OBJECT_SET_DETACHED;
 }
 
-// Appends a key to the set's list of keys.
-void AddObjectSetKey(ObjectSet* queue, s32 item)
+// Appends a member's key to the set's keys (resolved by PostLoadObjectSet).
+void AddObjectSetKey(ObjectSet* self, s32 key)
 {
-    queue->keys[queue->keyCount++] = item;
+    self->keys[self->keyCount++] = key;
 }
 
-// Passes the notification on. For kind 5 it marks the found entry the message names, and when the
-// message is the player's state animation player it tells the player (slot 24) and sets done598.
-void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* m)
+// Passes the notification on. For kind 5 it marks the members the message names, and when the
+// message is the player's state animation player it stops listening to the player (slot 24)
+// and sets done598.
+void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* message)
 {
-    (void)HandlePlacedObjectNotification(self, msg, m);
+    (void)HandlePlacedObjectNotification(self, msg, message);
     if (msg == 5) {
         for (s32 i = 0; i < self->foundCount; i++) {
-            if (m->key == (s32)self->found[i]) {
+            if (message->key == (s32)self->found[i]) {
                 self->marks588[i] = 1;
             }
         }
-        Player* g = g_player;
-        if (g != 0) {
-            if (m == g->stateAnimPlayer) {
-                g->desc->removeListener(g, self);
+        Player* player = g_player;
+        if (player != 0) {
+            if (message == player->stateAnimPlayer) {
+                player->desc->removeListener(player, self);
                 self->done598 = 1;
             }
         }
     }
 }
 
-// Allows contact with objects of kind 8 or 0x3B only.
-s32 TestObjectSetMayContact(ObjectSet* self, void* obj)
+// An object set may touch only objects of the two contact classes.
+s32 TestObjectSetMayContact(ObjectSet* self, void* other)
 {
-    if (IsObjectOfKind((BaseObject*)obj, 8) != 0 || IsObjectOfKind((BaseObject*)obj, 0x3B) != 0) {
+    if (IsObjectOfKind((BaseObject*)other, OBJECT_SET_CONTACT_CLASS_A) != 0 || IsObjectOfKind((BaseObject*)other, OBJECT_SET_CONTACT_CLASS_B) != 0) {
         return 1;
     }
     return 0;
 }
 
-// Sets f59C when the active switched collider's collider is a descendant of one end of the contact
-// pair (the one that is not idx).
-void LatchObjectSetContact(ObjectSet* self, BodyContact* elems, s32 idx)
+// On contact: latches the touch (read by UpdateObjectSet next frame) when the other end of the
+// contact pair is part of the active collider's pickup reach object.
+void LatchObjectSetContact(ObjectSet* self, BodyContact* contact, s32 side)
 {
-    SwitchedColliderData* r = GetActiveSwitchedColliderData();
-    if (r->pickupReachObject == 0) return;
-    {
-        s32 one = 1;
-        ContactEnd* e = (ContactEnd*)((u8*)elems + ((one - idx) << 6));
-        if (IsObjectDescendantOf(e->part, r->pickupReachObject) != 0) {
-            self->contactLatched = one;
-        }
+    SwitchedColliderData* data = GetActiveSwitchedColliderData();
+    if (data->pickupReachObject == 0) return;
+    if (IsObjectDescendantOf(contact->end[1 - side].part, data->pickupReachObject) != 0) {
+        self->contactLatched = 1;
     }
 }
 
-// Initialises the object set and takes a free index in the flag table.
+// Initialises a flagged object set: the object set, and a free bit of the flag table for it.
 void InitFlaggedObjectSet(FlaggedObjectSet* self)
 {
     InitObjectSet(self);
@@ -345,25 +426,25 @@ void InitFlaggedObjectSet(FlaggedObjectSet* self)
 }
 
 // Copies the collider but keeps this set's own flag index.
-void CopyFlaggedObjectSet(FlaggedObjectSet* obj, FlaggedObjectSet* src)
+void CopyFlaggedObjectSet(FlaggedObjectSet* self, FlaggedObjectSet* src)
 {
-    s32 value = obj->flagIndex;
-    CopyCollider(obj, src);
-    obj->flagIndex = value;
+    s32 flagIndex = self->flagIndex;
+    CopyCollider(self, src);
+    self->flagIndex = flagIndex;
 }
 
-// Gives the object set's activation state, but 0 where the state is 1 and its flag table bit is
-// set.
+// The object set's activation state, but an active set whose flag bit is set (collected
+// already) counts as detached.
 s32 GetFlaggedObjectSetActivationState(FlaggedObjectSet* self)
 {
-    s32 r = GetObjectSetActivationState(self);
-    if (r == 1) {
-        r = TestFlagTableBit(&g_flagTable, self->flagIndex) ? 0 : r;
+    s32 state = GetObjectSetActivationState(self);
+    if (state == OBJECT_SET_ACTIVE) {
+        state = TestFlagTableBit(&g_flagTable, self->flagIndex) ? OBJECT_SET_DETACHED : state;
     }
-    return r;
+    return state;
 }
 
-// Sets the set's bit in the flag table and collects it.
+// Collects a flagged object set, setting its flag bit so it stays collected.
 void CollectFlaggedObjectSet(FlaggedObjectSet* self)
 {
     SetFlagTableBit(&g_flagTable, self->flagIndex);
@@ -391,53 +472,53 @@ void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, g_stateWalkerGroupLoadLinks);
 }
 
-// Starts the placed object, then gathers its walker objects (id 1 of kind 0x5C, and those named by
-// its ids, up to 8), and starts a state walker for each one and for itself, all moving to key 0x22F
-// if the level record has its flag mask set, 0x22E otherwise.
+// Starts a state walker group: gathers its walker objects (its state walker objects, then those
+// its ids name, up to STATE_WALKER_GROUP_MAX) and starts a state walker for each and for itself,
+// all heading to STATE_WALKER_GROUP_KEY_SET when the current episode has the group's flag bit
+// (MarkEpisodeVisited sets bits 1 to 4), else to STATE_WALKER_GROUP_KEY_UNSET.
 void StartStateWalkerGroup(StateWalkerGroup* self)
 {
     StartPlacedObject(self);
-    self->objectCount = GatherObjectsById(self->world, 1, 0x5C, self, 8, self->objects);
+    self->objectCount = GatherObjectsById(self->world, 1, STATE_WALKER_OBJECT_CLASS, self, STATE_WALKER_GROUP_MAX, self->objects);
     s32 i;
-    StateWalkerObject* e;
+    StateWalkerObject* object;
     for (i = 0; i < self->idCount; i++) {
-        e = (StateWalkerObject*)FindFirstObjectById(self->world, 4, self->ids[i], self);
-        if (e != 0) {
-            u32 k = self->objectCount;
-            if (k < 8) {
-                self->objects[k] = (void*)e;
-                self->objectCount = k + 1;
+        object = (StateWalkerObject*)FindFirstObjectById(self->world, 4, self->ids[i], self);
+        if (object != 0) {
+            u32 count = self->objectCount;
+            if (count < STATE_WALKER_GROUP_MAX) {
+                self->objects[count] = (void*)object;
+                self->objectCount = count + 1;
             }
         }
     }
-    s32 startState = (g_currentEpisode->flags & self->flagMask) ? 0x22F : 0x22E;
+    s32 startKey = (g_currentEpisode->flags & self->flagMask) ? STATE_WALKER_GROUP_KEY_SET : STATE_WALKER_GROUP_KEY_UNSET;
     for (i = 0; i < self->objectCount; i++) {
-        e = (StateWalkerObject*)self->objects[i];
-        e->walker = CreateStateWalker((StateGraph*)e->stateGraph, e, -1, 0);
-        SetStateWalkerTarget((StateWalker*)e->walker, startState);
+        object = (StateWalkerObject*)self->objects[i];
+        object->walker = CreateStateWalker((StateGraph*)object->stateGraph, object, -1, 0);
+        SetStateWalkerTarget((StateWalker*)object->walker, startKey);
     }
     self->walker = CreateStateWalker((StateGraph*)self->graph, self, -1, 0);
-    SetStateWalkerTarget((StateWalker*)self->walker, startState);
+    SetStateWalkerTarget((StateWalker*)self->walker, startKey);
 }
 
-// Sets the group's mask to the single bit number bit + 1.
-void SetStateWalkerGroupMaskBit(StateWalkerGroup* flags, u32 bit)
+// Sets the episode flag the group follows: bit number bit + 1.
+void SetStateWalkerGroupMaskBit(StateWalkerGroup* self, u32 bit)
 {
-    flags->flagMask = 1 << (bit + 1);
+    self->flagMask = 1 << (bit + 1);
 }
 
-// Appends an id to the group (at most 8).
-void AddStateWalkerGroupId(StateWalkerGroup* queue, void* item)
+// Appends the id of a walker object to the group (at most STATE_WALKER_GROUP_MAX).
+void AddStateWalkerGroupId(StateWalkerGroup* self, void* id)
 {
-    u32 count = queue->idCount;
-    if (count < 8) {
-        queue->ids[count] = (s32)item;
-        queue->idCount = count + 1;
+    u32 count = self->idCount;
+    if (count < STATE_WALKER_GROUP_MAX) {
+        self->ids[count] = (s32)id;
+        self->idCount = count + 1;
     }
 }
 
-// Left with an integer: QueueWalkerActivationOnPlayer takes the walker as an s32.
-
+// Asks the player, if there is one, to activate the group's walker (QueuePlayerWalkerActivation).
 void QueueWalkerActivationOnPlayer(StateWalkerGroup* group)
 {
     if (g_player != 0) {
@@ -446,100 +527,94 @@ void QueueWalkerActivationOnPlayer(StateWalkerGroup* group)
 }
 
 // Initialises a clue bottle: the object set, and the next number among the level's bottles.
-void InitClueBottle(ClueBottle* obj)
+void InitClueBottle(ClueBottle* self)
 {
-    InitObjectSet(obj);
-    obj->bottleNumber = obj->world->clueBottleCount++;
+    InitObjectSet(self);
+    self->bottleNumber = self->world->clueBottleCount++;
 }
 
-// Loads the object set and resolves its links, then collects the keyframe objects numbered 0x318 up
-// to 0x337 (stopping at the first missing one), starting each.
+// Loads a clue bottle: the object set and its link, then gathers its bob keyframes, the objects
+// CLUE_BOTTLE_KEYFRAME_FIRST onward up to the first missing one, starting each.
 void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
 {
     LoadObjectSet(self, stream);
-    s32 i = 0x318;
+    s32 id = CLUE_BOTTLE_KEYFRAME_FIRST;
     ResolveObjectLinks(self, 1, g_clueBottleLinks);
-    self->keyframes = AllocateFrontMemory(0x80);
-    while (i < 0x338) {
-        void* r = FindFirstObjectById(self->world, 1, i, self);
-        if (r == 0) {
+    self->keyframes = AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
+    while (id < CLUE_BOTTLE_KEYFRAME_END) {
+        void* keyframe = FindFirstObjectById(self->world, 1, id, self);
+        if (keyframe == 0) {
             break;
         }
         s32 count = self->keyframeCount;
-        i++;
-        ((void**)self->keyframes)[count] = r;
+        id++;
+        ((void**)self->keyframes)[count] = keyframe;
         self->keyframeCount = count + 1;
-        ResolveAndStartObject((BaseObject*)r);
+        ResolveAndStartObject((BaseObject*)keyframe);
     }
 }
 
 // Copies the collider but keeps this bottle's own number.
-void CopyClueBottle(ClueBottle* obj, ClueBottle* src)
+void CopyClueBottle(ClueBottle* self, ClueBottle* src)
 {
-    s32 value = obj->bottleNumber;
-    CopyCollider(obj, src);
-    obj->bottleNumber = value;
+    s32 bottleNumber = self->bottleNumber;
+    CopyCollider(self, src);
+    self->bottleNumber = bottleNumber;
 }
 
-// Starts a clue bottle: a random spin (either way) and bob; a bottle the level record says is found
-// is turned off. While the running code checksum has failed (g_memoryChecksumFailed), a found bottle
-// is lost again one time in five: its bit is cleared.
+// Starts a clue bottle: a random spin angle, rate and direction and a jittered bob; a bottle the
+// level record has found is turned off. While the running code's checksum has failed
+// (g_memoryChecksumFailed), a bottle is also turned off about one time in five, and if it was
+// found it is quietly lost again: its bit is cleared and the count drops.
 void StartClueBottle(ClueBottle* self)
 {
-    s32 neg;
-    s32 one;
-    f32 r;
-
-    // A random spin rate and direction, and a jittered bob.
     StartObjectSet(self);
     self->spinAngle = RandomFloatInRange(-3.14159274f, 3.14159274f);
     self->spinSpeed = RandomFloatInRange(g_clueBottleSpinRange[0], g_clueBottleSpinRange[1]);
     if (RandomIntInRange(0, 1) != 0) {
         self->spinSpeed = -self->spinSpeed;
     }
-    neg = -1;
-    one = 1;
-    r = RandomFloatInRange(g_clueBottleBobJitterRange[0], g_clueBottleBobJitterRange[1]);
-    self->halfCycle = self->halfCycle * r;
+    f32 jitter = RandomFloatInRange(g_clueBottleBobJitterRange[0], g_clueBottleBobJitterRange[1]);
+    self->halfCycle = self->halfCycle * jitter;
     self->cycleTime = RandomFloatInRange(0.0f, self->halfCycle + self->halfCycle);
 
     {
-        s32 bit = self->bottleNumber;
-        s32 mask = one << (bit & 7);
-        if (g_currentLevel->clueBottleBits[bit / 8] & mask) {
+        s32 number = self->bottleNumber;
+        s32 mask = 1 << (number & 7);
+        if (g_currentLevel->clueBottleBits[number / 8] & mask) {
             self->desc->removeFromParent(self);
         }
     }
 
-    // A failed code checksum quietly loses found bottles.
     if (g_memoryChecksumFailed != 0) {
         if (RandomIntInRange(0, 100) < 20) {
-            LevelRecord* d = g_currentLevel;
-            s32 bit = self->bottleNumber;
-            s32 mask = one << (bit & 7);
-            if (d->clueBottleBits[bit / 8] & mask) {
-                d->clueBottleBits[bit / 8] = d->clueBottleBits[bit / 8] & ~mask;
-                d->clueBottlesFound--;
+            LevelRecord* level = g_currentLevel;
+            s32 number = self->bottleNumber;
+            s32 mask = 1 << (number & 7);
+            if (level->clueBottleBits[number / 8] & mask) {
+                level->clueBottleBits[number / 8] = level->clueBottleBits[number / 8] & ~mask;
+                level->clueBottlesFound--;
             }
             self->desc->removeFromParent(self);
         }
     }
 }
 
-// Slot 17 of the clue bottle (class 0x2E): the object set's update; with vault reward bit 0x20000
-// a bottle within g_clueBottleReachRadius of the pickup reach is collected unless it moves away.
+// Slot 17 of the clue bottle: the object set's update, and with the reward at bit 0x20000 of
+// g_vaultRewardTable a bottle within g_clueBottleReachRadius of the pickup reach is collected
+// unless it is moving away from the reacher faster than 50.
 // The reach test reads the target's position at the use (*(const u128*)&...), not through Q's
 // reference: the reference's address is a pseudo that CSE then reuses for the &target->worldPos
 // passed after the test, where retail forms it afresh (docs/TOOLCHAIN.md, "CSE").
 void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
-    Vec4 first;
-    Vec4 second;
+    Vec4 targetMotion;
+    Vec4 bottleMotion;
     UpdateObjectSet(self, dt);
     if ((GetUsableVaultRewards() & 0x20000) == 0) {
         return;
     }
-    if (((SlotTest*)self->desc)[76](self) != 1) {
+    if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) != OBJECT_SET_ACTIVE) {
         return;
     }
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
@@ -554,84 +629,76 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFloatMoved(Vu0::Dot(gap, gap))) {
         return;
     }
-    ComputeObjectMotionInFrame(target, 0, &target->worldPos, &first, 0, 0, 0);
-    ComputeObjectMotionInFrame(self, 0, &self->worldPos, &second, 0, 0, 0);
-    u128 rel = Vu0::Sub(Vu0::Q(second), Vu0::Q(first));
+    // The bottle's motion relative to the reacher, along the direction away from it.
+    ComputeObjectMotionInFrame(target, 0, &target->worldPos, &targetMotion, 0, 0, 0);
+    ComputeObjectMotionInFrame(self, 0, &self->worldPos, &bottleMotion, 0, 0, 0);
+    u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-    u128 dir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
-    if (Vu0::ToFloat(Vu0::Dot(rel, dir)) > -50.0f) {
-        ((SlotFn*)self->desc)[77](self);
+    u128 awayDir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
+    if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -50.0f) {
+        ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
     }
 }
 
 // Records a clue bottle found (the end of its collect effect): its bit and the count in the level
-// record, once. The first bottle ever and the last bottle of a level each start a sequence once
-// (0x348 and 0x34A, remembered in GameProgress::optionFlags 1 and 4) [inference: Bentley's lines],
-// and the last one plays sound 0x6A.
+// record, once. The first bottle ever and the last bottle of a level each start their scene
+// once (remembered in GameProgress::optionFlags), and the last one plays its sound.
 void RecordClueBottleFound(ClueBottle* self)
 {
-    f32 zf;
-    LevelRecord* ctx = g_currentLevel;
-    zf = 0.0f;
-    // Mark the bottle found, once.
-    s32 n = self->bottleNumber;
-    u8* p = ctx->clueBottleBits;
-    s32 byte = n / 8;
-    p += byte;
-    s32 b = *p;
-    s32 mask = 1 << (n & 7);
-    if ((b & mask) == 0) {
-        *p = (u8)(b | mask);
-        ctx->clueBottlesFound++;
+    LevelRecord* level = g_currentLevel;
+    s32 number = self->bottleNumber;
+    u8* bits = level->clueBottleBits;
+    s32 byte = number / 8;
+    bits += byte;
+    s32 current = *bits;
+    s32 mask = 1 << (number & 7);
+    if ((current & mask) == 0) {
+        *bits = (u8)(current | mask);
+        level->clueBottlesFound++;
     }
-    // The first bottle ever found and a level's last bottle each start their scene once; the last
-    // also plays its sound.
-    s32 count = g_currentLevel->clueBottlesFound;
+    s32 found = g_currentLevel->clueBottlesFound;
     s32 sequenceId = -1;
-    s32 optionFlag = 0;
-    if (((g_saveData->optionFlags ^ 1) & 1) != 0) {
-        if (count > 0) {
-            sequenceId = 0x348;
-            optionFlag = 1;
+    s32 onceFlag = 0;
+    // Not yet seen, written as a flip of the bit: (flags & bit) == 0 tests it without the xori
+    // retail has.
+    if (((g_saveData->optionFlags ^ ONCE_SCENE_FIRST_BOTTLE) & ONCE_SCENE_FIRST_BOTTLE) != 0) {
+        if (found > 0) {
+            sequenceId = SEQUENCE_FIRST_BOTTLE;
+            onceFlag = ONCE_SCENE_FIRST_BOTTLE;
         }
-    } else if ((g_saveData->optionFlags & 4) == 0) {
-        if (count < g_currentWorld->clueBottleCount) {
-            goto L980;
-        }
-        sequenceId = 0x34A;
-        optionFlag = 4;
+    } else if ((g_saveData->optionFlags & ONCE_SCENE_LAST_BOTTLE) == 0 && found >= g_currentWorld->clueBottleCount) {
+        sequenceId = SEQUENCE_LAST_BOTTLE;
+        onceFlag = ONCE_SCENE_LAST_BOTTLE;
     }
-    if (count < g_currentWorld->clueBottleCount) {
-        goto L980;
+    if (found >= g_currentWorld->clueBottleCount) {
+        StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
-    StartSoundEffect(0x6A, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-L980:
-    g_saveData->optionFlags = g_saveData->optionFlags | optionFlag;
-    StepSequence* r = (StepSequence*)FindFirstObjectById(g_currentWorld, 1, sequenceId, 0);
-    if (r != 0) {
-        ChooseStepSequenceState(r);
+    g_saveData->optionFlags = g_saveData->optionFlags | onceFlag;
+    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, 1, sequenceId, 0);
+    if (scene != 0) {
+        ChooseStepSequenceState(scene);
     }
 }
 
-// Collects a clue bottle: shows the bottle counter and starts the collect effect at the bottle
-// (sound 0x21 for the last one), which ends in RecordClueBottleFound, or records it at once when
-// no effect is free; then collects the object set.
+// Slot 77: collects a clue bottle: shows the bottle counter and starts the collect effect at the
+// bottle's anchor (with its sound for the level's last bottle), which ends in
+// RecordClueBottleFound, or records it at once when no effect is free; then collects the set.
 void CollectClueBottle(ClueBottle* self)
 {
-    Quad16 loc;
-    CounterCaption* g = &g_clueBottleCaption;
-    g->vt->show(g);
-    Effect* n = CreateEffect(0x10, 0);
-    if (n != 0) {
+    Quad16 effectPos;
+    CounterCaption* counter = &g_clueBottleCaption;
+    counter->vt->show(counter);
+    Effect* effect = CreateEffect(0x10, 0);
+    if (effect != 0) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
-            f32 z = 0.0f;
-            StartSoundEffect(0x21, 0, 0, 0, 3000.0f, 300.0f, 1.0f, z, z, 0, 0);
+            f32 zero = 0.0f;
+            StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, zero, zero, 0, 0);
         }
-        n->source = self;
-        n->params = &g_clueBottleEffectParams;
-        TransformPointBetweenFrames(self, 0, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&loc);
-        n->vt->init(n, &loc, 1.0f, 0);
-        n->objectBits = *(s32*)&self->anchorObject;
+        effect->source = self;
+        effect->params = &g_clueBottleEffectParams;
+        TransformPointBetweenFrames(self, 0, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&effectPos);
+        effect->vt->init(effect, &effectPos, 1.0f, 0);
+        effect->objectBits = *(s32*)&self->anchorObject;
     } else {
         RecordClueBottleFound(self);
     }
@@ -639,24 +706,24 @@ void CollectClueBottle(ClueBottle* self)
 }
 
 // Collects the clue bottle through its slot 77 (a script function).
-void CallCollectClueBottle(ClueBottle* p)
+void CallCollectClueBottle(ClueBottle* self)
 {
-    ((SlotFn*)p->desc)[77](p);
+    ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
 }
 
 // Marks a clue bottle found without its effect (CollectAllClueBottles): turns it off, sets its bit
-// and the count (once), starts its found animations and sends script event 2.
+// and the count (once), starts its members' seeked animations and sends the collected event.
 void MarkClueBottleFound(ClueBottle* self)
 {
     self->desc->removeFromParent(self);
-    s32 n = self->bottleNumber;
-    LevelRecord* m = g_currentLevel;
-    s32 idx = n / 8;
-    u8 cur = m->clueBottleBits[idx];
-    s32 mask = 1 << (n & 7);
-    if (!(cur & mask)) {
-        m->clueBottleBits[idx] = cur | mask;
-        m->clueBottlesFound = m->clueBottlesFound + 1;
+    s32 number = self->bottleNumber;
+    LevelRecord* level = g_currentLevel;
+    s32 byte = number / 8;
+    u8 current = level->clueBottleBits[byte];
+    s32 mask = 1 << (number & 7);
+    if (!(current & mask)) {
+        level->clueBottleBits[byte] = current | mask;
+        level->clueBottlesFound = level->clueBottlesFound + 1;
     }
     s32 i = self->foundCount;
     i--;
@@ -664,19 +731,19 @@ void MarkClueBottleFound(ClueBottle* self)
         FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
         i--;
     }
-    TriggerScriptEvent(self, 2, 0, 0);
+    TriggerScriptEvent(self, OBJECT_SET_EVENT_COLLECTED, 0, 0);
 }
 
-// Whether the level record has this bottle found.
-void GetClueBottleFound(ClueBottle* self, s32* out)
+// Whether the level record has this bottle found (a script query).
+void GetClueBottleFound(ClueBottle* self, s32* found)
 {
-    s32 n = self->bottleNumber;
-    s32 byte = n / 8;
-    s32 bit = n & 7;
-    u8 b = g_currentLevel->clueBottleBits[byte];
+    s32 number = self->bottleNumber;
+    s32 byte = number / 8;
+    s32 bit = number & 7;
+    u8 bits = g_currentLevel->clueBottleBits[byte];
     s32 mask = 1;
     mask <<= bit;
-    *out = (b & mask) != 0;
+    *found = (bits & mask) != 0;
 }
 
 // Slot 48 of the clue bottle: the collider's pending impulse.
@@ -685,8 +752,8 @@ void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
     ApplyColliderPendingImpulse(self, moved);
 }
 
-// When the event has flag 8 calls slot 25 and resets the collider anchors; handles the event, and
-// with flag 0x10 calls slot 77 (collect).
+// A knock (OBJECT_EVENT_FLAG_KNOCK) shakes the bottle loose: slot 25 and the collider anchors
+// reset; then the event is handled, and a strike (OBJECT_EVENT_FLAG_STRIKE) collects it.
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 {
     if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
@@ -695,99 +762,105 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
     }
     HandleObjectEvent(self, event);
     if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
-        ((SlotFn)((void**)self->desc)[77])(self);
+        ((SlotFn)((void**)self->desc)[OBJECT_SET_SLOT_COLLECT])(self);
     }
     return 1;
 }
 
+// A 4x4 matrix as four rows (Mat4A without its alignment).
 struct SpinFrame4 {
     Vec4 r[4];
 };
 
+// A clue bottle's bob keyframe object: its position and rotation.
 struct SpinKeyframe {
     u8 pad00[0x40];
-    u8 from[0x10];          // 0x40
-    u8 to[0x10];            // 0x50
+    u8 pos[0x10];           // 0x40
+    u8 rot[0x10];           // 0x50
 };
 
 // out = a times b, row by row.
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
-    Mat3 r;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
+    Mat3 product;
+    Vec4 row0Out;
+    Vec4 row1Out;
+    Vec4 row2Out;
     const u128* rows = (const u128*)&a;
     u128 row0 = rows[0];
     u128 row1 = rows[1];
     u128 row2 = rows[2];
-    Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
-    r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
-    r.r[1] = y;
-    Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
-    r.r[2] = z;
-    *out = r;
+    Vu0::Q(row0Out) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
+    product.r[0] = row0Out;
+    Vu0::Q(row1Out) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
+    product.r[1] = row1Out;
+    Vu0::Q(row2Out) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
+    product.r[2] = row2Out;
+    *out = product;
 }
 
-// Slot 36 of the clue bottle: its transform for the frame, its spin and its bob between its
-// keyframe objects.
-void SpinClueBottleTransform(ClueBottle* self, void* cam, void* xf)
+// Slot 36 of the clue bottle: its transform for the frame. The bottle turns about the vertical
+// by its spin (kept upright when it has a parent), and bobs by stepping forward then back
+// through its keyframe objects over each cycle of twice halfCycle.
+// `unused` keeps retail's frame size.
+void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
 {
-    Mat3 axis;
+    Mat3 spin;
     Mat3 turned;
-    SpinFrame4 base;
+    SpinFrame4 transform;
     Vec4 unused;
     if (self->flags & ((u64)0x8000 << 17)) {
         return;
     }
     self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
-    BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &axis);
-    MulRotation(&turned, *&self->worldRot, axis);
+    BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &spin);
+    MulRotation(&turned, *&self->worldRot, spin);
     if (self->parent != 0) {
         RotateMatrixUpright(&turned, 0, &turned);
     }
-    BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)&base);
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&base);
-    // Bob: step back and forth through the keyframes over each cycle.
+    BuildPlacedObjectTransform(self, (Quad16*)transformIn, (ScaledTransform*)&transform);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&transform);
     if (self->keyframeCount > 0) {
-        SpinFrame4 key;
+        SpinFrame4 bob;
         self->cycleTime = self->cycleTime + g_gameClock.dt;
         while (self->halfCycle + self->halfCycle <= self->cycleTime) {
             self->cycleTime = self->cycleTime - (self->halfCycle + self->halfCycle);
         }
+        // Forward through the keyframes in the first half of the cycle, back in the second.
         s32 index = (s32)((f32)self->keyframeCount * self->cycleTime / self->halfCycle);
         if (index >= self->keyframeCount) {
             s32 twice = self->keyframeCount * 2;
-            s32 m = index + 1;
-            index = twice - m;
+            s32 past = index + 1;
+            index = twice - past;
         }
-        SpinKeyframe* k = ((SpinKeyframe**)self->keyframes)[index];
-        BuildMatrixFromRotationAndTranslation((const Vec4*)k->from, (const Mat3*)k->to, (Mat4A*)&key);
-        *(Mat4A*)&base = MultiplyMatrices(*(Mat4A*)&base, *(Mat4A*)&key);
+        SpinKeyframe* keyframe = ((SpinKeyframe**)self->keyframes)[index];
+        BuildMatrixFromRotationAndTranslation((const Vec4*)keyframe->pos, (const Mat3*)keyframe->rot, (Mat4A*)&bob);
+        *(Mat4A*)&transform = MultiplyMatrices(*(Mat4A*)&transform, *(Mat4A*)&bob);
     }
-    ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)&base);
+    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)&transform);
 }
 
-// The code ending in Up ("Collect All Clue Bottles in Current Level"): collects every clue bottle
-// of the level (class 0x2E, up to 256), last first, turns off (slot 3) the class 0x20 object a
-// bottle sits in, then shows the bottle counter.
+// The code ending in Up ("Collect All Clue Bottles in Current Level"): marks every clue bottle
+// of the level found (up to 256, last first), turns off the holder a bottle sits in, then shows
+// the bottle counter.
 void CollectAllClueBottles(void)
 {
     void* bottles[0x100];
-    s32 i = GatherObjectsById(g_currentWorld, 0x105, 0x2E, 0, 0x100, bottles) - 1;
+    s32 i = GatherObjectsById(g_currentWorld, 0x105, CLUE_BOTTLE_CLASS, 0, 0x100, bottles) - 1;
+    // Walked by index and by slot pointer together, each use reading the slot again, as retail
+    // does: a for over bottles[i], or the bottle held in a local, saves one register fewer.
     if (i >= 0) {
-        void** bottle = (void**)(i * 4 + (s32)bottles);
+        BaseObject** slot = (BaseObject**)(i * 4 + (s32)bottles);  // &bottles[i] adds in the other order
         do {
-            MarkClueBottleFound((ClueBottle*)*bottle);
-            if (((BaseObject*)*bottle)->parent != 0) {
-                if (IsObjectOfKind(((BaseObject*)*bottle)->parent, 0x20) != 0) {
-                    BaseObject* holder = ((BaseObject*)*bottle)->parent;
+            MarkClueBottleFound((ClueBottle*)*slot);
+            if ((*slot)->parent != 0) {
+                if (IsObjectOfKind((*slot)->parent, CLUE_BOTTLE_HOLDER_CLASS) != 0) {
+                    BaseObject* holder = (*slot)->parent;
                     holder->desc->removeFromParent(holder);
                 }
             }
             i--;
-            bottle--;
+            slot--;
         } while (i >= 0);
     }
     g_clueBottleCaption.vt->show(&g_clueBottleCaption);
@@ -805,34 +878,33 @@ void SetVaultRewards(u32 value)
 // "owl dialect" that opens only after the final boss.
 s32 IsLastVaultLocked(s32 reward)
 {
-    // VAULT_REWARD_ALL, built as retail's code does.
-    s64 all = 0xF000;
-    all <<= 16;
-    all |= 0xFFFF;
+    s64 all = (u32)VAULT_REWARD_ALL;
     if ((g_saveData->vaultRewards & all) == all) {
         return 0;
     }
     if (ComputeCompletedGoals() & LEVEL_FLAG_KEY) {
         return 0;
     }
+    // Kept as a flag cleared on a mismatch: returning (withReward & all) == all compiles
+    // differently.
     GameProgress* save = g_saveData;
-    s64 after = save->vaultRewards | reward;
+    s64 withReward = save->vaultRewards | reward;
     s32 locked = 1;
-    if ((after & all) ^ all) {
+    if ((withReward & all) ^ all) {
         locked = 0;
     }
     return locked;
 }
 
 // Marks an episode (GameProgress::episodes[index], the current one for -1) and every level in it
-// visited, as entering them does (EnterLevel), and sets bits 1 to 4 of the episode's flags, whose
-// meaning is not shown.
+// visited, as entering them does (EnterLevel), and sets bits 0 to 4 of the episode's flags (bits
+// 1 to 4 are the ones state walker groups follow, StartStateWalkerGroup).
 void MarkEpisodeVisited(s32 index)
 {
     if (index == -1) index = g_saveData->episodeIndex;
     EpisodeRecord* episode = &g_saveData->episodes[index];
     LevelRecord* level = episode->levels;
-    LevelRecord* end = episode->levels + 9;
+    LevelRecord* end = episode->levels + sizeof(episode->levels) / sizeof(episode->levels[0]);
     do {
         level->flags |= LEVEL_FLAG_VISITED;
         level++;
@@ -857,149 +929,142 @@ void InitVault(Vault* self)
     self->extraId = -1;
 }
 
-// Starts one of the vault's dials: finds its digit object (id 0x37A), starts it and its walker on
-// the given key (0x390, the digit 0).
-void StartVaultDial(VaultDial* self, s32 x)
+// Starts one of the vault's dials: finds its digit wheel (VAULT_DIAL_OBJECT_ID) under the vault,
+// starts it, and starts its walker on the given key (VAULT_KEY_DIGIT0, the digit 0).
+void StartVaultDial(VaultDial* self, s32 startKey)
 {
-    self->object = FindFirstObjectById(g_currentWorld, 0x101, 0x37A, (void*)self->owner);
+    self->object = FindFirstObjectById(g_currentWorld, 0x101, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
     ResolveAndStartObject(self->object);
-    self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, x, 0);
+    self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, startKey, 0);
 }
 
-// Starts a vault: resolves its links, starts its three dials and its walker (key 0x384). An opened
-// vault (LEVEL_FLAG_VAULT) goes to 0x38F and stays. Otherwise it finds its reaction groups' sequences
-// (a random start in each) and its extra and trigger objects, becomes the world's vault and picks
-// its reward: the police file in Paris (level 0x003); the episode's blueprints when two of its
-// vaults are open already; else the first page of g_vaultRewardTable Sly lacks.
-void StartVault(Vault* o)
+// Starts a vault: resolves its links, starts its three dials on the digit 0 and its walker at
+// rest. An opened vault (LEVEL_FLAG_VAULT) goes straight to open and stays. Otherwise it becomes
+// the world's vault, finds its reaction groups' lines (a random start in each) and its extra and
+// trigger objects (listening to the trigger), and picks its reward: the police file in Paris
+// (level 0x003); the episode's blueprints when two of its vaults are open already; else the
+// first page Sly lacks, from Dive on. Last it finds the reward's row of g_vaultRewardTable.
+void StartVault(Vault* self)
 {
     u32 i;
-    StartPlacedObject(o);
-    ResolveObjectLinks(o, 0x1A, g_vaultLinks.e);
-    for (i = 0; i < 3; i++)
-        StartVaultDial(&o->dials[i], 0x390);
-    StateWalker* h = CreateStateWalker((StateGraph*)o->stateGraph, o, 0x384, 1);
-    o->rewardIndex = -1;
-    o->stateWalker = h;
+    StartPlacedObject(self);
+    ResolveObjectLinks(self, sizeof(g_vaultLinks.e) / sizeof(g_vaultLinks.e[0]), g_vaultLinks.e);
+    for (i = 0; i < VAULT_DIAL_COUNT; i++)
+        StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
+    StateWalker* walker = CreateStateWalker((StateGraph*)self->stateGraph, self, VAULT_KEY_REST, 1);
+    self->rewardIndex = -1;
+    self->stateWalker = walker;
 
-    if (g_currentLevel->bits & 4) {
-        SetStateWalkerTarget(h, 0x38F);
+    if (g_currentLevel->bits & LEVEL_FLAG_VAULT) {
+        SetStateWalkerTarget(walker, VAULT_KEY_OPEN);
         return;
     }
-    o->world->vault = o;
-    // Each reaction group's lines that exist in the level, starting at a random one.
-    for (s32 e = 0; e < 6; e++) {
-        VaultReactionGroup* en = &o->reactionGroups[e];
-        for (s32 k = 0; k < en->count; k++) {
-            BaseObject* r = FindFirstObjectByIdMode4(o->world, en->keys[k], o);
-            if (r) {
-                en->list[en->n++] = r;
+    self->world->vault = self;
+    for (s32 g = 0; g < VAULT_REACTION_GROUP_COUNT; g++) {
+        VaultReactionGroup* group = &self->reactionGroups[g];
+        for (s32 k = 0; k < group->count; k++) {
+            BaseObject* line = FindFirstObjectByIdMode4(self->world, group->keys[k], self);
+            if (line) {
+                group->list[group->n++] = line;
             }
         }
-        if (en->n > 0)
-            en->pick = RandomIntInRange(0, en->n - 1);
+        if (group->n > 0)
+            group->pick = RandomIntInRange(0, group->n - 1);
     }
-    o->extraObject = (void*)FindFirstObjectByIdMode4(o->world, o->extraId, o);
-    o->triggerObject = FindFirstObjectByIdMode4(o->world, o->triggerId, o);
-    if (((BaseObject*)o->triggerObject))
-        ((BaseObject*)o->triggerObject)->desc->addListener(((BaseObject*)o->triggerObject), o);
-    // The reward: the police file in Paris; else this episode's blueprints when two of its vaults
-    // are already open; else the first move Sly lacks.
+    self->extraObject = (void*)FindFirstObjectByIdMode4(self->world, self->extraId, self);
+    self->triggerObject = FindFirstObjectByIdMode4(self->world, self->triggerId, self);
+    BaseObject* trigger = (BaseObject*)self->triggerObject;
+    if (trigger)
+        trigger->desc->addListener(trigger, self);
     if (((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 3) {
-        o->reward = 1;
+        self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
-        GetEpisodeBlueprintsReward((u32*)&o->reward);
-        if (o->reward & 0xF000FFFFl) {
-            s32 cnt = 0;
+        GetEpisodeBlueprintsReward((u32*)&self->reward);
+        if (self->reward & VAULT_REWARD_ALL_MASK) {
+            // The blueprints only from the episode's third vault.
+            s32 openVaults = 0;
             LevelRecord* level = g_currentEpisode->levels;
-            LevelRecord* end = level + 9;
+            LevelRecord* end = level + sizeof(g_currentEpisode->levels) / sizeof(g_currentEpisode->levels[0]);
             do {
                 if (level->flags & LEVEL_FLAG_VAULT)
-                    cnt++;
+                    openVaults++;
                 level++;
             } while (level < end);
-            if (cnt != 2)
-                o->reward = 0;
-            if (o->reward & 0xF000FFFFl) {
-                o->rewardIndex = 0;
-                goto lookup;
+            if (openVaults != 2)
+                self->reward = 0;
+        }
+        if ((self->reward & VAULT_REWARD_ALL_MASK) == 0) {
+            // The first page Sly lacks, Dive upward.
+            self->reward = VAULT_REWARD_DIVE;
+            if (g_saveData->vaultRewardBits & VAULT_REWARD_DIVE) {
+                do {
+                    self->reward = self->reward << 1;
+                } while ((self->reward & VAULT_REWARD_ALL_MASK) && (g_saveData->vaultRewardBits & self->reward));
             }
+            self->reward &= VAULT_REWARD_ALL;
         }
-        o->reward = 2;
-        if (g_saveData->vaultRewardBits & 2) {
-            do {
-                o->reward = o->reward << 1;
-            } while ((o->reward & 0xF000FFFFl) && (g_saveData->vaultRewardBits & o->reward));
-        }
-        o->reward &= (s32)0xF000FFFF;
     }
-    if ((o->reward & 0xF000FFFFl) == 0)
+    if ((self->reward & VAULT_REWARD_ALL_MASK) == 0)
         return;
-    o->rewardIndex = 0;
     // The reward's row in g_vaultRewardTable (its label and sequence), -1 when none.
-lookup:
-    if (g_vaultRewardTable[0] != (s32)o->reward) {
+    self->rewardIndex = 0;
+    if (g_vaultRewardTable[0] != (s32)self->reward) {
         do {
-            o->rewardIndex++;
-            if (o->rewardIndex >= 0x1C) {
-                o->rewardIndex = -1;
+            self->rewardIndex++;
+            if (self->rewardIndex >= (s32)(sizeof(g_vaultRewardTable) / sizeof(g_vaultRewardTable[0]))) {
+                self->rewardIndex = -1;
                 return;
             }
-        } while (g_vaultRewardTable[o->rewardIndex] != (s32)o->reward);
+        } while (g_vaultRewardTable[self->rewardIndex] != (s32)self->reward);
     }
-    if (o->rewardIndex >= 0x1C)
-        o->rewardIndex = -1;
+    if (self->rewardIndex >= (s32)(sizeof(g_vaultRewardTable) / sizeof(g_vaultRewardTable[0])))
+        self->rewardIndex = -1;
 }
 
-// Turning to the vault (flag set) or away from it. On: the walker goes to the first dial (0x385,
-// unless already open), and the first two vaults ever queue their instructions (0x39A, 0x39B,
-// remembered in GameProgress::optionFlags 8 and 0x10) before the extra object. Off: the walker
-// rests (0x384), the queue is cleared, and once every vault is opened the screen fades out to
-// "The Thievius Raccoonus" movie and the credits (FadeOutToGoalMovie).
-void HandleVaultActivation(Vault* self, void* flag)
+// Appends a line (a step sequence) to the vault's queue when there is one; ControlVaultDials
+// plays the queue one line at a time.
+static inline void QueueVaultLine(Vault* self, void* line)
 {
-    s32 r;
-    s32 flags;
-    void* a;
-    s32 n;
-
-    GetStateWalkerTargetKey(self->stateWalker, &r);
-    if (r == -1) {
-        GetStateWalkerCurrentKey(self->stateWalker, &r);
+    if (line != 0) {
+        s32 count = self->queueCount;
+        self->queue[count] = line;
+        self->queueCount = count + 1;
     }
-    if (flag != 0) {
-        if (r != 0x38F) {
-            SetStateWalkerTarget(self->stateWalker, 0x385);
+}
+
+// Turning to the vault (active set) or away from it. On: the walker goes to the first dial
+// (unless already open), and the first two vaults ever queue their instructions (remembered in
+// GameProgress::optionFlags) before the extra object's line. Off: the walker rests, the queue is
+// cleared, and once every vault is opened the screen fades out to "The Thievius Raccoonus" movie
+// and the credits (FadeOutToGoalMovie).
+void HandleVaultActivation(Vault* self, void* active)
+{
+    s32 key;
+    s32 flags;
+
+    GetStateWalkerTargetKey(self->stateWalker, &key);
+    if (key == -1) {
+        GetStateWalkerCurrentKey(self->stateWalker, &key);
+    }
+    if (active != 0) {
+        if (key != VAULT_KEY_OPEN) {
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
         }
         ResetPadStepRepeat(&g_padRecord);
         flags = g_saveData->optionFlags;
-        if ((flags & 8) == 0) {
-            a = FindFirstObjectByIdMode4(g_currentWorld, 0x39A, self);
-        } else {
-            if ((flags & 0x10) != 0) {
-                goto tail;
-            }
-            a = FindFirstObjectByIdMode4(g_currentWorld, 0x39B, self);
+        if ((flags & ONCE_SCENE_VAULT_FIRST) == 0) {
+            QueueVaultLine(self, FindFirstObjectByIdMode4(g_currentWorld, SEQUENCE_VAULT_FIRST, self));
+        } else if ((flags & ONCE_SCENE_VAULT_SECOND) == 0) {
+            QueueVaultLine(self, FindFirstObjectByIdMode4(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
-        if (a != 0) {
-            n = self->queueCount;
-            self->queue[n] = a;
-            self->queueCount = n + 1;
-        }
-tail:
-        a = self->extraObject;
-        if (a != 0) {
-            n = self->queueCount;
-            self->queue[n] = a;
-            self->queueCount = n + 1;
-        }
+        QueueVaultLine(self, self->extraObject);
         if (g_player != 0) {
             self->data = g_player->data;
             self->charmLossObject = g_player->charmLossObject;
         }
     } else {
-        if (r != 0x38F) {
-            SetStateWalkerTarget(self->stateWalker, 0x384);
+        if (key != VAULT_KEY_OPEN) {
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_REST);
         }
         self->queueCount = 0;
         if ((ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0) {
@@ -1008,130 +1073,129 @@ tail:
     }
 }
 
-// The combination lock: left and right pick a dial, up and down turn it (keys 0x385..0x38D, a dial
-// and its turn; 0x38E opening, 0x38F open); when the three dials spell the combination, hundreds
-// first, the vault opens (OpenVault) and the new move's label is shown. The queued sequences run
-// one at a time.
+// Each frame Sly works the vault: the combination lock. Left and right (or Square and Circle)
+// pick a dial, up and down (or Triangle and Cross) turn it; when the three dials rest on the
+// combination's digits, hundreds first, the vault opens (OpenVault). Once opening is done and its
+// lines have played it settles open and selects the move just earned in the power-up menu, and
+// once open Sly is the active collider again. The queued lines play one at a time.
 void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 {
-    s32 cur;
+    s32 current;
     s32 target;
 
-    GetStateWalkerCurrentKey(self->stateWalker, &cur);
+    GetStateWalkerCurrentKey(self->stateWalker, &current);
     GetStateWalkerTargetKey(self->stateWalker, &target);
-    s32 key = target == -1 ? cur : target;
-    // Open: Sly is the active collider again. Opening with its lines done: settle open and select
-    // the move just earned in the power-up menu.
-    if (cur == 0x38F) {
+    s32 key = target == -1 ? current : target;
+    if (current == VAULT_KEY_OPEN) {
         ActivateSwitchedCollider(g_player);
         return;
     }
-    if (cur == 0x38E && target == cur) {
+    if (current == VAULT_KEY_OPENING && target == current) {
         if (self->queueCount == 0 && g_activeStepSequence == 0) {
-            SetStateWalkerTarget(self->stateWalker, 0x38F);
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPEN);
             switch (self->reward) {
-            case 2:
-            case 0x10:
-                SelectPowerUp(0);
+            case VAULT_REWARD_DIVE:
+            case VAULT_REWARD_DIVE_COLLECTION:
+                SelectPowerUp(POWER_UP_DIVE);
                 break;
-            case 0x80:
-                SelectPowerUp(4);
+            case VAULT_REWARD_FAST:
+                SelectPowerUp(POWER_UP_FAST);
                 break;
-            case 8:
-            case 0x1000:
-                SelectPowerUp(2);
+            case VAULT_REWARD_SLOW_MOTION:
+            case VAULT_REWARD_PERPETUAL_SLOW:
+                SelectPowerUp(POWER_UP_SLOW);
                 break;
-            case 4:
-            case 0x400:
-                SelectPowerUp(1);
+            case VAULT_REWARD_ROLL:
+            case VAULT_REWARD_ELECTRIC_ROLL:
+                SelectPowerUp(POWER_UP_ROLL);
                 break;
-            case 0x200:
-                SelectPowerUp(5);
+            case VAULT_REWARD_DECOY:
+                SelectPowerUp(POWER_UP_DECOY);
                 break;
-            case 0x8000:
-                SelectPowerUp(6);
+            case VAULT_REWARD_STUN:
+                SelectPowerUp(POWER_UP_STUN);
                 break;
-            case 0x40:
-                SelectPowerUp(3);
+            case VAULT_REWARD_MINE:
+                SelectPowerUp(POWER_UP_MINE);
                 break;
             }
         }
-    } else if (target != 0x38F) {
-        if (target == 0x38E)
+    } else if (target != VAULT_KEY_OPEN) {
+        if (target == VAULT_KEY_OPENING)
             return;
-        // The d-pad, or the face buttons, pick the next or previous dial, or turn it up or down.
-        s32 dir = -1;
-        s32 h = GetPadHorizontalStep(pad);
-        s32 v = GetPadVerticalStep(pad);
-        if (h < 0)
-            dir = 1;
-        else if (h > 0)
-            dir = 0;
-        else if (v < 0)
-            dir = 2;
-        else if (v > 0)
-            dir = 3;
-        else if (pad->flags & 0x20)
-            dir = 0;
-        else if (pad->flags & 0x80)
-            dir = 1;
-        else if (pad->flags & 0x10)
-            dir = 2;
-        else if (pad->flags & 0x40)
-            dir = 3;
-        ClearPadPressedBits(pad, 0xF0);
-        switch (dir) {
-        case 0:
-            if (key < 0x385)
+        s32 move = VAULT_MOVE_NONE;
+        s32 stepX = GetPadHorizontalStep(pad);
+        s32 stepY = GetPadVerticalStep(pad);
+        if (stepX < 0)
+            move = VAULT_MOVE_PREVIOUS_DIAL;
+        else if (stepX > 0)
+            move = VAULT_MOVE_NEXT_DIAL;
+        else if (stepY < 0)
+            move = VAULT_MOVE_UP;
+        else if (stepY > 0)
+            move = VAULT_MOVE_DOWN;
+        else if (pad->flags & PAD_BUTTON_CIRCLE)
+            move = VAULT_MOVE_NEXT_DIAL;
+        else if (pad->flags & PAD_BUTTON_SQUARE)
+            move = VAULT_MOVE_PREVIOUS_DIAL;
+        else if (pad->flags & PAD_BUTTON_TRIANGLE)
+            move = VAULT_MOVE_UP;
+        else if (pad->flags & PAD_BUTTON_CROSS)
+            move = VAULT_MOVE_DOWN;
+        ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE);
+        // Each dial's three keys: selected, turning up, turning down.
+        switch (move) {
+        case VAULT_MOVE_NEXT_DIAL:
+            if (key < VAULT_KEY_DIAL0)
                 break;
-            if (key < 0x388)
-                SetStateWalkerTarget(self->stateWalker, 0x388);
-            else if (key < 0x38B)
-                SetStateWalkerTarget(self->stateWalker, 0x38B);
+            if (key < VAULT_KEY_DIAL1)
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
+            else if (key < VAULT_KEY_DIAL2)
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2);
             break;
-        case 1:
-            if (key < 0x388)
+        case VAULT_MOVE_PREVIOUS_DIAL:
+            if (key < VAULT_KEY_DIAL1)
                 break;
-            if (key < 0x38B)
-                SetStateWalkerTarget(self->stateWalker, 0x385);
-            else if (key < 0x38E)
-                SetStateWalkerTarget(self->stateWalker, 0x388);
+            if (key < VAULT_KEY_DIAL2)
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
+            else if (key < VAULT_KEY_OPENING)
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
             break;
-        case 2:
+        case VAULT_MOVE_UP:
             switch (key) {
-            case 0x385:
-            case 0x386:
-            case 0x387:
-                SetStateWalkerTarget(self->stateWalker, 0x386);
+            case VAULT_KEY_DIAL0:
+            case VAULT_KEY_DIAL0_UP:
+            case VAULT_KEY_DIAL0_DOWN:
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0_UP);
                 break;
-            case 0x388:
-            case 0x389:
-            case 0x38A:
-                SetStateWalkerTarget(self->stateWalker, 0x389);
+            case VAULT_KEY_DIAL1:
+            case VAULT_KEY_DIAL1_UP:
+            case VAULT_KEY_DIAL1_DOWN:
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1_UP);
                 break;
-            case 0x38B:
-            case 0x38C:
-            case 0x38D:
-                SetStateWalkerTarget(self->stateWalker, 0x38C);
+            case VAULT_KEY_DIAL2:
+            case VAULT_KEY_DIAL2_UP:
+            case VAULT_KEY_DIAL2_DOWN:
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2_UP);
                 break;
             }
             break;
-        case 3:
+        case VAULT_MOVE_DOWN:
             switch (key) {
-            case 0x385:
-            case 0x386:
-            case 0x387:
-                SetStateWalkerTarget(self->stateWalker, 0x387);
+            case VAULT_KEY_DIAL0:
+            case VAULT_KEY_DIAL0_UP:
+            case VAULT_KEY_DIAL0_DOWN:
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0_DOWN);
                 break;
-            case 0x388:
-            case 0x389:
-            case 0x38A:
-                SetStateWalkerTarget(self->stateWalker, 0x38A);
+            case VAULT_KEY_DIAL1:
+            case VAULT_KEY_DIAL1_UP:
+            case VAULT_KEY_DIAL1_DOWN:
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1_DOWN);
                 break;
-            case 0x38B:
-            case 0x38C:
-            case 0x38D:
-                SetStateWalkerTarget(self->stateWalker, 0x38D);
+            case VAULT_KEY_DIAL2:
+            case VAULT_KEY_DIAL2_UP:
+            case VAULT_KEY_DIAL2_DOWN:
+                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2_DOWN);
                 break;
             }
             break;
@@ -1139,38 +1203,43 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
         // Each dial at rest on its digit of the combination, the first dial the hundreds.
         s32 i = 0;
         s32 code = self->combination;
-        for (; i < 3; i++, code *= 10) {
-            VaultDial* m = &self->dials[i];
-            s32 t;
-            s32 c;
-            GetStateWalkerTargetKey(m->walker, &t);
-            if (t != -1)
+        for (; i < VAULT_DIAL_COUNT; i++, code *= 10) {
+            VaultDial* dial = &self->dials[i];
+            s32 dialTarget;
+            s32 dialKey;
+            GetStateWalkerTargetKey(dial->walker, &dialTarget);
+            if (dialTarget != -1)
                 break;
-            GetStateWalkerCurrentKey(m->walker, &c);
-            if (c - 0x390 != code / 100 % 10)
+            GetStateWalkerCurrentKey(dial->walker, &dialKey);
+            if (dialKey - VAULT_KEY_DIGIT0 != code / 100 % 10)
                 break;
         }
-        if (i >= 3 && (g_currentLevel->flags & 4) == 0) {
+        if (i >= VAULT_DIAL_COUNT && (g_currentLevel->flags & LEVEL_FLAG_VAULT) == 0) {
             OpenVault(self);
             return;
         }
     }
-    // Run the queued lines one after another.
     if (self->queueCount > 0 && g_activeStepSequence == 0) {
         ChooseStepSequenceState((StepSequence*)self->queue[0]);
         self->queueCount--;
-        CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * 4);
+        CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
     }
 }
 
-// After the base handler, message 12 from the trigger object either puts Sly at the vault (when seatsPlayer
-// is set) or plays the next line of a reaction group chosen by the share of the level's clue bottles
-// found: under half, under 80 percent, more, all but one (only before any blueprints), all, or the
-// last vault still locked (IsLastVaultLocked).
-void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
+// The notification kind the vault's trigger object sends when Sly steps on it [inference: from
+// seatsPlayer's use]; message[1] names the sender.
+#define VAULT_NOTIFY_TRIGGER_STEP 12
+// Any episode's blueprints (VAULT_REWARD_BLUEPRINTS_1..4).
+#define VAULT_REWARD_BLUEPRINTS_ANY 0xF0000000
+
+// Notification handler of the vault: after the base handler, the trigger object's step either puts
+// Sly at the vault (when seatsPlayer is set) or plays the next line of a reaction group chosen by
+// the share of the level's clue bottles found: under half, under 80 percent, more, all but one
+// (only before any blueprints), all, or all with the last vault still locked (IsLastVaultLocked).
+void HandleVaultNotification(Vault* self, s32 kind, s32* message)
 {
-    HandleSwitchedColliderNotification(self, msg, rec);
-    if (msg == 12 && rec[1] == (s32)self->triggerObject) {
+    HandleSwitchedColliderNotification(self, kind, message);
+    if (kind == VAULT_NOTIFY_TRIGGER_STEP && message[1] == (s32)self->triggerObject) {
         if (self->seatsPlayer != 0 && g_player != 0) {
             g_player->targetSwitch = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
@@ -1185,7 +1254,7 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
             reaction = VAULT_REACTION_NONE;
             if (found == total) {
                 reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
-            } else if ((g_saveData->vaultRewardBits & 0xF0000000) == 0) {
+            } else if ((g_saveData->vaultRewardBits & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {
                 // The progress lines play only until Sly has any episode's blueprints.
                 if (found == total - 1) {
                     reaction = VAULT_REACTION_ONE_LEFT;
@@ -1200,6 +1269,7 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
                     }
                 }
             }
+            // Replay the group's next line: clear its played mark first.
             if (reaction != VAULT_REACTION_NONE) {
                 VaultReactionGroup* group = &self->reactionGroups[reaction];
                 *(s32*)((StepSequence*)group->list[group->pick])->playedSlot = 0;
@@ -1211,32 +1281,42 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
 }
 
 // Adds a key to one of the vault's six reaction groups (at most 4 each).
-void AddVaultReactionKey(Vault* list, u32 index, s32 key)
+void AddVaultReactionKey(Vault* self, u32 reaction, s32 key)
 {
-    VaultReactionGroup* record = &list->reactionGroups[index];
-    u32 count = record->count;
+    VaultReactionGroup* group = &self->reactionGroups[reaction];
+    u32 count = group->count;
     if (count < 4) {
-        record->keys[count] = key;
-        record->count = count + 1;
+        group->keys[count] = key;
+        group->count = count + 1;
     }
 }
 
-// Opens the vault: the walker goes to 0x38E and the trigger is released. With a reward it records
-// the level's vault opened (LEVEL_FLAG_VAULT) and counts it in the episode, adds the reward to
-// GameProgress::vaultRewards, marks the first and second vault opened (optionFlags 8, 0x10),
-// unlocks the every-vault reward when due, starts the opened sequence (0x37E for the Paris file,
-// else 0x37F and a save) and queues the reward's own sequence.
+// GameProgress::optionFlags bits OpenVault sets on the first and the second vault opened
+// [inference: their only setter].
+#define SAVE_OPTION_FIRST_VAULT_OPENED 0x8
+#define SAVE_OPTION_SECOND_VAULT_OPENED 0x10
+// What OpenVault starts once a vault with a reward opens: the object of class 0x101 with one of
+// these ids, the Police File's own sequence or every other vault's.
+#define VAULT_OPENED_SEQUENCE_CLASS 0x101
+#define VAULT_OPENED_SEQUENCE_POLICE_FILE 0x37E
+#define VAULT_OPENED_SEQUENCE_PAGE 0x37F
+
+// Opens the vault (when the combination is right): the walker goes to its opening key and the
+// trigger is released. With a reward it counts the vault in the episode, adds the reward to
+// GameProgress::vaultRewards, records the level's vault opened (LEVEL_FLAG_VAULT), marks the first
+// or second vault opened, unlocks the every-vault goal reward when due, starts the opened sequence
+// (the Police File's, or else the page's along with a save) and queues the reward's own sequence.
 void OpenVault(Vault* self)
 {
-    s32 sel;
-    s32 idx;
-    s32 n;
-    s32 v;
-    void* item;
-    BaseObject* r;
+    s32 sequenceId;
+    s32 rewardIndex;
+    s32 count;
+    s32 options;
+    void* rewardSequence;
+    BaseObject* sequence;
 
     // The vault is open; the trigger is no longer heard and the queue is dropped.
-    SetStateWalkerTarget(self->stateWalker, 0x38E);
+    SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPENING);
     if (self->triggerObject == 0) {
         self->queueCount = 0;
     } else {
@@ -1248,79 +1328,86 @@ void OpenVault(Vault* self)
     if (D_00270454 != 0) {
         PopStackElement(&g_elementStack);
     }
-    // Record the reward, count the vault, and queue the lines for it.
-    if ((self->reward & (s64)0xF000FFFF) != 0) {
-        EpisodeRecord* ctx = g_currentEpisode;
-        GameProgress* g = g_saveData;
-        LevelRecord* ctl = g_currentLevel;
+    // Record the reward, count the vault, and queue the lines for it (retail tests the reward
+    // against the mask widened to 64 bits).
+    if ((self->reward & (s64)(u32)VAULT_REWARD_ALL) != 0) {
+        EpisodeRecord* episode = g_currentEpisode;
+        GameProgress* progress = g_saveData;
+        LevelRecord* level = g_currentLevel;
 
-        ctx->vaultsOpened = ctx->vaultsOpened + 1;
-        g->vaultRewards = g->vaultRewards | self->reward;
+        episode->vaultsOpened = episode->vaultsOpened + 1;
+        progress->vaultRewards = progress->vaultRewards | self->reward;
         self->world->vault = 0;
-        ctl->flags = ctl->flags | 4;
+        level->flags = level->flags | LEVEL_FLAG_VAULT;
 
-        v = g->optionFlags;
-        if ((v & 8) == 0) {
-            g->optionFlags = v | 8;
-        } else if ((v & 0x10) == 0) {
-            g->optionFlags = v | 0x10;
+        options = progress->optionFlags;
+        if ((options & SAVE_OPTION_FIRST_VAULT_OPENED) == 0) {
+            progress->optionFlags = options | SAVE_OPTION_FIRST_VAULT_OPENED;
+        } else if ((options & SAVE_OPTION_SECOND_VAULT_OPENED) == 0) {
+            progress->optionFlags = options | SAVE_OPTION_SECOND_VAULT_OPENED;
         }
 
         if (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) {
             UnlockGoalRewards(LEVEL_FLAG_VAULT);
         }
 
-        sel = 0x37E;
-        if (self->reward != 1) {
-            sel = 0x37F;
+        sequenceId = VAULT_OPENED_SEQUENCE_POLICE_FILE;
+        if (self->reward != VAULT_REWARD_POLICE_FILE) {
+            sequenceId = VAULT_OPENED_SEQUENCE_PAGE;
             StartMemoryCardSave(&g_memoryCard);
         }
 
-        r = (BaseObject*)FindFirstObjectById(self->world, 0x101, sel, self);
-        if (r != 0) {
-            r->desc->addToParent(r);
+        sequence = (BaseObject*)FindFirstObjectById(self->world, VAULT_OPENED_SEQUENCE_CLASS, sequenceId, self);
+        if (sequence != 0) {
+            sequence->desc->addToParent(sequence);
         }
 
-        idx = self->rewardIndex;
-        if (idx >= 0) {
-            item = self->rewardSequences[idx];
-            if (item != 0) {
-                n = self->queueCount;
-                self->queue[n] = item;
-                self->queueCount = n + 1;
+        rewardIndex = self->rewardIndex;
+        if (rewardIndex >= 0) {
+            rewardSequence = self->rewardSequences[rewardIndex];
+            if (rewardSequence != 0) {
+                count = self->queueCount;
+                self->queue[count] = rewardSequence;
+                self->queueCount = count + 1;
             }
         }
     }
 }
+
+// Rail::maxHeightAbove when the rail has no height limit (FLT_MAX).
+#define RAIL_NO_HEIGHT_LIMIT 3.4028235e+38f
 
 // Initialises a rail, with no steering guide and no height limit.
 void InitRail(Rail* self)
 {
     InitObject(self);
     self->steerGuideId = -1;
-    self->maxHeightAbove = 3.4028235e+38f;
+    self->maxHeightAbove = RAIL_NO_HEIGHT_LIMIT;
 }
 
 // Registers the rail and appends it to the world's rails.
-void RegisterRail(Rail* obj)
+void RegisterRail(Rail* self)
 {
-    RegisterObject(obj);
-    AppendToList(&obj->world->rails, obj);
+    RegisterObject(self);
+    AppendToList(&self->world->rails, self);
 }
 
 // Unregisters the rail and removes it from the world's rails.
-void UnregisterRail(Rail* obj)
+void UnregisterRail(Rail* self)
 {
-    UnregisterObject(obj);
-    RemoveFromList(&obj->world->rails, obj);
+    UnregisterObject(self);
+    RemoveFromList(&self->world->rails, self);
 }
 
+// The class of a rail's steering guide, a path curve object.
+#define RAIL_STEER_GUIDE_CLASS 4
+
 // Starts the rail and looks up its steering guide by id, if it has one.
-void StartRail(Rail* obj)
+void StartRail(Rail* self)
 {
-    StartObject(obj);
-    if (obj->steerGuideId != -1)
-        obj->steerGuide = (PathCurveObject*)FindFirstObjectById(obj->world, 4, obj->steerGuideId, obj);
+    StartObject(self);
+    if (self->steerGuideId != -1)
+        self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, RAIL_STEER_GUIDE_CLASS, self->steerGuideId, self);
 }
 
 // Copies the rail's data but keeps its own list link.
@@ -1333,64 +1420,80 @@ void CopyRail(Rail* self, Rail* src)
     self->link = link;
 }
 
-// Initialises the collider with idle times 0.5 to 1.0, the next sound time drawn at random around
-// three seconds ahead, and f664 unset.
+// The gatherer's idle sound (UpdateObjectGatherer) and the sound of its catch (SetObjectGathererState).
+#define GATHERER_SOUND_IDLE 0x3B
+#define GATHERER_SOUND_CAUGHT 0x3A
+// The ids of the objects it draws itself with (LoadObjectGatherer): the low-detail ring below
+// GATHERER_HIGH_RING_FIRST_ID, the high-detail ring from it to GATHERER_RING_LAST_ID.
+#define GATHERER_RING_FIRST_ID 0x269
+#define GATHERER_HIGH_RING_FIRST_ID 0x279
+#define GATHERER_RING_LAST_ID 0x287
+
+// The next idle sound: about three seconds from now (RandomGaussian around clock + 3, spread 1,
+// limited to 2.5 either side).
+static inline f32 NextGathererSoundTime()
+{
+    return RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
+}
+
+// Initialises the collider with idle times 0.5 to 1.0 s, the first idle sound about three seconds
+// ahead, and the assist controller's choice of coins to drop.
 void InitObjectGatherer(ObjectGatherer* self)
 {
     InitCollider(self);
     self->idleTimeMax = 1.0f;
     self->idleTimeMin = 0.5f;
-    self->nextSoundTime = RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
-    self->coinDropCount = -1;
+    self->nextSoundTime = NextGathererSoundTime();
+    self->coinDropCount = COIN_DROP_ASSISTED;
 }
 
-// Loads the collider, joins its member group, resolves its links, and gathers the objects with ids
-// 0x269 to 0x287 that belong to it: those below 0x279 go to the low-detail list and the others to
-// the high-detail list.
+// Loads the collider, joins its member group, resolves its links, and gathers its own ring objects
+// (ids GATHERER_RING_FIRST_ID to GATHERER_RING_LAST_ID), started, into the low-detail and the
+// high-detail ring.
 void LoadObjectGatherer(ObjectGatherer* self, BufferedStream* stream)
 {
-    s32 k = 0x269;
+    s32 id = GATHERER_RING_FIRST_ID;
     LoadCollider(self, stream);
     FindOrBuildMemberGroup(&self->group, self);
     ResolveObjectLinks(self, 1, g_objectGathererLoadLinks);
-    for (; k < 0x288; k++) {
-        void* node = FindFirstObjectByIdMode1(self->world, k, self);
-        if (node != 0) {
-            ResolveAndStartObject((BaseObject*)node);
-            if (k < 0x279) {
-                self->lowObjects[self->lowCount++] = node;
+    for (; id <= GATHERER_RING_LAST_ID; id++) {
+        void* ringObject = FindFirstObjectByIdMode1(self->world, id, self);
+        if (ringObject != 0) {
+            ResolveAndStartObject((BaseObject*)ringObject);
+            if (id < GATHERER_HIGH_RING_FIRST_ID) {
+                self->lowObjects[self->lowCount++] = ringObject;
             } else {
-                self->highObjects[self->highCount++] = node;
+                self->highObjects[self->highCount++] = ringObject;
             }
         }
     }
 }
 
-// Resolves its links and starts the placed object, then enters state 1 and remembers its position.
+// Resolves its links and starts the placed object, then starts wandering, its ring counted from here.
 void StartObjectGatherer(ObjectGatherer* self)
 {
     ResolveObjectLinks(self, 1, g_objectGathererStartLinks);
     StartPlacedObject(self);
-    self->state = -1;
-    SetObjectGathererState(self, 1);
+    self->state = GATHERER_STATE_NONE;
+    SetObjectGathererState(self, GATHERER_STATE_WANDER);
     self->ringAdvancePos = self->worldPos;
 }
 
-// Registers the collider and appends it to the world list at 0x1C60.
-void AddObjectGatherer(ObjectGatherer* obj)
+// Registers the collider and appends it to the world's gatherers.
+void AddObjectGatherer(ObjectGatherer* self)
 {
-    RegisterCollider(obj);
-    AppendToList(&obj->world->objectGatherers, obj);
+    RegisterCollider(self);
+    AppendToList(&self->world->objectGatherers, self);
 }
 
-// Unregisters the collider and removes it from the world list at 0x1C60.
-void RemoveObjectGatherer(ObjectGatherer* obj)
+// Unregisters the collider and removes it from the world's gatherers.
+void RemoveObjectGatherer(ObjectGatherer* self)
 {
-    UnregisterCollider(obj);
-    RemoveFromList(&obj->world->objectGatherers, obj);
+    UnregisterCollider(self);
+    RemoveFromList(&self->world->objectGatherers, self);
 }
 
-// Copies the collider but keeps this gatherer's own 64-bit value at 0x600.
+// Copies the collider but keeps this gatherer's own 64-bit value at 0x600 (q600).
 void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src)
 {
     PackedS64 kept;
@@ -1399,34 +1502,44 @@ void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src)
     self->q600 = kept;
 }
 
+// A hiding place a gatherer can flee to (a gather target, ChooseObjectGathererCandidate): a point
+// in the frame of an object.
 struct GatherCandidate {
     u8 pad00[0x18];
-    void* frame;            // 0x18
+    void* frame;            // 0x18: the object whose frame pos is in
     u8 pad1C[0x40 - 0x1C];
     Vec4 pos;              // 0x40
 };
 
-// Physics step of the gatherer: after the collider step it turns toward its wander point (state 1)
-// or its candidate's point (state 2) in the horizontal plane, and otherwise steers its rotation
+// Where the gatherer's hiding place is in the world now.
+static inline void GetGathererHidingPoint(ObjectGatherer* self, Vec4* out)
+{
+    GatherCandidate* place = (GatherCandidate*)self->candidate;
+    TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, out);
+}
+
+// Physics step of the gatherer: after the collider step it turns, in the horizontal plane, toward
+// its wander point (wandering) or its hiding place (fleeing), and otherwise steers its rotation
 // toward zero.
 void StepObjectGatherer(ObjectGatherer* self, f32 dt)
 {
-    Vec4 delta;
+    Vec4 toGoal;
     Mat3 basis;
-    Vec4 target;
+    Vec4 goal;
     StepCollider(self, dt);
     switch (self->state) {
-    case 1:
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
-        delta.z = 0.0f;
-        BuildBasisFromX(&delta, &basis);
+    // The two turns stay separate: one shared tail through a goal pointer compiles differently.
+    case GATHERER_STATE_WANDER:
+        Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
+        toGoal.z = 0.0f;
+        BuildBasisFromX(&toGoal, &basis);
         TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
         break;
-    case 2:
-        TransformPointBetweenFrames((PlacedObject*)((GatherCandidate*)self->candidate)->frame, 0, &((GatherCandidate*)self->candidate)->pos, &target);
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
-        delta.z = 0.0f;
-        BuildBasisFromX(&delta, &basis);
+    case GATHERER_STATE_FLEE:
+        GetGathererHidingPoint(self, &goal);
+        Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(self->worldPos));
+        toGoal.z = 0.0f;
+        BuildBasisFromX(&toGoal, &basis);
         TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
         break;
     default:
@@ -1446,113 +1559,127 @@ template <class T> struct NextInList {
     }
 };
 
+// How near the active collider (half a second ahead) scares an idle or wandering gatherer, and
+// how far it must be before a hidden one comes out.
+#define GATHERER_SCARE_RADIUS 300.0f
+#define GATHERER_SAFE_RADIUS 600.0f
+
+// The squared distance between two points.
+static inline f32 GathererDistanceSquared(Vec4& a, Vec4& b)
+{
+    return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
+}
+
 // Slot 17 of the gatherer, each frame: its idle sound, its state's transitions (it and its
-// neighbours flee to a hiding place once the active collider comes within 300), and its speed.
+// neighbours flee to a hiding place once the active collider comes within GATHERER_SCARE_RADIUS),
+// and its speed.
 void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
 {
     Vec4 dir;
-    Vec4 target;
-    SwitchedCollider* act = (SwitchedCollider*)GetActiveSwitchedCollider();
+    Vec4 threatPos;
+    SwitchedCollider* threat = (SwitchedCollider*)GetActiveSwitchedCollider();
     UpdateCollider(self, dt);
     s32 state = self->state;
     // Where the active collider will be in half a second.
-    if (act != 0) {
-        u128 pos = Vu0::Q(act->worldPos);
-        Vu0::Q(target) = Vu0::MulAddX(pos, Vu0::Q(act->velocity), Vu0::Scalar(0.5f));
+    if (threat != 0) {
+        u128 pos = Vu0::Q(threat->worldPos);
+        Vu0::Q(threatPos) = Vu0::MulAddX(pos, Vu0::Q(threat->velocity), Vu0::Scalar(0.5f));
     }
-    if (state < 3) {
-        if (state >= 0 && self->nextSoundTime < g_gameClock.time) {
-            StartSoundEffect(0x3B, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-            self->nextSoundTime = RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
+    // The idle sound, every three seconds or so while not caught or hidden.
+    if (state < GATHERER_STATE_CAUGHT) {
+        if (state >= GATHERER_STATE_IDLE && self->nextSoundTime < g_gameClock.time) {
+            StartSoundEffect(GATHERER_SOUND_IDLE, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            self->nextSoundTime = NextGathererSoundTime();
         }
     }
     // The collider comes near an idle or wandering gatherer: it and those near it flee.
-    if (act != 0 && (u32)state < 2 && Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos)))) < 90000.0f) {
+    if (threat != 0 && (u32)state <= GATHERER_STATE_WANDER && GathererDistanceSquared(threatPos, self->worldPos) < GATHERER_SCARE_RADIUS * GATHERER_SCARE_RADIUS) {
         ListFrame frame;
         BeginListWalk::Of(&frame, &self->world->objectGatherers);
-        ObjectGatherer* n;
-        while ((n = NextInList<ObjectGatherer>::Of(&frame)) != 0) {
-            if (self != n) {
-                s32 near = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(n->worldPos), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(n->worldPos), Vu0::Q(self->worldPos)))) < self->neighborRadius * self->neighborRadius;
+        ObjectGatherer* other;
+        while ((other = NextInList<ObjectGatherer>::Of(&frame)) != 0) {
+            if (self != other) {
+                s32 near = GathererDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
-                    SetObjectGathererState(n, 2);
+                    SetObjectGathererState(other, GATHERER_STATE_FLEE);
                 }
             }
         }
-        state = 2;
+        state = GATHERER_STATE_FLEE;
         g_activeListFrames = frame.prev;
     } else {
         s32 side;
-        s32 go;
+        s32 stuck;
         switch (state) {
         // Idle: wander once the time is up.
-        case 0:
+        case GATHERER_STATE_IDLE:
             if (self->modeEndTime < g_gameClock.time) {
-                state = 1;
+                state = GATHERER_STATE_WANDER;
             }
             break;
         // Wandering: hop forward when stuck on the ground; rest when the time is up or the point is
-        // reached.
-        case 1: {
-            go = 0;
+        // reached (within 20 horizontally).
+        case GATHERER_STATE_WANDER: {
+            stuck = 0;
             if (self->ring == 0 && self->modeStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->state1Speed * 0.1f) {
-                go = FindColliderFloorContact(self, 0, &side) != 0;
+                stuck = FindColliderFloorContact(self, 0, &side) != 0;
             }
-            if (go) {
-                Vec4 push;
-                Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state1Speed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
-                self->desc02()->setVelocity(self, &push);
+            if (stuck) {
+                Vec4 hop;
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state1Speed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
+                self->desc02()->setVelocity(self, &hop);
                 break;
             }
             if (self->modeEndTime < g_gameClock.time) {
-                state = 0;
+                state = GATHERER_STATE_IDLE;
                 break;
             }
-            if (Vu0::ToFloatMoved(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)))) < 400.0f) {
-                state = 0;
+            if (Vu0::ToFloatMoved(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)))) < 20.0f * 20.0f) {
+                state = GATHERER_STATE_IDLE;
             }
             break;
         }
         // Fleeing: hop when stuck; wander again when the time is up; hide once inside the place.
-        case 2: {
-            go = 0;
+        case GATHERER_STATE_FLEE: {
+            stuck = 0;
             if (self->ring == 0 && self->modeStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->state2Speed * 0.3f) {
-                go = FindColliderFloorContact(self, 0, &side) != 0;
+                stuck = FindColliderFloorContact(self, 0, &side) != 0;
             }
-            if (go) {
-                Vec4 push;
-                Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state2Speed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
-                self->desc02()->setVelocity(self, &push);
+            if (stuck) {
+                Vec4 hop;
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state2Speed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
+                self->desc02()->setVelocity(self, &hop);
                 break;
             }
             if (self->modeEndTime < g_gameClock.time) {
-                state = 1;
+                state = GATHERER_STATE_WANDER;
                 break;
             }
             if (self->candidate != 0 && TestPointAgainstObjectShape((ObjectGatherer*)self->candidate, &self->worldPos) != 0) {
-                state = 4;
+                state = GATHERER_STATE_HIDDEN;
             }
             break;
         }
-        case 3:
+        case GATHERER_STATE_CAUGHT:
             break;
-        // Hidden: come out and wander after the time once the collider is over 600 away (the walk
-        // tests this gatherer's own distance, under 300, which fails there); else stay still.
-        case 4:
-            if (self->modeEndTime < g_gameClock.time && act != 0 && 360000.0f < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos)), Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos))))) {
+        // Hidden: come out and wander after the time once the collider is farther than
+        // GATHERER_SAFE_RADIUS (the walk over the gatherers tests this gatherer's own distance,
+        // under the scare radius, which then always fails); else stay still.
+        case GATHERER_STATE_HIDDEN:
+            if (self->modeEndTime < g_gameClock.time && threat != 0 && GATHERER_SAFE_RADIUS * GATHERER_SAFE_RADIUS < GathererDistanceSquared(self->worldPos, threat->worldPos)) {
                 ListFrame frame;
-                s32 any = 0;
+                s32 anyScared = 0;
                 BeginListWalk::Of(&frame, &self->world->objectGatherers);
                 while (NextInList<ObjectGatherer>::Of(&frame) != 0) {
-                    if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos)), Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos)))) < 90000.0f) {
-                        any = 1;
+                    if (GathererDistanceSquared(self->worldPos, threat->worldPos) < GATHERER_SCARE_RADIUS * GATHERER_SCARE_RADIUS) {
+                        anyScared = 1;
                         break;
                     }
                 }
-                if (any != 0) {
+                if (anyScared != 0) {
                     self->modeEndTime = g_gameClock.time + RandomFloatInRange(0.2f, 3.0f);
                 } else {
-                    state = 1;
+                    state = GATHERER_STATE_WANDER;
                 }
                 g_activeListFrames = frame.prev;
             } else {
@@ -1563,43 +1690,45 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         }
     }
     SetObjectGathererState(self, state);
-    // Wandering and fleeing run toward their point, slower near the hiding place and while still
-    // turned away from it.
+    // Wandering and fleeing run toward their point, slower near the hiding place (within 500, the
+    // quadratic g_gathererApproachCurve) and while still turned away from it.
     switch (state) {
-    case 1:
-    case 2: {
+    case GATHERER_STATE_WANDER:
+    case GATHERER_STATE_FLEE: {
         f32 speed;
-        if (state == 1) {
+        if (state == GATHERER_STATE_WANDER) {
             Vu0::Q(self->heading) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
             speed = self->state1Speed;
         } else {
             speed = self->state2Speed;
-            Vec4 at;
-            TransformPointBetweenFrames((PlacedObject*)(((GatherCandidate*)self->candidate)->frame), 0, &((GatherCandidate*)self->candidate)->pos, &at);
-            u128 d = Vu0::Sub(Vu0::Q(at), Vu0::Q(self->worldPos));
-            f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d)));
+            Vec4 hidingPoint;
+            GetGathererHidingPoint(self, &hidingPoint);
+            u128 toPlace = Vu0::Sub(Vu0::Q(hidingPoint), Vu0::Q(self->worldPos));
+            f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(toPlace, toPlace)));
             if (dist < 500.0f) {
                 speed = self->state2Speed <? (g_gathererApproachCurve[0] + dist * (g_gathererApproachCurve[1] + dist * g_gathererApproachCurve[2]));
             }
-            Vu0::Q(self->heading) = d;
+            Vu0::Q(self->heading) = toPlace;
         }
+        // Full speed facing the heading, none facing away or sideways.
         dir = self->heading;
         Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), Vu0::Length(Vu0::Q(dir)));
-        f32 c = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldRot.r[0]), Vu0::Q(dir)));
+        f32 facing = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldRot.r[0]), Vu0::Q(dir)));
+        // Bounds held in locals: written as literals the comparison compiles differently.
         f32 lo = 0.0f;
         f32 hi = 1.0f;
-        if (c < lo) {
-            c = lo;
-        } else if (hi < c) {
-            c = hi;
+        if (facing < lo) {
+            facing = lo;
+        } else if (hi < facing) {
+            facing = hi;
         }
-        self->currentSpeed = c * speed;
+        self->currentSpeed = facing * speed;
         ClearRootTries(self);
         return;
     }
-    case 0:
-    case 3:
-    case 4:
+    case GATHERER_STATE_IDLE:
+    case GATHERER_STATE_CAUGHT:
+    case GATHERER_STATE_HIDDEN:
         self->currentSpeed = 0.0f;
         return;
     }
@@ -1609,31 +1738,36 @@ ASM_FUNC(func_0019BB10);
 
 ASM_FUNC(func_0019BB90);
 
-// Draws the gatherer with the object that matches its state: the base object in state 0, one of the
-// low-detail ring in state 1 and one of the high-detail ring in state 2 (the ring index advancing
-// each time it has moved farther than a threshold since the last change); nothing while suspended
-// (state 4) or when flag bit 32 is set.
+// Object flag bit 32: the object is not drawn [inference: the draw slots that test it return].
+#define OBJECT_FLAG_HIDE_DRAW 0x100000000ULL
+
+// Draw slot of the gatherer: draws it with the object that matches its state: its own LOD object
+// while idle, the low-detail ring while wandering and the high-detail ring while fleeing (the ring
+// advancing to its next object each time the gatherer has moved farther than the state's ring step
+// since the last change: its run cycle); nothing while hidden or when flag bit 32 is set.
 void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
 {
     Vec4 transform[4];
     ListFrame frame;
     PlacedObject* obj;
-    if (self->state == 4) {
+    if (self->state == GATHERER_STATE_HIDDEN) {
         return;
     }
-    if (self->flags & 0x100000000ULL) {
+    if (self->flags & OBJECT_FLAG_HIDE_DRAW) {
         return;
     }
     BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)transform);
     switch (self->state) {
-    case 0:
+    case GATHERER_STATE_IDLE:
         obj = (PlacedObject*)self->lodObject;
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
-    case 1: {
-        f32 r = self->ringStepInStateOne * self->ringStepInStateOne;
-        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
-        s32 far = r < Vu0::ToFloatMoved(Vu0::Dot(d, d));
+    // The ring step is written out in each case: a shared inline helper (returning the object, or
+    // only advancing the ring) compiles differently.
+    case GATHERER_STATE_WANDER: {
+        f32 stepSquared = self->ringStepInStateOne * self->ringStepInStateOne;
+        u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
+        s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
         if (far) {
             self->ring = (self->ring + 1) % self->lowCount;
             Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
@@ -1642,10 +1776,10 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
-    case 2: {
-        f32 r = self->ringStepInStateTwo * self->ringStepInStateTwo;
-        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
-        s32 far = r < Vu0::ToFloatMoved(Vu0::Dot(d, d));
+    case GATHERER_STATE_FLEE: {
+        f32 stepSquared = self->ringStepInStateTwo * self->ringStepInStateTwo;
+        u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
+        s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
         if (far) {
             self->ring = (self->ring + 1) % self->highCount;
             Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
@@ -1659,34 +1793,35 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
     }
 }
 
-// The first time (state not yet 3), sets state 3 and sends kind 6, with the event's position and
-// velocity, to its group; always returns 1.
-s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* ev)
+// Object event slot of the gatherer (it is hit): the first time, it is caught and sends kind 6,
+// with the event's position and velocity, to its group's object; always returns 1 (handled).
+s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* event)
 {
-    SlotMessage loc;
-    if (self->state != 3) {
-        SetObjectGathererState(self, 3);
-        BaseObject* obj = (BaseObject*)self->group;
-        if (obj != 0) {
-            loc.kind = 6;
-            loc.vb = ev->pos;
-            loc.va = ev->velocity;
-            obj->desc->receiveMessage(obj, &loc);
+    SlotMessage message;
+    if (self->state != GATHERER_STATE_CAUGHT) {
+        SetObjectGathererState(self, GATHERER_STATE_CAUGHT);
+        BaseObject* groupObject = (BaseObject*)self->group;
+        if (groupObject != 0) {
+            message.kind = 6;
+            message.vb = event->pos;
+            message.va = event->velocity;
+            groupObject->desc->receiveMessage(groupObject, &message);
         }
     }
     return 1;
 }
 
-// Picks, of the class 0x7C objects within reach, the one farthest from the active collider along
-// the segment to it, and keeps it in f660.
+// Picks the hiding place to flee to: of the world's gather targets within neighborRadius, the one
+// whose segment from the gatherer passes farthest from the active collider (among those that
+// start right at it, the nearest), kept in candidate.
 void ChooseObjectGathererCandidate(ObjectGatherer* self)
 {
     ListFrame frame;
     Vec4 point;
-    f32 t;
+    f32 along;
     f32 dist;
     f32 bestDist;
-    f32 bestT;
+    f32 bestAlong;
     f32 bestLen;
     GatherCandidate* best;
     if (GetActiveSwitchedCollider() == 0) {
@@ -1695,20 +1830,21 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
     best = 0;
     bestDist = 0.0f;
     BeginListWalk::Of(&frame, &self->world->gatherTargets);
-    GatherCandidate* node;
-    while ((node = NextInList<GatherCandidate>::Of(&frame)) != 0) {
-        TransformPointBetweenFrames((PlacedObject*)node->frame, 0, &node->pos, &point);
+    GatherCandidate* place;
+    while ((place = NextInList<GatherCandidate>::Of(&frame)) != 0) {
+        TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, &point);
         f32 reach = self->neighborRadius;
-        f32 reach2 = reach * reach;
-        u128 off = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
-        s32 far = reach2 < Vu0::ToFloatMoved(Vu0::Dot(off, off));
+        f32 reachSquared = reach * reach;
+        u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
+        s32 far = reachSquared < Vu0::ToFloatMoved(Vu0::Dot(offset, offset));
         if (!far) {
-            MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &t, &dist);
+            // How far the collider is from the segment gatherer -> place, and where along it.
+            MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &along, &dist);
             f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
-            if (bestDist < dist || (t < 0.0001f && bestT < 0.0001f && len < bestLen)) {
-                bestT = t;
+            if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && len < bestLen)) {
+                bestAlong = along;
                 bestDist = dist;
-                best = node;
+                best = place;
                 bestLen = len;
             }
         }
@@ -1717,57 +1853,57 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
     g_activeListFrames = frame.prev;
 }
 
-// Suspends the gatherer (suspend non-zero: it leaves the world's list at +0x1C60 and its object is
-// turned off) or resumes it (it rejoins the list, its object is turned on and it is placed clear of
-// contacts at the candidate's point). Sets the listed state of its collider and all its parts to
-// match and zeroes its velocities.
-void SetObjectGathererSuspended(ObjectGatherer *self, s32 suspend)
+// Hides the gatherer in its hiding place (suspend non-zero: it leaves the world's gatherers and its
+// companion object is turned off) or brings it out (it rejoins the list, its companion is turned on
+// and it is placed clear of contacts at the hiding place). Its collider and all its parts are
+// listed or not to match, and its velocities zeroed.
+void SetObjectGathererSuspended(ObjectGatherer* self, s32 suspend)
 {
     if (suspend != 0) {
         RemoveFromList(&self->world->objectGatherers, self);
-        ((BaseObject *)self->companionObject)->desc->removeFromParent((BaseObject *)self->companionObject);
+        ((BaseObject*)self->companionObject)->desc->removeFromParent((BaseObject*)self->companionObject);
     } else {
-        Quad4 buf;
+        Quad4 hidingPoint;
         AppendToList(&self->world->objectGatherers, self);
-        ((BaseObject *)self->companionObject)->desc->addToParent((BaseObject *)self->companionObject);
-        TransformPointBetweenFrames((PlacedObject*)((GatherCandidate*)self->candidate)->frame, 0,
-                      &((GatherCandidate*)self->candidate)->pos, (Vec4*)&buf);
-        PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&buf, (Vec4*)&g_unitZVector);
+        ((BaseObject*)self->companionObject)->desc->addToParent((BaseObject*)self->companionObject);
+        GetGathererHidingPoint(self, (Vec4*)&hidingPoint);
+        PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&hidingPoint, (Vec4*)&g_unitZVector);
     }
     SetColliderPartListed(self, suspend == 0);
-    ListWalker it(&self->parts);
-    s32 node = it.Next();
-    while (node != 0) {
-        SetColliderPartListed((ObjectGatherer *)node, suspend == 0);
-        node = it.Next();
+    ListWalker parts(&self->parts);
+    s32 part = parts.Next();
+    while (part != 0) {
+        SetColliderPartListed((ObjectGatherer*)part, suspend == 0);
+        part = parts.Next();
     }
-    self->desc02()->setVelocity(self, (Vec4 *)&g_zeroVector);
-    self->desc02()->setSpin(self, (Vec4 *)&g_zeroVector);
+    self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+    self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
 }
 
-// Switches the gatherer to a new mode (nothing if unchanged): leaving 4 un-suspends it; mode 0 is
-// idle (a random time between idleTimeMin and idleTimeMax), 1 is wandering to a random point within
-// wanderRadius for 3 to 5 s, 2 goes to a chosen candidate for up to 10 s, 3 plays sound 0x3A and
-// drops its coins at its position (DropRewardPickups), and 4 suspends it for 3 to 15 s.
-void SetObjectGathererState(ObjectGatherer* self, s32 mode)
+// Switches the gatherer to a new state (nothing if unchanged): leaving the hiding place brings it
+// out; idle lasts a random time between idleTimeMin and idleTimeMax, wandering heads for a random
+// point within wanderRadius for 3 to 5 s, fleeing heads for a chosen hiding place for up to 10 s,
+// caught plays its sound and drops its coins (DropRewardPickups) before it leaves the world, and
+// hidden suspends it for 3 to 15 s.
+void SetObjectGathererState(ObjectGatherer* self, s32 state)
 {
     Vec4 offset;
-    if (self->state == mode) {
+    if (self->state == state) {
         return;
     }
-    if (self->state == 4) {
+    if (self->state == GATHERER_STATE_HIDDEN) {
         SetObjectGathererSuspended(self, 0);
         self->candidate = 0;
     }
     ((PlacedObject*)self->companionObject)->visibilityMask = 14;
     self->modeEndTime = g_gameClock.time;
-    switch (mode) {
-    case 0:
+    switch (state) {
+    case GATHERER_STATE_IDLE:
         self->modeEndTime = self->modeEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
         self->ring = 0;
         Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
         break;
-    case 1: {
+    case GATHERER_STATE_WANDER: {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
         f32 radius = RandomFloatInRange(0.0f, self->wanderRadius);
         ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
@@ -1776,37 +1912,37 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
         self->modeEndTime = self->modeEndTime + RandomFloatInRange(3.0f, 5.0f);
         break;
     }
-    case 2:
+    case GATHERER_STATE_FLEE:
         ChooseObjectGathererCandidate(self);
         self->modeEndTime = self->modeEndTime + 10.0f;
         self->ring = 0;
         break;
-    case 3:
-        StartSoundEffect(0x3A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case GATHERER_STATE_CAUGHT:
+        StartSoundEffect(GATHERER_SOUND_CAUGHT, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->desc->removeFromParent(self);
         break;
-    case 4:
+    case GATHERER_STATE_HIDDEN:
         SetObjectGathererSuspended(self, 1);
         self->modeEndTime = self->modeEndTime + RandomFloatInRange(3.0f, 15.0f);
         break;
     }
-    self->state = mode;
+    self->state = state;
     self->modeStartTime = g_gameClock.time;
 }
 
-// Registers the object and appends it to the world list at 0x1C6C.
-void RegisterGatherTarget(BaseObject* obj)
+// Registers the hiding place and appends it to the world's gather targets.
+void RegisterGatherTarget(BaseObject* self)
 {
-    RegisterObject(obj);
-    AppendToList(&obj->world->gatherTargets, obj);
+    RegisterObject(self);
+    AppendToList(&self->world->gatherTargets, self);
 }
 
-// Unregisters the object and removes it from the world list at 0x1C6C.
-void UnregisterGatherTarget(BaseObject* obj)
+// Unregisters the hiding place and removes it from the world's gather targets.
+void UnregisterGatherTarget(BaseObject* self)
 {
-    UnregisterObject(obj);
-    RemoveFromList(&obj->world->gatherTargets, obj);
+    UnregisterObject(self);
+    RemoveFromList(&self->world->gatherTargets, self);
 }
 
 // Initialises the object with both ids at 0x34 and 0x38 unset (-1).
@@ -1818,75 +1954,66 @@ void InitAimBlendGrid(AimBlendGrid* obj)
 }
 
 // Slot 10 of the aim blend grid (class 0x8B).
-// Loads an aim blend grid from the stream: 24 slot ids, the resolution, the mesh, the per-point
-// records (computing each one's 24 blend weights from its grid coordinates), the cells (16 bytes
-// each), and the plane tree of nodes and leaves with its child links (positive numbers a node,
-// negative a cell), then a float and the property records.
-void LoadAimBlendGrid(AimBlendGrid* o, LoadStream* in)
+// Loads an aim blend grid from the stream: the 24 slot ids, the resolution, the mesh, the per-point
+// records (computing each one's 24 blend weights from its grid coordinates), the cells (four
+// corner indices each), and the plane tree of nodes with its child links (a positive number n is
+// node n-1, a negative one ~n the leaf cell n, 0 none), then a float and the property records.
+void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream)
 {
-    {
-        s32 i = 0x17;
-        s32* p = &o->slots[0].id;
-        do {
-            i--;
-            *p = ReadBufferedS16((BufferedStream*)in);
-            p += 8;
-        } while (i >= 0);
+    BufferedStream* in = (BufferedStream*)stream;
+    for (s32 slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
+        self->slots[slot].id = ReadBufferedS16(in);
     }
     // The mesh, and each point's blend weights from its place in the grid.
-    s32 i = 0;
-    o->resolution = ReadBufferedS16((BufferedStream*)in);
-    ReadMeshFromStream((BufferedStream*)in, &o->mesh);
-    o->pointRecords = (GridRecord*)AllocateZeroedFrontMemory(o->mesh.vertCount * 100);
-    for (i = 0; i < o->mesh.vertCount; i++) {
+    self->resolution = ReadBufferedS16(in);
+    ReadMeshFromStream(in, &self->mesh);
+    self->pointRecords = (GridRecord*)AllocateZeroedFrontMemory(self->mesh.vertCount * sizeof(GridRecord));
+    for (s32 point = 0; point < self->mesh.vertCount; point++) {
         f32 x;
         f32 y;
         f32 z;
-        GridRecord* r = &o->pointRecords[i];
-        o->pointRecords[i].id = ReadBufferedS8((BufferedStream*)in);
-        DecodeAimBlendGridIndex(o, i, &x, &y, &z);
-        ComputeGridBlendWeights(o, (f32*)r->pos, x, y, z);
+        GridRecord* record = &self->pointRecords[point];
+        self->pointRecords[point].id = ReadBufferedS8(in);
+        DecodeAimBlendGridIndex(self, point, &x, &y, &z);
+        ComputeGridBlendWeights(self, (f32*)record->pos, x, y, z);
     }
     // The cells: four corner indices each.
-    o->cellCount = ReadBufferedS16((BufferedStream*)in);
-    o->cells = (u8*)AllocateZeroedFrontMemory(o->cellCount << 4);
-    for (s32 e = 0; e < o->cellCount; e++) {
-        s32* r = (s32*)(o->cells + (e << 4));
-        s32 j = 3;
-        do {
-            j--;
-            *r = ReadBufferedS16((BufferedStream*)in);
-            r++;
-        } while (j >= 0);
+    self->cellCount = ReadBufferedS16(in);
+    self->cells = (u8*)AllocateZeroedFrontMemory(self->cellCount * sizeof(GridCell));
+    for (s32 cell = 0; cell < self->cellCount; cell++) {
+        s32* corner = ((GridCell*)self->cells)[cell].corner;
+        for (s32 j = 0; j < 4; j++) {
+            corner[j] = ReadBufferedS16(in);
+        }
     }
     // The plane tree: each node's plane face and its two children.
-    o->nodeCount = o->fD4 = ReadBufferedS16((BufferedStream*)in);
-    o->nodes = (AimPlaneNode*)AllocateZeroedFrontMemory(o->nodeCount * 12);
-    o->leaves = (AimPlaneEdge*)AllocateZeroedFrontMemory(o->nodeCount << 3);
-    for (s32 n = 0; n < o->nodeCount; n++) {
-        AimPlaneNode* t = &o->nodes[n];
-        AimPlaneEdge* e = &o->leaves[n];
-        s32 a = ReadBufferedS16((BufferedStream*)in);
-        s32 b = ReadBufferedS16((BufferedStream*)in);
-        s32 c = ReadBufferedS16((BufferedStream*)in);
-        t->a = (u8*)o->mesh.faces + (a << 5);
-        if (b > 0) {
-            b--;
-            t->b = (u8*)&o->nodes[b];
-        } else if (b < 0) {
-            b = ~b;
-            e->a = o->cells + (b << 4);
+    self->nodeCount = self->fD4 = ReadBufferedS16(in);
+    self->nodes = (AimPlaneNode*)AllocateZeroedFrontMemory(self->nodeCount * sizeof(AimPlaneNode));
+    self->leaves = (AimPlaneEdge*)AllocateZeroedFrontMemory(self->nodeCount * sizeof(AimPlaneEdge));
+    for (s32 n = 0; n < self->nodeCount; n++) {
+        AimPlaneNode* node = &self->nodes[n];
+        AimPlaneEdge* leaf = &self->leaves[n];
+        s32 face = ReadBufferedS16(in);
+        s32 behind = ReadBufferedS16(in);
+        s32 front = ReadBufferedS16(in);
+        node->a = (u8*)self->mesh.faces + (face << 5);
+        if (behind > 0) {
+            behind--;
+            node->b = (u8*)&self->nodes[behind];
+        } else if (behind < 0) {
+            behind = ~behind;
+            leaf->a = self->cells + (behind << 4);
         }
-        if (c > 0) {
-            c--;
-            t->c = (u8*)&o->nodes[c];
-        } else if (c < 0) {
-            c = ~c;
-            e->b = o->cells + (c << 4);
+        if (front > 0) {
+            front--;
+            node->c = (u8*)&self->nodes[front];
+        } else if (front < 0) {
+            front = ~front;
+            leaf->b = self->cells + (front << 4);
         }
     }
-    o->fE0 = ReadBufferedFloat((BufferedStream*)in);
-    ReadPropertyRecords(o, in);
+    self->fE0 = ReadBufferedFloat(in);
+    ReadPropertyRecords(self, stream);
 }
 
 // Slot 16 of the aim blend grid.
@@ -1896,7 +2023,6 @@ void LoadAimBlendGrid(AimBlendGrid* o, LoadStream* in)
 // resulting points.
 void StartAimBlendGrid(AimBlendGrid* self)
 {
-    GridBlendSlot* s;
     s32 i;
     StartObject(self);
     self->rootObject = FindFirstObjectByIdMode4(self->world, self->rootObjectId, self);
@@ -1904,33 +2030,34 @@ void StartAimBlendGrid(AimBlendGrid* self)
     self->sampledObject = FindFirstObjectByIdMode1(self->world, self->sampledObjectId, self->rootObject);
     if (self->sampledObject == 0) return;
     // Combine the 24 slot animations into one blend.
-    for (i = 0; i < 24; i++) {
-        s = &self->slots[i];
-        SlotObject* n = (SlotObject*)FindFirstObjectByIdMode1(self->world, s->id, self->rootObject);
-        s->object = n;
-        if (n != 0) n->vtbl[7](n);
+    for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
+        GridBlendSlot* blendSlot = &self->slots[i];
+        SlotObject* slotObject = (SlotObject*)FindFirstObjectByIdMode1(self->world, blendSlot->id, self->rootObject);
+        blendSlot->object = slotObject;
+        if (slotObject != 0) slotObject->vtbl[7](slotObject);
     }
-    ComputeWrappedDeltas(0x20, 0x18, (u8*)self->slots, 0x10, 2, D_0026ABD0);
-    BuildCombinedBlendAnimation((Collider*)self->rootObject, 0x20, 0x18, (u8*)self->slots, 1, D_0026ABE0, D_0026ABD8, (RuntimeAnimation**)&self->blendAnimation);
+    ComputeWrappedDeltas(0x20, AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 0x10, 2, D_0026ABD0);
+    BuildCombinedBlendAnimation((Collider*)self->rootObject, 0x20, AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, D_0026ABE0, D_0026ABD8, (RuntimeAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
-    void* nd = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
-    if (nd != 0) SetBlendEntryRecordFlag(self->blendAnimation, nd);
+    void* flaggedObject = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
+    if (flaggedObject != 0) SetBlendEntryRecordFlag(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
-    f32 buf[24];
-    ComputeGridBlendWeights(self, buf, self->blendX, self->blendY, self->blendZ);
-    GridBlendSlot* d = self->slots;
-    f32* src = buf;
-    for (i = 0; i < 24; i++, d++) *(f32*)d = *src++;
-    SetBlendItemWeights(self->blendAnimation, 0x20, 0x18, self->slots);
+    // Written out twice: a shared inline sampling helper compiles differently.
+    f32 weights[AIM_BLEND_SLOT_COUNT];
+    ComputeGridBlendWeights(self, weights, self->blendX, self->blendY, self->blendZ);
+    GridBlendSlot* slot = self->slots;
+    f32* weight = weights;
+    for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) *(f32*)slot = *weight++;
+    SetBlendItemWeights(self->blendAnimation, 0x20, AIM_BLEND_SLOT_COUNT, self->slots);
     SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
                   (Vec4*)&self->blendPoint, 0, 0, 0);
     self->sampleTime = self->blendAnimation->sequences->pairs[1].a;
     if (self->hasSecondVector != 0) {
-        ComputeGridBlendWeights(self, buf, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
-        d = self->slots;
-        src = buf;
-        for (i = 0; i < 24; i++, d++) *(f32*)d = *src++;
-        SetBlendItemWeights(self->blendAnimation, 0x20, 0x18, self->slots);
+        ComputeGridBlendWeights(self, weights, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
+        slot = self->slots;
+        weight = weights;
+        for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) *(f32*)slot = *weight++;
+        SetBlendItemWeights(self->blendAnimation, 0x20, AIM_BLEND_SLOT_COUNT, self->slots);
         SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
                       (Vec4*)&self->originPoint, 0, 0, 0);
     } else {
@@ -1939,135 +2066,140 @@ void StartAimBlendGrid(AimBlendGrid* self)
     self->f50 = 1;
 }
 
-// Weights of the four corners of a cell for the point, from the planes of its faces (the sides'
-// cross products), then blends the corners' 24 floats by those weights into self's slots and
-// gives them to the renderer.
+// Blends the pose of an aim point inside a grid cell (a tetrahedron of four grid points): each
+// corner's weight is the point's barycentric coordinate, its distance from the face opposite the
+// corner as a share of the corner's own; the corners' 24 slot weights summed by those weights go
+// to the grid's slots and on to the blend animation.
 void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
 {
-    s32 tri[3];
+    s32 face[3];
     Vec4 side1;
     Vec4 side2;
     Vec4 normal;
     f32 weight[4];
     s32 i;
     s32 j;
-    s32 k;
+    s32 slot;
     // Each corner's weight: how far the point is from the face opposite it, as a share of the
     // corner's own distance.
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            tri[j] = cell->corner[(i + j + 1) % 4];
+            face[j] = cell->corner[(i + j + 1) % 4];
         }
-        Vec4* points = (Vec4*)self->mesh.verts;
-        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(points[tri[1]]), Vu0::Q(points[tri[0]]));
-        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(points[tri[2]]), Vu0::Q(points[tri[0]]));
+        Vec4* gridPoints = (Vec4*)self->mesh.verts;
+        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[face[1]]), Vu0::Q(gridPoints[face[0]]));
+        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(gridPoints[face[2]]), Vu0::Q(gridPoints[face[0]]));
         Vu0::Q(normal) = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
         Vu0::Q(normal) = Vu0::DivX(Vu0::Q(normal), Vu0::Length(Vu0::Q(normal)));
-        f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(normal)));
-        f32 corner0 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(points[tri[0]]), Vu0::Q(normal)));
-        f32 cornerI = Vu0::ToFloat(Vu0::Dot(Vu0::Q(points[cell->corner[i]]), Vu0::Q(normal)));
-        weight[i] = (along - corner0) / (cornerI - corner0);
+        f32 pointDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(normal)));
+        f32 faceDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[face[0]]), Vu0::Q(normal)));
+        f32 cornerDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[cell->corner[i]]), Vu0::Q(normal)));
+        weight[i] = (pointDist - faceDist) / (cornerDist - faceDist);
     }
-    // Sum the corners' records by those weights.
-    for (k = 23; k >= 0; k--) {
+    // Sum the corners' records by those weights into each slot's weight, its first word (out[slot * 8]
+    // steps over the 0x20-byte slots; writing through &self->slots[slot] compiles differently).
+    for (slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
         f32* out = (f32*)self->slots;
-        out[k * 8] = 0.0f;
+        out[slot * 8] = 0.0f;
     }
     for (i = 0; i < 4; i++) {
         f32 w = weight[i];
         f32* record = (f32*)self->pointRecords[cell->corner[i]].pos;
-        for (k = 0; k < 24; k++) {
+        for (slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
             f32* out = (f32*)self->slots;
-            out[k * 8] += record[k] * w;
+            out[slot * 8] += record[slot] * w;
         }
     }
-    SetBlendItemWeights(self->blendAnimation, 0x20, 0x18, self->slots);
+    SetBlendItemWeights(self->blendAnimation, 0x20, AIM_BLEND_SLOT_COUNT, self->slots);
 }
 
-// Computes the 24 blend weights for a grid coordinate (x in -1 to 1, y in 0 to 1, z in 0 to 3):
-// products of the weights along each axis (two on x on each side of zero, two on y, and linear
-// weights between the four z levels), written in the order of the slots.
+// Computes the 24 blend weights for a grid coordinate (x in -1 to 1, left to right; y in 0 to 1,
+// low to high; z in 0 to 3, the four levels): the products of the weights along each axis, linear
+// between neighbouring grid lines, written in the order of the slots.
 void ComputeGridBlendWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z)
 {
-    f32 xa, xb;
-    f32 z1, z2, z3;
-    f32 ny = 1.0f - y;
+    f32 xLeft, xMid;
+    f32 level2, level3, level0;
+    f32 yLow = 1.0f - y;
+    // From here x is the weight of the right side (x > 0) and z that of level 1.
     if (x < 0.0f) {
-        xb = x + 1.0f;
-        xa = -x;
+        xMid = x + 1.0f;
+        xLeft = -x;
         x = 0.0f;
     } else {
-        xb = 1.0f - x;
-        xa = 0.0f;
+        xMid = 1.0f - x;
+        xLeft = 0.0f;
     }
     if (z < 1.0f) {
-        z3 = 1.0f - z;
-        z2 = 0.0f;
-        z1 = 0.0f;
+        level0 = 1.0f - z;
+        level3 = 0.0f;
+        level2 = 0.0f;
     } else if (z < 2.0f) {
         z = 2.0f - z;
-        z2 = 0.0f;
-        z1 = 1.0f - z;
-        z3 = 0.0f;
+        level3 = 0.0f;
+        level2 = 1.0f - z;
+        level0 = 0.0f;
     } else {
-        z1 = 3.0f - z;
+        level2 = 3.0f - z;
         z = 0.0f;
-        z2 = 1.0f - z1;
-        z3 = 0.0f;
+        level3 = 1.0f - level2;
+        level0 = 0.0f;
     }
-    // The 24 weights in retail's order: every xa and xb product but out[7] and out[15] first,
-    // then the x products with out[7] and out[15] among them. sched1 orders these products by
+    // Slot i = 8 * xSide + 4 * ySide + level. The 24 weights in retail's order: every xLeft and xMid
+    // product but out[7] and out[15] first, then the xRight (x) products with out[7] and out[15] among them. sched1 orders these products by
     // register weight, then by source order (docs/toolchain/sched1.md, "Thirty-two products of
     // equal priority"), and only this order gives retail's registers.
-    out[0] = z3 * ny * xa;
-    out[4] = z3 * y * xa;
-    out[8] = z3 * ny * xb;
-    out[1] = z * ny * xa;
-    out[5] = z * y * xa;
-    out[12] = z3 * y * xb;
-    out[9] = z * ny * xb;
-    out[13] = z * y * xb;
-    out[2] = z1 * ny * xa;
-    out[6] = z1 * y * xa;
-    out[3] = z2 * ny * xa;
-    out[10] = z1 * ny * xb;
-    out[14] = z1 * y * xb;
-    out[11] = z2 * ny * xb;
-    out[16] = z3 * ny * x;
-    out[20] = z3 * y * x;
-    out[17] = z * ny * x;
+    out[0] = level0 * yLow * xLeft;
+    out[4] = level0 * y * xLeft;
+    out[8] = level0 * yLow * xMid;
+    out[1] = z * yLow * xLeft;
+    out[5] = z * y * xLeft;
+    out[12] = level0 * y * xMid;
+    out[9] = z * yLow * xMid;
+    out[13] = z * y * xMid;
+    out[2] = level2 * yLow * xLeft;
+    out[6] = level2 * y * xLeft;
+    out[3] = level3 * yLow * xLeft;
+    out[10] = level2 * yLow * xMid;
+    out[14] = level2 * y * xMid;
+    out[11] = level3 * yLow * xMid;
+    out[16] = level0 * yLow * x;
+    out[20] = level0 * y * x;
+    out[17] = z * yLow * x;
     out[21] = z * y * x;
-    out[7] = z2 * y * xa;
-    out[15] = z2 * y * xb;
-    out[18] = z1 * ny * x;
-    out[22] = z1 * y * x;
-    out[19] = z2 * ny * x;
-    out[23] = z2 * y * x;
+    out[7] = level3 * y * xLeft;
+    out[15] = level3 * y * xMid;
+    out[18] = level2 * yLow * x;
+    out[22] = level2 * y * x;
+    out[19] = level3 * yLow * x;
+    out[23] = level3 * y * x;
 }
 
-// Turns a grid cell index back into three coordinates: the index is split by (n+1)*(3n+1) and by
-// 3n+1, and each part divided by the resolution n (the first one after subtracting n).
-void DecodeAimBlendGridIndex(AimBlendGrid* self, s32 p, f32* out0, f32* out1, f32* out2)
+// Turns a grid point's index back into its grid coordinate: with resolution n the grid has 2n+1
+// columns in x by n+1 in y by 3n+1 in z, numbered z fastest; the x column is counted from -n, so
+// the coordinate is x in -1 to 1, y in 0 to 1 and z in 0 to 3 (ComputeGridBlendWeights).
+void DecodeAimBlendGridIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z)
 {
     s32 n = self->resolution;
-    s32 q = p / ((n + 1) * (3 * n + 1));
-    s32 r = p - q * (n + 1) * (3 * n + 1);
-    s32 m = r / (3 * n + 1);
-    s32 s = r - m * (3 * n + 1);
-    *out0 = (f32)(q - n) / (f32)self->resolution;
-    *out1 = (f32)m / (f32)self->resolution;
-    *out2 = (f32)s / (f32)self->resolution;
+    s32 column = index / ((n + 1) * (3 * n + 1));
+    s32 inColumn = index - column * (n + 1) * (3 * n + 1);
+    s32 row = inColumn / (3 * n + 1);
+    s32 level = inColumn - row * (3 * n + 1);
+    *x = (f32)(column - n) / (f32)self->resolution;
+    *y = (f32)row / (f32)self->resolution;
+    *z = (f32)level / (f32)self->resolution;
 }
 
-// Stores the blend vector.
-void SetAimBlendGridVector(AimBlendGrid* value, f32 x, f32 y, f32 z)
+// Sets the grid coordinate StartAimBlendGrid samples the blend at first.
+void SetAimBlendGridVector(AimBlendGrid* self, f32 x, f32 y, f32 z)
 {
-    value->blendX = x;
-    value->blendY = y;
-    value->blendZ = z;
+    self->blendX = x;
+    self->blendY = y;
+    self->blendZ = z;
 }
 
-// Stores the blend vector and marks that the second vector is set.
+// Sets the same grid coordinate and marks hasSecondVector (it writes blendX..Z all the same, not
+// secondBlendX..Z).
 void SetAimBlendGridVectorFlagged(AimBlendGrid* self, f32 x, f32 y, f32 z)
 {
     self->hasSecondVector = 1;
@@ -2086,63 +2218,68 @@ struct FramePoint {
 
 // Gives where a point fixed to an object's frame is at time t: the object's position and rotation
 // at t applied to the point.
-void PlaceFramePointAtTime(void* self, FramePoint* p, Vec4* out, f32 t)
+void PlaceFramePointAtTime(AimBlendGrid* self, FramePoint* target, Vec4* out, f32 t)
 {
     Vec4 pos;
     Mat3 rot;
-    ComputeObjectFrameAtTime((PlacedObject*)p->object, 0, t, &pos, &rot, 0, 0);
-    Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(p->point)), Vu0::Q(pos));
+    ComputeObjectFrameAtTime((PlacedObject*)target->object, 0, t, &pos, &rot, 0, 0);
+    Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->point)), Vu0::Q(pos));
 }
 
 // The point PlaceFramePointAtTime places at time t, in the frame of the aim blend grid's root
 // object at that time.
-void PlaceFramePointInOwnerFrame(void* self, void* p, void* out, f32 t)
+void PlaceFramePointInOwnerFrame(AimBlendGrid* self, FramePoint* target, Vec4* out, f32 t)
 {
-    Vec4 pos;
+    Vec4 rootPos;
     Vec4 point;
-    Mat3 rot;
-    PlaceFramePointAtTime(self, (FramePoint*)p, &point, t);
-    ComputeObjectFrameAtTime((PlacedObject*)((AimBlendGrid*)self)->rootObject, 0, t, &pos, &rot, 0, 0);
-    Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(pos));
-    Vu0::Q(*(Vec4*)out) = Vu0::RotateTransposed(rot, Vu0::Q(point));
+    Mat3 rootRot;
+    PlaceFramePointAtTime(self, target, &point, t);
+    ComputeObjectFrameAtTime((PlacedObject*)self->rootObject, 0, t, &rootPos, &rootRot, 0, 0);
+    Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(rootPos));
+    Vu0::Q(*out) = Vu0::RotateTransposed(rootRot, Vu0::Q(point));
 }
 
+// The plane of a tree node (a mesh face): points with dot(p, normal) = dist lie on it.
 struct TreePlane {
     Vec4 normal;
     f32 dist;
 };
 
-// Walks the plane tree from node (the root if null) to the leaf cell that holds pt: it goes to the
-// child on the side of the node's plane that the point is on (distance within 0.0001 counts as on
-// the plane and tries the far child first, then the near one) and gives the cell found.
-u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* pt)
+// Below this distance from a node's plane a point counts as on it.
+#define AIM_PLANE_EPSILON 0.0001f
+
+// Walks the plane tree from node (the root if null) to the leaf cell that holds point: it goes to
+// the child on the side of the node's plane the point is on (behind: b, in front: c); a point on
+// the plane tries the front first, then the back. Gives the cell found, or 0 when the side it
+// ends on has no cell (outside the grid).
+u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point)
 {
     if (node == 0) {
         node = self->nodes;
     }
     for (;;) {
         TreePlane* plane = (TreePlane*)node->a;
-        f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*pt), Vu0::Q(plane->normal))) - plane->dist;
-        if (d < -0.0001f) {
+        f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
+        if (d < -AIM_PLANE_EPSILON) {
             if (node->b == 0) {
                 return self->leaves[node - self->nodes].a;
             }
             node = (AimPlaneNode*)node->b;
-        } else if (d > 0.0001f) {
+        } else if (d > AIM_PLANE_EPSILON) {
             if (node->c == 0) {
                 return self->leaves[node - self->nodes].b;
             }
             node = (AimPlaneNode*)node->c;
         } else {
-            // On the plane: the far side first, then the near side.
-            u8* r;
+            // On the plane: the front first, then the back.
+            u8* cell;
             if (node->c == 0) {
-                r = self->leaves[node - self->nodes].b;
+                cell = self->leaves[node - self->nodes].b;
             } else {
-                r = FindPlaneTreeLeafAtPoint(self, (AimPlaneNode*)node->c, pt);
+                cell = FindPlaneTreeLeafAtPoint(self, (AimPlaneNode*)node->c, point);
             }
-            if (r != 0) {
-                return r;
+            if (cell != 0) {
+                return cell;
             }
             if (node->b == 0) {
                 return self->leaves[node - self->nodes].a;
@@ -2152,100 +2289,97 @@ u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* pt)
     }
 }
 
-// Bisects the segment from self's point at 0x90 to *from for the last place FindPlaneTreeLeafAtPoint accepts
-// (ten halvings); the point, what it returned there and the distance from *from, into the
+// Limits an aim point to the grid: a point inside a cell is kept; otherwise it bisects the segment
+// from the grid's origin point (inside) to it, ten halvings, for the farthest point still inside,
+// falling back on the blend point. The point, its cell and its distance from target go into the
 // outputs that are not 0.
-void FindNearestAcceptedPointOnSegment(void* a, void* b, void* c, void* d, void* e)
+void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* out, GridCell** cellOut, f32* distOut)
 {
-    u8* self = (u8*)a;
-    Vec4* from = (Vec4*)b;
-    Vec4* out = (Vec4*)c;
-    s32* hit = (s32*)d;
-    f32* dist = (f32*)e;
     Vec4 point;
     Vec4 best;
     // A point already inside the grid is its own answer.
-    s32 first = (s32)FindPlaneTreeLeafAtPoint((AimBlendGrid*)self, 0, from);
-    s32 found;
-    if (first != 0) {
+    GridCell* targetCell = (GridCell*)FindPlaneTreeLeafAtPoint(self, 0, target);
+    GridCell* found;
+    if (targetCell != 0) {
         if (out != 0) {
-            *out = *from;
+            *out = *target;
         }
-        if (hit != 0) {
-            *hit = first;
+        if (cellOut != 0) {
+            *cellOut = targetCell;
         }
-        if (dist != 0) {
-            *dist = 0.0f;
+        if (distOut != 0) {
+            *distOut = 0.0f;
         }
         return;
     }
-    // Otherwise halve the segment ten times toward the inside.
+    // Otherwise halve the segment ten times, keeping the inside part toward the origin.
     found = 0;
-    f32 lo = 0.0f;
-    f32 hi = 1.0f;
-    for (s32 i = 9; i >= 0; i--) {
-        f32 t = (lo + hi) * 0.5f;
-        Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(*(Vec4*)&((AimBlendGrid*)self)->originPoint), Vu0::Scalar(1.0f - t), Vu0::Q(*from), Vu0::Scalar(t));
-        s32 r = (s32)FindPlaneTreeLeafAtPoint((AimBlendGrid*)self, 0, &point);
-        if (r != 0) {
-            found = r;
-            lo = t;
+    f32 inside = 0.0f;
+    f32 outside = 1.0f;
+    for (s32 i = 0; i < 10; i++) {
+        f32 t = (inside + outside) * 0.5f;
+        Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(*(Vec4*)&self->originPoint), Vu0::Scalar(1.0f - t), Vu0::Q(*target), Vu0::Scalar(t));
+        GridCell* cell = (GridCell*)FindPlaneTreeLeafAtPoint(self, 0, &point);
+        if (cell != 0) {
+            found = cell;
+            inside = t;
             best = point;
         } else {
-            hi = t;
+            outside = t;
         }
     }
     if (found == 0) {
-        best = *(Vec4*)&((AimBlendGrid*)self)->blendPoint;
-        found = (s32)FindPlaneTreeLeafAtPoint((AimBlendGrid*)self, 0, &best);
+        best = *(Vec4*)&self->blendPoint;
+        found = (GridCell*)FindPlaneTreeLeafAtPoint(self, 0, &best);
     }
     if (out != 0) {
         *out = best;
     }
-    if (hit != 0) {
-        *hit = found;
+    if (cellOut != 0) {
+        *cellOut = found;
     }
-    if (dist != 0) {
-        Vu0::StoreX(*dist, Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(best))));
+    if (distOut != 0) {
+        Vu0::StoreX(*distOut, Vu0::Length(Vu0::Sub(Vu0::Q(*target), Vu0::Q(best))));
     }
 }
 
-// Given a target, takes the remaining aim time (at least the clock minimum), finds the target's
-// point in the frame, the nearest accepted point on the grid, and blends the corner records there.
-void TrackAimTargetObject(Player* self, AimBlendGrid* x, void* y)
+// Aims at a target object: its point placed at the time left of the cane move (at least one
+// frame), in the grid root's frame, limited to the grid, and the cell's corner poses blended there.
+void TrackAimTargetObject(Player* self, AimBlendGrid* grid, void* target)
 {
-    Quad16 q0;
-    Quad16 q1;
-    GridCell* w20;
-    s32 w24;
-    if (y != 0) {
-        f32 d = self->caneModeEndTime - g_gameClock.time;
-        if (d < g_gameClock.dt) {
-            d = g_gameClock.dt;
+    Quad16 targetPoint;
+    Quad16 aimPoint;
+    GridCell* cell;
+    f32 dist;
+    if (target != 0) {
+        f32 timeLeft = self->caneModeEndTime - g_gameClock.time;
+        if (timeLeft < g_gameClock.dt) {
+            timeLeft = g_gameClock.dt;
         }
-        PlaceFramePointInOwnerFrame(x, y, &q0, d);
-        FindNearestAcceptedPointOnSegment(x, &q0, &q1, &w20, &w24);
-        BlendCellCornerRecords(x, w20, &q1);
+        PlaceFramePointInOwnerFrame(grid, (FramePoint*)target, (Vec4*)&targetPoint, timeLeft);
+        FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
+        BlendCellCornerRecords(grid, cell, &aimPoint);
     }
 }
 
-// Takes the player's position into the path curve object's frame, asks the curve (method 12) for
-// the point it follows from the time in k, converts that point into the player's frame, finds the
-// nearest accepted point on the grid's cells and blends the cell's corner records toward it.
-void TrackAimTargetPoint(Player* self, AimBlendGrid* dst, PathCurveObject* src, f32* k)
+// Aims along a path: takes the player's position into the path curve object's frame, asks the
+// curve (findNearestNearLength) for its nearest point from the position *curvePos and updates it,
+// converts that point into the player's frame, limits it to the grid and blends the cell's corner
+// poses there.
+void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path, f32* curvePos)
 {
     Vec4 local;
     Vec4 onCurve;
-    Quad16 q2;
-    Quad16 q3;
-    GridCell* w40;
-    s32 w44;
-    TransformPointBetweenFrames(0, (PlacedObject*)src->parent, &self->worldPos, &local);
-    PathCurve* o = src->curve;
-    if (o->vt->findNearestNearLength != 0) {
-        o->vt->findNearestNearLength(o, *k, &local, 0, &onCurve, 0, 0, k);
+    Quad16 targetPoint;
+    Quad16 aimPoint;
+    GridCell* cell;
+    f32 dist;
+    TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->worldPos, &local);
+    PathCurve* curve = path->curve;
+    if (curve->vt->findNearestNearLength != 0) {
+        curve->vt->findNearestNearLength(curve, *curvePos, &local, 0, &onCurve, 0, 0, curvePos);
     }
-    TransformPointBetweenFrames((PlacedObject*)src->parent, (PlacedObject*)self, &onCurve, (Vec4*)&q2);
-    FindNearestAcceptedPointOnSegment(dst, &q2, &q3, &w40, &w44);
-    BlendCellCornerRecords(dst, w40, &q3);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, (PlacedObject*)self, &onCurve, (Vec4*)&targetPoint);
+    FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
+    BlendCellCornerRecords(grid, cell, &aimPoint);
 }

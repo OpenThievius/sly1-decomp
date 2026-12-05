@@ -13,6 +13,6 @@ void InitPathSpeedCollider(PathSpeedCollider* self);
 void StartPathSpeedCollider(PathSpeedCollider* self);
 void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt);
 void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt);
-void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 speed);
+void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 duration);
 
 #endif

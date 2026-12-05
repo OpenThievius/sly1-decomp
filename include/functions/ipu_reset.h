@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-void StartIpuInputForReset(u32 value);
+void StartIpuInputForReset(u32 control);
 void ResetIpu(void);
 
 #endif

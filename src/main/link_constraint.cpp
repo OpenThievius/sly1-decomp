@@ -26,6 +26,12 @@
 
 extern "C" f32 Arccosine(f32 x);
 
+// LinkRecord::linkFlags bits ApplyLinkConstraint reads (bit 2 is SetTurningColliderLinkFlag's).
+enum LinkChainFlag {
+    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
+    LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
+};
+
 // Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
 void InitHookSpot(void* object)
@@ -91,38 +97,6 @@ static inline Mat3 MulRotationValue(const Mat3& outer, const Mat3& inner) return
     Vu0::Q(copy2) = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, innerRows[2]);
 }
 
-// The same with inner's rows read through Vu0::Q, which CSE folds into frame offsets.
-static inline Mat3 MulRotationQ(const Mat3& outer, const Mat3& inner)
-{
-    const u128* outerRows = (const u128*)&outer;
-    u128 row0 = outerRows[0];
-    u128 row1 = outerRows[1];
-    u128 row2 = outerRows[2];
-    Vec4 copy0;
-    Vec4 copy1;
-    Vec4 copy2;
-    Mat3 product;
-    Vu0::Q(copy0) = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
-    Vu0::Q(copy1) = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
-    Vu0::Q(copy2) = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
-    return product;
-}
-
-// MulRotationQ with g++'s named return value.
-static inline Mat3 MulRotationQNamed(const Mat3& outer, const Mat3& inner) return product
-{
-    const u128* outerRows = (const u128*)&outer;
-    u128 row0 = outerRows[0];
-    u128 row1 = outerRows[1];
-    u128 row2 = outerRows[2];
-    Vec4 copy0;
-    Vec4 copy1;
-    Vec4 copy2;
-    Vu0::Q(copy0) = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
-    Vu0::Q(copy1) = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
-    Vu0::Q(copy2) = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
-}
-
 // The product outer inner of two rotations into out: inner's rows each rotated by outer's rows, loaded once,
 // each result row stored to the matrix local and then to its vector local, then the matrix
 // copied out (mul_rotation.h's MulRotationRowsX, the locals written by address rather than
@@ -146,26 +120,26 @@ static inline void MulRotationInto(Mat3* out, const Mat3& outer, const Mat3& inn
 
 // Poses a two-segment chain (upperBone above lowerBone, under top) so its end reaches the target stored in the
 // link record: two-bone inverse kinematics, the bend from the law of cosines on the segment
-// lengths, then a swing toward the target and a twist about it. Flag 2 first pulls self in when
-// out of reach; flag 1 also sets the spins from the target's velocity.
+// lengths, then a swing toward the target and a twist about it. LINK_CHAIN_LIMIT_REACH first pulls self in when
+// out of reach; LINK_CHAIN_FOLLOW_VELOCITY also sets the spins from the target's velocity.
 void ApplyLinkConstraint(PlacedObject* self)
 {
     typedef Vu0::Vec Vec;
-    LinkRecord* rec = self->linkRecord;
-    s32 flags = rec->linkFlags;
-    PlacedObject* upperBone = (PlacedObject*)rec->linkParent;
-    PlacedObject* lowerBone = (PlacedObject*)rec->chainEnd;
-    PlacedObject* top = (PlacedObject*)rec->chainTop;
+    LinkRecord* record = self->linkRecord;
+    s32 flags = record->linkFlags;
+    PlacedObject* upperBone = (PlacedObject*)record->linkParent;
+    PlacedObject* lowerBone = (PlacedObject*)record->chainEnd;
+    PlacedObject* top = (PlacedObject*)record->chainTop;
     // Out of reach: pull the end back to the chain's full length from the upper bone.
-    if (flags & 2) {
-        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rec->quads[1])));
+    if (flags & LINK_CHAIN_LIMIT_REACH) {
+        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(record->quads[1])));
         Vec4 to;
         Vec4 diff;
         *(Vec*)&diff = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos));
         f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
         if (reach < distance) {
             *(Vec*)&diff = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance));
-            *(Vec*)&to = Vu0::Add(Vec::Of(((PlacedObject*)rec->linkParent)->worldPos), Vec::Of(diff));
+            *(Vec*)&to = Vu0::Add(Vec::Of(((PlacedObject*)record->linkParent)->worldPos), Vec::Of(diff));
             SetPlacedObjectVelocity(self, (Vec4*)&g_zeroVector);
             TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &to, &to);
             self->desc02()->setPosition(self, &to);
@@ -173,9 +147,9 @@ void ApplyLinkConstraint(PlacedObject* self)
     }
     // Start from the bones' rest rotations.
     upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
-    LinkRecord* rb = lowerBone->linkRecord;
-    if (rb != 0 && (rb->flags & 3)) {
-        lowerBone->rot = MulRotationValue(rb->m[1], rb->m[0]);
+    LinkRecord* lowerRecord = lowerBone->linkRecord;
+    if (lowerRecord != 0 && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
+        lowerBone->rot = MulRotationValue(lowerRecord->m[1], lowerRecord->m[0]);
     } else {
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
@@ -184,7 +158,7 @@ void ApplyLinkConstraint(PlacedObject* self)
         upperBone->desc->recomputeFrame(upperBone);
     }
     // The target and the joints (end, elbow, shoulder) in the top's frame.
-    Vec4 target = *(Vec4*)&rec->quads[0];
+    Vec4 target = *(Vec4*)&record->quads[0];
     Vec4 vel = g_zeroVector;
     TransformStateToAncestorFrame(self, top, &target, 0, &vel, 0);
     Vec4 pos[4];
@@ -192,7 +166,7 @@ void ApplyLinkConstraint(PlacedObject* self)
     Vec4 vels[4];
     Vec4 spins[4];
     AccumulateFrameChain(lowerBone, top, 3, &pos[1], &rot[1], &vels[1], &spins[1]);
-    *(Vec*)&pos[0] = Vu0::Rotate(rot[1], Vec::Of(rec->quads[1]));
+    *(Vec*)&pos[0] = Vu0::Rotate(rot[1], Vec::Of(record->quads[1]));
     *(Vec*)&pos[0] = Vu0::Add(Vec::Of(pos[0]), Vec::Of(pos[1]));
     Vec4 upperSeg;
     Vec4 lowerSeg;
@@ -240,9 +214,9 @@ void ApplyLinkConstraint(PlacedObject* self)
     if (upperBone->desc->recomputeFrame != 0) {
         upperBone->desc->recomputeFrame(upperBone);
     }
-    // Flag 1: spins that follow the target's motion (elbow rate from the closing speed, the
+    // Spins that follow the target's motion (elbow rate from the closing speed, the
     // rest of the motion as a swing, plus the twist's rate).
-    if (flags & 1) {
+    if (flags & LINK_CHAIN_FOLLOW_VELOCITY) {
         Vec4 relVel;
         Vec4 spin;
         Vec4 work;

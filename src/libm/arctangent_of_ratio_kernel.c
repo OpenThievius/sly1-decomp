@@ -8,6 +8,14 @@
 f32 Arctangent(f32 x);
 f32 AbsoluteValue(f32 x);
 
+/* A float's bit fields: the sign, the magnitude (all but the sign), the exponent field of an
+ * infinity (a larger magnitude is a NaN), 1.0f, and the exponent's position. */
+#define FLOAT_SIGN_BIT 0x80000000
+#define FLOAT_MAGNITUDE_MASK 0x7FFFFFFF
+#define FLOAT_INFINITY_BITS 0x7F800000
+#define FLOAT_ONE_BITS 0x3F800000
+#define FLOAT_EXPONENT_SHIFT 23
+
 static const f32 g_tenToMinus30 = 1.0e-30f;
 static const f32 g_zero = 0.0f;
 static const f32 g_quarterPi = 7.8539818525e-01f;
@@ -25,14 +33,14 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     f32 angle;
 
     FLOAT_TO_BITS(xBits, x);
-    xMag = xBits & 0x7FFFFFFF;
+    xMag = xBits & FLOAT_MAGNITUDE_MASK;
     FLOAT_TO_BITS(yBits, y);
-    yMag = yBits & 0x7FFFFFFF;
+    yMag = yBits & FLOAT_MAGNITUDE_MASK;
     /* A NaN in, a NaN out; x = 1 is the plain arctangent. */
-    if (xMag > 0x7F800000 || yMag > 0x7F800000) {
+    if (xMag > FLOAT_INFINITY_BITS || yMag > FLOAT_INFINITY_BITS) {
         return x + y;
     }
-    if (xBits == 0x3F800000) {
+    if (xBits == FLOAT_ONE_BITS) {
         return Arctangent(y);
     }
     /* The quadrant: bit 0 the sign of y, bit 1 the sign of x. */
@@ -52,7 +60,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     if (xMag == 0) {
         return yBits < 0 ? -g_halfPi - g_tenToMinus30 : g_halfPi + g_tenToMinus30;
     }
-    if (xMag == 0x7F800000) {
+    if (xMag == FLOAT_INFINITY_BITS) {
         if (yMag == xMag) {
             switch (quadrantCase) {
             case 0:
@@ -77,11 +85,11 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
             }
         }
     }
-    if (yMag == 0x7F800000) {
+    if (yMag == FLOAT_INFINITY_BITS) {
         return yBits < 0 ? -g_halfPi - g_tenToMinus30 : g_halfPi + g_tenToMinus30;
     }
     /* Otherwise the arctangent of |y / x|, or its limits when the magnitudes are far apart. */
-    exponentGap = (yMag - xMag) >> 23;
+    exponentGap = (yMag - xMag) >> FLOAT_EXPONENT_SHIFT;
     if (exponentGap > 60) {
         angle = g_halfPi + 0.5f * g_piTail;
     } else if (xBits < 0 && exponentGap < -60) {
@@ -95,7 +103,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
         return angle;
     case 1:
         FLOAT_TO_BITS(angleBits, angle);
-        BITS_TO_FLOAT(angle, angleBits ^ 0x80000000);
+        BITS_TO_FLOAT(angle, angleBits ^ FLOAT_SIGN_BIT);
         return angle;
     case 2:
         return g_pi - (angle - g_piTail);

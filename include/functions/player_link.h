@@ -17,17 +17,17 @@ struct ThreeBlendRecord;
 struct Vec4;
 
 void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, void** out);
-void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const LinkVector* target, LinkRow* out);
+void SolvePlayerLinkSystem(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out);
 void PlacePlayerOnLinkedObject(Player* self);
 void TurnPlayerTowardLinkedObject(Player* self);
 void SyncPlayerTarget(Player* self);
 void ControlPlayerOnLinkedObject(Player* self, void* pad);
 void ReleaseFarPlayerLinks(Player* self);
-void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 flag);
+void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 hold);
 void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* offset);
 void GetLinkedObjectHeading(Player* self, f32* heading);
-void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB);
+void ComputePlayerLinkPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot);
 void UpdatePlayerLinkPose(Player* self);
-void GetPlayerPose(Player* self, f32 t, void* out, void* extra);
+void GetPlayerPose(Player* self, f32 time, void* rot, void* angularVel);
 
 #endif

@@ -8,8 +8,9 @@ void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
     s32 stepY;
 
     // Close, or play the cursor's movie.
-    if ((pad->flags & 0x9B0) != 0 || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(pad, 0x9B0);
+    if ((pad->flags & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
+        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;
     }
@@ -19,7 +20,7 @@ void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
             QueueMovieByIndex(self->cursor);
             return;
         }
-        StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     // Move the cursor; stepping off a row's end moves to the next or previous row.
@@ -32,18 +33,19 @@ void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
     pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
     {
-        s32 n = self->cursor;
-        s32 q = n / 4;
-        s32 r = n % 4;
-        if (stepX < 0 && r == 0)
+        s32 cursor = self->cursor;
+        s32 row = cursor / MOVIE_GRID_SIDE;
+        s32 column = cursor % MOVIE_GRID_SIDE;
+        if (stepX < 0 && column == 0)
             stepY = -1;
-        if (stepX > 0 && r == 3)
+        if (stepX > 0 && column == MOVIE_GRID_SIDE - 1)
             stepY = 1;
-        s32 dy = stepY + 4;
-        s32 dx = stepX + 4;
-        q = (q + dy) % 4;
-        r = (r + dx) % 4;
-        self->cursor = q * 4 + r;
+        // Add a whole side first so that a step of -1 stays positive before the modulo.
+        s32 rowStep = stepY + MOVIE_GRID_SIDE;
+        s32 columnStep = stepX + MOVIE_GRID_SIDE;
+        row = (row + rowStep) % MOVIE_GRID_SIDE;
+        column = (column + columnStep) % MOVIE_GRID_SIDE;
+        self->cursor = row * MOVIE_GRID_SIDE + column;
     }
-    StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }

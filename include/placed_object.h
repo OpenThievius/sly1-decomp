@@ -237,6 +237,8 @@ struct PlacedObject : BaseObject {
     void* keyedValues;      // 0x2BC
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
     StartKeyNode* keys;     // 0x2C4: slot 16 resolves each and empties the list
+// flags bit 32: the object is hidden, not drawn (UpdateSwitchedCollider, ApplyTintBlendColliderTint).
+#define PLACED_OBJECT_FLAG_HIDDEN (1ULL << 32)
     union {
         u64 flags;          // 0x2C8
         struct {

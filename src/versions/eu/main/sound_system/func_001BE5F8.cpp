@@ -10,28 +10,28 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (self == 0) {
         return;
     }
-    // The stream's disc location, each word kept XORed with a mask; none, no stream.
-    KeyId l;
-    KeyId* p;
+    // The stream's disc location; none, no stream. (Reached through a pointer, as retail keeps
+    // its address in a register; naming the local directly changes the code.)
+    KeyId location;
+    KeyId* key;
     if (HasStreamVoice() != 0) {
         StopStreamVoice();
     }
-    p = &l;
-    ClearKeyId(p);
-    s32 b = self->wordB ^ self->maskB;
-    p->second = b;
-    p->first = self->wordA ^ self->maskA;
-    if (b == 0) {
+    key = &location;
+    ClearKeyId(key);
+    if (DecodeKeyLocation(key, self) == 0) {
         return;
     }
-    s32 h = StartStreamedVoice(p->first, 0, 0, 0, 0x400, 0, 2, 0, 0, 0);
-    if (h == 0) {
+    s32 voice = StartStreamedVoice(key->first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 0);
+    if (voice == 0) {
         return;
     }
-    g_streamVoice = h;
+    g_streamVoice = voice;
     g_streamVoiceLocked = 1;
     g_streamVoicePending = 0;
-    SetVolumeChannelFactor(8, 1, 0.5f);
-    SetVolumeChannelFactor(8, 0, 0.5f);
-    SetVolumeChannelFactor(8, 3, 0.5f);
+    // Duck every channel but channel 2 to one half (UpdateSoundEmitters restores them). Three
+    // calls: a shared helper taking the factor stops GCC keeping 0.5 in one register.
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, 0.5f);
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, 0, 0.5f);
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, 3, 0.5f);
 }

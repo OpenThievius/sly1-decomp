@@ -10,7 +10,7 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
     // arrives.
     for (i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
-    while ((s32)g_iopReplyBuffer) {
+    while (g_iopReplyBuffer != 0) {
         PollIopCommands();
         SyncDataCache(0);
     }
@@ -22,9 +22,9 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
         SyncDataCache(0);
     }
     if (size)
-        CallRemoteService(&g_iopCommandRpc, id, 1, g_iopCommandArgs, size, &g_iopCommandReply, 0xC, 0, 0);
+        CallRemoteService(&g_iopCommandRpc, id, REMOTE_CALL_NO_WAIT, g_iopCommandArgs, size, &g_iopCommandReply, IOP_COMMAND_REPLY_BYTES, 0, 0);
     else
-        CallRemoteService(&g_iopCommandRpc, id, 1, 0, 0, &g_iopCommandReply, 0xC, 0, 0);
+        CallRemoteService(&g_iopCommandRpc, id, REMOTE_CALL_NO_WAIT, 0, 0, &g_iopCommandReply, IOP_COMMAND_REPLY_BYTES, 0, 0);
     while (!IsIopReplyReady()) {
     }
     result = g_iopCommandReply.result;

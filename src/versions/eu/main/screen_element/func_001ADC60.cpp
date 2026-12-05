@@ -14,19 +14,19 @@ const char* GetTextTableEntry(s32 id);
 void InitTitleElement(PalTitleElement* self)
 {
     SetupScreenElementText(self);
-    Font* in = self->font;
+    Font* font = self->font;
     // the class's this-adjustment from its vtable, not a field
-    self->font = in->vt->clone((Font*)((u8*)in + in->vt->adj1), D_eu_0027DB98, D_eu_0027DB9C);
-    if (GetFontById(2) != 0) {
+    self->font = font->vt->clone((Font*)((u8*)font + font->vt->adj1), D_eu_0027DB98, D_eu_0027DB9C);
+    if (GetFontById(FONT_ID_COUNTER) != 0) {
         self->frame = &D_eu_0027DBA0;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
-    AnimRecord* r = FindAnimRecord(0x493);
-    self->icon = r;
-    if (r != 0) {
-        SetScreenElementSize(self, 366.75f, 165.75f);
+    AnimRecord* logo = FindAnimRecord(TITLE_LOGO_ANIM_RECORD);
+    self->icon = logo;
+    if (logo != 0) {
+        SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
-        const char* text = GetTextTableEntry(0xB);
+        const char* text = GetTextTableEntry(0xB);     // the game's title
         self->vt->setText((ScreenElement*)self, text);
     }
 }

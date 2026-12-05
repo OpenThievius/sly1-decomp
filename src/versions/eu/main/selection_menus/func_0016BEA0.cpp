@@ -7,36 +7,37 @@
 // at +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
 // (GetTextTableEntry), drawn through a text reader (InitWideTextReader, DrawWrappedAlignedText)
 // whose 0xC0-byte buffer is declared after the colour's block; the cells go through
-// DrawFontString; the line's y is scaled by 0.5462963f and offset by 1920.0f.
+// DrawFontString; the line goes through PalScreenToGs.
 const char* GetTextTableEntry(s32 id);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
 void DrawMovieSelector(PalMovieSelector* self)
 {
-    S32P frameColor;
-    PalCaptionLayout out;
+    S32P boxColor;
+    PalCaptionLayout layout;
 
-    // The frame, faded by the element's blend.
-    frameColor = self->colorWord;
-    ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
-    f32 p = self->w;
-    f32 q = self->h;
-    s32 held = frameColor.v;
-    out.Pos(self->x, self->y);
-    out.Size(p, q);
+    // The box, faded by the element's blend.
+    boxColor = self->colorWord;
+    FadeColorAlpha(&boxColor, self->blend);
+    f32 width = self->w;
+    f32 height = self->h;
+    s32 boxColorBits = boxColor.v;
+    layout.Pos(self->x, self->y);
+    layout.Size(width, height);
     {
         S32P slot;
-        slot.v = held;
+        slot.v = boxColorBits;
         s32* color = &slot.v;
-        out.Color(color);
-        out.SetHorizontalAlign(0);
-        out.SetVerticalAlign(1);
-        out.SetVerticalPlacement(0);
-        FrameStyle* h = self->frame;
-        if (h != 0) {
-            slot = *(S32P*)&h->color;
-            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
-            CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
+        layout.Color(color);
+        layout.SetHorizontalAlign(0);
+        layout.SetVerticalAlign(1);
+        layout.SetVerticalPlacement(0);
+        // The frame, its colour faded for the draw and then put back (written out, as US).
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            slot = *(S32P*)&frame->color;
+            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }
     }
@@ -45,45 +46,44 @@ void DrawMovieSelector(PalMovieSelector* self)
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     f32 half = 0.5f;
-    PalTextReader loc;
-    InitWideTextReader(&loc, title, self->font, 0);
-    PalCaptionLayout* o = &out;
-    o->Draw(&loc, 0, &g_gsPacketWriter);
-    f32 left = 18.0f;
-    f32 gap = 12.0f;
-    Font* f = GetFontById(4);
-    PushUniformFontScale(f, 1.3f);
-    f32 cellW = f->Width('_');
-    f32 cellH = (f32)f->height * f->sy;
-    f32 y0 = self->y + (f32)self->font->height * self->font->sy + gap + cellH * half;
-    f32 x0 = self->x + left + cellW * half;
-    f32 dx = f->Width('_') + left;
-    f32 dy = (f32)f->height * f->sy + gap;
-    out.w = 0;
-    out.h = 0;
-    o->verticalAlign = TEXT_ALIGN_CENTER;
-    o->palVerticalAlign = TEXT_ALIGN_CENTER;
-    for (s32 i = 0; i < 4; i++) {
-        f32 y = y0 + (f32)i * dy;
-        for (s32 j = 0; j < 4; j++) {
-            f32 x = x0 + (f32)j * dx;
-            s32 n = i * 4 + j;
-            char s[2] = { IsMovieUnlocked(n) != 0 ? 'a' + n : '_', 0 };
-            out.x = x;
-            out.y = y;
-            f32 k = 1.0f;
-            if (n == self->cursor)
-                k = (k - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
-            f32 v = self->blend * (k * 1.3f);
-            PushFontScale(f, v, v);
-            DrawFontString(f, s, (TextBoxLayout*)&out, 0, &g_gsPacketWriter);
-            PopFontScale(f);
+    PalTextReader reader;
+    InitWideTextReader(&reader, title, self->font, 0);
+    PalCaptionLayout* textLayout = &layout;
+    textLayout->Draw(&reader, 0, &g_gsPacketWriter);
+    f32 columnGap = 18.0f;
+    f32 rowGap = 12.0f;
+    Font* cellFont = GetFontById(4);
+    PushUniformFontScale(cellFont, 1.3f);
+    f32 cellWidth = cellFont->Width('_');
+    f32 cellHeight = (f32)cellFont->height * cellFont->sy;
+    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * half;
+    f32 firstColumnX = self->x + columnGap + cellWidth * half;
+    f32 columnPitch = cellFont->Width('_') + columnGap;
+    f32 rowPitch = (f32)cellFont->height * cellFont->sy + rowGap;
+    layout.w = 0;
+    layout.h = 0;
+    textLayout->verticalAlign = TEXT_ALIGN_CENTER;
+    textLayout->palVerticalAlign = TEXT_ALIGN_CENTER;
+    for (s32 row = 0; row < MOVIE_GRID_SIDE; row++) {
+        f32 y = firstRowY + (f32)row * rowPitch;
+        for (s32 column = 0; column < MOVIE_GRID_SIDE; column++) {
+            f32 x = firstColumnX + (f32)column * columnPitch;
+            s32 movie = row * MOVIE_GRID_SIDE + column;
+            char letter[2] = { IsMovieUnlocked(movie) != 0 ? 'a' + movie : '_', 0 };
+            layout.x = x;
+            layout.y = y;
+            f32 factor = 1.0f;
+            if (movie == self->cursor)
+                factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
+            f32 scale = self->blend * (factor * 1.3f);
+            PushFontScale(cellFont, scale, scale);
+            DrawFontString(cellFont, letter, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
+            PopFontScale(cellFont);
         }
     }
     // The line under the title.
-    PopFontScale(f);
-    s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.5462963f + 1920.0f) * 16.0f);
-    S32P slot = *(S32P*)((u8*)&g_movieSelectorFrame + 0x18);
-    DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
-                    (S32P*)&slot, 0);
+    PopFontScale(cellFont);
+    s32 lineY = PalScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
+    S32P lineColor = *(S32P*)&g_movieSelectorFrame.color;
+    DrawLineSegment(PalScreenToGs::X(self->x), lineY, 0, PalScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }

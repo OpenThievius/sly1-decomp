@@ -45,12 +45,33 @@
 #include "functions/buffered_stream.h"
 #include "dma_channel.h"
 #include "script_list.h"
+#include "ee_registers.h"
+#include "packet_writer.h"
 
 struct ScriptScope;
 struct MarkEntry;
 struct MarkStacks;
 
+// Takes the next argument word from a variadic list (each argument has an 8-byte slot).
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
+
+// Property ids from this one up are not in the descriptor registry: they are the object's keyed
+// (extra) properties.
+#define PROPERTY_EXTRA_ID_FIRST 0x495
+
+// PropertyDescriptor::target's second argument: the object is wanted for a read or a write
+// [inference: ReadPropertyValue passes 0, WritePropertyValue 1].
+#define PROPERTY_TARGET_READ 0
+#define PROPERTY_TARGET_WRITE 1
+
+// The case labels of the integer property types (ScriptArgKind): ARG_INT, ARG_ID, ARG_CLASS_KIND,
+// ARG_SOUND_ID, ARG_LEVEL and the unnamed 8, 16 and 17, all read and written as an int.
+#define CASE_INT_ARG_KINDS \
+    case ARG_INT: case ARG_ID: case ARG_CLASS_KIND: case 8: \
+    case ARG_SOUND_ID: case ARG_LEVEL: case 16: case 17
+
+// The scratchpad transfers' chains: at most this many blocks each.
+#define SPR_TRANSFER_MAX_BLOCKS 8
 
 // An entry of World::scriptEntries: an expression read from the level and the scope it was evaluated in
 // (0 until EvalScriptEntry evaluates it).
@@ -67,14 +88,15 @@ typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters
 // A DMA tag of a chain (two doublewords; StartToSprChain writes the first).
 struct DmaTag { u64 lo; u64 hi; };
 
-// The payloads of script values of kind 10 and 11 (two and three words), copied word by word.
+// The payloads of script values of kinds ARG_PAIR and ARG_TRIPLE (two and three words), copied
+// word by word.
 struct ScriptPair { s32 w[2]; };
 struct ScriptTriple { s32 w[3]; };
 
 extern u8 g_markStacks[];
-// The tags of the two transfers' chains (8 each, read uncached).
-extern DmaTag g_sprChainTagsA[8];
-extern DmaTag g_sprChainTagsB[8];
+// The tags of the two transfers' chains (one per block, read uncached).
+extern DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS];
+extern DmaTag g_sprChainTagsB[SPR_TRANSFER_MAX_BLOCKS];
 extern u32 g_scriptStreamExtras;
 
 void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
@@ -91,15 +113,15 @@ ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key,
 void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 
-// Transfer i's record, cleared, with its tags read uncached (0x20000000) and its first tag's
-// scratchpad address: the static initialiser (ConstructScratchpadTransfers) builds the two in a temporary and
-// copies each into g_sprTransfers.
-static inline SprTransfer MakeSprTransfer(s32 i)
+// Transfer index's record, cleared, with its tags read uncached and its first tag's scratchpad
+// address (each transfer has half the scratchpad): the static initialiser
+// (ConstructScratchpadTransfers) builds the two in a temporary and copies each into g_sprTransfers.
+static inline SprTransfer MakeSprTransfer(s32 index)
 {
     SprTransfer transfer;
-    FillMemory(&transfer, 0, 0x50);
-    transfer.tags = (DmaTag*)((u32)(i != 0 ? g_sprChainTagsB : g_sprChainTagsA) | 0x20000000);
-    transfer.base = 0x70000000 + i * 0x2000;
+    FillMemory(&transfer, 0, sizeof(SprTransfer));
+    transfer.tags = (DmaTag*)((u32)(index != 0 ? g_sprChainTagsB : g_sprChainTagsA) | EE_UNCACHED);
+    transfer.base = EE_SCRATCHPAD + index * SPR_BUFFER_SIZE;
     return transfer;
 }
 
@@ -109,10 +131,17 @@ static inline SprTransfer MakeSprTransfer(s32 i)
 SprTransfer g_sprTransfers[2] = { MakeSprTransfer(0), MakeSprTransfer(1) };
 s32 g_sprTransferIndex = 0;
 
-// Reads a world's script entry table from a stream: the count and the expression chain of each
-// entry (skipping the extra blocks when the stream carries them), then makes the world's script
-// scope (a collector root), defines its variable scopeVariableId as the empty list and evaluates
-// each entry in turn.
+// Script entry index of the world (retail adds the entry's offset to the table's address, in that
+// order; `table + index` adds them the other way round).
+static inline WorldScriptEntry* WorldScriptEntryAt(World* world, s32 index)
+{
+    return (WorldScriptEntry*)((index << 3) + (s32)world->scriptEntries);
+}
+
+// Reads a world's script entry table from a stream while the world loads: the count and the
+// expression chain of each entry (skipping the extra blocks when the stream carries them), then
+// makes the world's script scope (a collector root), defines its variable scopeVariableId as the
+// empty list and evaluates each entry in turn.
 void LoadScriptEntryTable(World* self, BufferedStream* stream)
 {
     ScriptValue emptyList;
@@ -127,20 +156,25 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     s32 variableCount = ReadBufferedU32(stream);
     s32 extraBlockCount = ReadBufferedU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
-        {
-            WorldScriptEntry* entry = (WorldScriptEntry*)self->scriptEntries + i;
-            entry->expr = ReadScriptValueChain(stream);
-            entry->scope = 0;
-            if (g_scriptStreamExtras) {
-                SkipBufferedBlock(stream);
-                SkipBufferedBlock(stream);
-                SkipBufferedBlock(stream);
-            }
+        // indexed as an array here: WorldScriptEntryAt's offset-first sum allocates differently
+        WorldScriptEntry* entry = (WorldScriptEntry*)self->scriptEntries + i;
+        entry->expr = ReadScriptValueChain(stream);
+        entry->scope = 0;
+        if (g_scriptStreamExtras) {
+            SkipBufferedBlock(stream);
+            SkipBufferedBlock(stream);
+            SkipBufferedBlock(stream);
         }
     }
     if (g_scriptStreamExtras) {
-        if (variableCount > 0) { s32 k = variableCount; do SkipBufferedBlock(stream); while (--k); }
-        if (extraBlockCount > 0) { s32 k = extraBlockCount; do SkipBufferedBlock(stream); while (--k); }
+        if (variableCount > 0) {
+            s32 left = variableCount;
+            do SkipBufferedBlock(stream); while (--left);
+        }
+        if (extraBlockCount > 0) {
+            s32 left = extraBlockCount;
+            do SkipBufferedBlock(stream); while (--left);
+        }
     }
     // The world's script scope, kept from collection, with its variable defined as the empty list
     ScriptScope* scope = NewScriptScope();
@@ -148,9 +182,9 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     self->scriptScope = scope;
     AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)scope);
     self->scopeVariableId = variableCount;
-    SetScriptValueTag(&emptyList, 0);
+    SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
     DefineScriptVariable(&defined, (ScriptScope*)self->scriptScope, self->scopeVariableId, &emptyList);
-    DestroyScriptValue(&defined, 2);
+    DestroyScriptValue(&defined, SCRIPT_VALUE_LOCAL);
     // Evaluate every entry once
     if (self->scriptEntryCount > 0) {
         do {
@@ -158,11 +192,11 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
             EvalScriptEntry(&evaluated, i, self);
             i++;
             AssignScriptValue(&defined, &evaluated);
-            DestroyScriptValue(&evaluated, 2);
-            DestroyScriptValue(&defined, 2);
+            DestroyScriptValue(&evaluated, SCRIPT_VALUE_LOCAL);
+            DestroyScriptValue(&defined, SCRIPT_VALUE_LOCAL);
         } while (i < self->scriptEntryCount);
     }
-    DestroyScriptValue(&emptyList, 2);
+    DestroyScriptValue(&emptyList, SCRIPT_VALUE_LOCAL);
 }
 
 // Gives the scope of script entry index in the world (null for -1), marking it as a root to keep.
@@ -171,32 +205,32 @@ ScriptScope* GetScriptEntryScope(s32 index, World* self)
     if (index == -1) {
         return 0;
     } else {
-        WorldScriptEntry* entry = (WorldScriptEntry*)((index << 3) + (u32)self->scriptEntries);
-        ScriptScope* scope = entry->scope;
+        ScriptScope* scope = WorldScriptEntryAt(self, index)->scope;
         if (scope != 0) AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)scope);
         return scope;
     }
 }
 
 // Runs script entry index of a world once: when the entry has an expression and no scope yet, makes
-// it a scope and evaluates the expression in it. Gives back the empty result (tag 0x22) either way.
+// it a scope and evaluates the expression in it. Gives back SCRIPT_TAG_NOTHING either way.
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx)
 {
-    s32 off = index << 3;
     ScriptValue result;
-    WorldScriptEntry* entry;
     InitScriptValue(&result);
-    entry = (WorldScriptEntry*)(off + (s32)ctx->scriptEntries);
+    WorldScriptEntry* entry = WorldScriptEntryAt(ctx, index);
     if (entry->expr != 0 && entry->scope == 0) {
         ScriptValue value;
-        ((WorldScriptEntry*)(off + (s32)ctx->scriptEntries))->scope = NewScriptScope();
-        EvalScriptExpression(&value, ((WorldScriptEntry*)(off + (s32)ctx->scriptEntries))->expr, ((WorldScriptEntry*)(off + (s32)ctx->scriptEntries))->scope);
+        // the entry is looked up again after the call, as retail reloads the table's address
+        ScriptScope* scope = NewScriptScope();
+        WorldScriptEntryAt(ctx, index)->scope = scope;
+        entry = WorldScriptEntryAt(ctx, index);
+        EvalScriptExpression(&value, entry->expr, entry->scope);
         AssignScriptValue(&result, &value);
-        DestroyScriptValue(&value, 2);
+        DestroyScriptValue(&value, SCRIPT_VALUE_LOCAL);
     }
-    SetScriptValueTag(&result, 0x22);
+    SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     CopyConstructScriptValue(self, &result);
-    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
     return self;
 }
 
@@ -210,11 +244,11 @@ PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
 
     while (lo <= hi) {
         s32 mid = (lo + hi) >> 1;
-        s32 k = items[mid].id;
-        if (k == key) {
+        s32 midId = items[mid].id;
+        if (midId == key) {
             return items[mid].prop;
         }
-        if (key < k) {
+        if (key < midId) {
             hi = mid - 1;
         } else {
             lo = mid + 1;
@@ -224,8 +258,8 @@ PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
 }
 
 // Builds a script value holding a list that the callback fills (it gets the builder, with the given
-// type); an empty list becomes the tag value 0.
-ScriptValue* BuildScriptListFromCallback(ScriptValue* self, void* ctx, s32 type, PropertyGetter cb)
+// type); an empty list becomes SCRIPT_TAG_EMPTY_LIST.
+ScriptValue* BuildScriptListFromCallback(ScriptValue* self, void* ctx, s32 type, PropertyGetter fill)
 {
     ScriptValue result;
     ScriptListBuilder builder;
@@ -233,187 +267,184 @@ ScriptValue* BuildScriptListFromCallback(ScriptValue* self, void* ctx, s32 type,
     builder.type = type;
     builder.head = 0;
     builder.tail = 0;
-    cb(ctx, &builder);
+    fill(ctx, &builder);
     if (builder.head != 0) {
         SetScriptValueChain(&result, builder.head);
     } else {
-        SetScriptValueTag(&result, 0);
+        SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
     }
     CopyConstructScriptValue(self, &result);
-    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
     return self;
 }
 
-// Reads an object's property into a script value: by the descriptor's flags it is a callable
-// reference to the property's function (flag 1), a field read directly at an offset, or the result
-// of a getter method or function, converted by the property's type (int, float, bool, vector,
-// matrix, four-float vector, pair, triple, pointer, or a list from a callback).
+// Reads an object's property into a script value (GetObjectProperty, and AppendPropertyToScriptList
+// for list elements): by the descriptor's flags it is a callable reference to the property's
+// method (PROP_CALLABLE), a field read directly at an offset (PROP_GET_FIELD), or the result of a
+// getter method or function, converted by the property's type (int, float, bool, vector, matrix,
+// pair, triple, word, object pointer, or a list the getter fills).
 ScriptValue* ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* desc)
 {
     ScriptValue result;
     ScriptValue list;
-    s32 intResult, boolResult, flagsResult, pointerResult;
+    s32 intResult, boolResult, wordResult, pointerResult;
     f32 floatResult;
-    char* field;
-    PropertyGetter fn;
+    char* source;           // the field's address, or the object the getter is called on
+    PropertyGetter getter;
     InitScriptValue(&result);
-    // Flag 1: a callable reference to the property's method, with the object and the argument
-    // count
-    if (desc->flags & 1) {
+    // A callable reference to the property's method, with the object and the argument count
+    if (desc->flags & PROP_CALLABLE) {
         sptr* payload = (sptr*)TakeZeroedPoolEntry();
         payload[0] = (sptr)base;
         payload[1] = desc->method;
         payload[2] = desc->argCount;
         SetScriptValueIntC(&result, (s32)payload);
-    } else if (desc->flags & 2) {
-        // Flag 2: a field at an offset, in the object or in the object the target function gives
-        if (desc->flags & 0x1000) {
-            field = (char*)desc->target(base, 0) + desc->getter;
+    } else if (desc->flags & PROP_GET_FIELD) {
+        // A field at an offset, in the object or in the object the target function gives
+        if (desc->flags & PROP_IN_TARGET) {
+            source = (char*)desc->target(base, PROPERTY_TARGET_READ) + desc->getter;
         } else {
-            field = (char*)base + desc->getter;
+            source = (char*)base + desc->getter;
         }
         switch (desc->type) {
-        // The integer types
-        case 5: case 6: case 7: case 8:
-        case 14: case 15: case 16: case 17:
-            SetScriptValueInt(&result, *(s32*)field);
+        CASE_INT_ARG_KINDS:
+            SetScriptValueInt(&result, *(s32*)source);
             break;
-        case 1:
-            SetScriptValueFloat(&result, *(f32*)field);
+        case ARG_FLOAT:
+            SetScriptValueFloat(&result, *(f32*)source);
             break;
-        case 0:
-            SetScriptValueBool(&result, *(s32*)field);
+        case ARG_BOOL:
+            SetScriptValueBool(&result, *(s32*)source);
             break;
-        case 2: {
+        case ARG_VECTOR_A: {
             Quad16* payload = (Quad16*)AcquireVectorAPayload();
-            *payload = *(Quad16*)field;
+            *payload = *(Quad16*)source;
             SetScriptValueVectorA(&result, (f32*)payload);
             break;
         }
-        case 4: {
+        case ARG_MATRIX: {
             void* payload = AcquireMatrixPayload();
-            CopyRotationMatrix((Quad16*)payload, (const Quad16*)field);
+            CopyRotationMatrix((Quad16*)payload, (const Quad16*)source);
             SetScriptValueMatrix(&result, (f32*)payload);
             break;
         }
-        case 9: {
+        case ARG_VECTOR_B: {
             Quad16* payload = (Quad16*)AcquireVectorBPayload();
-            *payload = *(Quad16*)field;
+            *payload = *(Quad16*)source;
             SetScriptValueVectorB(&result, (f32*)payload);
             break;
         }
-        case 10: {
+        case ARG_PAIR: {
             ScriptPair* payload = (ScriptPair*)AcquirePairPayload();
-            *payload = *(ScriptPair*)field;
+            *payload = *(ScriptPair*)source;
             SetScriptValuePair(&result, (f32*)payload);
             break;
         }
-        case 11: {
+        case ARG_TRIPLE: {
             ScriptTriple* payload = (ScriptTriple*)AcquireTriplePayload();
-            *payload = *(ScriptTriple*)field;
+            *payload = *(ScriptTriple*)source;
             SetScriptValueTriple(&result, (f32*)payload);
             break;
         }
-        // Type 13 has no value
-        case 13:
+        case ARG_NONE:
             break;
-        // Flags (0x1000) are read as integers, pointers (0x2000) as pointers
+        // Words are read as integers, object pointers as pointers
         default:
-            if (desc->type & 0x1000) {
-                SetScriptValueInt(&result, *(s32*)field);
-            } else if (desc->type & 0x2000) {
-                SetScriptValuePointerB(&result, (void*)*(s32*)field);
+            if (desc->type & ARG_WORD) {
+                SetScriptValueInt(&result, *(s32*)source);
+            } else if (desc->type & ARG_OBJECT) {
+                SetScriptValuePointerB(&result, (void*)*(s32*)source);
             }
             break;
         }
     } else {
-        // Otherwise the getter writes the value: a function (flag 4) or a method slot of the
-        // object
-        if (desc->flags & 0x1000) {
-            field = (char*)desc->target(base, 0);
+        // Otherwise the getter writes the value: a function (PROP_GET_FUNCTION) or a method slot
+        // of the object, called on the object or on the one the target function gives
+        if (desc->flags & PROP_IN_TARGET) {
+            source = (char*)desc->target(base, PROPERTY_TARGET_READ);
         } else {
-            field = (char*)base;
+            source = (char*)base;
         }
-        if (desc->flags & 4) {
-            fn = (PropertyGetter)desc->getter;
+        if (desc->flags & PROP_GET_FUNCTION) {
+            getter = (PropertyGetter)desc->getter;
         } else {
-            fn = *(PropertyGetter*)(*(char**)base + desc->getter);
+            getter = *(PropertyGetter*)(*(char**)base + desc->getter);
         }
         switch (desc->type) {
-        case 5: case 6: case 7: case 8:
-        case 14: case 15: case 16: case 17:
-            fn(field, &intResult);
+        CASE_INT_ARG_KINDS:
+            getter(source, &intResult);
             SetScriptValueInt(&result, intResult);
             break;
-        case 1:
-            fn(field, &floatResult);
+        case ARG_FLOAT:
+            getter(source, &floatResult);
             SetScriptValueFloat(&result, floatResult);
             break;
-        case 0:
-            fn(field, &boolResult);
+        case ARG_BOOL:
+            getter(source, &boolResult);
             SetScriptValueBool(&result, boolResult);
             break;
-        case 2: {
+        case ARG_VECTOR_A: {
             void* payload = AcquireVectorAPayload();
-            fn(field, payload);
+            getter(source, payload);
             SetScriptValueVectorA(&result, (f32*)payload);
             break;
         }
-        case 4: {
+        case ARG_MATRIX: {
             void* payload = AcquireMatrixPayload();
-            fn(field, payload);
+            getter(source, payload);
             ResetMatrixHomogeneous((HomogeneousMatrix*)payload);
             SetScriptValueMatrix(&result, (f32*)payload);
             break;
         }
-        case 9: {
+        case ARG_VECTOR_B: {
             void* payload = AcquireVectorBPayload();
-            fn(field, payload);
+            getter(source, payload);
             SetScriptValueVectorB(&result, (f32*)payload);
             break;
         }
-        case 10: {
+        case ARG_PAIR: {
             void* payload = AcquirePairPayload();
-            fn(field, payload);
+            getter(source, payload);
             SetScriptValuePair(&result, (f32*)payload);
             break;
         }
-        case 11: {
+        case ARG_TRIPLE: {
             void* payload = AcquireTriplePayload();
-            fn(field, payload);
+            getter(source, payload);
             SetScriptValueTriple(&result, (f32*)payload);
             break;
         }
-        case 13:
+        case ARG_NONE:
             break;
         default:
-            // A negative type is a list the getter fills
+            // A list kind (sign bit set) is a list the getter fills, from the object itself
             if (desc->type < 0) {
-                BuildScriptListFromCallback(&list, base, desc->type & 0x7fffffff, fn);
+                BuildScriptListFromCallback(&list, base, desc->type & ~ARG_LIST, getter);
                 AssignScriptValue(&result, &list);
-                DestroyScriptValue(&list, 2);
-            } else if (desc->type & 0x1000) {
-                fn(field, &flagsResult);
-                SetScriptValueInt(&result, flagsResult);
-            } else if (desc->type & 0x2000) {
-                fn(field, &pointerResult);
+                DestroyScriptValue(&list, SCRIPT_VALUE_LOCAL);
+            } else if (desc->type & ARG_WORD) {
+                getter(source, &wordResult);
+                SetScriptValueInt(&result, wordResult);
+            } else if (desc->type & ARG_OBJECT) {
+                getter(source, &pointerResult);
                 SetScriptValuePointerB(&result, (void*)pointerResult);
             }
             break;
         }
     }
     CopyConstructScriptValue(out, &result);
-    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
     return out;
 }
 
-// Converts value as a property of the builder's type and appends it, as a new node, to the list.
+// Converts value as a property of the builder's type and appends it, as a new node, to the list
+// (the list getters of ARG_LIST properties call it for each element, through the builder).
 s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
 {
     PropertyDescriptor desc;
     ScriptValue converted;
-    FillMemory(&desc, 0, 0x20);
-    desc.flags = 2;
+    FillMemory(&desc, 0, sizeof(PropertyDescriptor));
+    desc.flags = PROP_GET_FIELD;
     desc.type = self->type;
     desc.getter = 0;
     ScriptValueNode* node = NewScriptValueNode();
@@ -421,7 +452,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     // nothing back
     ((void (*)(ScriptValue*, void*, PropertyDescriptor*))ReadPropertyValue)(&converted, value, &desc);
     AssignScriptValue(node, &converted);
-    DestroyScriptValue(&converted, 2);
+    DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
     if (self->head != 0) {
         self->tail->next = node;
     } else {
@@ -431,9 +462,9 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     return 1;
 }
 
-// Whether the value at val, read as the filter's property type (float, bool, int-like or pointer),
-// equals any element of the script list in the filter; no list, or a type that cannot be compared
-// (vectors, matrices and the like), gives 0.
+// Whether the value at val, read as the filter's property type (float, bool, int-like, word or
+// object pointer), equals any element of the script list in the filter; no list, or a type that
+// cannot be compared (vectors, matrices and the like), gives 0.
 s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
 {
     ScriptValue probe;
@@ -443,20 +474,21 @@ s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
     if (node) {
         // The value as a script value of the filter's type; the payload types cannot be compared
         switch (filter->type) {
-        case 1:
+        case ARG_FLOAT:
             SetScriptValueFloat(&probe, *(f32*)val);
             break;
-        case 0:
+        case ARG_BOOL:
             SetScriptValueBool(&probe, *(s32*)val);
             break;
-        case 2: case 4: case 9: case 10: case 11: case 13:
+        case ARG_VECTOR_A: case ARG_MATRIX: case ARG_VECTOR_B: case ARG_PAIR: case ARG_TRIPLE: case ARG_NONE:
+            break;
+        CASE_INT_ARG_KINDS:
+            SetScriptValueInt(&probe, *(s32*)val);
             break;
         default:
-            if (filter->type & 0x1000) {
-        case 5: case 6: case 7: case 8:
-        case 14: case 15: case 16: case 17:
+            if (filter->type & ARG_WORD) {
                 SetScriptValueInt(&probe, *(s32*)val);
-            } else if (filter->type & 0x2000) {
+            } else if (filter->type & ARG_OBJECT) {
                 SetScriptValuePointerB(&probe, *(void**)val);
             }
             break;
@@ -464,21 +496,22 @@ s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
         // Look for it in the list
         while (node) {
             if (AreScriptValuesEqual(node, &probe)) {
-                DestroyScriptValue(&probe, 2);
+                DestroyScriptValue(&probe, SCRIPT_VALUE_LOCAL);
                 return 1;
             }
             node = node->next;
         }
     }
-    DestroyScriptValue(&probe, 2);
+    DestroyScriptValue(&probe, SCRIPT_VALUE_LOCAL);
     return 0;
 }
 
-// Stores n script values into the memory at the pointers dsts, each by its kind from kinds: an int
-// or a float is converted from the other number type if need be, a matrix, vector, pair or triple
-// is copied from its payload, and bool and pointer kinds store the value's word. Gives back the
-// empty result.
-ScriptValue* StoreScriptArguments(ScriptValue* out, s32 n, ScriptValue* args, const u32* kinds, void** dsts)
+// Stores count script values into the memory at the pointers dsts, each by its kind from kinds
+// (ScriptArgKind): an int or a float is converted from the other number type if need be, a
+// matrix, vector, pair or triple is copied from its payload, and bool, word and object kinds store
+// the value's word. Gives back SCRIPT_TAG_NOTHING. The script functions (StoreScriptArgumentsVa)
+// and WritePropertyValue's field stores use it.
+ScriptValue* StoreScriptArguments(ScriptValue* out, s32 count, ScriptValue* args, const u32* kinds, void** dsts)
 {
     ScriptValue arg;
     ScriptValue converted;
@@ -486,102 +519,102 @@ ScriptValue* StoreScriptArguments(ScriptValue* out, s32 n, ScriptValue* args, co
     ScriptValue floatValue;
     s32 i;
     InitScriptValue(&arg);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < count; i++) {
         AssignScriptValue(&arg, args + i);
         u32 kind = kinds[i];
         void* dst = dsts[i];
         switch (kind) {
-        // The integer types, converted unless the value is already an integer (tag 0x14)
-        case 5: case 6: case 7: case 8:
-        case 14: case 15: case 16: case 17:
-        case 20:
-            if (arg.tag == 0x14) {
-                goto store;
+        // The integer types, converted unless the value is already an integer
+        CASE_INT_ARG_KINDS:
+        case ARG_PROPERTY_ID:
+            if (arg.tag == SCRIPT_TAG_INT) {
+                *(s32*)dst = arg.i;
+                break;
             }
             InitScriptValue(&converted);
             ConvertScriptValueToInt(&intValue, &arg);
             AssignScriptValue(&converted, &intValue);
-            DestroyScriptValue(&intValue, 2);
+            DestroyScriptValue(&intValue, SCRIPT_VALUE_LOCAL);
             *(s32*)dst = converted.i;
-            DestroyScriptValue(&converted, 2);
+            DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
             break;
-        // A float, converted unless the value is already one (tag 0x15)
-        case 1:
-            if (arg.tag == 0x15) {
+        // A float, converted unless the value is already one
+        case ARG_FLOAT:
+            if (arg.tag == SCRIPT_TAG_FLOAT) {
                 *(f32*)dst = arg.f;
             } else {
                 InitScriptValue(&converted);
                 ConvertScriptValueToFloat(&floatValue, &arg);
                 AssignScriptValue(&converted, &floatValue);
-                DestroyScriptValue(&floatValue, 2);
+                DestroyScriptValue(&floatValue, SCRIPT_VALUE_LOCAL);
                 *(f32*)dst = converted.f;
-                DestroyScriptValue(&converted, 2);
+                DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
             }
             break;
         // The payload types copy their payload
-        case 4:
+        case ARG_MATRIX:
             *(Mat3*)dst = *(Mat3*)arg.p;
             break;
-        case 2:
-        case 9:
+        case ARG_VECTOR_A:
+        case ARG_VECTOR_B:
             *(Quad16*)dst = *(Quad16*)arg.p;
             break;
-        case 10:
+        case ARG_PAIR:
             *(ScriptPair*)dst = *(ScriptPair*)arg.p;
             break;
-        case 11:
+        case ARG_TRIPLE:
             *(ScriptTriple*)dst = *(ScriptTriple*)arg.p;
             break;
-        // Flags (0x1000) and pointers (0x2000) store the value's word, as bool does
+        // Words and object pointers store the value's word, as bool does (tested one after the
+        // other: one combined test is 3 instructions shorter than retail)
         default:
-            if (kind & 0x1000) {
-                goto store;
-            }
-            if (kind & 0x2000) {
-                goto store;
+            if (kind & ARG_WORD) {
+                *(s32*)dst = arg.i;
+            } else if (kind & ARG_OBJECT) {
+                *(s32*)dst = arg.i;
             }
             break;
-        case 0:
-        store:
+        case ARG_BOOL:
             *(s32*)dst = arg.i;
             break;
-        case 13:
+        case ARG_NONE:
             break;
         }
     }
-    SetScriptValueTag(&arg, 0x22);
+    SetScriptValueTag(&arg, SCRIPT_TAG_NOTHING);
     CopyConstructScriptValue(out, &arg);
-    DestroyScriptValue(&arg, 2);
+    DestroyScriptValue(&arg, SCRIPT_VALUE_LOCAL);
     return out;
 }
 
-// Builds a script value holding a list from n pairs: each value is converted as a property of the
-// type given in keys[i] and appended. An empty list becomes the tag value 0.
-ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals)
+// Builds a script value holding a list from count values: each value is converted as a property of
+// the type given in kinds[i] and appended. An empty list becomes SCRIPT_TAG_EMPTY_LIST.
+ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 count, s32* kinds, sptr* vals)
 {
     ScriptValue result;
     ScriptListBuilder list;
     InitScriptValue(&result);
     list.head = 0;
     list.tail = 0;
-    for (s32 i = 0; i < n; i++) {
-        list.type = keys[i];
+    for (s32 i = 0; i < count; i++) {
+        list.type = kinds[i];
         AppendPropertyToScriptList(&list, (void*)vals[i]);
     }
     if (list.head) {
         SetScriptValueChain(&result, list.head);
     } else {
-        SetScriptValueTag(&result, 0);
+        SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
     }
     CopyConstructScriptValue(self, &result);
-    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
     return self;
 }
 
-// Writes a script value into an object's property by the descriptor: stored directly into the field
-// at an offset (StoreScriptArguments) or passed to the setter method or function, converted to the
-// property's type (ints and floats are converted from the other number type; the other types pass
-// the value's payload). Gives back the empty result (tag 0x22).
+// Writes a script value into an object's property by the descriptor (UpdateObjectProperty): stored
+// directly into the field at an offset (PROP_SET_FIELD, through StoreScriptArguments) or passed to
+// the setter method or function, converted to the property's type (ints and floats are converted
+// from the other number type; the other types pass the value's payload). Gives back
+// SCRIPT_TAG_NOTHING.
 ScriptValue* WritePropertyValue(ScriptValue* out, void* base, PropertyDescriptor* desc, ScriptValue* val)
 {
     ScriptValue result;
@@ -589,99 +622,99 @@ ScriptValue* WritePropertyValue(ScriptValue* out, void* base, PropertyDescriptor
     ScriptValue intValue;
     ScriptValue floatValue;
     void* dst[1];
-    PropertySetter fn;
+    PropertySetter setter;
     void* target;
     InitScriptValue(&result);
-    result.tag = 0x22;
-    // Flag 0x10: store into the field at an offset, in the object or in the object the target
-    // function gives
-    if (desc->flags & 0x10) {
-        if (desc->flags & 0x1000) {
-            dst[0] = (char*)desc->target(base, 1) + desc->putter;
+    result.tag = SCRIPT_TAG_NOTHING;
+    // Store into the field at an offset, in the object or in the object the target function gives
+    if (desc->flags & PROP_SET_FIELD) {
+        if (desc->flags & PROP_IN_TARGET) {
+            dst[0] = (char*)desc->target(base, PROPERTY_TARGET_WRITE) + desc->putter;
         } else {
             dst[0] = (char*)base + desc->putter;
         }
+        // the descriptor's first word is its type, the one kind StoreScriptArguments needs
         StoreScriptArguments(&converted, 1, val, (const u32*)desc, dst);
         AssignScriptValue(&result, &converted);
-        DestroyScriptValue(&converted, 2);
+        DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
     } else {
-        // Otherwise call the setter, a function (flag 0x20) or a method slot of the object, with
-        // the value converted to the property's type
-        target = (desc->flags & 0x1000) ? desc->target(base, 1) : base;
-        fn = (desc->flags & 0x20) ? (PropertySetter)desc->putter
-                               : *(PropertySetter*)(*(char**)base + desc->putter);
+        // Otherwise call the setter, a function (PROP_SET_FUNCTION) or a method slot of the
+        // object, with the value converted to the property's type
+        target = (desc->flags & PROP_IN_TARGET) ? desc->target(base, PROPERTY_TARGET_WRITE) : base;
+        setter = (desc->flags & PROP_SET_FUNCTION) ? (PropertySetter)desc->putter
+                                                   : *(PropertySetter*)(*(char**)base + desc->putter);
         switch (desc->type) {
-        case 5: case 6: case 7: case 8:
-        case 14: case 15: case 16: case 17: {
-            s32 v;
-            if (val->tag == 0x14) {
-                v = val->i;
+        CASE_INT_ARG_KINDS: {
+            s32 intArg;
+            if (val->tag == SCRIPT_TAG_INT) {
+                intArg = val->i;
             } else {
                 InitScriptValue(&converted);
                 ConvertScriptValueToInt(&intValue, val);
                 AssignScriptValue(&converted, &intValue);
-                DestroyScriptValue(&intValue, 2);
-                v = converted.i;
-                DestroyScriptValue(&converted, 2);
+                DestroyScriptValue(&intValue, SCRIPT_VALUE_LOCAL);
+                intArg = converted.i;
+                DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
             }
-            fn(target, v);
+            setter(target, intArg);
             break;
         }
-        case 1: {
-            f32 f;
-            if (val->tag == 0x15) {
-                f = val->f;
+        case ARG_FLOAT: {
+            f32 floatArg;
+            if (val->tag == SCRIPT_TAG_FLOAT) {
+                floatArg = val->f;
             } else {
                 InitScriptValue(&converted);
                 ConvertScriptValueToFloat(&floatValue, val);
                 AssignScriptValue(&converted, &floatValue);
-                DestroyScriptValue(&floatValue, 2);
-                f = converted.f;
-                DestroyScriptValue(&converted, 2);
+                DestroyScriptValue(&floatValue, SCRIPT_VALUE_LOCAL);
+                floatArg = converted.f;
+                DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
             }
-            ((void (*)(void*, f32))fn)(target, f);
+            ((void (*)(void*, f32))setter)(target, floatArg);
             break;
         }
-        case 0:
-            fn(target, val->i);
+        case ARG_BOOL:
+            setter(target, val->i);
             break;
-        // The payload types pass their payload
-        case 2:
-            ((PropertyPayloadSetter)fn)(target, val->p);
+        // The payload types pass their payload (one call per case: merged into one case, the
+        // registers of the setter and the target swap)
+        case ARG_VECTOR_A:
+            ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case 4:
-            ((PropertyPayloadSetter)fn)(target, val->p);
+        case ARG_MATRIX:
+            ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case 9:
-            ((PropertyPayloadSetter)fn)(target, val->p);
+        case ARG_VECTOR_B:
+            ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case 10:
-            ((PropertyPayloadSetter)fn)(target, val->p);
+        case ARG_PAIR:
+            ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case 11:
-            ((PropertyPayloadSetter)fn)(target, val->p);
+        case ARG_TRIPLE:
+            ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case 13:
+        case ARG_NONE:
             break;
         default:
-            if (desc->type & 0x1000) {
-                fn(target, val->i);
-            } else if (desc->type & 0x2000) {
-                ((PropertyPayloadSetter)fn)(target, val->p);
+            if (desc->type & ARG_WORD) {
+                setter(target, val->i);
+            } else if (desc->type & ARG_OBJECT) {
+                ((PropertyPayloadSetter)setter)(target, val->p);
             }
             break;
         }
     }
     CopyConstructScriptValue(out, &result);
-    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&result, SCRIPT_VALUE_LOCAL);
     return out;
 }
 
-// Reads property id of the object into self: the descriptor's value for ids under 0x495, and for
-// higher ids the object's keyed (extra) list.
+// Reads property id of the object into self: the descriptor's value for registry ids, and for the
+// extra ids the object's keyed list.
 ScriptValue* GetObjectProperty(ScriptValue* self, BaseObject* object, s32 id)
 {
-    if (id < 0x495) {
+    if (id < PROPERTY_EXTRA_ID_FIRST) {
         PropertyDescriptor* desc = FindPropertyDescriptor(object, id);
         ReadPropertyValue(self, object, desc);
     } else {
@@ -689,16 +722,16 @@ ScriptValue* GetObjectProperty(ScriptValue* self, BaseObject* object, s32 id)
         InitScriptValue(&value);
         FindKeyedValue((KeyedScriptValueList*)object->keyedList, id, &value);
         CopyConstructScriptValue(self, &value);
-        DestroyScriptValue(&value, 2);
+        DestroyScriptValue(&value, SCRIPT_VALUE_LOCAL);
     }
     return self;
 }
 
-// Writes property key of the object: through its descriptor for ids under 0x495, else into the
+// Writes property key of the object: through its descriptor for registry ids, else into the
 // object's keyed list.
 ScriptValue* UpdateObjectProperty(ScriptValue* self, BaseObject* object, s32 key, ScriptValue* value)
 {
-    if (key < 0x495) {
+    if (key < PROPERTY_EXTRA_ID_FIRST) {
         PropertyDescriptor* desc = FindPropertyDescriptor(object, key);
         WritePropertyValue(self, object, desc, value);
     } else {
@@ -719,113 +752,118 @@ ScriptValue* AddObjectProperty(ScriptValue* self, BaseObject* object, s32 key, S
 ScriptValue* SetExtraObjectProperty(ScriptValue* self, BaseObject* object, s32 key, ScriptValue* value)
 {
     EnsureKeyedList(object);
-    if (FindKeyedValue((KeyedScriptValueList*)object->keyedList, key, 0)) UpdateKeyedValue(self, (KeyedScriptValueList*)object->keyedList, key, value);
-    else AddKeyedValue(self, (KeyedScriptValueList*)object->keyedList, key, value);
+    if (FindKeyedValue((KeyedScriptValueList*)object->keyedList, key, 0)) {
+        // the list is read again after the lookup, as retail does
+        UpdateKeyedValue(self, (KeyedScriptValueList*)object->keyedList, key, value);
+    } else {
+        AddKeyedValue(self, (KeyedScriptValueList*)object->keyedList, key, value);
+    }
     return self;
 }
 
 // Collects count variadic arguments (8 bytes each) from the register-saved list and stores them as
-// script arguments by kind.
+// script arguments by kind: the script functions (object_host_functions.cpp) call it with the
+// addresses of their locals.
 ScriptValue* StoreScriptArgumentsVa(ScriptValue* ret, s32 count, ScriptValue* args, const void* kinds, ...)
 {
     void* values[32];
-    void* ap = (char*)__builtin_next_arg(kinds) - 32;
+    // the variadic slots start 32 bytes (four 8-byte register slots) before the one after kinds
+    char* ap = (char*)__builtin_next_arg(kinds) - 32;
     if (count > 0) {
         void** dst = values;
-        s32 i = count;
+        s32 left = count;
         do {
-            ap = (char*)ap + 8;
-            *dst = *(void**)((char*)ap - 8);
+            *dst = VA_ARG_WORD(ap, void*);
             dst++;
-            i--;
-        } while (i != 0);
+            left--;
+        } while (left != 0);
     }
     StoreScriptArguments(ret, count, args, (const u32*)kinds, values);
     return ret;
 }
 
 // Starts a DMA chain from main memory into the scratchpad for the (size, address) pairs given as
-// arguments (a zero size ends them): lays the buffers out one after another from the transfer's
-// base, 16-byte aligned, each with a tag, waits for an earlier copy out of the scratchpad to finish
-// and starts the channel.
+// arguments (a zero size ends them): lays the blocks out one after another from the transfer's
+// base, 16-byte aligned, each after a quadword for its tag, waits for an earlier copy out of the
+// scratchpad to finish and starts the channel. The other buffer than the current one is filled.
 void StartToSprChain(s32 size, ...)
 {
     char* ap;
     SprTransfer* transfer = &g_sprTransfers[1 - g_sprTransferIndex];
-    s32 n = 0;
+    s32 block = 0;
     ap = (char*)__builtin_next_arg(size) - (8 - __builtin_args_info(0)) * 8;
-    u32 addr = transfer->base;
+    u32 sprAddress = transfer->base;
     // Wait until this buffer's last copy out of the scratchpad is done
-    if (transfer->state == 3) {
+    if (transfer->state == SPR_TRANSFER_SENDING_BACK) {
         WaitDmaChannel(g_fromSprChannel, 0, 0);
     }
-    transfer->state = 1;
-    s32 data = VA_ARG_WORD(ap, s32);
+    transfer->state = SPR_TRANSFER_SENT_IN;
+    s32 source = VA_ARG_WORD(ap, s32);
     // Each block, 16-byte aligned after a quadword for its tag: a REF tag to its source, REFE
     // for the last
     if (size != 0) {
         do {
-            s32 nsize = VA_ARG_WORD(ap, s32);
+            s32 nextSize = VA_ARG_WORD(ap, s32);
             size = (size + 15) & ~15;
-            addr += 16;
-            transfer->sizes[n] = size;
-            transfer->addrs[n] = addr;
-            addr += size;
-            s32 ndata = VA_ARG_WORD(ap, s32);
-            if (data != 0) {
-                transfer->tags[n].lo = (u64)(size >> 4) | ((u64)(ndata != 0 ? 3 : 0) << 28) | ((u64)data << 32);
+            sprAddress += sizeof(DmaTag);
+            transfer->sizes[block] = size;
+            transfer->addrs[block] = sprAddress;
+            sprAddress += size;
+            s32 nextSource = VA_ARG_WORD(ap, s32);
+            if (source != 0) {
+                transfer->tags[block].lo = (u64)(size >> 4) | ((u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) << DMA_TAG_ID_SHIFT) | ((u64)source << 32);
             }
-            data = ndata;
-            size = nsize;
-            n++;
+            source = nextSource;
+            size = nextSize;
+            block++;
         } while (size != 0);
     }
-    transfer->count = n;
-    // Send the chain into the scratchpad at the buffer's base
+    transfer->count = block;
+    // Send the chain, tags included, into the scratchpad at the buffer's base
     DmaChannel* channel = g_toSprChannel;
-    channel->chcr |= 0x40;
-    channel->sadr = (transfer->base & 0x0FFFFFFF) | 0x80000000;
-    StartDmaChain(channel, (void*)((u32)transfer->tags & 0x0FFFFFFF));
+    channel->chcr |= DMA_CHCR_TTE;
+    channel->sadr = (transfer->base & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
+    StartDmaChain(channel, (void*)((u32)transfer->tags & EE_PHYSICAL_MASK));
 }
 
 // Starts a DMA chain from the scratchpad back to main memory for the buffers given as the arguments
-// (zero ends them): fills the tags of the transfer last prepared (StartToSprChain) with the
-// destination addresses, the last one ending the chain, and starts the channel; the other transfer
-// buffer is then marked free if it was being copied.
+// (zero ends them): writes a tag with each destination address before each of the last blocks of
+// the current transfer (StartToSprChain laid them out), the last one ending the chain, and starts
+// the channel; the other transfer buffer is then marked free if it was being copied.
 void StartFromSprChain(void* first, ...)
 {
-    s32 dsts[8];
+    s32 dsts[SPR_TRANSFER_MAX_BLOCKS];
     SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
-    s32 n = 0;
+    s32 block = 0;
     s32 dst = (s32)first;
-    transfer->state = 3;
+    transfer->state = SPR_TRANSFER_SENDING_BACK;
     WaitDmaChannel(g_fromSprChannel, 0, 0);
-    // The destination addresses, up to the 0 that ends them
-    void* ap = (char*)__builtin_next_arg(first) - 56;
+    // The destination addresses, up to the 0 that ends them (the variadic slots start 56 bytes,
+    // seven 8-byte register slots, before the one after first)
+    char* ap = (char*)__builtin_next_arg(first) - 56;
     while (dst) {
-        dsts[n] = dst;
-        ap = (char*)ap + 8;
-        dst = *(s32*)((char*)ap - 8);
-        n++;
+        dsts[block] = dst;
+        dst = VA_ARG_WORD(ap, s32);
+        block++;
     }
     // The last blocks laid out go back to them: a CNT tag before each in the scratchpad, END
     // for the last
     s32 i = 0;
-    n = transfer->count - n;
-    while (n < transfer->count - 1) {
-        *(u64*)(transfer->addrs[n] - 0x10) = ((transfer->sizes[n] >> 4) | 0x10000000) | ((u64)dsts[i] << 32);
-        n++;
+    block = transfer->count - block;
+    while (block < transfer->count - 1) {
+        *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)dsts[i] << 32);
+        block++;
         i++;
     }
     DmaChannel* channel = g_fromSprChannel;
-    *(u64*)(transfer->addrs[n] - 0x10) = ((transfer->sizes[n] >> 4) | 0x70000000) | ((u64)dsts[i] << 32);
-    // Start the copy out of the scratchpad; the other buffer, if it was being copied out, is
-    // free
-    channel->chcr &= ~0x40;
-    channel->sadr = (transfer->base & 0xFFFFFFF) + 0x80000000;
+    *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)dsts[i] << 32);
+    // Start the copy out of the scratchpad (the tags stay behind); the other buffer, if it was
+    // being copied out, is free
+    channel->chcr &= ~DMA_CHCR_TTE;
+    channel->sadr = (transfer->base & EE_PHYSICAL_MASK) + DMA_MADR_SPR;
     StartDmaChainToMemory(channel);
     transfer = &g_sprTransfers[1 - g_sprTransferIndex];
-    if (transfer->state == 3) transfer->state = 0;
+    if (transfer->state == SPR_TRANSFER_SENDING_BACK) transfer->state = SPR_TRANSFER_DONE;
 }
 
 LINKER_REMNANT(func_001C27A8);

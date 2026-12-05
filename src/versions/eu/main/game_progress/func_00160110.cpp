@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// The level with the id ((episode << 8) | level), or 0. PAL: the level table's entries are 0xAC
-// bytes, the id at 0xA0.
-extern u8 D_eu_002490F0[];
+#include "pal_level_info.h"
+// The level with the id ((episode << 8) | level), or 0. PAL: over PAL's level table, whose entries
+// are 0xAC bytes (pal_level_info.h).
 
-void* FindLevelInfo(s32 key)
+void* FindLevelInfo(s32 id)
 {
-    u8* p = D_eu_002490F0;
-    u8* end = p + 0x1EE8;
+    PalLevelInfo* level = D_eu_002490F0;
+    PalLevelInfo* end = level + 46;
     for (;;) {
-        if (key != *(s32*)(p + 0xA0)) {
-            p += 0xAC;
-            if (p < end) {
+        if (id != level->id) {
+            level++;
+            if (level < end) {
                 continue;
             }
             return 0;
         }
-        return p;
+        return level;
     }
 }

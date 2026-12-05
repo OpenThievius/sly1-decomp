@@ -14,6 +14,24 @@
 #include "common.h"
 #include "game_progress.h"
 
+// MemoryCard::state and targetState: what the last poll or job found on the card.
+enum MemoryCardState {
+    MEMORY_CARD_STATE_NONE = -1,        // InitMemoryCard: no state entered yet
+    MEMORY_CARD_STATE_CHECKING = 0,     // a poll job is asking the card for its info
+    MEMORY_CARD_STATE_NO_CARD = 1,      // no card in the slot
+    MEMORY_CARD_STATE_UNFORMATTED = 2,  // a card that is not formatted
+    MEMORY_CARD_STATE_FORMATTED = 3,    // a formatted card; entering it loads the save slots
+    MEMORY_CARD_STATE_FULL = 4,         // no save directory and too little space to make one
+    MEMORY_CARD_STATE_SLOTS_LOADED = 5  // the save directory's three slots are read
+};
+
+// MemoryCard::displayMode, as the pause menu sets it (SetMemoryCardDisplayMode).
+enum MemoryCardDisplayMode {
+    MEMORY_CARD_DISPLAY_OFF = 0,
+    MEMORY_CARD_DISPLAY_REPORT = 1,     // UpdateMemoryCard opens the card dialog page for the card's state
+    MEMORY_CARD_DISPLAY_DISMISSED = 2   // the player closed the dialog; the slot wanting a save is forgotten
+};
+
 // One save file as the card keeps it: the image and its file information (0x5C bytes).
 struct CardSlot {
     union {

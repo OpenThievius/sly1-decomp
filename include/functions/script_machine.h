@@ -24,7 +24,7 @@ ScriptValue* IgnoreScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args
 ScriptValue* IgnoreScriptArguments(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* DiscardScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* TestScriptWordsEqual(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue* CompareScriptNumbers(ScriptValue* ret, ScriptValue* e, s32 mode);
+ScriptValue* CompareScriptNumbers(ScriptValue* ret, ScriptValue* args, s32 mode);
 ScriptValue* TestScriptLess(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* TestScriptLessOrEqual(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* TestScriptGreater(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -53,7 +53,7 @@ ScriptValue* IsScriptFalse(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
 ScriptValue* PrependScriptListItem(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptListHead(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptListTail(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue* SetScriptListCell(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope, s32 mode);
+ScriptValue* SetScriptListCell(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope, s32 part);
 ScriptValue* SetScriptListHead(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SetScriptListTail(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptListLength(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -74,7 +74,7 @@ ScriptValue* MakeScriptFloatTriple(ScriptValue* ret, s32 count, ScriptValue* arg
 ScriptValue* GetScriptVectorElement(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SetScriptRandomSeed(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptRandomFloat(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue* CallScriptMathFunction(ScriptValue* ret, ScriptValue* arg, s32 index);
+ScriptValue* CallScriptMathFunction(ScriptValue* ret, ScriptValue* arg, s32 function);
 ScriptValue* GetScriptSquareRoot(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptSine(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptCosine(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -120,7 +120,7 @@ ScriptValue* GetScriptRemainder(ScriptValue* ret, s32 count, ScriptValue* args, 
 ScriptValue* GetScriptClock(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SetScriptObjectEventTimer(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue* DispatchScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope, s32 kind);
+ScriptValue* DispatchScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope, s32 op);
 ScriptValue* AddScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SetScriptExtraObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* UpdateScriptObjectProperty(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -136,7 +136,7 @@ ScriptValue* GetScriptCamera(ScriptValue* ret, s32 count, ScriptValue* args, Scr
 ScriptValue* GatherScriptObjectsById(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* FindScriptObjectsInBox(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* FindScriptObjectsInSphere(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
-RetValue SearchScriptObjectHits(s32 id, s32 count, ScriptValue* args, ScriptScope* scope);
+RetValue SearchScriptObjectHits(s32 mode, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* CollectScriptObjectHits(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* FindScriptObjectHit(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* TransformScriptPointBetweenFrames(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -172,13 +172,13 @@ void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 ScriptValue* AssignScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
-s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out);
-ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 flag);
+s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 searchParents, ScriptValue* out);
+ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents);
 void CopyScriptScope(ScriptScope* src, ScriptScope* dst);
 ScriptScope* NewScriptScope(void);
 void ReleaseScriptScope(void);
 void ResetMarkRoots(MarkStacks* self);
-void ShutDownMarkRoots(MarkStacks* stacks);
+void ShutDownMarkRoots(MarkStacks* self);
 void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
 void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
 void PushMarkObject(MarkStacks* self, MarkEntry* value);
@@ -187,8 +187,8 @@ void PushMarkChain(MarkStacks* self, MarkEntry* value);
 MarkEntry* PopMarkChain(MarkStacks* self);
 void PushMarkRecord(MarkStacks* self, MarkRecord* value);
 MarkRecord* PopMarkRecord(MarkStacks* self);
-void MarkPoolLiveEnds(MarkStacks* stacks);
+void MarkPoolLiveEnds(MarkStacks* self);
 void DrainMarkStacks(MarkStacks* self);
-void CollectScriptPools(MarkStacks* w);
+void CollectScriptPools(MarkStacks* self);
 
 #endif

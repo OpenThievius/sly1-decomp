@@ -5,19 +5,19 @@
 void DrawItemColumn(PalStackedCaptionGroup* self)
 {
     if (g_elementStack.count == 1) {
-        f32 acc = self->y;
+        f32 itemTop = self->y;
         s32 i;
         for (i = 0; i < self->count; i++) {
             PalButtonHintElement* item = &self->items[i];
-            f32 saved = item->blend;
-            f32 base = self->x;
-            f32 scaled = saved * g_timeScale;
-            item->y = acc;
-            item->x = base;
-            item->blend = scaled;
+            f32 savedBlend = item->blend;
+            f32 columnX = self->x;
+            f32 scaledBlend = savedBlend * g_timeScale;
+            item->y = itemTop;
+            item->x = columnX;
+            item->blend = scaledBlend;
             item->vt->draw((ScreenElement*)item);
-            item->blend = saved;
-            acc += item->h;
+            item->blend = savedBlend;
+            itemTop += item->h;
         }
     }
 }

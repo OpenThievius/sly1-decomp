@@ -10,6 +10,17 @@
 
 #include "base_object.h"
 
+// ActiveSetItem::kind: a contact's non-negative item, a friction item AddFrictionItemsAndSolve adds,
+// or an equality item RunActiveSetSolver activates at once and PivotActiveSet never drops.
+enum ActiveSetItemKind {
+    ACTIVE_SET_KIND_CONTACT = 0,
+    ACTIVE_SET_KIND_FRICTION = 1,
+    ACTIVE_SET_KIND_EQUALITY = 2,
+};
+
+// The offset of an item's list link (ActiveSetItem::next).
+#define ACTIVE_SET_ITEM_LINK 0x4C
+
 // An item (0x60 bytes) of the solver: an unknown x in [0, limit] (no upper bound unless
 // `bounded`), its residual and the rate that changes it, its row of the matrix, and the link
 // (+0x4C) of the list it is in. PivotActiveSet moves items between the lists.
@@ -18,7 +29,7 @@ struct ActiveSetItem {
     u8 pad04[0x10 - 0x04];
     f32 axis[4];            // 0x10: the item's direction, dotted with each item's axes (AddActiveSetItem)
     f32* rows[2];           // 0x20: one array of rows for each end of owner (BuildContactItemRows)
-    s32 kind;               // 0x28: 2 enters the active list at once (RunActiveSetSolver)
+    s32 kind;               // 0x28: an ActiveSetItemKind
     s32 bounded;            // 0x2C: nonzero, x stops at `limit` (PivotActiveSet)
     f32 limit;              // 0x30
     f32 x;                  // 0x34: the unknown (SolveActiveSetSystem returns it)

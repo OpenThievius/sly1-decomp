@@ -15,28 +15,28 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip
 
 void DrawHintGlyphElement(PalHintGlyphElement* self)
 {
-    PalTextBoxLayout out;
-    Quad4 tmp;
+    PalTextBoxLayout layout;
+    Quad4 color;
     Font* font;
-    f32 s;
-    f32 w;
-    f32 h;
-    s32 color = (s32)0xFF808080;
+    f32 glyphScale;
+    f32 width;
+    f32 height;
+    s32 grey = (s32)TEXT_COLOR_NO_TINT;
     DrawScreenElementText(self);
     f32 half = 0.5f;
-    f32 s1 = Cosine(WrapAngle(D_eu_00262B68 * 8.0f)) * half + half;
-    font = GetFontById(1);
-    s = s1 * 0.1f + 0.5f;
-    PushFontScale(font, s, s);
-    w = MeasureFontString(font, D_eu_0024E350);
-    h = (f32)font->height * font->sy;
-    out.Pos(((self->x + 2.0f) + self->w * half) - w * half, ((self->y + 14.0f) + self->h * half) - h * half);
-    out.Size(w, h);
-    tmp.w[0] = color;
-    out.Color(tmp.w);
-    out.SetHorizontalAlign(0);
-    out.SetVerticalAlign(0);
-    SetTextLayoutVerticalPlacement(&out, 0);
-    DrawFontString(font, D_eu_0024E350, &out, 0, (PacketWriter*)D_eu_00263590);
+    f32 pulse = Cosine(WrapAngle(D_eu_00262B68 * 8.0f)) * half + half;
+    font = GetFontById(FONT_ID_ICONS);
+    glyphScale = pulse * 0.1f + 0.5f;
+    PushFontScale(font, glyphScale, glyphScale);
+    width = MeasureFontString(font, D_eu_0024E350);
+    height = (f32)font->height * font->sy;
+    layout.Pos(((self->x + 2.0f) + self->w * half) - width * half, ((self->y + 14.0f) + self->h * half) - height * half);
+    layout.Size(width, height);
+    color.w[0] = grey;
+    layout.Color(color.w);
+    layout.SetHorizontalAlign(TEXT_ALIGN_START);
+    layout.SetVerticalAlign(TEXT_ALIGN_START);
+    SetTextLayoutVerticalPlacement(&layout, 0);
+    DrawFontString(font, D_eu_0024E350, &layout, 0, (PacketWriter*)D_eu_00263590);
     PopFontScale(font);
 }

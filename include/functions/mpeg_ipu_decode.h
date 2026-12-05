@@ -9,7 +9,6 @@
 struct MpegDecoder;
 struct MpegMotionVector;
 struct MpegPicture;
-struct PendingInput;
 
 void SetIpuMpeg1Mode(u32 value);
 s32 WaitIpuDecodeDone(MpegDecoder* self);
@@ -44,20 +43,20 @@ void ReadQuantiserMatrixExtension(MpegDecoder *self);
 void ReadPictureDisplayExtension(MpegDecoder* self);
 void ReadCopyrightExtension(MpegDecoder* self);
 s32 DecodePictureData(MpegDecoder* self);
-void OutputPictureIfDecoded(MpegDecoder* self, s32 count, s32 flag);
-s32 SelectPictureBuffer(MpegDecoder* self, s32 flag);
+void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending);
+s32 SelectPictureBuffer(MpegDecoder* self, s32 secondField);
 s32 CheckPictureBufferSize(MpegDecoder *self, MpegPicture *picture);
 void CopyPictureThroughScratchpad(MpegDecoder* self, MpegPicture* picture);
 s32 SignalPictureReady(MpegDecoder* self);
 void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s64* dts, s64* flags);
-void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 count);
-void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* second, s32 count);
+void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 pictureNumber);
+void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* second, s32 pictureNumber);
 void StartBlockChainToScratchpad(MpegDecoder* self);
 void StartIpuOutputDma(u32 address, s32 size);
 void ConvertSmallPictureColours(MpegDecoder* self, u32 output, u32 macroblocks);
 s32 ContinueColourConversionOutput(s32 channel, void* context);
-void ConvertLargePictureColours(MpegDecoder* self, s32 addr, s32 size);
-s32 ContinueColourConversionInput(s32 unusedChannel, PendingInput* pending);
+void ConvertLargePictureColours(MpegDecoder* self, s32 output, s32 macroblocks);
+s32 ContinueColourConversionInput(s32 unusedChannel, void* context);
 void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture);
 
 #endif

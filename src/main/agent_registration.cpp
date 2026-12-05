@@ -36,7 +36,7 @@
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
 
-// What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
+// What SetSinCosPair fills: a direction from the two results of ComputeSinCos.
 #include "sin_cos_pair.h"
 
 // The file's statics (.bss from 0x27C008).
@@ -51,21 +51,40 @@ void RegisterWorldListedAgent(WorldListedAgent* self)
 }
 
 // Unregisters the agent and removes it from the world's list at 0x1CCC.
-void UnregisterWorldListedAgent(WorldListedAgent* self) { UnregisterAgent(self); RemoveFromList(&self->world->listedAgents, self); }
+void UnregisterWorldListedAgent(WorldListedAgent* self)
+{
+    UnregisterAgent(self);
+    RemoveFromList(&self->world->listedAgents, self);
+}
 
 // Copies an agent from other but keeps its own link in the world's list (listedAgents) rather than
 // taking the other's.
-void CopyWorldListedAgent(WorldListedAgent* self, void* other) { AgentListLink save=self->listLink; CopyAgent(self,other); self->listLink=save; }
+void CopyWorldListedAgent(WorldListedAgent* self, void* other)
+{
+    AgentListLink ownLink = self->listLink;
+    CopyAgent(self, other);
+    self->listLink = ownLink;
+}
 
-// Initialises the agent, sets its gauge value to 1 and resets the shared running count to 0.
-void InitChicken(Chicken* self) { InitAgent(self); self->gaugeValue=1; g_chickenCounter=0; }
+// Initialises the agent, sets its gauge value to 1 and resets the shared running count to 0, so the
+// chickens set up after it are numbered from 0 again.
+void InitChicken(Chicken* self)
+{
+    InitAgent(self);
+    self->gaugeValue = 1;
+    g_chickenCounter = 0;
+}
 
 // Starts the agent and gives it the next number from a running count shared by all of them.
-void StartChicken(Chicken* self) { StartAgent(self); self->number=g_chickenCounter++; }
-
-// Stores the sine and cosine of value in the pair's first two floats and clears its third word.
-void SetSinCosPair(f32 value, SinCosPair* self)
+void StartChicken(Chicken* self)
 {
-    ComputeSinCos(value, &self->b, (f32*)self);
-    self->value = 0;
+    StartAgent(self);
+    self->number = g_chickenCounter++;
+}
+
+// Makes the pair the unit direction at angle in the XY plane: (cos, sin, 0).
+void SetSinCosPair(f32 angle, SinCosPair* self)
+{
+    ComputeSinCos(angle, &self->y, &self->x);
+    self->z = 0;
 }

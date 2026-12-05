@@ -21,35 +21,37 @@ void DrawWrappedAlignedText(PalTextReader* reader, PalFrameLayout* out, s32 c, P
 void DrawFramedText(PalSprintCaption* self)
 {
     S32P color;
-    PalFrameLayout out;
-    S32P slot;
-    PalTextReader loc;
+    PalFrameLayout layout;
+    S32P savedColor;
+    PalTextReader reader;
 
     if (self->text[0] != 0) {
         PalTextLines* lines = &self->lines;
         PushFontScale(self->font, self->scale, self->scale);
         color = self->colorWord;
-        ((u8*)&color)[3] = (u8)((f32)((u8*)&color)[3] * self->blend);
-        f32 p = self->w;
-        f32 q = self->h;
-        s32 held = color.v;
-        out.Pos(self->shownX, self->shownY - D_eu_0027939C * 54.305084228515625f);
-        out.Size(p, q);
-        slot.v = held;
-        out.Color(&slot.v);
-        out.Lines(lines);
-        out.SetVerticalAlign(0);
-        out.SetVerticalPlacement(0);
+        FadeAlpha(&color, self->blend);
+        // Read in US's order (see DrawFramedText there).
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 fadedColor = color.v;
+        // PAL's own letterbox lift (US LETTERBOX_CAPTION_LIFT, 66.4).
+        layout.Pos(self->shownX, self->shownY - D_eu_0027939C * 54.305084228515625f);
+        layout.Size(width, height);
+        savedColor.v = fadedColor;
+        layout.Color(&savedColor.v);
+        layout.Lines(lines);
+        layout.SetVerticalAlign(0);
+        layout.SetVerticalPlacement(0);
 
-        FrameStyle* h = self->frame;
-        if (h != 0) {
-            slot = *(S32P*)&h->color;
-            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
-            FrameFont::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = slot;
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            savedColor = *(S32P*)&frame->color;
+            FadeAlpha(&frame->color, self->blend);
+            FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
+            *(S32P*)&self->frame->color = savedColor;
         }
-        InitWideTextReader(&loc, self->text, self->font, 0);
-        DrawWrappedAlignedText(&loc, &out, 0, &g_gsPacketWriter);
+        InitWideTextReader(&reader, self->text, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

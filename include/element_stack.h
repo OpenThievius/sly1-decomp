@@ -9,6 +9,20 @@
 
 struct ScreenElement;
 
+// ElementStack::state, set by SetElementStackState (warp_menu.cpp).
+enum ElementStackState {
+    ELEMENT_STACK_NO_RESUME = -1,       // resumeState: state 3 stands for itself
+    ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check (a script message sets it) [inference]
+    ELEMENT_STACK_TITLE = 1,            // the title screen
+    ELEMENT_STACK_SELECTION = 2,        // a placed object's choice menu is current (BecomeCurrentObject)
+    ELEMENT_STACK_PLAY = 3,             // play, or the resume state when one is set
+    ELEMENT_STACK_PAUSING = 4,          // the game slows to a stop
+    ELEMENT_STACK_PAUSED = 5,
+    ELEMENT_STACK_UNPAUSING = 6,        // the game speeds back up after the pause menu
+    ELEMENT_STACK_WARP_MENU = 7,        // the warp menu is open (SetWarpMenuOpen); the game stands still
+    ELEMENT_STACK_SCREEN_FADE = 8,      // a level fade (SetScreenFadeMode); the counter captions hide
+};
+
 // The stack of screen elements the menus push and pop (g_elementStack): its state
 // (SetElementStackState), and the elements, whose top gets the pad each frame
 // (UpdateElementStack, warp_menu.cpp).

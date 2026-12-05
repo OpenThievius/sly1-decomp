@@ -58,6 +58,9 @@ struct Mat3;
 void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
                    Vec4* vel, Vec4* spin);
 
+// How many pose slots an aim blend grid blends (AimBlendGrid::slots, a GridRecord's weights).
+#define AIM_BLEND_SLOT_COUNT 24
+
 struct GridBlendSlot {
     u8 pad0[4];
     SlotObject* object;         // 0x04: the object named by the id

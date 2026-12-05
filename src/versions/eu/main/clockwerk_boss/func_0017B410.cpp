@@ -6,7 +6,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 {
     void* animation;
     if (mode == self->mode) {
-        goto done;
+        return;
     }
     animation = 0;
     if (mode != CLOCKWERK_BOSS_MODE_FLY) {
@@ -18,15 +18,15 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     }
     if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
         if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-            PalGaugeBar* sys = (PalGaugeBar*)&g_gaugeBarElement;
-            sys->fillTarget = 1.0f;
-            sys->segmentsLeft = sys->segmentCount;
-            sys->cellsLeft = sys->cellsPerSegment;
-            sys->fill = 0.0f;
+            PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
+            bar->fillTarget = 1.0f;
+            bar->segmentsLeft = bar->segmentCount;
+            bar->cellsLeft = bar->cellsPerSegment;
+            bar->fill = 0.0f;
             SetWorldActiveFollower(self->world, self);
         } else if (mode < 4) {
-            PalGaugeBar* sys = (PalGaugeBar*)&g_gaugeBarElement;
-            sys->vt->hide((ScreenElement*)sys);
+            PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
+            bar->vt->hide((ScreenElement*)bar);
             SetWorldActiveFollower(self->world, 0);
         }
     }
@@ -34,6 +34,4 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     // through the field's address, as in US (docs/toolchain/alias-classes.md)
     *&self->mode = mode;
     self->modeTime = g_gameTime;
-done:
-    return;
 }

@@ -8,6 +8,13 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "asm_func.h"
+#include "ee_registers.h"
+
+#define DMA_CHANNEL_COUNT 10
+#define DMA_CTRL_ENABLE 0x1           /* D_CTRL's DMAE: the controller runs */
+#define DMA_STAT_STATUS_BITS 0xFF1F   /* D_STAT's interrupt status bits (write 1 to clear) */
+#define DMA_STAT_MASK_BITS 0xFF1F0000 /* D_STAT's interrupt mask bits (write 1 to toggle) */
+#define DMA_SYNC_TIMEOUT 0x1000000    /* polls before a wait gives up */
 
 /* A channel's register block: CHCR, MADR, QWC, TADR and the address registers after them,
  * every 0x10 bytes; CHCR's bit 8 (STR) is set while the channel transfers. */
@@ -44,31 +51,31 @@ typedef struct DmaSettings {
 s32 PrintFormatted(const char* fmt, ...);
 s32 SetDmaSettings(DmaSettings* settings);
 
-DmaChannel* g_dmaChannels[10] = {
+DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
     (DmaChannel*)0x10008000, (DmaChannel*)0x10009000, (DmaChannel*)0x1000A000, (DmaChannel*)0x1000B000,
     (DmaChannel*)0x1000B400, (DmaChannel*)0x1000C000, (DmaChannel*)0x1000C400, (DmaChannel*)0x1000C800,
     (DmaChannel*)0x1000D000, (DmaChannel*)0x1000D400,
 };
 /* On 16 bytes, as retail has it after the table's 8 bytes of padding. */
 char g_dmaLibraryVersion[16] __attribute__((aligned(16))) = "PsIIlibdma  2400";
-s32 g_dmaChannelsToReset[10] = { 1, 1, 1, 1, 1, 0, 0, 0, 1, 1 };
+s32 g_dmaChannelsToReset[DMA_CHANNEL_COUNT] = { 1, 1, 1, 1, 1, 0, 0, 0, 1, 1 };
 u8 g_dmaReleaseBits[16] = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0 };
 u8 g_dmaMfifoBits[16] = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 u8 g_dmaStallBits[16] = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 DmaSettings g_dmaSettings = { 0 };
 u32 D_002793F0[4] = { 0 };
 
-/* Sets n bytes at dst to 0 (a byte loop, not memset); ResetDmaController clears its settings record
- * with it. */
-void ClearBytes(u8* dst, s32 n)
+/* Sets count bytes at dst to 0 (a byte loop, not memset); ResetDmaController clears its settings
+ * record with it. */
+void ClearBytes(u8* dst, s32 count)
 {
-    s32 i = n - 1;
-    if (n != 0) {
+    s32 remaining = count - 1;
+    if (count != 0) {
         do {
             *dst = 0;
-            i--;
+            remaining--;
             dst++;
-        } while (i != -1);
+        } while (remaining != -1);
     }
 }
 
@@ -76,24 +83,24 @@ void ClearBytes(u8* dst, s32 n)
  * 0x10008000 to 0x1000D400), or 0 for a larger index. */
 DmaChannel* GetDmaChannel(u32 index)
 {
-    if (index < 10)
+    if (index < DMA_CHANNEL_COUNT)
         return g_dmaChannels[index];
     return 0;
 }
 
 /* Resets the DMA controller: zeroes the registers of each channel marked in g_dmaChannelsToReset
- * (channels 0 to 4, 8 and 9), clears the controller's pending interrupt bits at 0x1000E010, sets
- * its settings to zero with SetDmaSettings and, when mode is 1, enables it (bit 0 of 0x1000E000).
+ * (channels 0 to 4, 8 and 9), clears the controller's pending interrupt bits in D_STAT, sets
+ * its settings to zero with SetDmaSettings and, when mode is 1, enables it (D_CTRL's bit 0).
  * Returns whether it was enabled before. InitDmaChannels calls it. */
 s32 ResetDmaController(s32 mode)
 {
     DmaSettings settings;
-    s32 wasEnabled = *(volatile u32*)0x1000E000 & 1;
+    s32 wasEnabled = *(volatile u32*)DMA_CTRL & DMA_CTRL_ENABLE;
     s32 i;
     u32 pending;
 
     /* Clear the registers of the channels this library owns */
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < DMA_CHANNEL_COUNT; i++) {
         if (g_dmaChannelsToReset[i] != 0) {
             DmaChannel* channel = g_dmaChannels[i];
             channel->chcr = 0;
@@ -105,29 +112,29 @@ s32 ResetDmaController(s32 mode)
         }
     }
     /* Clear the channels' interrupt status bits, then write the set mask bits back to clear them */
-    *(volatile u32*)0x1000E010 = 0xFF1F;
-    pending = *(volatile u32*)0x1000E010 & 0xFF1F0000;
-    *(u32*)0x1000E010 = pending;
-    ClearBytes((u8*)&settings, 0x14);
+    *(volatile u32*)DMA_STAT = DMA_STAT_STATUS_BITS;
+    pending = *(volatile u32*)DMA_STAT & DMA_STAT_MASK_BITS;
+    *(u32*)DMA_STAT = pending;
+    ClearBytes((u8*)&settings, sizeof(settings));
     SetDmaSettings(&settings);
     if (mode == 1) {
-        volatile u32* ctrl = (volatile u32*)0x1000E000;
-        *ctrl |= 1;
+        volatile u32* ctrl = (volatile u32*)DMA_CTRL;
+        *ctrl |= DMA_CTRL_ENABLE;
     }
     return wasEnabled;
 }
 
-/* Writes the controller's settings (the control word at 0x1000E000 with the release, memory-FIFO,
- * stall-source and stall-drain fields mapped through the g_dma*Bits tables, then the registers at
- * 0x1000E020 to 0x1000E050) and keeps a copy in g_dmaSettings. Returns 0, or -1 to -4 for the
- * first field out of range (nothing is written). */
+/* Writes the controller's settings (D_CTRL with the release, memory-FIFO, stall-source and
+ * stall-drain fields mapped through the g_dma*Bits tables, then D_PCR, D_SQWC, D_RBSR and D_RBOR)
+ * and keeps a copy in g_dmaSettings. Returns 0, or -1 to -4 for the first field out of range
+ * (nothing is written). */
 s32 SetDmaSettings(DmaSettings* settings)
 {
-    u32 ctrl = *(volatile u32*)0x1000E000;
-    u32 pcr = *(volatile u32*)0x1000E020;
-    u32 sqwc = *(volatile u32*)0x1000E030;
-    u32 rbor = *(volatile u32*)0x1000E050;
-    u32 rbsr = *(volatile u32*)0x1000E040;
+    u32 ctrl = *(volatile u32*)DMA_CTRL;
+    u32 pcr = *(volatile u32*)DMA_PCR;
+    u32 sqwc = *(volatile u32*)DMA_SQWC;
+    u32 rbor = *(volatile u32*)DMA_RBOR;
+    u32 rbsr = *(volatile u32*)DMA_RBSR;
     /* Check every field before writing any register */
     if (settings->release >= 10) return -1;
     if (settings->mfifo >= 10) return -2;
@@ -147,99 +154,90 @@ s32 SetDmaSettings(DmaSettings* settings)
     pcr = (settings->channelEnables << 16) | settings->copControl;
     sqwc = (settings->transferCount << 16) | settings->skipCount;
     rbsr = settings->ringSize;
-    *(volatile u32*)0x1000E000 = ctrl;
-    *(volatile u32*)0x1000E020 = pcr;
+    *(volatile u32*)DMA_CTRL = ctrl;
+    *(volatile u32*)DMA_PCR = pcr;
     rbor = (u32)settings->ring;
-    *(volatile u32*)0x1000E030 = sqwc;
-    *(volatile u32*)0x1000E050 = rbor;
-    *(volatile u32*)0x1000E040 = rbsr;
+    *(volatile u32*)DMA_SQWC = sqwc;
+    *(volatile u32*)DMA_RBOR = rbor;
+    *(volatile u32*)DMA_RBSR = rbsr;
     g_dmaSettings = *settings;
     return 0;
 }
 
-/* Waits for the channel to be idle (its STR bit clear, with a timeout of 0x1000000 polls after
- * which it prints "libdma: sync timeout" and forces the bit clear), sets its tag address (unless
- * it reads 0xFFFFFFFF), clears the quadword count and starts it in source-chain mode with STR
- * set. SubmitPacketBuffer calls it. */
-void StartDmaChain(DmaChannel* ch, void* tadr)
+/* Polls until the channel's STR bit is clear; after timeout polls it prints "libdma: sync timeout"
+ * and forces the bit clear. The three waits of the library share it. */
+static inline void WaitWhileRunning(DmaChannel* channel, s32 timeout)
 {
-    s32 timeout = 0x1000000;
-    s32 cur;
-    s32 next;
+    s32 control;
+    s32 stopped;
 
-    while (ch->chcr & 0x100) {
+    while (channel->chcr & DMA_CHCR_STR) {
         if (--timeout < 0) {
             PrintFormatted("libdma: sync timeout\n");
-            cur = ch->chcr;
-            if (((u32)cur >> 8) & 1) {
-                while (((u32)cur >> 8) & 1) {
-                    next = cur & ~0x100;
-                    cur = next;
+            control = channel->chcr;
+            if (((u32)control >> DMA_CHCR_STR_SHIFT) & 1) {
+                while (((u32)control >> DMA_CHCR_STR_SHIFT) & 1) {
+                    stopped = control & ~DMA_CHCR_STR;
+                    control = stopped;
                 }
-                ch->chcr = next;
+                channel->chcr = stopped;
             }
         }
     }
-    if (ch->tadr != 0xFFFFFFFF) {
-        ch->tadr = (u32)tadr;
+}
+
+/* Waits for the channel to be idle (WaitWhileRunning), sets its tag address (unless it reads
+ * 0xFFFFFFFF), clears the quadword count and starts it in source-chain mode from memory.
+ * SubmitPacketBuffer calls it. */
+void StartDmaChain(DmaChannel* channel, void* tagAddress)
+{
+    WaitWhileRunning(channel, DMA_SYNC_TIMEOUT);
+    if (channel->tadr != 0xFFFFFFFF) {
+        channel->tadr = (u32)tagAddress;
     }
-    ch->qwc = 0;
-    ch->chcr = (ch->chcr & ~0xC) | 0x105;
+    channel->qwc = 0;
+    channel->chcr = (channel->chcr & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_STR | DMA_CHCR_CHAIN | DMA_CHCR_FROM_MEMORY;
 }
 
 LINKER_REMNANT(func_00202B58);
 
 /* Waits for the channel as StartDmaChain does, then starts it in chain mode towards memory (the
- * direction bit cleared, mode bits 0x4) with no tag address set; StartFromSprChain calls it. */
-void StartDmaChainToMemory(DmaChannel* ch)
+ * direction bit cleared) with no tag address set; StartFromSprChain calls it. */
+void StartDmaChainToMemory(DmaChannel* channel)
 {
-    s32 timeout = 0x1000000;
-    s32 cur;
-    s32 next;
-
-    while (ch->chcr & 0x100) {
-        if (--timeout < 0) {
-            PrintFormatted("libdma: sync timeout\n");
-            cur = ch->chcr;
-            if (((u32)cur >> 8) & 1) {
-                while (((u32)cur >> 8) & 1) {
-                    next = cur & ~0x100;
-                    cur = next;
-                }
-                ch->chcr = next;
-            }
-        }
-    }
-    ch->qwc = 0;
-    ch->chcr = ((((ch->chcr & ~0xC) | 0x4) & ~0x1) | 0x100);
+    WaitWhileRunning(channel, DMA_SYNC_TIMEOUT);
+    channel->qwc = 0;
+    channel->chcr = ((((channel->chcr & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_CHAIN) & ~DMA_CHCR_FROM_MEMORY) | DMA_CHCR_STR);
 }
 
 LINKER_REMNANT(func_00202C30);
 
-/* Waits for the channel's transfer to end (mode 0, with timeout polls, 0x1000000 when 0, after
- * which it prints "libdma: sync timeout" and forces the STR bit clear; returns 0), or in mode 1
- * just returns whether it is still running (1) or not (0). RunRenderThread calls it. */
-s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout)
+/* Waits for the channel's transfer to end (mode 0, with timeout polls, DMA_SYNC_TIMEOUT when 0;
+ * returns 0), or in mode 1 just returns whether it is still running (1) or not (0).
+ * RunRenderThread calls it. */
+s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)
 {
-    s32 cur;
-    s32 next;
+    s32 control;
+    s32 stopped;
 
     if (mode == 1) {
-        return ((u32)ch->chcr >> 8) & 1;
+        return ((u32)channel->chcr >> DMA_CHCR_STR_SHIFT) & 1;
     }
     if (timeout == 0) {
-        timeout = 0x1000000;
+        timeout = DMA_SYNC_TIMEOUT;
     }
-    while (ch->chcr & 0x100) {
+    /* WaitWhileRunning's loop, written out: calling the helper (with the default set before it
+     * or as a conditional argument) allocates the timeout in another register than retail */
+    while (channel->chcr & DMA_CHCR_STR) {
         if (--timeout < 0) {
             PrintFormatted("libdma: sync timeout\n");
-            cur = ch->chcr;
-            if (((u32)cur >> 8) & 1) {
-                while (((u32)cur >> 8) & 1) {
-                    next = cur & ~0x100;
-                    cur = next;
+            control = channel->chcr;
+            if (((u32)control >> DMA_CHCR_STR_SHIFT) & 1) {
+                while (((u32)control >> DMA_CHCR_STR_SHIFT) & 1) {
+                    stopped = control & ~DMA_CHCR_STR;
+                    control = stopped;
                 }
-                ch->chcr = next;
+                channel->chcr = stopped;
             }
         }
     }

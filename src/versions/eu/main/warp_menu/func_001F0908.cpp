@@ -7,27 +7,29 @@
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
+    // The letterbox (shorter in the hideout, level 4 of episode 0) and the level's title caption.
     SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
-    PalCopiedTextCaption* e = (PalCopiedTextCaption*)&g_copiedTextCaption;
-    e->pending = 0;
-    e->vt->setMode((ScreenElement*)e, 0);
-    SetElementTextFromEntry((ScreenElement*)e, g_saveData->episodeIndex, g_saveData->levelIndex);
-    e->announce = 1;
-    SetScreenElementHoldTime((ScreenElement*)e, 0.0f);
-    e->vt->setMode((ScreenElement*)e, 2);
-    Animation* sl = self->entries[g_pendingWarpEntry].animation;
-    if (sl != 0) {
-        f32 f = 0.0f;
-        if (g_pendingWarpEntryAtEnd == 0) f = sl->length;
-        ReplaceAnimationPlayer(sl, self, 0, (AnimationPlayer**)&self->entryPlayer, f, 0.0f);
+    PalCopiedTextCaption* caption = (PalCopiedTextCaption*)&g_copiedTextCaption;
+    caption->pending = 0;
+    caption->vt->setMode((ScreenElement*)caption, 0);
+    SetElementTextFromEntry((ScreenElement*)caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+    caption->announce = 1;
+    SetScreenElementHoldTime((ScreenElement*)caption, 0.0f);
+    caption->vt->setMode((ScreenElement*)caption, 2);
+    // Play the entry's animation, forward or back from its end, and wake what its close starts.
+    Animation* animation = self->entries[g_pendingWarpEntry].animation;
+    if (animation != 0) {
+        f32 startTime = 0.0f;
+        if (g_pendingWarpEntryAtEnd == 0) startTime = animation->length;
+        ReplaceAnimationPlayer(animation, self, 0, (AnimationPlayer**)&self->entryPlayer, startTime, 0.0f);
     }
     if (self->closeAnimation != 0) {
         for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
-            AnimEvent* en = &self->closeAnimation->startList[i];
-            if (en->kind == 10) {
-                BaseObject* n = FindFirstObjectById(self->world, 0x104, en->firstArg.i, self);
-                if (n != 0) n->desc->addToParent(n);
+            AnimEvent* event = &self->closeAnimation->startList[i];
+            if (event->kind == 10) {
+                BaseObject* object = FindFirstObjectById(self->world, 0x104, event->firstArg.i, self);
+                if (object != 0) object->desc->addToParent(object);
             }
         }
     }

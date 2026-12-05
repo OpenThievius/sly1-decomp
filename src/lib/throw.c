@@ -9,7 +9,26 @@
  * code. */
 #include "common.h"
 
-/* A frame's unwind table entry: its first word is 0xFFFFFFFE when the frame has no handler. */
+/* The end marker of a range table (FindInnermostRangeValue) and of a handler span table. */
+#define UNWIND_TABLE_END 0xFFFFFFFFu
+/* An unwind table entry's first word when the entry is a handler span table
+ * (FindHandlerInSpanTable); a range table starts with its first range instead. */
+#define UNWIND_ENTRY_SPAN_TABLE 0xFFFFFFFEu
+
+/* UnwindFrame::how: how a frame keeps a register. */
+enum RegisterSaveKind {
+    REGISTER_UNSAVED = 0,
+    REGISTER_SAVED_IN_MEMORY = 1,   /* at the frame address plus the register's value */
+    REGISTER_SAVED_AS_ALIAS = 2,    /* in the register its value names */
+};
+
+/* The registers the unwinder restores (0 to 0x4E). */
+#define UNWIND_REGISTER_COUNT 0x4F
+
+/* The reason a handler's cleanup is called with when a throw runs it. [inference] */
+#define CLEANUP_REASON_THROW 2
+
+/* A frame's unwind table entry: its first word is UNWIND_ENTRY_SPAN_TABLE for a span table. */
 typedef struct UnwindEntry {
     u32 word;
 } UnwindEntry;
@@ -31,9 +50,9 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
             s64 tbl[80];    /* 0x18 */
         } wide;
     } saved;
-    u16 cfaReg;               /* 0x298 */
-    u16 returnReg;               /* 0x29A */
-    s8 how[0x54];          /* 0x29C: 0 unsaved, 1 in memory, 2 alias */
+    u16 cfaReg;             /* 0x298: the register the frame address is kept relative to */
+    u16 returnReg;          /* 0x29A: the register holding the return address */
+    s8 how[0x54];           /* 0x29C: a RegisterSaveKind for each register */
 } UnwindFrame;
 
 typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];
@@ -99,27 +118,29 @@ s32 SelectArgumentIfTypeNamesEqual(void* self, s32 name, s32 fallback)
 /* Empty, with no caller: only the exception runtime's unwind table names it. */
 void DoNothingForExceptionRuntime(void) {}
 
-/* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own 0x10. */
+/* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own last 8
+ * bytes. */
 typedef struct ExceptionBlock {
     s32 f0;
-    u8* f4;
+    u8* storage;            /* 0x04: points to inlineStorage */
     s32 f8;
     s32 fc;
-    s32 f10;
-    s32 f14;
+    s32 inlineStorage[2];   /* 0x10 */
 } ExceptionBlock;
+
+typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 
 /* Allocates a 0x18-byte node under the runtime lock, calls RunTerminateHook when that fails,
  * zeroes it and points its field at +4 to its own +0x10; it sits in the exception runtime's
  * unwind table with no direct caller. */
 ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
 {
-    ExceptionBlock* block = (ExceptionBlock*)EnterRuntimeLock(0x18);
+    ExceptionBlock* block = (ExceptionBlock*)EnterRuntimeLock(sizeof(ExceptionBlock));
     if (block == 0) {
         RunTerminateHook();
     }
-    (void)FillMemory(block, 0, 0x18);
-    block->f4 = (u8*)block + 0x10;
+    (void)FillMemory(block, 0, sizeof(ExceptionBlock));
+    block->storage = (u8*)block->inlineStorage;
     return block;
 }
 
@@ -167,6 +188,18 @@ u8* GetHandlerChainSlot(void)
     return (u8*)(*g_exceptionContextGetter)() + 4;
 }
 
+/* Pops and calls each cleanup of a handler's list (a cleanup: the next one, the function, its
+ * argument). */
+static inline void RunCleanupList(void*** cleanups)
+{
+    while (cleanups[0] != 0) {
+        void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
+        void* cleanupArg = cleanups[0][2];
+        cleanups[0] = (void**)cleanups[0][0];
+        fn(cleanupArg, CLEANUP_REASON_THROW);
+    }
+}
+
 /* Throws: runs the cleanups registered in the top handler, then jumps to that handler. */
 void ThrowToTopHandler(void)
 {
@@ -184,12 +217,7 @@ void ThrowToTopHandler(void)
         frame[0] = *chain;
         if (!__builtin_setjmp(&frame[2])) {
             *chain = frame;
-            while (cleanups[0] != 0) {
-                void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
-                void* cleanupArg = cleanups[0][2];
-                cleanups[0] = (void**)cleanups[0][0];
-                fn(cleanupArg, 2);
-            }
+            RunCleanupList(cleanups);
             *chain = (void**)frame[0];
         } else {
             RunTerminateHook();
@@ -214,7 +242,10 @@ void PopHandlerAndThrow(void)
     void*** chain = &ctx->chain;
     void*** cleanups = (void***)&(*chain)[1];
 
-    /* Run the top handler's cleanups as ThrowToTopHandler does */
+    /* Run the top handler's cleanups as ThrowToTopHandler does (the block is not shared through
+     * an inline function: inlining one that calls __builtin_setjmp moves the setjmp buffer and
+     * saves every register in the caller's frame; a cleanup structure for the list changed the
+     * loads too) */
     if (cleanups[0] != 0) {
         double space[200];
         void** frame = (void**)space;
@@ -222,12 +253,7 @@ void PopHandlerAndThrow(void)
         frame[0] = *chain;
         if (!__builtin_setjmp(&frame[2])) {
             *chain = frame;
-            while (cleanups[0] != 0) {
-                void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
-                void* cleanupArg = cleanups[0][2];
-                cleanups[0] = (void**)cleanups[0][0];
-                fn(cleanupArg, 2);
-            }
+            RunCleanupList(cleanups);
             *chain = (void**)frame[0];
         } else {
             RunTerminateHook();
@@ -276,22 +302,22 @@ typedef struct UnwindRange {
 s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
 {
     s32 best, i;
-    if (ranges == 0) goto none;
-    best = -1;
-    i = 0;
-    if (ranges[0].lo == 0xFFFFFFFF) goto check;
-    do {
-        if (key >= ranges[i].lo && key < ranges[i].hi) {
-            if (best == -1 || (ranges[best].hi >= ranges[i].hi && ranges[best].lo <= ranges[i].lo)) best = i;
-        } else if (best >= 0 && key < ranges[i].lo) {
-            break;
+    if (ranges != 0) {
+        /* The ranges are sorted by their start: past the key's ranges, nothing else holds it */
+        best = -1;
+        for (i = 0; ranges[i].lo != UNWIND_TABLE_END; i++) {
+            if (key >= ranges[i].lo && key < ranges[i].hi) {
+                if (best == -1 || (ranges[best].hi >= ranges[i].hi && ranges[best].lo <= ranges[i].lo)) {
+                    best = i;
+                }
+            } else if (best >= 0 && key < ranges[i].lo) {
+                break;
+            }
         }
-        i++;
-    } while (ranges[i].lo != 0xFFFFFFFF);
-check:
-    if (best == -1) goto none;
-    return ranges[best].value;
-none:
+        if (best != -1) {
+            return ranges[best].value;
+        }
+    }
     return 0;
 }
 
@@ -327,7 +353,7 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s
         if (resuming != 0) {
             idx = ((u8*)where - (u8*)base) >> 4;
             key = ((PendingHandlerRecord*)where)->count - 1;
-            if (base[idx].lo != 0xFFFFFFFF) {
+            if (base[idx].lo != UNWIND_TABLE_END) {
                 idx++;
             }
         } else {
@@ -335,7 +361,7 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s
         }
         /* The first span holding the key gives the value; the search stops at a span whose
          * matcher takes the exception, which makes it a handler and not only a cleanup */
-        while (base[idx].lo != 0xFFFFFFFF) {
+        while (base[idx].lo != UNWIND_TABLE_END) {
             if ((u32)key >= base[idx].lo && (u32)key < base[idx].hi) {
                 if (base[idx].cb != 0) {
                     if (exception->match != 0) {
@@ -364,27 +390,24 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s
  * returns its storage; aborts when it was not saved. */
 u8* ResolveSavedRegisterSlot(u32 idx, UnwindFrame* self, UnwindFrame* other)
 {
-    while (self->how[idx] == 2) {
+    while (self->how[idx] == REGISTER_SAVED_AS_ALIAS) {
         idx = self->saved.wide.tbl[idx];
     }
-    if (self->how[idx] == 1) {
+    if (self->how[idx] == REGISTER_SAVED_IN_MEMORY) {
         return (u8*)self->cfa + self->saved.wide.tbl[idx];
     }
     AbortProgram();
 }
 
-/* Copies one saved register (4, 8 or 16 bytes by its number) from one unwind state's storage to
- * another's. */
-void* CopySavedRegister(s32 reg, u32 fromFrame, u32 toFrame)
+/* Copies one saved register from one unwind state's storage to another's: 16 bytes for those
+ * below 0x1F (the 128-bit general registers), 4 for 0x1F to 0x3F, 8 above. */
+void* CopySavedRegister(s32 reg, UnwindFrame* fromFrame, UnwindFrame* toFrame)
 {
-    u8* src = ResolveSavedRegisterSlot(reg, (UnwindFrame*)fromFrame, 0);
-    u8* dst = ResolveSavedRegisterSlot(reg, (UnwindFrame*)toFrame, 0);
+    u8* src = ResolveSavedRegisterSlot(reg, fromFrame, 0);
+    u8* dst = ResolveSavedRegisterSlot(reg, toFrame, 0);
     s32 size;
     if (reg >= 0x1F) {
-        size = 8;
-        if (!(0x3F < reg)) {
-            size = 4;
-        }
+        size = reg <= 0x3F ? 4 : 8;
     } else {
         size = 16;
     }
@@ -396,13 +419,14 @@ void* CopySavedRegister(s32 reg, u32 fromFrame, u32 toFrame)
 UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* buffer)
 {
     UnwindFrame* frame = FindFrameUnwindState(pc, buffer);
-    u16 idx;
+    u16 cfaReg;
     if (frame == 0) {
         return 0;
     }
-    idx = frame->cfaReg;
-    if (*(s8*)((u8*)inner + idx + 0x29C) != 0) {
-        s64 savedCfa = *(s64*)ResolveSavedRegisterSlot(idx, (UnwindFrame*)inner, 0);
+    cfaReg = frame->cfaReg;
+    /* The caller's frame address register, as the inner frame saved it or as it still is */
+    if (inner->how[cfaReg] != REGISTER_UNSAVED) {
+        s64 savedCfa = *(s64*)ResolveSavedRegisterSlot(cfaReg, inner, 0);
         frame->cfa = (s32)savedCfa;
     } else {
         frame->cfa = inner->cfa;
@@ -419,7 +443,7 @@ void NoteCleanupOnlyHandler(void) {}
  * through the unwind state's redirections (ResolveSavedRegisterSlot), narrowed to an address. */
 static inline CodeAddress* FrameReturnAddress(UnwindFrame* frame, UnwindFrame* other)
 {
-    s64 saved = *(s64*)ResolveSavedRegisterSlot(frame->returnReg, (UnwindFrame*)frame, (UnwindFrame*)other);
+    s64 saved = *(s64*)ResolveSavedRegisterSlot(frame->returnReg, frame, other);
     return (CodeAddress*)(s32)saved;
 }
 
@@ -432,12 +456,9 @@ static inline s32 RegisterInWindow(s32 reg, UnwindFrame* frame)
 /* Walks frames outwards from a code address until a handler takes the exception, then unwinds the
  * saved registers up to that frame; terminates when there is none; the throw and rethrow entries
  * call it. */
-void* FindHandlerAndRestoreRegisters(EhContext* eh, void* startAddress, UnwindFrame* registers, UnwindFrame** frameInOut)
+void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, UnwindFrame* registerFrame, UnwindFrame** outFrame)
 {
-    EhContext* context = eh;
     CodeAddress* pc = (CodeAddress*)startAddress;
-    UnwindFrame* registerFrame = (UnwindFrame*)registers;
-    UnwindFrame** outFrame = (UnwindFrame**)frameInOut;
     UnwindFrame scratchFrame;
     UnwindFrame saved;
     UnwindFrame* frame = *outFrame;
@@ -470,7 +491,7 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* startAddress, UnwindFr
         if (frame->entry == 0) {
             isNew = 0;
         } else {
-            isNew = frame->entry->word == 0xFFFFFFFEu;
+            isNew = frame->entry->word == UNWIND_ENTRY_SPAN_TABLE;
         }
         if (pending) {
             pending = 0;
@@ -522,17 +543,17 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* startAddress, UnwindFr
             UnwindFrame* previous = frame;
             frame = UnwindOneFrame(pc, frame, scratch);
             scratch = previous;
-            for (i = 0; i < 0x4F; i++) {
-                if (i != frame->returnReg && frame->how[i] != 0) {
-                    CopySavedRegister(i, (u32)frame, (u32)registerFrame);
+            for (i = 0; i < UNWIND_REGISTER_COUNT; i++) {
+                if (i != frame->returnReg && frame->how[i] != REGISTER_UNSAVED) {
+                    CopySavedRegister(i, frame, registerFrame);
                 }
             }
             pc = (CodeAddress*)((s8*)FrameReturnAddress(frame, scratch) - 1);
         }
-        if (frame->how[frame->returnReg] == 2) {
+        if (frame->how[frame->returnReg] == REGISTER_SAVED_AS_ALIAS) {
             i = frame->saved.words[frame->returnReg];
             if (RegisterInWindow(i, frame)) {
-                CopySavedRegister(i, (u32)frame, (u32)registerFrame);
+                CopySavedRegister(i, frame, registerFrame);
             }
         }
     }

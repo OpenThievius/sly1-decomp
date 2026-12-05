@@ -4,260 +4,234 @@
 // elements are 0x310 bytes longer).
 void DrawModelPart(PartDrawRequest* self)
 {
-    PartHeaderBatch b;
+    PartHeaderBatch header;
     void* lights[128];
-    void* nodes[16];
-    ModelVifQuadword q;
-    s32 n300;
-    s32 n304;
-    s32 n308;
+    void* rangeRecords[16];
+    ModelVifQuadword quad; // the strip's centre in view space, then the morph targets' colour
+    s32 staticLightCount;
+    s32 lightCount;
+    s32 rangeRecordCount;
     ModelPart* part = self->part;
     PartOwner* owner = self->owner;
     PartLightCache* cache = self->cache;
     PartSkin* skin = self->skin;
     s32 useCache;
-    s32 count;
+    s32 batchCount;
     s32 i;
-    s32 t;
+    s32 morphIndex;
     u32* tag;
-    ModelStrip* e;
-    MeshRangeCache* c;
-    f32 r;
+    ModelStrip* strip;
+    MeshRangeCache* stripCache;
+    f32 stripRadius;
 
     // 1. The header batch.
-    b.m = self->m;
-    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.inverse);
-    b.fog = part->fog;
-    n300 = 0;
-    n304 = 0;
+    header.m = self->m;
+    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&header.inverse);
+    header.fog = part->fog;
+    staticLightCount = 0;
+    lightCount = 0;
     // 2. The lighting mode and the lights.
     if (part->lit != 0) {
         if (part->sparkle != 0) {
-            n304 = 1;
-            n300 = 1;
+            lightCount = 1;
+            staticLightCount = 1;
             lights[0] = ((PalHeldItemSparkle*)part->sparkle)->sprite;
-            b.center = self->center;
-            b.mode = 4;
-            b.lightCount = 2;
+            header.center = self->center;
+            header.mode = 4;
+            header.lightCount = 2;
         } else if (part->skinned != 0) {
-            b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 1, 0x80, &n300, &n304, (LightObject**)lights);
-            b.center = self->center;
-            b.mode = 4;
+            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 1, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.center = self->center;
+            header.mode = 4;
         } else if (cache == 0) {
-            b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 3, 0x80, &n300, &n304, (LightObject**)lights);
-            b.mode = 2;
+            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 3, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.mode = 2;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 2, 0x80, 0, &n304, (LightObject**)lights);
+                header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 2, 0x80, 0, &lightCount, (LightObject**)lights);
             }
-            if (n304 != 0) {
-                b.mode = 1;
-                if (b.lightCount < cache->lightCount) {
-                    b.lightCount = cache->lightCount;
+            if (lightCount != 0) {
+                header.mode = 1;
+                if (header.lightCount < cache->lightCount) {
+                    header.lightCount = cache->lightCount;
                 }
             } else {
-                b.mode = 0;
-                b.lightCount = cache->lightCount;
+                header.mode = 0;
+                header.lightCount = cache->lightCount;
             }
         } else {
-            b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 7, 0x80, &n300, &n304, (LightObject**)lights);
-            if (n300 == 0 && n304 > 0) {
-                b.mode = 2;
+            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 7, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            if (staticLightCount == 0 && lightCount > 0) {
+                header.mode = 2;
             } else {
-                b.mode = 3;
+                header.mode = 3;
                 cache->lightFrame = g_frameCount;
             }
-            cache->lightCount = b.lightCount;
+            cache->lightCount = header.lightCount;
         }
     } else {
-        b.mode = -1;
-        b.lightCount = 2;
+        header.mode = -1;
+        header.lightCount = 2;
     }
 
     // 3. The range records in reach, unless the object caches them per strip.
     useCache = cache != 0 && (owner->cls->flags & 2) && owner->f410 != 0;
-    n308 = 0;
+    rangeRecordCount = 0;
     if (!useCache && (part->flags & 3)) {
-        CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &n308, (RangeRecord**)nodes, part->radius);
+        CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);
     }
-    b.scale = self->scale;
-    b.f98 = 1;
+    header.scale = self->scale;
+    header.f98 = 1;
     if (part->flags & 4) {
-        b.w.fAC = 1.0f;
+        header.w.fAC = 1.0f;
     } else {
-        b.w.fAC = g_currentWorld->value;
+        header.w.fAC = g_currentWorld->value;
     }
-    count = 0;
+    batchCount = 0;
 
-    // 4. The fast path: the header, then a call of the cached packet built for this VU memory half.
-    if (cache != 0 && cache->f18 != 0 && (b.mode == -1 || b.mode == 0)
-        && (useCache || n308 == 0) && !(skin->flags & 3)) {
+    // 4. The fast path: the header, then a call of the cached packet built for this VU1 buffer.
+    if (cache != 0 && cache->f18 != 0 && (header.mode == -1 || header.mode == 0)
+        && (useCache || rangeRecordCount == 0) && !(skin->flags & 3)) {
         if (useCache) {
             for (i = 0; i < part->nstrips; i++) {
-                MeshRangeCache* t = &cache->items[i];
-                if (t->count != 0 && t->lastTime == g_gameClock.time) {
+                MeshRangeCache* earlier = &cache->items[i];
+                if (earlier->count != 0 && earlier->lastTime == g_gameClock.time) {
                     goto slow;
                 }
             }
         }
         {
-            s32 half = D_00262474 != 0x28;
-            D_00262474 = 0x23C - D_00262474;
+            s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
+            g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
             tag = VifPacketWriter::Open(&g_vifPacketWriter);
-            VifPacketWriter::Word(&g_vifPacketWriter, D_00262474 | 0x03000000);
-            VifPacketWriter::Word(&g_vifPacketWriter, 0x02000000);
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
+            VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
+            VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
             VifPacketWriter::Pad(&g_vifPacketWriter);
             VifPacketWriter::Close(&g_vifPacketWriter, tag);
-            VifPacketWriter::Call(&g_vifPacketWriter, cache->refs[half]);
+            VifPacketWriter::Call(&g_vifPacketWriter, cache->refs[inSecondBuffer]);
+            // Each batch flipped the buffer: an even count ends back where it started.
             if ((part->nstrips + part->nmorphs) & 1) {
                 return;
             }
-            D_00262474 = 0x23C - D_00262474;
+            g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
             return;
         }
     }
 slow:
-    // 5. The strips, each in the other half of VU memory from the last.
+    // 5. The strips, each in the other VU1 buffer from the last.
     for (i = 0; i < part->nstrips; i++) {
         s32 k;
         s32 j;
-        s32 n;
-        e = &part->strips[i];
+        s32 skinWordCount;
+        strip = &part->strips[i];
         if (cache != 0) {
-            c = &cache->items[i];
+            stripCache = &cache->items[i];
         } else {
-            c = 0;
+            stripCache = 0;
         }
-        D_00262474 = 0x23C - D_00262474;
+        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
-        count++;
-        VifPacketWriter::Word(&g_vifPacketWriter, D_00262474 | 0x03000000);
-        VifPacketWriter::Word(&g_vifPacketWriter, 0x02000000);
-        if (count == 1) {
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
+        batchCount++;
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+        if (batchCount == 1) {
+            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }
-        if (e->nbones > 0) {
-            u32 addr = e->unpack->off[2];
-            for (k = 0; k < e->nbones; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[e->bones[k]].m, 0x40, 0x6C04C000, addr);
+        if (strip->nbones > 0) {
+            u32 addr = strip->unpack->off[2];
+            for (k = 0; k < strip->nbones; k++) {
+                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[strip->bones[k]].m, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
                 addr += 4;
             }
         }
-        n = skin->count;
-        if (n > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, e->unpack->off[3]);
+        skinWordCount = skin->count;
+        if (skinWordCount > 0) {
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, strip->unpack->off[3]);
         }
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
 
         // The strip's packets by its mesh's kind; a lit strip (kind 0) adds its lights by mode.
-        switch (e->mesh->kind) {
-        // Cached lights only: the cached light packets.
+        switch (strip->mesh->kind) {
         case 0:
-            VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
-            switch (b.mode) {
+            VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
+            switch (header.mode) {
+            // Cached lights only: the cached light packets.
             case 0:
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
+                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->firstQwc, c->firstPacket);
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->firstQwc, stripCache->firstPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->secondQwc, stripCache->secondPacket);
                 break;
             // Cached lights plus dynamic ones: the dynamic lights' packets after the cached second
             // packet.
             case 1:
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
-                for (k = 0; k < n304; k++) {
-                    u8* l = (u8*)lights[k];
-                    VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
+                VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->secondQwc, stripCache->secondPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
+                for (k = 0; k < lightCount; k++) {
+                    ConeVolume* light = (ConeVolume*)lights[k];
+                    VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                VifPacketWriter::Mscal(&g_vifPacketWriter, g_litBatchSecondProgram);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0x10000000);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE);
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
+                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                VifPacketWriter::Mscal(&g_vifPacketWriter, g_litBatchFinishProgram);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0x10000000);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchFinishProgram, VIF_CMD_FLUSHE);
                 break;
             // Fresh lights (or the part's own): every light's packet.
             case 2:
             case 4:
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
-                for (k = 0; k < n304; k++) {
-                    u8* l = (u8*)lights[k];
-                    VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
+                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
+                for (k = 0; k < lightCount; k++) {
+                    ConeVolume* light = (ConeVolume*)lights[k];
+                    VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                VifPacketWriter::Mscal(&g_vifPacketWriter, g_litBatchSecondProgram);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0x10000000);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE);
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
+                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                VifPacketWriter::Mscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCALF, g_litBatchFinishProgram, 0);
                 break;
-            // Recollected: the static lights, a record for building the cache from this batch
-            // [inference], then the dynamic lights.
+            // Recollected: the static lights, then (the FLUSHE raising an interrupt) a record of
+            // where this batch's lit results sit in VU1 memory, for building the strip's cache
+            // [inference], then all the lights.
             case 3: {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
-                for (k = 0; k < n300; k++) {
-                    u8* l = (u8*)lights[k];
-                    VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
+                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
+                for (k = 0; k < staticLightCount; k++) {
+                    ConeVolume* light = (ConeVolume*)lights[k];
+                    VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                VifPacketWriter::Mscal(&g_vifPacketWriter, g_litBatchSecondProgram);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0x90000000);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE | VIF_CMD_INTERRUPT);
                 {
-                    s32 base = D_00262474;
-                    u32* p = (u32*)g_buildFrameData++;
-                    p[0] = ((base + e->unpack->off[0]) << 4) + 0x1100C000;
-                    p[1] = ((base + e->unpack->off[1]) << 4) + 0x1100C000;
-                    p[2] = ((base + e->unpack->strip[3]) << 4) + 0x1100C000;
-                    p[3] = (u32)c;
+                    s32 base = g_vu1BufferBase;
+                    u32* record = (u32*)g_buildFrameData++;
+                    record[0] = ((base + strip->unpack->off[0]) << 4) + VU1_DATA_MEMORY;
+                    record[1] = ((base + strip->unpack->off[1]) << 4) + VU1_DATA_MEMORY;
+                    record[2] = ((base + strip->unpack->strip[3]) << 4) + VU1_DATA_MEMORY;
+                    record[3] = (u32)stripCache;
                 }
-                if (k < n304) {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
-                    for (k = 0; k < n304; k++) {
-                        u8* l = (u8*)lights[k];
-                        VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
+                if (k < lightCount) {
+                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
+                    for (k = 0; k < lightCount; k++) {
+                        ConeVolume* light = (ConeVolume*)lights[k];
+                        VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                     }
-                    VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                    VifPacketWriter::Mscal(&g_vifPacketWriter, g_litBatchSecondProgram);
-                    VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                    VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                    VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                    VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, 0);
                 }
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
+                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::Cnt1(&g_vifPacketWriter);
-                VifPacketWriter::Mscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
-                VifPacketWriter::Word(&g_vifPacketWriter, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             }
             }
@@ -269,23 +243,23 @@ slow:
         case 9:
         case 10:
             if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, e->addr[0]);
+                VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[0]);
             } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
+                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
             }
             break;
         case 4:
             if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, e->addr[0]);
+                VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[0]);
             } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
+                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
             }
             continue;
         case 5:
             if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, e->addr[0]);
+                VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[0]);
             } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
+                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
             }
             continue;
         default:
@@ -294,28 +268,28 @@ slow:
 
         // The range records that reach the strip's sphere are queued after it.
         if (useCache) {
-            if (c->lastTime == g_gameTime) {
-                n308 = c->count;
+            if (stripCache->lastTime == g_gameTime) {
+                rangeRecordCount = stripCache->count;
             } else {
-                n308 = 0;
+                rangeRecordCount = 0;
             }
         }
-        if (n308 != 0) {
-            TransformByMatrixWithW((const Quad16*)&b, &e->pos, 1.0f, (Vec4*)&q);
-            r = e->radius * part->radiusScale;
+        if (rangeRecordCount != 0) {
+            TransformByMatrixWithW((const Quad16*)&header, &strip->pos, 1.0f, (Vec4*)&quad);
+            stripRadius = strip->radius * part->radiusScale;
         }
-        for (j = 0; j < n308; j++) {
-            void* node;
+        for (j = 0; j < rangeRecordCount; j++) {
+            void* record;
             if (useCache) {
-                node = c->nodes[j];
+                record = stripCache->nodes[j];
             } else {
-                node = nodes[j];
-                if (RangeRecordMatchesKinds((RangeRecord*)node, part->flags) == 0) {
+                record = rangeRecords[j];
+                if (RangeRecordMatchesKinds((RangeRecord*)record, part->flags) == 0) {
                     continue;
                 }
             }
-            if (RangeRecordReachesSphere((RangeRecord*)node, &q, r) != 0) {
-                QueueRangeRecordPacket((RangeRecord*)node);
+            if (RangeRecordReachesSphere((RangeRecord*)record, &quad, stripRadius) != 0) {
+                QueueRangeRecordPacket((RangeRecord*)record);
             }
         }
     }
@@ -328,40 +302,40 @@ slow:
     if (self->alpha <= 0.0f) {
         return;
     }
-    for (t = 0; t < part->nmorphs; t++) {
-        ModelMorph* s = &part->morphs[t];
-        s32 n;
+    for (morphIndex = 0; morphIndex < part->nmorphs; morphIndex++) {
+        ModelMorph* morph = &part->morphs[morphIndex];
+        s32 skinWordCount;
         if (skin != 0 && (skin->flags & 2)) {
-            u8 a = LimitModelAlpha((s32)(skin->a * self->alpha));
-            q.hi = 1;
-            q.lo = PackRgbaq(a, skin->r, skin->g, skin->b);
+            u8 alpha = LimitModelAlpha((s32)(skin->a * self->alpha));
+            quad.hi = 1;
+            quad.lo = PackRgbaq(alpha, skin->r, skin->g, skin->b);
         } else {
-            q.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
-            q.hi = 1;
+            quad.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
+            quad.hi = 1;
         }
-        D_00262474 = 0x23C - D_00262474;
+        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
-        count++;
-        VifPacketWriter::Word(&g_vifPacketWriter, D_00262474 | 0x03000000);
-        VifPacketWriter::Word(&g_vifPacketWriter, 0x02000000);
-        if (count == 1) {
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
+        batchCount++;
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+        if (batchCount == 1) {
+            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }
-        if (s->nbones > 0) {
-            u32 addr = s->unpack[4];
+        if (morph->nbones > 0) {
+            u32 addr = morph->unpack[4];
             s32 k;
-            for (k = 0; k < s->nbones; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[s->bones[k]].m, 0x40, 0x6C04C000, addr);
+            for (k = 0; k < morph->nbones; k++) {
+                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[morph->bones[k]].m, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
                 addr += 4;
             }
         }
-        n = skin->count;
-        if (n > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, s->unpack[5]);
+        skinWordCount = skin->count;
+        if (skinWordCount > 0) {
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, morph->unpack[5]);
         }
-        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &q, 1, 0x1A);
+        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &quad, 1, PART_MORPH_COLOR_ADDRESS);
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
-        VifPacketWriter::Refs(&g_vifPacketWriter, s->qwc, s->addr);
+        VifPacketWriter::Refs(&g_vifPacketWriter, morph->qwc, morph->addr);
     }
 }

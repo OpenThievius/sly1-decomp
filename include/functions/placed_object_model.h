@@ -27,7 +27,7 @@ struct Vec3;
 struct VertexRefs;
 struct WeightIndices;
 
-void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner);
+void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* owner);
 void WriteStripMeshMscal(s32 mode, void* writer);
 void WriteMorphTargetMscal(s32 mode, void* writer);
 void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 n, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
@@ -37,11 +37,11 @@ void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packet
 void StartAttachments(AttachmentBlock* self, PlacedObject* ctx);
 void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx);
 void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src);
-void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
-void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f);
+void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg);
+void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime);
 void UpdateLinkConstraint(PlacedObject* self);
-void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par);
-void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* ctx);
+void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent);
+void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx);
 void FlipVifBaseOffset(void);
 void DrawModelPart(PartDrawRequest* self);
 

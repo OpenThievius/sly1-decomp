@@ -12,6 +12,16 @@
 struct LevelInfo;
 struct ObjectSubGroup;
 
+// ObjectSubGroup::state: where the player stands with the group's zone, the exit it is
+// (UpdateObjectSubGroup moves it on; the arrival puts every group not finished back to 0).
+enum ObjectSubGroupState {
+    OBJECT_SUB_GROUP_STATE_STARTED_INSIDE = 0,  // the player may be inside: wait until he is out
+    OBJECT_SUB_GROUP_STATE_STEPPED_OUT = 1,     // just out: a while outside arms it
+    OBJECT_SUB_GROUP_STATE_FINISHED = 2,        // a Master Thief Sprint ended at it
+    OBJECT_SUB_GROUP_STATE_ARMED = 3,           // entering leaves; coming near in view announces
+    OBJECT_SUB_GROUP_STATE_ANNOUNCING = 4,      // the destination's caption shows
+    OBJECT_SUB_GROUP_STATE_LEAVING = 5          // the exit's animations play, then the fade
+};
 // 0x7D: its own fields are read in two places only, the child table and what LoadObjectSubGroup
 // reads from the stream.
 struct ObjectSubGroup : PlacedObject {
@@ -22,7 +32,7 @@ struct ObjectSubGroup : PlacedObject {
     s32 exitsLevel;         // 0x2D8
     s32 nearCheck;          // 0x2DC: tested before the player counts as near (UpdateObjectSubGroup)
     s32 finishesTimedRun;   // 0x2E0
-    s32 state;              // 0x2E4: cleared by the load
+    s32 state;              // 0x2E4: ObjectSubGroupState, cleared by the load
     f32 stateStartTime;     // 0x2E8
     s32 meshPointCount;     // 0x2EC: the mesh tables ReadMeshTables reads: the points' count,
     void* meshPoints;       // 0x2F0  the points,

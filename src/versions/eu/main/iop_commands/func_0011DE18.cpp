@@ -11,11 +11,12 @@ void FlushIopCommandBuffer(void)
         }
         SyncDataCache(0);
     }
-    (void)CallRemoteService(&g_iopCommandRpc, 0x4D, 1, g_iopCommandBuffers[g_iopBufferIndex],
-                  0x1000 - g_iopCommandSpace[g_iopBufferIndex], g_iopReplyTables[g_iopBufferIndex],
-                  *g_iopCommandBuffers[g_iopBufferIndex] * 4 + 8, 0, 0);
-    s32 next = (g_iopBufferIndex ^ 1) != 0;
+    CallRemoteService(&g_iopCommandRpc, IOP_CMD_RUN_BUFFER, REMOTE_CALL_NO_WAIT, g_iopCommandBuffers[g_iopBufferIndex],
+                      IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex], g_iopReplyTables[g_iopBufferIndex],
+                      *g_iopCommandBuffers[g_iopBufferIndex] * sizeof(s32) + 2 * sizeof(s32), 0, 0);
+    // Fill the other buffer from now on.
+    s32 next = g_iopBufferIndex != 1;  // the other buffer
     g_iopBufferIndex = next;
     *g_iopCommandBuffers[next] = 0;
-    g_iopCommandSpace[next] = 0xFFC;
+    g_iopCommandSpace[next] = IOP_BUFFER_FREE_BYTES;
 }

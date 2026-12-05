@@ -16,16 +16,16 @@ func_001557D0	AddSpawnRangeEntry	passes the spawner's own record (+16) to AddRan
 func_00155868	WrapSpawnerParticlesIntoBox	original assembly: builds a box of half-size f338 around the spawner's source (or a default one) and, for each particle in each chunk of the owner's list (0x840-byte chunks of 16-byte positions), wraps any coordinate outside the box back in with WrapModulo
 func_00155AB0	UpdateEffectSpawner	original assembly: slot 0x54 of class 0x50
 func_00155F28	InheritFlaggedAncestorValue	unless it has the 0x0C000000 flag pattern 0x08000000 itself, walks up the parent chain to the first node that has it and copies that node's float at 0x88
-func_00155F78	SetEffectSpawnerActiveFor	stores the game clock D_0026185C plus the argument as the deadline at 0x340
-func_00155F90	SetEffectSpawnerActiveForever	stores the largest float as the deadline at 0x340
-func_00155FA0	SetEffectSpawnerInactive	stores -1 as the deadline at 0x340, so IsEffectSpawnerActive fails on the clock (script built-ins and five other functions call it)
-func_00155FB0	IsEffectSpawnerActive	1 while the clock D_0026185C is below the deadline at 0x340, or when state 0x2D4 is 0 or 1 and 0x2D8 is 0
-func_00156000	SetEffectSpawnerDisabled	with a nonzero argument makes the spawner inactive (SetEffectSpawnerInactive), else active forever (SetEffectSpawnerActiveForever); a script built-in of func_00109488
-func_00156030	GetEffectSpawnerInactive	writes the negation of IsEffectSpawnerActive through its out pointer (a script built-in of func_00109488)
-func_00156060	GetEffectSpawnerActive	writes IsEffectSpawnerActive through its out pointer
+func_00155F78	HoldEffectSpawnerFor	stores the game clock D_0026185C plus the argument as the deadline at 0x340, until which UpdateEffectSpawner spawns nothing (IsEffectSpawnerHeld)
+func_00155F90	StopEffectSpawner	stores the largest float as the deadline at 0x340: UpdateEffectSpawner spawns nothing again until it is resumed
+func_00155FA0	ResumeEffectSpawner	stores -1 as the deadline at 0x340, so IsEffectSpawnerHeld fails on the clock and UpdateEffectSpawner spawns again (script built-ins and five other functions call it)
+func_00155FB0	IsEffectSpawnerHeld	1 while the clock D_0026185C is below the deadline at 0x340, or when state 0x2D4 is 0 or 1 and the count 0x2D8 is used up; UpdateEffectSpawner returns without spawning while it is 1
+func_00156000	SetEffectSpawnerEnabled	with a nonzero argument resumes the spawner (ResumeEffectSpawner), else stops it (StopEffectSpawner); the setter of a script property of func_00109488 whose getter is GetEffectSpawnerEnabled
+func_00156030	GetEffectSpawnerEnabled	writes the negation of IsEffectSpawnerHeld, whether the spawner spawns, through its out pointer (a script built-in of func_00109488)
+func_00156060	GetEffectSpawnerHeld	writes IsEffectSpawnerHeld through its out pointer
 func_00156088	RandomizeEffectSpawnerDelay	clears the dirty flag and stores a random value in [f2DC, f2E0], times 60 when mode f2D4 is 3, into f328
 func_00156108	SetEffectSpawnerLimit	stores its argument at 0x2D8 while the state 0x2D4 is -1; in state 0 maps 0 to active forever, -1 to inactive and stores other values; marks the spawner changed (+0x34C)
-func_00156178	SetEffectSpawnerContinuous	stores its argument at +0x308 and marks the spawner changed (+0x34C); with +0x308 set StartEffectSpawner and UpdateEffectSpawner make the spawner active forever (SetEffectSpawnerActiveForever) instead of drawing a random delay; a script built-in of func_00109488
+func_00156178	SetEffectSpawnerTriggered	stores its argument at +0x308 and marks the spawner changed (+0x34C); with +0x308 set StartEffectSpawner stops a burst spawner (StopEffectSpawner) and UpdateEffectSpawner stops it after each burst, so it bursts once per resume; a script built-in of func_00109488
 func_00156188	SetSpawnRecordKind	stores the kind at 0x1B0 of the record, clears 12 bytes at 0x1F0 and sets defaults (-1 and 10.0 for kind 27, 25.0 and 0.8 twice for kind 24)
 func_00156218	SetEffectSpawnerKind	gets the spawner's own record (GetOwnSpawnRecord) and passes it to SetSpawnRecordKind
 func_00156250	SetOwnedSpawnRecordKind	gets the spawner's owned record (GetOwnedSpawnRecord) and passes it to SetSpawnRecordKind

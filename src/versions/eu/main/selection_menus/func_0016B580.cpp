@@ -19,29 +19,30 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         }
         self->sound = HasStreamVoice();
     }
-    if (D_00272420 != 0) {
+    if (g_letterboxMode != 0) {
         return;
     }
     if (g_activeStepSequence != 0) {
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    CurrentPlacedObject* o = (CurrentPlacedObject*)self->node;
-    StateWalker* p = o->walkers[0].walker;
-    if (o->pendingSequence != 0) {
-        if (o->pendingSequence == o->sequences[0]) {
+    CurrentPlacedObject* hideout = (CurrentPlacedObject*)self->node;
+    StateWalker* walker = hideout->walkers[0].walker;
+    if (hideout->pendingSequence != 0) {
+        if (hideout->pendingSequence == hideout->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
-        ChooseStepSequenceState((StepSequence*)o->pendingSequence);
-        o->pendingSequence = 0;
+        ChooseStepSequenceState((StepSequence*)hideout->pendingSequence);
+        hideout->pendingSequence = 0;
     }
-    ShowCurrentObjectCaptions(o);
-    // Confirmed and arrived (or 0.3 s on): the movie selector for choice 0, the episode's level
+    ShowCurrentObjectCaptions(hideout);
+    // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's level
     // list otherwise.
-    f32 delay = 0.3f;
-    if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - o->choiceTime)) {
-        s32 idx = o->choice;
-        if (idx == 0) {
+    f32 arriveTimeout = 0.3f;
+    if (hideout->keyIndex == CHOICE_KEY_CONFIRMED
+        && (walker->currentEntry == walker->index || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
+        s32 choice = hideout->choice;
+        if (choice == CHOICE_MOVIES) {
             if (((PalMovieSelector*)&g_movieSelector)->mode != 0) {
                 return;
             }
@@ -52,23 +53,24 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         if (list->mode != 0) {
             return;
         }
-        list->current = list->nodes[idx];
+        list->current = list->nodes[choice];
         PushStackElement(&g_elementStack, &g_mapScreenList);
         return;
     }
     // Arrived: the pause menu, confirming the choice, or moving it.
-    if (p->currentEntry != p->index) {
+    if (walker->currentEntry != walker->index) {
         return;
     }
-    if ((pad->flags & 0x800) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(pad, 0x800);
+    if ((pad->flags & PAD_BUTTON_START)
+        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, PAD_BUTTON_START);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((pad->flags & 0x140) != 0) {
-        ClearPadPressedBits(pad, 0x140);
-        ConfirmCurrentObjectChoice(o);
+    if ((pad->flags & SELECTION_CONFIRM_BUTTONS) != 0) {
+        ClearPadPressedBits(pad, SELECTION_CONFIRM_BUTTONS);
+        ConfirmCurrentObjectChoice(hideout);
         return;
     }
-    MoveCurrentObjectChoice(o, pad);
+    MoveCurrentObjectChoice(hideout, pad);
 }

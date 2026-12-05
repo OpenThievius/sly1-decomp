@@ -3,6 +3,8 @@
 // PAL: the arc's fields and the Binocucom screen's state 0x310 further on, and the screen 234.3 rows
 // high where US has 246.4 (the unprojection's vertical scale).
 
+#define PAL_ARC_PIXEL_Y_SCALE 0.00426793983f    // 2 / 468.6
+
 // US ArcDrawRequest and ArcQueueRequest, holding PAL's arc.
 struct PalArcDrawRequest {
     u8 pad00[0x60];
@@ -27,11 +29,13 @@ static inline void ClearArcQueueRequest(PalArcQueueRequest* request)
     FillMemory(request, 0, sizeof(*request));
 }
 
-// The arc's frame: while the Binocucom screen shows a cutscene caption (state 4) only a fully grown arc that is fading
-// out; otherwise once the menus are closed. Its held object goes where the arc's box shows it,
-// unprojected at its depth, then (state 2 and 3) 20 above and 150 out from the camera, moved by
-// the stick in state 2, or (state 4) at the special object's point; it is placed there and the
-// outline and the ticks are queued, the camera's zoom put back.
+// Draws the object the arc holds, a 3D portrait in the arc's box: in a cutscene caption only for
+// a full arc fading out, otherwise once the menus are closed, and never while no point shows. The
+// object stands where the arc's box shows it (unprojected at its own depth and zoom), turned
+// toward a point 20 up and 150 to the side of the camera (the left arc's on the other side,
+// moved by its stick in a conversation), or in a cutscene caption placed in the special object's
+// frame. Outside a cutscene caption the draw sits between the outline packet and the tick packet,
+// and the camera's zoom is put back after.
 void QueueArcDraw(PalHeldItemSparkle* self)
 {
     Vec4 screen;
@@ -43,13 +47,13 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     s32 first;
     s32 last;
     f32 zoom;
-    f32 zoomY;
+    f32 zoomGoal;
 
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (self->fade != 1) {
+        if (self->fade != ARC_FADE_OUT) {
             return;
         }
-        if (self->phase != 1) {
+        if (self->phase != ARC_PHASE_FULL) {
             return;
         }
     } else if (!AreArcMenusClosed()) {
@@ -62,42 +66,44 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     // Draw the held object at its own zoom
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->zoom;
-        zoomY = g_camera->zoomGoal;
+        zoomGoal = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
     }
     // The held object's place in the arc's box, unprojected at its depth
     {
         ArcHeld* held = (ArcHeld*)self->current;
-        f32 sx = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * 0.003125f - 1.0f;
-        f32 sy = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * 0.00426793983f;
-        Vu0::Q(screen) = Vu0::FromFloats(sx, sy, held->depth);
+        f32 screenX = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * ARC_PIXEL_X_SCALE - 1.0f;
+        f32 screenY = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * PAL_ARC_PIXEL_Y_SCALE;
+        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, held->depth);
         UnprojectCameraPoint(g_camera, (f32*)&screen, &world);
     }
-    // Turn it toward a point beside the camera (moved by a stick in state 2), or place it at the
-    // special object's point (state 4)
+    // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
+    // square of the stick for a fine touch near the centre), or place it in the special object's frame
     {
-        f32 dist = 150.0f;
+        f32 side = 150.0f;
         f32 height = 20.0f;
         switch (((PalBinocucomScreen*)&g_binocucomScreen)->state) {
         case BINOCUCOM_STATE_CONVERSATION:
-            if (self->index == 0x1A) {
-                dist = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + dist;
+            if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+                side = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
                 height = __builtin_fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
             } else {
-                dist = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + dist;
+                side = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
                 height = __builtin_fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
             }
+            // fall through
         case BINOCUCOM_STATE_FRAMED_CAPTION: {
-            Camera* cam;
-            if (self->index == 0x1A) {
-                dist = -dist;
+            Camera* camera;
+            if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+                side = -side;
             }
-            cam = g_camera;
-            Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(cam->position).q, Vu0::MulX(Vu0::Q(cam->rotationRow2), Vu0::Scalar(height)));
-            Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(cam->rotationRow1), Vu0::Scalar(dist)));
+            camera = g_camera;
+            Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->rotationRow2), Vu0::Scalar(height)));
+            Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
-            BuildBasisFromXAndZHint(&dir, (const Vec4*)&cam->rotationRow2, &basis);
+            BuildBasisFromXAndZHint(&dir, (const Vec4*)&camera->rotationRow2, &basis);
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
+            // Its sprite at the aim point plus the held object's offset turned into the camera's frame
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(*(Mat3*)&g_camera->rotation, Vu0::Q(((ArcHeld*)self->current)->offset)));
             ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
@@ -106,6 +112,8 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
             PlacedObject* special = (PlacedObject*)self->special;
             Vec4 pos;
+            // No special object: nothing to place it by, so nothing is drawn. The goto joins the
+            // zoom restore retail re-tests (a return here drops that test)
             if (special == 0) {
                 goto done;
             }
@@ -116,7 +124,8 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         }
         }
     }
-    // Queue the outline packet, draw the held object, then queue the closing packet
+    // Queue the outline packet, draw the held object (its flag lifted for the draw), then queue
+    // the tick packet
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcQueueRequest request;
         ClearArcQueueRequest(&request);
@@ -125,10 +134,10 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }
-    ((ArcHeld*)self->current)->flags &= ~((u64)1 << 32);
+    ((ArcHeld*)self->current)->flags &= ~ARC_HELD_OBJECT_FLAG;
     place.scaleX = place.scaleY = 1.0f;
     ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
-    ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
+    ((ArcHeld*)self->current)->flags |= ARC_HELD_OBJECT_FLAG;
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcQueueRequest request;
         ClearArcQueueRequest(&request);
@@ -140,6 +149,6 @@ void QueueArcDraw(PalHeldItemSparkle* self)
 done:
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         SnapCameraZoom(g_camera, zoom);
-        g_camera->zoomGoal = zoomY;
+        g_camera->zoomGoal = zoomGoal;
     }
 }

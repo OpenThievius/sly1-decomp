@@ -27,7 +27,7 @@ void SetOnOffObjectForcedState(void* selfv, s32 value);
 void UpdateOnOffObjectState(OnOffObject* self, s32 ignoredA, s32 ignoredB);
 void UpdateOnOffObject(OnOffObject* self, f32 dt);
 void DrawOnOffObject(OnOffObject* self, void* camera, void* matrix);
-void SetOnOffObjectFrozen(OnOffObject* self, s32 p);
+void SetOnOffObjectFrozen(OnOffObject* self, s32 frozen);
 void SetOnOffObjectBlockValue(OnOffObject* self, f32 value);
 void PlaceOnOffCameraFrame(OnOffObject* self, Vec4* eye, Vec4* out, Vec4* dir);
 void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32* poly, f32* range, s32 mode, Vec4* out);

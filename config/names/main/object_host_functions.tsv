@@ -53,9 +53,9 @@ func_00102650	SetScriptTimedObjectMode	builtin: one argument forwarded to slot 7
 func_00102710	RequestScriptTimedObjectEnd	builtin: no arguments, calls slot 74, when present (RequestTimedGroupEnd, RequestSequencedObjectEnd) on the object, empty result
 func_001027C0	SetScriptTimedGroupFadeInTime	builtin: one float forwarded to SetTimedGroupFadeInTime, empty result
 func_00102870	SetScriptTimedGroupFadeOutTime	builtin: one float forwarded to SetTimedGroupFadeOutTime, empty result
-func_00102920	SetScriptEffectSpawnerActiveFor	builtin: one float forwarded to SetEffectSpawnerActiveFor, empty result
-func_001029D0	SetScriptEffectSpawnerActiveForever	builtin without arguments: calls SetEffectSpawnerActiveForever, empty result
-func_00102A70	SetScriptEffectSpawnerInactive	builtin: no arguments, calls SetEffectSpawnerInactive on the object, empty result
+func_00102920	HoldScriptEffectSpawnerFor	builtin: one float forwarded to HoldEffectSpawnerFor, empty result
+func_001029D0	StopScriptEffectSpawner	builtin without arguments: calls StopEffectSpawner, empty result
+func_00102A70	ResumeScriptEffectSpawner	builtin: no arguments, calls ResumeEffectSpawner on the object, empty result
 func_00102B10	AddScriptSpawnRangeEntry	builtin: six arguments forwarded to AddSpawnRangeEntry, empty result
 func_00102C28	AddScriptRecordMemberRangeEntry	builtin: six arguments forwarded to AddRecordMemberRangeEntry, empty result
 func_00102D40	SendScriptHoldingMemberEmptyMessage	builtin: no arguments, calls SendEmptyMessage (on a class 0x7A object) on the object, empty result

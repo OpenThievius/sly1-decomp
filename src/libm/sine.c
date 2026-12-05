@@ -20,6 +20,7 @@ f32 Sine(f32 angle)
     FLOAT_TO_BITS(magnitude, angle);
     magnitude &= 0x7fffffff;
 
+    /* |x| up to about pi/4 needs no reduction; infinity and NaN give NaN. */
     if (magnitude <= 0x3F490FD8) {
         return SineKernel(0, angle, 0.0f);
     }

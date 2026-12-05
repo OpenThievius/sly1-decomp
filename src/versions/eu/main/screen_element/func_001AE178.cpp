@@ -11,20 +11,20 @@ void UpdateScreenElementSlide(PalScreenElement* self);
 
 void UpdatePromptElement(PalPromptElement* self)
 {
-    s32 a0 = 0;
-    s32 a1;
+    s32 controllerConnected = 0;
+    s32 offersResume;
 
-    if (1 == D_eu_0027F360) {
-        a0 = (D_eu_00263EEC == 3);
-        a1 = 0;
+    if (ELEMENT_STACK_TITLE == D_eu_0027F360) {
+        controllerConnected = (D_eu_00263EEC == PAD_CONNECTION_READY);
+        offersResume = 0;
         if (D_eu_0026ABE8[0] != 0) {
             if (D_eu_0026ABE8[0]->offersResume != 0.0f) {
-                a1 = 1;
+                offersResume = 1;
             }
         }
-        if (((a0 == 0) != (self->controllerConnected == 0)) || ((a1 == 0) != (self->offersResume == 0))) {
-            self->controllerConnected = a0;
-            self->offersResume = a1;
+        if (((controllerConnected == 0) != (self->controllerConnected == 0)) || ((offersResume == 0) != (self->offersResume == 0))) {
+            self->controllerConnected = controllerConnected;
+            self->offersResume = offersResume;
             RebuildPromptWideText(self);
         }
     }

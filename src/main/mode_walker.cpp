@@ -23,6 +23,7 @@
 #include "message_body.h"
 #include "shapes.h"
 #include "game_progress.h"
+#include "gs_registers.h"
 #include "globals.h"
 #include "script_value.h"
 #include "fpu.h"
@@ -64,8 +65,8 @@ struct PadStick {
     f32 x;                  // 0x40
     f32 y;                  // 0x44
     u8 pad48[0xA8 - 0x48];
-    u16 held;               // 0xA8: ControlModeWalker tests 0x80
-    u16 pressed;            // 0xAA: ControlModeWalker tests and clears 0x40
+    u16 held;               // 0xA8: ControlModeWalker tests PAD_BUTTON_SQUARE
+    u16 pressed;            // 0xAA: ControlModeWalker tests and clears PAD_BUTTON_CROSS
 };
 
 struct SpritePackets {
@@ -78,7 +79,45 @@ struct SpriteIcon {
     SpritePackets* packets;     // 0x1C
 };
 
-typedef void (*FrameFn)(void* self, Mat3* m);
+// [inference: the walker is a turret Sly rides; its reticle's Up follows GAME_OPTION_INVERT_TURRET]
+
+// ModeWalker::walkerMode (SetModeWalkerMode).
+enum ModeWalkerMode {
+    MODE_WALKER_MODE_OFF = 0,       // parked: the pickup reach is off
+    MODE_WALKER_MODE_READY = 1,     // ridden and aiming: Square fires, hits are taken
+    MODE_WALKER_MODE_HIT = 2,       // a lucky charm took a hit: it shakes until Cross in the window or the clip ends
+    MODE_WALKER_MODE_THROWN = 3,    // hit without a charm: the player is thrown off
+};
+
+// The keys of the walker's state walker, and the events of their clips.
+enum ModeWalkerKey {
+    MODE_WALKER_KEY_OFF = 0x35E,
+    MODE_WALKER_KEY_READY = 0x35F,
+    MODE_WALKER_KEY_FIRE = 0x360,           // while Square is held
+    MODE_WALKER_KEY_HIT = 0x361,
+    MODE_WALKER_KEY_THROWN = 0x362,
+    MODE_WALKER_EVENT_PRESS_WINDOW_OPEN = 0x15E,    // pressArmed set: Cross now recovers from a hit
+    MODE_WALKER_EVENT_PRESS_WINDOW_CLOSE = 0x15F,   // pressArmed cleared
+};
+#define MODE_WALKER_FIRE_BUTTON PAD_BUTTON_SQUARE
+#define MODE_WALKER_RECOVER_BUTTON PAD_BUTTON_CROSS
+#define MODE_WALKER_ANIM_EVENT_NOTIFICATION 0x13    // an animation player's clip event
+#define MODE_WALKER_HIT_NOTICE_NOTIFICATION 0x17    // a hit was taken, to the listeners
+#define MODE_WALKER_RETICLE_ICON 0x36A              // the reticle's animation record
+#define MODE_WALKER_FLOAT_MAX 3.40282347e+38f       // "never" for a time, "none yet" for a score
+
+// The reticle's screen: its aim runs -1..1 across 640 by 492.8 square pixels, which are drawn into
+// 224 lines at the centre (2048, 2048) of the GS's coordinate space, in 1/16 pixel units.
+#define RETICLE_HALF_WIDTH 320.0f
+#define RETICLE_HALF_HEIGHT 246.400009f
+#define RETICLE_GS_LEFT 1728.0f                 // 2048 - 320
+#define RETICLE_GS_TOP 1936.0f                  // 2048 - 112
+#define RETICLE_LINE_SCALE 0.45454547f          // 224 lines / 492.8
+#define RETICLE_GS_SUBPIXELS 16.0f
+#define RETICLE_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
+#define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
+#define RETICLE_OPAQUE_WHITE 0x80FFFFFF
+#define MODE_WALKER_TINT_COLOR 0x800000A0       // the pulse's red (bytes r, g, b, a)
 
 extern u8 g_modeWalkerScreenPoint[];
 extern f32 g_frameStep;
@@ -144,8 +183,8 @@ void InitModeWalkerObject(ModeWalker* self)
 }
 
 // Start of a mode walker: starts the path follower, resolves its links, creates its state walker,
-// adds a matrix attachment to its object, expresses the object's position in its parent frame,
-// enters mode 1, and sets up the spinning sprite element's icon (animation 0x36A) with zero alpha.
+// hangs the follow part on a matrix attachment and notes its offset in the aim part's frame, enters
+// MODE_WALKER_MODE_READY, and gives the reticle its icon with zero alpha.
 void StartModeWalkerObject(ModeWalker* self)
 {
     StartPathFollower(self);
@@ -156,132 +195,128 @@ void StartModeWalkerObject(ModeWalker* self)
     self->followAttachment->rotationMode = 9;
     self->followPart->desc02()->chooseActiveAttachments(self->followPart);
     TransformPointBetweenFrames(0, self->aimPart, &self->followPart->worldPos, &self->followOffset);
-    SetModeWalkerMode(self, 1);
-    self->paceChangeTime = 3.4028234663852886e+38f;
-    AimReticle* base = &g_spinningSpriteElement;
-    ((F32P*)&base->alphaScale)->v = 0.0f;
-    base->icon = FindAnimRecord(0x36A);
+    SetModeWalkerMode(self, MODE_WALKER_MODE_READY);
+    self->paceChangeTime = MODE_WALKER_FLOAT_MAX;
+    AimReticle* reticle = &g_spinningSpriteElement;
+    ((F32P*)&reticle->alphaScale)->v = 0.0f;
+    reticle->icon = FindAnimRecord(MODE_WALKER_RETICLE_ICON);
 }
 
-// Per-frame control of the mode walker: in mode 1 a held button (pad bit 0x80) sends its state
-// walker to key 0x360, and back to 0x35F on release; in mode 2 a press (bit 0x40) in the armed
-// window ends the hit early. While on key 0x35F or 0x360 it steers the aim reticle and turns its
-// parts toward it.
+// Per-frame control of the mode walker: when ready, holding Square sends its state walker to the
+// fire key and releasing it back; after a charm hit, Cross pressed while the clip's window is open
+// recovers early. While on the ready or fire key it steers the reticle (with a blank pad while hit)
+// and turns its parts toward it.
 // The rotation's weight is a Scalar passed straight to MulX (its expand-time slot, a scalar's
-// memory, stored after the product as retail's is), and m2 and the axis are declared after
+// memory, stored after the product as retail's is), and turn and the axis are declared after
 // that statement: the slot is freed there and the axis takes it (retail's 0x50, between d and m2).
 void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
 {
-    s32 cur;
-    s32 target;
-    Mat3 m;
-    Vec4 pos;
-    Vec4 d;
+    s32 currentKey;
+    s32 targetKey;
+    Mat3 rot;
+    Vec4 aimPoint;
+    Vec4 offset;
     f32 angle;
     ControlPathFollower(self, (PadRecord*)pad, dt);
-    GetStateWalkerCurrentKey(self->stateWalker, &cur);
-    GetStateWalkerTargetKey(self->stateWalker, &target);
+    GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
+    GetStateWalkerTargetKey(self->stateWalker, &targetKey);
     // The pad drives the state walker by mode
     switch (self->walkerMode) {
-    case 1:
-        if ((pad->held & 0x80) != 0) {
-            SetStateWalkerTarget(self->stateWalker, 0x360);
+    case MODE_WALKER_MODE_READY:
+        if ((pad->held & MODE_WALKER_FIRE_BUTTON) != 0) {
+            SetStateWalkerTarget(self->stateWalker, MODE_WALKER_KEY_FIRE);
         } else {
-            SetStateWalkerTarget(self->stateWalker, 0x35F);
+            SetStateWalkerTarget(self->stateWalker, MODE_WALKER_KEY_READY);
         }
         break;
-    case 2:
-        if (cur == 0x35F) {
+    case MODE_WALKER_MODE_HIT:
+        if (currentKey == MODE_WALKER_KEY_READY) {
             self->desc05()->finishHit(self);
         } else {
-            if ((pad->pressed & 0x40) != 0) {
-                ClearPadPressedBits((PadRecord*)pad, 0x40);
+            if ((pad->pressed & MODE_WALKER_RECOVER_BUTTON) != 0) {
+                ClearPadPressedBits((PadRecord*)pad, MODE_WALKER_RECOVER_BUTTON);
                 self->buttonPressTime = g_gameTime;
             }
             if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_walkerButtonPressWindow) {
                 self->desc05()->finishHit(self);
-                TeleportStateWalker(self->stateWalker, 0x35F);
-                GetStateWalkerCurrentKey(self->stateWalker, &cur);
-                GetStateWalkerTargetKey(self->stateWalker, &target);
+                TeleportStateWalker(self->stateWalker, MODE_WALKER_KEY_READY);
+                GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
+                GetStateWalkerTargetKey(self->stateWalker, &targetKey);
             }
         }
         break;
     }
-    if ((u32)(cur - 0x35F) < 2) {
-        if (target == -1 || target == 0x35F || target == 0x360) {
-            if (self->walkerMode == 2) {
+    // On the ready or fire key (an unsigned compare), not on the way elsewhere
+    if ((u32)(currentKey - MODE_WALKER_KEY_READY) < 2) {
+        if (targetKey == -1 || targetKey == MODE_WALKER_KEY_READY || targetKey == MODE_WALKER_KEY_FIRE) {
+            if (self->walkerMode == MODE_WALKER_MODE_HIT) {
                 pad = (PadStick*)&g_blankPadRecord;
             }
             SteerWalkerAimAtNearestTarget(&g_spinningSpriteElement, pad);
             // Turn the side part upright, square to the camera's view
-            Vu0::Q(m.r[2]) = Vu0::Q(self->worldRot.r[2]);
-            u128 n = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(m.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->worldRot.r[1]);
-            Vu0::Q(m.r[1]) = n;
-            Vu0::Q(m.r[0]) = Vu0::Cross(n, Vu0::Q(m.r[2]));
-            TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &m, &m);
-            ApproachRotationWithRamp(&self->sidePart->rot, &m, (RampProfile*)g_walkerRotationRamp, dt, &m, 0);
-            (*(FrameFn**)self->sidePart)[34](self->sidePart, &m);
+            Vu0::Q(rot.r[2]) = Vu0::Q(self->worldRot.r[2]);
+            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->worldRot.r[1]);
+            Vu0::Q(rot.r[1]) = side;
+            Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
+            TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
+            ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_walkerRotationRamp, dt, &rot, 0);
+            self->sidePart->desc02()->setRotation(self->sidePart, &rot);
             // Point the aim part at the reticle's place in the world
-            UnprojectCameraPoint(g_camera, (f32*)g_modeWalkerScreenPoint, &pos);
-            Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->aimPart->worldPos));
-            BuildBasisFromXAndZHint(&d, &g_unitZVector, &m);
-            TransformRotationBetweenFrames(0, (PlacedObject*)(self->aimPart->parent), &m, &m);
-            (*(FrameFn**)self->aimPart)[34](self->aimPart, &m);
+            UnprojectCameraPoint(g_camera, (f32*)g_modeWalkerScreenPoint, &aimPoint);
+            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->aimPart->worldPos));
+            BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
+            TransformRotationBetweenFrames(0, (PlacedObject*)(self->aimPart->parent), &rot, &rot);
+            self->aimPart->desc02()->setRotation(self->aimPart, &rot);
             // The follow part takes a share of the aim's turn and of its offset
-            u128 v = Vu0::Q(self->followOffset);
-            u128 rot = Vu0::RotateUntied(m, v);
-            Vu0::Q(d) = Vu0::MulX(Vu0::Sub(rot, v), Vu0::ScalarAt(g_modeWalkerAimShare));
-            Mat3 m2;
-            Vec4 k;
-            TransformDirectionBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &d, &self->followAttachment->pos);
-            MultiplyMatrices3x3(&self->aimPart->initialRot, &m, &m2);
-            TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &m2, &m2);
-            MatrixToAxisAngle(&m2, &angle, &k);
-            BuildAxisAngleMatrix(&k, g_modeWalkerAimShare * angle, &self->followAttachment->rot);
+            u128 restOffset = Vu0::Q(self->followOffset);
+            u128 turnedOffset = Vu0::RotateUntied(rot, restOffset);
+            Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::ScalarAt(g_modeWalkerAimShare));
+            Mat3 turn;
+            Vec4 axis;
+            TransformDirectionBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &offset, &self->followAttachment->pos);
+            MultiplyMatrices3x3(&self->aimPart->initialRot, &rot, &turn);
+            TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &turn, &turn);
+            MatrixToAxisAngle(&turn, &angle, &axis);
+            BuildAxisAngleMatrix(&axis, g_modeWalkerAimShare * angle, &self->followAttachment->rot);
             ClearRootTries(self);
         }
     }
 }
 
-// Per-frame update of the mode walker: updates it as a path follower, then for each contact with a
-// part of mode 1 or 4 offers that part's owner chain a contact message (slot 71, prepareHit) until one of
-// them handles it.
+// Per-frame update of the mode walker: updates it as a path follower, then hands each part it
+// touched of part mode 1 or 4 a knockback, offered up that part's owner chain (slot 71, prepareHit)
+// until one takes it, and applies the request to itself. Then it eases the follow part's springs in
+// after a pulse and ends a pulse 2 s into its fade.
 void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
 {
-    s32 buf[4];
+    s32 request[4];
     UpdatePathFollower(self, dt);
     if (self->contactChainHead != 0) {
-        BodyContact* n = (BodyContact*)self->contactChainHead;
+        BodyContact* contact = (BodyContact*)self->contactChainHead;
         do {
-            s32 j = (n->end[0].body != self);
-            Collider* c = n->end[1 - j].part;
-            while (c != 0 && c->partMode == 0) c = (Collider*)c->parent;
-            if (c != 0 && (c->partMode == 1 || c->partMode == 4)) {
-                InitHitRequest((HitRequest*)buf, HIT_KIND_KNOCKBACK, c);
-                while (c != 0) {
-                    if (((s32 (*)(Collider*, BodyContact*, void*))c->desc03()->prepareHit)(c, n, buf) != 0) break;
-                    c = (Collider*)c->parent;
+            s32 selfIsSecond = (contact->end[0].body != self);
+            Collider* part = contact->end[1 - selfIsSecond].part;
+            while (part != 0 && part->partMode == 0) part = (Collider*)part->parent;
+            if (part != 0 && (part->partMode == 1 || part->partMode == 4)) {
+                InitHitRequest((HitRequest*)request, HIT_KIND_KNOCKBACK, part);
+                while (part != 0) {
+                    if (((s32 (*)(Collider*, BodyContact*, void*))part->desc03()->prepareHit)(part, contact, request) != 0) break;
+                    part = (Collider*)part->parent;
                 }
-                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, buf);
+                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, request);
             }
-            n = n->next;
-        } while (n != 0);
+            contact = contact->next;
+        } while (contact != 0);
         FreePooledContactChain((World*)self->world, (BodyContact*)self->contactChainHead);
         self->contactChainHead = 0;
     }
     // The follow part's springs ramp up along a curve of the time since the pulse began
-    f32 t = g_gameClock.time - self->pulseStartTime;
-    f32 v = g_modeWalkerSpringRampCurve[0] + t * (g_modeWalkerSpringRampCurve[1] + t * g_modeWalkerSpringRampCurve[2]);
-    ValueRange* r = &g_unitRange;
-    f32 lo = g_unitRange.lo;
-    f32 hi = r->hi;
-    f32 x;
-    if (v < lo) x = lo;
-    else if (hi < v) x = hi;
-    else x = v;
-    SetScaledPositionSpring(self->followPart, x * g_modeWalkerPositionSpring);
-    SetScaledRotationSpring(self->followPart, x * g_modeWalkerRotationSpring);
-    if (self->pulseActive != 0 && self->walkerMode != 2 && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
+    f32 sincePulse = g_gameClock.time - self->pulseStartTime;
+    f32 ramp = g_modeWalkerSpringRampCurve[0] + sincePulse * (g_modeWalkerSpringRampCurve[1] + sincePulse * g_modeWalkerSpringRampCurve[2]);
+    f32 springScale = g_unitRange.Limit(ramp);
+    SetScaledPositionSpring(self->followPart, springScale * g_modeWalkerPositionSpring);
+    SetScaledRotationSpring(self->followPart, springScale * g_modeWalkerRotationSpring);
+    if (self->pulseActive != 0 && self->walkerMode != MODE_WALKER_MODE_HIT && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
 }
 
 // A matrix set from three rows passed by reference as the signed 128-bit type: the unsigned rows
@@ -294,116 +329,117 @@ static inline void SetMatrixRows(Mat3& m, const s128& a, const s128& b, const s1
     Vu0::Q(m.r[2]) = (u128)c;
 }
 
-// Recomputes the walker's frame after it moved: updates the path follower frame and, when it has a
-// path and a parent object, turns its rotation by the parent's and by a basis built from the path
-// direction at the walker's time.
+// Recomputes the walker's frame after it moved: updates the path follower frame and, when it rides
+// a path and has a frame object, places that object at the path's point for the walker's time,
+// turned by the walker's and its own rest rotations and by a basis along the path's direction.
 void RecomputeModeWalker(ModeWalker* self)
 {
     RecomputePathFollowerFrame(self);
     if (self->path != 0 && self->pathFrameObject != 0) {
         Vec4 pos;
         Vec4 dir;
-        Mat3 m1;
-        Mat3 m2;
+        Mat3 restRot;
+        Mat3 frameRot;
         PathCurve* curve = self->path->curve;
-        void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtTime;
-        if (fn) {
-            fn(curve, self->pathTime, &pos, &dir);
+        void (*sampleAtTime)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtTime;
+        if (sampleAtTime) {
+            sampleAtTime(curve, self->pathTime, &pos, &dir);
         }
-        MultiplyMatrices3x3(&self->initialRot, &self->pathFrameObject->initialRot, &m1);
-        BuildBasisFromXAndZHint(&dir, &g_unitZVector, &m2);
-        u128 r0 = Vu0::Q(m1.r[0]);
-        u128 r1 = Vu0::Q(m1.r[1]);
-        u128 r2 = Vu0::Q(m1.r[2]);
-        u128 x = Vu0::RotateRows(r0, r1, r2, Vu0::Q(m2.r[0]));
-        u128 y = Vu0::RotateRows(r0, r1, r2, Vu0::Q(m2.r[1]));
-        u128 z = Vu0::RotateRows(r0, r1, r2, Vu0::Q(m2.r[2]));
+        MultiplyMatrices3x3(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
+        BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
+        // frameRot's rows each turned by restRot
+        u128 r0 = Vu0::Q(restRot.r[0]);
+        u128 r1 = Vu0::Q(restRot.r[1]);
+        u128 r2 = Vu0::Q(restRot.r[2]);
+        u128 x = Vu0::RotateRows(r0, r1, r2, Vu0::Q(frameRot.r[0]));
+        u128 y = Vu0::RotateRows(r0, r1, r2, Vu0::Q(frameRot.r[1]));
+        u128 z = Vu0::RotateRows(r0, r1, r2, Vu0::Q(frameRot.r[2]));
         Mat3 rot;
         SetMatrixRows(rot, x, y, z);
-        m2 = rot;
+        frameRot = rot;
         self->pathFrameObject->desc02()->setPosition(self->pathFrameObject, &pos);
-        self->pathFrameObject->desc02()->setRotation(self->pathFrameObject, &m2);
+        self->pathFrameObject->desc02()->setRotation(self->pathFrameObject, &frameRot);
     }
 }
 
-// Activates the path follower, then switches the spinning sprite element to its active look and
-// aims it at (0, 0, 2000); on deactivation it resets the element and clears the pulse flag.
+// Activation handler: activates the path follower, then shows the reticle aimed straight ahead
+// (0, 0, 2000); on deactivation it hides the reticle and ends the pulse.
 void HandleModeWalkerActivation(ModeWalker* self, void* active)
 {
     HandlePathFollowerActivation(self, active);
     if (active) {
-        AimReticle* e = &g_spinningSpriteElement;
-        e->vt->setMode(e, 2);
-        Vu0::Q(e->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        AimReticle* reticle = &g_spinningSpriteElement;
+        reticle->vt->setMode(reticle, SCREEN_ELEMENT_MODE_SHOWN);
+        Vu0::Q(reticle->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;
     }
 }
 
-// Draw hook that tints the walker while its pulse is active: the colour is blended from the base
-// 0x800000A0 by a polynomial in a fade value (which grows over 2 s once the mode has changed) and
-// in the cosine of the time since the pulse began (10 radians per second).
-void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
+// Draw hook that tints the walker red while its pulse is active: the model colour is blended toward
+// MODE_WALKER_TINT_COLOR by a weight, the product of a fade curve (of the time since the fade began,
+// at half speed; held at 0 while hit) and a pulse curve (of the cosine of the time since the pulse
+// began, at 10 radians per second), each clamped to 0..1.
+void ApplyModeWalkerTint(ModeWalker* self, void* camera, void* transform)
 {
-    Rgba4 c;
-    u8 from[4];
-    *(u32*)from = 0x800000A0;
-    if (o->pulseActive) {
-        f32 t;
-        if (o->walkerMode != 2) {
-            t = (g_gameClock.time - o->pulseFadeStart) * 0.5f;
+    Rgba4 color;
+    u8 tint[4];
+    *(u32*)tint = MODE_WALKER_TINT_COLOR;
+    if (self->pulseActive) {
+        f32 fade;
+        if (self->walkerMode != MODE_WALKER_MODE_HIT) {
+            fade = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
         } else {
-            t = 0.0f;
+            fade = 0.0f;
         }
-        f32 s = Cosine((g_gameClock.time - o->pulseStartTime) * 10.0f);
-        f32 p = g_modeWalkerTintFadeCurve.x + t * (g_modeWalkerTintFadeCurve.y + t * g_modeWalkerTintFadeCurve.z);
-        f32 x = ClampHelper::Of(p, g_unitRange.lo, g_unitRange.hi);
-        f32 q = g_modeWalkerTintPulseCurve.x + s * (g_modeWalkerTintPulseCurve.y + s * g_modeWalkerTintPulseCurve.z);
-        f32 y = ClampHelper::Of(q, g_unitRange.lo, g_unitRange.hi);
-        f32 w = x * y;
-        f32 u = 1.0f - w;
-        c.r = (u8)(u * g_defaultModelColor.r + w * from[0]);
-        c.g = (u8)(u * g_defaultModelColor.g + w * from[1]);
-        c.b = (u8)(u * g_defaultModelColor.b + w * from[2]);
-        c.a = g_defaultModelColor.a;
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
+        f32 fadeCurve = g_modeWalkerTintFadeCurve.x + fade * (g_modeWalkerTintFadeCurve.y + fade * g_modeWalkerTintFadeCurve.z);
+        f32 fadeWeight = ClampHelper::Of(fadeCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 waveCurve = g_modeWalkerTintPulseCurve.x + wave * (g_modeWalkerTintPulseCurve.y + wave * g_modeWalkerTintPulseCurve.z);
+        f32 waveWeight = ClampHelper::Of(waveCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 tintWeight = fadeWeight * waveWeight;
+        f32 baseWeight = 1.0f - tintWeight;
+        color.r = (u8)(baseWeight * g_defaultModelColor.r + tintWeight * tint[0]);
+        color.g = (u8)(baseWeight * g_defaultModelColor.g + tintWeight * tint[1]);
+        color.b = (u8)(baseWeight * g_defaultModelColor.b + tintWeight * tint[2]);
+        color.a = g_defaultModelColor.a;
     } else {
-        c = g_defaultModelColor.color;
+        color = g_defaultModelColor.color;
     }
-    SetObjectTreeRecordValue(o, *(u32*)&c);
-    ApplyPlacedObjectTransform(o, (Camera*)a, (ScaledTransform*)b);
+    SetObjectTreeRecordValue(self, *(u32*)&color);
+    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
 }
 
-// Captures the path follower's pose into outv and stores the owner's worldPos of
-// aimPart after it, as the pose's position (offset 0x10).
-void CaptureModeWalkerTarget(ModeWalker* self, void* outv)
+// Captures the path follower's pose and gives the aim part's world position as the pose's position.
+void CaptureModeWalkerTarget(ModeWalker* self, void* pose)
 {
-    Vec4* out = &((ColliderPose*)outv)->position;
-    CapturePathFollowerPose((PathFollower*)self, (ColliderPose*)outv);
-    *out = self->aimPart->worldPos;
+    Vec4* position = &((ColliderPose*)pose)->position;
+    CapturePathFollowerPose((PathFollower*)self, (ColliderPose*)pose);
+    *position = self->aimPart->worldPos;
 }
 
-// Gives 1 (blocked) unless the walker is in mode 1 with no pulse running and the pad select flag
-// not held.
+// Gives 1 (immune) unless the walker is ready, with no pulse running and the pad select flag not
+// held.
 s32 IsModeWalkerImmuneToHit(ModeWalker* self)
 {
-    if (self->walkerMode != 1 || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
+    if (self->walkerMode != MODE_WALKER_MODE_READY || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
     return 0;
 }
 
 // Gives whether a pulse is running, which is how the walker shows it took the request.
-s32 HasModeWalkerAcceptedRequest(ModeWalker* p) { return p->pulseActive != 0; }
+s32 HasModeWalkerAcceptedRequest(ModeWalker* self) { return self->pulseActive != 0; }
 
-// Finishes the switched collider and puts the walker back into mode 1.
+// Finishes the hit as a switched collider and puts the walker back to ready.
 void FinishModeWalker(ModeWalker* self)
 {
     FinishSwitchedCollider(self);
-    SetModeWalkerMode(self, 1);
+    SetModeWalkerMode(self, MODE_WALKER_MODE_READY);
 }
 
-// Throws the player from the walker's frame: works out a jump velocity from a fixed point
-// and gives it to the player, turns the player's heading to face against that velocity, and sets
-// the player to state 4 with argument 0x2B.
+// The knockback's callback, which throws the player from the walker: the jump velocity that takes
+// him to a fixed point of the walker's frame (300 behind, 200 up) over an apex of 150, a heading
+// facing back along it, and PLAYER_SUBSTATE_KNOCKED_BACK.
 void LaunchPlayerFromModeWalker(void* walker, void* playerObject)
 {
     Player* player = (Player*)playerObject;
@@ -413,8 +449,8 @@ void LaunchPlayerFromModeWalker(void* walker, void* playerObject)
     TransformPointBetweenFrames((PlacedObject*)walker, 0, &g_modeWalkerLaunchPoint, &launchPoint);
     ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_modeWalkerLaunchApexHeight);
     player->desc02()->setVelocity(player, &velocity);
-    f32 r = ArctangentOfRatio(velocity.y, velocity.x);
-    player->heading = WrapAngle(r + 3.1415927f);
+    f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
+    player->heading = WrapAngle(flightHeading + 3.1415927f);
     TurnColliderTowardHeading(player);
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
@@ -424,214 +460,205 @@ void LaunchPlayerFromModeWalker(void* walker, void* playerObject)
 // knockback whose callback launches him from the walker; then it tells its listeners of the hit.
 s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
 {
-    HitRequestOrNotice loc;
-    s32 r;
-    Player* player;
-    Player* receiver;
+    HitRequestOrNotice message;
 
     if (self->desc05()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
-    // A lucky charm takes the hit: the walker pulses and only drops to mode 2 (as it does with
-    // no player)
+    // A lucky charm takes the hit: the walker pulses and only drops to MODE_WALKER_MODE_HIT (as it
+    // does with no player)
     if (HasLuckyCharm()) {
         self->pulseActive = 1;
     }
     self->pulseStartTime = g_gameTime;
-    r = HasLuckyCharm();
-    if (r == 0) {
-        player = g_player;
-        if (player != 0) {
-            goto then_block;
-        }
+    if (HasLuckyCharm() != 0 || g_player == 0) {
+        SetModeWalkerMode(self, MODE_WALKER_MODE_HIT);
+    } else {
+        // Without one the player falls off the walker and is knocked back, launched from its frame
+        g_player->desc->addToParent(g_player);
+        g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
+        ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
+        SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
+        SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
+        ActivateSwitchedCollider((void*)g_player);
+        SetModeWalkerMode(self, MODE_WALKER_MODE_THROWN);
+        InitHitRequest(&message.request, HIT_KIND_KNOCKBACK, self);
+        Player* receiver = g_player;
+        message.request.onHit = (void (*)(void*, void*))LaunchPlayerFromModeWalker;
+        receiver->desc05()->applyHit(receiver, &message.request);
     }
-    SetModeWalkerMode(self, 2);
-    goto tail;
-then_block:
-    // Without one the player falls off the walker and is knocked back, launched from its frame
-    g_player->desc->addToParent(g_player);
-    g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
-    ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
-    SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
-    SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-    ActivateSwitchedCollider((void*)g_player);
-    SetModeWalkerMode(self, 3);
-    InitHitRequest(&loc.request, HIT_KIND_KNOCKBACK, self);
-    receiver = g_player;
-    receiver = g_player;
-    loc.request.onHit = (void (*)(void*, void*))LaunchPlayerFromModeWalker;
-    (void)receiver->desc05()->applyHit(receiver, &loc.request);
-tail:
     // Tell the listeners of the hit
-    loc.notice.receiver = self;
-    loc.notice.source = request->source;
-    self->desc->sendNotification(self, 0x17, &loc.notice);
+    message.notice.receiver = self;
+    message.notice.source = request->source;
+    self->desc->sendNotification(self, MODE_WALKER_HIT_NOTICE_NOTIFICATION, &message.notice);
     return 1;
 }
 
-// On notification 0x13 from the state walker's player, sets fC00 to 1 for message 0x15E and to 0
-// for 0x15F; then passes everything on to the path follower's handler.
-void HandleModeWalkerNotification(ModeWalker* self, s32 code, MessageBody* rec)
+// Notification handler: an event of its state walker's animation player opens or closes the window
+// for Cross to recover from a hit (pressArmed); then the path follower's handler runs.
+void HandleModeWalkerNotification(ModeWalker* self, s32 kind, MessageBody* message)
 {
-    if (code == 0x13) {
-        StateWalker* sub = self->stateWalker;
-        s32 key = rec->sourceId;
-        if (sub != 0 && key == (s32)sub->player) {
-            s32 kind = rec->code;
-            if (kind != 0x15E) {
-                if (kind == 0x15F) {
-                    self->pressArmed = 0;
-                }
-            } else {
+    if (kind == MODE_WALKER_ANIM_EVENT_NOTIFICATION) {
+        StateWalker* walker = self->stateWalker;
+        s32 sender = message->sourceId;
+        if (walker != 0 && sender == (s32)walker->player) {
+            switch (message->code) {
+            case MODE_WALKER_EVENT_PRESS_WINDOW_OPEN:
                 self->pressArmed = 1;
+                break;
+            case MODE_WALKER_EVENT_PRESS_WINDOW_CLOSE:
+                self->pressArmed = 0;
+                break;
             }
         }
     }
-    HandlePathFollowerNotification(self, code, (CountedNotice*)rec);
+    HandlePathFollowerNotification(self, kind, (CountedNotice*)message);
 }
 
-// Extracts the contacts by part mode into the contact list at offset 0xC04.
+// Gathers the contacts with parts of a set part mode into contactChainHead (UpdateModeWalkerObject
+// handles them).
 void ExtractModeWalkerContacts(ModeWalker* self)
 {
     ExtractContactsByPartMode(self, (BodyContact**)&self->contactChainHead);
 }
 
-// Changes the walker's mode (0 to 4): leaving mode 2 or 3 records the time of the change for the
-// tint, then each new mode sets the state walker's target (0x35E for mode 0 and so on) and the
-// follower's behaviour.
+// Changes the walker's mode: leaving MODE_WALKER_MODE_HIT or _THROWN starts the tint's fade, the
+// state walker heads for (or jumps to) the mode's key, and the pickup reach is on except when off,
+// hit or thrown.
 void SetModeWalkerMode(ModeWalker* self, s32 mode)
 {
-    s32 old;
+    s32 oldMode;
 
     if (mode == self->walkerMode) {
         return;
     }
-    old = self->walkerMode;
-    if (old < 4) {
-        if (old >= 2) {
+    oldMode = self->walkerMode;
+    // Leaving a hit or a throw (nested tests: one combined test, or comparing with the two modes,
+    // lays the code out otherwise)
+    if (oldMode < 4) {
+        if (oldMode >= MODE_WALKER_MODE_HIT) {
             self->pulseFadeStart = g_gameClock.time;
         }
     }
     switch (mode) {
-    case 0:
-        SetStateWalkerTarget(self->stateWalker, 0x35E);
+    case MODE_WALKER_MODE_OFF:
+        SetStateWalkerTarget(self->stateWalker, MODE_WALKER_KEY_OFF);
         break;
-    case 1:
-        SetStateWalkerTarget(self->stateWalker, 0x35F);
+    case MODE_WALKER_MODE_READY:
+        SetStateWalkerTarget(self->stateWalker, MODE_WALKER_KEY_READY);
         break;
-    case 2:
-        TeleportStateWalker(self->stateWalker, 0x361);
-        self->pulseFadeStart = 3.40282347e+38f;
+    case MODE_WALKER_MODE_HIT:
+        TeleportStateWalker(self->stateWalker, MODE_WALKER_KEY_HIT);
+        self->pulseFadeStart = MODE_WALKER_FLOAT_MAX;
         break;
-    case 3:
-        TeleportStateWalker(self->stateWalker, 0x362);
-        self->pulseFadeStart = 3.40282347e+38f;
+    case MODE_WALKER_MODE_THROWN:
+        TeleportStateWalker(self->stateWalker, MODE_WALKER_KEY_THROWN);
+        self->pulseFadeStart = MODE_WALKER_FLOAT_MAX;
         break;
     }
-    // The pickup reach is on in modes 1 and 4, off in 0, 2 and 3
-    if (mode == 0) {
+    switch (mode) {
+    case MODE_WALKER_MODE_OFF:
+    case MODE_WALKER_MODE_HIT:
+    case MODE_WALKER_MODE_THROWN:
         self->data.pickupReachActive = 0;
-    } else if (mode < 0) {
+        break;
+    default:
         self->data.pickupReachActive = 1;
-    } else if (mode >= 4) {
-        self->data.pickupReachActive = 1;
-    } else if (mode >= 2) {
-        self->data.pickupReachActive = 0;
-    } else {
-        self->data.pickupReachActive = 1;
+        break;
     }
     self->walkerMode = mode;
     self->walkerModeTime = g_gameClock.time;
 }
 
-// Moves the element's aim point toward the nearest candidate: each object of the class 75 list that
-// is in front of the camera (depth at least 100) is projected to the screen, scored by its distance
-// from the current aim point scaled by its apparent size, and the best one is chosen; the pad stick
-// input is then applied around it.
+// Steers the reticle (each frame the walker is aimed, ControlModeWalker): of the aim spots at least
+// 100 in front of the camera it picks the one nearest the reticle on screen, less its apparent
+// radius (the current target counting half; a tie goes to the nearer), then moves the reticle by the
+// stick at eased rates and eases its depth toward the chosen spot's, at least 1000.
 void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
 {
-    Vec4 p;
+    Vec4 screen;
     Vec4 best;
-    f32 bestScore = 3.40282347e+38f;
+    f32 bestScore = MODE_WALKER_FLOAT_MAX;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
     // The aim spot in front of the camera nearest the reticle (the current one counts half)
-    for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
-        GetObjectWorldPosition(o, &p);
-        ProjectPointToCamera(g_camera, &p, (f32*)&p);
-        if (p.z < 100.0f) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
+        GetObjectWorldPosition(spot, &screen);
+        ProjectPointToCamera(g_camera, &screen, (f32*)&screen);
+        if (screen.z < 100.0f) {
             continue;
         }
-        f32 r = o->radius / (p.z * g_camera->projectionScaleX);
-        u128 d = Vu0::Sub(Vu0::Q(p), Vu0::Q(self->aim));
-        f32 eps = 0.0001f;
-        f32 score = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d))) - r;
-        score = eps >? score;
-        if (o == self->target) {
+        f32 screenRadius = spot->radius / (screen.z * g_camera->projectionScaleX);
+        u128 offset = Vu0::Sub(Vu0::Q(screen), Vu0::Q(self->aim));
+        f32 minScore = 0.0001f;
+        f32 score = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
+        score = minScore >? score;
+        if (spot == self->target) {
             score *= 0.5f;
         }
-        if (score < bestScore || (score == bestScore && p.z < best.z)) {
-            Vu0::Q(best) = Vu0::Q(p);
+        if (score < bestScore || (score == bestScore && screen.z < best.z)) {
+            Vu0::Q(best) = Vu0::Q(screen);
             bestScore = score;
-            chosen = o;
+            chosen = spot;
         }
     }
     // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
     // to the chosen spot's, at least 1000
     self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
-    f32 y = pad->y;
-    if (g_saveData->optionFlags & 0x400) {
-        y = -y;
+    f32 stickY = pad->y;
+    if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
+        stickY = -stickY;
     }
-    self->rateY = ApproachValueWithRamp(self->rateY, y, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
+    self->rateY = ApproachValueWithRamp(self->rateY, stickY, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
     self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_walkerAimRateScale, -1.0f, 1.0f);
     self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_walkerAimRateScale, -1.0f, 1.0f);
-    f32 far = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], far >? best.z, g_gameClock.dt, (RampProfile*)g_walkerAimDistanceRamp, 0);
+    f32 minDepth = 1000.0f;
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_walkerAimDistanceRamp, 0);
     self->target = chosen;
 }
 
-// Draws the spinning sprite element (an icon): its alpha fades toward 1 while menus and fades are
-// clear and toward 0 otherwise (snapping at once when the camera snaps), and when visible it draws
-// the icon turned by the element's angle.
+// Draws the reticle (each frame): its alpha eases toward 1 while menus and fades are clear and
+// toward 0 otherwise (at once when the camera snaps); while visible it sends the icon's texture
+// set-up and then a 48-pixel quad spun by the clock at the reticle's point on screen.
 void DrawSpinningSpriteElement(AimReticle* self)
 {
-    Rgba4 col;
-    Mat3 m;
-    Vec4 p;
+    Rgba4 color;
+    Mat3 spin;
+    Vec4 corner;
     if (self->icon == 0) {
         return;
     }
     // Fade in and out with the menus
-    f32 target = AreMenusAndFadeClear() != 0 ? 1.0f : 0.0f;
+    f32 targetAlpha = AreMenusAndFadeClear() != 0 ? 1.0f : 0.0f;
     if (g_camera->snapping != 0) {
-        self->alphaScale = target;
+        self->alphaScale = targetAlpha;
     } else {
-        self->alphaScale = ApproachValueWithRamp(self->alphaScale, target, g_frameStep, (RampProfile*)g_walkerAlphaRamp, 0);
+        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_frameStep, (RampProfile*)g_walkerAlphaRamp, 0);
     }
     if (self->alphaScale == 0.0f) {
         return;
     }
-    // packet data: skips the GIF tag quadword, not an object field
+    // The icon's packet after its GIF tag quadword
     AppendPacketQuadwords(&g_gsPacketWriter, ((SpriteIcon*)self->icon)->packets->count - 1, ((SpriteIcon*)self->icon)->packets->data + 0x10);
     // The icon's quad, spun by the clock, at the reticle's point on screen
-    BeginGifTag(&g_gsPacketWriter, 0, 1, 0xE);
-    AddGifRegisterWrite(&g_gsPacketWriter, 0x47, 0x30000);
-    *(u32*)&col = 0x80FFFFFF;
-    BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_walkerSpinRate, &m);
-    BeginGifTag(&g_gsPacketWriter, 0x5C, 3, 0x412);
-    col.a = (u8)(s32)(self->alphaScale * (f32)col.a);
+    BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);
+    *(u32*)&color = RETICLE_OPAQUE_WHITE;
+    BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_walkerSpinRate, &spin);
+    BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
+    color.a = (u8)(s32)(self->alphaScale * (f32)color.a);
     for (u32 i = 0; i < 4; i++) {
-        f32 sx = self->aim[0] * 320.0f + 320.0f;
-        f32 sy = self->aim[1] * -246.400009f + 246.400009f;
-        Vu0::Q(p) = Vu0::Rotate(m, Vu0::Q(g_walkerQuadCorners[i * 4]));
-        p.x = p.x + sx;
-        p.y = p.y + sy;
+        f32 centerX = self->aim[0] * RETICLE_HALF_WIDTH + RETICLE_HALF_WIDTH;
+        f32 centerY = self->aim[1] * -RETICLE_HALF_HEIGHT + RETICLE_HALF_HEIGHT;
+        Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_walkerQuadCorners[i * 4]));
+        corner.x = corner.x + centerX;
+        corner.y = corner.y + centerY;
         AddGifStEntry(&g_gsPacketWriter, g_walkerQuadTexCoords[i * 2], g_walkerQuadTexCoords[i * 2 + 1], 1.0f);
-        AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&col);
-        f32 left = 1728.0f;
-        s32 px = (s32)((p.x + left) * 16.0f);
-        s32 py = (s32)((p.y * 0.45454547f + 1936.0f) * 16.0f);
-        AddGifXyzfEntry(&g_gsPacketWriter, px, py, 0, 0);
+        AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
+        // The left edge in a variable of its own (written inline the code differs)
+        f32 left = RETICLE_GS_LEFT;
+        s32 gsX = (s32)((corner.x + left) * RETICLE_GS_SUBPIXELS);
+        s32 gsY = (s32)((corner.y * RETICLE_LINE_SCALE + RETICLE_GS_TOP) * RETICLE_GS_SUBPIXELS);
+        AddGifXyzfEntry(&g_gsPacketWriter, gsX, gsY, 0, 0);
     }
 }

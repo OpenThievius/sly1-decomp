@@ -22,7 +22,7 @@ enum CoinDropCount {
     COIN_DROP_NONE = 0,
 };
 
-// A tuning AssistController::table points at (0x60 bytes): ResetAssistForLevel picks one by the
+// A tuning AssistController::tuning points at (0x60 bytes): ResetAssistForLevel picks one by the
 // level (g_assistTuningNormal, g_assistTuningKeyFound, g_assistTuningNoCarryOver).
 struct AssistTuning {
     f32 levelMin;           // 0x00: the assist level's bounds (SetAssistLevel reads them as a ValueRange)
@@ -60,7 +60,7 @@ struct AssistController {
     s32 coinsMax;           // 0x10: 3
     s32 dropsUntilBonus;    // 0x14: counted down per drop; the drop after it runs out is a bonus
     s32 dropsUntilLife;     // 0x18: the same for an extra life (lifeIntervals)
-    void* table;            // 0x1C: its AssistTuning
+    AssistTuning* tuning;   // 0x1C: the level's tuning (ResetAssistForLevel)
     s32 mercyCharmsGiven;   // 0x20: set when a reload gave lucky charms; no reader
 };
 

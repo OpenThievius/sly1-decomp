@@ -10,6 +10,7 @@
 // project from retail's code.
 #include "common.h"
 #include "asm_functions.h"
+#include "ee_registers.h"
 
 struct IpuQuadword { u64 lo; u64 hi; } __attribute__((aligned(16)));
 
@@ -34,56 +35,64 @@ IpuQuadword g_ipuColourTable[2] = {
     { 0x7C00294A2529001FULL, 0x39CE7FFF35AD318CULL },
 };
 
-// The IPU initialisation's own copy of StartIpuInputTransfer, for channel 4.
-void StartIpuInputForReset(u32 value)
+// The IPU initialisation's own copy of StartIpuInputTransfer: writes channel 4's (into the IPU)
+// control register with every DMA channel suspended.
+void StartIpuInputForReset(u32 control)
 {
     DisableInterrupts();
-    *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 | 0x10000;
-    *(volatile u32*)0x1000B400 = value;
-    *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 & 0xFFFEFFFF;
+    EE_REGISTER(DMA_ENABLEW) = EE_REGISTER(DMA_ENABLER) | DMA_ENABLE_SUSPEND;
+    EE_REGISTER(DMA_TO_IPU_CHCR) = control;
+    EE_REGISTER(DMA_ENABLEW) = EE_REGISTER(DMA_ENABLER) & ~DMA_ENABLE_SUSPEND;
     EnableInterrupts();
 }
+
+// Waits while the IPU runs a command (IPU_CTRL's BUSY bit is its sign).
+static inline void WaitIpuIdle(void)
+{
+    while ((s32)EE_REGISTER(IPU_CTRL) < 0) {
+    }
+}
+
+// Sends the IPU a command and waits for it to finish.
+static inline void RunIpuCommand(u32 command)
+{
+    EE_REGISTER(IPU_CMD) = command;
+    WaitIpuIdle();
+}
+
+// Resets the IPU and clears its input FIFO.
+static inline void ResetIpuAndClearInput(void)
+{
+    EE_REGISTER(IPU_CTRL) = IPU_CTRL_RST;
+    WaitIpuIdle();
+    RunIpuCommand(IPU_COMMAND_BCLR);
+}
+
+// Queues a quadword in the IPU's input FIFO.
+#define IPU_FIFO_WRITE(quadword) (*(volatile u128*)IPU_IN_FIFO = (quadword))
 
 // Resets the IPU and loads its default quantiser matrices and colour table (InitMpegLibrary calls
 // it).
 void ResetIpu(void)
 {
-    StartIpuInputForReset(1);
-    // Reset the IPU and clear its input (BCLR), waiting while it is busy after each command.
-    *(volatile u32*)0x10002010 = 0x40000000;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    *(volatile u32*)0x10002000 = 0;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    // SETIQ: the intra matrix, then the non-intra one (all 16s).
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[0];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[1];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[2];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[3];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
-    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
-    *(volatile u32*)0x10002000 = 0x50000000;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    *(volatile u32*)0x10002000 = 0x58000000;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    // SETVQ: the colour table; SETTH: the thresholds (0); then a last reset and BCLR.
-    *(volatile u128*)0x10007010 = *(u128*)&g_ipuColourTable[0];
-    *(volatile u128*)0x10007010 = *(u128*)&g_ipuColourTable[1];
-    *(volatile u32*)0x10002000 = 0x60000000;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    *(volatile u32*)0x10002000 = 0x90000000;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    *(volatile u32*)0x10002010 = 0x40000000;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
-    *(volatile u32*)0x10002000 = 0;
-    while (*(volatile s32*)0x10002010 < 0) {
-    }
+    StartIpuInputForReset(DMA_CHCR_FROM_MEMORY);
+    ResetIpuAndClearInput();
+    // SETIQ: the intra matrix (four quadwords), then the non-intra one (all 16s:
+    // one row sent four times; a loop over the four is not unrolled and changes the code).
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[0]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[1]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[2]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[3]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[4]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[4]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[4]);
+    IPU_FIFO_WRITE(*(volatile u128*)&g_ipuQuantiserMatrices[4]);
+    RunIpuCommand(IPU_COMMAND_SETIQ);
+    RunIpuCommand(IPU_COMMAND_SETIQ | IPU_SETIQ_NON_INTRA);
+    // SETVQ: the colour table; SETTH: both thresholds 0; then a last reset and clear.
+    IPU_FIFO_WRITE(*(u128*)&g_ipuColourTable[0]);
+    IPU_FIFO_WRITE(*(u128*)&g_ipuColourTable[1]);
+    RunIpuCommand(IPU_COMMAND_SETVQ);
+    RunIpuCommand(IPU_COMMAND_SETTH);
+    ResetIpuAndClearInput();
 }

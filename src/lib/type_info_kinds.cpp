@@ -73,7 +73,17 @@ bool type_info::before(const type_info& other) const
     return CompareStrings(name_, other.name_) < 0;
 }
 
-// The object a handler for `want` receives when `have` is thrown at `object`, or 0.
+// Whether a conversion from qualifiers `from` to `to` (__attr_type_info's CONST and VOLATILE bits)
+// drops const or volatile, or adds one. (Macros: as inline functions they compile differently.)
+#define QUALIFIERS_DROPPED(from, to) \
+    (((from) & __attr_type_info::CONST) > ((to) & __attr_type_info::CONST) \
+     || ((from) & __attr_type_info::VOLATILE) > ((to) & __attr_type_info::VOLATILE))
+#define QUALIFIERS_ADDED(from, to) \
+    (((from) & __attr_type_info::CONST) < ((to) & __attr_type_info::CONST) \
+     || ((from) & __attr_type_info::VOLATILE) < ((to) & __attr_type_info::VOLATILE))
+
+// The object a handler for `want` receives when `have` is thrown at `object`, or 0 (the exception
+// runtime asks it of each catch clause).
 extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object)
 {
     void* found;
@@ -111,7 +121,7 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                 } else {
                     cvTo = 0;
                 }
-                if ((cvFrom & 1) <= (cvTo & 1) && (cvFrom & 2) <= (cvTo & 2)) {
+                if (!QUALIFIERS_DROPPED(cvFrom, cvTo)) {
                     // The same type, a handler for void* (not a function), a base class, or
                     // a multi-level pointer conversion.
                     if (*subTo == *subFrom) {
@@ -126,11 +136,14 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                         if (pointerFrom != 0) {
                             const __pointer_type_info* pointerTo = dynamic_cast<const __pointer_type_info*>(subTo);
                             if (pointerTo != 0) {
-                                int allConst = cvTo & 1;
+                                int allConst = cvTo & __attr_type_info::CONST;
                                 subTo = &pointerTo->type;
                                 subFrom = &pointerFrom->type;
                                 // Each further level: qualifiers only added, and only where
-                                // every level above is const (the qualification rules).
+                                // every level above is const (the qualification rules). A
+                                // mismatch leaves found 0: goto, as break compiles 12 bytes longer;
+                                // the qualifier strips stay spelled out, as an inline helper for
+                                // them compiles longer too.
                                 for (;;) {
                                     at = dynamic_cast<const __attr_type_info*>(subFrom);
                                     if (at != 0) {
@@ -146,9 +159,9 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                                     } else {
                                         cvTo = 0;
                                     }
-                                    if ((cvFrom & 1) > (cvTo & 1) || (cvFrom & 2) > (cvTo & 2))
+                                    if (QUALIFIERS_DROPPED(cvFrom, cvTo))
                                         goto done;
-                                    if (!allConst && ((cvFrom & 1) < (cvTo & 1) || (cvFrom & 2) < (cvTo & 2)))
+                                    if (!allConst && QUALIFIERS_ADDED(cvFrom, cvTo))
                                         goto done;
                                     if (*subTo == *subFrom) {
                                         found = object;
@@ -158,7 +171,7 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                                     pointerFrom = dynamic_cast<const __pointer_type_info*>(subFrom);
                                     if (pointerTo == 0 || pointerFrom == 0)
                                         goto done;
-                                    if (!(cvTo & 1))
+                                    if (!(cvTo & __attr_type_info::CONST))
                                         allConst = 0;
                                     subTo = &pointerTo->type;
                                     subFrom = &pointerFrom->type;

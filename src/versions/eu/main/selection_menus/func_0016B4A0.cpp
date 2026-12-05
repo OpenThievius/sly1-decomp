@@ -13,7 +13,7 @@ void InitSelectionCaption(PalObjectScreenCaption* self)
     }
     SetScreenElementHoldTime((ScreenElement*)self, 0.0f);
     self->node = 0;
-    *(u32*)self->rgba.c = 0xDF7F7F7F;
+    *(u32*)self->rgba.c = SELECTION_TEXT_COLOR;
     self->sound = 0;
     self->lastAt = -g_choiceSoundGap;
 }

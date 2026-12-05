@@ -9,9 +9,9 @@
 s32 WriteSerialChar(s32 c);
 void BufferOutputChar(s32 c);
 void WriteConsoleChar(s32 c);
-s32 RoundDoubleToInteger(double a);
+s32 RoundDoubleToInteger(double value);
 void FormatExponent(double value);
-void FormatOutput(const char* fmt, char* ap);
+void FormatOutput(const char* fmt, char* args);
 void PrintToOutputHook(const char* fmt, ...);
 extern "C" void PrintBuffered(const char* fmt, ...);
 

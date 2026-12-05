@@ -12,5 +12,5 @@ void ResizeItemColumn(PalStackedCaptionGroup* self, s32 itemCount, f32 x, f32 y)
     self->count = itemCount;
     Font* font = self->items[0].font;
     SetScreenElementSize(self, self->w, (f32)font->height * font->sy * (f32)itemCount);
-    self->vt->setMode((ScreenElement*)self, 2);
+    self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SHOWN);
 }

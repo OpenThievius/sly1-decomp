@@ -30,10 +30,17 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 
-// Factors the n by n symmetric matrix a into l (looks like an LDL-transpose decomposition: the
-// pivots and the scaled lower part are kept in one array), with pivots below 1e-8 treated as
-// zero. For SolveFactoredSystem.
-void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
+// Element (row, col) of an n by n row-major matrix.
+#define AT(m, row, col) (m)[(row) * n + (col)]
+// A pivot smaller than this counts as zero.
+#define FACTOR_PIVOT_EPSILON 1e-8f
+
+// Factors the n by n symmetric matrix into factor, row by row (looks like an LDL-transpose
+// decomposition: the upper part with the pivots on its diagonal, and the lower part divided by
+// the pivots, kept in one array; i, j, k are the usual matrix indices), with pivots below
+// FACTOR_PIVOT_EPSILON treated as zero (their column below is 0). The active-set solver runs it
+// before SolveFactoredSystem.
+void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor)
 {
     s32 i;
     s32 j;
@@ -47,20 +54,20 @@ void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
     // The first row as it is, and the first column divided by the first pivot.
     for (i = 0; i < n; i++)
     {
-        l[i] = a[i];
+        AT(factor, 0, i) = AT(matrix, 0, i);
     }
-    if (__builtin_fabsf(l[0]) < 1e-8f)
+    if (__builtin_fabsf(AT(factor, 0, 0)) < FACTOR_PIVOT_EPSILON)
     {
         for (j = 0; j < n; j++)
         {
-            l[j * n] = 0.0f;
+            AT(factor, j, 0) = 0.0f;
         }
     }
     else
     {
         for (j = 1; j < n; j++)
         {
-            l[j * n] = a[j * n] / l[0];
+            AT(factor, j, 0) = AT(matrix, j, 0) / AT(factor, 0, 0);
         }
     }
     // Each middle row: its upper part less the products so far, then the column below its pivot.
@@ -71,15 +78,15 @@ void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
             sum = 0.0f;
             for (k = 0; k < j; k++)
             {
-                sum += l[i + k * n] * l[j * n + k];
+                sum += AT(factor, k, i) * AT(factor, j, k);
             }
-            l[j * n + i] = a[j * n + i] - sum;
+            AT(factor, j, i) = AT(matrix, j, i) - sum;
         }
-        if (__builtin_fabsf(l[j * n + j]) < 1e-8f)
+        if (__builtin_fabsf(AT(factor, j, j)) < FACTOR_PIVOT_EPSILON)
         {
             for (k = j; k < n; k++)
             {
-                l[k * n + j] = 0.0f;
+                AT(factor, k, j) = 0.0f;
             }
         }
         else
@@ -89,28 +96,28 @@ void FactorSymmetricMatrix(s32 n, f32* a, f32* l)
                 sum = 0.0f;
                 for (i = 0; i < j; i++)
                 {
-                    sum += l[j + i * n] * l[k * n + i];
+                    sum += AT(factor, i, j) * AT(factor, k, i);
                 }
-                l[k * n + j] = (a[k * n + j] - sum) / l[j * n + j];
+                AT(factor, k, j) = (AT(matrix, k, j) - sum) / AT(factor, j, j);
             }
         }
     }
-    // The last pivot.
+    // The last pivot (n - 1 written out: a local for it changes the code).
     sum = 0.0f;
     for (k = 0; k < n - 1; k++)
     {
-        sum += l[(n - 1) + k * n] * l[(n - 1) * n + k];
+        sum += AT(factor, k, n - 1) * AT(factor, n - 1, k);
     }
-    l[(n - 1) * n + (n - 1)] = a[(n - 1) * n + (n - 1)] - sum;
-    if (__builtin_fabsf(l[(n - 1) * n + (n - 1)]) < 1e-8f)
+    AT(factor, n - 1, n - 1) = AT(matrix, n - 1, n - 1) - sum;
+    if (__builtin_fabsf(AT(factor, n - 1, n - 1)) < FACTOR_PIVOT_EPSILON)
     {
-        l[(n - 1) * n + (n - 1)] = 0.0f;
+        AT(factor, n - 1, n - 1) = 0.0f;
     }
 }
 
 // Solves a linear system with the factor FactorSymmetricMatrix made: forward then backward
-// substitution of the right-hand side b into x (a zero pivot gives a zero component).
-void SolveFactoredSystem(s32 n, f32* m, f32* b, f32* x)
+// substitution of the right-hand side rhs into x (a zero pivot gives a zero component).
+void SolveFactoredSystem(s32 n, f32* factor, f32* rhs, f32* x)
 {
     s32 i;
     s32 k;
@@ -118,23 +125,23 @@ void SolveFactoredSystem(s32 n, f32* m, f32* b, f32* x)
 
     // Forward: through the lower factor and the pivots.
     for (i = 0; i < n; i++) {
-        if (m[i * n + i] == 0.0f) {
+        if (AT(factor, i, i) == 0.0f) {
             x[i] = 0.0f;
         } else {
             sum = 0.0f;
             for (k = 0; k < i; k++) {
-                sum += m[k * n + i] * x[k];
+                sum += AT(factor, k, i) * x[k];
             }
-            x[i] = (b[i] - sum) / m[i * n + i];
+            x[i] = (rhs[i] - sum) / AT(factor, i, i);
         }
     }
 
     // Backward: through the upper factor.
     for (i = n - 2; i >= 0; i--) {
-        if (m[i * n + i] != 0.0f) {
+        if (AT(factor, i, i) != 0.0f) {
             sum = 0.0f;
             for (k = i + 1; k < n; k++) {
-                sum += m[k * n + i] * x[k];
+                sum += AT(factor, k, i) * x[k];
             }
             x[i] -= sum;
         }

@@ -4,6 +4,7 @@
 
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
+    // (u32)(mode - 1) < 2: mode 1 or 2.
     if ((u32)(node->mode - 1) < 2) {
         ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = node;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
@@ -11,9 +12,9 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
     }
     if (self->state != PLAYER_STATE_BINOCUCOM) {
         s32 flags = self->pendingFlags;
-        self->pendingSubState = 0x21;
+        self->pendingSubState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
         self->pendingCaption = node;
-        self->pendingState = 0xC;
+        self->pendingState = PLAYER_STATE_BINOCUCOM;
         self->pendingFlags = flags | 1;
     }
 }

@@ -21,7 +21,7 @@ f32 Arctangent(f32 x)
     s32 bits;
     s32 magnitude;
     s32 anchor;
-    f32 x2, x4, oddSum, evenSum;
+    f32 x2, x4, oddSum, evenSum, angle;
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
@@ -73,6 +73,6 @@ f32 Arctangent(f32 x)
         return x - x * (oddSum + evenSum);
     }
     /* The anchor's angle plus the reduced angle, with the sign of the original x */
-    x2 = g_atanAnchorHead[anchor] - ((x * (oddSum + evenSum) - g_atanAnchorTail[anchor]) - x);
-    return bits < 0 ? -x2 : x2;
+    angle = g_atanAnchorHead[anchor] - ((x * (oddSum + evenSum) - g_atanAnchorTail[anchor]) - x);
+    return bits < 0 ? -angle : angle;
 }

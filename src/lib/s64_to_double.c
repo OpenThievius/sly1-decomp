@@ -8,12 +8,13 @@ typedef long long s64_t;
 
 /* A signed 64-bit integer as a double: the high word times 2^32 plus the unsigned low word, two
  * roundings at most. */
-double ConvertS64ToDouble(s64_t x)
+double ConvertS64ToDouble(s64_t value)
 {
-    double result = (s32)(x >> 32);
+    double result = (s32)(value >> 32);
 
+    // Times 2^32, as two exact steps of 2^16
     result *= 65536.0;
     result *= 65536.0;
-    result += (u32)(x & 0xFFFFFFFFLL);
+    result += (u32)(value & 0xFFFFFFFFLL);
     return result;
 }

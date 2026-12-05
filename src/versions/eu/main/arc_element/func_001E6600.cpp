@@ -3,9 +3,9 @@
 // PAL's object has its position at 0x52C, its 69 points at 0x590 and its edges at 0x116C; the
 // radius is 63.152542 and the screen's y maps by 0.5462963 and 1920.
 
-// The arc's points: a quad from the edge to each point, coloured from its own colour toward
-// grey by its level, then sparkles scattered at random over each point's span, more the
-// brighter it is.
+// Writes the arc's points (DrawArcTickPacket): a quad from the arc's edge to each shown point,
+// its colour taken from the point's own toward grey by its level, then sparkle dots scattered at
+// random over each point's span, more the brighter the point.
 void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
     s32 first, last;
@@ -13,57 +13,58 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     if (first == last) {
         return;
     }
-    f32 x0 = self->x + self->edgeFrom;
-    f32 y0 = self->y + 63.152542f;
-    f32 xe = self->x + self->edgeTo;
-    // A quad from the edge to each point, coloured from the point's own colour toward grey by its
-    // level
-    BeginGifTag(buf, 0x44, 5, 0x44441);
+    f32 centerX = self->x + self->edgeFrom;
+    f32 centerY = self->y + PAL_ARC_RADIUS;
+    f32 edgeX = self->x + self->edgeTo;
+    // A blended strip quad from the edge to each point: its colour, then four corners
+    BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
-        SparklePoint* p = &self->pts[i];
-        f32 xa = x0 + p->x * 63.152542f;
-        f32 xb = x0 + p->nextX * 63.152542f;
-        f32 ya = y0 + p->y * 63.152542f;
-        f32 yb = y0 + p->nextY * 63.152542f;
-        Rgba4 c;
+        SparklePoint* point = &self->pts[i];
+        f32 pointX = centerX + point->x * PAL_ARC_RADIUS;
+        f32 nextX = centerX + point->nextX * PAL_ARC_RADIUS;
+        f32 pointY = centerY + point->y * PAL_ARC_RADIUS;
+        f32 nextY = centerY + point->nextY * PAL_ARC_RADIUS;
+        Rgba4 color;
         {
-            Rgba4 a = *(Rgba4*)&p->colorB;
-            Rgba4 b = *(Rgba4*)g_arcGreyColor;
-            f32 t = p->level;
-            Rgba4 m;
-            m.r = ColorLerp::Of(a.r, b.r, t);
-            m.g = ColorLerp::Of(a.g, b.g, t);
-            m.b = ColorLerp::Of(a.b, b.b, t);
-            m.a = ColorLerp::Of(a.a, b.a, t);
-            c = m;
+            Rgba4 from = *(Rgba4*)&point->colorB;
+            Rgba4 to = *(Rgba4*)g_arcGreyColor;
+            f32 amount = point->level;
+            Rgba4 mixed;
+            mixed.r = ColorLerp::Of(from.r, to.r, amount);
+            mixed.g = ColorLerp::Of(from.g, to.g, amount);
+            mixed.b = ColorLerp::Of(from.b, to.b, amount);
+            mixed.a = ColorLerp::Of(from.a, to.a, amount);
+            color = mixed;
         }
-        AddGifRgbaEntry(buf, *(u32*)&c);
-        s32 sx = (s32)((xe + 1728.0f) * 16.0f);
-        s32 sya = (s32)((ya * 0.5462963f + 1920.0f) * 16.0f);
-        AddGifXyzfEntry(buf, sx, sya, 0, 0);
-        AddGifXyzfEntry(buf, (s32)((xa + 1728.0f) * 16.0f), sya, 0, 0);
-        s32 syb = (s32)((yb * 0.5462963f + 1920.0f) * 16.0f);
-        AddGifXyzfEntry(buf, sx, syb, 0, 0);
-        AddGifXyzfEntry(buf, (s32)((xb + 1728.0f) * 16.0f), syb, 0, 0);
+        AddGifRgbaEntry(buf, *(u32*)&color);
+        s32 gsEdgeX = GIF_SCREEN_X(edgeX);
+        s32 gsPointY = PAL_GIF_SCREEN_Y(pointY);
+        AddGifXyzfEntry(buf, gsEdgeX, gsPointY, 0, 0);
+        AddGifXyzfEntry(buf, GIF_SCREEN_X(pointX), gsPointY, 0, 0);
+        s32 gsNextY = PAL_GIF_SCREEN_Y(nextY);
+        AddGifXyzfEntry(buf, gsEdgeX, gsNextY, 0, 0);
+        AddGifXyzfEntry(buf, GIF_SCREEN_X(nextX), gsNextY, 0, 0);
     }
-    // Then sparkle points scattered over each point's span, more the brighter it is
-    BeginGifTag(buf, 0, 1, 1);
+    // Then the sparkles: black at alpha 0x80, as points (primitive 0)
+    BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
     AddGifRgbaEntry(buf, 0x80000000);
-    BeginGifTag(buf, 0, 1, 4);
+    BeginGifTag(buf, 0, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
-        SparklePoint* p = &self->pts[i];
-        s32 n = (s32)(p->level * 3.999f) + 2;
-        if (n != 0) {
-            f32 xa = x0 + p->x * 63.152542f;
-            f32 xb = x0 + p->nextX * 63.152542f;
-            f32 lo = xb <? (xe < xa ? xe : xa);
-            f32 hi = xb >? (xa < xe ? xe : xa);
-            f32 ya = y0 + p->y * 63.152542f;
-            f32 yb = y0 + p->nextY * 63.152542f;
-            for (s32 j = 0; j < n; j++) {
-                f32 x = RandomFloatInRange(lo, hi);
-                f32 y = RandomFloatInRange(ya, yb);
-                AddGifXyzfEntry(buf, (s32)((x + 1728.0f) * 16.0f), (s32)((y * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
+        SparklePoint* point = &self->pts[i];
+        s32 sparkles = (s32)(point->level * 3.999f) + 2;
+        if (sparkles != 0) {
+            // Each over the box between the edge, the point and its next one
+            f32 pointX = centerX + point->x * PAL_ARC_RADIUS;
+            f32 nextX = centerX + point->nextX * PAL_ARC_RADIUS;
+            // GNU minimum and maximum: the ternaries alone, or in another order, change retail's code
+            f32 left = nextX <? (edgeX < pointX ? edgeX : pointX);
+            f32 right = nextX >? (pointX < edgeX ? edgeX : pointX);
+            f32 pointY = centerY + point->y * PAL_ARC_RADIUS;
+            f32 nextY = centerY + point->nextY * PAL_ARC_RADIUS;
+            for (s32 j = 0; j < sparkles; j++) {
+                f32 x = RandomFloatInRange(left, right);
+                f32 y = RandomFloatInRange(pointY, nextY);
+                AddGifXyzfEntry(buf, GIF_SCREEN_X(x), PAL_GIF_SCREEN_Y(y), 0, 0);
             }
         }
     }

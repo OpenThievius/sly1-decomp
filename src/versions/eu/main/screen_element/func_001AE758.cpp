@@ -10,21 +10,21 @@ void SetScreenElementScale(PalScreenElement* self, f32 v);
 
 void InitCyclingGlyphElement(PalScreenElement* self)
 {
-    f32 k = 0.25f;
-    u16 glyph[2];
-    s32 v;
+    f32 slideTime = 0.25f;
+    u16 glyphText[2];
+    s32 glyph;
 
     SetupScreenElementText(self);
-    SetScreenElementSlideInTime(self, k);
-    SetScreenElementSlideOutTime(self, k);
+    SetScreenElementSlideInTime(self, slideTime);
+    SetScreenElementSlideOutTime(self, slideTime);
     SetScreenElementHoldTime(self, 0.0f);
-    Font* r = GetFontById(1);
-    f32 g = *(f32*)&g_cyclingGlyphElementScale;
-    self->font = r;
-    SetScreenElementScale(self, g);
-    v = GetCyclingGlyph();
-    glyph[1] = 0;
-    glyph[0] = v;
-    self->vt->setText((ScreenElement*)self, (const char*)glyph);
+    Font* font = GetFontById(FONT_ID_ICONS);
+    f32 scale = *(f32*)&g_cyclingGlyphElementScale;
+    self->font = font;
+    SetScreenElementScale(self, scale);
+    glyph = GetCyclingGlyph();
+    glyphText[1] = 0;
+    glyphText[0] = glyph;
+    self->vt->setText((ScreenElement*)self, (const char*)glyphText);
     self->text[0] = 0;
 }

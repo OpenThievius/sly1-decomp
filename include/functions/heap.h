@@ -9,14 +9,14 @@
 struct KeyId;
 struct LibcState;
 
-void ClearKeyId(KeyId* p);
+void ClearKeyId(KeyId* keyId);
 void InitHeap(void);
 void* ReservePermanentMemory(s32 size);
 void CheckAllocationSize(s32 size);
 void* AllocateFrontMemory(s32 size);
 void ResetFrontMemory(void);
 void* CopyToFrontMemory(s32 size, void* src);
-void* AllocateZeroedFrontMemory(s32 n);
+void* AllocateZeroedFrontMemory(s32 size);
 void PushBackMemoryMark(void);
 void* AllocateBackMemory(s32 size);
 void* AllocateZeroedBackMemory(s32 size);
@@ -24,9 +24,9 @@ void PopBackMemoryMark(void);
 extern "C" void* EnterRuntimeLock(u32 size);
 extern "C" void* AllocateSignalTable(LibcState* state, s32 size);
 extern "C" void LeaveRuntimeLock(void* p);
-void* AllocateObjectMemory(u32 n);
+void* AllocateObjectMemory(u32 size);
 void FreeObjectMemory(void* self);
-void CopyQuadwords(void* dst, void* src, s32 n);
+void CopyQuadwords(void* dst, void* src, s32 count);
 void CopyMemory(void* dst, void* src, u32 size);
 
 #endif

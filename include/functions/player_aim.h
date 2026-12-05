@@ -14,13 +14,13 @@ struct Player;
 struct TwoBlendWeights;
 struct Vec4;
 
-void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec);
-void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec, f32 t);
+void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vel);
+void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t);
 void SetPlayerCaneMode(Player* self, s32 state);
-void UpdatePlayerAimTarget(Player* s);
-void HandlePlayerSquareButton(Player* self, PadRecord* other);
+void UpdatePlayerAimTarget(Player* self);
+void HandlePlayerSquareButton(Player* self, PadRecord* pad);
 void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot** found, f32* dir, f32 leadTime, f32 maxAngle);
-void AimPlayerCaneAttackAhead(Player* s, TwoBlendWeights* out, void* ctx);
+void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend);
 void AimPlayerDiveAhead(Player* self);
 void AimPlayerJumpAttackAhead(Player* self);
 

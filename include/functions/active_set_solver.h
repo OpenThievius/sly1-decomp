@@ -20,7 +20,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
 void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering);
 void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists);
 void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists, f32 dt);
-void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng);
-void SolveActiveSetSystem(s32 count, u8* data, f32* values, f32* out);
+void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng);
+void SolveActiveSetSystem(s32 count, u8* matrix, f32* values, f32* out);
 
 #endif

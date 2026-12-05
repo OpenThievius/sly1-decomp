@@ -36,6 +36,39 @@ enum PadButton {
     PAD_BUTTON_LEFT = 0x8000,
 };
 
+// The pad's pressure bytes, in their order (PadRecord::pressure, g_padButtonMasks, GetPadButtonAnalog's idx).
+enum PadPressure {
+    PAD_PRESSURE_RIGHT = 0,
+    PAD_PRESSURE_LEFT = 1,
+    PAD_PRESSURE_UP = 2,
+    PAD_PRESSURE_DOWN = 3,
+    PAD_PRESSURE_TRIANGLE = 4,
+    PAD_PRESSURE_CIRCLE = 5,
+    PAD_PRESSURE_CROSS = 6,
+    PAD_PRESSURE_SQUARE = 7,
+    PAD_PRESSURE_L1 = 8,
+    PAD_PRESSURE_R1 = 9,
+    PAD_PRESSURE_L2 = 10,
+    PAD_PRESSURE_R2 = 11,
+};
+
+// PadRecord::connectionMode: where the pad's connection state machine is (UpdatePadConnection).
+enum PadConnectionMode {
+    PAD_MODE_OFF = 0,       // the record is not run
+    PAD_MODE_SEARCHING = 1, // identifying and setting up the controller, one step at a time
+    PAD_MODE_WAITING = 2,   // a set-up request is in flight
+    PAD_MODE_READY = 3,     // connected: the pad is read each frame
+};
+
+// PadRecord::connectionStep: how far the set-up has got, which is also what the pad can do.
+enum PadConnectionStep {
+    PAD_STEP_IDENTIFY = 0,  // the controller's id is still to be read
+    PAD_STEP_DIGITAL = 1,   // identified; buttons only (the analog mode is locked next)
+    PAD_STEP_ANALOG = 2,    // the analog mode is locked: the sticks are read
+    PAD_STEP_VIBRATION = 3, // the vibration motors are set up
+    PAD_STEP_PRESSURE = 4,  // the buttons report their pressure
+};
+
 struct PadRecord {
     u8 pad00[0x04];
     s32 port;               // 0x04: InitPadRecord, UpdatePadConnection, PollPadInput
@@ -97,10 +130,28 @@ typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];
 
 extern PadRecord g_padRecord;      // pad_input.cpp
 extern PadRecord g_blankPadRecord; // pad_input.cpp
-// Which readers see g_padRecord rather than g_blankPadRecord (bits 1, 2 and 4), and the flags it
-// is chosen from (UpdatePadRouting sets it from them; SetPadSelectFlags and ClearPadSelectFlags set and clear
-// them). pad_input.cpp defines both.
+// Which readers see g_padRecord rather than g_blankPadRecord (PadRouting bits), and the flags it
+// is chosen from (PadSelectFlag; UpdatePadRouting sets it from them; SetPadSelectFlags and
+// ClearPadSelectFlags set and clear them). pad_input.cpp defines both.
 extern s32 g_padRouting;
 extern s32 g_padSelectFlags;
+
+// g_padRouting's bits, by the readers that test them [inference from those readers].
+enum PadRouting {
+    PAD_ROUTING_CAMERA = 1,   // the camera's own controls (camera.cpp)
+    PAD_ROUTING_HUD = 2,      // the Binocucom, the level timer and the warp menu's pages
+    PAD_ROUTING_CONTROLS = 4, // the player's controls, the step skip and the screen fade
+    PAD_ROUTING_ALL = PAD_ROUTING_CAMERA | PAD_ROUTING_HUD | PAD_ROUTING_CONTROLS,
+};
+
+// g_padSelectFlags: who has taken the pad away from the ordinary routing [inference from the
+// setters].
+enum PadSelectFlag {
+    PAD_SELECT_MENU = 0x1,        // a menu is open (pause, selection and warp menus)
+    PAD_SELECT_CONTROLS_ONLY = 0x2, // only the player's controls read the pad
+    PAD_SELECT_ENTRY_QUEUE = 0x4, // an entry queue that takes the pad holds the player
+    PAD_SELECT_LEVEL_LOAD = 0x80, // a level is loading (cleared 0.1 s into it, warp_menu.cpp)
+    PAD_SELECT_NONE_MASK = PAD_SELECT_ENTRY_QUEUE | PAD_SELECT_LEVEL_LOAD, // no reader sees the pad
+};
 
 #endif

@@ -5,6 +5,14 @@
 
 #include "common.h"
 
+// What the vertical blank does to the display (g_fieldOffsetMode, HandleVblankStart).
+enum DisplayFieldMode {
+    DISPLAY_FIELD_MODE_OFF = 0,             // nothing
+    DISPLAY_FIELD_MODE_REARM = 1,           // corrects the shown field and re-arms the field countdown
+    DISPLAY_FIELD_MODE_CORRECT = 2,         // corrects the shown field
+    DISPLAY_FIELD_MODE_FLIP_IN_VBLANK = 3,  // shows the next buffer; ApplyPendingDisplayFlip finishes the flip
+};
+
 struct PacketWriter;
 struct FadePacket : PacketWriter { s32 value; u8 pad[0x3F0]; };
 struct GsPmode { u32 en1 : 1; u32 rest : 31; u32 hi : 32; };
@@ -13,8 +21,8 @@ struct GsDisplay { u32 dx : 12; u32 dy : 11; u32 magh : 4; u32 magv : 2; u32 pad
 struct DisplayRegs { GsPmode pmode; u64 pad; GsDispFb dispfb; GsDisplay display; u64 pad2; };
 struct GsPrivRegs {
     GsPmode pmode; u8 pad0[0x70 - 8];
-    GsDispFb dispfb2; u8 pad1[8];
-    GsDisplay display2; u8 pad2[0x1000 - 0x88];
+    GsDispFb dispfb1; u8 pad1[8];
+    GsDisplay display1; u8 pad2[0x1000 - 0x88];
     u32 csr;
 };
 

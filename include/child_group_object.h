@@ -19,20 +19,17 @@ struct ChildValueRange {
     s32 a, b;
 };
 
-// A 0x30-byte entry of the table at +0x68C (RunKeyedChildGroupEntry finds the one with the key).
+// A 0x30-byte entry of the table at +0x68C: an aim spot the group's last move passed into
+// (RefreshChildGroupObjectContacts records it, RunKeyedChildGroupEntry makes a contact of it).
 struct ChildHitRecord {
-    union {
-        struct {
-            u8 pad00[0x10];
-            void* data;             // 0x10
-            u8 pad14[0x0C];
-        };
-        Vec4 v[2];         // 0x00: the point of the hit and the direction (0x10), as vectors
-    };
-    f32 value;              // 0x20
-    void* key;              // 0x24: the object of the hit
+    Vec4 point;             // 0x00: where the move entered the spot's sphere
+    Vec4 normal;            // 0x10: the sphere's normal there
+    f32 depth;              // 0x20: point . normal, the contact's depth
+    void* key;              // 0x24: the spot's owner object
     u8 pad28[8];
 };
+
+typedef char check_ChildHitRecord[sizeof(ChildHitRecord) == 0x30 ? 1 : -1];
 
 struct ChildGroupObject : Collider {
     s32 contactMode;        // 0x550: 0 at set-up; a message of kind 10 starts the clock while it is 0
@@ -44,8 +41,8 @@ struct ChildGroupObject : Collider {
     f32 pushStrength;       // 0x568: 800.0
     ChildValueRange massRange; // 0x56C: 50.0, 5000.0
     f32 maxMass;            // 0x574: 5000.0
-    s32 count;              // 0x578: the objects of arr (at most 16)
-    s32 arr[16];            // 0x57C: children of kind 0x27 that slot 16 found
+    s32 memberCount;        // 0x578: the objects of members (at most 16)
+    Collider* members[16];  // 0x57C: its children of class 0x27 (TimedStateObject) that slot 16 found: the debris the blast scatters
     void* memberGroup;      // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
@@ -65,8 +62,8 @@ struct ChildGroupObject : Collider {
     s32 announceBlast;      // 0x674: 1 at set-up
     s32 selectable;         // 0x678: 1 at set-up
     s32 hitKind;            // 0x67C: the HitKind of its blast, HIT_KIND_KNOCKBACK at set-up
-    void* slot;             // 0x680: a copy of the other's (CopyToFrontMemory, 0x24 bytes; slot 9)
-    void* active;           // 0x684
+    SoundRecord* blastSound; // 0x680: the blast's sound, made on first use (GetChildGroupSoundParams); slot 9 copies the other's
+    void* tracksAimSpots;   // 0x684: set, it records the aim spots its moves pass through as contacts (entries)
     s32 entryCount;         // 0x688
     ChildHitRecord* entries; // 0x68C: entryCount of them (0xC0 bytes allocated when active)
 };

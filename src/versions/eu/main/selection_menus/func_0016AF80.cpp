@@ -15,13 +15,14 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     s32 canStart = 0;
     StateWalker* walker = self->walkers[0].walker;
 
+    // The name caption, once the walker has arrived.
     if (walker->currentEntry != walker->index) {
         SetScreenElementByteText((&g_copiedTextCaption), D_eu_0024CC20);
-    } else if (self->choice == 0) {
+    } else if (self->choice == CHOICE_MOVIES) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x16));
     } else {
         s32 flags = g_saveData->episodes[self->choice].flags;
-        if (flags & 1) {
+        if (flags & EPISODE_FLAG_VISITED) {
             SetEpisodeSummaryWideText((&g_copiedTextCaption));
         } else if (self->choice == self->walkerChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x18));
@@ -35,6 +36,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     ((PalCopiedTextCaption*)&g_copiedTextCaption)->announce = 0;
     g_copiedTextCaption.vt->show(&g_copiedTextCaption);
 
+    // The start prompt, for an episode that can be started.
     if (canStart != 0) {
         g_selectionCaption.vt->setText(&g_selectionCaption, GetTextTableEntry(0x17));
         g_selectionCaption.vt->show(&g_selectionCaption);

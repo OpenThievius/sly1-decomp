@@ -15,7 +15,7 @@ f32 LogarithmBase10(f32 x)
     MathError error;
     f32 value = LogarithmBase10Kernel(x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x)) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x)) {
         return value;
     }
     /* Zero or below: the error record, with the result the error mode asks for (the largest
@@ -25,22 +25,22 @@ f32 LogarithmBase10(f32 x)
         error.function = "log10f";
         error.firstArg = error.secondArg = (double)x;
         if (g_mathErrorMode == 0) {
-            error.result = -3.40282346638528859812e+38;
+            error.result = -3.40282346638528859812e+38; /* -FLT_MAX */
         } else {
             error.result = -g_mathInfinity;
         }
         /* At zero a singularity; below it a domain error. */
         if (x == 0.0f) {
-            error.kind = 2;
-            if (g_mathErrorMode == 2) {
-                *GetErrorNumberAddress() = 0x22;
+            error.kind = MATH_ERROR_SINGULARITY;
+            if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY) {
+                *GetErrorNumberAddress() = MATH_ERRNO_RANGE;
             } else if (!HandleMathError(&error)) {
-                *GetErrorNumberAddress() = 0x21;
+                *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
             }
         } else {
-            error.kind = 1;
-            if (g_mathErrorMode == 2 || !HandleMathError(&error)) {
-                *GetErrorNumberAddress() = 0x21;
+            error.kind = MATH_ERROR_DOMAIN;
+            if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
+                *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
             }
         }
         if (error.errorCode != 0) {

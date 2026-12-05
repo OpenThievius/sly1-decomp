@@ -19,6 +19,7 @@ f32 Tangent(f32 x)
 
     FLOAT_TO_BITS(magnitude, x);
     magnitude &= 0x7FFFFFFF;
+    /* |x| up to about pi/4 needs no reduction; infinity and NaN give NaN. */
     if (magnitude <= 0x3F490FDA) {
         return TangentKernel(x, 0.0f, 1);
     }

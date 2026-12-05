@@ -2,63 +2,64 @@
 #include "pal_screen_element.h"
 // PAL: the same drawing, reading the bytes unsigned, with PAL's layout: its horizontal alignment in
 // the base's verticalAlign word, its vertical one in palVerticalAlign.
-void DrawFontString(Font* self, u8* str, PalTextBoxLayout* box, Vec4U* clip, PacketWriter* writer)
+void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
 {
-    f32 x;
-    f32 y;
-    s32 first = 1;
-    s32 right = 2;
-    self->vt->begin((Font*)((u8*)self + self->vt->adj4), clip, writer);
+    f32 penX;
+    f32 penY;
+    s32 atLineStart = 1;
+    // (The alignment and the half held in locals are retail's register use, as in US.)
+    s32 alignEnd = TEXT_ALIGN_END;
+    self->Begin(clip, writer);
     // The first line's y: the top, or the text's height (one line per newline) up from the bottom
     // or centred
-    if (box->palVerticalAlign == 0) {
-        y = box->y;
+    if (layout->palVerticalAlign == TEXT_ALIGN_START) {
+        penY = layout->y;
     } else {
-        f32 height = (f32)self->height * self->sy;
-        u8* scan = str;
+        f32 textHeight = (f32)self->height * self->sy;
+        u8* scan = text;
         while (*scan) {
-            if (*scan++ == 10) {
-                height += (f32)self->height * self->sy;
+            if (*scan++ == '\n') {
+                textHeight += (f32)self->height * self->sy;
             }
         }
-        if (box->palVerticalAlign == 2) {
-            y = (box->y + box->h) - height;
+        if (layout->palVerticalAlign == TEXT_ALIGN_END) {
+            penY = (layout->y + layout->h) - textHeight;
         } else {
-            y = box->y + (box->h - height) * 0.5f;
+            penY = layout->y + (layout->h - textHeight) * 0.5f;
         }
     }
     // Draw each line, starting it at x from the horizontal alignment of its own width
-    u8* p = str;
-    s32 v;
-    for (; (v = *p) != 0; p = p + 1) {
+    u8* cursor = text;
+    s32 byte;
+    for (; (byte = *cursor) != 0; cursor = cursor + 1) {
         f32 half = 0.5f;
-        s32 ch = v & 0xff;
-        u8* next = p + 1;
-        if (ch == 10) {
-            y += (f32)self->height * self->sy;
-            first = 1;
+        s32 ch = byte & 0xff;
+        u8* next = cursor + 1;
+        if (ch == '\n') {
+            penY += (f32)self->height * self->sy;
+            atLineStart = 1;
         } else {
-            if (first) {
-                if (box->verticalAlign == 0) {
-                    x = box->x;
+            if (atLineStart) {
+                if (layout->verticalAlign == TEXT_ALIGN_START) {
+                    penX = layout->x;
                 } else {
-                    u8* scan = p;
-                    x = 0.0f;
-                    if (ch != 0 && ch != 10) {
+                    u8* scan = cursor;
+                    f32 lineWidth = 0.0f;
+                    if (ch != 0 && ch != '\n') {
                         do {
-                            x += self->vt->width((Font*)((u8*)self + self->vt->adj3), *scan++);
-                        } while (*scan != 0 && *scan != 10);
+                            lineWidth += self->Width(*scan++);
+                        } while (*scan != 0 && *scan != '\n');
                     }
-                    if (box->verticalAlign == right) {
-                        x = (box->x + box->w) - x;
+                    if (layout->verticalAlign == alignEnd) {
+                        penX = (layout->x + layout->w) - lineWidth;
                     } else {
-                        x = box->x + (box->w - x) * half;
+                        penX = layout->x + (layout->w - lineWidth) * half;
                     }
                 }
-                first = 0;
+                atLineStart = 0;
             }
-            x += self->vt->draw(x, y, (Font*)((u8*)self + self->vt->adj6), *p, box->color.value, writer);
+            penX += self->Draw(penX, penY, *cursor, layout->color.value, writer);
         }
     }
-    self->vt->end((Font*)((u8*)self + self->vt->adj7), clip, writer);
+    self->End(clip, writer);
 }

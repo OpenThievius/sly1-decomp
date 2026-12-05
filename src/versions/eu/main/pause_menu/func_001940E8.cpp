@@ -1,44 +1,43 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: opens or closes the pause menu (its open flag and page at 0x56C and 0x570 in PAL).
-
-void SetPauseMenuOpen(PalPauseMenu* self, s32 mode)
+// PAL: opens or closes the pause menu (its open flag and page at 0x56C and 0x570 in PAL), as US's.
+void SetPauseMenuOpen(PalPauseMenu* self, s32 open)
 {
-    if (self->open == mode) return;
-    if (mode != 0) {
-        s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
-        if (key == 0x308) {
+    if (self->open == open) return;
+    if (open != 0) {
+        s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+        if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             PauseStagedBankVoice();
-            SetElementStackState(&g_elementStack, 5);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_activeStepSequence != 0) {
-            SetElementStackState(&g_elementStack, 5);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else {
             ElementStack* stack = &g_elementStack;
-            if (stack->state == 3) {
-                SetElementStackState(stack, 4);
+            if (stack->state == ELEMENT_STACK_PLAY) {
+                SetElementStackState(stack, ELEMENT_STACK_PAUSING);
             } else {
-                SetElementStackState(stack, 5);
+                SetElementStackState(stack, ELEMENT_STACK_PAUSED);
             }
         }
-        ChangePauseMenuPage(self, -1, self->page);
+        ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
         self->vt->show((ScreenElement*)self);
-        SetPadSelectFlags((PadSelectBits)1);
+        SetPadSelectFlags(PAD_SELECT_PAUSE_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
-        if (key == 0x308) {
+        s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+        if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             ResumeStagedBankVoice();
-            SetElementStackState(&g_elementStack, 3);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (g_activeStepSequence != 0) {
-            SetElementStackState(&g_elementStack, 3);
-        } else if (self->page != 0) {
-            SetElementStackState(&g_elementStack, 3);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
+        } else if (self->page != PAUSE_MENU_PAGE_PAUSED) {
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else {
-            SetElementStackState(&g_elementStack, 6);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_UNPAUSING);
         }
-        ChangePauseMenuPage(self, self->page, -1);
+        ChangePauseMenuPage(self, self->page, PAUSE_MENU_PAGE_NONE);
         self->vt->hide((ScreenElement*)self);
-        ClearPadSelectFlags((PadSelectBits)1);
+        ClearPadSelectFlags(PAD_SELECT_PAUSE_MENU);
     }
-    self->open = mode;
+    self->open = open;
 }

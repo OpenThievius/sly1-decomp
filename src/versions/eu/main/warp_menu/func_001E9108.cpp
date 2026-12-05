@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: calls SetMemoryCardDisplayMode(g, 1) before ApplyMemoryCardImage and handles a third button (0x10) when D_eu_002636EC >= 2
+// PAL: calls SetMemoryCardDisplayMode(g, 1) before ApplyMemoryCardImage and handles a third button (Triangle) when D_eu_002636EC >= 2
 extern s32 D_eu_002636EC;
 extern void SetMemoryCardDisplayMode(MemoryCard* g, s32 a);
 
-// Per-frame input of the screen element stack, as US's; on PAL's title screen Triangle opens the
-// language page when more than one language is on offer.
-void UpdateElementStack(ElementStack* obj)
+// Once a frame, from the main loop: the element stack reads the pad (the real one when routing bit
+// 4 lets the menus have it) and reacts by its state, then hands the pad to the top element. On the
+// title screen Start resumes the newest save (or starts a new game), Select opens the options and,
+// when more than one language is on offer, Triangle the language page;
+// in play Start (or a pulled-out pad) pauses and Select opens the map. The pause eases the game
+// clock down and back up; a paused state with nothing left on the stack resumes play.
+void UpdateElementStack(ElementStack* self)
 {
-    f32 d = g_gameClock.elapsed - obj->stateTime;
-    s32 nextState = obj->state;
+    f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
+    s32 nextState = self->state;
     PadRecord* pad;
     s32 resumeWhenEmpty;
     if (g_padRouting & 4) {
@@ -23,13 +27,13 @@ void UpdateElementStack(ElementStack* obj)
             ClearPadSelectFlags(0x80);
         }
     }
-    switch (obj->state) {
-    // State 0: once the memory card dialogue comes up, the active object sub-group finishes.
-    case 0: {
+    switch (self->state) {
+    // Once the memory card dialogue comes up, the active object sub-group finishes.
+    case ELEMENT_STACK_MEMORY_CARD: {
         s32 cardDialogShown = 0;
         if (D_002701B8 == 0) {
-            s32 m = g_memoryCard.displayMode;
-            if (m == 2 || (m == 1 && g_memoryCard.state == 5)) {
+            s32 cardDisplay = g_memoryCard.displayMode;
+            if (cardDisplay == 2 || (cardDisplay == 1 && g_memoryCard.state == 5)) {
                 cardDialogShown = 1;
             }
         }
@@ -38,91 +42,92 @@ void UpdateElementStack(ElementStack* obj)
         }
         break;
     }
-    // State 1, the title screen: Start resumes the newest save (or a new game), Select opens the
-    // options, Triangle the language page.
-    case 1: {
-        u32 v = pad->flags;
-        if (v & 0x800) {
-            s32 t;
-            ClearPadPressedBits(pad, 0x800);
-            t = g_memoryCard.newestSlotBits;
-            g_memoryCard.saveSlotBits = t;
-            if (t) {
+    // The title screen: Start resumes the newest save (or a new game), Select opens the options,
+    // Triangle the language page.
+    case ELEMENT_STACK_TITLE: {
+        u32 pressed = pad->flags;
+        if (pressed & PAD_BUTTON_START) {
+            s32 newestSlots;
+            ClearPadPressedBits(pad, PAD_BUTTON_START);
+            newestSlots = g_memoryCard.newestSlotBits;
+            g_memoryCard.saveSlotBits = newestSlots;
+            if (newestSlots) {
                 SetMemoryCardDisplayMode(&g_memoryCard, 1);
                 ApplyMemoryCardImage(&g_memoryCard);
             } else {
                 ResetGameProgress(g_saveData);
             }
             ResumeAtSavedLevel();
-            nextState = obj->state;
-        } else if (v & 0x100) {
-            ClearPadPressedBits(pad, 0x100);
+            nextState = self->state;
+        } else if (pressed & PAD_BUTTON_SELECT) {
+            ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
-            nextState = obj->state;
-        } else if (D_eu_002636EC >= 2 && (v & 0x10)) {
-            ClearPadPressedBits(pad, 0x10);
+            nextState = self->state;
+        } else if (D_eu_002636EC >= 2 && (pressed & PAD_BUTTON_TRIANGLE)) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);    // a page only PAL has; its title is on the disc
-            nextState = obj->state;
+            nextState = self->state;
         }
         break;
     }
-    // State 3, play: Start (or a pad pulled out) pauses, Select opens the map once there is one.
-    case 3: {
+    // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
+    // once there is one.
+    case ELEMENT_STACK_PLAY: {
         if (g_padSelectFlags & 2) break;
         if (g_screenFade.mode) break;
         {
-            u32 v = pad->flags;
-            if ((v & 0x800) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
+            u32 pressed = pad->flags;
+            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
-                nextState = obj->state;
-                ClearPadPressedBits(pad, 0x800);
-            } else if ((v = pad->flags) & 0x100) {
-                PalWarpPageList* g2 = (PalWarpPageList*)&g_mapScreenList;
-                WarpPage* x = g2->current;
-                if (x == 0) break;
-                if (x->mode) break;
-                PushStackElement(obj, (ScreenElement*)g2);
-                nextState = obj->state;
-                ClearPadPressedBits(pad, 0x100);
+                nextState = self->state;
+                ClearPadPressedBits(pad, PAD_BUTTON_START);
+            } else if ((pressed = pad->flags) & PAD_BUTTON_SELECT) {
+                PalWarpPageList* map = (PalWarpPageList*)&g_mapScreenList;
+                WarpPage* page = map->current;
+                if (page == 0) break;
+                if (page->mode) break;
+                PushStackElement(self, (ScreenElement*)map);
+                nextState = self->state;
+                ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
             }
         }
         break;
     }
-    // State 4: the game slows to a stop over 0.2 seconds, then stays paused (5).
-    case 4:
-        if (d <= 0.2f) {
-            ApplyStackTimeScale(obj, (0.2f - d) * 5.0f);
+    // The game slows to a stop over 0.2 seconds, then stays paused.
+    case ELEMENT_STACK_PAUSING:
+        if (sinceStateSet <= 0.2f) {
+            ApplyStackTimeScale(self, (0.2f - sinceStateSet) * 5.0f);
         } else {
-            nextState = 5;
+            nextState = ELEMENT_STACK_PAUSED;
         }
         break;
-    // State 6: the game speeds back up over 0.5 seconds after the pause menu closes.
-    case 6:
-        if (d <= 0.5f) {
-            ApplyStackTimeScale(obj, d + d);
+    // The game speeds back up over 0.5 seconds after the pause menu closes.
+    case ELEMENT_STACK_UNPAUSING:
+        if (sinceStateSet <= 0.5f) {
+            ApplyStackTimeScale(self, sinceStateSet + sinceStateSet);
         } else {
-            nextState = 3;
+            nextState = ELEMENT_STACK_PLAY;
         }
         break;
-    // Paused states: play resumes once every element is off the stack.
-    case 2:
-    case 5:
-    case 7:
+    // Play resumes once every element is off the stack.
+    case ELEMENT_STACK_SELECTION:
+    case ELEMENT_STACK_PAUSED:
+    case ELEMENT_STACK_WARP_MENU:
         resumeWhenEmpty = 1;
         break;
-    case 8:
+    case ELEMENT_STACK_SCREEN_FADE:
     default:
         break;
     }
-    SetElementStackState(obj, nextState);
+    SetElementStackState(self, nextState);
     {
-        ScreenElement* e = obj->items[obj->count - 1];
-        if (e) {
-            if (e->vt->handlePad) {
-                e->vt->handlePad(e, pad);
+        ScreenElement* top = self->items[self->count - 1];
+        if (top) {
+            if (top->vt->handlePad) {
+                top->vt->handlePad(top, pad);
             }
         } else if (resumeWhenEmpty) {
-            SetElementStackState(obj, 3);
+            SetElementStackState(self, ELEMENT_STACK_PLAY);
         }
     }
     StepDiscSectorCheck();

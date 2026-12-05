@@ -41,7 +41,7 @@ void StopAllIopSounds();
 s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6);
 void QueryIopStreamVoice(s32 voice);
 void WaitForIopSoundStop(s32 value);
-s32 SyncDiscRead(s32 flag);
+s32 SyncDiscRead(s32 pollOnly);
 s32 CloseDiscStream();
 s32 GetDiscReadError();
 void SetIopChannelValue(s32 channel, s32 value);

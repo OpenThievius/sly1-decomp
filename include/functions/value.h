@@ -43,7 +43,7 @@ void SetScriptValuePointerB(ScriptValue* self, void* p);
 void SetScriptValueIntC(ScriptValue* self, s32 value);
 ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in);
 ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in);
-ScriptValueNode* ReadScriptValueChain(BufferedStream* rd);
+ScriptValueNode* ReadScriptValueChain(BufferedStream* stream);
 ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value);
 ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value);
 s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out);

@@ -3,41 +3,41 @@
 // PAL: the element's fields from color on sit 0x310 later; the commentary record is not taken
 // from the level entry, whose credits are at offset 8, and the prompt is text id 0xAA.
 void SetupScreenElementText(PalScreenElement* self);
-void SetScreenElementScale(PalScreenElement* self, f32 v);
-void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
-void SetBestTimeState(PalSprintCaption* self, s32 n);
+void SetScreenElementScale(PalScreenElement* self, f32 scale);
+void SetScreenElementHoldTime(PalScreenElement* self, f32 seconds);
+void SetBestTimeState(PalSprintCaption* self, s32 newState);
 const char* GetTextTableEntry(s32 id);
 
 // Sets up the commentary prompt element, as US's InitCommentaryPromptElement.
 void InitCommentaryPromptElement(PalSprintCaption* self)
 {
-    PalLevelEntry* e;
+    PalLevelEntry* entry;
 
     SetupScreenElementText(self);
     // The level's entry supplies the sprint time and the credits when the world has none.
-    e = (PalLevelEntry*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
-    if (e) {
-        if (e->timerDuration != 0.0f) {
-            g_currentWorld->timerDuration = e->timerDuration;
+    entry = (PalLevelEntry*)FindLevelEntry(CurrentLevelKey());
+    if (entry) {
+        if (entry->timerDuration != 0.0f) {
+            g_currentWorld->timerDuration = entry->timerDuration;
         }
         if (g_currentWorld->creditsText == 0 || !GetStringLength((const char*)g_currentWorld->creditsText)) {
-            g_currentWorld->creditsText = (void*)e->credits;
+            g_currentWorld->creditsText = (void*)entry->credits;
         }
     }
-    if (IsFontLoaded(2)) {
+    if (IsFontLoaded(CAPTION_FRAME_FONT)) {
         self->frame = &g_commentaryFrameStyle;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
-    *(s32*)&self->color = (s32)0xDF7F7F7Fu;
-    // The sprint is on offer once unlocked; a level with bit 8 (its sprint beaten [inference])
-    // prompts for its commentary while some is left.
-    if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
+    *(s32*)&self->color = (s32)CAPTION_COLOR;
+    // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
+    // commentary while some is left.
+    if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_OFF);
     }
-    if (g_currentLevel->bits & 8) {
+    if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
             self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xAA));
             SetScreenElementHoldTime(self, 5.0f);

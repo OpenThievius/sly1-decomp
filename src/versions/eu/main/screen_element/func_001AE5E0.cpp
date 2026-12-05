@@ -13,39 +13,40 @@ struct PalLetterGlyphLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
-// Draws the element's text scaled by a popping curve of the time since it appeared (it shrinks
-// from the start scale to a floor along a parabola); nothing is drawn when the size is 0.
+// Draws a Mz. Ruby glyph popping up: since it appeared its size follows a parabola from 0 up to
+// g_letterGlyphScale (1.3), then down to 1 g_letterPopDuration later, where it stays; times the
+// element's scale. Nothing is drawn at size 0.
 void DrawLetterGlyphElement(PalScreenElement* self)
 {
     PopCurve curve;
     PalTextReader reader;
-    PalLetterGlyphLayout out;
-    s32 tmp;
-    f32 w;
-    f32 h;
+    PalLetterGlyphLayout layout;
+    s32 color;
+    f32 width;      // never set: PAL passes whatever $f20 and $f21 hold
+    f32 height;
     f32 size = 1.0f;
     curve.start = g_letterGlyphScale;
     curve.none = 0;
     curve.k = (1.0f - g_letterGlyphScale) / (g_letterPopDuration * g_letterPopDuration);
-    f32 peak = Fpu::Sqrt(g_letterGlyphScale / curve.k);
+    f32 peakTime = Fpu::Sqrt(g_letterGlyphScale / curve.k);
     f32 age = g_elapsedTime - self->since;
-    if (!(peak + g_letterPopDuration < age)) {
-        f32 t = age - peak;
-        size = (curve.floor >? curve.start + t * (t * curve.k));
+    if (!(peakTime + g_letterPopDuration < age)) {
+        f32 sincePeak = age - peakTime;
+        size = (curve.floor >? curve.start + sincePeak * (sincePeak * curve.k));
     }
     size *= self->scale;
     if (!(size <= 0.0f)) {
         PushFontScale(self->font, size, size);
         InitWideTextReader(&reader, self->text, self->font, 0);
-        s32 held = self->color;
-        out.Pos(self->x, self->y);
-        out.Size(w, h);
-        tmp = held;
-        out.Color((s32*)&tmp);
-        out.SetHorizontalAlign(0);
-        out.SetVerticalAlign(0);
-        out.SetVerticalPlacement(0);
-        DrawWrappedAlignedText(&reader, &out, 0, &g_gsPacketWriter);
+        s32 colorBits = self->color;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        color = colorBits;
+        layout.Color((s32*)&color);
+        layout.SetHorizontalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalPlacement(TEXT_ALIGN_START);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

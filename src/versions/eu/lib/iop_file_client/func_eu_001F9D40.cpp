@@ -6,13 +6,20 @@
 // The name is copied as chars and the copy's value tested, so the test sign-extends the stored
 // byte (retail's sll by 24). As CloseFile does with its reply, one variable holds the reply word
 // and then the index returned (retail's copy into s1 before the last lock).
+// The bits of the open flags the IOP is sent: not the client's own claimed-handle bit (28) nor
+// the top bit.
+#define FILE_OPEN_FLAGS_SENT 0x6FFFFFFF
+#define FILE_NAME_SIZE 0x400         // the longest name sent, its terminator included
+#define FILE_ERROR_UNKNOWN_SERVICE 0xFFFEFFFC // the file service answered with a version this client does not know
+#define FILE_ERROR_NO_HANDLE (-0x13)   // all FILE_HANDLE_COUNT handles are in use [inference: errno]
+
 struct FileOpenRequest {
     s32 sema;
     s32 result;
     s32 resultSize;
     s32 flags;
     s32 mode;
-    char name[0x400];
+    char name[FILE_NAME_SIZE];
     s32 index;
 };
 
@@ -29,7 +36,6 @@ s32 OpenFile(const char* name, u32 flags, ...)
     s32 index;
     s32 out;
     s32* reply;
-    SemaphoreParams params;
 
     // One request at a time, to a file service of a known version, with a free handle.
     LockFileRequests(0);
@@ -38,47 +44,44 @@ s32 OpenFile(const char* name, u32 flags, ...)
     }
     if (IsFileServiceVersionUnknown() != 0) {
         UnlockFileRequests();
-        return 0xFFFEFFFC;
+        return FILE_ERROR_UNKNOWN_SERVICE;
     }
     entry = ClaimFreeFileHandle();
     if (entry == 0) {
         UnlockFileRequests();
-        return -0x13;
+        return FILE_ERROR_NO_HANDLE;
     }
     // The request: the name (cut at 0x400 bytes), the flags without their top bits, the mode and
     // the handle's index, with a semaphore the reply posts.
     mode = *(s32*)((char*)__builtin_next_arg(flags) - 48);
-    for (i = 0; i < 0x400; i++) {
+    for (i = 0; i < FILE_NAME_SIZE; i++) {
         if ((request->name[i] = name[i]) == 0) {
             break;
         }
     }
-    if (i == 0x400) {
-        request->name[0x3FF] = 0;
+    if (i == FILE_NAME_SIZE) {
+        request->name[FILE_NAME_SIZE - 1] = 0;
     }
-    index = ((s32)entry - (s32)g_fileHandleTable) >> 4;
-    request->flags = flags & 0x6FFFFFFF;
+    index = entry - g_fileHandleTable;
+    request->flags = flags & FILE_OPEN_FLAGS_SENT;
     request->mode = mode;
     request->index = index;
-    params.maxCount = 1;
-    params.initCount = 0;
-    params.option = 0;
-    sema = NewSemaphore(&params);
+    sema = NewReplySemaphore();
     request->result = (s32)&out;
     request->sema = sema;
     request->resultSize = 4;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    if (CallRemoteService(&g_fileClient, 0, 0, &g_fileRequestBuffer, 0x418, g_fileCallResult, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_OPEN, 0, &g_fileRequestBuffer, sizeof(FileOpenRequest), g_fileCallResult, 4, 0, 0) < 0) {
         FreeSemaphore(sema);
         UnlockFileRequests();
-        return -0xB;
+        return FILE_ERROR_CALL_FAILED;
     }
-    reply = (s32*)((s32)g_fileCallResult | 0x20000000);
+    reply = (s32*)UNCACHED(g_fileCallResult);
     result = *reply;
     UnlockFileRequests();
     if (result == 0) {
         FreeSemaphore(sema);
-        return -0xB;
+        return FILE_ERROR_CALL_FAILED;
     }
     AwaitSemaphore(sema);
     FreeSemaphore(sema);

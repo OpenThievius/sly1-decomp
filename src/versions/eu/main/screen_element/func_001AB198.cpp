@@ -13,39 +13,39 @@ void DrawWrappedAlignedText(PalTextReader* reader, PalTextBoxLayout* out, s32 ze
 // Draws the counter caption's text, faded by the pause menu's fade when that is up.
 void DrawCounterCaption(PalCounterCaption* self)
 {
-    PalTextBoxLayout out;
-    S32P packed;
-    s32 held;
-    Quad4 col;
-    PalTextReader buf;
-    f32 scale;
-    f32 px;
-    f32 py;
-    PalPauseMenu* g;
+    PalTextBoxLayout layout;
+    S32P fadedColor;
+    s32 colorWord;
+    Quad4 color;
+    PalTextReader reader;
+    f32 fade;
+    f32 width;
+    f32 height;
+    PalPauseMenu* pauseMenu;
 
     if (self->text[0] == 0) {
         return;
     }
-    g = (PalPauseMenu*)&g_pauseMenuElement;
-    scale = 1.0f;
-    if (g->mode != 0) {
-        scale = g->fade;
+    pauseMenu = (PalPauseMenu*)&g_pauseMenuElement;
+    fade = 1.0f;
+    if (pauseMenu->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+        fade = pauseMenu->fade;
     }
-    packed = self->colorWord;
-    void* q = &self->lines;
-    ((u8*)&packed)[3] = (u8)(s32)(scale * 255.0f);
-    held = packed.v;
-    px = self->w;
-    py = self->h;
-    out.Pos(self->x, self->y);
-    out.Size(px, py);
-    col.w[0] = held;
-    out.Color(&col.w[0]);
-    SetTextLayoutHorizontalAlign(&out, q);
-    out.SetVerticalAlign(0);
-    SetTextLayoutVerticalPlacement(&out, 0);
+    fadedColor = self->colorWord;
+    void* lines = &self->lines;
+    ((u8*)&fadedColor)[3] = (u8)(s32)(fade * 255.0f);
+    colorWord = fadedColor.v;
+    width = self->w;
+    height = self->h;
+    layout.Pos(self->x, self->y);
+    layout.Size(width, height);
+    color.w[0] = colorWord;
+    layout.Color(&color.w[0]);
+    SetTextLayoutHorizontalAlign(&layout, lines);
+    layout.SetVerticalAlign(0);
+    SetTextLayoutVerticalPlacement(&layout, 0);
     PushFontScale(self->font, self->scale, self->scale);
-    InitWideTextReader(&buf, self->text, self->font, 0);
-    DrawWrappedAlignedText(&buf, &out, 0, &g_gsPacketWriter);
+    InitWideTextReader(&reader, self->text, self->font, 0);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

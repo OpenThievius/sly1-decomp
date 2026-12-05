@@ -62,6 +62,85 @@ struct AnimEvent {
     } secondArg;                   // 0x0C
 };
 
+// The stream gives times as counts of 1/60 s ticks.
+#define ANIMATION_SECONDS_PER_TICK (1.0f / 60.0f)
+
+// The bits of a track's flag byte in the stream (LoadAnimation): which curves follow, and the
+// track that goes last.
+enum AnimationTrackStreamFlag {
+    TRACK_STREAM_POSITION = 0x01,
+    TRACK_STREAM_ROTATION = 0x02,
+    TRACK_STREAM_SCALE = 0x04,
+    TRACK_STREAM_WEIGHT = 0x08,
+    TRACK_STREAM_MORPHS = 0x10,
+    TRACK_STREAM_MOVE_TO_END = 0x20,
+};
+
+// AnimEvent::kind: what RunAnimationEvent does with the event (its comment gives each in full).
+// The paired on/off kinds swap when a player runs backwards over a timed event.
+enum AnimEventKind {
+    ANIM_EVENT_PLAY_SOUND = 0,              // firstArg: a SoundChoice
+    ANIM_EVENT_STOP_SOUND = 1,
+    ANIM_EVENT_RESTORE_VOLUME_CHANNEL_2 = 2,
+    ANIM_EVENT_SILENCE_VOLUME_CHANNEL_2 = 3,
+    ANIM_EVENT_SET_TIME_AND_SPEED = 4,      // firstArg: time, secondArg: speed
+    ANIM_EVENT_SET_SPEED = 5,
+    ANIM_EVENT_CHOOSE_STEP_STATE = 6,
+    ANIM_EVENT_SET_TIME_AND_SPEED_2 = 7,    // as 4
+    ANIM_EVENT_STOP_PLAYER = 8,
+    ANIM_EVENT_SHOW_OBJECT = 9,             // secondArg: a fade time, or 0
+    ANIM_EVENT_HIDE_OBJECT = 10,
+    ANIM_EVENT_HOLD_AT_TIME = 11,
+    ANIM_EVENT_PUSH_CAMERA_CONTROLLER = 12,
+    ANIM_EVENT_REMOVE_CAMERA_CONTROLLER = 13,
+    ANIM_EVENT_PAD_SELECT_ON = 14,
+    ANIM_EVENT_PAD_SELECT_OFF = 15,
+    ANIM_EVENT_SET_COLLIDER_ANCHORS = 16,
+    ANIM_EVENT_FREEZE_ATTACHMENT = 17,      // mode 5
+    ANIM_EVENT_RELEASE_ATTACHMENT = 18,
+    ANIM_EVENT_SCRIPTED_ON = 19,            // the player's state 11
+    ANIM_EVENT_SCRIPTED_OFF = 20,
+    ANIM_EVENT_DRIVE_POSITION = 21,         // firstArg: an EventAttachmentDrive
+    ANIM_EVENT_UNDRIVE_POSITION = 22,
+    ANIM_EVENT_DRIVE_ROTATION = 23,         // firstArg: an EventAttachmentDrive
+    ANIM_EVENT_UNDRIVE_ROTATION = 24,
+    ANIM_EVENT_SCREEN_FADE = 25,            // secondArg: a FadeRequest
+    ANIM_EVENT_FADE_SKIP = 26,
+    ANIM_EVENT_LEVEL_EXIT = 27,
+    ANIM_EVENT_START_ANIMATION = 28,        // firstArg: an EventObjectPair
+    ANIM_EVENT_SCALE_ON = 29,
+    ANIM_EVENT_SCALE_OFF = 30,
+    ANIM_EVENT_MORPHS_ON = 31,
+    ANIM_EVENT_MORPHS_OFF = 32,
+    ANIM_EVENT_START_TIMER = 33,
+    ANIM_EVENT_STOP_TIMER = 34,
+    ANIM_EVENT_APPLY_TRACK_POSITION = 35,
+    ANIM_EVENT_APPLY_TRACK_ROTATION = 36,
+    ANIM_EVENT_PAD_RECORD_PATTERN = 37,
+    ANIM_EVENT_NOTIFY_OBJECT = 38,          // notification 0x12
+    ANIM_EVENT_MARKER = 39,                 // firstArg: a key; callbacks 0x13
+    ANIM_EVENT_SCRIPT_EVENT = 40,           // script event 0xA
+    ANIM_EVENT_OBJECT_CALLBACK = 41,        // firstArg: an object id; callbacks 0x15
+    ANIM_EVENT_WAIT_FOR_VOICE = 42,
+    ANIM_EVENT_STOP_VOICE = 43,
+    ANIM_EVENT_OPEN_KEY_RECORD = 44,        // firstArg: a block read from the stream
+    ANIM_EVENT_SELECT_VALUE_ENTRY = 45,
+    ANIM_EVENT_CREATE_STATE_WALKER = 46,
+    ANIM_EVENT_DESTROY_STATE_WALKER = 47,
+    ANIM_EVENT_SEND_REQUEST = 48,           // firstArg: an EventObjectPair
+    ANIM_EVENT_SHOW_COUNTED_ELEMENT = 49,
+    ANIM_EVENT_HIDE_COUNTED_ELEMENT = 50,
+    ANIM_EVENT_QUEUE_MOVIE = 51,            // firstArg: a block read from the stream
+    ANIM_EVENT_RESIZE_CAPTIONS = 52,
+    ANIM_EVENT_CLEAR_CAPTIONS = 53,
+    ANIM_EVENT_POST_CAPTION = 54,
+    ANIM_EVENT_ELEMENT_STACK_STATE_0 = 55,
+    ANIM_EVENT_ELEMENT_STACK_STATE_1 = 56,
+    ANIM_EVENT_SET_WORLD_VALUE = 57,        // the value and its target
+    ANIM_EVENT_SET_WORLD_VALUE_TARGET = 58,
+    ANIM_EVENT_BIND_ENTRY_QUEUE = 59,
+};
+
 // 0x83: an animation. LoadAnimation reads it: the object id, the length in seconds, the target
 // ids, the tracks and the three event lists (counts and records at 0x54..0x68).
 struct Animation : BaseObject {

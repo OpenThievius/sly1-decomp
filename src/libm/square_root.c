@@ -15,11 +15,11 @@ f32 SquareRoot(f32 x)
     MathError error;
     f32 value = SquareRootKernel(x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x)) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x)) {
         return value;
     }
     if (x < 0.0f) {
-        error.kind = 1;
+        error.kind = MATH_ERROR_DOMAIN;
         error.function = "sqrtf";
         error.errorCode = 0;
         error.firstArg = error.secondArg = (double)x;
@@ -28,8 +28,8 @@ f32 SquareRoot(f32 x)
         } else {
             error.result = 0.0 / 0.0;
         }
-        if (g_mathErrorMode == 2 || !HandleMathError(&error)) {
-            *GetErrorNumberAddress() = 0x21;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
         if (error.errorCode != 0) {
             *GetErrorNumberAddress() = error.errorCode;

@@ -10,17 +10,22 @@ s32 ReadFile(s32 fd, void* buf, s32 size);
 s32 CloseFile(s32 handle);
 extern "C" s32 PrintFormatted(const char* fmt, ...);
 
+// The bytes of the ROM version file read.
+#define ROM_VERSION_LENGTH 14
+
 char* ReadRomVersion(void)
 {
+    // An empty buffer: not read yet. Open the file read-only, read it and close it, reporting a
+    // failure to open or read.
     if (D_eu_00284650[0] == 0) {
-        s32 h = func_001F8C30(D_eu_00251270, 1);
-        if (h == -1) {
+        s32 fd = func_001F8C30(D_eu_00251270, 1);
+        if (fd == -1) {
             PrintFormatted(D_eu_00251280);
         }
-        if (ReadFile(h, D_eu_00284650, 14) == -1) {
+        if (ReadFile(fd, D_eu_00284650, ROM_VERSION_LENGTH) == -1) {
             PrintFormatted(D_eu_00251298);
         }
-        CloseFile(h);
+        CloseFile(fd);
     }
     return D_eu_00284650;
 }

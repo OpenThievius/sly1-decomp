@@ -102,6 +102,7 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
         quadrantF = (f32)quadrant;
         rem = absX - quadrantF * g_halfPiHead1;
         correction = quadrantF * g_halfPiTail1;
+        /* Both arms store parts[0]: one store before the test moves the branch (tried) */
         if (quadrant < 32 && (magnitude & 0xFFFFFF00) != g_halfPiMultiples[quadrant - 1]) {
             parts[0] = rem - correction;
         } else {
@@ -110,6 +111,7 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
             FLOAT_TO_BITS(remBits, parts[0]);
             i = xExp - (((u32)remBits >> 23) & 0xFF);
             if (i > 8) {
+                /* absX now holds the previous remainder (a local of its own changes the code) */
                 absX = rem;
                 correction = quadrantF * g_halfPiHead2;
                 rem = absX - correction;

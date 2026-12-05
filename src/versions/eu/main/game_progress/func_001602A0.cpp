@@ -5,22 +5,22 @@
 
 s32 ComputeCompletedGoals(void)
 {
-    PalLevelInfo* e = (PalLevelInfo*)g_levelInfos;
+    PalLevelInfo* level = (PalLevelInfo*)g_levelInfos;
     PalLevelInfo* end = (PalLevelInfo*)g_levelInfos + 46;
-    s32 mask = 0xE;
+    s32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
     do {
-        s32* p = (s32*)GetLevelRecord(e->id);
-        mask &= (~e->flags | *p);
-        e++;
-    } while (e < end);
-    s32 keep = ~2;
+        LevelRecord* record = GetLevelRecord(level->id);
+        goals &= (~level->flags | record->bits);
+        level++;
+    } while (level < end);
+    s32 notStory = ~LEVEL_FLAG_KEY;
     // Walks episodes[1..5].flags by address, as US does: a field access here changes retail's code.
     u8* episodeFlags = (u8*)&g_saveData->episodes[1].flags;
     for (s32 i = 4; i >= 0; i--) {
         if ((*(s32*)episodeFlags & EPISODE_FLAG_BOSS_BEATEN) == 0) {
-            mask &= keep;
+            goals &= notStory;
         }
         episodeFlags += sizeof(EpisodeRecord);
     }
-    return mask;
+    return goals;
 }

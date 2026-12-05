@@ -15,41 +15,44 @@ struct PalCaptionLayout : PalLayoutBuilder {
 
 void DrawSelectionCaption(PalObjectScreenCaption* self)
 {
-    S32P frameColor;
-    PalCaptionLayout out;
-    S32P slot;
-    PalTextReader loc;
+    S32P boxColor;
+    PalCaptionLayout layout;
+    S32P color;
+    PalTextReader reader;
 
     if (self->node != 0 && self->text[0] != 0) {
-        // The frame, faded by the element's blend.
-        frameColor = self->colorWord;
-        ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
-        f32 p = self->w;
-        f32 q = self->h;
-        s32 held = frameColor.v;
-        out.Pos(self->x, self->y);
-        out.Size(p, q);
-        slot.v = held;
-        out.Color(&slot.v);
-        out.SetHorizontalAlign(0);
-        out.SetVerticalAlign(1);
-        out.SetVerticalPlacement(1);
+        // The box, faded by the element's blend (byte 3 is the alpha).
+        boxColor = self->colorWord;
+        FadeColorAlpha(&boxColor, self->blend);
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 boxColorBits = boxColor.v;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        color.v = boxColorBits;
+        layout.Color(&color.v);
+        layout.SetHorizontalAlign(0);
+        layout.SetVerticalAlign(1);
+        layout.SetVerticalPlacement(1);
 
-        FrameStyle* h = self->frame;
-        if (h != 0) {
-            slot = *(S32P*)&h->color;
-            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
-            CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = slot;
+        // The frame, its colour faded for the draw and then put back.
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            color = *(S32P*)&frame->color;
+            // Written out, as US.
+            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            *(S32P*)&self->frame->color = color;
         }
-        // The text, pulsing between 0.9 and 1 of its scale.
-        f32 r = Sine(g_elapsedTime * 10.0f);
-        f32 t = r * 0.5f + 0.5f;
-        f32 k = (1.0f - t) * 0.9f + t;
-        f32 v = self->scale * k;
-        PushFontScale(self->font, v, v);
-        InitWideTextReader(&loc, self->text, self->font, 0);
-        out.Draw(&loc, 0, &g_gsPacketWriter);
+        // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
+        // factor = lerp(0.9, 1, pulse).
+        f32 sine = Sine(g_elapsedTime * 10.0f);
+        f32 pulse = sine * 0.5f + 0.5f;
+        f32 factor = (1.0f - pulse) * 0.9f + pulse;
+        f32 scale = self->scale * factor;
+        PushFontScale(self->font, scale, scale);
+        InitWideTextReader(&reader, self->text, self->font, 0);
+        layout.Draw(&reader, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

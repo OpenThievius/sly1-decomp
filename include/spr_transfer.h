@@ -9,6 +9,14 @@
 
 struct DmaTag;
 
+// SprTransfer::state.
+enum SprTransferState {
+    SPR_TRANSFER_DONE = 0,
+    SPR_TRANSFER_SENT_IN = 1,       // the blocks are in the scratchpad
+    SPR_TRANSFER_WORKING = 2,       // its parts or blocks are being worked on
+    SPR_TRANSFER_SENDING_BACK = 3,  // on its way back to memory (StartFromSprChain)
+};
+
 struct SprTransfer {
     DmaTag* tags;           // 0x00: the chain's tags
     s32 base;               // 0x04: the scratchpad address of the first block's tag

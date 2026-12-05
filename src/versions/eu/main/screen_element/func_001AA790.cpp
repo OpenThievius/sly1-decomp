@@ -16,32 +16,33 @@ struct PalElementTextLayout {
 
 void DrawScreenElementText(PalScreenElement* self)
 {
-    PalElementTextLayout L;
-    PalTextReader buf;
+    PalElementTextLayout layout;
+    PalTextReader reader;
     if (self->text[0] != 0) {
-        PalTextLines* rt = &self->lines;
-        f32 w = self->w;
-        f32 h = self->h;
+        PalTextLines* lines = &self->lines;
+        f32 width = self->w;
+        f32 height = self->h;
         s32 color = self->color;
-        L.box.Pos(self->x, self->y);
-        L.box.Size(w, h);
-        L.color = color;
-        L.box.Color(&L.color);
-        L.box.SetHorizontalAlign((s32)rt);
-        L.box.SetVerticalAlign(0);
-        SetTextLayoutVerticalPlacement(&L, 0);
-        void* obj = self->frame;
-        if (obj != 0) {
-            Font* sub = *(Font**)obj;
-            if (sub != 0) {
-                const FontVt* d = sub->vt;
-                d->drawBox((Font*)((u8*)sub + d->adj9), obj, &L, D_eu_00263590);
+        layout.box.Pos(self->x, self->y);
+        layout.box.Size(width, height);
+        layout.color = color;
+        layout.box.Color(&layout.color);
+        layout.box.SetHorizontalAlign((s32)lines);
+        layout.box.SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(&layout, 0);
+        void* frame = self->frame;
+        if (frame != 0) {
+            Font* frameFont = *(Font**)frame;
+            if (frameFont != 0) {
+                const FontVt* vt = frameFont->vt;
+                // the class's this-adjustment from its vtable, not a field
+                vt->drawBox((Font*)((u8*)frameFont + vt->adj9), frame, &layout, D_eu_00263590);
             }
         }
-        f32 v = self->scale;
-        PushFontScale(self->font, v, v);
-        InitWideTextReader(&buf, self->text, self->font, 0);
-        DrawWrappedAlignedText(&buf, &L, 0, D_eu_00263590);
+        f32 scale = self->scale;
+        PushFontScale(self->font, scale, scale);
+        InitWideTextReader(&reader, self->text, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, D_eu_00263590);
         PopFontScale(self->font);
     }
 }

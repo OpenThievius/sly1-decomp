@@ -28,4 +28,12 @@ struct QueuedCall {
 
 typedef char check_QueuedCall[sizeof(QueuedCall) == 0x14 ? 1 : -1];
 
+// RemoveQueuedCalls' mask: which fields of a queued call must equal the arguments to match.
+enum QueuedCallMatch {
+    QUEUED_CALL_MATCH_CODE = 1,
+    QUEUED_CALL_MATCH_ARG = 2,
+    QUEUED_CALL_MATCH_SECOND_ARG = 4,
+    QUEUED_CALL_MATCH_THIRD_ARG = 8,
+};
+
 #endif

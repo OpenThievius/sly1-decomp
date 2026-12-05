@@ -9,5 +9,5 @@ s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5
     args[3] = word3;
     args[4] = word4;
     args[5] = word5;
-    return SendIopCommandAndWait(0x3B, 0x18, args);
+    return SendIopCommandAndWait(IOP_CMD_OPEN_RING, sizeof(args), args);
 }

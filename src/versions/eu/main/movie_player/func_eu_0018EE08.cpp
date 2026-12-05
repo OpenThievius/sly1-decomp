@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL only: for a kind 0x10 sink with more than one column, rearranges len bytes of dst in chunks
-// of columns << 10 bytes, through a scratch buffer, from interleaved to one kilobyte per column.
-void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst)
+// PAL only: for a column sink with more than one column, rearranges size bytes of data in
+// chunks of a block per column, through a scratch buffer, from interleaved runs of stride bytes
+// to one block per column (PutIopRingSinkByKind, before writing).
+void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data)
 {
-    if (self->kind != 0x10) {
+    if (self->kind != IOP_RING_KIND_COLUMNS) {
         return;
     }
     if (self->columns == 1) {
@@ -11,25 +12,25 @@ void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst)
     }
     PushBackMemoryMark();
     s32 chunk = self->columns << 10;
-    u8* p = dst;
-    u8* buf = (u8*)AllocateBackMemory(chunk);
-    s32 rem = len;
-    // Each chunk: deal its stride-sized pieces to the columns in turn, then copy it back.
-    while (rem != 0) {
-        s32 col = 0;
+    u8* cursor = data;
+    u8* scratch = (u8*)AllocateBackMemory(chunk);
+    s32 left = size;
+    // Each chunk: deal its stride-sized runs to the columns in turn, then copy it back.
+    while (left != 0) {
+        s32 column = 0;
         s32 row = 0;
-        s32 off = 0;
-        for (; off < chunk; off += self->stride) {
-            CopyMemory(buf + ((col << 10) + row * self->stride), p + off, (u32)self->stride);
-            col++;
-            if (col >= self->columns) {
+        s32 offset = 0;
+        for (; offset < chunk; offset += self->stride) {
+            CopyMemory(scratch + ((column << 10) + row * self->stride), cursor + offset, (u32)self->stride);
+            column++;
+            if (column >= self->columns) {
                 row++;
-                col = 0;
+                column = 0;
             }
         }
-        CopyMemory(p, buf, (u32)chunk);
-        p += chunk;
-        rem -= chunk;
+        CopyMemory(cursor, scratch, (u32)chunk);
+        cursor += chunk;
+        left -= chunk;
     }
     PopBackMemoryMark();
 }

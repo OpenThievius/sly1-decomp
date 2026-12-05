@@ -77,28 +77,29 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
     found = 0;
     // Ask each base in turn, at its place in the object.
     for (i = 0; i < count_; i++) {
-        void* p;
+        void* inBase;
         if (publicOnly && bases_[i].access != PUBLIC)
             continue;
-        p = (char*)object + bases_[i].offset;
+        inBase = (char*)object + bases_[i].offset;
         if (bases_[i].isVirtual)
-            p = *(void**)p;
-        p = bases_[i].type->findBase(target, publicOnly, p, sub, subObject);
-        if (p != 0) {
+            inBase = *(void**)inBase;
+        inBase = bases_[i].type->findBase(target, publicOnly, inBase, sub, subObject);
+        if (inBase != 0) {
             if (found == 0) {
-                found = p;
-            } else if (found != p) {
+                found = inBase;
+            } else if (found != inBase) {
                 // Found at two places: the cast is ambiguous unless the sub-object test shows
                 // which of the two holds subObject.
                 if (sub != 0) {
-                    const __user_type_info& t = static_cast<const __user_type_info&>(target);
-                    void* a = t.findBase(*sub, 1, found);
-                    void* b = t.findBase(*sub, 1, p);
-                    if (a == b) {
-                    } else if (a == subObject) {
+                    const __user_type_info& targetInfo = static_cast<const __user_type_info&>(target);
+                    void* subInFound = targetInfo.findBase(*sub, 1, found);
+                    void* subInBase = targetInfo.findBase(*sub, 1, inBase);
+                    if (subInFound == subInBase) {
+                        // Both places hold the same sub-object: still ambiguous.
+                    } else if (subInFound == subObject) {
                         continue;
-                    } else if (b == subObject) {
-                        found = p;
+                    } else if (subInBase == subObject) {
+                        found = inBase;
                         continue;
                     }
                 }

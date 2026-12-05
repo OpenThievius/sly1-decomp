@@ -15,99 +15,126 @@
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 
+// EE hardware registers (public PS2 hardware documentation): the IPU's command, control and bit
+// position registers, the two IPU DMA channels (3 = from the IPU, 4 = to it) and the DMA
+// controller's enable registers.
+#define IPU_CMD (*(volatile u32*)0x10002000)
+#define IPU_CTRL (*(volatile u32*)0x10002010)
+#define IPU_CTRL_SIGNED (*(volatile s32*)0x10002010) // bit 31 (BUSY) is the sign
+#define IPU_BP (*(volatile u32*)0x10002020)
+#define DMA_FROM_IPU_CHCR (*(volatile u32*)0x1000B000)
+#define DMA_FROM_IPU_MADR (*(volatile u32*)0x1000B010)
+#define DMA_FROM_IPU_QWC (*(volatile u32*)0x1000B020)
+#define DMA_TO_IPU_CHCR (*(volatile u32*)0x1000B400)
+#define DMA_TO_IPU_MADR (*(volatile u32*)0x1000B410)
+#define DMA_TO_IPU_QWC (*(volatile u32*)0x1000B420)
+#define DMA_TO_IPU_TADR (*(volatile u32*)0x1000B430)
+#define DMA_ENABLER (*(volatile u32*)0x1000F520)
+#define DMA_ENABLEW (*(volatile u32*)0x1000F590)
+
+#define DMA_ENABLE_SUSPEND 0x10000 // D_ENABLEW bit 16: suspends every DMA channel
+#define DMA_CHCR_START 0x100       // D_CHCR STR
+#define DMA_CHCR_DIR_FROM_MEMORY 1 // D_CHCR DIR (written with STR clear: stops the channel)
+#define IPU_CTRL_FIFO_COUNTS 0xF0  // IPU_CTRL OFC: quadwords waiting in the output FIFO
+#define IPU_BP_BIT_OFFSET 0x7F     // IPU_BP BP: bit offset in the current quadword
+
 // Starts DMA channel 3 (from the IPU) with the DMA suspended while its control register is written.
-void StartIpuOutputTransfer(u32 value)
+void StartIpuOutputTransfer(u32 control)
 {
     DisableInterrupts();
-    *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 | 0x10000;
-    *(volatile u32*)0x1000B000 = value;
-    *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 & 0xFFFEFFFF;
+    DMA_ENABLEW = DMA_ENABLER | DMA_ENABLE_SUSPEND;
+    DMA_FROM_IPU_CHCR = control;
+    DMA_ENABLEW = DMA_ENABLER & ~DMA_ENABLE_SUSPEND;
     EnableInterrupts();
 }
 
 // Starts DMA channel 4 (to the IPU) the same way.
-void StartIpuInputTransfer(u32 value)
+void StartIpuInputTransfer(u32 control)
 {
     DisableInterrupts();
-    *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 | 0x10000;
-    *(volatile u32*)0x1000B400 = value;
-    *(volatile u32*)0x1000F590 = *(volatile u32*)0x1000F520 & 0xFFFEFFFF;
+    DMA_ENABLEW = DMA_ENABLER | DMA_ENABLE_SUSPEND;
+    DMA_TO_IPU_CHCR = control;
+    DMA_ENABLEW = DMA_ENABLER & ~DMA_ENABLE_SUSPEND;
     EnableInterrupts();
 }
 
-// Saves the state of the IPU's two DMA channels (SaveMpegDmaState calls it).
+// Stops the IPU's two DMA channels and saves their state (SaveMpegDmaState calls it): the input
+// channel first, then, once the IPU's output FIFO has drained, the output channel and the IPU's own
+// registers.
 void SaveIpuDmaChannels(IpuDmaState* out)
 {
-    StartIpuInputTransfer(1);
-    volatile u32* inAddressRegister = (volatile u32*)0x1000B410;
-    out->inAddress = *inAddressRegister;
-    out->inTagAddress = *(volatile u32*)0x1000B430;
-    out->inCount = *(volatile u32*)0x1000B420;
-    out->inControl = *(volatile u32*)0x1000B400;
-    while ((*(volatile u32*)0x10002010 & 0xF0) != 0) {
+    StartIpuInputTransfer(DMA_CHCR_DIR_FROM_MEMORY);
+    out->inAddress = DMA_TO_IPU_MADR;
+    out->inTagAddress = DMA_TO_IPU_TADR;
+    out->inCount = DMA_TO_IPU_QWC;
+    out->inControl = DMA_TO_IPU_CHCR;
+    while ((IPU_CTRL & IPU_CTRL_FIFO_COUNTS) != 0) {
     }
     StartIpuOutputTransfer(0);
-    out->outAddress = *(volatile u32*)0x1000B010;
-    out->outCount = *(volatile u32*)0x1000B020;
-    out->outControl = *(volatile u32*)0x1000B000;
-    out->bitPosition = *(volatile u32*)0x10002020;
-    out->control = *(volatile u32*)0x10002010;
+    out->outAddress = DMA_FROM_IPU_MADR;
+    out->outCount = DMA_FROM_IPU_QWC;
+    out->outControl = DMA_FROM_IPU_CHCR;
+    out->bitPosition = IPU_BP;
+    out->control = IPU_CTRL;
+}
+
+// Waits while the IPU is busy.
+static inline void WaitIpuIdle(void)
+{
+    while (IPU_CTRL_SIGNED < 0) {
+    }
 }
 
 // Restores the state of the IPU's two DMA channels and restarts them (RestoreMpegDmaState calls
 // it).
 void RestoreIpuDmaChannels(IpuDmaState* state)
 {
-    // The input channel resumes from the quadwords still queued in the IPU's FIFO, which go back
-    // into the transfer
+    // The input channel resumes from the quadwords still queued in the IPU's input FIFO (IPU_BP's
+    // IFC and FP fields), which go back into the transfer
     u32 bitPosition = (u32)state->bitPosition;
-    u32 bitOffset = bitPosition & 0x7Fu;
+    u32 bitOffset = bitPosition & IPU_BP_BIT_OFFSET;
     u32 queued = ((bitPosition >> 16) & 3u) + ((bitPosition >> 8) & 0xFu);
     s32 inAddress = state->inAddress - (s32)(queued << 4);
     s32 inCount = state->inCount + (s32)queued;
 
     // Restart the output channel where it stopped
-    if (state->outAddress != 0) {
-        if (state->outCount != 0) {
-            *(volatile u32*)0x1000B010 = state->outAddress;
-            *(volatile u32*)0x1000B020 = state->outCount;
-            StartIpuOutputTransfer(state->outControl | 0x100);
-        }
+    if (state->outAddress != 0 && state->outCount != 0) {
+        DMA_FROM_IPU_MADR = state->outAddress;
+        DMA_FROM_IPU_QWC = state->outCount;
+        StartIpuOutputTransfer(state->outControl | DMA_CHCR_START);
     }
-    // Put the bit decoder back at the saved bit offset, waiting for the IPU between commands
-    while (*(volatile s32*)0x10002010 < 0) {
-        ;
-    }
-    *(volatile u32*)0x10002000 = bitOffset;
-    while (*(volatile s32*)0x10002010 < 0) {
-        ;
-    }
+    // Put the bit decoder back at the saved bit offset (command 0, BCLR), waiting for the IPU
+    // around it
+    WaitIpuIdle();
+    IPU_CMD = bitOffset;
+    WaitIpuIdle();
     // Restart the input channel, if it had anything left
-    if (inAddress == 0) {
+    if (inAddress == 0 || inCount == 0) {
         return;
     }
-    if (inCount == 0) {
-        return;
-    }
-    *(volatile u32*)0x1000B410 = inAddress;
-    *(volatile u32*)0x1000B430 = state->inTagAddress;
-    *(volatile u32*)0x1000B420 = inCount;
-    StartIpuInputTransfer(state->inControl | 0x100);
+    DMA_TO_IPU_MADR = inAddress;
+    DMA_TO_IPU_TADR = state->inTagAddress;
+    DMA_TO_IPU_QWC = inCount;
+    StartIpuInputTransfer(state->inControl | DMA_CHCR_START);
 }
 
-// Waits while the IPU is busy (mode 0) or tells whether it is (mode 1).
+enum IpuSyncMode {
+    IPU_SYNC_WAIT = 0,  // wait until the IPU is idle
+    IPU_SYNC_QUERY = 1, // return 1 while it is busy
+};
+
+// Waits while the IPU is busy (IPU_SYNC_WAIT) or tells whether it is (IPU_SYNC_QUERY).
 u32 SyncIpu(s32 mode, s32 unused)
 {
-    u32 result = 0;
+    u32 busy = 0;
     switch (mode) {
-    case 0:
-        while (*(volatile s32*)0x10002010 < 0) {
-        }
-        result = 0;
+    case IPU_SYNC_WAIT:
+        WaitIpuIdle();
+        busy = 0;
         break;
-    case 1:
-        result = *(volatile u32*)0x10002010 >> 31;
+    case IPU_SYNC_QUERY:
+        busy = IPU_CTRL >> 31;
         break;
     }
-    return result;
+    return busy;
 }

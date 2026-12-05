@@ -8,15 +8,16 @@ void SetScreenElementWideText(PalScreenElement* self, u16* s);
 
 void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* text)
 {
-    s32 st = self->mode;
-    if (st == 0) {
+    s32 mode = self->mode;
+    if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         SetScreenElementWideText(self, text);
         return;
     }
-    if (st < 0) {
+    // nothing for a mode outside 0 to 3
+    if (mode < 0) {
         return;
     }
-    if (st >= 4) {
+    if (mode > SCREEN_ELEMENT_MODE_SLIDING_OUT) {
         return;
     }
     if (CompareWideStrings(self->text, text) == 0) {
@@ -24,5 +25,5 @@ void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* text)
     }
     self->pendingText = text;
     self->pending = 1;
-    self->vt->setMode((ScreenElement*)self, 3);
+    self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
 }

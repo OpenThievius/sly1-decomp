@@ -1,60 +1,60 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL only: writes up to count bytes of buf into the IOP's ring, block by block (IopRingSink::Put
-// for PAL's sinks); for kind 0x10 it first rearranges the columns and marks the slot of each
-// block in the data.
-void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst);
-s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* buf);
+// PAL only: writes up to count bytes of data into the IOP's ring, block by block (IopRingSink::Put
+// for PAL's sinks); a column sink first groups the columns and marks the slot of each block in
+// the data.
+void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data);
+s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);
 
-s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* buf)
+s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* data)
 {
-    s32 n = count;
+    s32 requested = count;
     s32 total = 0;
-    s32 left = n;
-    s32 r;
+    s32 left = requested;
+    s32 written;
 
-    // How much: whole blocks (a kilobyte per column for kind 0x10) of the free space.
+    // How much: whole blocks (a block per column for a column sink) of the free space.
     if (left <= 0 || self->freeBytes < left) {
         left = self->freeBytes;
     }
-    if (self->kind == 0x10) {
+    if (self->kind == IOP_RING_KIND_COLUMNS) {
         left &= -(self->columns << 10);
-        GroupRingBlockColumns(self, left, buf);
+        GroupRingBlockColumns(self, left, data);
     } else {
-        left &= -0x400;
+        left &= -MOVIE_IOP_RING_BLOCK;
     }
-    // Write block by block, wrapping at the ring's end; kind 0x10 writes a kilobyte at a time and
-    // marks the first and last of each four.
+    // Write block by block, wrapping at the ring's end; a column sink writes a block at a time
+    // and marks the first and last of each four [inference: SPU2 ADPCM loop flags].
     while (left != 0) {
         s32 chunk;
-        s32 avail = self->capacity - self->writePosition;
-        if (left < avail) {
+        s32 toEnd = self->capacity - self->writePosition;
+        if (left < toEnd) {
             chunk = left;
         } else {
-            chunk = avail;
+            chunk = toEnd;
         }
-        u8* dst = buf + total;
-        if (self->kind == 0x10) {
+        u8* block = data + total;
+        if (self->kind == IOP_RING_KIND_COLUMNS) {
             s32 slot = self->totalWritten / 1024 / self->columns % 4;
-            chunk = 0x400;
+            chunk = IOP_RING_COLUMN_BLOCK;
             if (slot == 0) {
-                dst[1] = 6;
-                dst[0x11] = 2;
+                block[1] = 6;
+                block[0x11] = 2;
             } else if (slot == 3) {
-                dst[0x3F1] = slot;
+                block[0x3F1] = slot;
             }
         }
-        r = WriteIopRingBlockByKind(self, chunk, dst);
-        if (r == 0) {
+        written = WriteIopRingBlockByKind(self, chunk, block);
+        if (written == 0) {
             break;
         }
-        total += r;
-        left -= r;
-        self->writePosition += r;
+        total += written;
+        left -= written;
+        self->writePosition += written;
         self->writePosition = self->writePosition % self->capacity;
-        self->usedBytes += r;
-        self->freeBytes -= r;
-        self->totalWritten += r;
-        if (n <= 0) {
+        self->usedBytes += written;
+        self->freeBytes -= written;
+        self->totalWritten += written;
+        if (requested <= 0) {
             break;
         }
     }

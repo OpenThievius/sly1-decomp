@@ -9,30 +9,32 @@ extern u8 D_eu_0024E238[];
 extern u8 D_eu_0024E328[];
 extern s32 D_eu_0027DB80[];
 
-void CountEpisodeLevelFlags(s32 id, s32* a, s32* b, s32* c);
+void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints);
 s32 FormatToString(char* dst, const char* fmt, ...);
 const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
 
-void SetEpisodeSummaryWideText(PalScreenElement* self, s32 id)
+// D_eu_0024E2E8, D_eu_0024E308 and D_eu_0024E328 are US SetEpisodeSummaryText's three formats
+// (keys, vaults, sprints); D_eu_0024E2E0 is " " and D_eu_0024E238 "".
+void SetEpisodeSummaryWideText(PalScreenElement* self, s32 episode)
 {
-    char buf1[0x80];
-    u16 buf2[0x80];
-    s32 a, b, c;
-    CountEpisodeLevelFlags(id, &a, &b, &c);
-    EpisodeRecord* r = (EpisodeRecord*)((u8*)g_saveData + 0x10 + id * 0x44C);
-    char* s0 = buf1;
-    buf1[0] = 0;
-    if (a != 0) {
-        s0 += FormatToString(s0, (const char*)D_eu_0024E2E8, r->keysFound, a);
+    char counts[0x80];
+    u16 text[0x80];
+    s32 keys, vaults, sprints;
+    CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
+    EpisodeRecord* record = &g_saveData->episodes[episode];
+    char* end = counts;
+    counts[0] = 0;
+    if (keys != 0) {
+        end += FormatToString(end, (const char*)D_eu_0024E2E8, record->keysFound, keys);
     }
-    if (b != 0) {
-        s0 += FormatToString(s0, (const char*)D_eu_0024E308, (s32)(a != 0 ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238), r->vaultsOpened, b);
+    if (vaults != 0) {
+        end += FormatToString(end, (const char*)D_eu_0024E308, keys != 0 ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238, record->vaultsOpened, vaults);
     }
-    if (c != 0) {
-        FormatToString(s0, (const char*)D_eu_0024E328, (s32)((a != 0 || b != 0) ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238), r->sprintsBeaten, c);
+    if (sprints != 0) {
+        FormatToString(end, (const char*)D_eu_0024E328, (keys != 0 || vaults != 0) ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238, record->sprintsBeaten, sprints);
     }
-    CopyWideString(buf2, GetTextTableEntry(D_eu_0027DB80[id]));
-    AppendStringToWide(buf2, buf1);
-    self->vt->setText((ScreenElement*)self, (const char*)buf2);
+    CopyWideString(text, GetTextTableEntry(D_eu_0027DB80[episode]));
+    AppendStringToWide(text, counts);
+    self->vt->setText((ScreenElement*)self, (const char*)text);
 }

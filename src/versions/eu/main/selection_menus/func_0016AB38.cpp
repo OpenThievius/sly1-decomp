@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sets up the choice screen (SetupCurrentObjectChoices in selection_menus.cpp). PAL: the last
-// choice open counts down while the record before it lacks 0x20 and its own lacks 1 (US looks one
-// record lower), the start choice falls back one record at most, and the walkers always start at
-// choice 0.
+// The hideout's choice screen (SetupCurrentObjectChoices in selection_menus.cpp). PAL: the last
+// choice open counts down while the episode before it lacks EPISODE_FLAG_BOSS_BEATEN and its own
+// lacks EPISODE_FLAG_VISITED (US looks one episode lower), the start choice falls back one
+// episode at most, and Murray's walkers always stand at Bentley's choice.
 void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 {
     // The walkers of the slots that have a state graph.
@@ -10,54 +10,57 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
     if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
-    // The last choice offered.
-    self->lastChoice = 5;
+    // The last episode offered: step back from 5 while neither the boss of the episode before is
+    // beaten nor this episode entered.
+    self->lastChoice = CHOICE_LAST_EPISODE;
     for (;;) {
-        s32 c = self->lastChoice;
-        if (c < 2) break;
-        s32 d = c - 1;
-        if (g_saveData->episodes[d].flags & 0x20) break;
-        if (g_saveData->episodes[c].flags & 1) break;
-        self->lastChoice = d;
+        s32 choice = self->lastChoice;
+        if (choice < 2) break;
+        s32 previous = choice - 1;
+        if (g_saveData->episodes[previous].flags & EPISODE_FLAG_BOSS_BEATEN) break;
+        if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) break;
+        self->lastChoice = previous;
     }
-    // Show the objects of the episodes already done.
+    // Show the objects of the episodes already entered.
     for (s32 i = 1; i <= self->lastChoice; i++) {
-        StateTrigger* o = self->levelObjects[i - 1];
-        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->addToParent(o);
+        StateTrigger* levelObject = self->levelObjects[i - 1];
+        if (levelObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) levelObject->desc->addToParent(levelObject);
     }
-    // The first step sequence still to play whose goal condition holds.
+    // The first step sequence still to play whose condition holds: sequence 0 always, 1 to 3 by
+    // bit i of the completed goals.
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
-        ChoiceSequence* c = self->sequences[i];
-        if (c && *c->flagp == 0) {
-            s32 v = 0;
+        ChoiceSequence* sequence = self->sequences[i];
+        if (sequence && *sequence->flagp == 0) {
+            s32 holds = 0;
             switch (i) {
-            case 0: v = 1; break;
-            case 1: v = ComputeCompletedGoals() >> 1; v &= 1; break;
-            case 2: v = ComputeCompletedGoals() >> 2; v &= 1; break;
-            case 3: v = ComputeCompletedGoals() >> 3; v &= 1; break;
+            case 0: holds = 1; break;
+            case 1: holds = ComputeCompletedGoals() >> 1; holds &= 1; break;
+            case 2: holds = ComputeCompletedGoals() >> 2; holds &= 1; break;
+            case 3: holds = ComputeCompletedGoals() >> 3; holds &= 1; break;
             }
-            if (v) {
-                self->pendingSequence = c;
+            if (holds) {
+                self->pendingSequence = sequence;
                 break;
             }
         }
     }
-    // The starting choice.
-    s32 idx;
+    // The starting choice: Bentley when a sequence is pending, else the episode just left when it
+    // was entered, else the last choice, or the one before it when the last is not yet entered.
+    s32 startChoice;
     if (self->pendingSequence) {
-        idx = 0;
-    } else if (g_previousEpisodeIndex != -1 && (g_saveData->episodes[g_previousEpisodeIndex].flags & 1)) {
-        idx = g_previousEpisodeIndex;
+        startChoice = CHOICE_MOVIES;
+    } else if (g_previousEpisodeIndex != -1 && (g_saveData->episodes[g_previousEpisodeIndex].flags & EPISODE_FLAG_VISITED)) {
+        startChoice = g_previousEpisodeIndex;
     } else {
-        s32 c = self->lastChoice;
-        idx = c;
-        if ((g_saveData->episodes[c].flags & 1) == 0) idx = c - 1;
+        s32 last = self->lastChoice;
+        startChoice = last;
+        if ((g_saveData->episodes[last].flags & EPISODE_FLAG_VISITED) == 0) startChoice = last - 1;
     }
-    SetCurrentObjectChoice(self, idx, 0);
-    // Walkers 2 and 3 stand at choice 0.
+    SetCurrentObjectChoice(self, startChoice, CHOICE_KEY_WALK);
+    // Walkers 2 and 3 (Murray) stand at Bentley's choice.
     if (self->walkers[2].walker || self->walkers[3].walker) {
-        self->walkerChoice = 0;
+        self->walkerChoice = CHOICE_MOVIES;
         if (self->walkers[2].walker) {
             s32 key = g_choiceKeys[self->walkerChoice].walkerKey;
             TeleportStateWalker(self->walkers[2].walker, key);

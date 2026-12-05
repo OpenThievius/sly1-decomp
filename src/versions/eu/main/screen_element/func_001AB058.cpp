@@ -13,32 +13,32 @@ void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
 
 void UpdateCounterCaption(PalCounterCaption* self)
 {
-    PalTextReader loc;
-    f32 frac;
-    s32 n;
-    s32 first;
-    s32* p;
+    PalTextReader reader;
+    f32 counted;
+    s32 whole;
+    s32 target;
+    s32* targetPtr;
 
     UpdateScreenElementSlide(self);
-    p = self->target;
+    targetPtr = self->target;
     // Count the shown value toward the target at the rate, carrying the fraction between frames
-    if (self->shown == *p) {
+    if (self->shown == *targetPtr) {
         return;
     }
     if (self->shown >= 0) {
-        frac = D_eu_00262B60 * self->rate + self->fraction;
-        n = (s32)frac;
-        self->fraction = frac - (f32)n;
-        first = *self->target;
-        if (first < self->shown) {
-            s32 lo = self->shown - n;
-            self->shown = first < lo ? lo : first;
+        counted = D_eu_00262B60 * self->rate + self->fraction;
+        whole = (s32)counted;
+        self->fraction = counted - (f32)whole;
+        target = *self->target;
+        if (target < self->shown) {
+            s32 down = self->shown - whole;
+            self->shown = target < down ? down : target;
         } else {
-            s32 hi = self->shown + n;
-            self->shown = hi < first ? hi : first;
+            s32 up = self->shown + whole;
+            self->shown = up < target ? up : target;
         }
     } else {
-        self->shown = *p;
+        self->shown = *targetPtr;
     }
     // Arrived: call the done callback once, then rebuild the text and size
     if (self->shown == *self->target && self->onDone != 0) {
@@ -49,10 +49,10 @@ void UpdateCounterCaption(PalCounterCaption* self)
     FormatCounterCaption(self);
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
-        InitWideTextReader(&loc, &self->text[0], self->font, 0);
-        f32 x = SumTextWidth(&loc);
-        f32 y = (f32)self->font->height * self->font->sy;
-        SetScreenElementSize(self, x, y);
+        InitWideTextReader(&reader, &self->text[0], self->font, 0);
+        f32 width = SumTextWidth(&reader);
+        f32 height = (f32)self->font->height * self->font->sy;
+        SetScreenElementSize(self, width, height);
         PopFontScale(self->font);
     } else {
         SetScreenElementSize(self, 0.0f, 0.0f);

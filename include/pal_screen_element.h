@@ -15,6 +15,11 @@
 
 // PAL's screen height in layout units (US's SCREEN_HEIGHT is 492.8).
 #define PAL_SCREEN_HEIGHT 468.610168f
+// PAL's letterbox bar at full blend (US's 66.4).
+#define PAL_LETTERBOX_HEIGHT 54.305084f
+
+// The GS lines of PAL's 256-line field per layout unit (US's 0.4545).
+#define PAL_GS_LINES_PER_UNIT 0.5462963f
 
 // A point of PAL's 640 by 468.6 screen in the GS's fixed-point coordinates: x from 1728, y from
 // 1920 and scaled to the 256 lines of a field (US's ScreenToGs::X and Y).
@@ -26,7 +31,7 @@ struct PalScreenToGs {
 
     static s32 Y(f32 y)
     {
-        return (s32)((y * 0.5462963f + 1920.0f) * 16.0f);
+        return (s32)((y * PAL_GS_LINES_PER_UNIT + 1920.0f) * 16.0f);
     }
 };
 
@@ -271,6 +276,17 @@ struct PalCyclingGlyphElement : PalScreenElement {
 // US TitleElement.
 struct PalTitleElement : PalScreenElement {
     void* icon;                 // 0x570: the icon's record (FindAnimRecord), or 0
+};
+
+// US AimReticle (g_spinningSpriteElement).
+struct PalAimReticleElement : PalScreenElement {
+    f32 rateX;                  // 0x570: US AimReticle::rateX
+    f32 rateY;                  // 0x574
+    u8 pad578[0x580 - 0x578];
+    f32 aim[4];                 // 0x580: US AimReticle::aim
+    void* target;               // 0x590
+    void* icon;                 // 0x594
+    f32 alphaScale;             // 0x598
 };
 
 // US PromptElement.

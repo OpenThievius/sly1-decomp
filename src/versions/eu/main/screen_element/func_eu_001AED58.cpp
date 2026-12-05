@@ -13,7 +13,7 @@ u16* AppendWideString(u16* dst, const char* src);
 
 void RebuildPromptWideText(PalPromptElement* self)
 {
-    u16 buf[256];
+    u16 text[256];
     Rgba4 c;
     if (self->controllerConnected != 0) {
         c.r = 0x6F;
@@ -21,12 +21,12 @@ void RebuildPromptWideText(PalPromptElement* self)
         c.b = 0x6F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(buf, GetTextTableEntry(D_eu_0027DBC8[self->offersResume != 0]));
-        AppendStringToWide(buf, D_eu_0024E358);
-        AppendWideString(buf, GetTextTableEntry(D_eu_0027DBC8[2]));
+        CopyWideString(text, GetTextTableEntry(D_eu_0027DBC8[self->offersResume != 0]));     // new game or resume
+        AppendStringToWide(text, D_eu_0024E358);   // the line break
+        AppendWideString(text, GetTextTableEntry(D_eu_0027DBC8[PROMPT_TEXT_MENU]));
         if (D_eu_002636EC >= 2) {
-            AppendStringToWide(buf, D_eu_0024E358);
-            AppendWideString(buf, GetTextTableEntry(5));
+            AppendStringToWide(text, D_eu_0024E358);
+            AppendWideString(text, GetTextTableEntry(5));
         }
     } else {
         c.r = 0x6F;
@@ -34,7 +34,7 @@ void RebuildPromptWideText(PalPromptElement* self)
         c.b = 0x1F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(buf, GetTextTableEntry(4));
+        CopyWideString(text, GetTextTableEntry(4));     // "No Controller" [inference]
     }
-    self->vt->setText((ScreenElement*)self, (const char*)buf);
+    self->vt->setText((ScreenElement*)self, (const char*)text);
 }

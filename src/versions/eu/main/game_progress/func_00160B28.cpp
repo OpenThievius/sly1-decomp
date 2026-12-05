@@ -1,38 +1,40 @@
 // SPDX-License-Identifier: CC0-1.0
 // The completion percentage shown on the pause screen (ComputeCompletionPercent in
-// game_progress.cpp). PAL: each entry of the level table is 0xAC bytes, not 0x2C, with its two
-// fields 0x80 further on.
+// game_progress.cpp). PAL: each entry of the level table is a PalLevelInfo (0xAC bytes, a key per
+// language), not a LevelInfo.
+#include "pal_level_info.h"
 
 s32 ComputeCompletionPercent(GameProgress* progress)
 {
-    u8* p = (u8*)progress;
+    u8* save = (u8*)progress;
     s32 total = 0;
     s32 done = 0;
-    u32 i;
-    s32 k;
+    u32 levelIndex;
+    s32 boss;
     // A point per level outside episode 0 for its visit, and one per goal it has that is done.
-    for (i = 0; i < 0x2E; i++) {
-        u8* e = (u8*)g_levelInfos + i * 0xAC;
-        u32 v = *(u32*)(e + 0xA0);
-        s32 idx = (s32)v >> 8;
-        if (idx != 0) {
-            u32 flags = *(u32*)(e + 0xA8);
-            u32* w = (u32*)(p + (idx * 0x44C + 0x10) + (v & 0xFF) * 0x78);
-            u32 bit;
+    for (levelIndex = 0; levelIndex < COMPLETION_LEVEL_COUNT; levelIndex++) {
+        PalLevelInfo* level = (PalLevelInfo*)g_levelInfos + levelIndex;
+        u32 id = level->id;
+        s32 episode = (s32)id >> 8;
+        if (episode != 0) {
+            u32 has = level->flags;
+            u32* record = &progress->episodes[episode].levels[id & 0xFF].bits;
+            u32 goal;
             total++;
-            done += *w & 1;
-            for (bit = 2; bit & 0xE; bit <<= 1) {
-                if (flags & bit) {
+            done += *record & LEVEL_FLAG_VISITED;
+            for (goal = LEVEL_FLAG_KEY; goal & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT); goal <<= 1) {
+                if (has & goal) {
                     total++;
-                    if (*w & bit) done++;
+                    if (*record & goal) done++;
                 }
             }
         }
     }
     // A point per boss beaten.
-    for (k = 0; k < 5; k++) {
+    for (boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
         total++;
-        if (*(u32*)(p + 0x8A4 + k * 0x44C) & 0x20) done++;
+        // episodes[boss + 1].flags by address, as in the US function
+        if (*(u32*)(save + 0x8A4 + boss * 0x44C) & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
     if (done == 0) return 0;
     if (done == total) return 100;

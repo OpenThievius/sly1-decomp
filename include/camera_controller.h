@@ -22,6 +22,7 @@ struct Camera;     // the camera, class 0x6D (include/camera.h), the owner of it
 struct CameraController;
 struct CameraPlacement;    // the target's placement record (include/camera.h)
 struct PadRecord;
+struct PlayingSound;       // playing_sound.h
 
 typedef void (*CameraControllerFn)(CameraController* self, void* arg);
 
@@ -61,7 +62,7 @@ struct TargetCameraController : CameraController {
         s32 yawSpeedBits;   // 0x0C: the same, cleared as an integer at activation
         f32 yawSpeed;       // 0x0C as a float: the yaw speed (UpdateTargetCameraController)
     };
-    f32 pitch;              // 0x10: D_00261BF0
+    f32 pitch;              // 0x10: g_cameraStartPitch at activation
     union {
         s32 pitchSpeedBits; // 0x14: the same, cleared as an integer at activation
         f32 pitchSpeed;     // 0x14 as a float: the pitch speed (UpdateTargetCameraController)
@@ -82,9 +83,10 @@ struct TargetCameraController : CameraController {
     s32 items[4];           // 0x30: the stack of numbers
     s32 count;              // 0x40: how many
     s32 soundPaused;        // 0x44: set while zoomSound's voice is paused (UpdateTargetCameraController)
-    void* zoomSound;        // 0x48: StopSoundRecord (n = 0) in DeactivateTargetCameraController
-    void* secondSound;      // 0x4C: the second looping sound StartCameraSounds starts (effect 0x70,
-                            // CameraSoundOwner), stopped with a 500 fade at deactivation (DeactivateTargetCameraController)
+    PlayingSound* zoomSound; // 0x48: the zoom's looping sound (effect 0x71, StartCameraSounds), heard while the zoom moves;
+                            // stopped at deactivation (DeactivateTargetCameraController)
+    PlayingSound* secondSound; // 0x4C: the second looping sound StartCameraSounds starts (effect 0x70), stopped with
+                            // a 500 fade at deactivation (DeactivateTargetCameraController)
     union {
         s32 keptObjectBits; // 0x50: the same as an integer: cleared at set-up, set from a script's
                             // value (SetCameraControllerSettings)

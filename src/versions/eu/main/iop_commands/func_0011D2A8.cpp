@@ -17,9 +17,9 @@ void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 cal
         }
         return;
     }
-    (*(u32*)&g_iopChannel2Result.result) = 0xFFFFFFFF;
-    (*(WordPairArgs*)&g_iopChannel2Args).first = location;
-    (*(WordPairArgs*)&g_iopChannel2Args).second = word1;
+    g_soundBankLoadResult.result = IOP_RESULT_PENDING;
+    g_soundBankLoadArgs[0] = location;
+    g_soundBankLoadArgs[1] = word1;
     g_soundBankLoadCallback.fn = callback;
     g_soundBankLoadCallback.arg = callbackArg;
     while (IsRemoteCallPending(&g_iopBankLoadRpc)) {
@@ -30,5 +30,6 @@ void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 cal
         SyncDataCache(0);
     }
     g_soundBankLoadBusy.busy = 1;
-    CallRemoteService(&g_iopBankLoadRpc, 3, 1, ((WordPairArgs*)&g_iopChannel2Args), 8, ((u32*)&g_iopChannel2Result.result), 4, 0, 0);
+    CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs, 2 * sizeof(s32),
+                      &g_soundBankLoadResult.result, sizeof(s32), 0, 0);
 }

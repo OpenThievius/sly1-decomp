@@ -9,7 +9,7 @@ func_0014F020	StartPooledObject	slot 16 of class 0x46: runs StartPlacedObject, t
 func_0014F058	UpdatePooledObject	Slot 17 of class 0x46: switches on the state, runs func_0014F270 in state 2 and moves to state 5 after the delay in state 4.
 func_0014F110	SetPooledObjectState	Stores the new state of a class 0x46 object, stamps the clock, clears the taker data when leaving state 2.
 func_0014F168	LaunchObjectFromPooledObject	a callback func_0014F270 passes on: gives the other object, through its slot 0x90, a velocity of the pooled object's horizontal direction (+0x150 with z cleared, normalised) times D_00261CD4 plus D_00261CD8 up, and moves the player (kind 7) to state 4/0x2B
-func_0014F270	UpdateHeldPooledObject	UpdatePooledObject's step in state 2, while an object holds it: finds the touching part (FindContactingPart), plays sounds and pad patterns, counts the holder's children and moves the pooled object on through SetPooledObjectState
+func_0014F270	UpdateThrownPooledObject	UpdatePooledObject's step in state 2, while it flies at its target: finds the touching part (FindContactingPart), plays sounds and pad patterns, counts the holder's children and moves the pooled object on through SetPooledObjectState
 func_0014F740	InitPooledHolder	slot 0 of class 0x23: runs the base initialiser func_0013DDB8 and sets 0x6C0 to -1
 func_0014F770	HandlePooledHolderNotification	slot 13 of class 0x23: kind 0x14 from the state walker at 0x740 in state 0x2B7 either destroys the walker or re-poses the two held objects at 0x734 and 0x738
 func_0014F850	PostLoadPooledHolder	slot 15 of class 0x23: runs PostLoadPlacedObject, then copies each object of itemIds found with func_0015A448 that is of kind 0x41 into items

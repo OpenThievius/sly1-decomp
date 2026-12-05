@@ -15,14 +15,22 @@
 #include "semaphore_params.h"
 #include "functions/formatted_output.h"
 
-// One request of the ring: what to do (0 wakes a thread, 1 rotates the ready threads, 2 pauses a
-// thread) and the thread it is for.
+// What a request asks for.
+enum ThreadRequestKind {
+    THREAD_REQUEST_WAKE = 0,            // wake a thread
+    THREAD_REQUEST_ROTATE = 1,          // rotate the ready threads of a priority
+    THREAD_REQUEST_PAUSE = 2,           // pause a thread
+};
+// One request of the ring: its kind and the thread (or priority) it is for.
 struct RequestEntry { u8 kind; u8 operand; };
+// The ring's size, a power of two: an index wraps by masking.
+#define REQUEST_RING_SIZE 0x200
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
-struct RequestRing { u32 head; u32 tail; RequestEntry entries[0x200]; };
+struct RequestRing { u32 head; u32 tail; RequestEntry entries[REQUEST_RING_SIZE]; };
 // What MakeThread creates a thread from: the function it runs, its stack and the stack's size, the
 // global pointer it runs with and its priority (thread_params.h's ThreadParams, without its tail).
 struct ThreadParams { s32 f0; void* entry; void* stack; s32 stackSize; void* gp; s32 priority; };
+// StartRequestThread's stack: the thread's and the semaphore's parameters.
 struct StartFrame { ThreadParams ctx; u8 pad[0x18]; SemaphoreParams init; };
 
 extern u8 g_globalPointer[];
@@ -52,16 +60,16 @@ void RunRequestThread(RequestRing* ring)
 {
     for (;;) {
         AwaitSemaphore(g_requestSemaphore);
-        u32 index = ring->head & 0x1FF;
+        u32 index = ring->head & (REQUEST_RING_SIZE - 1);
         ring->head = index + 1;
         switch (ring->entries[index].kind) {
-        case 0:
+        case THREAD_REQUEST_WAKE:
             WakeThread(ring->entries[index].operand);
             break;
-        case 1:
+        case THREAD_REQUEST_ROTATE:
             RotateReadyThreads(ring->entries[index].operand);
             break;
-        case 2:
+        case THREAD_REQUEST_PAUSE:
             PauseThread(ring->entries[index].operand);
             break;
         default:
@@ -91,7 +99,7 @@ s32 StartRequestThread(void)
     // The thread, at the top priority, on its own 1 KiB stack
     frame.ctx.entry = (void*)RunRequestThread;
     frame.ctx.stack = g_requestThreadStack;
-    frame.ctx.stackSize = 0x400;
+    frame.ctx.stackSize = sizeof(g_requestThreadStack);
     frame.ctx.gp = g_globalPointer;
     frame.ctx.priority = 0;
     g_requestThreadId = MakeThread(&frame.ctx);
@@ -108,23 +116,25 @@ s32 StartRequestThread(void)
 }
 
 // From an interrupt handler: wakes thread tid unless it is the current one; for the current
-// one, queues an empty request carrying its id and signals the request semaphore. Returns the
+// one (which cannot be woken from here), queues a wake request for it and signals the request
+// semaphore. Returns the
 // wake's result, -1 when there is no request thread, or the id.
 s32 QueueThreadRequest(s32 tid)
 {
-    s32 self = CurrentThreadIdFromInterrupt();
-    if (self != tid) {
+    s32 current = CurrentThreadIdFromInterrupt();
+    if (current != tid) {
         return WakeThreadFromInterrupt(tid);
     }
-    if ((u32)self >= 0x100 || g_requestThreadId == 0) {
+    // An entry holds a thread id in a byte.
+    if ((u32)current >= 0x100 || g_requestThreadId == 0) {
         return -1;
     }
-    u32 slot = g_requestRing.tail & 0x1FF;
+    u32 slot = g_requestRing.tail & (REQUEST_RING_SIZE - 1);
     g_requestRing.tail = slot + 1;
-    g_requestRing.entries[slot].kind = 0;
-    g_requestRing.entries[slot].operand = self;
+    g_requestRing.entries[slot].kind = THREAD_REQUEST_WAKE;
+    g_requestRing.entries[slot].operand = current;
     PostSemaphoreFromInterrupt(g_requestSemaphore);
-    return self;
+    return current;
 }
 
 LINKER_REMNANT(func_001F7268);

@@ -31,8 +31,8 @@ void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src);
 void UpdateFlaggedObject(FlaggedObject* self, f32 dt);
 s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev);
 void RaiseObjectFlag(FlaggedObject* self);
-void AppendFlaggedObjectIdB(FlaggedObject* self, s32 value);
-void AppendFlaggedObjectIdA(FlaggedObject* obj, void* item);
+void AppendFlaggedObjectIdB(FlaggedObject* self, s32 id);
+void AppendFlaggedObjectIdA(FlaggedObject* self, void* id);
 void SetFlaggedChildId(FlaggedObject* self, s32 value);
 
 #endif

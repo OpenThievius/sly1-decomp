@@ -3,9 +3,9 @@
 // PAL: hideWhenStopped sits 784 (0x310) bytes further on than in US.
 void SetTimerState(PalTimerElement* self, s32 state);
 
-// Stops the timer element (state 0) and sets its f290 flag.
+// Stops the timer and has its element hide at once.
 void StopTimer(PalTimerElement* self)
 {
     self->hideWhenStopped = 1;
-    SetTimerState(self, 0);
+    SetTimerState(self, TIMER_STATE_STOPPED);
 }

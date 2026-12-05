@@ -43,9 +43,49 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/sound_system.h"
+#include "gs_registers.h"
+#include "agent_state.h"
 
+// A screen element position as the GIF's 12.4 fixed-point coordinates: the drawing area starts
+// at 1728 by 1936, and y is scaled by 1/2.2 to the screen's lines.
 #define GIF_SCREEN_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
 #define GIF_SCREEN_Y(y) ((s32)(((y) * 0.45454547f + 1936.0f) * 16.0f))
+
+// The arc: 57 points down a half circle of radius 62.7.
+#define ARC_POINT_COUNT 57
+#define ARC_RADIUS 62.7f
+
+// The objects the player-linked collider looks for; an object's class id is also its search id.
+enum ObjectClassId {
+    OBJECT_CLASS_PLAYER = 0x07,
+    OBJECT_CLASS_AGENT = 0x08,      // the guards
+    OBJECT_CLASS_AGENT_0E = 0x0E,   // a kind of agent the sight shows red too [inference: unnamed]
+};
+
+// The player-linked collider's links: its agent's charm anchor and the three charm displays after it.
+#define PLAYER_LINKED_CHARM_ANCHOR_ID 0x160
+#define PLAYER_LINKED_FIRST_CHARM_DISPLAY_ID 0x161
+#define PLAYER_LINKED_CHARM_DISPLAY_COUNT 3
+#define PLAYER_LINKED_ID_LIMIT 0x11 // the linked ids it keeps (its table is 0x40 bytes)
+
+// The keys of the player-linked collider's state walker and the messages it reacts to.
+enum PlayerLinkedKey {
+    PLAYER_LINKED_KEY_OFF = 0x358,          // switched off
+    PLAYER_LINKED_KEY_AIMING = 0x359,       // switched on, the sight up
+    PLAYER_LINKED_KEY_FIRE = 0x35A,         // the pool's chosen object is launched
+    PLAYER_LINKED_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
+    PLAYER_LINKED_MESSAGE_ARM = 0x15E,      // from the agent's animation: pressArmed set
+    PLAYER_LINKED_MESSAGE_DISARM = 0x15F,   // from the agent's animation: pressArmed cleared
+};
+#define PLAYER_LINKED_NOTIFY_MARKER 0x13    // the notification of an animation marker (ANIM_EVENT_MARKER)
+#define PLAYER_LINKED_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
+
+// BinocucomScreen::reticlePalette: the sight's colours by what it aims at.
+enum ReticlePalette {
+    RETICLE_PALETTE_BLUE = 0,       // nothing of note
+    RETICLE_PALETTE_YELLOW = 1,     // a guard or one of the linked objects
+    RETICLE_PALETTE_RED = 2,        // the player or an agent of class 0x0E
+};
 
 struct SpanHit {
     Vec4 point;
@@ -76,9 +116,6 @@ struct ArcPointStep {
     f32 rateB;
     f32 rateC;
 };
-
-typedef void (*ConeSpriteFn)(void* self);
-struct ConeSprite { ConeSpriteFn* vtbl; };
 
 // What an arc holds (HeldItemSparkle::current): the camera zoom it is seen at, where on the screen it
 // stands (a depth and the fractions of the arc's box), its offset from the point found, and its
@@ -117,8 +154,6 @@ struct ArcQueueRequest {
     u8 pad64[0x80 - 0x64];
 };
 
-extern s32 g_displayMode;
-extern s32 D_00270448;
 extern u8 g_arcGreyColor[8];
 extern f32 g_arcSpriteRange[2];
 extern Rgba4 g_binocucomBlue;
@@ -141,8 +176,10 @@ void SetArcSpecialObject(HeldItemSparkle* self, void* special);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Initialises the collider: the switched collider's defaults, cameraMode = 1, two 0x40-byte front-heap
-// tables (linkedObjects, linkedIds) and the ranges -1.5 to 1.5 and -0.7 to 0.7 at 0x650-0x65C.
+// Class slot Init of the player-linked collider (a turret the player aims through the Binocucom
+// sight [inference]): the switched collider's defaults, camera mode 1, the tables of linked objects
+// and their ids, and how far the camera may turn from the collider's own heading (yaw +-1.5,
+// pitch +-0.7).
 void InitPlayerLinkedCollider(PlayerLinkedCollider* self)
 {
     InitSwitchedCollider(self);
@@ -155,89 +192,81 @@ void InitPlayerLinkedCollider(PlayerLinkedCollider* self)
     self->pitchMax = 0.7f;
 }
 
-// Appends value to the collider's linked ids, up to 0x11 of them.
-void AddPlayerLinkedColliderId(PlayerLinkedCollider* self, void* value)
+// Appends an object id (from the level's set-up) to the collider's linked ids, up to
+// PLAYER_LINKED_ID_LIMIT of them; StartPlayerLinkedCollider resolves them.
+void AddPlayerLinkedColliderId(PlayerLinkedCollider* self, void* id)
 {
-    s32 n = self->linkedCount;
-    if (n < 0x11) {
-        ((void**)self->linkedIds)[n] = value;
-        self->linkedCount = n + 1;
+    s32 count = self->linkedCount;
+    if (count < PLAYER_LINKED_ID_LIMIT) {
+        ((void**)self->linkedIds)[count] = id;
+        self->linkedCount = count + 1;
     }
 }
 
-// Start of a player-linked collider: starts the placed object, resolves its links, creates its
-// state walker from its state graph, then finds the agent it belongs to (class 7) and the objects
-// with ids 0x160 and 0x161... that it uses.
+// Class slot Start: starts the placed object, resolves its links, creates its state walker, then
+// finds the agent it belongs to (with that agent's charm anchor and charm displays) or else serves
+// the player, resolves its linked ids to objects and takes its base heading from its rotation.
 void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
 {
     void* linked;
     s32 i;
-    s32 n;
+    s32 resolved;
     void* agent;
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_playerLinkedColliderLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
-    // The agent it belongs to (class 7), with its charm anchor and three charm displays; without
-    // one it serves the player
-    agent = FindFirstObjectByIdMode4(g_currentWorld, 7, self);
+    // The agent it belongs to (the nearest object of id 7), with its charm anchor and three charm
+    // displays; without one it serves the player
+    agent = FindFirstObjectByIdMode4(g_currentWorld, OBJECT_CLASS_PLAYER, self);
     if (agent != 0) {
         self->target = agent;
         self->agent = agent;
         ((SeekingAgent*)agent)->partner = self;
         self->data.pickupReachObject = (PlacedObject*)agent;
-        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, agent);
-        i = 0;
-        do {
-            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, 1, i + 0x161, agent);
-            i++;
-        } while (i < 3);
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, PLAYER_LINKED_CHARM_ANCHOR_ID, agent);
+        for (i = 0; i < PLAYER_LINKED_CHARM_DISPLAY_COUNT; i++) {
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, i + PLAYER_LINKED_FIRST_CHARM_DISPLAY_ID, agent);
+        }
         self->data.pickupReachRadius = 300.0f;
         ((SeekingAgent*)agent)->desc->addListener((SeekingAgent*)agent, self);
     } else {
         self->target = g_player;
     }
 
-    // The linked ids, resolved to their objects
-    n = 0;
-    while (n < self->linkedCount) {
-        linked = FindFirstObjectByIdMode4(self->world, ((s32*)self->linkedIds)[n], self);
+    // The linked ids, resolved to their objects (an id that finds nothing is tried again, without
+    // end, as retail does)
+    resolved = 0;
+    while (resolved < self->linkedCount) {
+        linked = FindFirstObjectByIdMode4(self->world, ((s32*)self->linkedIds)[resolved], self);
         if (linked != 0) {
-            ((void**)self->linkedObjects)[n] = linked;
-            n++;
+            ((void**)self->linkedObjects)[resolved] = linked;
+            resolved++;
         }
     }
-    self->linkedCount = n;
+    self->linkedCount = resolved;
     VectorToAngles((Vec3*)&self->worldRot, &self->baseYaw, &self->basePitch);
 }
 
-// Per-frame update: updates the switched collider and, when it has a target, checks the target's
-// method 0x4D: if true, every other object of id class 5 (up to 8) that is not in state 0xB is sent
-// to state 0xA and f580 is cleared; otherwise f580 is set to 1.
+// Class slot Update: updates the switched collider; while the object it stands for is hurt, every
+// other guard of the world (up to 8) that is not defeated taunts, and the pickup reach is off;
+// otherwise the reach is on.
 void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
 {
-    void* arr[8];
-    s32 n;
-    s32 count;
+    void* guards[8];
+    s32 found;
     s32 i;
 
     UpdateSwitchedCollider(self, dt);
-    if (((SwitchedCollider*)self->target) != 0) {
-        if (((SwitchedCollider*)self->target)->desc05()->getHitPhase(((SwitchedCollider*)self->target))) {
-            n = GatherObjectsById(self->world, 5, 8, 0, 8, arr);
-            if (n > 0) {
-                count = n;
-                i = 0;
-                do {
-                    void* item = arr[i];
-                    if (item != self->target) {
-                        if (((Agent*)item)->state != 0xB) {
-                            ChangeAgentState((Agent*)item, 0xA, 0);
-                        }
-                    }
-                    count--;
-                    i++;
-                } while (count != 0);
+    SwitchedCollider* target = (SwitchedCollider*)self->target;
+    if (target != 0) {
+        if (target->desc05()->getHitPhase(target)) {
+            found = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, OBJECT_CLASS_AGENT, 0, 8, guards);
+            for (i = 0; i < found; i++) {
+                void* guard = guards[i];
+                if (guard != self->target && ((Agent*)guard)->state != AGENT_STATE_DEFEATED) {
+                    ChangeAgentState((Agent*)guard, AGENT_STATE_TAUNT, 0);
+                }
             }
             self->data.pickupReachActive = 0;
         } else {
@@ -246,40 +275,40 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
     }
 }
 
-// Control step: chooses the target; when the pad's bits 0xC0 are pressed it clears them and
-// advances the state walker; then, if the player has something at 0x2740 and is attached, calls the
-// player's method 0x134 with t and a cleared 0xC4-byte buffer.
-void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
+// Class slot Control, while the player is linked to it: aims at what the sight points to, fires on
+// cross or square, then lets an attached player run its own control with an empty pad.
+void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* pad, f32 dt)
 {
-    u8 buf[0xC4];
-    Player* o;
+    u8 emptyPad[0xC4];
+    Player* player;
 
     ChoosePlayerLinkedColliderTarget(self);
-    if (((PadRecord*)obj)->flags & 0xC0) {
-        ClearPadPressedBits((PadRecord*)obj, 0xC0);
+    if (((PadRecord*)pad)->flags & PLAYER_LINKED_FIRE_BUTTONS) {
+        ClearPadPressedBits((PadRecord*)pad, PLAYER_LINKED_FIRE_BUTTONS);
         AdvancePlayerLinkedColliderWalker(self);
     }
-    o = g_player;
-    if (o != 0) {
-        if (o->entryQueue != 0) {
-            if (IsObjectAttached(o)) {
-                FillMemory(buf, 0, 0xC4);
-                o = g_player;
-                if (o->desc05()->control != 0) {
-                    o->desc05()->control(o, t, (PadRecord*)buf);
+    player = g_player;
+    if (player != 0) {
+        if (player->entryQueue != 0) {
+            if (IsObjectAttached(player)) {
+                FillMemory(emptyPad, 0, 0xC4);
+                player = g_player;
+                if (player->desc05()->control != 0) {
+                    player->desc05()->control(player, dt, (PadRecord*)emptyPad);
                 }
             }
         }
     }
 }
 
-// Called when the collider is switched on (p non-zero) or off: on, pushes the Binocucom screen (its turret sight) and a
-// camera controller (anchored on its object, using its own orientation if set) and sets the state
-// walker's target 0x359; off, pops the box and removes the controller.
-void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
+// Called when the collider is switched on (on non-zero) or off. On: pushes the Binocucom screen in
+// its turret sight and the camera's target controller (anchored on cameraAnchor, taking the
+// collider's rotation when useOwnRotation is set) and walks to PLAYER_LINKED_KEY_AIMING. Off: the
+// reverse, walking to PLAYER_LINKED_KEY_OFF.
+void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* on)
 {
-    HandleSwitchedColliderActivation(self, p);
-    if (p != 0) {
+    HandleSwitchedColliderActivation(self, on);
+    if (on != 0) {
         g_camera->targetController.zoomDivisor = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
@@ -291,23 +320,23 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
         }
         PushCameraController(g_camera, 6, &g_camera->targetController, self, 0);
         PushStackValue(&g_camera->targetController, self->cameraMode);
-        SetStateWalkerTarget(self->stateWalker, 0x359);
+        SetStateWalkerTarget(self->stateWalker, PLAYER_LINKED_KEY_AIMING);
     } else {
         g_camera->targetController.zoomDivisor = 10.0f;
         PopStackElement(&g_elementStack);
         RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
         PopStackValue(&g_camera->targetController);
-        SetStateWalkerTarget(self->stateWalker, 0x358);
+        SetStateWalkerTarget(self->stateWalker, PLAYER_LINKED_KEY_OFF);
     }
 }
 
-// Collider filter: rejects a collider with flag bit 43, one whose root is the collider itself, one
-// already in the pool, and one that either it or the pool's chosen item refuses (method 0x38);
-// accepts the rest.
+// The filter of the colliders the sight's ray may hit (ChoosePlayerLinkedColliderTarget): not one
+// with flag bit 43, not the collider's own parts, not an object already in its pool, and not one
+// that may not touch the pool's chosen object (testMayContact, either way round).
 s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
 {
-    Collider* a;
-    Collider* b;
+    Collider* nodeRoot;
+    Collider* chosen;
 
     if (node->colliderFlags & (1ULL << 43)) {
         return 0;
@@ -318,17 +347,17 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
     if (IsObjectInPool(self->pool, node) != 0) {
         return 0;
     }
-    a = node->root03();
-    b = (Collider*)self->pool->chosenObject;
-    if (a->desc03()->testMayContact(a, b) != 0 || b->desc03()->testMayContact(b, a) != 0) {
+    nodeRoot = node->root03();
+    chosen = (Collider*)self->pool->chosenObject;
+    if (nodeRoot->desc03()->testMayContact(nodeRoot, chosen) != 0 || chosen->desc03()->testMayContact(chosen, nodeRoot) != 0) {
         return 0;
     }
     return 1;
 }
 
-// Chooses which collider the player-linked object points at: when its pool has a choice, takes the
-// Binocucom reticle's centre, unprojects it through the camera to a segment (distances 10 to 80000),
-// gathers the colliders along it and keeps the best one for the object.
+// Each control step while an object of the pool is chosen: casts the ray through the sight's
+// crosshair, aims the pool at the first collider it hits (or at the ray's far end), colours the
+// crosshair by what it hits and turns the pool's launcher toward the aim point.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
@@ -336,133 +365,136 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         ObjectPoolLaunch* launch = &pool->launch;
         ObjectPoolTarget* target = &pool->target;
         ObjectPoolHeading* heading = &pool->heading;
-        f32 cx;
-        f32 cy;
-        Vec4 a;
-        Vec4 b;
-        Vec4 lo;
-        Vec4 hi;
-        Collider** list;
-        s32 n;
+        f32 centerX;
+        f32 centerY;
+        Vec4 nearScreen;
+        Vec4 farScreen;
+        Vec4 rayStart;
+        Vec4 rayEnd;
+        Collider** colliders;
+        s32 colliderCount;
 
-        // The ray through the crosshair (the Binocucom reticle's centre), from depth 10 to 80000
-        GetBinocucomReticleCenter(&g_binocucomScreen, &cx, &cy);
-        Vu0::Set(a, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.0040584416f, 10.0f));
-        Vu0::Set(b, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.0040584416f, 80000.0f));
-        UnprojectCameraPoint(g_camera, (f32*)&a, &lo);
-        UnprojectCameraPoint(g_camera, (f32*)&b, &hi);
-        Vec4 pos;
+        // The ray through the crosshair, from depth 10 to 80000: the centre in -1..1 screen units
+        // (2/640 across, 2/492.8 down)
+        GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
+        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * 0.003125f - 1.0f, 1.0f - centerY * 0.0040584416f, 10.0f));
+        Vu0::Set(farScreen, Vu0::FromFloats(centerX * 0.003125f - 1.0f, 1.0f - centerY * 0.0040584416f, 80000.0f));
+        UnprojectCameraPoint(g_camera, (f32*)&nearScreen, &rayStart);
+        UnprojectCameraPoint(g_camera, (f32*)&farScreen, &rayEnd);
+        Vec4 aimPoint;
         SpanHit hit;
-        // The nearest collider along it is the aim; the crosshair's palette shows what it is: 2
-        // for kinds 0xE and 7, 1 for kind 8 or one of the linked objects, else 0
+        // The nearest collider along it is the aim; the crosshair turns red on the player or an
+        // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
-        GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &n, &list);
-        Collider* found = FindNearestSpanObject(0, &lo, &hi, n, list, (ColliderSpan*)&hit);
+        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &colliderCount, &colliders);
+        Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, (ColliderSpan*)&hit);
         if (found != 0 && found->id != 1) {
             target->frameObject = found;
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
-            pos = hit.point;
-            if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
-                g_binocucomScreen.reticlePalette = 2;
-            } else if (IsObjectOfKind(found->root, 8) != 0) {
-                g_binocucomScreen.reticlePalette = 1;
+            aimPoint = hit.point;
+            if (IsObjectOfKind(found->root, OBJECT_CLASS_AGENT_0E) != 0 || IsObjectOfKind(found->root, OBJECT_CLASS_PLAYER) != 0) {
+                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
+            } else if (IsObjectOfKind(found->root, OBJECT_CLASS_AGENT) != 0) {
+                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
-                u8* c = (u8*)found;
-                while (c != 0) {
+                // Climb from the hit part toward the root until one of the linked objects
+                u8* part = (u8*)found;
+                while (part != 0) {
                     s32 i;
                     for (i = 0; i < self->linkedCount; i++) {
-                        if (((u8**)self->linkedObjects)[i] == c) {
+                        if (((u8**)self->linkedObjects)[i] == part) {
                             break;
                         }
                     }
                     if (i < self->linkedCount) {
                         break;
                     }
-                    c = (u8*)((BaseObject*)c)->parent;
+                    part = (u8*)((BaseObject*)part)->parent;
                 }
-                if (c != 0) {
-                    g_binocucomScreen.reticlePalette = 1;
+                if (part != 0) {
+                    g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
                 } else {
-                    g_binocucomScreen.reticlePalette = 0;
+                    g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
                 }
             }
         } else {
             // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
-            target->point = hi;
-            g_binocucomScreen.reticlePalette = 0;
-            pos = hi;
+            target->point = rayEnd;
+            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
+            aimPoint = rayEnd;
         }
         PopBackMemoryMark();
         // Turn the pool's launcher toward the aim point
-        Vec4 c0;
-        Mat3 rot;
-        Vec4 d;
-        GetObjectPoolLaunchTransform(launch, &c0, rot.r, 0);
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(c0));
-        heading->yaw = ArctangentOfRatio(d.y, d.x);
-        heading->pitch = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d)))));
+        Vec4 launchPos;
+        Mat3 launchRot;
+        Vec4 toAim;
+        GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, 0);
+        Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
+        heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
+        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
     }
 }
 
-// When the state walker's current and target keys are both 0x359 and the pool has a chosen object,
-// sets the walker's target to 0x35A.
+// On the fire buttons: once the walker has settled on PLAYER_LINKED_KEY_AIMING and the pool has an
+// object chosen, walks on to PLAYER_LINKED_KEY_FIRE.
 void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self)
 {
-    s32 a;
-    s32 b;
-    GetStateWalkerCurrentKey(self->stateWalker, &a);
-    GetStateWalkerTargetKey(self->stateWalker, &b);
-    if (a == 0x359 && b == a) {
+    s32 currentKey;
+    s32 targetKey;
+    GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
+    GetStateWalkerTargetKey(self->stateWalker, &targetKey);
+    if (currentKey == PLAYER_LINKED_KEY_AIMING && targetKey == currentKey) {
         if (HasObjectPoolChoice(self->pool) != 0) {
-            SetStateWalkerTarget(self->stateWalker, 0x35A);
+            SetStateWalkerTarget(self->stateWalker, PLAYER_LINKED_KEY_FIRE);
         }
     }
 }
 
-// Passes the notification to the switched collider and, for kind 0x13, reacts to the message code:
-// 0x35B from the state walker's player launches an object of the pool; from the agent's player code
-// 0x15E sets pressArmed and 0x15F clears it.
-void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind, MessageBody* rec)
+// Class slot HandleNotification: passes it to the switched collider and, for an animation marker,
+// launches the pool's chosen object on the walker animation's LAUNCH marker, or sets and clears
+// pressArmed on the agent animation's ARM and DISARM markers.
+void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind, MessageBody* message)
 {
-    HandleSwitchedColliderNotification(self, kind, rec);
-    if (kind == 0x13) {
-        StateWalker* dev = self->stateWalker;
-        s32 id = rec->sourceId;
-        if (id == (s32)dev->player) {
-            if (rec->code == 0x35B) {
+    HandleSwitchedColliderNotification(self, kind, message);
+    if (kind == PLAYER_LINKED_NOTIFY_MARKER) {
+        StateWalker* walker = self->stateWalker;
+        s32 source = message->sourceId;
+        if (source == (s32)walker->player) {
+            if (message->code == PLAYER_LINKED_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
-        } else if (((Agent*)self->agent) != 0 && id == (s32)((Agent*)self->agent)->statePlayer) {
-            s32 k = rec->code;
-            if (k != 0x15E) {
-                if (k == 0x15F) {
-                    self->pressArmed = 0;
-                }
-            } else {
+        } else if (((Agent*)self->agent) != 0 && source == (s32)((Agent*)self->agent)->statePlayer) {
+            s32 code = message->code;
+            switch (code) {
+            case PLAYER_LINKED_MESSAGE_ARM:
                 self->pressArmed = 1;
+                break;
+            case PLAYER_LINKED_MESSAGE_DISARM:
+                self->pressArmed = 0;
+                break;
             }
         }
     }
 }
 
-// A collider may contact other when the ordinary collider test allows it or other is in the collider's
-// pool.
+// Class slot TestMayContact: the ordinary collider test, and also any object of its pool (what it
+// launches).
 s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* other)
 {
     if (TestCollidersMayContact(self, (Collider*)other)) {
         return 1;
     }
     if (self->pool != 0) {
-        s32 r = IsObjectInPool(self->pool, (BaseObject*)other);
-        if (r != 0) {
+        s32 inPool = IsObjectInPool(self->pool, (BaseObject*)other);
+        if (inPool != 0) {
             return 1;
         }
     }
     return 0;
 }
 
-// Starts an effect: through the linked agent's method 0x148 when there is an agent, else as a
+// Class slot StartEffect: through its agent's startEffect when it has an agent, else as a
 // switched collider's.
 void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, PlacedObject* other)
 {
@@ -473,71 +505,74 @@ void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, Place
     }
 }
 
-// Gives back zero interact flags: this collider never interacts.
+// Class slot GetInteractFlags: none; this collider never interacts.
 void GetPlayerLinkedColliderInteractFlags(PlayerLinkedCollider* self, void* other, ZeroPair* out)
 {
     out->lo = 0;
     out->hi = 0;
 }
 
-// The collider's target, or the collider itself when it has none.
+// Class slot GetTarget: the object it stands for, or the collider itself when it has none.
 void* GetPlayerLinkedColliderTarget(PlayerLinkedCollider* self) { return self->target ? self->target : self; }
 
-// Initialises the arc element (its kinds 0x1A and the other one mirror each other): size 160 by
-// 125.4, the edge positions and the 57 points, each with an angular step of 1/57 and its start
-// state.
+// Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
+// SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc
+// stands against and its centre, the 57 points down the half circle and the rates of their flicker.
 void InitArcPoints(HeldItemSparkle* self, s32 kind)
 {
     self->w = 160.0f;
     self->h = 125.4f;
     self->lineLen = self->lineLen2 = 3.3000002f;
     InitScreenElement(self, kind);
-    // Which way the half circle bulges: away from the left edge for kind 0x1A, from the right
-    // for the other
+    // Which way the half circle bulges: the left arc stands against its box's left edge with its
+    // centre one radius in from the right, the right arc the other way round
     f32 sign;
-    if (kind == 0x1A) {
+    if (kind == SCREEN_ELEMENT_LEFT_ARC) {
         self->edgeTo = 0.0f;
-        self->edgeFrom = self->w - 62.7f;
+        self->edgeFrom = self->w - ARC_RADIUS;
         sign = 1.0f;
     } else {
         self->edgeTo = self->w;
-        self->edgeFrom = 62.7f;
+        self->edgeFrom = ARC_RADIUS;
         sign = -1.0f;
     }
-    // The 57 points down the half circle, alternately dim and grey, each with random flicker
-    // rates (livelier for kind 0x1A)
-    f32 step = 1.0f / 57.0f;
+    // The 57 points down the unit half circle (y from -1 to 1), alternately dark and grey at
+    // alpha 0x30, each with random flicker rates (livelier for the left arc); each point is also
+    // the previous one's next
+    f32 step = 1.0f / ARC_POINT_COUNT;
     s32 i = 0;
     u32 dim = 0x30000000;
-    s32 special = 0x1A;
-    ArcPointStep* p;
-    for (p = (ArcPointStep*)(self->pts - 1); i < 0x39; i++) {
+    s32 special = SCREEN_ELEMENT_LEFT_ARC;
+    ArcPointStep* view;
+    for (view = (ArcPointStep*)(self->pts - 1); i < ARC_POINT_COUNT; i++) {
         f32 t = (f32)i * step;
         f32 y = t + t - 1.0f;
-        p->y = y;
-        p->x = sign * Fpu::Sqrt(1.0f - y * y);
-        p->colorA = p->colorB = (i & 1) ? dim : 0x30808080;
-        p->level = p->target = 0.0f;
+        view->y = y;
+        view->x = sign * Fpu::Sqrt(1.0f - y * y);
+        view->colorA = view->colorB = (i & 1) ? dim : 0x30808080;
+        view->level = view->target = 0.0f;
         if (self->index == special) {
-            p->rateA = RandomFloatInRange(0.6f, 0.8f);
-            p->rateB = RandomFloatInRange(0.4f, 0.6f);
-            p->rateC = RandomFloatInRange(0.05f, 0.2f);
+            view->rateA = RandomFloatInRange(0.6f, 0.8f);
+            view->rateB = RandomFloatInRange(0.4f, 0.6f);
+            view->rateC = RandomFloatInRange(0.05f, 0.2f);
         } else {
-            p->rateA = RandomFloatInRange(0.3f, 0.4f);
-            p->rateB = RandomFloatInRange(0.2f, 0.3f);
-            p->rateC = RandomFloatInRange(0.1f, 0.4f);
+            view->rateA = RandomFloatInRange(0.3f, 0.4f);
+            view->rateB = RandomFloatInRange(0.2f, 0.3f);
+            view->rateC = RandomFloatInRange(0.1f, 0.4f);
         }
         if (i != 0) {
-            p->previousNextY = p->y;
-            p->previousNextX = p->x;
+            view->previousNextY = view->y;
+            view->previousNextX = view->x;
         }
-        // address arithmetic: steps to the next 0x2C-byte record (p++ changes retail's code)
-        p = (ArcPointStep*)((u8*)p + 0x2C);
+        // address arithmetic: one SparklePoint on; walking a SparklePoint* `previous` (with
+        // previous + 1 or previous[1] for the point) gives other code
+        view = (ArcPointStep*)((u8*)view + sizeof(SparklePoint));
     }
-    self->pts[56].nextY = 1.0f;
-    self->pts[56].nextX = 0.0f;
+    // The last point leads to the bottom of the circle
+    self->pts[ARC_POINT_COUNT - 1].nextY = 1.0f;
+    self->pts[ARC_POINT_COUNT - 1].nextX = 0.0f;
     // The rates of the pulse that runs along the arc
-    if (self->index == 0x1A) {
+    if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
         self->pulseA = RandomFloatInRange(1.0f, 1.4f);
         self->pulseB = RandomFloatInRange(0.6f, 0.8f);
         self->pulseC = RandomFloatInRange(0.1f, 0.2f);
@@ -548,8 +583,9 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     }
 }
 
-// Creates the arc's sprite: a cone volume object (class 0x51) in mode 1 with the global cone volume
-// colour, angles and levels and the arc's own range.
+// Class slot SetupText of the arcs: makes the arc's sprite, a cone volume (class 0x51) in mode 1
+// with the shared cone volume colour, angles and levels and the arcs' range, kept out of the world
+// until the arc shows it.
 void CreateArcSprite(HeldItemSparkle* self)
 {
     SetupScreenElementText(self);
@@ -563,67 +599,76 @@ void CreateArcSprite(HeldItemSparkle* self)
     SetConeVolumeThirdAngle((ConeVolume*)self->sprite, g_coneVolumeThirdAngle);
     SetConeVolumeRange((ConeVolume*)self->sprite, (U64P*)g_arcSpriteRange);
     SetConeVolumeValue((ConeVolume*)self->sprite, 1);
-    ((ConeSprite*)self->sprite)->vtbl[7](self->sprite);
+    ((BaseObject*)self->sprite)->desc->removeFromParent((BaseObject*)self->sprite);
 }
 
-// Gives back the first and one-past-last of the arc's 57 points that are visible: size (0 to 1) of
-// the 57 points, centred.
-void GetArcVisibleRange(HeldItemSparkle* self, s32* first, s32* second) { s32 n = (s32)(self->size * 57.0f); s32 half = (57 - n) / 2; *first = half; *second = half + n; }
-
-// Writes the GIF vertices of the arc's outline: in display mode 4 a plain rectangle at the
-// element's shown position and size (with the y scale for the screen), otherwise the visible part
-// of the arc, between the arc's two edges, as a strip.
-void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* c, s32 k)
+// The first and one-past-last of the arc's points that are shown: the middle `size` (0 to 1) of
+// them.
+void GetArcVisibleRange(HeldItemSparkle* self, s32* first, s32* last)
 {
-    if (g_displayMode == 4) {
-        f32 y = self->shownY;
-        f32 x = self->shownX;
-        s32 x0 = (s32)((x + 1728.0f) * 16.0f);
-        s32 y0 = (s32)((y * 0.45454547f + 1936.0f) * 16.0f);
-        AddGifXyzfNoDrawEntry(c, x0, y0, k, 0);
-        AddGifXyzfNoDrawEntry(c, x0, (s32)(((y + self->h) * 0.45454547f + 1936.0f) * 16.0f), k, 0);
-        AddGifXyzfEntry(c, (s32)(((x + self->w) + 1728.0f) * 16.0f), y0, k, 0);
-        y = y + self->h;
-        x = x + self->w;
-        AddGifXyzfEntry(c, (s32)((x + 1728.0f) * 16.0f), (s32)((y * 0.45454547f + 1936.0f) * 16.0f), k, 0);
+    s32 shown = (s32)(self->size * ARC_POINT_COUNT);
+    s32 start = (ARC_POINT_COUNT - shown) / 2;
+    *first = start;
+    *last = start + shown;
+}
+
+// Writes the vertices of the arc's backing at depth `depth` (DrawArcOutlinePacket): while the
+// Binocucom shows a cutscene caption, the element's whole box; otherwise a strip between the arc's
+// edge and the shown part of its half circle, one row per point.
+void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* packet, s32 depth)
+{
+    if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        f32 top = self->shownY;
+        f32 left = self->shownX;
+        s32 gsLeft = GIF_SCREEN_X(left);
+        s32 gsTop = GIF_SCREEN_Y(top);
+        AddGifXyzfNoDrawEntry(packet, gsLeft, gsTop, depth, 0);
+        AddGifXyzfNoDrawEntry(packet, gsLeft, GIF_SCREEN_Y(top + self->h), depth, 0);
+        AddGifXyzfEntry(packet, GIF_SCREEN_X(left + self->w), gsTop, depth, 0);
+        AddGifXyzfEntry(packet, GIF_SCREEN_X(left + self->w), GIF_SCREEN_Y(top + self->h), depth, 0);
     } else {
-        s32 r[2];
-        GetArcVisibleRange(self, &r[0], &r[1]);
-        if (r[0] != r[1]) {
-            f32 a = self->y + 62.7f;
-            f32 b = self->x + self->edgeTo;
-            f32 bx = self->x + self->edgeFrom;
-            s32 x0, y0, i;
-            f32 t;
-            y0 = (s32)(((a + self->pts[r[0]].y * 62.7f) * 0.45454547f + 1936.0f) * 16.0f);
-            x0 = (s32)((b + 1728.0f) * 16.0f);
-            t = bx + self->pts[r[0]].x * 62.7f;
-            AddGifXyzfNoDrawEntry(c, x0, y0, k, 0);
-            AddGifXyzfNoDrawEntry(c, (s32)((t + 1728.0f) * 16.0f), y0, k, 0);
-            for (i = r[0]; i < r[1]; i++) {
-                SparklePoint* p = &self->pts[i];
-                t = bx + p->nextX * 62.7f;
-                s32 x = (s32)((b + 1728.0f) * 16.0f);
-                y0 = (s32)(((a + p->nextY * 62.7f) * 0.45454547f + 1936.0f) * 16.0f);
-                AddGifXyzfEntry(c, x, y0, k, 0);
-                AddGifXyzfEntry(c, (s32)((t + 1728.0f) * 16.0f), y0, k, 0);
+        s32 range[2];
+        GetArcVisibleRange(self, &range[0], &range[1]);
+        if (range[0] != range[1]) {
+            f32 centerY = self->y + ARC_RADIUS;
+            f32 edgeX = self->x + self->edgeTo;
+            f32 centerX = self->x + self->edgeFrom;
+            s32 gsEdgeX, gsY, i;
+            f32 pointX;
+            // The first row: the edge and the first shown point
+            gsY = GIF_SCREEN_Y(centerY + self->pts[range[0]].y * ARC_RADIUS);
+            gsEdgeX = GIF_SCREEN_X(edgeX);
+            pointX = centerX + self->pts[range[0]].x * ARC_RADIUS;
+            AddGifXyzfNoDrawEntry(packet, gsEdgeX, gsY, depth, 0);
+            AddGifXyzfNoDrawEntry(packet, GIF_SCREEN_X(pointX), gsY, depth, 0);
+            // Then a row for each shown point's next one
+            for (i = range[0]; i < range[1]; i++) {
+                SparklePoint* point = &self->pts[i];
+                pointX = centerX + point->nextX * ARC_RADIUS;
+                // the edge converted again for each row: reusing gsEdgeX changes retail's code
+                s32 rowEdgeX = GIF_SCREEN_X(edgeX);
+                gsY = GIF_SCREEN_Y(centerY + point->nextY * ARC_RADIUS);
+                AddGifXyzfEntry(packet, rowEdgeX, gsY, depth, 0);
+                AddGifXyzfEntry(packet, GIF_SCREEN_X(pointX), gsY, depth, 0);
             }
         }
     }
 }
 
+// One channel of a colour taken `amount` (0 to 1) of the way from `from` to `to`, rounding toward
+// `to` (the 0.999).
 struct ColorLerp {
-    static u8 Of(s32 a, s32 b, f32 t)
+    static u8 Of(s32 from, s32 to, f32 amount)
     {
-    if (a == b) return b;
-    if (a < b) return a + (s32)(t * ((f32)b + 0.999f - (f32)a));
-    return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
+        if (from == to) return to;
+        if (from < to) return from + (s32)(amount * ((f32)to + 0.999f - (f32)from));
+        return to + (s32)((1.0f - amount) * ((f32)from + 0.999f - (f32)to));
     }
 };
 
-// The arc's points: a quad from the edge to each point, coloured from its own colour toward
-// grey by its level, then sparkles scattered at random over each point's span, more the
-// brighter it is.
+// Writes the arc's points (DrawArcTickPacket): a quad from the arc's edge to each shown point,
+// its colour taken from the point's own toward grey by its level, then sparkle dots scattered at
+// random over each point's span, more the brighter the point.
 void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
 {
     s32 first, last;
@@ -631,56 +676,57 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     if (first == last) {
         return;
     }
-    f32 x0 = self->x + self->edgeFrom;
-    f32 y0 = self->y + 62.7f;
-    f32 xe = self->x + self->edgeTo;
-    // A quad from the edge to each point, coloured from the point's own colour toward grey by its
-    // level
-    BeginGifTag(buf, 0x44, 5, 0x44441);
+    f32 centerX = self->x + self->edgeFrom;
+    f32 centerY = self->y + ARC_RADIUS;
+    f32 edgeX = self->x + self->edgeTo;
+    // A blended strip quad from the edge to each point: its colour, then four corners
+    BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
-        SparklePoint* p = &self->pts[i];
-        f32 xa = x0 + p->x * 62.7f;
-        f32 xb = x0 + p->nextX * 62.7f;
-        f32 ya = y0 + p->y * 62.7f;
-        f32 yb = y0 + p->nextY * 62.7f;
-        Rgba4 c;
+        SparklePoint* point = &self->pts[i];
+        f32 pointX = centerX + point->x * ARC_RADIUS;
+        f32 nextX = centerX + point->nextX * ARC_RADIUS;
+        f32 pointY = centerY + point->y * ARC_RADIUS;
+        f32 nextY = centerY + point->nextY * ARC_RADIUS;
+        Rgba4 color;
         {
-            Rgba4 a = *(Rgba4*)&p->colorB;
-            Rgba4 b = *(Rgba4*)g_arcGreyColor;
-            f32 t = p->level;
-            Rgba4 m;
-            m.r = ColorLerp::Of(a.r, b.r, t);
-            m.g = ColorLerp::Of(a.g, b.g, t);
-            m.b = ColorLerp::Of(a.b, b.b, t);
-            m.a = ColorLerp::Of(a.a, b.a, t);
-            c = m;
+            Rgba4 from = *(Rgba4*)&point->colorB;
+            Rgba4 to = *(Rgba4*)g_arcGreyColor;
+            f32 amount = point->level;
+            Rgba4 mixed;
+            mixed.r = ColorLerp::Of(from.r, to.r, amount);
+            mixed.g = ColorLerp::Of(from.g, to.g, amount);
+            mixed.b = ColorLerp::Of(from.b, to.b, amount);
+            mixed.a = ColorLerp::Of(from.a, to.a, amount);
+            color = mixed;
         }
-        AddGifRgbaEntry(buf, *(u32*)&c);
-        s32 sx = GIF_SCREEN_X(xe);
-        s32 sya = GIF_SCREEN_Y(ya);
-        AddGifXyzfEntry(buf, sx, sya, 0, 0);
-        AddGifXyzfEntry(buf, GIF_SCREEN_X(xa), sya, 0, 0);
-        s32 syb = GIF_SCREEN_Y(yb);
-        AddGifXyzfEntry(buf, sx, syb, 0, 0);
-        AddGifXyzfEntry(buf, GIF_SCREEN_X(xb), syb, 0, 0);
+        AddGifRgbaEntry(buf, *(u32*)&color);
+        s32 gsEdgeX = GIF_SCREEN_X(edgeX);
+        s32 gsPointY = GIF_SCREEN_Y(pointY);
+        AddGifXyzfEntry(buf, gsEdgeX, gsPointY, 0, 0);
+        AddGifXyzfEntry(buf, GIF_SCREEN_X(pointX), gsPointY, 0, 0);
+        s32 gsNextY = GIF_SCREEN_Y(nextY);
+        AddGifXyzfEntry(buf, gsEdgeX, gsNextY, 0, 0);
+        AddGifXyzfEntry(buf, GIF_SCREEN_X(nextX), gsNextY, 0, 0);
     }
-    // Then sparkle points scattered over each point's span, more the brighter it is
-    BeginGifTag(buf, 0, 1, 1);
+    // Then the sparkles: black at alpha 0x80, as points (primitive 0)
+    BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
     AddGifRgbaEntry(buf, 0x80000000);
-    BeginGifTag(buf, 0, 1, 4);
+    BeginGifTag(buf, 0, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
-        SparklePoint* p = &self->pts[i];
-        s32 n = (s32)(p->level * 3.999f) + 2;
-        if (n != 0) {
-            f32 xa = x0 + p->x * 62.7f;
-            f32 xb = x0 + p->nextX * 62.7f;
-            f32 lo = xb <? (xe < xa ? xe : xa);
-            f32 hi = xb >? (xa < xe ? xe : xa);
-            f32 ya = y0 + p->y * 62.7f;
-            f32 yb = y0 + p->nextY * 62.7f;
-            for (s32 j = 0; j < n; j++) {
-                f32 x = RandomFloatInRange(lo, hi);
-                f32 y = RandomFloatInRange(ya, yb);
+        SparklePoint* point = &self->pts[i];
+        s32 sparkles = (s32)(point->level * 3.999f) + 2;
+        if (sparkles != 0) {
+            // Each over the box between the edge, the point and its next one
+            f32 pointX = centerX + point->x * ARC_RADIUS;
+            f32 nextX = centerX + point->nextX * ARC_RADIUS;
+            // GNU minimum and maximum: the ternaries alone, or in another order, change retail's code
+            f32 left = nextX <? (edgeX < pointX ? edgeX : pointX);
+            f32 right = nextX >? (pointX < edgeX ? edgeX : pointX);
+            f32 pointY = centerY + point->y * ARC_RADIUS;
+            f32 nextY = centerY + point->nextY * ARC_RADIUS;
+            for (s32 j = 0; j < sparkles; j++) {
+                f32 x = RandomFloatInRange(left, right);
+                f32 y = RandomFloatInRange(pointY, nextY);
                 AddGifXyzfEntry(buf, GIF_SCREEN_X(x), GIF_SCREEN_Y(y), 0, 0);
             }
         }
@@ -696,85 +742,118 @@ struct FadeClamp {
     }
 };
 
-// Writes the GIF vertex data for the arc's tick marks: the colour is blended from
-// g_binocucomBlue to g_binocucomDarkBlue by a fade value that moves over 0.2 s (fade 0 up, fade 1
-// down) since fadeSince, then each visible tick's vertices are added.
+// HeldItemSparkle::fade and HeldItemSparkle::phase.
+enum ArcFade { ARC_FADE_IN = 0, ARC_FADE_OUT = 1 };
+enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING = 2, ARC_PHASE_GONE = 3 };
+
+// The arc grows and shrinks in 0.2 s; the tick colour fades in the same time.
+#define ARC_GROW_RATE 5.0f
+#define ARC_SOUND_GROW 0x8C
+#define ARC_SOUND_SHRINK 0x8D
+
+// The flag (bit 32 of PlacedObject::flags) an arc sets on the object it holds and on its special
+// object, and clears when it lets them go [inference: drawn by the arc, not by the world].
+#define ARC_HELD_OBJECT_FLAG (1ULL << 32)
+
+// The GS settings of the arc's packets. Each test passes every pixel (the depth test always, the
+// alpha test never with what it writes picked by the fail mode).
+#define ARC_TEST_DRAW_ALL GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
+#define ARC_TEST_COLOR_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+#define ARC_TEST_DEPTH_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+// Depth only, and only where the destination's alpha bit is set
+#define ARC_TEST_DEPTH_ONLY_MARKED GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
+// (0 - 0) * Ad + Cd: the colour stays, only the source's alpha is written
+#define ARC_ALPHA_KEEP_COLOR GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST)
+#define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 223)
+enum { ARC_DEPTH_NEAREST = 0x0FFFFFF0 };
+// The screen, in the units of a screen element
+#define ARC_SCREEN_WIDTH 640.0f
+#define ARC_SCREEN_HEIGHT 492.80002f
+// From element units to pixels: x is already in pixels, y has 224 lines for 492.8 units
+#define ARC_PIXEL_X_SCALE 0.003125f         // 2 / 640, to the -1..1 of the projection
+#define ARC_PIXEL_Y_SCALE 0.00405844161f    // 2 / 492.8
+#define ARC_LINES_PER_UNIT 0.45454547f
+
+// Writes the arc's ticks: one blended strip, its colour g_binocucomBlue toward
+// g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
+// first visible point, a tick pointing out from each visible point, to a cap past the last.
 void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
 {
-    Rgba4 c;
-    f32 t;
-    // Fade 0 brightens over 0.2 s, fade 1 dims
+    Rgba4 tickColor;
+    f32 amount;
     switch (self->fade) {
-    case 0:
-        t = FadeClamp::Of((g_elapsedTime - self->fadeSince) * 5.0f, 0.0f, 1.0f);
+    case ARC_FADE_IN:
+        amount = FadeClamp::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
-    case 1:
-        t = FadeClamp::Of(1.0f - (g_elapsedTime - self->fadeSince) * 5.0f, 0.0f, 1.0f);
+    case ARC_FADE_OUT:
+        amount = FadeClamp::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
-    BeginGifTag(buf, 0, 1, 1);
+    BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
     {
-        Rgba4 a = g_binocucomBlue;
-        Rgba4 b = g_binocucomDarkBlue;
-        Rgba4 r;
-        r.r = ColorLerp::Of(a.r, b.r, t);
-        r.g = ColorLerp::Of(a.g, b.g, t);
-        r.b = ColorLerp::Of(a.b, b.b, t);
-        r.a = ColorLerp::Of(a.a, b.a, t);
-        c = r;
+        Rgba4 from = g_binocucomBlue;
+        Rgba4 to = g_binocucomDarkBlue;
+        Rgba4 mixed;
+        mixed.r = ColorLerp::Of(from.r, to.r, amount);
+        mixed.g = ColorLerp::Of(from.g, to.g, amount);
+        mixed.b = ColorLerp::Of(from.b, to.b, amount);
+        mixed.a = ColorLerp::Of(from.a, to.a, amount);
+        tickColor = mixed;
     }
-    AddGifRgbaEntry(buf, *(u32*)&c);
-    // A strip: the cap at the first point, a tick out from each point, the cap past the last
-    BeginGifTag(buf, 0x44, 1, 4);
-    f32 x0 = self->x + self->edgeFrom;
-    f32 y0 = self->y + 62.7f;
-    f32 xe = self->x + self->edgeTo;
+    AddGifRgbaEntry(buf, *(u32*)&tickColor);
+    BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
+    f32 centerX = self->x + self->edgeFrom;
+    f32 centerY = self->y + ARC_RADIUS;
+    f32 edgeX = self->x + self->edgeTo;
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
-    SparklePoint* e = &self->pts[first];
-    f32 len = self->lineLen;
-    f32 xa = x0 + e->x * 62.7f;
-    f32 xb = x0 + (len + 62.7f) * e->x;
-    f32 ya = y0 + e->y * 62.7f;
-    f32 yb = ya - len;
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(ya), 0, 0);
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(yb), 0, 0);
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xa), GIF_SCREEN_Y(ya), 0, 0);
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xb), GIF_SCREEN_Y(yb), 0, 0);
+    // The first cap: from the edge to the first point, as tall as a tick
+    SparklePoint* point = &self->pts[first];
+    f32 tickLength = self->lineLen;
+    f32 innerX = centerX + point->x * ARC_RADIUS;
+    f32 outerX = centerX + (tickLength + ARC_RADIUS) * point->x;
+    f32 innerY = centerY + point->y * ARC_RADIUS;
+    f32 outerY = innerY - tickLength;
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(edgeX), GIF_SCREEN_Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(edgeX), GIF_SCREEN_Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(innerX), GIF_SCREEN_Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(outerX), GIF_SCREEN_Y(outerY), 0, 0);
+    // A tick from each point straight out from the centre
     for (s32 i = first; i < last; i++) {
-        e = &self->pts[i];
-        xa = x0 + e->x * 62.7f;
-        ya = y0 + e->y * 62.7f;
-        xb = x0 + (self->lineLen + 62.7f) * e->x;
-        yb = y0 + (self->lineLen + 62.7f) * e->y;
-        AddGifXyzfEntry(buf, GIF_SCREEN_X(xa), GIF_SCREEN_Y(ya), 0, 0);
-        AddGifXyzfEntry(buf, GIF_SCREEN_X(xb), GIF_SCREEN_Y(yb), 0, 0);
+        point = &self->pts[i];
+        innerX = centerX + point->x * ARC_RADIUS;
+        innerY = centerY + point->y * ARC_RADIUS;
+        outerX = centerX + (self->lineLen + ARC_RADIUS) * point->x;
+        outerY = centerY + (self->lineLen + ARC_RADIUS) * point->y;
+        AddGifXyzfEntry(buf, GIF_SCREEN_X(innerX), GIF_SCREEN_Y(innerY), 0, 0);
+        AddGifXyzfEntry(buf, GIF_SCREEN_X(outerX), GIF_SCREEN_Y(outerY), 0, 0);
     }
-    xa = x0 + e->nextX * 62.7f;
-    ya = y0 + e->nextY * 62.7f;
-    yb = ya + self->lineLen;
-    xb = x0 + (self->lineLen + 62.7f) * e->nextX;
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xa), GIF_SCREEN_Y(ya), 0, 0);
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xb), GIF_SCREEN_Y(yb), 0, 0);
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(ya), 0, 0);
-    AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(yb), 0, 0);
+    // The last cap: from the place after the last point back to the edge
+    innerX = centerX + point->nextX * ARC_RADIUS;
+    innerY = centerY + point->nextY * ARC_RADIUS;
+    outerY = innerY + self->lineLen;
+    outerX = centerX + (self->lineLen + ARC_RADIUS) * point->nextX;
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(innerX), GIF_SCREEN_Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(outerX), GIF_SCREEN_Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(edgeX), GIF_SCREEN_Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, GIF_SCREEN_X(edgeX), GIF_SCREEN_Y(outerY), 0, 0);
 }
 
-// When drawing the arc is allowed, writes a GIF tag with two register writes (0x47, 0x42) and then
-// the arc's point and tick vertices to the GS packet.
+// The arc element's draw: when the menus allow it, sets the colour-only test and the usual blend,
+// then writes the arc's points and ticks to the GS packet.
 void DrawArc(HeldItemSparkle* self)
 {
-    PacketWriter* s = &g_gsPacketWriter;
+    PacketWriter* gs = &g_gsPacketWriter;
     if (IsArcDrawAllowed()) {
-        BeginGifTag(s, 0, 1, 0xE);
-        AddGifRegisterWrite(s, 0x47, 0x31001);
-        AddGifRegisterWrite(s, 0x42, 0x44);
-        WriteArcPointVertices(self, s);
-        WriteArcTickVertices(self, s);
+        BeginGifTag(gs, 0, 1, GIF_REG_AD);
+        AddGifRegisterWrite(gs, GS_TEST_1, ARC_TEST_COLOR_ONLY);
+        AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+        WriteArcPointVertices(self, gs);
+        WriteArcTickVertices(self, gs);
     }
 }
 
-// Sets the arc's fade state and notes the elapsed time it changed at.
+// Sets the arc's fade direction and notes when it changed (WriteArcTickVertices fades from then).
 void SetArcFade(HeldItemSparkle* self, s32 fade)
 {
     if (fade != self->fade) {
@@ -783,164 +862,160 @@ void SetArcFade(HeldItemSparkle* self, s32 fade)
     }
 }
 
-// Makes the arc's target its current object: the old one gets its method 3 (unless it is the
-// special object in display mode 4), the new one its method 2, the tree-records value (not in mode
-// 4) and flag bit 32 of its flags.
+// Takes hold of the arc's target: the object held so far goes back out of its parent's list
+// (unless, in a cutscene caption, it is the special object), and the target goes into it, gets
+// the arc as its tree records' value (not in a cutscene caption) and the arc's flag.
 void ApplyArcTarget(HeldItemSparkle* self)
 {
-    PlacedObject* cur = (PlacedObject*)self->current;
-    if ((PlacedObject*)self->target == cur) {
+    PlacedObject* held = (PlacedObject*)self->current;
+    if ((PlacedObject*)self->target == held) {
         return;
     }
-    if (cur != 0) {
-        if (!(g_displayMode == 4 && cur == (PlacedObject*)self->special)) {
-            cur->desc->removeFromParent(cur);
+    if (held != 0) {
+        if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && held == (PlacedObject*)self->special)) {
+            held->desc->removeFromParent(held);
         }
     }
     self->current = self->target;
     if (self->current != 0) {
         ((PlacedObject*)self->current)->desc->addToParent((PlacedObject*)self->current);
-        if (g_displayMode != 4) {
+        if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             SetObjectTreeRecordsValue((PlacedObject*)self->current, self);
         }
-        ((PlacedObject*)self->current)->flags |= 0x100000000UL;
+        ((PlacedObject*)self->current)->flags |= ARC_HELD_OBJECT_FLAG;
     }
 }
 
-// Changes the arc's phase: 0 plays sound 0x8C and resets the 57 points to full level with random
-// targets and fixed rates, 2 plays sound 0x8D, and the other phases set their own point levels.
-void SetArcPhase(HeldItemSparkle* self, s32 mode)
+// Changes the arc's phase and notes when. Growing plays its sound and flares every point (full
+// level, easing toward a faint random target at fixed speeds); shrinking plays its sound; full
+// sets the size to 1; gone sets it to 0 and takes hold of the target.
+void SetArcPhase(HeldItemSparkle* self, s32 phase)
 {
-    if (mode == self->phase) {
+    if (phase == self->phase) {
         return;
     }
-    switch (mode) {
-    // Growing: every point flares and settles back
-    case 0: {
-        StartSoundEffect(0x8C, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        for (s32 i = 0; i < 57; i++) {
-            SparklePoint* e = &self->pts[i];
-            e->level = 1.0f;
-            e->target = RandomFloatInRange(0.0f, 0.05f);
-            e->rateA = 1.0f;
-            e->rateB = 0.6f;
-            e->rateC = 0.2f;
+    switch (phase) {
+    case ARC_PHASE_GROWING: {
+        StartSoundEffect(ARC_SOUND_GROW, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        for (s32 i = 0; i < ARC_POINT_COUNT; i++) {
+            SparklePoint* point = &self->pts[i];
+            point->level = 1.0f;
+            point->target = RandomFloatInRange(0.0f, 0.05f);
+            point->rateA = 1.0f;
+            point->rateB = 0.6f;
+            point->rateC = 0.2f;
         }
         break;
     }
-    // Shrinking
-    case 2:
-        StartSoundEffect(0x8D, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case ARC_PHASE_SHRINKING:
+        StartSoundEffect(ARC_SOUND_SHRINK, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
-    // Fully grown
-    case 1:
+    case ARC_PHASE_FULL:
         self->size = 1.0f;
         break;
-    // Gone: the target becomes the current object
-    case 3:
+    case ARC_PHASE_GONE:
         self->size = 0.0f;
         ApplyArcTarget(self);
         break;
     }
-    self->phase = mode;
+    self->phase = phase;
     self->phaseSince = g_gameClock.elapsed;
 }
 
-// Sets the arc's screen element mode; on leaving mode 0 it sets the element's offset and size by
-// the display mode (640 by 360 in mode 4, 160 by 125.4 otherwise), and with mode 2 it restarts the
-// phase 3.
-void SetArcMode(HeldItemSparkle* self, s32 value)
+// Sets the arc's screen element mode. Coming out of hidden it takes its place and size: the whole
+// screen in a cutscene caption, otherwise 160 by 125.4 raised by 20. Shown outside a cutscene
+// caption it starts gone (the phase reset first so the change takes).
+void SetArcMode(HeldItemSparkle* self, s32 mode)
 {
-    s32 old = self->mode;
-    SetScreenElementMode(self, value);
-    if (old == value) return;
-    if (old != 0) goto done;
-    if (g_displayMode == 4) {
-        self->place->dy = 0.0f;
-        SetScreenElementSize(self, 640.0f, 360.0f);
-    } else {
-        self->place->dy = -20.0f;
-        SetScreenElementSize(self, 160.0f, 125.4f);
+    s32 oldMode = self->mode;
+    SetScreenElementMode(self, mode);
+    if (oldMode == mode) return;
+    if (oldMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+        if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+            self->place->dy = 0.0f;
+            SetScreenElementSize(self, 640.0f, 360.0f);
+        } else {
+            self->place->dy = -20.0f;
+            SetScreenElementSize(self, 160.0f, 125.4f);
+        }
     }
-done:
-    if (value != 2) return;
-    if (g_displayMode == 4) return;
+    if (mode != SCREEN_ELEMENT_MODE_SHOWN) return;
+    if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) return;
     self->phase = -1;
-    SetArcPhase(self, 3);
+    SetArcPhase(self, ARC_PHASE_GONE);
 }
 
-// Per-frame update of the arc screen element (a ring of 57 points): works out the mode and phase
-// from whether it has a current and a target object and the display mode, calls SetArcMode and
-// SetArcPhase, and steps each point's level and target by their rates.
+// Per-frame update of the arc: picks its mode and phase from the objects it has (a held one, a
+// target) and the Binocucom screen, grows or shrinks it, and outside a cutscene caption runs a
+// pulse along it that brightens the point it reaches while every point eases back toward a faint
+// random level. The left arc's pulse and points are livelier.
 void UpdateArc(HeldItemSparkle* self)
 {
     UpdateScreenElementSlide(self);
-    s32 state = self->mode;
-    s32 sub = self->phase;
-    switch (state)
+    s32 mode = self->mode;
+    s32 phase = self->phase;
+    switch (mode)
     {
-    // Hidden: shown at once for a current object, or sliding in for a target when D_00270448
-    // allows it
-    case 0:
+    // Hidden: shown at once with a held object, sliding in for a target while the Binocucom
+    // screen shows
+    case SCREEN_ELEMENT_MODE_HIDDEN:
         if (self->current != 0)
         {
-            state = 2;
+            mode = SCREEN_ELEMENT_MODE_SHOWN;
         }
         else if (self->target != 0)
         {
-            state = D_00270448 != 0;
+            mode = g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN;
         }
         break;
-    // Sliding out: the arc stays gone
-    case 3:
-        sub = 3;
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        phase = ARC_PHASE_GONE;
         break;
-    // Shown: the arc grows (phase 0), stays (1), shrinks (2) or waits for a new target (3)
-    case 2:
-        switch (sub)
+    case SCREEN_ELEMENT_MODE_SHOWN:
+        switch (phase)
         {
-        case 0:
+        case ARC_PHASE_GROWING:
         {
-            f32 f = self->size + g_gameClock.step * 5.0f;
-            self->size = f;
-            if (1.0f <= f)
+            f32 size = self->size + g_gameClock.step * ARC_GROW_RATE;
+            self->size = size;
+            if (1.0f <= size)
             {
                 self->size = 1.0f;
-                sub = 1;
+                phase = ARC_PHASE_FULL;
             }
             break;
         }
-        case 2:
+        case ARC_PHASE_SHRINKING:
         {
-            f32 f = self->size - g_gameClock.step * 5.0f;
-            self->size = f;
-            if (f <= 0.0f)
+            f32 size = self->size - g_gameClock.step * ARC_GROW_RATE;
+            self->size = size;
+            if (size <= 0.0f)
             {
                 self->size = 0.0f;
-                sub = 3;
+                phase = ARC_PHASE_GONE;
             }
             break;
         }
-        case 3:
+        // Gone: grows again for a new target, else slides out
+        case ARC_PHASE_GONE:
             if (self->target != 0)
             {
-                sub = 0;
+                phase = ARC_PHASE_GROWING;
             }
             else
             {
-                state = 3;
+                mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
             }
             break;
         }
-        // A pulse runs along the arc brightening the point it reaches, while each point's
-        // level eases toward a random low target
-        if (g_displayMode != 4)
+        if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION)
         {
+            // The pulse runs from 0 to its target; there it starts again at 1 with new speeds
             self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
                 self->pulse = 1.0f;
-                if (self->index == 0x1A)
+                if (self->index == SCREEN_ELEMENT_LEFT_ARC)
                 {
                     self->pulseA = RandomFloatInRange(1.0f, 1.4f);
                     self->pulseB = RandomFloatInRange(0.6f, 0.8f);
@@ -953,56 +1028,46 @@ void UpdateArc(HeldItemSparkle* self)
                     self->pulseC = RandomFloatInRange(0.3f, 0.5f);
                 }
             }
-            s32 idx = (s32)(self->pulse * 56.999f);
-            f32 d = RandomFloatInRange(0.1f, 0.2f);
-            if (self->index == 0x1A)
+            // Brighten the point under the pulse (twice as much on the left arc)
+            // (just under the point count, so a pulse of 1 lands on the last point)
+            s32 pulsePoint = (s32)(self->pulse * 56.999f);
+            f32 boost = RandomFloatInRange(0.1f, 0.2f);
+            if (self->index == SCREEN_ELEMENT_LEFT_ARC)
             {
-                d = d + d;
+                boost = boost + boost;
             }
-            f32 lo = 0.0f;
-            f32 hi = 1.0f;
-            f32 v = self->pts[idx].level + d;
-            if (v < lo)
+            self->pts[pulsePoint].level = FadeClamp::Of(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
+            // Each point eases toward its target; one that got there picks new speeds and a new
+            // faint target
+            for (s32 i = 0; i < ARC_POINT_COUNT; i++)
             {
-                v = lo;
-            }
-            else if (hi < v)
-            {
-                v = hi;
-            }
-            self->pts[idx].level = v;
-            s32 big = 0x1A;
-            f32* q;
-            SparklePoint* e;
-            s32 i;
-            for (q = &self->pts[0].rateA, e = self->pts, i = 0; i < 57; q += 11, i++, e++)
-            {
-                if (AreFloatsNearlyEqual(e->level, e->target, 1e-4f) != 0)
+                SparklePoint* point = &self->pts[i];
+                if (AreFloatsNearlyEqual(point->level, point->target, 1e-4f) != 0)
                 {
-                    if (self->index == big)
+                    if (self->index == SCREEN_ELEMENT_LEFT_ARC)
                     {
-                        e->rateA = RandomFloatInRange(0.6f, 0.8f);
-                        e->rateB = RandomFloatInRange(0.4f, 0.6f);
-                        e->rateC = RandomFloatInRange(0.05f, 0.2f);
+                        point->rateA = RandomFloatInRange(0.6f, 0.8f);
+                        point->rateB = RandomFloatInRange(0.4f, 0.6f);
+                        point->rateC = RandomFloatInRange(0.05f, 0.2f);
                     }
                     else
                     {
-                        e->rateA = RandomFloatInRange(0.3f, 0.4f);
-                        e->rateB = RandomFloatInRange(0.2f, 0.3f);
-                        e->rateC = RandomFloatInRange(0.1f, 0.4f);
+                        point->rateA = RandomFloatInRange(0.3f, 0.4f);
+                        point->rateB = RandomFloatInRange(0.2f, 0.3f);
+                        point->rateC = RandomFloatInRange(0.1f, 0.4f);
                     }
-                    e->target = RandomFloatInRange(0.0f, 0.05f);
+                    point->target = RandomFloatInRange(0.0f, 0.05f);
                 }
                 else
                 {
-                    e->level = ApproachValueWithRamp(e->level, e->target, g_gameClock.step, (RampProfile*)q, 0);
+                    point->level = ApproachValueWithRamp(point->level, point->target, g_gameClock.step, (RampProfile*)&point->rateA, 0);
                 }
             }
         }
         break;
     }
-    self->vt->setMode(self, state);
-    SetArcPhase(self, sub);
+    self->vt->setMode(self, mode);
+    SetArcPhase(self, phase);
 }
 
 // A request cleared. Through the inline the request's address is a constant at each use, formed
@@ -1014,11 +1079,13 @@ static inline void ClearArcQueueRequest(ArcQueueRequest* request)
     FillMemory(request, 0, sizeof(*request));
 }
 
-// The arc's frame: while the Binocucom screen shows a cutscene caption (state 4) only a fully grown arc that is fading
-// out; otherwise once the menus are closed. Its held object goes where the arc's box shows it,
-// unprojected at its depth, then (state 2 and 3) 20 above and 150 out from the camera, moved by
-// the stick in state 2, or (state 4) at the special object's point; it is placed there and the
-// outline and the ticks are queued, the camera's zoom put back.
+// Draws the object the arc holds, a 3D portrait in the arc's box: in a cutscene caption only for
+// a full arc fading out, otherwise once the menus are closed, and never while no point shows. The
+// object stands where the arc's box shows it (unprojected at its own depth and zoom), turned
+// toward a point 20 up and 150 to the side of the camera (the left arc's on the other side,
+// moved by its stick in a conversation), or in a cutscene caption placed in the special object's
+// frame. Outside a cutscene caption the draw sits between the outline packet and the tick packet,
+// and the camera's zoom is put back after.
 void QueueArcDraw(HeldItemSparkle* self)
 {
     Vec4 screen;
@@ -1030,13 +1097,13 @@ void QueueArcDraw(HeldItemSparkle* self)
     s32 first;
     s32 last;
     f32 zoom;
-    f32 zoomY;
+    f32 zoomGoal;
 
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (self->fade != 1) {
+        if (self->fade != ARC_FADE_OUT) {
             return;
         }
-        if (self->phase != 1) {
+        if (self->phase != ARC_PHASE_FULL) {
             return;
         }
     } else if (!AreArcMenusClosed()) {
@@ -1049,42 +1116,44 @@ void QueueArcDraw(HeldItemSparkle* self)
     // Draw the held object at its own zoom
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->zoom;
-        zoomY = g_camera->zoomGoal;
+        zoomGoal = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
     }
     // The held object's place in the arc's box, unprojected at its depth
     {
         ArcHeld* held = (ArcHeld*)self->current;
-        f32 sx = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * 0.003125f - 1.0f;
-        f32 sy = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * 0.00405844161f;
-        Vu0::Q(screen) = Vu0::FromFloats(sx, sy, held->depth);
+        f32 screenX = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * ARC_PIXEL_X_SCALE - 1.0f;
+        f32 screenY = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * ARC_PIXEL_Y_SCALE;
+        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, held->depth);
         UnprojectCameraPoint(g_camera, (f32*)&screen, &world);
     }
-    // Turn it toward a point beside the camera (moved by a stick in state 2), or place it at the
-    // special object's point (state 4)
+    // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
+    // square of the stick for a fine touch near the centre), or place it in the special object's frame
     {
-        f32 dist = 150.0f;
+        f32 side = 150.0f;
         f32 height = 20.0f;
         switch (g_binocucomScreen.state) {
         case BINOCUCOM_STATE_CONVERSATION:
-            if (self->index == 0x1A) {
-                dist = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + dist;
+            if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+                side = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
                 height = __builtin_fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
             } else {
-                dist = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + dist;
+                side = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
                 height = __builtin_fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
             }
+            // fall through
         case BINOCUCOM_STATE_FRAMED_CAPTION: {
-            Camera* cam;
-            if (self->index == 0x1A) {
-                dist = -dist;
+            Camera* camera;
+            if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+                side = -side;
             }
-            cam = g_camera;
-            Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(cam->position).q, Vu0::MulX(Vu0::Q(cam->rotationRow2), Vu0::Scalar(height)));
-            Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(cam->rotationRow1), Vu0::Scalar(dist)));
+            camera = g_camera;
+            Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->rotationRow2), Vu0::Scalar(height)));
+            Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
-            BuildBasisFromXAndZHint(&dir, (const Vec4*)&cam->rotationRow2, &basis);
+            BuildBasisFromXAndZHint(&dir, (const Vec4*)&camera->rotationRow2, &basis);
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
+            // Its sprite at the aim point plus the held object's offset turned into the camera's frame
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(*(Mat3*)&g_camera->rotation, Vu0::Q(((ArcHeld*)self->current)->offset)));
             ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
@@ -1093,6 +1162,8 @@ void QueueArcDraw(HeldItemSparkle* self)
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
             PlacedObject* special = (PlacedObject*)self->special;
             Vec4 pos;
+            // No special object: nothing to place it by, so nothing is drawn. The goto joins the
+            // zoom restore retail re-tests (a return here drops that test)
             if (special == 0) {
                 goto done;
             }
@@ -1103,7 +1174,8 @@ void QueueArcDraw(HeldItemSparkle* self)
         }
         }
     }
-    // Queue the outline packet, draw the held object, then queue the closing packet
+    // Queue the outline packet, draw the held object (its flag lifted for the draw), then queue
+    // the tick packet
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ArcQueueRequest request;
         ClearArcQueueRequest(&request);
@@ -1112,10 +1184,10 @@ void QueueArcDraw(HeldItemSparkle* self)
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }
-    ((ArcHeld*)self->current)->flags &= ~((u64)1 << 32);
+    ((ArcHeld*)self->current)->flags &= ~ARC_HELD_OBJECT_FLAG;
     place.scaleX = place.scaleY = 1.0f;
     ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
-    ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
+    ((ArcHeld*)self->current)->flags |= ARC_HELD_OBJECT_FLAG;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ArcQueueRequest request;
         ClearArcQueueRequest(&request);
@@ -1127,13 +1199,15 @@ void QueueArcDraw(HeldItemSparkle* self)
 done:
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         SnapCameraZoom(g_camera, zoom);
-        g_camera->zoomGoal = zoomY;
+        g_camera->zoomGoal = zoomGoal;
     }
 }
 
-// Draw callback of the arc's outline: skips an empty visible range, resets the camera's zoom to the
-// current object's for the draw when the two differ (and restores it after), then builds the packet
-// from the outline vertices and sends it.
+// Draw callback of the arc's outline, queued before the held object: skips an empty visible
+// range, sends the camera's matrices at the held object's zoom when the camera's differs, then
+// over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
+// and the alpha to 0 while keeping the colour, and writes the outline's depth alone
+// [inference: a mask the held object is drawn through].
 void DrawArcOutlinePacket(ArcDrawRequest* request)
 {
     PacketWriter buf;
@@ -1143,7 +1217,7 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
     if (first == last) {
         return;
     }
-    if (g_displayMode != 4) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcHeld*)self->current)->zoom, 1e-4f) == 0) {
             f32 zoom = g_camera->zoom;
             f32 zoomGoal = g_camera->zoomGoal;
@@ -1153,35 +1227,36 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
             g_camera->zoomGoal = zoomGoal;
         }
     }
-    // Scissor to the element's rectangle clipped to the screen, clear it to the far depth, then
-    // write the outline's depth alone [inference: a mask the held object is drawn through]
     PushBackMemoryMark();
     InitGifPacket(&buf);
     AllocateTempPacketBuffer(&buf, 0x100);
     f32 zero = 0.0f;
-    f32 right = 640.0f;
-    f32 bottom = 492.80002f;
-    f32 x0 = zero >? self->x;
-    f32 y0 = zero >? self->y;
-    f32 x1 = right <? self->x + self->w;
-    f32 y1 = bottom <? self->y + self->h;
-    BeginGifTag(&buf, 0, 1, 0xE);
-    s32 px = (s32)x0;
-    s32 pw = (s32)x1 - 1;
-    y0 *= 0.45454547f;
-    y1 *= 0.45454547f;
-    s32 py = (s32)y0;
-    s32 pz = (s32)y1 - 1;
-    AddGifRegisterWrite(&buf, 0x40, (u64)px | ((u64)pw << 16) | ((u64)py << 32) | ((u64)pz << 48));
-    BeginGifTag(&buf, 6, 5, 0x441EE);
-    AddGifRegisterWrite(&buf, 0x47, 0x30000);
-    AddGifRegisterWrite(&buf, 0x42, 0x5A);
+    f32 right = ARC_SCREEN_WIDTH;
+    f32 bottom = ARC_SCREEN_HEIGHT;
+    f32 left = zero >? self->x;
+    f32 top = zero >? self->y;
+    f32 boxRight = right <? self->x + self->w;
+    f32 boxBottom = bottom <? self->y + self->h;
+    // The scissor, in pixels and lines
+    BeginGifTag(&buf, 0, 1, GIF_REG_AD);
+    s32 pixelLeft = (s32)left;
+    s32 pixelRight = (s32)boxRight - 1;
+    top *= ARC_LINES_PER_UNIT;
+    boxBottom *= ARC_LINES_PER_UNIT;
+    s32 lineTop = (s32)top;
+    s32 lineBottom = (s32)boxBottom - 1;
+    AddGifRegisterWrite(&buf, GS_SCISSOR_1, GS_SCISSOR(pixelLeft, pixelRight, lineTop, lineBottom));
+    // A sprite over the box: the nearest depth everywhere, alpha 0 with the colour kept
+    BeginGifTag(&buf, GS_PRIM_SPRITE, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DRAW_ALL);
+    AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&buf, 0);
-    AddGifXyzfEntry(&buf, (s32)((x0 + 1728.0f) * 16.0f), (s32)((y0 + 1936.0f) * 16.0f), 0xFFFFFF0, 0);
-    AddGifXyzfEntry(&buf, (s32)((x1 + 1728.0f) * 16.0f), (s32)((y1 + 1936.0f) * 16.0f), 0xFFFFFF0, 0);
-    BeginGifTag(&buf, 0, 1, 0xE);
-    AddGifRegisterWrite(&buf, 0x47, 0x32001);
-    BeginGifTag(&buf, 4, 1, 4);
+    AddGifXyzfEntry(&buf, GIF_SCREEN_X(left), (s32)((top + 1936.0f) * 16.0f), ARC_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&buf, GIF_SCREEN_X(boxRight), (s32)((boxBottom + 1936.0f) * 16.0f), ARC_DEPTH_NEAREST, 0);
+    // The outline as a strip that writes depth only
+    BeginGifTag(&buf, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY);
+    BeginGifTag(&buf, GS_PRIM_TRIANGLE_STRIP, 1, GIF_REG_XYZF2);
     WriteArcOutlineVertices(self, &buf, 0);
     EndGifPacket(&buf);
     BeginDmaTag(&g_vifPacketWriter);
@@ -1191,10 +1266,10 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-// Draw callback queued after the held object: over the element's rectangle clipped to the screen
-// (640 by 492.8) it draws three sprites that put back the depth and alpha the outline packet
-// changed [inference], then resets the scissor to the whole screen. Nothing is drawn when the
-// visible range is empty.
+// Draw callback queued after the held object: over the element's box clipped to the screen it
+// draws three sprites that put back what the outline packet changed [inference]: depth 0, then the
+// nearest depth where the alpha bit is set, then alpha 0x80 with the colour kept; then the scissor
+// goes back to the whole screen. Nothing is drawn when no point shows.
 void DrawArcTickPacket(ArcDrawRequest* request)
 {
     PacketWriter buf;
@@ -1208,32 +1283,32 @@ void DrawArcTickPacket(ArcDrawRequest* request)
     InitGifPacket(&buf);
     AllocateTempPacketBuffer(&buf, 0x200);
     f32 zero = 0.0f;
-    f32 right = 640.0f;
-    f32 bottom = 492.80002f;
-    f32 x0 = zero >? self->x;
-    f32 y0 = zero >? self->y;
-    f32 x1 = right <? self->x + self->w;
-    f32 y1 = bottom <? self->y + self->h;
-    BeginGifTag(&buf, 6, 3, 0x44E);
-    AddGifRegisterWrite(&buf, 0x47, 0x32001);
-    s32 ax = GIF_SCREEN_X(x0);
-    s32 ay = GIF_SCREEN_Y(y0);
-    AddGifXyzfEntry(&buf, ax, ay, 0, 0);
-    s32 bx = GIF_SCREEN_X(x1);
-    s32 by = GIF_SCREEN_Y(y1);
-    AddGifXyzfEntry(&buf, bx, by, 0, 0);
-    BeginGifTag(&buf, 6, 3, 0x44E);
-    AddGifRegisterWrite(&buf, 0x47, 0x3E001);
-    AddGifXyzfEntry(&buf, ax, ay, 0xFFFFFF0, 0);
-    AddGifXyzfEntry(&buf, bx, by, 0xFFFFFF0, 0);
-    BeginGifTag(&buf, 0x46, 5, 0x441EE);
-    AddGifRegisterWrite(&buf, 0x47, 0x31001);
-    AddGifRegisterWrite(&buf, 0x42, 0x5A);
+    f32 right = ARC_SCREEN_WIDTH;
+    f32 bottom = ARC_SCREEN_HEIGHT;
+    f32 left = zero >? self->x;
+    f32 top = zero >? self->y;
+    f32 boxRight = right <? self->x + self->w;
+    f32 boxBottom = bottom <? self->y + self->h;
+    BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY);
+    s32 gsLeft = GIF_SCREEN_X(left);
+    s32 gsTop = GIF_SCREEN_Y(top);
+    AddGifXyzfEntry(&buf, gsLeft, gsTop, 0, 0);
+    s32 gsRight = GIF_SCREEN_X(boxRight);
+    s32 gsBottom = GIF_SCREEN_Y(boxBottom);
+    AddGifXyzfEntry(&buf, gsRight, gsBottom, 0, 0);
+    BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY_MARKED);
+    AddGifXyzfEntry(&buf, gsLeft, gsTop, ARC_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&buf, gsRight, gsBottom, ARC_DEPTH_NEAREST, 0);
+    BeginGifTag(&buf, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&buf, 0x80000000);
-    AddGifXyzfEntry(&buf, ax, ay, 0, 0);
-    AddGifXyzfEntry(&buf, bx, by, 0, 0);
-    BeginGifTag(&buf, 0, 1, 0xE);
-    AddGifRegisterWrite(&buf, 0x40, 0xDF0000027F0000ULL);
+    AddGifXyzfEntry(&buf, gsLeft, gsTop, 0, 0);
+    AddGifXyzfEntry(&buf, gsRight, gsBottom, 0, 0);
+    BeginGifTag(&buf, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&buf, GS_SCISSOR_1, ARC_SCISSOR_FULL_SCREEN);
     EndGifPacket(&buf);
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifFlushE(&g_vifPacketWriter);
@@ -1242,65 +1317,76 @@ void DrawArcTickPacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-// Sets the object the arc points at. When the Binocucom screen shows a cutscene caption (state 4) the arc is retargeted at
-// once: with a target it goes to phase 1 and fades up, without one it goes to phase 3 and clears
-// its special object.
-void SetArcTarget(HeldItemSparkle* self, void* value)
+// Sets the object the arc points at (a first target clears the Binocucom screen's text). In a
+// cutscene caption the arc takes hold of it at once: shown and full with a target, hidden and
+// gone without one (its special object let go too), fading in either way. Otherwise a growing or
+// full arc shrinks, and takes hold once gone (SetArcPhase).
+void SetArcTarget(HeldItemSparkle* self, void* target)
 {
-    if (value == self->target) return;
+    if (target == self->target) return;
     if (self->target == 0) {
         g_binocucomScreen.vt->setText(&g_binocucomScreen, 0);
     }
-    self->target = value;
+    self->target = target;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
         if (self->target != 0) {
-            self->vt->setMode(self, 2);
-            SetArcPhase(self, 1);
-            SetArcFade(self, 0);
+            self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
+            SetArcPhase(self, ARC_PHASE_FULL);
+            SetArcFade(self, ARC_FADE_IN);
         } else {
-            self->vt->setMode(self, 0);
-            SetArcPhase(self, 3);
-            SetArcFade(self, 0);
+            self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
+            SetArcPhase(self, ARC_PHASE_GONE);
+            SetArcFade(self, ARC_FADE_IN);
             SetArcSpecialObject(self, 0);
         }
     } else {
-        s32 st = self->phase;
-        if (st >= 2) return;
-        if (st < 0) return;
-        SetArcPhase(self, 2);
+        s32 phase = self->phase;
+        // Only a growing or full arc shrinks (one condition, or a ==/|| test, reorders the branches)
+        if (phase >= ARC_PHASE_SHRINKING) return;
+        if (phase < ARC_PHASE_GROWING) return;
+        SetArcPhase(self, ARC_PHASE_SHRINKING);
     }
 }
 
-// Replaces the arc's special object, clearing flag bit 32 on the old one and setting it on the new
-// one.
+// Replaces the arc's special object (the one a cutscene caption places the held object by),
+// moving the arc's flag from the old one to the new one.
 void SetArcSpecialObject(HeldItemSparkle* self, void* special)
 {
     PlacedObject* old = (PlacedObject*)self->special;
     if (old != 0) {
-        old->flags &= ~(1ULL << 32);
+        old->flags &= ~ARC_HELD_OBJECT_FLAG;
     }
     self->special = special;
     if (special != 0) {
-        ((PlacedObject*)special)->flags |= (1ULL << 32);
+        ((PlacedObject*)special)->flags |= ARC_HELD_OBJECT_FLAG;
     }
 }
 
-// Resets the arc element: size, current and target object cleared and phase 3.
+// Resets the arc element: no size, nothing held or targeted, gone.
 void ResetArc(HeldItemSparkle* self)
 {
     ResetScreenElement(self);
     self->size = 0;
     self->current = 0;
     self->target = 0;
-    self->phase = 3;
+    self->phase = ARC_PHASE_GONE;
 }
 
-// Sets the arc's 8-byte grey colour to 0x80 in its first four bytes when called with enabled set
-// and value 0xFFFF (the form a compiler-made static constructor calls).
-void ConstructGreyColor(s32 enabled, u32 value) { if (value == 0xFFFF && enabled) { g_arcGreyColor[0] = 0x80; g_arcGreyColor[1] = 0x80; g_arcGreyColor[2] = 0x80; g_arcGreyColor[3] = 0x80; } }
+// The static initialiser of g_arcGreyColor (the compiler's form: called with initialize 1 and
+// priority 0xFFFF): its first four bytes become 0x80, a mid grey at full PS2 alpha.
+#define ARC_GREY_LEVEL 0x80
+void ConstructGreyColor(s32 initialize, u32 priority)
+{
+    if (priority == 0xFFFF && initialize) {
+        g_arcGreyColor[0] = ARC_GREY_LEVEL;
+        g_arcGreyColor[1] = ARC_GREY_LEVEL;
+        g_arcGreyColor[2] = ARC_GREY_LEVEL;
+        g_arcGreyColor[3] = ARC_GREY_LEVEL;
+    }
+}
 
-// Startup constructor: sets the arc's grey colour.
+// The startup constructor: builds the arc's grey colour.
 void ConstructGreyColorAtStartup(void)
 {
     ConstructGreyColor(1, 0xFFFF);

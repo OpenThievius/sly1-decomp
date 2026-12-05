@@ -1588,13 +1588,6 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
 extern const AimRamp g_binocucomAimActiveRamp = { 0x4248000042A00000ULL, 0x3F000000 };
 extern const AimRamp g_binocucomAimIdleRamp = { 0x43480000437A0000ULL, 0x3DCCCCCD };
 
-// A StepSequence's states the Binocucom screen sets or tests (SetStepSequenceState).
-enum {
-    SEQUENCE_STATE_STOPPED = 2,     // put back when the screen is reset (no set-up of its own)
-    SEQUENCE_STATE_RUNNING = 3,     // running its steps, its voice playing
-    SEQUENCE_STATE_CLOSING = 4,     // closing its caption, which turns the screen off
-};
-
 enum {
     TEXT_POINTS_SEARCH = 0x205,     // GatherObjectsById's flags for the text points
     TEXT_POINT_KIND = 0x82,         // the text points' class (TextPointObject)

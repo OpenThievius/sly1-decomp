@@ -1,7 +1,7 @@
 symbol	name	evidence
-func_0016E0B8	InitPadSystem	calls UpdatePadSelection, func_002040E8(0) and InitPadRecord on D_00262C70 with ports 0, 0
-func_0016E0F0	SetPadSelectFlags	ORs its bits into D_00262C6C and runs UpdatePadSelection
-func_0016E118	ClearPadSelectFlags	clears its bits in D_00262C6C and runs UpdatePadSelection
+func_0016E0B8	InitPadSystem	calls UpdatePadRouting, func_002040E8(0) and InitPadRecord on D_00262C70 with ports 0, 0
+func_0016E0F0	SetPadSelectFlags	ORs its bits into D_00262C6C and runs UpdatePadRouting
+func_0016E118	ClearPadSelectFlags	clears its bits in D_00262C6C and runs UpdatePadRouting
 func_0016E148	UpdatePadRouting	sets g_padRouting from g_padSelectFlags: 0 with flag 0x80 or 4, 5 with flag 1, 4 with flag 2, else 7 (InitPadSystem, SetPadSelectFlags and ClearPadSelectFlags call it)
 func_0016E1A0	InitPadRecord	zero-fills a 0xC4-byte pad record, sets connection state (1, 0), stores two port arguments at +4 and +8, allocates a 0x140-byte buffer aligned to 0x40 and a 0x20-byte one, and sets +0xC0 to 1
 func_0016E238	UpdatePadConnection	per frame polls the pad port (func_00204590) and steps the connection state machine (mode at +0x14, stage at +0x18) through the port query functions, calling PollPadInput in mode 3 and SetPadConnectionState with the result

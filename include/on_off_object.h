@@ -11,23 +11,35 @@
 #include "placed_object.h"
 #include "path_curve.h"
 
-// The 0x90 bytes at 0x2F0, copied from the table at g_onOffObjectBlockDefaults at construction.
+// The 0x90 bytes at 0x2F0, copied from the table at g_onOffObjectBlockDefaults at construction:
+// the camera parameters the on/off camera controller (on_off_object.cpp) reads.
 struct __attribute__((aligned(16))) OnOffCameraBlock {
-    u8 d0[0x10];
+    f32 distance;           // 0x00: how far along the rail each side's camera is from the rail
+                            // angle (side 1 ahead, side 2 behind); its magnitude is the camera's
+                            // distance when it turns freely without a rail
+    u8 d4[0xC];
     f32 orbitPoly[12];      // 0x10: the orbit's polynomial rows, one of four floats per coordinate
-                            // (PlaceOnOffCameraOrbit)
+                            // (PlaceOnOffCameraOrbit); orbitPoly[8], the z row's constant term, is
+                            // also the free camera's height without a rail
     f32 orbitRange[6];      // 0x40: the orbit's range, a low and a high bound per coordinate
     f32 screenOffsetX;      // 0x58: the screen point the camera aims the look point at, handed to
     f32 screenOffsetY;      // 0x5C  SetCameraAimOffsetFromScreenPoint when the controller starts
     f32 trackedBlend;       // 0x60: 0 to 1, from the target's pose position to its tracked position,
                             // for the look point (BlendOnOffCameraPoint)
-    u8 d64[0xC];
+    f32 turnRate;           // 0x64: the free turn's scale while the placement allows it
+    f32 followSpeed;        // 0x68: scales how fast the camera drifts toward a side
+    u8 d6C[0x4];
     f32 lookScaleX;         // 0x70: the look point's offset along the rail frame's x, y and z, as a
     f32 lookScaleY;         // 0x74  scale of the target's frame coordinates (BlendOnOffCameraPoint's
     f32 lookScaleZ;         // 0x78  linear terms); SetOnOffObjectBlockValue sets x and y to a value
                             // and z to 1
-    u8 d7C[0x90 - 0x7C];
+    u8 d7C[0x4];
+    f32 springStiffness;    // 0x80: the distance and height springs' stiffness and damping, times
+    f32 springDamping;      // 0x84  the camera's (g_cameraAimSpringStiffness, ...Damping)
+    u8 d88[0x8];
 };
+
+typedef char check_OnOffCameraBlock[sizeof(OnOffCameraBlock) == 0x90 ? 1 : -1];
 
 struct __attribute__((aligned(16))) OnOffQuad {
     u8 d[0x10];
@@ -94,7 +106,7 @@ void UnregisterOnOffObject(OnOffObject* self);            // 0x63 slot 7
 void LoadOnOffObject(OnOffObject* self, void* stream);    // 0x63 slot 10
 void StartOnOffObject(OnOffObject* self);                 // 0x63 slot 16
 void UpdateOnOffObject(OnOffObject* self, f32 dt);        // 0x63 slot 17
-void SetOnOffObjectFrozen(OnOffObject* self, s32 p);      // 0x63 slot 20
+void SetOnOffObjectFrozen(OnOffObject* self, s32 frozen); // 0x63 slot 20
 void DrawOnOffObject(OnOffObject* self, void* arg1, void* arg2); // 0x63 slot 37 (calls the common slot)
 
 #endif

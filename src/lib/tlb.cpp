@@ -48,68 +48,77 @@ void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
 
 ASM_FUNC(func_001FA9B0);
 
-// Sets the TLB up through SetUpTlbEntries when QueryMemorySize reports 0x2000000, and calls the
+// The EE's TLB has 48 entries; each maps an even/odd pair of pages.
+#define TLB_ENTRY_COUNT 48
+// The main memory size (32 MB) for which the library writes its own tables.
+#define TLB_MEMORY_SIZE_32MB 0x2000000
+// The unused entries map an empty pair of 4 KB pages each (8 KB apart) from this address.
+#define TLB_UNUSED_BASE 0xE0000000
+#define TLB_PAGE_PAIR_SHIFT 13
+
+// Sets the TLB up through SetUpTlbEntries when QueryMemorySize reports 32 MB, and calls the
 // system call stub SetUpTlbSyscall otherwise.
 s32 SetUpTlbForMemory(void)
 {
-    if (QueryMemorySize() == 0x2000000) {
+    if (QueryMemorySize() == TLB_MEMORY_SIZE_32MB) {
         return SetUpTlbEntries();
     }
     return SetUpTlbSyscall();
 }
 
 // Reports the three ranges, writes the kernel and default entries and wires them, then the
-// extended ones, and maps every entry left with an empty page from 0xE0000000. The counter is
-// a register variable in $t9 (retail keeps it there across the calls, which only such a
+// extended ones, and maps every entry left with an empty page from TLB_UNUSED_BASE. The index
+// is a register variable in $t9 (retail keeps it there across the calls, which only such a
 // declaration gives); its return is the entry count.
 s32 SetUpTlbEntries(void)
 {
-    register s32 i __asm__("$25");
-    TlbEntry* e;
-    s32 n;
-    s32 j;
+    register s32 index __asm__("$25");
+    TlbEntry* entry;
+    s32 end;
+    s32 unused;
     PrintToOutputHook(g_tlbReportFormat, g_tlbSetup.kernelCount - 1, g_tlbSetup.kernelCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount - 1,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount + g_tlbSetup.extendedCount - 1);
     SetTlbWired(0);
     // The kernel's entries, then the defaults, which are wired; a group that would pass the 48
-    // entries stops the program
-    i = 0;
-    n = g_tlbSetup.kernelCount;
-    if (n > 0x30) {
+    // entries stops the program (the check is written out each time: as an inline helper it is
+    // not inlined here and becomes a call)
+    index = 0;
+    end = g_tlbSetup.kernelCount;
+    if (end > TLB_ENTRY_COUNT) {
         PrintToOutputHook(g_tlbOverflowMessage1);
         TerminateProgram(1);
     }
-    for (e = g_tlbSetup.kernel; i < n; i++, e++) {
-        WriteTlbEntryForSetUp(i, e->mask, e->hi, e->lo0, e->lo1);
+    for (entry = g_tlbSetup.kernel; index < end; index++, entry++) {
+        WriteTlbEntryForSetUp(index, entry->mask, entry->hi, entry->lo0, entry->lo1);
     }
-    n = i + g_tlbSetup.defaultCount;
-    if (n > 0x30) {
+    end = index + g_tlbSetup.defaultCount;
+    if (end > TLB_ENTRY_COUNT) {
         PrintToOutputHook(g_tlbOverflowMessage2);
         TerminateProgram(1);
     }
-    for (e = g_tlbSetup.defaults; i < n; i++, e++) {
-        WriteTlbEntryForSetUp(i, e->mask, e->hi, e->lo0, e->lo1);
+    for (entry = g_tlbSetup.defaults; index < end; index++, entry++) {
+        WriteTlbEntryForSetUp(index, entry->mask, entry->hi, entry->lo0, entry->lo1);
     }
-    g_tlbSetup.wiredCount = i;
-    SetTlbWired(i);
+    g_tlbSetup.wiredCount = index;
+    SetTlbWired(index);
     // The extended entries, not wired
     if (g_tlbSetup.extendedCount > 0) {
-        n = i + g_tlbSetup.extendedCount;
-        if (n > 0x30) {
+        end = index + g_tlbSetup.extendedCount;
+        if (end > TLB_ENTRY_COUNT) {
             PrintToOutputHook(g_tlbOverflowMessage3);
             TerminateProgram(1);
         }
-        for (e = g_tlbSetup.extended; i < n; i++, e++) {
-            WriteTlbEntryForSetUp(i, e->mask, e->hi, e->lo0, e->lo1);
+        for (entry = g_tlbSetup.extended; index < end; index++, entry++) {
+            WriteTlbEntryForSetUp(index, entry->mask, entry->hi, entry->lo0, entry->lo1);
         }
     }
-    // Every remaining entry maps an empty page
-    for (j = i; j < 0x30; j++) {
-        WriteTlbEntryForSetUp(j, 0, 0xE0000000 + (j << 13), 0, 0);
+    // Every remaining entry maps an empty page pair
+    for (unused = index; unused < TLB_ENTRY_COUNT; unused++) {
+        WriteTlbEntryForSetUp(unused, 0, TLB_UNUSED_BASE + (unused << TLB_PAGE_PAIR_SHIFT), 0, 0);
     }
-    return i;
+    return index;
 }
 
 extern const char g_tlbReportFormat[56] = "# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d\n";

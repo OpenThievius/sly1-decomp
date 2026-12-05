@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_level_info.h"
 // What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
-// PAL: the flags are at 0xA8 of PAL's entry.
+// PAL: over PAL's level entries (pal_level_info.h).
 u32 GetLevelFlags(s32 id)
 {
-    u8* p = (u8*)FindLevelInfo(id);
-    s32 v = 0;
-    if (p) {
-        v = *(s32*)(p + 0xA8);
+    PalLevelInfo* level = (PalLevelInfo*)FindLevelInfo(id);
+    s32 flags = 0;
+    if (level) {
+        flags = level->flags;
     }
-    return v;
+    return flags;
 }

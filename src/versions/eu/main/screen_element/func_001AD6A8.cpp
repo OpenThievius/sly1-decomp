@@ -10,10 +10,10 @@ void SetScreenElementByteText(PalScreenElement* self, const char* s);
 void InitHintGlyphElement(PalHintGlyphElement* self)
 {
     SetupScreenElementText(self);
-    Font* o = GetFontById(2);
-    const FontVt* vt = o->vt;
+    Font* font = GetFontById(FONT_ID_COUNTER);
+    const FontVt* vt = font->vt;
     // the class's this-adjustment from its vtable, not a field
-    self->font = vt->clone((Font*)((u8*)o + vt->adj1), 1.0f, 1.0f);
+    self->font = vt->clone((Font*)((u8*)font + vt->adj1), 1.0f, 1.0f);
     SetScreenElementByteText(self, D_eu_0024E348);
     self->flag = 0;
 }

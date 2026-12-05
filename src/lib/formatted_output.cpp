@@ -23,16 +23,25 @@ extern "C" double DivideDoubles(double a, double b);
 extern "C" double ConvertDoubleToU64(double a);
 void PrintToOutputHook(const char* fmt, ...);
 
-static u8 g_outputLine[0x80];
+// The EE's serial port: its status word and transmit register (public hardware notes); the
+// status bit is the one retail waits on before each write [inference: the transmit FIFO full].
+#define SIO_ISR 0x1000F130
+#define SIO_ISR_TX_FULL 0x8000
+#define SIO_TXFIFO 0x1000F180
+
+// The buffered output line: a line is printed once it holds OUTPUT_LINE_SIZE - 2 characters.
+#define OUTPUT_LINE_SIZE 0x80
+
+static u8 g_outputLine[OUTPUT_LINE_SIZE];
 s32 g_outputLineLength = 0;
 
 // Waits on the status word at 0x1000F130 and writes a character to the serial
 // port at 0x1000F180 (WriteConsoleChar calls it).
 s32 WriteSerialChar(s32 c)
 {
-    while (*(volatile u32*)0x1000F130 & 0x8000) {
+    while (*(volatile u32*)SIO_ISR & SIO_ISR_TX_FULL) {
     }
-    *(volatile u8*)0x1000F180 = c;
+    *(volatile u8*)SIO_TXFIFO = c;
     return c;
 }
 
@@ -40,31 +49,33 @@ s32 WriteSerialChar(s32 c)
 // it is full (PrintBuffered's output).
 void BufferOutputChar(s32 c)
 {
-    s32 pos = g_outputLineLength;
-    if (pos >= 0x7E) {
+    s32 length = g_outputLineLength;
+    // A full line goes out first (terminated at the buffer's last byte).
+    if (length >= OUTPUT_LINE_SIZE - 2) {
         g_outputLineLength = 0;
-        g_outputLine[0x7F] = 0;
+        g_outputLine[OUTPUT_LINE_SIZE - 1] = 0;
         PrintToDebugConsole(g_outputLine);
-        pos = g_outputLineLength;
+        length = g_outputLineLength;
     }
-    if (c == 0xA) {
+    // A newline ends the line and prints it, the newline included.
+    if (c == '\n') {
         g_outputLineLength = 0;
-        g_outputLine[pos] = (u8)c;
-        g_outputLine[pos + 1] = 0;
+        g_outputLine[length] = (u8)c;
+        g_outputLine[length + 1] = 0;
         PrintToDebugConsole(g_outputLine);
         return;
     }
-    g_outputLineLength = pos + 1;
-    g_outputLine[pos] = (u8)c;
+    g_outputLineLength = length + 1;
+    g_outputLine[length] = (u8)c;
 }
 
 // Writes a character to the serial port with WriteSerialChar, a newline as a carriage return and a
 // line feed; g_outputHook's default.
 void WriteConsoleChar(s32 c)
 {
-    if (c == 10) {
-        WriteSerialChar(13);
-        WriteSerialChar(10);
+    if (c == '\n') {
+        WriteSerialChar('\r');
+        WriteSerialChar('\n');
     } else {
         WriteSerialChar(c);
     }
@@ -72,44 +83,48 @@ void WriteConsoleChar(s32 c)
 
 OutputCharFn g_outputHook = WriteConsoleChar;  // where formatted output sends each character
 
+// A double's exponent bias plus its 52 fraction bits: the exponent field less this is the shift
+// that turns the 53-bit mantissa into the value.
+#define DOUBLE_INTEGER_EXPONENT (1023 + 52)
+
 // Takes a double's bits, returns 0 for magnitudes below 1/2, 9999 for those of 2^65 and over, else
 // the mantissa shifted to an integer and rounded to nearest; FormatExponent turns its scaled digits
 // into an integer with it.
-s32 RoundDoubleToInteger(double a)
+s32 RoundDoubleToInteger(double value)
 {
     union {
         double d;
         u64 u;
-    } v;
-    u64 m;
-    s64 e;
+    } bits;
+    u64 mantissa;
+    s64 shift;
 
-    v.d = a;
-    m = v.u;
-    // e: how far the mantissa, read as a 53-bit integer, must shift to give the value.
-    e = (m << 1) >> 53;
-    e -= 0x433;
-    if (e < -0x35) {
+    bits.d = value;
+    mantissa = bits.u;
+    // shift: how far the mantissa, read as a 53-bit integer, must shift to give the value.
+    shift = (mantissa << 1) >> 53;
+    shift -= DOUBLE_INTEGER_EXPONENT;
+    if (shift < -53) {
         return 0;
     }
-    if (e >= 13) {
+    if (shift >= 13) {
         return 9999;
     }
     // Restore the implicit leading bit, then shift right with rounding (two guard bits) or left.
-    m = (m << 12) >> 12;
-    m |= (u64)1 << 52;
-    if (e < 0) {
-        e = -e;
-        m >>= e - 2;
-        if ((m & 3) == 3) {
-            m = (m >> 2) + 1;
+    mantissa = (mantissa << 12) >> 12;
+    mantissa |= (u64)1 << 52;
+    if (shift < 0) {
+        shift = -shift;
+        mantissa >>= shift - 2;
+        if ((mantissa & 3) == 3) {
+            mantissa = (mantissa >> 2) + 1;
         } else {
-            m >>= 2;
+            mantissa >>= 2;
         }
     } else {
-        m <<= e;
+        mantissa <<= shift;
     }
-    return m;
+    return mantissa;
 }
 
 // Writes a double through the output hook in the form 0.ddddddde+n (the formatter's %e and %f).
@@ -140,24 +155,40 @@ void FormatExponent(double value)
 }
 
 // The formatter's arguments come from 8-byte slots.
-#define NEXT_ARG_1F7588(ap, T) (ap += 8, *(T*)(ap - 8))
+#define NEXT_FORMAT_ARG(args, T) (args += 8, *(T*)(args - 8))
+
+// The next unsigned argument, read at the size modifier's width.
+static inline u64 NextUnsignedArg(char*& args, s32 sizeModifier)
+{
+    if (sizeModifier == 'l')
+    {
+        return NEXT_FORMAT_ARG(args, u64);
+    }
+    else if (sizeModifier == 'h')
+    {
+        return NEXT_FORMAT_ARG(args, u16);
+    }
+    return NEXT_FORMAT_ARG(args, u32);
+}
 
 // The small formatter of %c %d %u %o %x %s %e %f with l, h and a zero-padded width, writing each
 // character through its character function (PrintToOutputHook and PrintBuffered call it).
-void FormatOutput(const char* fmt, char* ap)
+// Each integer conversion repeats its write-out tail: an inline helper (taking the cursor by
+// value or by reference, or giving the start) moves the digit cursor to another register.
+void FormatOutput(const char* fmt, char* args)
 {
-    char buf[32];
-    char* p;
-    u64 val;
-    char* pad;
-    s32 mod;
+    char digits[32];
+    char* cursor;
+    u64 value;
+    char* padStart;
+    s32 sizeModifier;
     s32 width;
-    char c;
+    char secondDigit;
 
     for (; *fmt; fmt++)
     {
-        pad = 0;
-        mod = 0;
+        padStart = 0;
+        sizeModifier = 0;
         if (*fmt == '%')
         {
         next:
@@ -165,15 +196,15 @@ void FormatOutput(const char* fmt, char* ap)
             switch (*fmt)
             {
             // %0N: a zero-padded width of one or two digits, at most 31. The digit buffer's left
-            // part is filled with zeros and `pad` marks where the padded number starts.
+            // part is filled with zeros and `padStart` marks where the padded number starts.
             case '0':
                 width = fmt[1] - '0';
-                c = fmt[2];
+                secondDigit = fmt[2];
                 if ((u8)width < 10)
                 {
-                    if ((u32)(c - '0') < 10)
+                    if ((u32)(secondDigit - '0') < 10)
                     {
-                        width = width * 10 + (c - '0');
+                        width = width * 10 + (secondDigit - '0');
                         if (width >= 32)
                         {
                             width = 31;
@@ -184,199 +215,166 @@ void FormatOutput(const char* fmt, char* ap)
                     {
                         fmt += 1;
                     }
-                    pad = &buf[31 - width];
+                    padStart = &digits[31 - width];
                     for (; width > 0; width--)
                     {
-                        buf[31 - width] = '0';
+                        digits[31 - width] = '0';
                     }
                 }
                 goto next;
             // The size modifiers: l reads 64 bits, h 16, none 32.
             case 'l':
-                mod = 'l';
+                sizeModifier = 'l';
                 goto next;
             case 'h':
-                mod = 'h';
+                sizeModifier = 'h';
                 goto next;
             // Each integer conversion writes its digits backwards from the buffer's end, then
             // starts at the padding instead when that reaches further left.
             case 'o':
-                if (mod == 'l')
+                value = NextUnsignedArg(args, sizeModifier);
+                cursor = &digits[31];
+                *cursor = 0;
+                if (value == 0)
                 {
-                    val = NEXT_ARG_1F7588(ap, u64);
-                }
-                else if (mod == 'h')
-                {
-                    val = NEXT_ARG_1F7588(ap, u16);
-                }
-                else
-                {
-                    val = NEXT_ARG_1F7588(ap, u32);
-                }
-                p = &buf[31];
-                *p = 0;
-                if (val == 0)
-                {
-                    *--p = '0';
+                    *--cursor = '0';
                 }
                 else
                 {
-                    while (val)
+                    while (value)
                     {
-                        *--p = (val & 7) + '0';
-                        val >>= 3;
+                        *--cursor = (value & 7) + '0';
+                        value >>= 3;
                     }
                 }
-                if (pad && pad < p)
+                if (padStart && padStart < cursor)
                 {
-                    p = pad;
+                    cursor = padStart;
                 }
-                while (*p)
+                while (*cursor)
                 {
-                    g_outputHook(*p++);
+                    g_outputHook(*cursor++);
                 }
                 break;
             case 'x':
-                if (mod == 'l')
+                value = NextUnsignedArg(args, sizeModifier);
+                cursor = &digits[31];
+                *cursor = 0;
+                if (value == 0)
                 {
-                    val = NEXT_ARG_1F7588(ap, u64);
-                }
-                else if (mod == 'h')
-                {
-                    val = NEXT_ARG_1F7588(ap, u16);
-                }
-                else
-                {
-                    val = NEXT_ARG_1F7588(ap, u32);
-                }
-                p = &buf[31];
-                *p = 0;
-                if (val == 0)
-                {
-                    *--p = '0';
+                    *--cursor = '0';
                 }
                 else
                 {
-                    while (val)
+                    while (value)
                     {
-                        u64 digit = val & 15;
+                        u64 digit = value & 15;
                         if (digit < 10)
                         {
-                            *--p = digit + '0';
+                            *--cursor = digit + '0';
                         }
                         else
                         {
-                            *--p = digit + 'a' - 10;
+                            *--cursor = digit + 'a' - 10;
                         }
-                        val >>= 4;
+                        value >>= 4;
                     }
                 }
-                if (pad && pad < p)
+                if (padStart && padStart < cursor)
                 {
-                    p = pad;
+                    cursor = padStart;
                 }
-                while (*p)
+                while (*cursor)
                 {
-                    g_outputHook(*p++);
+                    g_outputHook(*cursor++);
                 }
                 break;
             case 'd':
-                if (mod == 'l')
+                if (sizeModifier == 'l')
                 {
-                    val = NEXT_ARG_1F7588(ap, s64);
+                    value = NEXT_FORMAT_ARG(args, s64);
                 }
-                else if (mod == 'h')
+                else if (sizeModifier == 'h')
                 {
-                    val = NEXT_ARG_1F7588(ap, s16);
-                }
-                else
-                {
-                    val = NEXT_ARG_1F7588(ap, s32);
-                }
-                p = &buf[31];
-                *p = 0;
-                if (val == 0)
-                {
-                    *--p = '0';
+                    value = NEXT_FORMAT_ARG(args, s16);
                 }
                 else
                 {
-                    if ((s64)val < 0)
+                    value = NEXT_FORMAT_ARG(args, s32);
+                }
+                cursor = &digits[31];
+                *cursor = 0;
+                if (value == 0)
+                {
+                    *--cursor = '0';
+                }
+                else
+                {
+                    if ((s64)value < 0)
                     {
-                        val = -val;
+                        value = -value;
                         g_outputHook('-');
                     }
-                    while (val)
+                    while (value)
                     {
-                        *--p = (s64)val % 10 + '0';
-                        val = (s64)val / 10;
+                        *--cursor = (s64)value % 10 + '0';
+                        value = (s64)value / 10;
                     }
                 }
-                if (pad && pad < p)
+                if (padStart && padStart < cursor)
                 {
-                    p = pad;
+                    cursor = padStart;
                 }
-                while (*p)
+                while (*cursor)
                 {
-                    g_outputHook(*p++);
+                    g_outputHook(*cursor++);
                 }
                 break;
             case 'u':
-                if (mod == 'l')
+                value = NextUnsignedArg(args, sizeModifier);
+                cursor = &digits[31];
+                *cursor = 0;
+                if (value == 0)
                 {
-                    val = NEXT_ARG_1F7588(ap, u64);
-                }
-                else if (mod == 'h')
-                {
-                    val = NEXT_ARG_1F7588(ap, u16);
-                }
-                else
-                {
-                    val = NEXT_ARG_1F7588(ap, u32);
-                }
-                p = &buf[31];
-                *p = 0;
-                if (val == 0)
-                {
-                    *--p = '0';
+                    *--cursor = '0';
                 }
                 else
                 {
-                    while (val)
+                    while (value)
                     {
-                        *--p = val % 10 + '0';
-                        val /= 10;
+                        *--cursor = value % 10 + '0';
+                        value /= 10;
                     }
                 }
-                if (pad && pad < p)
+                if (padStart && padStart < cursor)
                 {
-                    p = pad;
+                    cursor = padStart;
                 }
-                while (*p)
+                while (*cursor)
                 {
-                    g_outputHook(*p++);
+                    g_outputHook(*cursor++);
                 }
                 break;
             // %e and %f read a float; zero prints a lone 0, anything else FormatExponent's form.
             case 'e':
             case 'f':
             {
-                f32 f = NEXT_ARG_1F7588(ap, f32);
-                if (f == 0.0f)
+                f32 floatValue = NEXT_FORMAT_ARG(args, f32);
+                if (floatValue == 0.0f)
                 {
                     g_outputHook('0');
-                    }
+                }
                 else
                 {
-                        FormatExponent(f);
+                    FormatExponent(floatValue);
                 }
                 break;
             }
             // %s: an empty string prints (null).
             case 's':
             {
-                char* str = NEXT_ARG_1F7588(ap, char*);
-                if (*str == 0)
+                char* string = NEXT_FORMAT_ARG(args, char*);
+                if (*string == 0)
                 {
                     g_outputHook('(');
                     g_outputHook('n');
@@ -387,18 +385,18 @@ void FormatOutput(const char* fmt, char* ap)
                 }
                 else
                 {
-                    p = str;
-                    while (*p)
+                    cursor = string;
+                    while (*cursor)
                     {
-                        g_outputHook(*p);
-                        p++;
+                        g_outputHook(*cursor);
+                        cursor++;
                     }
                 }
                 break;
             }
             case 'c':
-                val = NEXT_ARG_1F7588(ap, char);
-                g_outputHook(val);
+                value = NEXT_FORMAT_ARG(args, char);
+                g_outputHook(value);
                 break;
             }
         }

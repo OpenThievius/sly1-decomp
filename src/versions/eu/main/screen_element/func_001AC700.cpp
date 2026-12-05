@@ -15,12 +15,13 @@ struct PalFadedFrameLayout : PalLayoutBuilder {
 };
 // Draws a frame style's box behind a layout through its font's drawBox (US StyleDrawerBuilder).
 struct PalFrameStyleDrawer {
-    static void Draw(FrameStyle* h, PalFadedFrameLayout* out, void* tbl)
+    static void Draw(FrameStyle* frame, PalFadedFrameLayout* layout, void* writer)
     {
-        Font* sub = h->font;
-        if (sub != 0) {
-            const FontVt* d = sub->vt;
-            d->drawBox((Font*)((u8*)sub + d->adj9), h, (void*)out, tbl);
+        Font* frameFont = frame->font;
+        if (frameFont != 0) {
+            const FontVt* vt = frameFont->vt;
+            // the class's this-adjustment from its vtable, not a field
+            vt->drawBox((Font*)((u8*)frameFont + vt->adj9), frame, (void*)layout, writer);
         }
     }
 };
@@ -30,38 +31,38 @@ void DrawWrappedAlignedText(void* buf, PalFadedFrameLayout* out, s32 zero, void*
 
 void DrawElementWithFadedFrame(PalScreenElement* self)
 {
-    S32P c;
-    PalFadedFrameLayout L;
+    S32P fadedColor;
+    PalFadedFrameLayout layout;
     if (self->text[0] != 0) {
-        PalTextLines* link = &self->lines;
-        c = self->colorWord;
-        ((u8*)&c)[3] = (u8)((f32)((u8*)&c)[3] * self->blend);
-        f32 w = self->w;
-        f32 h = self->h;
-        s32 held = c.v;
-        L.Pos(self->x, self->y);
-        L.Size(w, h);
+        PalTextLines* lines = &self->lines;
+        fadedColor = self->colorWord;
+        ((u8*)&fadedColor)[3] = (u8)((f32)((u8*)&fadedColor)[3] * self->blend);
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 held = fadedColor.v;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
         {
-            S32P tag;
-            tag.v = held;
-            L.Color(&tag.v);
+            S32P colorWord;
+            colorWord.v = held;
+            layout.Color(&colorWord.v);
         }
-        L.Link(link);
-        L.SetVerticalAlign(0);
-        L.SetVerticalPlacement(0);
-        FrameStyle* obj = self->frame;
-        f32 v;
-        if (obj != 0) {
-            S32P saved = *(S32P*)&obj->color;
-            ((u8*)&obj->color)[3] = (u8)((f32)((u8*)&obj->color)[3] * self->blend);
-            PalFrameStyleDrawer::Draw(self->frame, &L, D_eu_00263590);
+        layout.Link(lines);
+        layout.SetVerticalAlign(0);
+        layout.SetVerticalPlacement(0);
+        FrameStyle* frame = self->frame;
+        f32 scale;
+        if (frame != 0) {
+            S32P saved = *(S32P*)&frame->color;
+            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            PalFrameStyleDrawer::Draw(self->frame, &layout, D_eu_00263590);
             *(S32P*)&self->frame->color = saved;
         }
-        v = self->scale;
-        PushFontScale(self->font, v, v);
-        PalTextReader buf;
-        InitWideTextReader(&buf, self->text, self->font, 0);
-        DrawWrappedAlignedText(&buf, &L, 0, D_eu_00263590);
+        scale = self->scale;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader;
+        InitWideTextReader(&reader, self->text, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, D_eu_00263590);
         PopFontScale(self->font);
     }
 }

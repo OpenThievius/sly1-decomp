@@ -22,14 +22,14 @@ void CollectCoin(CoinPickup* coin)
             ((PalCounterCaption*)&g_coinCountCaption)->doneArg = coin->world;
             return;
         }
-        if (g_saveData->lives < 99) {
+        if (g_saveData->lives < PICKUP_MAX_LIVES) {
             g_saveData->coins = 0;
             ((PalCounterCaption*)&g_coinCountCaption)->rate = 250.0f;
             ((PalCounterCaption*)&g_coinCountCaption)->doneArg = 0;
             ((PalCounterCaption*)&g_coinCountCaption)->onDone = (void (*)(void*))AddLife;
             g_livesCaption.vt->show(&g_livesCaption);
         } else {
-            g_saveData->coins = 99;
+            g_saveData->coins = 99;   // held at 99 until a life is free
         }
     }
 }

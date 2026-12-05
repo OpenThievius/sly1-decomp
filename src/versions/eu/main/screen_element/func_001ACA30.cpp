@@ -5,7 +5,7 @@ void ShowScreenElement(PalScreenElement* self);
 
 void ShowElementUnlessTextPending(PalPointerTextCaption* self)
 {
-    if (self->mode != 3 || self->pending == 0) {
+    if (self->mode != SCREEN_ELEMENT_MODE_SLIDING_OUT || self->pending == 0) {
         ShowScreenElement(self);
     }
 }

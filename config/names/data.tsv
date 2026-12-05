@@ -639,7 +639,7 @@ D_0024FF70	g_mathInfinity	a double's positive infinity, which the checked functi
 D_0024FF78	g_mathErrorMode	the math library's error mode, 1; the checked functions return the kernel's result unchanged when it is -1 (error_mode.c)
 D_00250008	g_cardNewCardFailureMessage	the string "sceMcUdCheckNewCard RPC faild" the card library prints (memory_card_client.cpp 114)
 D_00250028	g_packetOptionalFieldLengths	16 byte lengths (0x00, 0x10, 0x08, 0x18, ...) ParsePacketHeader copies and indexes with the header's flags for the length of each optional field the header announces
-D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnknownExtension, ReadSequenceExtension, ...) ReadExtensionsAndUserData copies (mpeg_ipu_decode.cpp 973-979)
+D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnknownExtension, ReadSequenceExtension, ...) ReadExtensionsAndUserData copies
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in config/us/classes.tsv)
 D_002505C0	g_stateResetGroupMethods	method table CreateStateResetGroup stores in the StateResetGroup it allocates (state_reset_object.h vtbl; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
@@ -686,8 +686,8 @@ D_0025F540	g_iopCallbackTable1	the callback entries of the second command buffer
 D_00260540	g_iopReplyTable0	the reply words of the first command buffer, g_iopReplyTables[0]
 D_00260980	g_iopReplyTable1	the reply words of the second command buffer, g_iopReplyTables[1]
 D_00260DC0	g_iopSharedPacket	the packet whose address InitIopCommandChannels sends to the IOP; StartDiscRead sets its busy word, GetDiscReadError reads +0x10
-D_00260E00	g_iopChannel2Result	reply word of the RPC channel D_0027B4F0: set to 0xFFFFFFFF while a command is pending, polled by PollIopCommands, cleared when its callback ran
-D_00260E40	g_iopChannel2Args	8-byte argument block (two words) the function at iop_commands.cpp:263 sends as command 3 over channel D_0027B4F0
+D_00260E00	g_soundBankLoadResult	the sound bank load service's reply word: 0xFFFFFFFF while a load is pending, polled by PollIopCommands, cleared when its callback ran
+D_00260E40	g_soundBankLoadArgs	the two words (disc location) LoadSoundBankAtLocation and StartSoundBankLoad send to the sound bank load service
 D_00260E60	g_valueRampProfile	three-float profile (3.0, 1.0, 0.1) passed to ApproachValueWithRamp for the pose-source indexed value in ApplyPoseSourceIndexedValue
 D_00260E70	g_defaultPositionSpring	the position spring PlacedObject starts with (positionSpring); copied to front memory when changed, and the setter that scales it compares against it
 D_00260E80	g_defaultVelocitySpring	the velocity spring PlacedObject starts with (velocitySpring)
@@ -818,6 +818,8 @@ D_00261B50	g_scatterLiftRange	range (1000, 1300) ScatterPickups draws the height
 D_00261B60	g_extraLifeCollectEffectParams	28-word effect parameter table SetExtraLifePickupState gives the effect (kind 0x10) it creates as params
 D_00261BD0	g_nitroProbeOffset	vector (0, 0, 200, 0) UpdateNitroPickup adds to its position for the probe point of the mesh hit test
 D_00261BE0	g_nitroPushScale	0.75: UpdateNitroPickup multiplies the hit object's velocity by it for the push
+D_00261BE4	g_nitroSoundPitch	-1.0: UpdateNitroPickup passes it as the pitch argument of StartSoundEffect for the nitro's sound
+D_00261BF0	g_cameraStartPitch	0.0: the pitch ActivateTargetCameraController gives the target camera controller
 D_00261BF4	g_cameraPlacementEase	0.3: the ease UpdateTargetCameraController passes as the ninth argument of UpdateOrbitCameraPlacement (0 in case 2)
 D_00261BF8	g_cameraTargetHeight	70.0: GetCameraControllerTargetPoint adds it to the z of the active switched collider's position
 D_00261BFC	g_cameraPitchMin	-1.0: the lower clamp of the target camera controller's pitch (UpdateTargetCameraController)
@@ -1093,10 +1095,11 @@ D_00263E04	g_clockwerkHeadEndingDelay	the float 3.0 that UpdateClockwerkHead com
 D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to func_00124DF8
 D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetClockwerkHeadState when it is not -1
 D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling func_00160578(2), when the elapsed time passes the limit
-D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case that compares the player's distance to a node anchor with it (entry_queue.cpp 439)
-D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for case 7: |f2410 - f64| below it (entry_queue.cpp 443)
-D_00263E40	g_entrySubState2Delay	0.2: seconds in subState 2 before the entry queue lets the player pick a target
-D_00263E44	g_entrySubState3Delay	0.5: seconds in subState 3 before the entry queue lets the player pick a target
+D_00263E34	g_queueHookGoalDrop	-200: StartNextQueueEntry aims a queued jump at a hook (class 0x76) this far below its anchor, so the player catches it with the cane
+D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case that compares the player's distance to a node anchor with it (CheckQueueEntryDone, QUEUE_ENTRY_WALK_TO_NODE)
+D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for QUEUE_ENTRY_FOLLOW_AIM_CURVE: |Player::pathPos - EntryQueue::targetPathPos| below it (CheckQueueEntryDone)
+D_00263E40	g_queueFallLeapDelay	0.2: seconds in PLAYER_SUBSTATE_FALL before the entry queue lets the player pick a target
+D_00263E44	g_queueDoubleJumpLeapDelay	0.5: seconds in PLAYER_SUBSTATE_DOUBLE_JUMP before the entry queue lets the player pick a target
 D_00263E50	g_jumpSubStateDuration	0.15: UpdatePlayerInAir moves PLAYER_SUBSTATE_JUMP on to JUMP_RISE once g_gameTime - subStateStartTime exceeds it (to FALL sooner when falling)
 D_00263E54	g_airFaceVelocitySpeed	300: UpdatePlayerInAir with no cane mode (sub-states other than 0, 7, 8, 12, 13) turns the heading to the velocity when the horizontal speed is over it
 D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity steerDirection is ahead of the current speed
@@ -1154,6 +1157,8 @@ D_002641C4	g_walkerSpinRate	3.0: g_gameTime times it is the angle of the matrix 
 D_002641C8	g_walkerQuadTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
 D_002641F0	g_walkerQuadCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCollider passes to ResolveObjectLinks
+D_00264248	g_pathSpeedColliderNearEndLevel	UpdatePathSpeedCollider sends the walker to its near-end key once levelLimit - level falls below it (2.5)
+D_0026424C	g_pathSpeedColliderHitRange	UpdatePathSpeedCollider hits the player within this distance while the walker is at its near-end key (300)
 D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MovePathSpeedCollider approaches the object's rotation with
 D_00264260	g_lightingChangeFrame	set to the frame count D_002622CC whenever a lighting setting changes (NoteConeVolumeLightingChange, func_001DD5F8 and func_001DD610 for the world's +0x1D6C and +0x1D68); func_00166690 reads it
 D_00264264	g_lightCount	the number of cone volumes UploadLightVolumes sorted into g_sortedLights this frame
@@ -1173,7 +1178,7 @@ D_002648A8	g_surfaceBounce	thirteen weight and value pairs, one per surface kind
 D_00264910	g_muggshotBossLoadLinks	the 2-entry ObjectLink table LoadMuggshotBoss resolves (muggshot_boss.cpp 90)
 D_00264928	g_muggshotBossStartLinks	the 3-entry ObjectLink table StartMuggshotBoss resolves (100)
 D_00264950	g_muggshotBossClipIds	the three animation ids StartMuggshotBoss resolves with ResolveAgentClip into fE30 (105)
-D_00264960	g_muggshotBossGaugeTargets	the 6 GaugeTarget records copied to front memory into fE24 (CopyToFrontMemory(0x48, ...), 107)
+D_00264960	g_muggshotBossRingAnchors	the marker ring's 6 RingAnchor records (id, scale, object), copied to front memory into keyedObjects (StartMuggshotBoss)
 D_002649B0	g_muggshotBossBlockerKinds	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
 D_002649C4	g_bossNearestHitRange	150: range passed to FindNearestHitObject
 D_002649C8	g_muggshotBossAimLookaheadTime	0.25: HasMuggshotBossClearLine, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAtTime)
@@ -1366,8 +1371,9 @@ D_0026D5C8	g_raceLapCaption	screen element 9: HandlePathFollowerActivation point
 D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandlePathFollowerActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)
 D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterCaption::target at +0x264, given its own label by the split); HandlePathFollowerActivation stores &PathFollower::nitros in it
 D_0026DAC8	g_racePlaceCaption	screen element 11: HandlePathFollowerActivation points it at the race vehicle's place out of the number of racers
-D_0026DD48	g_hitCountCaptionA	caption StartHitCountCollider points at self+0x690 (hit count) with limit D_00274A40; shown by hit_count_collider.cpp
+D_0026DD48	g_hitCountCaptionA	caption StartHitCountCollider points at self+0x690 (hit count) with limit g_hitCountCollectTotal; shown by hit_count_collider.cpp
 D_0026DFC8	g_hitCountCaptionB	caption StartHitCountCollider points at self+0x694 with rate 4.0; shown with g_hitCountCaptionA
+D_0026E228	g_hitCountCaptionBShown	g_hitCountCaptionB's shown word (CounterCaption::shown at +0x260, given its own label by the split); hit_count_collider.cpp sets it to -1 so the caption redraws at once
 D_0026E248	g_gaugeBarElement	the screen element of t217d.h that is a filled bar following a value and flashing a letter (GaugeBar), shown and hidden by SetElementStackState
 D_0026E4E0	g_swampSkiffFuelCaption	caption ShowSwampSkiffDisplays shows with g_minigameCountCaption and g_timerElement while the walker is in state 0x3F3
 D_0026E744	g_swampSkiffFuelCaptionTarget	the address of g_swampSkiffFuelCaption's target field (0x26E4E0 + 0x264, CounterCaption::target): HandleSwampSkiffNotification stores &fuelShots there at SWAMP_SKIFF_STAGE_PLAYING, as it sets g_minigameCountCaption.target
@@ -1488,6 +1494,7 @@ D_00274990	g_sprTransferIndex	0 or 1: which g_sprTransfers record is the current
 D_00274998	g_trailEdgeTexCoord	the texture coordinate (0, 1.0) DrawTrailRibbon gives each point's first edge
 D_002749A0	g_trailZeroTexCoord	the zero texture coordinate DrawTrailRibbon gives each point's second edge
 D_002749B0	g_hitCountColliderLinks	the 12 ObjectLink entries StartHitCountCollider passes to ResolveObjectLinks
+D_00274A40	g_hitCountCollectTotal	the s32 13 g_hitCountCaptionA counts the collected objects out of (its limit, set by StartHitCountCollider)
 D_00274A44	g_hitCountHitRadius	UpdateHitCountColliderRadius blends the radius from baseRadius to it by the hit animation phase; the hit velocity step uses (it - baseRadius)/anim length
 D_00274A60	g_hitCountRotationRamp	RampProfile UpdateHitCountCollider approaches the part's rotation with
 D_00274A90	g_hitCountStickSpeedScale	HitCountCollider stick handler: the [0] value multiplies the stick magnitude into the target velocity (ComputePolarOffset)
@@ -1577,6 +1584,7 @@ D_00274E04	g_targetPathEdgeInset	the distance kept from both ends of a path shap
 D_00274E08	g_targetReach	player target scoring: distance less this reach is the miss distance; used as the reach in the leap solver
 D_00274E0C	g_farTargetDistance	a target farther than this (compared as distance and as squared distance) from the player counts as far (player_target.cpp 871, 918)
 D_00274E10	g_targetCostWeight	the weight the target cost functions take as a const reference in the two curve-scoring paths (player_target.cpp 965, 1007)
+D_00274E14	g_leapGapCostWeight	ScorePlayerLeapToPoint's cost for a leap that must close a gap sideways is twice this times the gap over the leap's time (player_target.cpp)
 D_00274E18	g_vaultUseDistance	how near Sly must be to the vault's use object for the vault to become his target (player_target.cpp)
 D_00274E1C	g_pathEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp the target path's edge limits are eased with (player_target.cpp, PlaceOnRail)
 D_00274E20	g_targetMaxCost	candidates whose cost reaches it are dropped (cost >= it, player_target.cpp 788, 829, 884, 930); also the maxCost of the scoring paths (966, 1008)
@@ -1615,7 +1623,7 @@ D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the S
 D_00274F90	g_countedColliderLinkIds	the zero-ended id list StartCountedCollider resolves its links from
 D_00274FA0	g_playerBlendDeltaIdsA	id pair given to ComputeWrappedDeltas for the 0x30 field of the six blend items (player_request.cpp 99)
 D_00274FA8	g_playerBlendDeltaIdsB	id pair given to ComputeWrappedDeltas for the 0x40 field of the six blend items (100)
-D_00274FC0	g_playerObjectTable	the seven (id, value, object) entries ResolvePlayerTableObjects copies to the player's +0x26AC and fills with the object of each id
+D_00274FC0	g_playerRingAnchors	the player's ring anchors (object id, reach, object): ResolvePlayerTableObjects copies seven to the front heap and finds each object
 D_00275020	g_requestSteerProfile	ramp profile passed to SteerColliderTowardPosition in request sub states 0x25 and 0x26
 D_00275030	g_requestTurnAwayRamp	ramp profile with which sub state 0x2B turns the heading away from the velocity
 D_00275040	g_requestDropVelocity	velocity (0,0,-1000) passed to the player's setVelocity (slot 32) in request state 4

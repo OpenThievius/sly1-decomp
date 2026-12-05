@@ -99,12 +99,13 @@ struct PooledHolder : PlayerFlaggedCollider {
     BaseObject* heldObject; // 0x6C8: slot 72 lets go of it
     PooledObject* reservedObject; // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
     f32 acquireDelay;       // 0x6D0: how long before AcquirePooledObject is tried again
-    f32 defaultThrowSpeed;  // 0x6D4: the speed a thrown object has when it has no target (ThrowHeldPooledObject)
+    f32 throwHeight;        // 0x6D4: the height above throwTarget (Sly) a throw aims at (ThrowHeldPooledObject)
     f32 acquireTime;        // 0x6D8: the clock when AcquirePooledObject took the object
-    s32 throwTarget;        // 0x6DC
-    PooledObject* targetObject; // 0x6E0
+    s32 throwTarget;        // 0x6DC: Sly's rig object, what it throws at without an aimed item (SyncPooledHolderWithPlayer)
+    PooledObject* targetObject; // 0x6E0: the collected item it aims at (UpdatePooledHolderAim)
     u8 pad6E4[0x6F0 - 0x6E4];
-    Vec4 savedPose[4];      // 0x6F0
+    Vec4 savedPos;          // 0x6F0: the template object's initial position, where AcquirePooledObject puts an object
+    Mat3 savedRot;          // 0x700: and its initial rotation
     BaseObject* savedParent; // 0x730
     PlacedObject* aimPart;  // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandlePooledHolderNotification)
     PlacedObject* aimPartMount; // 0x738: linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
@@ -122,11 +123,7 @@ struct PooledHolder : PlayerFlaggedCollider {
 
 typedef char check_PooledHolder[sizeof(PooledHolder) == 0x7C0 ? 1 : -1];
 
-struct PathSpeedCurveTable {
-    u8 pad0[8];
-    s32 field8;             // 0x08
-    void* field_c;          // 0x0C
-};
+struct TangentWeightCurve;
 
 struct PathSpeedCollider : PlayerFlaggedCollider {
     void* path;             // 0x6C0: the path object it follows (MovePathSpeedCollider)
@@ -139,7 +136,7 @@ struct PathSpeedCollider : PlayerFlaggedCollider {
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
     f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)
-    PathSpeedCurveTable* curveTable; // 0x6E8
+    TangentWeightCurve* curveTable; // 0x6E8: the path distance over the level, keys at the path's nodes (BuildPathSpeedProfile)
     void* messageTarget;    // 0x6EC: loaded (g_pathSpeedColliderLinks)
 };
 

@@ -16,22 +16,22 @@ void RebuildPromptWideText(PalPromptElement* self);
 void InitPromptElement(PalPromptElement* self)
 {
     SetupScreenElementText(self);
-    Font* a = self->font;
-    const FontVt* b = a->vt;
+    Font* font = self->font;
+    const FontVt* vt = font->vt;
     // the class's this-adjustment from its vtable, not a field
-    self->font = b->clone((Font*)((u8*)a + b->adj1), D_eu_0027DBBC, D_eu_0027DBC0);
-    if (GetFontById(2) != 0) {
+    self->font = vt->clone((Font*)((u8*)font + vt->adj1), D_eu_0027DBBC, D_eu_0027DBC0);
+    if (GetFontById(FONT_ID_COUNTER) != 0) {
         self->frame = &g_promptStyle;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
-    self->controllerConnected = D_eu_00263EEC == 3;
+    self->controllerConnected = D_eu_00263EEC == PAD_CONNECTION_READY;
     self->offersResume = 0;
-    s32 flag = 0;
+    s32 offersResume = 0;
     if (D_eu_0026ABE8[0] != 0) {
         if (D_eu_0026ABE8[0]->offersResume != 0.0f) {
-            flag = 1;
+            offersResume = 1;
         }
     }
-    self->offersResume = flag;
+    self->offersResume = offersResume;
     RebuildPromptWideText(self);
 }

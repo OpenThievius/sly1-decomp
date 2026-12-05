@@ -5,15 +5,15 @@
 void SetScreenElementWideText(PalScreenElement* self, u16* s);
 void SetScreenElementMode(PalScreenElement* self, s32 mode);
 
-void SetElementModeApplyingCopiedText(PalCopiedTextCaption* self, s32 flag)
+void SetElementModeApplyingCopiedText(PalCopiedTextCaption* self, s32 mode)
 {
-    if (self->pending != 0 && flag == 0) {
+    if (self->pending != 0 && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         self->pending = 0;
         SetScreenElementWideText(self, self->pendingText);
-        flag = 1;
+        mode = SCREEN_ELEMENT_MODE_SLIDING_IN;
     }
-    if (flag == 0) {
+    if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         self->announce = 0;
     }
-    SetScreenElementMode(self, flag);
+    SetScreenElementMode(self, mode);
 }

@@ -5,9 +5,9 @@ s32 AreScreenElementsTogether(PalScreenElement* a, PalScreenElement* b);
 
 s32 AreElementsTogetherOrPending(PalPointerTextCaption* self, PalScreenElement* other)
 {
-    s32 r = 0;
+    s32 result = 0;
     if (AreScreenElementsTogether(self, other) != 0 || self->pending != 0) {
-        r = 1;
+        result = 1;
     }
-    return r;
+    return result;
 }

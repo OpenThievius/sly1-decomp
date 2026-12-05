@@ -6,6 +6,7 @@
 #include "script_value.h"
 #include "cursor_animator.h"
 #include "switched_collider.h"
+#include "agent_state.h"
 #include "list_iter.h"
 #include "collider.h"
 #include "state_graph.h"
@@ -48,6 +49,34 @@ struct FreeSlot { FreeSlot* next; };
 
 // A Shift-JIS code and the character it stands for (MapCharToCode reads the tables).
 struct SjisCharEntry { u16 code; u16 id; };
+
+// StripPoint::flags: no triangle of the strip ends at this point.
+#define STRIP_POINT_FLAG_NO_TRIANGLE 0x8000
+
+// StateEdge::flags.
+#define STATE_EDGE_FLAG_TWO_WAY 0x1   // can be walked from b to a too (its animation backwards)
+#define STATE_EDGE_FLAG_CUT_SHORT 0x2 // a new target ends it at once (SetStateWalkerTarget)
+
+// The script events a state graph triggers on itself.
+#define STATE_GRAPH_EVENT_STATE_CHANGE 0xE      // a walker moves between two states (keys)
+#define STATE_GRAPH_EVENT_WALKER_CREATED 0x11
+#define STATE_GRAPH_EVENT_WALKER_DESTROYED 0x12
+
+// The message a state walker sends its listeners when it starts an edge or stops.
+#define STATE_WALKER_MESSAGE_EDGE_STARTED 0x14
+
+// The notification an animation player sends when it reaches the end of its animation.
+#define ANIMATION_PLAYER_NOTIFY_END 5
+
+// The notification an animation player sends at each clip end [inference]
+// (HandleFlashlightGuardNotification).
+#define ANIMATION_PLAYER_NOTIFY_CLIP_END 7
+
+// The class of a flashlight guard's beam object (ResolveFlashlightGuardObjects).
+#define FLASHLIGHT_BEAM_CLASS 0x60
+
+// The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget).
+#define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL -20
 
 extern const ClassHead g_stateWalkerMethods;
 extern u8 g_aimSwitchPoseSourceMethods[];
@@ -99,16 +128,16 @@ static inline void DropFirst(T* window)
     MoveMemory(window, window + 1, 2 * sizeof(T));
 }
 
-// v limited to lo..hi.
-static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
+// value limited to low..high.
+static inline f32 ClampBetween(f32 value, f32 low, f32 high)
 {
-    if (v < lo) {
-        return lo;
+    if (value < low) {
+        return low;
     }
-    if (hi < v) {
-        return hi;
+    if (high < value) {
+        return high;
     }
-    return v;
+    return value;
 }
 
 // Slot 4 of the triangle animator (g_triangleAnimatorMethods): where the segment between the
@@ -122,18 +151,18 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
     if (self->cursor.record == 0 || *part != (void*)DrawModelPart) {
         return;
     }
-    Vec4 b;
-    Vec4 a;
+    Vec4 segmentStart;
+    Vec4 segmentEnd;
     Vec4 tri[3];
     Point2 uv[3];
     Vec4 edge[3];
-    f32 u;
-    f32 v;
+    f32 hitU;
+    f32 hitV;
     // The segment's ends, in the object's frame.
     BaseObject* end = obj->linkRecord->second;
-    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &b);
+    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &segmentStart);
     end = obj->linkRecord->followed;
-    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &a);
+    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &segmentEnd);
     // Walk the strip's triangles, each made of the last three points, until one is crossed.
     CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
     CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[1]);
@@ -153,13 +182,13 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
         DropFirst(uv);
         CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[i]);
         CopyVec2(&uv[2], (Point2*)&self->coords[i]);
-        StripPoint* pt = &self->points[i];
-        if (pt->flags & 0x8000) {
+        StripPoint* point = &self->points[i];
+        if (point->flags & STRIP_POINT_FLAG_NO_TRIANGLE) {
             continue;
         }
         // The triangle's plane; skip it when both ends lie on the same side.
-        Vec4 n;
-        Vec4 p;
+        Vec4 normal;
+        Vec4 crossing;
         s32 j;
         for (j = 0; j < 3; j++) {
             Vu0::Q(edge[j]) = Vu0::Sub(Vu0::Q(tri[order[(j + 1) % 3]]), Vu0::Q(tri[order[j]]));
@@ -172,50 +201,51 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
             Vu0::Q(neg) = Vu0::FromFloat(-1.0f);
             c = Vu0::Cross(e0, Vu0::MulX(e2, Vu0::Vec::Of(neg)));
         }
-        Vu0::Q(n) = Vu0::DivX(c, Vu0::Length(c)).q;
-        f32 d0 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(n), Vu0::Vec::Of(tri[0])));
-        f32 da = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(n), Vu0::Vec::Of(a))) - d0;
-        f32 db = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(n), Vu0::Vec::Of(b))) - d0;
-        if (da >= 0.0f && db >= 0.0f) {
+        Vu0::Q(normal) = Vu0::DivX(c, Vu0::Length(c)).q;
+        f32 d0 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(tri[0])));
+        f32 dEnd = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentEnd))) - d0;
+        f32 dStart = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentStart))) - d0;
+        if (dEnd >= 0.0f && dStart >= 0.0f) {
             continue;
         }
-        if (da < 0.0f && db < 0.0f) {
+        if (dEnd < 0.0f && dStart < 0.0f) {
             continue;
         }
         // Where the segment crosses the plane, and that point's strip coordinates from its
         // distances to the edges; it is inside when it is behind all three.
-        f32 t = da / (da - db);
-        Vu0::Q(p) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(a), Vu0::Vec::Scalar(1.0f - t)), Vu0::MulX(Vu0::Vec::Of(b), Vu0::Vec::Scalar(t))).q;
-        f32 su = 0.0f;
-        f32 sv = 0.0f;
+        f32 fraction = dEnd / (dEnd - dStart);
+        Vu0::Q(crossing) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(1.0f - fraction)), Vu0::MulX(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(fraction))).q;
+        f32 sumU = 0.0f;
+        f32 sumV = 0.0f;
         for (j = 0; j < 3; j++) {
-            Vec4 m;
-            Vu0::Vec e = Vu0::Cross(Vu0::Vec::Of(edge[j]), Vu0::Vec::Of(n));
-            Vu0::Q(m) = Vu0::DivX(e, Vu0::Length(e)).q;
-            f32 dv = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(m), Vu0::Vec::Of(tri[order[j]])));
-            f32 dp = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(m), Vu0::Vec::Of(p))) - dv;
-            if (0.0f < dp) {
+            Vec4 edgeNormal;
+            Vu0::Vec e = Vu0::Cross(Vu0::Vec::Of(edge[j]), Vu0::Vec::Of(normal));
+            Vu0::Q(edgeNormal) = Vu0::DivX(e, Vu0::Length(e)).q;
+            f32 dEdge = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[order[j]])));
+            f32 dCrossing = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - dEdge;
+            if (0.0f < dCrossing) {
                 break;
             }
-            f32 w = dp / (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(m), Vu0::Vec::Of(tri[next[j]]))) - dv);
-            su += w * uv[next[j]].x;
-            sv += w * uv[next[j]].y;
+            // The share of the opposite corner: the crossing's distance to this edge over the corner's.
+            f32 weight = dCrossing / (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[next[j]]))) - dEdge);
+            sumU += weight * uv[next[j]].x;
+            sumV += weight * uv[next[j]].y;
         }
         if (j >= 3) {
-            u = su;
-            v = sv;
+            hitU = sumU;
+            hitV = sumV;
             break;
         }
     }
     // Ease the cursor toward the coordinates, flipped, offset and clamped.
     Vec3 ramp = { 1.0f, 0.1f, 0.1f };
-    f32 iu = 1.0f - u;
-    f32 iv = 1.0f - v;
-    f32 cu = ClampBetween(iu - self->uOffset, self->uMin, self->uMax);
-    f32 cv = ClampBetween(iv - self->vOffset, self->vMin, self->vMax);
-    ApproachValueWithRamp(self->cursor.u, cu, g_gameClock.dt, (RampProfile*)&ramp, 0);
-    ApproachValueWithRamp(self->cursor.v, cv, g_gameClock.dt, (RampProfile*)&ramp, 0);
-    SetCursorCoords(&self->cursor, cu, cv);
+    f32 flippedU = 1.0f - hitU;
+    f32 flippedV = 1.0f - hitV;
+    f32 cursorU = ClampBetween(flippedU - self->uOffset, self->uMin, self->uMax);
+    f32 cursorV = ClampBetween(flippedV - self->vOffset, self->vMin, self->vMax);
+    ApproachValueWithRamp(self->cursor.u, cursorU, g_gameClock.dt, (RampProfile*)&ramp, 0);
+    ApproachValueWithRamp(self->cursor.v, cursorV, g_gameClock.dt, (RampProfile*)&ramp, 0);
+    SetCursorCoords(&self->cursor, cursorU, cursorV);
 }
 
 extern const char D_0024D278[8] = ".Kanji.";
@@ -227,33 +257,34 @@ LINKER_REMNANT(func_001B5B48);
 // other character gives 0.
 u16 MapCharToCode(u8 ch)
 {
-    s32 base = 0;
-    s32 idx;
-    // The character's table base (punctuation) or range (digits, upper and lower case).
-    if (ch >= 0x20 && ch < 0x30) {
-        base = 1;
-    } else if (ch >= 0x30 && ch < 0x3A) {
-        idx = 0;
-    } else if (ch >= 0x3A && ch < 0x41) {
-        base = 0xB;
-    } else if (ch >= 0x41 && ch < 0x5B) {
-        idx = 1;
-    } else if (ch >= 0x5B && ch < 0x61) {
-        base = 0x25;
-    } else if (ch >= 0x61 && ch < 0x7B) {
-        idx = 2;
-    } else if (ch >= 0x7B && ch < 0x7F) {
-        base = 0x3F;
+    // For punctuation, 1 + the digits and letters that come before its run in ASCII (so
+    // ch - 0x20 - (punctuationSkip - 1) is its index in g_sjisCharTable); 0 for a range.
+    s32 punctuationSkip = 0;
+    s32 rangeIndex;
+    if (ch >= ' ' && ch < '0') {
+        punctuationSkip = 1;
+    } else if (ch >= '0' && ch <= '9') {
+        rangeIndex = 0;
+    } else if (ch >= ':' && ch < 'A') {
+        punctuationSkip = 1 + 10;
+    } else if (ch >= 'A' && ch <= 'Z') {
+        rangeIndex = 1;
+    } else if (ch >= '[' && ch < 'a') {
+        punctuationSkip = 1 + 10 + 26;
+    } else if (ch >= 'a' && ch <= 'z') {
+        rangeIndex = 2;
+    } else if (ch >= '{' && ch <= '~') {
+        punctuationSkip = 1 + 10 + 26 + 26;
     } else {
         return 0;
     }
     // Punctuation from the table, digits and letters from their range's first code.
     u16 code;
-    if (base != 0) {
-        SjisCharEntry* e = &g_sjisCharTable[ch - (base + 0x1F)];
-        code = e->code;
+    if (punctuationSkip != 0) {
+        SjisCharEntry* entry = &g_sjisCharTable[ch - (punctuationSkip + 0x1F)];
+        code = entry->code;
     } else {
-        code = g_sjisCharRanges[idx].code + ch - g_sjisCharRanges[idx].id;
+        code = g_sjisCharRanges[rangeIndex].code + ch - g_sjisCharRanges[rangeIndex].id;
     }
     return code;
 }
@@ -262,22 +293,22 @@ u16 MapCharToCode(u8 ch)
 // swapped, and a 0 at the end.
 void ConvertStringToCharCodes(u8* src, u16* dst)
 {
-    s32 n = GetStringLength((const char*)src);
+    s32 length = GetStringLength((const char*)src);
     s32 i;
-    for (i = 0; i < n; i++) {
-        u32 r = MapCharToCode(src[i]);
-        u32 lo = (r & 0xFF) << 8;
-        u32 hi = (r >> 8) & 0xFF;
+    for (i = 0; i < length; i++) {
+        u32 code = MapCharToCode(src[i]);
+        u32 lo = (code & 0xFF) << 8;
+        u32 hi = (code >> 8) & 0xFF;
         dst[i] = (u16)(hi | lo);
     }
     dst[i] = 0;
 }
 
-// Starts the placed object and sets flag bit 40 while clearing bits 32 and 33.
+// Starts the placed object and sets the two-bit field at flag bits 40-41 to 1.
 void StartCameraPositionedObject(CameraPositionedObject* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & 0xFFFFFCFFFFFFFFFFULL) | 0x10000000000ULL;
+    self->flags = (self->flags & ~(3ULL << 40)) | (1ULL << 40);
 }
 
 // Updates the object, then moves it to the camera's position, keeping its own height unless it
@@ -285,45 +316,43 @@ void StartCameraPositionedObject(CameraPositionedObject* self)
 void MoveObjectToCamera(CameraPositionedObject* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
-    Vec4* src = (Vec4*)g_camera->position;
-    Vec4 q = *src;
+    Vec4 position = *(Vec4*)g_camera->position;
     if (self->followHeight == 0) {
-        q.z = self->worldPos.z;
+        position.z = self->worldPos.z;
     }
-    self->desc02()->setPosition(self, &q);
+    self->desc02()->setPosition(self, &position);
 }
 
-// Links count slots of v bytes from the pool's base into a singly linked free list (each slot's
-// first word points to the next, the last to 0).
-void BuildFreeList(FreeListPool* s, s32 v, s32 n)
+// Links count slots of slotSize bytes from the pool's base into a singly linked free list (each
+// slot's first word points to the next, the last to 0).
+void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count)
 {
-    u32 cur = (u32)s->base;
-    s->size = v;
-    s->head = (void*)cur;
-    for (s32 i = 1; i < n; i++) {
-        u32 prev = cur;
-        s32 a = s->size;
-        cur = (u32)s->base + i * a;
-        *(u32*)prev = cur;
+    FreeSlot* slot = (FreeSlot*)pool->base;
+    pool->size = slotSize;
+    pool->head = slot;
+    for (s32 i = 1; i < count; i++) {
+        FreeSlot* prev = slot;
+        slot = (FreeSlot*)((u8*)pool->base + i * pool->size);
+        prev->next = slot;
     }
-    *(u32*)cur = 0;
+    slot->next = 0;
 }
 
 // Allocates count slots of size rounded up to 8 and builds the free list.
-void InitSlotPool(FreeListPool* s, s32 size, s32 count)
+void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
     s32 stride = (size + 7) & ~7;
-    s->base = AllocateFrontMemory(stride * count);
-    BuildFreeList(s, stride, count);
+    pool->base = AllocateFrontMemory(stride * count);
+    BuildFreeList(pool, stride, count);
 }
 
-// Allocates size*count bytes (plus 0x30) and builds a free list of count slots, with the first
-// slot aligned to 0x40.
-void InitAlignedSlotPool(FreeListPool* s, s32 size, s32 count)
+// Allocates size*count bytes (plus 0x30 of slack) and builds a free list of count slots, with
+// the first slot aligned to 0x40.
+void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
     s32 addr = (s32)AllocateFrontMemory(size * count + 0x30);
-    s->base = (void*)((addr + 0x3F) & -0x40);
-    BuildFreeList(s, size, count);
+    pool->base = (void*)((addr + 0x3F) & -0x40);
+    BuildFreeList(pool, size, count);
 }
 
 LINKER_REMNANT(func_001B5E98);
@@ -331,11 +360,11 @@ LINKER_REMNANT(func_001B5E98);
 // Takes the first slot off the pool's free list, or gives back 0 when it is empty.
 void* PopFreeSlot(FreeListPool* pool)
 {
-    FreeSlot* n = (FreeSlot*)pool->head;
-    if (n != 0) {
-        pool->head = n->next;
+    FreeSlot* slot = (FreeSlot*)pool->head;
+    if (slot != 0) {
+        pool->head = slot->next;
     }
-    return n;
+    return slot;
 }
 
 // PopFreeSlot on the pool.
@@ -347,17 +376,17 @@ void* TakePoolSlot(FreeListPool* pool)
 // Takes a slot from the pool's free list, zeroed.
 void* PopZeroedFreeSlot(FreeListPool* pool)
 {
-    void* p = PopFreeSlot(pool);
-    FillMemory(p, 0, pool->size);
-    return p;
+    void* slot = PopFreeSlot(pool);
+    FillMemory(slot, 0, pool->size);
+    return slot;
 }
 
 // Puts a slot back at the head of the pool's free list (nothing for 0).
-void PushFreeSlot(FreeListPool* list, void* item)
+void PushFreeSlot(FreeListPool* pool, void* slot)
 {
-    if (item) {
-        ((FreeSlot*)item)->next = (FreeSlot*)list->head;
-        list->head = item;
+    if (slot) {
+        ((FreeSlot*)slot)->next = (FreeSlot*)pool->head;
+        pool->head = slot;
     }
 }
 
@@ -366,49 +395,49 @@ LINKER_REMNANT(func_001B5F48);
 // Reads a state graph from a stream: its states (a key and an extra link each, links resolved to
 // indexes), its edges (animation flag, the two states, flags and a weight), its property records,
 // and the animation object of each edge that has one (created, loaded and started).
-void LoadStateGraph(StateGraph* self, BufferedStream* s)
+void LoadStateGraph(StateGraph* self, BufferedStream* stream)
 {
     s32 i;
     s32 j;
     SetListLinkOffset(&self->walkers, 8);
     // The states, then their extra links turned from keys into indexes.
-    self->stateCount = ReadBufferedU8(s);
+    self->stateCount = ReadBufferedU8(stream);
     self->states = (StateEntry*)AllocateFrontMemory(self->stateCount * sizeof(StateEntry));
     for (i = 0; i < self->stateCount; i++) {
-        StateEntry* e = &self->states[i];
-        e->key = ReadBufferedS16(s);
-        e->extra = ReadBufferedS16(s);
+        StateEntry* state = &self->states[i];
+        state->key = ReadBufferedS16(stream);
+        state->extra = ReadBufferedS16(stream);
     }
     for (i = 0; i < self->stateCount; i++) {
-        StateEntry* e = &self->states[i];
-        if (e->extra != -1) {
-            e->extra = FindStateEntryIndexOrZero(self, e->extra);
+        StateEntry* state = &self->states[i];
+        if (state->extra != -1) {
+            state->extra = FindStateEntryIndexOrZero(self, state->extra);
         }
     }
-    // The edges.
-    self->edgeCount = ReadBufferedU8(s);
+    // The edges; anim holds only whether the edge has an animation until the objects are read.
+    self->edgeCount = ReadBufferedU8(stream);
     self->edges = (StateEdge*)AllocateFrontMemory(self->edgeCount * sizeof(StateEdge));
     for (j = 0; j < self->edgeCount; j++) {
-        StateEdge* e = &self->edges[j];
-        e->anim = (Animation*)ReadBufferedS8(s);
-        e->a = FindStateEntryIndexOrZero(self, ReadBufferedS16(s));
-        e->b = FindStateEntryIndexOrZero(self, ReadBufferedS16(s));
-        e->flags = ReadBufferedS32(s);
-        e->weight = ReadBufferedFloat(s);
+        StateEdge* edge = &self->edges[j];
+        edge->anim = (Animation*)ReadBufferedS8(stream);
+        edge->a = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
+        edge->b = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
+        edge->flags = ReadBufferedS32(stream);
+        edge->weight = ReadBufferedFloat(stream);
     }
-    ReadPropertyRecords(self, s);
-    ReadBufferedS16(s);
+    ReadPropertyRecords(self, stream);
+    ReadBufferedS16(stream);
     // The animation object of each edge that has one.
     for (j = 0; j < self->edgeCount; j++) {
-        StateEdge* e = &self->edges[j];
-        if (e->anim != 0) {
-            s32 kind = ReadBufferedS16(s);
-            s32 b = ReadBufferedS16(s);
-            s32 c = ReadBufferedS16(s);
-            BaseObject* o = CreateTypedRecord(kind, self->world, self->parent, b, c);
-            e->anim = (Animation*)o;
-            o->desc->load(o, s);
-            ResolveAndStartObject(o);
+        StateEdge* edge = &self->edges[j];
+        if (edge->anim != 0) {
+            s32 kind = ReadBufferedS16(stream);
+            s32 recordArg1 = ReadBufferedS16(stream);
+            s32 recordArg2 = ReadBufferedS16(stream);
+            BaseObject* anim = CreateTypedRecord(kind, self->world, self->parent, recordArg1, recordArg2);
+            edge->anim = (Animation*)anim;
+            anim->desc->load(anim, stream);
+            ResolveAndStartObject(anim);
         }
     }
 }
@@ -426,65 +455,55 @@ void StartStateGraph(StateGraph* self)
 // 4) and creates the graph's first walker for it.
 void SpawnInitialStateWalker(StateGraph* self)
 {
-    s32 i = 0;
-    s32 n = self->edgeCount;
-    Animation* e = 0;
-    if (n > 0) {
-        StateEdge* p = self->edges;
-        do {
-            e = p->anim;
-            i++;
-            p++;
-        } while (i < n && e == 0);
+    Animation* anim = 0;
+    for (s32 i = 0; i < self->edgeCount && anim == 0; i++) {
+        anim = self->edges[i].anim;
     }
-    BaseObject* r;
-    if (self->edgeCount > 0 && e != 0 && e->id != -1) {
-        r = FindFirstObjectByIdMode4(self->world, e->id, self);
+    BaseObject* object;
+    // The edge count is tested again here: retail does (dropping the test changes the code).
+    if (self->edgeCount > 0 && anim != 0 && anim->id != -1) {
+        object = FindFirstObjectByIdMode4(self->world, anim->id, self);
     } else {
-        r = 0;
+        object = 0;
     }
-    CreateStateWalker(self, (void*)r, -1, 0);
+    CreateStateWalker(self, (void*)object, -1, 0);
 }
 
 // Creates a walker on a state graph for an object, takes it from the world's pool and lists it,
 // optionally places it at the state with key startKey (notifying the change), picks its first edge
-// (StartNextStateWalkerEdge) and sends script event 0x11.
+// (StartNextStateWalkerEdge) and triggers script event 0x11 with the walker.
 StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playerFlags)
 {
-    StateWalker* obj = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
-    obj->object = object;
-    obj->vt = (void*)&g_stateWalkerMethods;
-    obj->playerFlags = playerFlags;
-    obj->speed = 1.0f;
-    obj->owner = self;
-    obj->nextEntry = -1;
-    AppendToList(&self->world->walkerHandles, obj);
+    StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
+    walker->object = object;
+    walker->vt = (void*)&g_stateWalkerMethods;
+    walker->playerFlags = playerFlags;
+    walker->speed = 1.0f;
+    walker->owner = self;
+    walker->nextEntry = -1;
+    AppendToList(&self->world->walkerHandles, walker);
 
-    AppendToList(&self->walkers, obj);
+    AppendToList(&self->walkers, walker);
     if (startKey != -1) {
-        s32 v = FindStateEntryIndexOrZero(self, startKey);
-        obj->currentEntry = v;
-        obj->index = v;
-        NotifyStateWalkerChange(obj, -1, v);
+        s32 entry = FindStateEntryIndexOrZero(self, startKey);
+        walker->currentEntry = entry;
+        walker->index = entry;
+        NotifyStateWalkerChange(walker, -1, entry);
     }
-    StartNextStateWalkerEdge(obj);
-    StateWalker** pp = &obj;
-    TriggerScriptEvent(self, 0x11, 1, (void*)&pp);
-    return obj;
+    StartNextStateWalkerEdge(walker);
+    StateWalker** walkerArg = &walker;
+    TriggerScriptEvent(self, STATE_GRAPH_EVENT_WALKER_CREATED, 1, (void*)&walkerArg);
+    return walker;
 }
 
-// The walker in the graph's list whose object is key, or 0.
-void* FindListNodeByKey(StateGraph* self, void* key)
+// The walker in the graph's list that drives object, or 0.
+void* FindListNodeByKey(StateGraph* self, void* object)
 {
-    ListFrame frame;
-    StateWalker* node = (StateWalker*)self->walkers.head;
-    if (node != 0) {
-        do {
-            if (node->object == key) {
-                return node;
-            }
-            node = node->next;
-        } while (node != 0);
+    ListFrame unusedFrame; // never used, but retail's stack frame keeps room for it (dropping it changes the frame)
+    for (StateWalker* node = (StateWalker*)self->walkers.head; node != 0; node = node->next) {
+        if (node->object == object) {
+            return node;
+        }
     }
     return 0;
 }
@@ -492,17 +511,10 @@ void* FindListNodeByKey(StateGraph* self, void* key)
 // The index of the state with that key in the graph, or -1.
 s32 FindStateEntryIndex(StateGraph* self, s32 key)
 {
-    s32 count = self->stateCount;
-    if (count > 0) {
-        StateEntry* p = self->states;
-        s32 i = 0;
-        do {
-            if (p->key == key) {
-                return i;
-            }
-            i++;
-            p++;
-        } while (i < count);
+    for (s32 i = 0; i < self->stateCount; i++) {
+        if (self->states[i].key == key) {
+            return i;
+        }
     }
     return -1;
 }
@@ -510,15 +522,14 @@ s32 FindStateEntryIndex(StateGraph* self, s32 key)
 // FindStateEntryIndex, but 0 instead of -1 when the key is not there.
 s32 FindStateEntryIndexOrZero(void* self, s32 key)
 {
-    s32 r = FindStateEntryIndex((StateGraph*)self, key);
-    return r < 0 ? 0 : r;
+    s32 index = FindStateEntryIndex((StateGraph*)self, key);
+    return index < 0 ? 0 : index;
 }
 
-// The key of state number n of the graph (states are 8 bytes each).
+// The key of state number index of the graph.
 u32 GetStateEntryKey(StateGraph* self, s32 index)
 {
-    index = (index << 3) + (u32)self->states;
-    return *(u32*)index;
+    return self->states[index].key;
 }
 
 // Tears a walker down: stops its animation player, releases its call records, takes it out of
@@ -536,24 +547,24 @@ void DestroyStateWalker(StateWalker* self)
     RemoveFromList(&self->owner->walkers, self);
     RemoveFromList(&self->owner->world->walkerHandles, self);
     PushFreeSlot(&self->owner->world->walkerHandlePool, self);
-    TriggerScriptEvent(owner, 0x12, 0, 0);
+    TriggerScriptEvent(owner, STATE_GRAPH_EVENT_WALKER_DESTROYED, 0, 0);
 }
 
 // Sets the state the walker is heading for (by key, -1 for none); when that is a change it
-// commits the current edge if it is flagged 2, stopping its player, and starts the next edge if
-// no player runs.
+// commits the current edge at once if that edge may be cut short, stopping its player, and
+// starts the next edge if no player runs.
 void SetStateWalkerTarget(StateWalker* self, s32 key)
 {
-    s32 v;
+    s32 target;
     if (key != -1) {
-        v = FindStateEntryIndexOrZero(self->owner, key);
+        target = FindStateEntryIndexOrZero(self->owner, key);
     } else {
-        v = -1;
+        target = -1;
     }
-    if (v != self->index) {
-        self->index = v;
-        StateEdge* p = self->edge;
-        if (p != 0 && (p->flags & 2)) {
+    if (target != self->index) {
+        self->index = target;
+        StateEdge* edge = self->edge;
+        if (edge != 0 && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
             CommitStateWalkerArrival(self);
             StopAnimationPlayer(self->player);
             self->player = 0;
@@ -567,59 +578,59 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
 // Gives through *out the key of the state the walker is heading for, or -1.
 void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 {
-    s32 idx = self->index;
-    s32 v;
-    if (idx >= 0) {
-        v = ((StateGraph*)self->owner)->states[idx].key;
+    s32 entry = self->index;
+    s32 key;
+    if (entry >= 0) {
+        key = self->owner->states[entry].key;
     } else {
-        v = -1;
+        key = -1;
     }
-    *out = v;
+    *out = key;
 }
 
 // Gives through *out the key of the state the walker is in, or -1.
 void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 {
-    s32 idx = self->currentEntry;
-    s32 v;
-    if (idx >= 0) {
-        v = ((StateGraph*)self->owner)->states[idx].key;
+    s32 entry = self->currentEntry;
+    s32 key;
+    if (entry >= 0) {
+        key = self->owner->states[entry].key;
     } else {
-        v = -1;
+        key = -1;
     }
-    *out = v;
+    *out = key;
 }
 
 // Gives through *out the key of the state the walker is moving to along its current edge, or
 // -1.
 void GetStateWalkerNextKey(StateWalker* self, s32* out)
 {
-    s32 value;
+    s32 key;
     if (self->nextEntry >= 0) {
-        value = ((StateGraph*)self->owner)->states[self->nextEntry].key;
+        key = self->owner->states[self->nextEntry].key;
     } else {
-        value = -1;
+        key = -1;
     }
-    *out = value;
+    *out = key;
 }
 
 // Sets the walker's speed and passes it on to its animation player if one is playing.
-void SetStateWalkerSpeed(StateWalker* self, f32 v)
+void SetStateWalkerSpeed(StateWalker* self, f32 speed)
 {
-    self->speed = v;
+    self->speed = speed;
     if (self->player != 0) {
-        SetAnimationPlayerSpeed(self->player, v);
+        SetAnimationPlayerSpeed(self->player, speed);
     }
 }
 
 // Moves the walker at once to the state with that key (notifying the change), then starts its
-// next edge; nothing happens when it is already there.
+// next edge; nothing happens when it is already there and heading there or nowhere.
 void TeleportStateWalker(StateWalker* self, s32 key)
 {
     s32 entry = FindStateEntryIndexOrZero(self->owner, key);
     if (self->currentEntry == entry) {
-        s32 v = self->index;
-        if (v == entry || v == -1) {
+        s32 target = self->index;
+        if (target == entry || target == -1) {
             return;
         }
     }
@@ -630,18 +641,22 @@ void TeleportStateWalker(StateWalker* self, s32 key)
     StartNextStateWalkerEdge(self);
 }
 
-// Moves a state walker toward its target state: a breadth-first search over the edges (flag 1
-// makes one two-way) gives the step count, then the path is walked choosing at random by weight
-// among the edges on shortest paths. Edges without an animation are taken at once, the first one
-// with an animation is started as the walker's animation. Index -1 when there is no path.
+// Moves a state walker toward its target state (whenever it arrives somewhere or gets a new
+// target): a breadth-first search over the edges (two-way edges both ways) gives the step count,
+// then the path is walked choosing at random by weight among the edges on shortest paths. Edges
+// without an animation are taken at once, the first one with an animation is started as the
+// walker's animation; with no path the target becomes -1 and the walker stops. The listeners
+// hear STATE_WALKER_MESSAGE_EDGE_STARTED either way. The two shared tails stay labels: an
+// if/else nesting with the tail written twice, and inline helpers for each tail, both give
+// 1500+ bytes against retail's 1476.
 void StartNextStateWalkerEdge(StateWalker* self)
 {
-    StateGraph* g = self->owner;
+    StateGraph* graph = self->owner;
     PushBackMemoryMark();
     // At the target already: take the state's extra link as the next target.
     if (self->index == self->currentEntry)
     {
-        self->index = g->states[self->index].extra;
+        self->index = graph->states[self->index].extra;
     }
     s32 target = self->index;
     if (target == -1)
@@ -651,41 +666,41 @@ void StartNextStateWalkerEdge(StateWalker* self)
     {
         // Breadth-first: each state's distance in steps from the current one, until the target is
         // reached; a loop edge at the current state counts as one step.
-        s32 cur = self->currentEntry;
-        s32* dist = (s32*)AllocateBackMemory(g->stateCount * 4);
+        s32 current = self->currentEntry;
+        s32* distance = (s32*)AllocateBackMemory(graph->stateCount * 4);
         s32 i;
         s32 j;
-        StateEdge* p;
-        for (i = 0; i < g->stateCount; i++)
+        StateEdge* edge;
+        for (i = 0; i < graph->stateCount; i++)
         {
-            dist[i] = (i == cur) ? 0 : -1;
+            distance[i] = (i == current) ? 0 : -1;
         }
         s32 level = 1;
         for (;;)
         {
             s32 changed = 0;
-            for (j = 0; j < g->edgeCount; j++)
+            for (j = 0; j < graph->edgeCount; j++)
             {
-                p = &g->edges[j];
-                if (dist[p->a] == level - 1 && dist[p->b] < 0)
+                edge = &graph->edges[j];
+                if (distance[edge->a] == level - 1 && distance[edge->b] < 0)
                 {
-                    dist[p->b] = level;
+                    distance[edge->b] = level;
                     changed = 1;
                 }
-                if ((p->flags & 1) && dist[p->b] == level - 1 && dist[p->a] < 0)
+                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->b] == level - 1 && distance[edge->a] < 0)
                 {
-                    dist[p->a] = level;
+                    distance[edge->a] = level;
                     changed = 1;
                 }
             }
             if (level == 1)
             {
-                for (j = 0; j < g->edgeCount; j++)
+                for (j = 0; j < graph->edgeCount; j++)
                 {
-                    p = &g->edges[j];
-                    if (p->a == cur && p->b == cur)
+                    edge = &graph->edges[j];
+                    if (edge->a == current && edge->b == current)
                     {
-                        dist[cur] = 1;
+                        distance[current] = 1;
                         changed = 1;
                     }
                 }
@@ -694,136 +709,133 @@ void StartNextStateWalkerEdge(StateWalker* self)
             {
                 break;
             }
-            if (dist[target] > 0)
+            if (distance[target] > 0)
             {
-                goto found;
+                break;
             }
             level++;
         }
-        if (dist[target] < 0)
+        if (distance[target] < 0)
         {
             self->index = -1;
             goto fail;
         }
         // Keep only the target at the final distance, then number back from the target the
         // states that lie on a shortest path to it.
-    found:
-        for (i = 0; i < g->stateCount; i++)
+        for (i = 0; i < graph->stateCount; i++)
         {
-            if (i != target && dist[i] == level)
+            if (i != target && distance[i] == level)
             {
-                dist[i] = -1;
+                distance[i] = -1;
             }
         }
-        for (s32 m = level; m > 1; m--)
+        for (s32 step = level; step > 1; step--)
         {
             level++;
-            for (j = 0; j < g->edgeCount; j++)
+            for (j = 0; j < graph->edgeCount; j++)
             {
-                p = &g->edges[j];
-                if (dist[p->b] == level - 1 && dist[p->a] == m - 1)
+                edge = &graph->edges[j];
+                if (distance[edge->b] == level - 1 && distance[edge->a] == step - 1)
                 {
-                    dist[p->a] = level;
+                    distance[edge->a] = level;
                 }
-                if ((p->flags & 1) && dist[p->a] == level - 1 && dist[p->b] == m - 1)
+                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->a] == level - 1 && distance[edge->b] == step - 1)
                 {
-                    dist[p->b] = level;
+                    distance[edge->b] = level;
                 }
             }
         }
         // Step along shortest paths, picking among the candidate edges at random by weight; edges
         // without an animation are taken at once.
-        StateEdge** cand = (StateEdge**)AllocateBackMemory(g->edgeCount * 4);
-        StateEdge* e;
+        StateEdge** candidates = (StateEdge**)AllocateBackMemory(graph->edgeCount * 4);
+        StateEdge* chosen;
         for (;;)
         {
-            s32 n = 0;
-            for (j = 0; j < g->edgeCount; j++)
+            s32 candidateCount = 0;
+            for (j = 0; j < graph->edgeCount; j++)
             {
-                StateEdge* c = &g->edges[j];
-                if (dist[c->b] == level && c->a == cur)
+                StateEdge* candidate = &graph->edges[j];
+                if (distance[candidate->b] == level && candidate->a == current)
                 {
-                    cand[n++] = c;
+                    candidates[candidateCount++] = candidate;
                 }
-                else if ((c->flags & 1) && dist[c->a] == level && c->b == cur)
+                else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[candidate->a] == level && candidate->b == current)
                 {
-                    cand[n++] = c;
+                    candidates[candidateCount++] = candidate;
                 }
             }
-            f32 sum = 0.0f;
-            for (i = 0; i < n; i++)
+            f32 totalWeight = 0.0f;
+            for (i = 0; i < candidateCount; i++)
             {
-                sum += cand[i]->weight;
+                totalWeight += candidates[i]->weight;
             }
-            f32 r = RandomFloatInRange(0.0f, sum);
-            for (i = 0; i < n; i++)
+            f32 pick = RandomFloatInRange(0.0f, totalWeight);
+            for (i = 0; i < candidateCount; i++)
             {
-                r -= cand[i]->weight;
-                if (r < 0.0f)
+                pick -= candidates[i]->weight;
+                if (pick < 0.0f)
                 {
                     break;
                 }
             }
-            e = cand[i];
-            if (e->anim != 0)
+            chosen = candidates[i];
+            if (chosen->anim != 0)
             {
                 break;
             }
-            if (e->a == cur)
+            if (chosen->a == current)
             {
-                NotifyStateWalkerChange(self, self->currentEntry, e->b);
-                self->currentEntry = cur = e->b;
+                NotifyStateWalkerChange(self, self->currentEntry, chosen->b);
+                self->currentEntry = current = chosen->b;
             }
             else
             {
-                NotifyStateWalkerChange(self, self->currentEntry, e->a);
-                self->currentEntry = cur = e->a;
+                NotifyStateWalkerChange(self, self->currentEntry, chosen->a);
+                self->currentEntry = current = chosen->a;
             }
-            if (cur == target)
+            if (current == target)
             {
-                goto arrived;
+                StartNextStateWalkerEdge(self);
+                PopBackMemoryMark();
+                return;
             }
             level--;
         }
         // Play the chosen edge's animation, forwards or backwards by the direction it is taken in.
         {
-            f32 fa;
-            f32 fb;
-            if (e->a == cur)
+            f32 startTime;
+            f32 rate;
+            if (chosen->a == current)
             {
-                self->nextEntry = e->b;
-                fa = 0.0f;
-                fb = self->speed;
+                self->nextEntry = chosen->b;
+                startTime = 0.0f;
+                rate = self->speed;
             }
             else
             {
-                self->nextEntry = e->a;
-                fb = -self->speed;
-                fa = e->anim->length;
+                self->nextEntry = chosen->a;
+                rate = -self->speed;
+                startTime = chosen->anim->length;
             }
-            void* old = self->player;
-            self->edge = e;
+            void* oldPlayer = self->player;
+            self->edge = chosen;
             self->player = 0;
-            if (e->anim != 0)
+            if (chosen->anim != 0)
             {
-                CreateAnimationPlayerWithoutPresetTargets(e->anim, (BaseObject*)self->object, fa, fb, self->playerFlags, &self->player);
+                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, (BaseObject*)self->object, startTime, rate, self->playerFlags, &self->player);
                 if (self->player != 0)
                 {
                     AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
                 }
             }
-            if (old != 0)
+            if (oldPlayer != 0)
             {
-                ApplyListedPoseSources((AnimationPlayer*)old, 0);
-                StopAnimationPlayer((AnimationPlayer*)old);
+                ApplyListedPoseSources((AnimationPlayer*)oldPlayer, 0);
+                StopAnimationPlayer((AnimationPlayer*)oldPlayer);
             }
             goto done;
         }
     }
-arrived:
-    StartNextStateWalkerEdge(self);
-    PopBackMemoryMark();
-    return;
 fail:
     self->edge = 0;
     if (self->player != 0)
@@ -834,7 +846,7 @@ fail:
     }
 done:
     PopBackMemoryMark();
-    CallStateWalkerListeners(self, 0x14, self);
+    CallStateWalkerListeners(self, STATE_WALKER_MESSAGE_EDGE_STARTED, self);
 }
 
 // Notifies the change from the current to the next state and makes the next state the current
@@ -842,34 +854,34 @@ done:
 void CommitStateWalkerArrival(StateWalker* self)
 {
     NotifyStateWalkerChange(self, self->currentEntry, self->nextEntry);
-    s32 v = self->nextEntry;
+    s32 arrived = self->nextEntry;
     self->nextEntry = -1;
-    self->currentEntry = v;
+    self->currentEntry = arrived;
 }
 
-// When notification 5 comes from the walker's own player, commits its arrival and starts its
-// next edge.
-void HandleStateWalkerTrackEnd(StateWalker* self, s32 a, AnimationPlayer* b)
+// Callback on the walker's animation player: when its own player reaches the end of the edge's
+// animation, commits the arrival and starts the next edge.
+void HandleStateWalkerTrackEnd(StateWalker* self, s32 code, AnimationPlayer* player)
 {
-    if (a == 5 && b == self->player) {
+    if (code == ANIMATION_PLAYER_NOTIFY_END && player == self->player) {
         CommitStateWalkerArrival(self);
         StartNextStateWalkerEdge(self);
     }
 }
 
-// Moves the walker's animation forward by t seconds: finished edges are committed and the next
+// Moves the walker's animation forward by dt seconds: finished edges are committed and the next
 // edge started, until the time is used up inside one edge.
-void AdvanceStateWalkerTime(StateWalker* self, f32 t)
+void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 {
-    f32 rem = t;
-    AnimationPlayer* item;
-    while ((item = self->player) != 0) {
-        f32 diff = item->anim->length - item->time;
-        if (rem < diff) {
-            SeekAnimationPlayer(item, 1, rem, 1.0f);
+    f32 remaining = dt;
+    AnimationPlayer* player;
+    while ((player = self->player) != 0) {
+        f32 edgeTimeLeft = player->anim->length - player->time;
+        if (remaining < edgeTimeLeft) {
+            SeekAnimationPlayer(player, 1, remaining, 1.0f);
             break;
         }
-        rem = rem - diff;
+        remaining = remaining - edgeTimeLeft;
         CommitStateWalkerArrival(self);
         StartNextStateWalkerEdge(self);
     }
@@ -882,21 +894,20 @@ void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
     if (object != 0) {
         object->desc->sendNotification(object, kind, payload);
     }
+    // Each call's next link is read before the call, which may take the call off the list.
     QueuedCall* link = self->calls;
-    if (link != 0) {
-        do {
-            void* obj = link->arg;
-            void (*fn)(void* arg, s32 kind, void* payload) = link->notify;
-            link = link->next;
-            fn(obj, kind, payload);
-        } while (link != 0);
+    while (link != 0) {
+        void* listener = link->arg;
+        void (*notify)(void* arg, s32 kind, void* payload) = link->notify;
+        link = link->next;
+        notify(listener, kind, payload);
     }
 }
 
 // Adds a listener for the walker's messages to its call list (AddCallbackNode on the world).
-void AddStateWalkerListener(StateWalker* self, PlacedObject** p)
+void AddStateWalkerListener(StateWalker* self, PlacedObject** listener)
 {
-    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*p)->pendingStartLink.prev, p);
+    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*listener)->pendingStartLink.prev, listener);
 }
 
 // Triggers script event 0xE on the graph with the walker and the keys of the two states (-1 for
@@ -919,7 +930,7 @@ void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
     args[0] = &self;
     args[1] = &fromKey;
     args[2] = &toKey;
-    TriggerScriptEvent(self->owner, 0xE, 3, args);
+    TriggerScriptEvent(self->owner, STATE_GRAPH_EVENT_STATE_CHANGE, 3, args);
 }
 
 // Initialises the agent: close radius 2000, reach radius and heights 300, no close zone, no
@@ -933,46 +944,37 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->closeHeight = 300.0f;
     self->closeZoneId = -1;
     self->closeZone = 0;
-    s32 i = 16;
-    IdObjectSlot* e = &self->lookEntries[16];
-    do {
-        e->id = -1;
-        i--;
-        e--;
-    } while (i >= 0);
+    for (s32 i = 16; i >= 0; i--) {
+        self->lookEntries[i].id = -1;
+    }
     self->beamId = -1;
 }
 
-// Finds the objects the flashlight guard uses: its sixteen look-at entries by id, and, among the
-// objects of class 0x60, the one that matches its beam id (the others are started); then
-// attaches an aim pose source to it.
+// Finds the objects the flashlight guard uses: its 17 look-at entries by id (one per agent
+// state), and, among the objects of class 0x60 in its group, the one that matches its beam id
+// (the others are taken out); then attaches an aim pose source to the beam.
 void ResolveFlashlightGuardObjects(FlashlightGuard* self)
 {
-    s32 best = -1;
-    // The look entries, by id.
-    s32 j = 16;
-    IdObjectSlot* e = self->lookEntries;
-    do {
-        s32 key = e->id;
-        if (key == best) {
-            e->obj = 0;
+    // The look entries, by id (-1: none).
+    for (s32 j = 0; j < 17; j++) {
+        IdObjectSlot* entry = &self->lookEntries[j];
+        if (entry->id == -1) {
+            entry->obj = 0;
         } else {
-            e->obj = (void*)FindFirstObjectByIdMode4(self->world, key, self);
+            entry->obj = (void*)FindFirstObjectByIdMode4(self->world, entry->id, self);
         }
-        e++;
-        j--;
-    } while (j >= 0);
+    }
 
     // The beam: the class 0x60 object with the beam id; the others are taken out.
     PushBackMemoryMark();
-    best = 0;
-    s32 count = GatherObjectsById(self->world, 0x201, 0x60, self, 0, 0);
-    BaseObject** list = (BaseObject**)AllocateBackMemory(count << 2);
-    count = GatherObjectsById(self->world, 0x201, 0x60, self, count, list);
+    BaseObject* beam = 0;
+    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, FLASHLIGHT_BEAM_CLASS, self, 0, 0);
+    BaseObject** list = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
+    count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, FLASHLIGHT_BEAM_CLASS, self, count, list);
     if (count > 0) {
         do {
             if (MatchesObjectId(*list, self->beamId) != 0) {
-                best = (s32)*list;
+                beam = *list;
             } else {
                 (*list)->desc->removeFromParent(*list);
             }
@@ -980,9 +982,10 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
             count--;
         } while (count != 0);
     }
-    self->beam = (void*)best;
+    self->beam = beam;
     PopBackMemoryMark();
-    // An aim pose source turns the beam.
+    // An aim pose source turns the beam. Each field goes through self->beamAim: an AimAttachment
+    // local, from the call or from the field, changes the code.
     if (self->beam != 0) {
         self->beamAim = CreatePoseSource(self->world, (PlacedObject*)self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         ((AimAttachment*)self->beamAim)->rotationMode = 2;
@@ -993,26 +996,27 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     }
 }
 
-// Sets the id of one of the agent's look entries.
-void SetFlashlightGuardLookId(FlashlightGuard* self, s32 index, s32 value)
+// Sets the id of the look entry for one agent state (script setter); the index check's result
+// is not used, the id is written either way.
+void SetFlashlightGuardLookId(FlashlightGuard* self, s32 state, s32 id)
 {
-    (void)IsAgentSlotIndex(index);
-    self->lookEntries[index].id = value;
+    (void)IsAgentSlotIndex(state);
+    self->lookEntries[state].id = id;
 }
 
 // Adds an object id to the agent's list of excluded objects (at most 4).
-void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 value)
+void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 id)
 {
-    s32 n = self->excludedCount;
-    if ((u32)n < 4) {
-        self->excludedObjects[n].id = value;
-        n++;
-        self->excludedCount = n;
+    s32 count = self->excludedCount;
+    if (count >= 0 && count < 4) {
+        self->excludedObjects[count].id = id;
+        count++;
+        self->excludedCount = count;
     }
 }
 
-// Starts the agent, resolves its objects, its close zone (by id, lookup mode 4) and each of its
-// excluded objects (lookup mode 0x104).
+// Starts the agent, resolves its objects, its close zone (by id, nearest group level) and each
+// of its excluded objects (nearest group level, unattached ones too).
 void StartFlashlightGuard(FlashlightGuard* self)
 {
     StartAgent(self);
@@ -1020,23 +1024,18 @@ void StartFlashlightGuard(FlashlightGuard* self)
     if (self->closeZoneId != -1) {
         self->closeZone = (ObjectGatherer*)FindFirstObjectByIdMode4(self->world, self->closeZoneId, self);
     }
-    if (self->excludedCount > 0) {
-        s32 i = 0;
-        IdObjectSlot* p = self->excludedObjects;
-        do {
-            p->obj = (void*)FindFirstObjectById(self->world, 0x104, p->id, self);
-            p++;
-            i++;
-        } while (i < self->excludedCount);
+    for (s32 i = 0; i < self->excludedCount; i++) {
+        IdObjectSlot* excluded = &self->excludedObjects[i];
+        excluded->obj = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, excluded->id, self);
     }
 }
 
-// Whether the collider counts as something that blocks the flashlight guard: not one with flag
-// bit 43, not a root of kind 5 or 0x4C, and not a descendant of one of the agent's excluded
-// objects.
+// Gather filter for the guard's sight lines: whether the collider counts as something that
+// blocks them: not a part left out of queries, not a root of kind 5 or 0x4C, and not a
+// descendant of one of the agent's excluded objects.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 {
-    if (ent->colliderFlags & (1ULL << 43)) {
+    if (ent->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
     if (IsObjectOfKind(ent->root, 5) != 0) {
@@ -1053,12 +1052,12 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     return 1;
 }
 
-// Whether the beam can reach its target (slot 0x16C of class 0x09): not while select is
-// held or the agent is busy; the target must be near enough (or inside the agent's volume), the
-// player targetable, and no blocking collider may lie between the agent and each of the four
-// corners of the target's box for its squad state. The target test is one block that falls to
+// Whether the guard sees its target (slot 0x16C of class 0x09): not while select is held or the
+// guard is blinded; the target must be near enough (or inside the beam), the player not hidden,
+// and a sight line from the guard to one of the four points around the target for the squad
+// state must be unblocked. The target test is one block that falls to
 // the shared `return 0`, which keeps the last test a branch (jump.c makes a store-flag of
-// `if (c) return 1; return 0;` only when nothing else reaches that return). The corner count is
+// `if (c) return 1; return 0;` only when nothing else reaches that return). The point count is
 // set in each arm of the switch and never on the default path, so it stays a variable equal to
 // 4 that global-alloc leaves without a register (retail's `li v0,4` at each use), and it bounds
 // both loops, which share one index (docs/toolchain/loops.md, "A count set in each arm").
@@ -1068,86 +1067,87 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
     if (self->alwaysSees != 0) return 1;
     PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
     if (target != 0) {
-        if (self->beam == 0 || self->state == 0xB || self->state == 0x10) return 0;
+        if (self->beam == 0 || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
         // The point looked at: a player's ground contact (or 70 below its centre), else the
         // target's position.
-        Vec4 a;
+        Vec4 lookPoint;
         if (IsObjectOfKind(target, 6) != 0) {
             if (((TurningCollider*)target)->groundContact != 0) {
-                a = ((TurningCollider*)target)->groundContactPoint;
+                lookPoint = ((TurningCollider*)target)->groundContactPoint;
             } else {
-                a = target->worldPos;
-                a.z -= 70.0f;
+                lookPoint = target->worldPos;
+                lookPoint.z -= 70.0f;
             }
         } else {
-            a = target->worldPos;
+            lookPoint = target->worldPos;
         }
         Vec4 delta;
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(a), Vu0::Q(self->worldPos));
-        f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(self->worldPos));
+        f32 horizontalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
         if (self->closeZone != 0) {
-            near = TestPointAgainstObjectShape(self->closeZone, &a);
+            near = TestPointAgainstObjectShape(self->closeZone, &lookPoint);
         } else {
             near = 0;
-            if (dist < self->closeRadius) {
+            if (horizontalDistance < self->closeRadius) {
                 if (__builtin_fabsf(delta.z) < self->closeHeight) near = 1;
             }
         }
         // While the target is near, the guard holds a sound level of -20 pushed; it is removed
         // once the target is no longer near.
         if (near != 0) {
-            if (self->soundLevel == 0) self->soundLevel = PushSoundLevel(-0x14);
+            if (self->soundLevel == 0) self->soundLevel = PushSoundLevel(FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL);
         } else {
             RemoveSoundLevelAndRecompute((SoundLevelEntry*)self->soundLevel);
             self->soundLevel = 0;
         }
         // Outside the beam, the target must be within the guard's reach.
-        if (IsPointInsideObjectFaces((ScalingVolume*)self->beam, &a) == 0) {
-            if (self->reachRadius < dist) return 0;
+        if (IsPointInsideObjectFaces((ScalingVolume*)self->beam, &lookPoint) == 0) {
+            if (self->reachRadius < horizontalDistance) return 0;
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
         }
-        s32 v = GetGuardSquadState(self);
+        s32 squadState = GetGuardSquadState(self);
         if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0) {
-            if (v != 2) {
+            if (squadState != AGENT_SQUAD_STATE_ALERTED) {
                 if (IsPlayerHiddenFromAgent(self) != 0) return 0;
             }
         }
         if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) return 1;
-        // Sight lines from the guard to four points around the target, for its alert state; any
+        // Sight lines from the guard to four points around the target, for the squad state; any
         // unblocked one sees it.
-        f32* table;
-        s32 n;
-        switch (v) {
-        case 2:
-            table = g_flashlightSightPointsAlerted;
-            n = 4;
+        f32* pointTable;
+        s32 pointCount;
+        switch (squadState) {
+        case AGENT_SQUAD_STATE_ALERTED:
+            pointTable = g_flashlightSightPointsAlerted;
+            pointCount = 4;
             break;
-        case 0:
-        case 1:
-            table = g_flashlightSightPointsCalm;
-            n = 4;
+        case AGENT_SQUAD_STATE_CALM:
+        case AGENT_SQUAD_STATE_SEARCHING:
+            pointTable = g_flashlightSightPointsCalm;
+            pointCount = 4;
             break;
         }
-        Vec4* pos = self->sightOrigin != 0 ? &self->sightOrigin->worldPos : &self->worldPos;
+        Vec4* eye = self->sightOrigin != 0 ? &self->sightOrigin->worldPos : &self->worldPos;
         PushBackMemoryMark();
-        Vec4 lo = *pos;
-        Vec4 hi = *pos;
-        Vec4* buf = (Vec4*)AllocateBackMemory(n << 4);
-        s32 count;
-        Collider** list;
+        Vec4 boxMin = *eye;
+        Vec4 boxMax = *eye;
+        Vec4* points = (Vec4*)AllocateBackMemory(pointCount * sizeof(Vec4));
+        s32 blockerCount;
+        Collider** blockers;
         s32 i;
-        for (i = 0; i < n; i++) {
-            TransformPointBetweenFrames(target, 0, (Vec4*)(table + i * 4), &buf[i]);
-            Vu0::Q(lo) = Vu0::Min(Vu0::Q(lo), Vu0::Q(buf[i]));
-            Vu0::Q(hi) = Vu0::Max(Vu0::Q(hi), Vu0::Q(buf[i]));
+        // The points in the world, and the box around them and the eye to gather blockers in.
+        for (i = 0; i < pointCount; i++) {
+            TransformPointBetweenFrames(target, 0, (Vec4*)(pointTable + i * 4), &points[i]);
+            Vu0::Q(boxMin) = Vu0::Min(Vu0::Q(boxMin), Vu0::Q(points[i]));
+            Vu0::Q(boxMax) = Vu0::Max(Vu0::Q(boxMax), Vu0::Q(points[i]));
         }
-        GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self, &count, &list);
-        for (i = 0; i < n; i++) {
-            if (FindNearestSpanObject(0, pos, &buf[i], count, list, 0) == 0) break;
+        GatherCollidersInBox(self->world, 0, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self, &blockerCount, &blockers);
+        for (i = 0; i < pointCount; i++) {
+            if (FindNearestSpanObject(0, eye, &points[i], blockerCount, blockers, 0) == 0) break;
         }
         PopBackMemoryMark();
-        if (i < n) return 1;
+        if (i < pointCount) return 1;
     }
     return 0;
 }
@@ -1164,84 +1164,83 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 // state.
 void AimFlashlightBeam(FlashlightGuard *self)
 {
-    AimAttachment *t;
-    s32 r;
-    s32 res;
-    f32 f;
+    AimAttachment *aim;
+    s32 squadState;
+    s32 target;
+    f32 beamScale;
 
     if (self->beam == 0) {
         return;
     }
-    t = (AimAttachment *)self->beamAim;
-    r = GetGuardSquadState(self);
-    switch (r) {
-    // Calm (0) or suspicious (1) [inference]: the look target or straight ahead.
-    case 0:
-    case 1:
+    aim = (AimAttachment *)self->beamAim;
+    squadState = GetGuardSquadState(self);
+    switch (squadState) {
+    // Calm or searching: the look target or straight ahead; the beam widens while searching.
+    case AGENT_SQUAD_STATE_CALM:
+    case AGENT_SQUAD_STATE_SEARCHING:
         if ((void *)self->lookTarget != 0) {
-            t->target = (void *)self->lookTarget;
-            t->point = *(Vec4 *)&g_zeroVector;
+            aim->target = (void *)self->lookTarget;
+            aim->point = *(Vec4 *)&g_zeroVector;
         } else {
-            t->target = self;
-            t->point = *(Vec4 *)g_defaultLookPoint;
+            aim->target = self;
+            aim->point = *(Vec4 *)g_defaultLookPoint;
         }
-        f = 1.3f;
-        if (r == 0) {
-            f = 1.0f;
+        beamScale = 1.3f;
+        if (squadState == AGENT_SQUAD_STATE_CALM) {
+            beamScale = 1.0f;
         }
         break;
     // Alerted: the look target, else ahead when facing is blocked, else the guard's target.
-    case 2:
+    case AGENT_SQUAD_STATE_ALERTED:
         if ((void *)self->lookTarget != 0) {
-            t->target = (void *)self->lookTarget;
-            t->point = *(Vec4 *)&g_zeroVector;
+            aim->target = (void *)self->lookTarget;
+            aim->point = *(Vec4 *)&g_zeroVector;
         } else if (IsAgentFacingBlocked(self) != 0) {
-            t->target = self;
-            t->point = *(Vec4 *)g_defaultLookPoint;
+            aim->target = self;
+            aim->point = *(Vec4 *)g_defaultLookPoint;
         } else {
-            res = (s32)self->desc08()->selectTarget(self);
-            if (res != 0) {
-                t->target = (void *)res;
-                t->point = *(Vec4 *)&g_zeroVector;
+            target = (s32)self->desc08()->selectTarget(self);
+            if (target != 0) {
+                aim->target = (void *)target;
+                aim->point = *(Vec4 *)&g_zeroVector;
             } else {
-                t->target = self;
-                t->point = *(Vec4 *)g_defaultLookPoint;
+                aim->target = self;
+                aim->point = *(Vec4 *)g_defaultLookPoint;
             }
         }
-        f = 1.3f;
+        beamScale = 1.3f;
         break;
-    // State 3: ahead, with the beam shrunk.
-    case 3:
-        t->target = self;
-        t->point = *(Vec4 *)g_defaultLookPoint;
-        f = 0.1f;
+    // No squad: ahead, with the beam shrunk.
+    case AGENT_SQUAD_STATE_EMPTY:
+        aim->target = self;
+        aim->point = *(Vec4 *)g_defaultLookPoint;
+        beamScale = 0.1f;
         break;
     }
-    ((ScalingVolume*)self->beam)->targetScale = f;
+    ((ScalingVolume*)self->beam)->targetScale = beamScale;
 }
 
-// After the base state entry: state 6 resets the clip-end count, state 0xB tells the beam
-// and releases the sound level; the look target is then set from a table indexed by the new
-// state.
+// After the base state entry: the search state resets the clip-end count, the defeated state
+// takes the beam out and releases the sound level; the look target is then the object of the
+// look entry for the new state.
 void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
-    case 6:
+    case AGENT_STATE_SEARCH:
         self->searchClipCount = 0;
         break;
-    case 0xB: {
-        BaseObject* p = ((BaseObject*)self->beam);
-        if (p != 0) {
-            p->desc->removeFromParent(p);
+    case AGENT_STATE_DEFEATED: {
+        BaseObject* beam = ((BaseObject*)self->beam);
+        if (beam != 0) {
+            beam->desc->removeFromParent(beam);
         }
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
         self->soundLevel = 0;
         break;
     }
     }
-    // address arithmetic over a variable index
-    self->lookTarget = *(s32*)((u8*)self + (self->state << 3) + 0xC3C);
+    self->lookTarget = (s32)self->lookEntries[self->state].obj;
 }
 
 // Whether the target is in range by the base test and by the class's own method (slot 87).
@@ -1253,37 +1252,28 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
     return self->desc08()->canSeeTarget(self);
 }
 
-// The agent's answer to a search poll: 1 in state 11, 2 in state 6 once a clip has ended and
-// more than 5 s have passed in the state, 1 in state 6 sooner after a clip end, otherwise 0.
+// The agent's answer to a search poll: 1 when defeated; while searching, once a clip has ended,
+// 2 after more than 5 s in the state and 1 sooner; otherwise 0.
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 {
-    s32 r;
-    if (self->state == 11) {
-        goto ret1;
+    if (self->state == AGENT_STATE_DEFEATED) {
+        return 1;
     }
-    if (self->state != 6) {
-        goto ret0;
+    if (self->state == AGENT_STATE_SEARCH && self->searchClipCount > 0) {
+        if (5.0f < g_gameTime - self->stateTime) {
+            return 2;
+        }
+        return 1;
     }
-    if (self->searchClipCount <= 0) {
-        goto ret0;
-    }
-    if (5.0f < g_gameTime - self->stateTime) {
-        r = 2;
-        return r;
-    }
-ret1:
-    return 1;
-ret0:
-    r = 0;
-    return r;
+    return 0;
 }
 
-// After the base handling, notification 7 from the agent's state player counts one more clip
-// end.
+// After the base handling, a clip end from the agent's state player counts one more search
+// clip.
 void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
-    if (code == 7) {
+    if (code == ANIMATION_PLAYER_NOTIFY_CLIP_END) {
         if (req == self->statePlayer) {
             self->searchClipCount++;
         }
@@ -1291,10 +1281,10 @@ void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* re
 }
 
 // Freezes or unfreezes the collider; freezing also releases the agent's sound level.
-void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 p)
+void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen)
 {
-    SetColliderFrozen(self, p);
-    if (p != 0) {
+    SetColliderFrozen(self, frozen);
+    if (frozen != 0) {
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
         self->soundLevel = 0;
     }

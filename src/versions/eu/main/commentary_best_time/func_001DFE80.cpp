@@ -7,17 +7,18 @@ struct PalLevelEntry {
     const char* credits;    // 0x08
 };
 
-// The entry of PAL's level entry table whose level id is key, or null.
-void* FindLevelEntry(s32 key)
+// The entry of PAL's level entry table whose level id is levelKey, or null.
+void* FindLevelEntry(s32 levelKey)
 {
-    PalLevelEntry* p = (PalLevelEntry*)g_levelEntries;
-    PalLevelEntry* end = (PalLevelEntry*)((u8*)g_levelEntries + 0x18C);
+    PalLevelEntry* entry = (PalLevelEntry*)g_levelEntries;
+    PalLevelEntry* end = (PalLevelEntry*)g_levelEntries + LEVEL_ENTRY_COUNT;
+    // The test the other way round, as US's.
     do {
-        if (key != p->levelId) {
-            p++;
+        if (levelKey != entry->levelId) {
+            entry++;
         } else {
-            return p;
+            return entry;
         }
-    } while (p < end);
+    } while (entry < end);
     return 0;
 }

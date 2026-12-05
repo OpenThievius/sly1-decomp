@@ -5,7 +5,7 @@
 void HideScreenElement(PalScreenElement* self);
 void HideElementOrDropCopiedText(PalCopiedTextCaption* self)
 {
-    if (self->mode == 3) {
+    if (self->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT) {
         if (self->pending != 0) {
             self->pending = 0;
             return;

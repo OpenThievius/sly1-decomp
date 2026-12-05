@@ -26,6 +26,15 @@ struct ObjectLink {
     u32 offset;             // 0x08: where in the object the found one goes
 };
 
+// ObjectLink::flags (not LinkRecord's: a separate field with its own bits).
+enum ObjectLinkFlag {
+    OBJECT_LINK_SEARCH_WORLD = 0x1,     // searched with OBJECT_SEARCH_WORLD instead of OBJECT_SEARCH_GROUP
+    OBJECT_LINK_NO_START = 0x4,         // the object found is not started
+    OBJECT_LINK_NO_STORE = 0x8,         // the object found is not stored at offset
+    OBJECT_LINK_LISTEN = 0x10,          // the linking object becomes its listener
+    OBJECT_LINK_SEARCH_UNATTACHED = 0x20, // the search adds OBJECT_SEARCH_UNATTACHED
+};
+
 typedef char check_ObjectLink[sizeof(ObjectLink) == 0xC ? 1 : -1];
 
 extern ObjectLink g_flaggedObjectLinks[];

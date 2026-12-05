@@ -20,13 +20,13 @@ typedef union {
 
 /* 64-bit product (the compiler's __muldi3): the full 64-bit product of the two low words plus the
  * two cross products added into the high word. */
-s64 func_001FE890(s64 u, s64 v)
+s64 func_001FE890(s64 a, s64 b)
 {
-    Halves uu, vv, w;
+    Halves aHalves, bHalves, product;
 
-    uu.all = u;
-    vv.all = v;
-    MUL_WIDE(w.h.hi, w.h.lo, uu.h.lo, vv.h.lo);
-    w.h.hi += (u32)uu.h.lo * (u32)vv.h.hi + (u32)uu.h.hi * (u32)vv.h.lo;
-    return w.all;
+    aHalves.all = a;
+    bHalves.all = b;
+    MUL_WIDE(product.h.hi, product.h.lo, aHalves.h.lo, bHalves.h.lo);
+    product.h.hi += (u32)aHalves.h.lo * (u32)bHalves.h.hi + (u32)aHalves.h.hi * (u32)bHalves.h.lo;
+    return product.all;
 }

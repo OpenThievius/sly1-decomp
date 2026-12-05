@@ -62,6 +62,42 @@
 #include "object_message.h"
 #include "cycler_draw_params.h"
 
+// The ids of the objects it shows: up to 16 flying ones and, in perch mode, 8 perched ones.
+#define CYCLER_FLY_OBJECT_ID_FIRST 0x23C
+#define CYCLER_FLY_OBJECT_COUNT 16
+#define CYCLER_PERCH_OBJECT_ID_FIRST 0x24D
+#define CYCLER_PERCH_OBJECT_COUNT 8
+// Its sounds: the loop it flies with in loop mode, and the one it makes when struck.
+#define CYCLER_SOUND_LOOP 0x41
+#define CYCLER_SOUND_STRUCK 0x3A
+// The message kind it sends: a position (vb) and a velocity (va).
+#define CYCLER_MESSAGE_KIND_POINT 6
+// The surface kind it reports while flying.
+#define CYCLER_SURFACE_KIND_FLYING 11
+// maskedObject's visibility mask on every change of state.
+#define CYCLER_MASKED_VISIBILITY 14
+// Flight: the most force it steers with, the ticks its flight time is whole numbers of, the
+// curve limit of its arc, its speed at a landing point and the upward speed it leaves a perch
+// with.
+#define CYCLER_MAX_STEER_FORCE 3000.0f
+#define CYCLER_TICKS_PER_SECOND 60.0f
+#define CYCLER_TICK 0.0166666675f
+#define CYCLER_ARC_LIMIT 1500.0
+#define CYCLER_LANDING_SPEED 50.0f
+#define CYCLER_TAKEOFF_SPEED 400.0f
+// A contact this long after a flight starts ends it.
+#define CYCLER_CONTACT_GRACE 0.15f
+// How long it stays struck.
+#define CYCLER_STRUCK_TIME 2.0f
+// How far below a perch point it looks for ground.
+#define CYCLER_LANDING_DROP 500.0f
+// How often a perched cycler looks for its support.
+#define CYCLER_SUPPORT_LOOK_INTERVAL 0.05f
+// The active collider's velocity is looked ahead by this many seconds.
+#define CYCLER_APPROACH_LOOKAHEAD 0.5f
+// The collider flag (bit 43) that keeps a collider from being ground to perch on.
+#define CYCLER_NOT_GROUND_FLAG 0x80000000000ULL
+
 struct GroundProbe {
     Vec4 below;
     s32 count;
@@ -90,14 +126,20 @@ extern f32 g_cyclerFallRotationSteer[4];
 extern f32 g_cyclerShrinkCurve[4];
 extern f32 g_cyclerGrowCurve[4];
 
-// Initialises the collider part, sets the state to -1, points the cycler's random ranges (target
-// and tangent radii and heights, check delay, hold, advance, wrap and message intervals) at their
-// default tables, sets swapKind to -1, indexStep to 1, and adds itself to the world's list at
-// +0x1C48.
+// Starts the loop it flies with, at the cycler, keeping its handle.
+static inline void StartObjectCyclerLoopSound(ObjectCycler* self)
+{
+    StartSoundEffect(CYCLER_SOUND_LOOP, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+}
+
+// Slot 0 of class 0x40: initialises the collider part, sets no state, points the cycler's random
+// ranges (target and tangent radii and heights, check delay, hold, advance, wrap and message
+// intervals) at their default tables, sets no swap kind, indexStep 1 and assisted coin drops, and
+// adds itself to the world's list of cyclers.
 void InitObjectCycler(ObjectCycler* self)
 {
     InitCollider(self);
-    self->state = -1;
+    self->state = OBJECT_CYCLER_STATE_NONE;
     self->targetRadiusRange.pk = g_cyclerTargetRadiusRange;
     self->targetHeightRange.pk = g_cyclerTargetHeightRange;
     self->tangentRadiusRange.pk = g_cyclerTangentRadiusRange;
@@ -109,58 +151,57 @@ void InitObjectCycler(ObjectCycler* self)
     self->wrapDelayRange.pk = g_cyclerWrapDelayRange;
     self->messageIntervalRange.pk = g_cyclerMessageIntervalRange;
     self->indexStep = 1;
-    self->coinDropCount = -1;
+    self->coinDropCount = COIN_DROP_ASSISTED;
     AppendToList(&self->world->objectCyclers, self);
 }
 
-// Loads the collider, resolves its links and group, then finds the objects with ids 0x23C to 0x24B,
-// starting each and adding it to the list of cycled objects (remembering the index of the swap kind
-// in mode 1). In mode 1 it also gathers the eight alternative objects with ids 0x24D to 0x254 and
-// removes itself from the world's list at +0x1C48.
+// Slot 10: loads the collider, resolves its links and group, then finds its flying objects (ids
+// 0x23C to 0x24B), starting each and adding it to objs (remembering, in perch mode, the index of
+// the swap kind). In perch mode it also gathers its eight perched objects (ids 0x24D to 0x254);
+// in any mode but loop it leaves the world's list of cyclers.
 void LoadObjectCycler(ObjectCycler* self, void* stream)
 {
     u32 i;
     LoadCollider(self, (BufferedStream*)stream);
     ResolveObjectLinks(self, 2, g_objectCyclerLoadLinks);
     FindOrBuildMemberGroup((void**)&self->group, self);
-    for (i = 0; i < 16; i++) {
-        s32 kind = i + 0x23C;
+    for (i = 0; i < CYCLER_FLY_OBJECT_COUNT; i++) {
+        s32 kind = i + CYCLER_FLY_OBJECT_ID_FIRST;
         BaseObject* object = FindFirstObjectByIdMode1(self->world, kind, self);
         if (!object)
             continue;
         ResolveAndStartObject(object);
-        if (self->mode == 1) {
+        if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
             if (self->swapKind == kind)
                 self->swapIndex = self->count;
         }
         self->objs[self->count++] = (PlacedObject*)object;
     }
-    if (self->mode == 1) {
-        for (i = 0; i < 8; i++) {
-            BaseObject* object = FindFirstObjectByIdMode1(self->world, i + 0x24D, self);
+    if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
+        for (i = 0; i < CYCLER_PERCH_OBJECT_COUNT; i++) {
+            BaseObject* object = FindFirstObjectByIdMode1(self->world, i + CYCLER_PERCH_OBJECT_ID_FIRST, self);
             if (object) {
                 ResolveAndStartObject(object);
                 self->altObjects[self->altCount++] = (PlacedObject*)object;
             }
         }
     }
-    if (self->mode) {
+    if (self->mode != OBJECT_CYCLER_MODE_LOOP) {
         if (IsInList(&self->world->objectCyclers, self))
             RemoveFromList(&self->world->objectCyclers, self);
     }
 }
 
-// The copy method: copies the collider, keeps the cycler's own pair at 0x5DC, and then restarts its
-// looping sound (effect 0x41) in mode 0 or, in other modes, takes the object out of the world's
-// list at 0x1C48.
+// Slot 9, the copy: copies the collider, keeping the cycler's own pair at 0x5DC, then restarts
+// its loop sound in loop mode or, in other modes, leaves the world's list of cyclers.
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
 {
     PackedFloatPair savedPair;
     savedPair = self->f5DC;
     CopyCollider(self, src);
     self->f5DC = savedPair;
-    if (self->mode == 0) {
-        StartSoundEffect(0x41, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    if (self->mode == OBJECT_CYCLER_MODE_LOOP) {
+        StartObjectCyclerLoopSound(self);
     } else {
         if (IsInList(&self->world->objectCyclers, self) != 0) {
             RemoveFromList(&self->world->objectCyclers, self);
@@ -168,26 +209,25 @@ void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
     }
 }
 
-// In mode 0, stops the cycler's playing sound when flag is set and starts it (effect 0x41)
-// otherwise.
-void SetObjectCyclerHandle(ObjectCycler* self, s32 flag)
+// Slot 20: in loop mode, stops the cycler's loop sound when stop is set and starts it otherwise.
+void SetObjectCyclerHandle(ObjectCycler* self, s32 stop)
 {
-    if (self->mode == 0) {
-        if (flag != 0) {
+    if (self->mode == OBJECT_CYCLER_MODE_LOOP) {
+        if (stop != 0) {
             StopSoundRecord((PlayingSound*)self->handle, 0);
         } else {
-            StartSoundEffect(0x41, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartObjectCyclerLoopSound(self);
         }
     }
 }
 
-// Resolves the cycler's links; in mode 1 draws its first check and message times from their random
-// ranges; enters its start state, starts it as a placed object and sets searchRadius to twice its
-// radius.
+// Slot 16: resolves the cycler's links; in perch mode draws its first ground check and message
+// times from their random ranges; enters its start state, starts it as a placed object and sets
+// searchRadius to twice its radius.
 void StartObjectCycler(ObjectCycler* self)
 {
     ResolveObjectLinks(self, 2, g_objectCyclerStartLinks);
-    if (self->mode == 1) {
+    if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
         f32 delay = RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
         self->nextCheckTime = g_gameClock.time + delay;
         delay = RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
@@ -198,49 +238,55 @@ void StartObjectCycler(ObjectCycler* self)
     self->searchRadius = self->sphereRadius + self->sphereRadius;
 }
 
-// The cycler's forces each step: in the flying states (0, 3, 5) it follows a Hermite arc to its
-// target, banking into the turn; struck (1) it falls and stops; in state 6 the plain collider
-// step. spin, the ramp's output, is read and written at its own address (*(u128*)&spin): through
-// Vu0::Q its address stays in a saved register, where retail forms it again for each call.
+// The cycler's forces each step: flying (FLY, APPEAR, LAND) it follows a Hermite arc to its
+// target, banking into the turn; struck it falls and is steered to a stop; perched it takes the
+// plain collider step. spin, the ramp's output, is read and written at its own address
+// (*(u128*)&spin): through Vu0::Q its address stays in a saved register, where retail forms it
+// again for each call.
 void StepObjectCycler(ObjectCycler* self, f32 dt)
 {
     switch (self->state) {
-    case 0:
-    case 3:
-    case 5: {
+    case OBJECT_CYCLER_STATE_FLY:
+    case OBJECT_CYCLER_STATE_APPEAR:
+    case OBJECT_CYCLER_STATE_LAND: {
         Vec4 pos;
         Vec4 vel;
         Vec4 accel;
         Vec4 spin;
         Mat3 basis;
+        // The force that brings its velocity to the arc's one step on
         f32 segmentTime = self->stateEnd + dt - g_gameClock.time;
         EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, 0);
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
         *(u128*)&spin = Vu0::FromFloat(1.0f / dt);
         Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), *(u128*)&spin);
-        ClampVectorLength(&accel, &accel, 3000.0f);
+        ClampVectorLength(&accel, &accel, CYCLER_MAX_STEER_FORCE);
         AddColliderForce(self, &accel);
+        // Bank: face along the arc with the felt acceleration (less gravity) as up
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(self->gravity));
         BuildBasisFromXAndZHint(&vel, &accel, &basis);
         ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_cyclerRotationRamp, dt, 0, &spin);
         self->desc02()->setSpin(self, &spin);
         break;
     }
-    case 1:
+    case OBJECT_CYCLER_STATE_STRUCK:
         AddColliderForce(self, &self->gravity);
         SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_cyclerFallPositionSteer, dt);
         SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, g_cyclerFallRotationSteer, dt);
         break;
-    case 6:
+    case OBJECT_CYCLER_STATE_PERCH:
         StepCollider(self, dt);
         break;
     }
 }
 
-// Per-frame update of the cycler. When the state's end time has passed it moves on (1 to 2, 5 to
-// the chosen state, 6 to 0, others restart 0). In the moving states mode 0 loops a sound and cycles
-// the index, mode 1 looks for ground to go to and ping-pongs the index; a contact after 0.15 s ends
-// the state. State 6 advances the alternative index on random delays.
+// Slot 17, each frame. When the state's time is up it moves on (struck to gone, landing to the
+// state ChooseObjectCyclerNextState picks, perched to flying, a flight to a new flight). Flying,
+// loop mode keeps its sound going and shows its objects in turn each frame, perch mode now and
+// then looks for a place to land and steps its objects back and forth; a contact once the flight
+// is 0.15 s old ends it. Perched, it flies off when its support goes or the active collider comes
+// near, and otherwise steps through its perched objects on random delays. In perch mode a
+// flight sends its messages.
 void UpdateObjectCycler(ObjectCycler* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -248,59 +294,59 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
     if (self->stateEnd <= g_gameClock.time) {
         s32 next = self->state;
         switch (next) {
-        case 0:
-        case 3:
-            SetObjectCyclerState(self, -1);
-            next = 0;
+        case OBJECT_CYCLER_STATE_FLY:
+        case OBJECT_CYCLER_STATE_APPEAR:
+            SetObjectCyclerState(self, OBJECT_CYCLER_STATE_NONE);
+            next = OBJECT_CYCLER_STATE_FLY;
             break;
-        case 1:
-            next = 2;
+        case OBJECT_CYCLER_STATE_STRUCK:
+            next = OBJECT_CYCLER_STATE_GONE;
             break;
-        case 5:
+        case OBJECT_CYCLER_STATE_LAND:
             next = ChooseObjectCyclerNextState(self);
             break;
-        case 6:
-            next = 0;
+        case OBJECT_CYCLER_STATE_PERCH:
+            next = OBJECT_CYCLER_STATE_FLY;
             break;
         default:
             break;
         }
         SetObjectCyclerState(self, next);
     }
-    // Flying: mode 0 cycles its frames every frame with its sound; mode 1 looks for a place to
-    // land now and then and flaps its frames back and forth. Touching anything ends the flight.
-    s32 st = self->state;
-    switch (st) {
-    case 0:
-    case 3:
-    case 5: {
-        s32 sub = self->mode;
-        switch (sub) {
-        case 0:
+    s32 state = self->state;
+    switch (state) {
+    case OBJECT_CYCLER_STATE_FLY:
+    case OBJECT_CYCLER_STATE_APPEAR:
+    case OBJECT_CYCLER_STATE_LAND: {
+        s32 mode = self->mode;
+        switch (mode) {
+        case OBJECT_CYCLER_MODE_LOOP:
             if (self->handle == 0) {
-                StartSoundEffect(0x41, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartObjectCyclerLoopSound(self);
             }
             self->index = (self->index + 1) % self->count;
             break;
-        case 1:
-            if (st == 0) {
+        case OBJECT_CYCLER_MODE_PERCH:
+            // Now and then look for a place to land
+            if (state == OBJECT_CYCLER_STATE_FLY) {
                 if (self->nextCheckTime <= g_gameClock.time) {
                     s128 groundPoint;
                     if (FindObjectCyclerGroundPoint(self, &groundPoint)) {
                         *(s128*)&self->targetPos = groundPoint;
-                        SetObjectCyclerState(self, 5);
+                        SetObjectCyclerState(self, OBJECT_CYCLER_STATE_LAND);
                     } else {
                         self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
                     }
                 }
             }
+            // Step the shown object back and forth (0, 1 ... count-1, count-2 ... 0, 1 ...)
             if (self->nextStepTime <= g_gameClock.time) {
-                s32 n = self->count;
-                if (n >= 2) {
+                s32 count = self->count;
+                if (count >= 2) {
                     s32 stepped = self->index + self->indexStep;
                     self->index = stepped;
-                    if (stepped >= n) {
-                        self->index = n - 2;
+                    if (stepped >= count) {
+                        self->index = count - 2;
                         self->indexStep = -1;
                     } else if (stepped < 0) {
                         self->index = 1;
@@ -311,11 +357,13 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
             }
             break;
         }
-        if (0.15f < g_gameClock.time - self->stateStart) {
-            ContactRow* n = self->contacts->head;
-            if (n != 0) {
-                for (; n != 0; n = n->next) {
-                    if (n->head != 0) {
+        // Touching anything ends the flight (the rows walked here and in
+        // ChooseObjectCyclerNextState: a shared helper compiles to other code in both)
+        if (CYCLER_CONTACT_GRACE < g_gameClock.time - self->stateStart) {
+            ContactRow* row = self->contacts->head;
+            if (row != 0) {
+                for (; row != 0; row = row->next) {
+                    if (row->head != 0) {
                         self->stateEnd = g_gameClock.time;
                         break;
                     }
@@ -324,17 +372,16 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
         }
         break;
     }
-    // Perched: leave when its support goes or the active collider comes near; otherwise step
-    // through the perched frames on random delays.
-    case 6:
+    case OBJECT_CYCLER_STATE_PERCH:
         if (IsObjectCyclerUnsupported(self) || IsActiveColliderNearObjectCycler(self)) {
-            SetObjectCyclerState(self, 0);
+            SetObjectCyclerState(self, OBJECT_CYCLER_STATE_FLY);
         } else if (self->nextAdvanceTime <= g_gameClock.time) {
-            s32 idx = (self->index + 1) % self->altCount;
-            self->index = idx;
+            // The next perched object; back at the first, a longer wait
+            s32 index = (self->index + 1) % self->altCount;
+            self->index = index;
             self->nextAdvanceTime = g_gameClock.time;
             f32 delayLo, delayHi;
-            if (idx == 0) {
+            if (index == 0) {
                 delayLo = self->wrapDelayRange.a;
                 delayHi = self->wrapDelayRange.b;
             } else {
@@ -345,92 +392,92 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
         }
         break;
     }
-    if (self->mode == 1) {
+    if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
         s32 current = self->state;
-        if (current == 0 || current == 5) {
+        if (current == OBJECT_CYCLER_STATE_FLY || current == OBJECT_CYCLER_STATE_LAND) {
             SendObjectCyclerMessage(self);
         }
     }
 }
 
-// Draws the cycler's current object with the placed object's transform. In state 1 the object is
-// scaled by a quadratic shrink curve of the fraction of the state elapsed, in state 3 by a growth
-// curve (both limited to the unit range), in state 6 an alternative object is drawn, and otherwise
-// object index (or, in mode 1 near the end of the state, the swap index) is drawn.
+// The curve's quadratic of the fraction of the state gone by, limited to the unit range: the
+// scale DrawObjectCycler shrinks or grows the drawn object by.
+static inline f32 EvaluateObjectCyclerStateCurve(ObjectCycler* self, const f32* curve)
+{
+    f32 base = self->stateStart;
+    f32 num = g_gameTime - base;
+    f32 den = self->stateEnd - base;
+    f32 fraction = num / den;
+    f32 scale = curve[0] + fraction * (curve[1] + fraction * curve[2]);
+    f32 lo = g_unitRange.lo;
+    f32 hi = g_unitRange.hi;
+    if (scale < lo) scale = lo;
+    else if (hi < scale) scale = hi;
+    return scale;
+}
+
+// Slot 37: draws the cycler as one of its objects, with its own placed transform. Struck it draws
+// obj5D0 shrinking along g_cyclerShrinkCurve, appearing the shown object growing along
+// g_cyclerGrowCurve, perched the shown perched object; otherwise the shown object, or, in perch
+// mode in the last swapTail of the state, the swap kind's object.
 void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
 {
     CyclerDrawParams params;
     BuildPlacedObjectTransform(self, (Quad16*)quads, (ScaledTransform*)&params);
     switch (self->state) {
-    case 1: {
-        f32 base = self->stateStart;
-        f32 num = g_gameTime - base;
-        f32 den = self->stateEnd - base;
-        f32 fraction = num / den;
-        f32 scale = g_cyclerShrinkCurve[0] + fraction * (g_cyclerShrinkCurve[1] + fraction * g_cyclerShrinkCurve[2]);
-        f32 lo = g_unitRange.lo;
-        f32 hi = g_unitRange.hi;
-        if (scale < lo) scale = lo;
-        else if (hi < scale) scale = hi;
-        params.scale = params.scale * scale;
+    case OBJECT_CYCLER_STATE_STRUCK: {
+        params.scale = params.scale * EvaluateObjectCyclerStateCurve(self, g_cyclerShrinkCurve);
         self->obj5D0->desc02()->applyTransform(self->obj5D0, camera, &params);
         break;
     }
-    case 3: {
-        f32 base = self->stateStart;
-        f32 num = g_gameTime - base;
-        f32 den = self->stateEnd - base;
-        f32 fraction = num / den;
-        f32 scale = g_cyclerGrowCurve[0] + fraction * (g_cyclerGrowCurve[1] + fraction * g_cyclerGrowCurve[2]);
-        f32 lo = g_unitRange.lo;
-        f32 hi = g_unitRange.hi;
-        if (scale < lo) scale = lo;
-        else if (hi < scale) scale = hi;
-        params.scale = params.scale * scale;
+    case OBJECT_CYCLER_STATE_APPEAR: {
+        params.scale = params.scale * EvaluateObjectCyclerStateCurve(self, g_cyclerGrowCurve);
         self->objs[self->index]->desc02()->applyTransform(self->objs[self->index], camera, &params);
         break;
     }
-    case 6: {
+    case OBJECT_CYCLER_STATE_PERCH: {
         self->altObjects[self->index]->desc02()->applyTransform(self->altObjects[self->index], camera, &params);
         break;
     }
     default: {
-        s32 idx = self->index;
-        if (self->mode == 1 && self->swapKind != -1) {
+        s32 index = self->index;
+        if (self->mode == OBJECT_CYCLER_MODE_PERCH && self->swapKind != -1) {
             f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
-            if (1.0f - self->swapTail < fraction) idx = self->swapIndex;
+            if (1.0f - self->swapTail < fraction) index = self->swapIndex;
         }
-        self->objs[idx]->desc02()->applyTransform(self->objs[idx], camera, &params);
+        self->objs[index]->desc02()->applyTransform(self->objs[index], camera, &params);
         break;
     }
     }
 }
 
-// On an object event, if the cycler is not already in state 1, enters it, applies the event's
-// impulse when it knocks (OBJECT_EVENT_FLAG_KNOCK), and forwards a kind-6 message with the event's
-// position and velocity to the cycler's group. Always returns 1.
-s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev)
+// Slot 45, when it is hit: unless already struck, it is struck, pushed by the event's impulse when
+// the event knocks, and tells its group where and how hard (a point message with the event's
+// position and velocity). Always returns 1.
+s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* event)
 {
-    if (self->state != 1) {
-        SetObjectCyclerState(self, 1);
-        if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
-            ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &ev->velocity);
+    if (self->state != OBJECT_CYCLER_STATE_STRUCK) {
+        SetObjectCyclerState(self, OBJECT_CYCLER_STATE_STRUCK);
+        if ((event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
+            ApplyColliderImpulseEvent(self, event->strength, &event->pos, &event->velocity);
         }
         if (self->group != 0) {
             SlotMessage message;
-            message.kind = 6;
-            message.vb = ev->pos;
-            message.va = ev->velocity;
+            message.kind = CYCLER_MESSAGE_KIND_POINT;
+            message.vb = event->pos;
+            message.va = event->velocity;
             self->group->desc->receiveMessage(self->group, &message);
         }
     }
     return 1;
 }
 
-// Leaves the old state (stopping its flag, calling method 2, or for 6 clearing anchors and
-// scheduling the next message) and enters the new one. States 0, 3 and 5 pick a random target and
-// tangent and end after a whole number of 1/60 s ticks found from the curve limits; 1 plays sound
-// 0x3A and drops its coins (DropRewardPickups); 2 calls method 3; 6 sets up the alternative pose.
+// Leaves the old state (a flight stops reporting its surface, gone goes back to its parent, a
+// perch drops its anchors and schedules the next message) and enters the new one. A flight
+// heads for a random point about its home (or, landing, for the landing point at
+// CYCLER_LANDING_SPEED) on a Hermite arc that ends after the fewest whole 1/60 s ticks that keep
+// it within the curve limits; leaving a perch it jumps up. Struck plays its sound and drops its
+// coins for 2 s; gone leaves its parent; perched sits upright and still for a random time.
 void SetObjectCyclerState(ObjectCycler* self, s32 state)
 {
     if (self->state == state) {
@@ -438,44 +485,46 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     }
     // Leave the old state.
     switch (self->state) {
-    case 0:
-    case 3:
-    case 5:
+    case OBJECT_CYCLER_STATE_FLY:
+    case OBJECT_CYCLER_STATE_APPEAR:
+    case OBJECT_CYCLER_STATE_LAND:
         self->surfaceKind = 0;
         break;
-    case 2:
+    case OBJECT_CYCLER_STATE_GONE:
         self->desc->addToParent(self);
         break;
-    case 6:
+    case OBJECT_CYCLER_STATE_PERCH:
         SetColliderAnchors(self, 0, 0, 0, 0);
         self->index = 0;
         self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
         break;
     }
-    self->maskedObject->visibilityMask = 14;
+    self->maskedObject->visibilityMask = CYCLER_MASKED_VISIBILITY;
     self->stateEnd = g_gameClock.time;
     // Enter the new one.
     switch (state) {
-    // Flying: a random point about its home (or the landing point in 5), reached on a Hermite arc
-    // in the shortest whole number of ticks that keeps the curve within its limits.
-    case 0:
-    case 3:
-    case 5: {
-        self->surfaceKind = 11;
-        if (state != 5) {
+    case OBJECT_CYCLER_STATE_FLY:
+    case OBJECT_CYCLER_STATE_APPEAR:
+    case OBJECT_CYCLER_STATE_LAND: {
+        self->surfaceKind = CYCLER_SURFACE_KIND_FLYING;
+        // The target, and the velocity there: a random point about its home and a random
+        // velocity, each any heading with a radius and height from their ranges (written out
+        // twice: as an inline helper the frame grows and the registers change)
+        if (state != OBJECT_CYCLER_STATE_LAND) {
             f32 angle = RandomFloatInRange(-3.14159274f, 3.14159274f);
             f32 radius = RandomFloatInRange(self->targetRadiusRange.a, self->targetRadiusRange.b);
             ComputePolarOffset((Vec3*)&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.a, self->targetHeightRange.b));
             Vu0::Q(self->targetPos) = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(self->initialPos));
         }
-        if (state == 5) {
+        if (state == OBJECT_CYCLER_STATE_LAND) {
             u128 toTarget = Vu0::Sub(Vu0::Q(self->targetPos), Vu0::Q(self->pos));
-            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(50.0f));
+            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(CYCLER_LANDING_SPEED));
         } else {
             f32 angle = RandomFloatInRange(-3.14159274f, 3.14159274f);
             f32 radius = RandomFloatInRange(self->tangentRadiusRange.a, self->tangentRadiusRange.b);
             ComputePolarOffset((Vec3*)&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.a, self->tangentHeightRange.b));
         }
+        // The arc's time: per axis its start and end positions and velocities
         f32 curves[3][4];
         f32 duration;
         f32* startPos = &self->pos.x;
@@ -488,28 +537,27 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
             curves[i][2] = endPos[i];
             curves[i][3] = endVel[i];
         }
-        FindEarliestTimeWithinCurveLimits(3, curves[0], 1500.0, curves[1], 1500.0, curves[2], 1500.0, &duration);
-        duration = (f32)((s32)(duration * 60.0f) + 1) * 0.0166666675f;
+        FindEarliestTimeWithinCurveLimits(3, curves[0], CYCLER_ARC_LIMIT, curves[1], CYCLER_ARC_LIMIT, curves[2], CYCLER_ARC_LIMIT, &duration);
+        duration = (f32)((s32)(duration * CYCLER_TICKS_PER_SECOND) + 1) * CYCLER_TICK;
         self->stateEnd += duration;
-        if (self->state == 6 && state == 0) {
-            SetPlacedObjectVelocityFromFloats(self, self->targetVelocity.x, self->targetVelocity.y, 400.0f);
+        // Leaving a perch: jump up, and look for the next landing place later
+        if (self->state == OBJECT_CYCLER_STATE_PERCH && state == OBJECT_CYCLER_STATE_FLY) {
+            SetPlacedObjectVelocityFromFloats(self, self->targetVelocity.x, self->targetVelocity.y, CYCLER_TAKEOFF_SPEED);
             self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
         }
         break;
     }
-    // Struck: a sound and a coin drop, gone after 2 s.
-    case 1:
-        StartSoundEffect(0x3A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case OBJECT_CYCLER_STATE_STRUCK:
+        StartSoundEffect(CYCLER_SOUND_STRUCK, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
-        self->stateEnd += 2.0f;
+        self->stateEnd += CYCLER_STRUCK_TIME;
         break;
-    case 2:
+    case OBJECT_CYCLER_STATE_GONE:
         self->desc->removeFromParent(self);
         self->state = state;
         self->stateStart = g_gameClock.time;
         return;
-    // Perched: upright and still, for a random time.
-    case 6: {
+    case OBJECT_CYCLER_STATE_PERCH: {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, 0, &upright);
         self->desc02()->setRotation(self, &upright);
@@ -529,14 +577,15 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
 
 extern const f32 D_0024A218[2] = {3.4028235e+38f, 0.0f};
 
-// When the cycler has a receiver and its next-message time has come, sends it a type-6 message
-// holding the cycler's world position and its direction (the 0x150 vector negated in x, z zeroed),
-// then schedules the next one a random interval (messageIntervalRange) later.
+// In perch mode while flying: when it has a receiver and the next message is due, tells it a
+// point (messageSource's world position, or its own) and a direction (its velocity reversed and
+// made horizontal), then schedules the next message a random interval (messageIntervalRange)
+// later.
 void SendObjectCyclerMessage(ObjectCycler* self)
 {
     SlotMessage message;
     if (self->messageReceiver && self->nextMessageTime <= g_gameClock.time) {
-        message.kind = 6;
+        message.kind = CYCLER_MESSAGE_KIND_POINT;
         if (self->messageSource)
             ConvertPositionToWorld(self->messageSource, &message.vb);
         else
@@ -556,11 +605,12 @@ struct ListedFrameItem {
     ListedFrameItem* next;  // 0x38
 };
 
-// Finds a landing place: the nearest point on the world's listed perch objects, then the ground
-// within 500 below it; gives 1 and the point, or 0. nearest is read at its own address
-// (*(u128*)&nearest): through Vu0::Q the address stays in a pseudo that CSE keeps in a saved
-// register across the walk, where retail forms it again. Left with an integer: the collider list
-// is an s32 that GatherCollidersInSphere fills.
+// Finds a landing place: the nearest point on the world's listed perch objects (each asked
+// through its class's slot 10, in its own frame), then the ground within 500 below it; gives 1
+// and the point, or 0. nearest is read at its own address (*(u128*)&nearest): through Vu0::Q the
+// address stays in a pseudo that CSE keeps in a saved register across the walk, where retail
+// forms it again. Left with an integer: the collider list is an s32 that GatherCollidersInSphere
+// fills.
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
 {
     ListFrame frame;
@@ -570,9 +620,9 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
         Vec4 from;
         Vec4 nearest;
         TransformPointBetweenFrames(0, (PlacedObject*)entry->frame, &self->worldPos, &from);
-        ItemPointFn fn = (ItemPointFn)((void**)entry->item->desc)[10];
-        if (fn != 0) {
-            fn(entry->item, &from, 0, &nearest, 0, 0, 0);
+        ItemPointFn nearestPoint = (ItemPointFn)((void**)entry->item->desc)[10];
+        if (nearestPoint != 0) {
+            nearestPoint(entry->item, &from, 0, &nearest, 0, 0, 0);
         }
         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(from), *(u128*)&nearest)));
         if (distance < best) {
@@ -586,9 +636,9 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
         s32 count;
         Collider** list;
         PushBackMemoryMark();
-        GatherCollidersInSphere(self->world, self, 500.0f, &hit, 0, 0, &count, &list);
+        GatherCollidersInSphere(self->world, self, CYCLER_LANDING_DROP, &hit, 0, 0, &count, &list);
         below = hit;
-        below.z = below.z - 500.0f;
+        below.z = below.z - CYCLER_LANDING_DROP;
         Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
         if (ground != 0) {
@@ -600,50 +650,54 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
     return 0;
 }
 
-// Picks the cycler's next state: 6 when it is within searchRadius of its anchor point (targetPos), else
-// 0 (and a new check time is drawn) when some contact row has a member, else -1 is set and 5 is
-// returned.
+// At the end of a landing flight, picks the next state: perched when it got within searchRadius
+// of the landing point; flying again (with a new ground check time drawn) when something it
+// touches stopped it short; otherwise it retries the landing (leaving the state first, so that
+// the landing starts afresh).
 s32 ChooseObjectCyclerNextState(ObjectCycler* self)
 {
+    // Written out here and in UpdateObjectCycler: a helper that returns from inside the walk
+    // compiles to other code in both
     s32 touching = 0;
-    s32 next;
-    for (ContactRow* n = self->contacts->head; n != 0; n = n->next) {
-        if (n->head != 0) {
+    for (ContactRow* row = self->contacts->head; row != 0; row = row->next) {
+        if (row->head != 0) {
             touching = 1;
             break;
         }
     }
+    s32 next;
     if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->targetPos)))) < self->searchRadius) {
-        next = 6;
+        next = OBJECT_CYCLER_STATE_PERCH;
     } else if (touching) {
-        next = 0;
+        next = OBJECT_CYCLER_STATE_FLY;
         self->nextCheckTime = g_gameTime + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
     } else {
-        SetObjectCyclerState(self, -1);
-        next = 5;
+        SetObjectCyclerState(self, OBJECT_CYCLER_STATE_NONE);
+        next = OBJECT_CYCLER_STATE_LAND;
     }
     return next;
 }
 
 // The squared length of vec. ToFloatMoved: the qmfc2 is the compiler's and the mtc1 the helper's
 // (one cycle each, where the compiler's mtc1 costs two), so in sched2 the difference's load has
-// f684's priority, not one more, and f684's load and square come before it, as in retail.
+// triggerDistance's priority, not one more, and its load and square come before it, as in retail.
 static inline f32 LengthSquared(u128 vec)
 {
     return Vu0::ToFloatMoved(Vu0::Dot(vec, vec));
 }
 
-// Whether the active collider's point (its position plus half its velocity) is within f684 of
-// the cycler. The position is named first: its load is expanded before the weight's slot store
-// and passes it in both schedules, while the velocity, read inside the sum after the Scalar,
-// waits for the store, as retail's lqc2 order shows.
+// Whether the active collider (the player) will soon be near: its point half a second ahead (its
+// position plus half its velocity) is within triggerDistance of the cycler. The position is named
+// first: its load is expanded before the weight's slot store and passes it in both schedules,
+// while the velocity, read inside the sum after the Scalar, waits for the store, as retail's lqc2
+// order shows.
 s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
 {
     Vec4 point;
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
     if (active != 0) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
-        Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(0.5f));
+        Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(CYCLER_APPROACH_LOOKAHEAD));
         s32 inside = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;
         if (inside) {
             return 1;
@@ -652,22 +706,22 @@ s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
     return 0;
 }
 
-// Filter for GatherCollidersInSphere: rejects a collider with flag bit 43 set or the same root as
-// the cycler's, and otherwise accepts it when the low bit of its high flags is clear.
+// Filter for GatherCollidersInSphere: rejects a collider marked not ground or with the same root
+// as the cycler's, and otherwise accepts it when the low bit of its high flags is clear.
 s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candidate)
 {
-    if ((candidate->flags & 0x80000000000ULL) || candidate->root == context->root) return 0;
+    if ((candidate->flags & CYCLER_NOT_GROUND_FLAG) || candidate->root == context->root) return 0;
     u64 high = candidate->flagsHigh;
     return ((s32)high ^ 1) & 1;
 }
 
-// True when nothing solid lies below the cycler: it gathers colliders within searchRadius and tests
-// a segment from the position down by that radius. The test runs at most every 0.05 s; between runs
-// it gives 0 (supported).
+// True when nothing solid lies below the perched cycler: it gathers colliders within searchRadius
+// and tests a segment from the position down by that radius. The test runs at most every 0.05 s;
+// between runs it gives 0 (supported).
 s32 IsObjectCyclerUnsupported(ObjectCycler* self)
 {
     GameClock* clock = &g_gameClock;
-    if (clock->time - self->lastLookTime < 0.05f) {
+    if (clock->time - self->lastLookTime < CYCLER_SUPPORT_LOOK_INTERVAL) {
         return 0;
     }
     PushBackMemoryMark();

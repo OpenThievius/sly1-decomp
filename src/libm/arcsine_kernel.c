@@ -8,6 +8,13 @@
 f32 AbsoluteValue(f32 x);
 f32 SquareRootKernel(f32 x);
 
+#define FLOAT_MAGNITUDE_MASK 0x7FFFFFFF
+#define FLOAT_ONE_BITS 0x3F800000        /* 1.0 */
+#define FLOAT_HALF_BITS 0x3F000000       /* 0.5 */
+#define FLOAT_TINY_BITS 0x32000000       /* 2^-27: below it x^3 is lost against x */
+#define FLOAT_NEAR_ONE_BITS 0x3F79999A   /* 0.975: from here the root needs no split */
+#define FLOAT_HIGH_HALF_MASK 0xFFFFF000  /* keeps the top 11 fraction bits, for an exact square */
+
 static const f32 g_one = 1.0f;
 static const f32 g_tenTo30 = 1.0e30f;
 static const f32 g_halfPiHead = 1.5707962513e+00f;
@@ -32,17 +39,18 @@ f32 ArcsineKernel(f32 x)
     f32 reduced, scratch, num, den, root, ratio, tail;
 
     FLOAT_TO_BITS(bits, x);
-    magnitude = bits & 0x7FFFFFFF;
+    magnitude = bits & FLOAT_MAGNITUDE_MASK;
     /* |x| = 1 gives +-pi/2 and |x| > 1 a NaN. */
-    if (magnitude == 0x3F800000) {
+    if (magnitude == FLOAT_ONE_BITS) {
         return x * g_halfPiHead + x * g_halfPiTail;
     }
-    if (magnitude > 0x3F800000) {
+    if (magnitude > FLOAT_ONE_BITS) {
         return (x - x) / (x - x);
     }
     /* |x| < 0.5: x + x^3 R(x^2), R a rational approximation (x itself when tiny). */
-    if (magnitude < 0x3F000000) {
-        if (magnitude < 0x32000000) {
+    if (magnitude < FLOAT_HALF_BITS) {
+        if (magnitude < FLOAT_TINY_BITS) {
+            /* Returns x, raising inexact unless x is 0. */
             if (g_tenTo30 + x > g_one) {
                 return x;
             }
@@ -61,13 +69,14 @@ f32 ArcsineKernel(f32 x)
     num = reduced * (g_numT1 + reduced * (g_numT2 + reduced * (g_numT3 + reduced * (g_numT4 + reduced * (g_numT5 + reduced * g_numT6)))));
     den = g_one + reduced * (g_denT1 + reduced * (g_denT2 + reduced * (g_denT3 + reduced * g_denT4)));
     root = SquareRootKernel(reduced);
-    if (magnitude >= 0x3F79999A) {
+    if (magnitude >= FLOAT_NEAR_ONE_BITS) {
         scratch = num / den;
         reduced = g_halfPiHead - (2.0f * (root + root * scratch) - g_halfPiTail);
     } else {
         FLOAT_TO_BITS(rootBits, root);
-        rootBits &= 0xFFFFF000;
+        rootBits &= FLOAT_HIGH_HALF_MASK;
         BITS_TO_FLOAT(scratch, rootBits);
+        /* root = scratch + tail exactly enough: tail = (reduced - scratch^2) / (root + scratch). */
         tail = (reduced - scratch * scratch) / (root + scratch);
         ratio = num / den;
         num = 2.0f * root * ratio - (g_halfPiTail - 2.0f * tail);

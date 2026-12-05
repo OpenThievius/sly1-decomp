@@ -23,8 +23,8 @@ struct World;
 f32 GetSurfacePairFriction(SurfacePair* pair);
 f32 GetSurfacePairBounce(SurfacePair* pair);
 PooledContact* CreatePooledContact(void* partA, void* partB, void* point, void* normal, f32 depth, s32 kind, void* vertex, void* face, void* list);
-void RefreshContactEndPoints(World* world, s32 n, BodyContact** list);
-void NotifyContactEnds(World* world, s32 n, BodyContact** list);
+void RefreshContactEndPoints(World* world, s32 count, BodyContact** list);
+void NotifyContactEnds(World* world, s32 count, BodyContact** list);
 void FreePooledContactChain(World* world, BodyContact* head);
 void MeasurePointToLine(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist);
 void MeasurePointToSegment(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist);
@@ -36,10 +36,10 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
 s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceRef* list, FaceRef* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out);
 void AddMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, s32 count, FaceRef* list, FaceRef* cursor, PooledContact** contacts);
 void AddSphereSphereContact(Collider* self, Collider* other, void* contacts);
-void FindPartSupportPoint(void* partPtr, void* dirPtr, void* outPtr, void* outDot, f32 margin);
-s32 AddSweptPartMeshContact(void* part, void* other, s32 faceCount, void* faceList, void* tree, void* contacts);
+void FindPartSupportPoint(Collider* part, Vec4* dir, Vec4* out, f32* outDot, f32 margin);
+s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, void* faceList, void* tree, PooledContact** contacts);
 s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOut, Vec4* nOut, f32* dOut, f32 r);
-s32 AddSweptPartSphereContact(void* part, void* sphere, void* contacts);
+s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, PooledContact** contacts);
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceRef* faceList, FaceRef* cursor, PooledContact** contacts);
 s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep);
 

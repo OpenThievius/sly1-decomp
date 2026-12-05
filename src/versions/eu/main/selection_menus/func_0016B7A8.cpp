@@ -3,14 +3,14 @@
 // Opens or closes the selection caption (SetSelectionCaptionOpen in selection_menus.cpp). PAL: the
 // caption's open flag, object and sound are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
 
-void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 v)
+void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 open)
 {
-    s32 flag = (v != 0);
-    if (flag != (self->open == 0)) {
+    s32 opening = (open != 0);
+    if (opening != (self->open == 0)) {
         return;
     }
-    if (v != 0) {
-        SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, 0);
+    if (open != 0) {
+        SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, CHOICE_KEY_WALK);
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
     } else {
@@ -22,5 +22,5 @@ void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 v)
         self->vt->hide((ScreenElement*)self);
         g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
     }
-    self->open = v;
+    self->open = open;
 }

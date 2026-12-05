@@ -4,8 +4,8 @@
 s32 GetWideStringLength(u16* p);
 u16* AppendWideString(u16* dst, u16* src)
 {
-    s32 n = GetWideStringLength(dst);
-    s32 m = GetWideStringLength(src);
-    CopyMemory(dst + n, src, (m + 1) * 2);
+    s32 dstLength = GetWideStringLength(dst);
+    s32 srcLength = GetWideStringLength(src);
+    CopyMemory(dst + dstLength, src, (srcLength + 1) * 2);
     return dst;
 }

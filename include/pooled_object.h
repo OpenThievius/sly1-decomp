@@ -6,6 +6,7 @@
 #define POOLED_OBJECT_H
 
 #include "collider.h"
+#include "class_id.h"
 struct BufferedStream;
 
 // Eight bytes at an odd word offset, which slot 9 keeps across the copy (CopyPooledObject).
@@ -13,32 +14,31 @@ struct __attribute__((packed)) PooledKeptPair {
     u64 value;
 };
 
+// A pooled object's states (PooledObject::state; SetPooledObjectState).
+enum PooledObjectState {
+    POOLED_STATE_NONE = -1,     // just set up
+    POOLED_STATE_FREE = 0,      // in the world's queue of free objects (AddToWorldQueue)
+    POOLED_STATE_HELD = 1,      // taken by a holder, waiting at its saved pose to be thrown (AcquirePooledObject)
+    POOLED_STATE_THROWN = 2,    // in flight toward its target (UpdateThrownPooledObject)
+    POOLED_STATE_SETTLING = 3,  // caught, playing its landing clip
+    POOLED_STATE_LANDED = 4,    // caught; fades once its delay is over and Sly does not hold its catcher
+    POOLED_STATE_FADING = 5,    // fading out, to go back to the free queue
+};
+
 struct PooledObject : Collider {
     s32 state;              // 0x550: SetPooledObjectState (-1 at set-up, 0 on entering the world)
     f32 stateTime;          // 0x554: the clock when the state changed (g_gameTime)
-    union {
-        PooledObject* next;          // 0x558: the next in the list at g_partList (SelectEarliestPooledObject)
-        f32 holdSpeed;               // 0x558: held, the speed it follows its holder at (UpdateHeldPooledObject)
-    };
+    f32 flightSpeed;        // 0x558: thrown, the speed it flies at toward flightTarget (UpdateThrownPooledObject)
     f32 throwEventValue;    // 0x55C: handed to SendPointEventToWorldListener when it is thrown (ThrowHeldPooledObject)
-    f32 landEventValue;     // 0x560: handed to SendPointEventToWorldListener when it lands (UpdateHeldPooledObject)
+    f32 landEventValue;     // 0x560: handed to SendPointEventToWorldListener when it lands (UpdateThrownPooledObject)
     f32 fadeOutTime;        // 0x564: handed to FadeOutPlacedObject when the state becomes 5
     f32 delay;              // 0x568: slot 17 waits this long in state 4
     PooledKeptPair keep56C; // 0x56C: kept by slot 9
-    void* watchedAnimation; // 0x574: not read here
-    void* watched;          // 0x578: the object whose message (kind 6) clears it (slot 13)
-    union {
-        s32 holderBits;     // 0x57C: the same, cleared as an integer when the state leaves 2
-        Collider* holder;   // 0x57C: in state 2, the object it follows (UpdateHeldPooledObject)
-    };
-    union {
-        s32 flightTimeBits; // 0x580: the same, cleared as an integer when the state leaves 2
-        f32 flightTime;     // 0x580: thrown, the time it takes to reach its holder at holdSpeed (ThrowHeldPooledObject)
-    };
-    union {
-        s32 holdHeightBits; // 0x584: the same, cleared as an integer when the state leaves 2
-        f32 holdHeight;     // 0x584: in state 2, its height above the holder (UpdateHeldPooledObject)
-    };
+    void* landingClip;     // 0x574: the clip it plays as it comes to rest on a catcher (UpdateThrownPooledObject)
+    void* landingPlayer;   // 0x578: the player of its landing clip, whose end (notification 6) clears it (slot 13)
+    Collider* flightTarget; // 0x57C: thrown (state 2), the object it flies at (UpdateThrownPooledObject); cleared when the state leaves 2
+    f32 flightTime;         // 0x580: thrown, the time it takes to reach its target at flightSpeed (ThrowHeldPooledObject)
+    f32 aimHeight;          // 0x584: thrown, the height above flightTarget it aims at (UpdateThrownPooledObject)
     void* taker;          // 0x588: the class 0x23 object that took it (AcquirePooledObject; TestPooledHolderMayContact)
     void* memberGroup;    // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
 };

@@ -2,12 +2,16 @@
 #include "pal_screen_element.h"
 // PAL: the Binocucom screen's sequence is at 0x5B0 (US 0x324).
 
-void ShowStepSequenceText(void* value, SwitchedCollider* object)
+// The Binocucom screen in its PAL layout.
+#define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
+
+// Opens the sequence's text box; see the US definition.
+void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
-    if (object != 0) {
-        object->desc05()->receiveNode(object, value);
+    if (host != 0) {
+        host->desc05()->receiveNode(host, sequence);
     } else {
-        ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = value;
+        g_palBinocucomScreen.sequence = sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }

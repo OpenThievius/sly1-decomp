@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the g_spinningSpriteElement words at 0x594 and 0x598 (US 0x284 and 0x288).
+#include "pal_screen_element.h"
+// PAL: the aim reticle's icon and alphaScale at 0x594 and 0x598 (US 0x284 and 0x288).
 
 void StartJetpack(Jetpack* self)
 {
@@ -8,11 +9,11 @@ void StartJetpack(Jetpack* self)
     SetFollowObjects((PlacedObject*)self->follower, self->followTarget, self->followTarget);
     ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (RuntimeAnimation**)&self->leanBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, (u8*)&self->restWeight, 0, 0, 0, (RuntimeAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
-    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, 0xC, 5, &self->restWeight);
+    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
-    u8* base = (u8*)&g_spinningSpriteElement;
-    ((F32P*)(base + 0x598))->v = 0.0f;
-    *(AnimRecord**)(base + 0x594) = FindAnimRecord(0x36A);
+    PalAimReticleElement* reticle = (PalAimReticleElement*)&g_spinningSpriteElement;
+    ((F32P*)&reticle->alphaScale)->v = 0.0f;
+    reticle->icon = FindAnimRecord(JETPACK_RETICLE_ICON);
 }

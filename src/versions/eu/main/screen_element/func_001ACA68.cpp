@@ -6,7 +6,7 @@ void HideScreenElement(PalScreenElement* self);
 
 void HideElementOrDropPendingText(PalPointerTextCaption* self)
 {
-    if (self->mode == 3 && self->pending != 0) {
+    if (self->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && self->pending != 0) {
         self->pending = 0;
     } else {
         HideScreenElement(self);

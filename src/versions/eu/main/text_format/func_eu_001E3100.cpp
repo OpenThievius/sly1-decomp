@@ -3,9 +3,9 @@
 s32 CompareWideStrings(u16* a, u16* b)
 {
     while (*a != 0 || *b != 0) {
-        s32 d = *a - *b;
-        if (d != 0) {
-            return d;
+        s32 difference = *a - *b;
+        if (difference != 0) {
+            return difference;
         }
         a++;
         b++;

@@ -4,16 +4,21 @@
 // toolchain's libc.a built from a .c source. No data of its own.
 #include "common.h"
 
-// Sorts n elements of size bytes each in place with a three-way-partition quicksort:
-// insertion sort below seven elements, a median of three (of nine above forty) as the
-// pivot, elements equal to it gathered at both ends and moved to the middle afterwards.
+// How elements are swapped: as one 64-bit word, as several, or byte by byte (unaligned).
+enum SortSwapKind { SORT_SWAP_ONE_WORD = 0, SORT_SWAP_WORDS = 1, SORT_SWAP_BYTES = 2 };
+// Below this many elements a part is sorted by insertion; above the second the pivot is the
+// median of three medians.
+#define SORT_INSERTION_LIMIT 7
+#define SORT_NINTHER_LIMIT 40
+
+// The caller's comparison: negative, zero or positive as first sorts before, with or after second.
 typedef s32 (*CompareFn)(const void* first, const void* second);
 
 struct SortHelpers {
     // Exchanges count bytes at first and second, by 64-bit words when kind allows it.
     static inline void Exchange(char* first, char* second, s32 count, s32 kind)
     {
-        if (kind <= 1) {
+        if (kind <= SORT_SWAP_WORDS) {
             s64 i = count / sizeof(s64);
             s64* left = (s64*)first;
             s64* right = (s64*)second;
@@ -43,19 +48,31 @@ struct SortHelpers {
     }
 };
 
+// Swaps two elements (on SortElements' kind and size).
 #define SWAP_ELEMENTS(first, second) \
-    if (kind == 0) { \
+    if (kind == SORT_SWAP_ONE_WORD) { \
         s64 held = *(s64*)(first); \
         *(s64*)(first) = *(s64*)(second); \
         *(s64*)(second) = held; \
     } else \
         SortHelpers::Exchange(first, second, size, kind)
 
+// Sorts the n elements at base by insertion (small or nearly sorted parts). A macro on the
+// caller's locals: as an inline function (tried) the code changes.
+#define INSERTION_SORT() \
+    for (middle = (char*)base + size; middle < (char*)base + n * size; middle += size) \
+        for (lower = middle; lower > (char*)base && compare(lower - size, lower) > 0; lower -= size) { \
+            SWAP_ELEMENTS(lower, lower - size); \
+        }
+
+// Swaps two runs of count bytes, if any.
 #define BLOCK_SWAP(first, second, count) \
     if ((count) > 0) SortHelpers::Exchange(first, second, count, kind)
 
 // Sorts n elements of a given size in place with a three-way-partition quicksort and the caller's
-// comparison; GatherAxisCurveTimes and MergeOverlappingSpans sort with it.
+// comparison: insertion sort for small parts, a median of three (of nine for large ones) as the
+// pivot, elements equal to it gathered at both ends and moved to the middle afterwards.
+// GatherAxisCurveTimes and MergeOverlappingSpans sort with it.
 void SortElements(void* base, u32 n, u32 size, CompareFn compare)
 {
     char *leftEqualEnd, *left, *right, *rightEqualStart, *lower, *middle, *upper;
@@ -63,23 +80,19 @@ void SortElements(void* base, u32 n, u32 size, CompareFn compare)
 
 again:
     // How to swap: one 64-bit word, words, or bytes for unaligned elements.
-    kind = ((u32)base % sizeof(s64)) || size % sizeof(s64) ? 2 : size == sizeof(s64) ? 0 : 1;
+    kind = ((u32)base % sizeof(s64)) || size % sizeof(s64) ? SORT_SWAP_BYTES : size == sizeof(s64) ? SORT_SWAP_ONE_WORD : SORT_SWAP_WORDS;
     swapped = 0;
-    if (n < 7) {
-        for (middle = (char*)base + size; middle < (char*)base + n * size; middle += size) {
-            for (lower = middle; lower > (char*)base && compare(lower - size, lower) > 0; lower -= size) {
-                SWAP_ELEMENTS(lower, lower - size);
-            }
-        }
+    if (n < SORT_INSERTION_LIMIT) {
+        INSERTION_SORT();
         return;
     }
     // The pivot: the median of the first, middle and last (pseudo-median of nine for large
     // arrays), moved to the front.
     middle = (char*)base + (n / 2) * size;
-    if (n > 7) {
+    if (n > SORT_INSERTION_LIMIT) {
         lower = (char*)base;
         upper = (char*)base + (n - 1) * size;
-        if (n > 40) {
+        if (n > SORT_NINTHER_LIMIT) {
             step = (n / 8) * size;
             lower = SortHelpers::Median(lower, lower + step, lower + 2 * step, compare);
             middle = SortHelpers::Median(middle - step, middle, middle + step, compare);
@@ -117,11 +130,8 @@ again:
         right -= size;
     }
     if (swapped == 0) {
-        for (middle = (char*)base + size; middle < (char*)base + n * size; middle += size) {
-            for (lower = middle; lower > (char*)base && compare(lower - size, lower) > 0; lower -= size) {
-                SWAP_ELEMENTS(lower, lower - size);
-            }
-        }
+        // Nothing moved: the part is nearly sorted, finish it by insertion.
+        INSERTION_SORT();
         return;
     }
     // Move the equal runs to the middle, then sort the smaller-than and larger-than parts (the
@@ -141,6 +151,7 @@ again:
     if ((u32)(delta = rightEqualStart - right) > size) {
         base = upper - delta;
         n = delta / size;
+        // A goto: an outer for (;;) left by return, break or continue changes the code.
         goto again;
     }
 }

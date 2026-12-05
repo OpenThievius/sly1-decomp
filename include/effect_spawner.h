@@ -104,8 +104,8 @@ struct EffectSpawner : PlacedObject {
         ParticleRange delay;      // 0x2DC: where the first delay is taken from
     };
     s32 scaleByVolume;      // 0x2E4: set, the volume of the record's box scales the rate
-    f32 chance;             // 0x2E8: the chance it starts active
-    ParticleRange active;   // 0x2EC: how long it then stays active
+    f32 chance;             // 0x2E8: the chance a burst is followed by a hold (StartEffectSpawner, UpdateEffectSpawner)
+    ParticleRange holdTime; // 0x2EC: how long such a hold lasts
     f32 targetCount;        // 0x2F4
     union {
         s64 key2F8;         // 0x2F8: the two ids, tested together against -1
@@ -113,7 +113,7 @@ struct EffectSpawner : PlacedObject {
     };
     s32 id300;              // 0x300
     s32 id304;              // 0x304
-    s32 continuous;         // 0x308: set, the spawner stays active forever
+    s32 triggered;          // 0x308: set, a burst spawner starts stopped and stops again after each burst, so it bursts once per ResumeEffectSpawner
     s32 id30C;              // 0x30C
     s32 sharedId;           // 0x310: -1 at setup
     u8 list314[0x10];       // 0x314: initialised with SetListLinkOffset
@@ -124,7 +124,7 @@ struct EffectSpawner : PlacedObject {
     f32 rateScale;          // 0x334: the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitPathFollowerWheelParticles)
     f32 margin;             // 0x338: half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
-    f32 activeUntil;        // 0x340: -1.0 at setup
+    f32 heldUntil;          // 0x340: the game time it spawns nothing until (IsEffectSpawnerHeld); -1.0 at setup
     BaseObject* effectOwner; // 0x344: objects it must let go of when told (slot 13)
     BaseObject* particleOwner; // 0x348
     s32 changed;            // 0x34C

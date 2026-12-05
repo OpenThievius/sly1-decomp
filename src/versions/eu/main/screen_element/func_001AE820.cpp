@@ -8,62 +8,62 @@ void SetTextLayoutVerticalPlacement(void* out, s32 flag);
 void* InitTextReader(void* out, void* p, void* handle, s32 extra);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
 
-// Draws the line of the completion percent with a changing glyph in front, using the current time
-// to slide it in and out (it is kept shown for 2 seconds in mode 2, then closed after one second
-// once the background job has ended).
+// Draws the completion percent with the cycling glyph in front, dropped with the letterbox's bar
+// while its flag is set (US DrawCyclingGlyphElement).
 void DrawCyclingGlyphElement(PalCyclingGlyphElement* self)
 {
-    u8 out[0x20];
-    s32 tmp[4];
-    char str[0x20];
-    u8 buf[0xC0];
-    f32 adj;
-    f32 d;
-    s32 held;
-    s32 c;
-    const char* fmt;
-    char* sp;
-    f32 px;
-    f32 py;
+    PalTextBoxLayout layout;
+    s32 color[4];
+    char text[0x20];
+    u8 reader[0xC0];
+    f32 dropY;
+    f32 age;
+    s32 colorBits;
+    s32 glyph;
+    const char* format;
+    char* textStart;
+    f32 width;
+    f32 height;
 
-    if (self->mode == 0) {
+    if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
     // With the letterbox it stays 2 s; otherwise it hides a second after the save job ends
-    d = g_elapsedTime - self->since;
-    if (self->mode == 2) {
+    age = g_elapsedTime - self->since;
+    if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
         if (g_letterboxMode == self->mode) {
-            self->flag = d < 2.0f;
+            self->flag = age < 2.0f;
         }
     }
     if (self->flag != 0) {
-        adj = (1.0f - D_eu_0027939C) * 54.305084f;
+        dropY = (1.0f - D_eu_0027939C) * PAL_LETTERBOX_HEIGHT;
     } else {
-        adj = 0.0f;
-        if (self->mode == 2) {
-            if (1.0f < d) {
+        dropY = 0.0f;
+        if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
+            if (1.0f < age) {
                 if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
                     self->vt->hide((ScreenElement*)self);
                 }
             }
         }
     }
-    held = self->color;
-    px = self->w;
-    py = self->h;
-    ((TextBoxLayout*)out)->Pos(self->x, self->y + adj);
-    ((TextBoxLayout*)out)->Size(px, py);
-    tmp[0] = held;
-    ((TextBoxLayout*)out)->Color(tmp);
-    ((TextBoxLayout*)out)->SetHorizontalAlign(0);
-    ((TextBoxLayout*)out)->SetVerticalAlign(0);
-    SetTextLayoutVerticalPlacement(out, 0);
-    fmt = "%c&1^07~b2a83d%d%%&.";
-    sp = str;
-    c = GetCyclingGlyph();
-    FormatToString(sp, fmt, c, ComputeCompletionPercent(g_saveData));
+    colorBits = self->color;
+    width = self->w;
+    height = self->h;
+    layout.Pos(self->x, self->y + dropY);
+    layout.Size(width, height);
+    color[0] = colorBits;
+    layout.Color(color);
+    layout.SetHorizontalAlign(TEXT_ALIGN_START);
+    layout.SetVerticalAlign(TEXT_ALIGN_START);
+    SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
+    // the glyph, then the percent in font 1, pale gold, at 0.7
+    format = "%c&1^07~b2a83d%d%%&.";
+    textStart = text;
+    glyph = GetCyclingGlyph();
+    FormatToString(textStart, format, glyph, ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
-    InitTextReader(buf, sp, self->font, 0);
-    DrawWrappedAlignedText(buf, out, 0, &g_gsPacketWriter);
+    InitTextReader(reader, textStart, self->font, 0);
+    DrawWrappedAlignedText(reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

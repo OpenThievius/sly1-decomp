@@ -41,6 +41,46 @@ struct Vec4;
 //   0x20 pointer (SetScriptValuePointerB)          0x21 int (SetScriptValueIntC)
 //   0x22 nothing: SetScriptValueTag sets the tag alone (the built-ins' empty result)
 //   -1 unset (InitScriptValue)
+enum ScriptValueTag {
+    SCRIPT_TAG_EMPTY_LIST = 0x00,   // the empty list (also the first operator node kind)
+    SCRIPT_TAG_INT = 0x14,
+    SCRIPT_TAG_FLOAT = 0x15,
+    SCRIPT_TAG_VECTOR = 0x16,
+    SCRIPT_TAG_MATRIX = 0x17,
+    SCRIPT_TAG_VECTOR4 = 0x18,
+    SCRIPT_TAG_FLOAT_PAIR = 0x19,
+    SCRIPT_TAG_FLOAT_TRIPLE = 0x1A,
+    SCRIPT_TAG_BOOL = 0x1B,
+    SCRIPT_TAG_POINTER = 0x1C,
+    SCRIPT_TAG_BUILTIN = 0x1D,      // a built-in function (IsScriptFunction counts it) [inference]
+    SCRIPT_TAG_LIST = 0x1E,
+    SCRIPT_TAG_FUNCTION = 0x1F,
+    SCRIPT_TAG_REF = 0x20,
+    SCRIPT_TAG_HOST_FUNCTION = 0x21,
+    SCRIPT_TAG_NOTHING = 0x22,
+    SCRIPT_TAG_UNSET = -1
+};
+
+// The operator node kinds below 0x14 that head a special form (EvalScriptExpression dispatches on
+// the head node's tag); any other head makes the list a call. [inference] for the form names.
+enum ScriptFormKind {
+    SCRIPT_FORM_ASSIGN = 1,
+    SCRIPT_FORM_DEFINE = 2,
+    SCRIPT_FORM_ASSERT = 5,
+    SCRIPT_FORM_IF = 6,
+    SCRIPT_FORM_OR = 7,
+    SCRIPT_FORM_AND = 8,
+    SCRIPT_FORM_COND = 9,
+    SCRIPT_FORM_ELSE = 10,          // the clause head of cond and case that always matches
+    SCRIPT_FORM_CASE = 11,
+    SCRIPT_FORM_LET = 12,
+    SCRIPT_FORM_WHILE = 13,
+    SCRIPT_FORM_LAMBDA = 14,
+    SCRIPT_FORM_SEQUENCE = 15,
+    SCRIPT_FORM_IMPORT = 16,
+    SCRIPT_FORM_QUOTE = 17,
+    SCRIPT_FORM_REST = 0x13         // in a parameter list: the next parameter takes the rest
+};
 
 struct ScriptValue {
     s32 tag;                    // 0x00: InitScriptValue (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
@@ -114,6 +154,9 @@ void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 f
 ScriptValueRecord* NewScriptValueRecord(void);
 ScriptValue* InitScriptValue(ScriptValue* self);
 ScriptValue* CopyConstructScriptValue(ScriptValue* self, const ScriptValue* src);
+// DestroyScriptValue's flags: GCC's in-charge flag for destroying a local (or member) value without
+// freeing it.
+#define SCRIPT_VALUE_LOCAL 2
 void DestroyScriptValue(ScriptValue* self, s32 flags);
 ScriptValue* AssignScriptValue(ScriptValue* self, const ScriptValue* src);
 s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b);

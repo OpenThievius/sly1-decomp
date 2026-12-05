@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL only: recomputes the sink's free and used bytes and read position from the IOP's position:
-// by block index for kind 0x10, as UpdateIopRingSink does otherwise.
+// PAL only: recomputes the sink's free and used bytes and read position from where the IOP plays:
+// by block index for a column sink, as UpdateIopRingSink does otherwise.
 s32 GetIopRingBlockIndex(void);
 s32 GetIopRingPosition(void);
 
 void UpdateIopRingSinkByKind(IopRingSink* self)
 {
-    if (self->kind == 0x10) {
-        s32 t = GetIopRingBlockIndex() * self->columns;
-        if (t >= 0 && self->capacity >= t) {
-            s32 r = t % self->capacity;
-            self->readPosition = r;
-            if (r == self->writePosition) {
+    if (self->kind == IOP_RING_KIND_COLUMNS) {
+        s32 readBytes = GetIopRingBlockIndex() * self->columns;
+        if (readBytes >= 0 && self->capacity >= readBytes) {
+            s32 readPosition = readBytes % self->capacity;
+            self->readPosition = readPosition;
+            if (readPosition == self->writePosition) {
                 self->freeBytes = self->capacity;
             } else {
-                self->freeBytes = r - self->writePosition + self->capacity;
+                self->freeBytes = readPosition - self->writePosition + self->capacity;
                 self->freeBytes = self->freeBytes % self->capacity;
             }
         }
         self->usedBytes = self->capacity - self->freeBytes;
     } else {
-        s32 t = GetIopRingPosition() & 0xFFFFFF;
+        s32 iopPosition = GetIopRingPosition() & 0xFFFFFF;  // the IOP address's 24 bits
         s32 base = self->iopBase;
-        s32 pos = self->writePosition;
-        s32 size = self->capacity;
-        s32 v = t - base - pos - 0x400;
-        self->freeBytes = v + size;
-        self->freeBytes = self->freeBytes % size;
-        self->usedBytes = size - self->freeBytes;
-        self->readPosition = pos - self->usedBytes + size;
-        self->readPosition = self->readPosition % size;
+        s32 writePosition = self->writePosition;
+        s32 capacity = self->capacity;
+        s32 freeBytes = iopPosition - base - writePosition - MOVIE_IOP_RING_SPARE;
+        self->freeBytes = freeBytes + capacity;
+        self->freeBytes = self->freeBytes % capacity;
+        self->usedBytes = capacity - self->freeBytes;
+        self->readPosition = writePosition - self->usedBytes + capacity;
+        self->readPosition = self->readPosition % capacity;
     }
 }

@@ -18,6 +18,11 @@ struct TriplePayload { U64P xy; s32 z; };
 extern u8 g_markStacks[];
 extern u32 g_scriptStreamExtras;
 
+// The tag byte of each node in a stored script value chain (ReadScriptValueChain).
+#define SCRIPT_STREAM_END 0xFF       // no node: the chain is empty
+#define SCRIPT_STREAM_HAS_NEXT 0x80  // another node follows this one
+#define SCRIPT_STREAM_TAG_MASK 0x7F  // the node's ScriptValueTag
+
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
@@ -32,9 +37,9 @@ EntryPool g_propertyRefPool;
 // Takes an entry from the property ref pool and clears its 12 bytes.
 void* TakeZeroedPoolEntry(void)
 {
-    void* p = TakePoolEntry(&g_propertyRefPool);
-    FillMemory(p, 0, 12);
-    return p;
+    void* entry = TakePoolEntry(&g_propertyRefPool);
+    FillMemory(entry, 0, 12);
+    return entry;
 }
 
 // Copies a chain of script value nodes: clones each node's value and makes a new node for each
@@ -49,13 +54,13 @@ void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
     }
 }
 
-// Takes a node from the value node pool, clears its 12 bytes and gives it the tag -1 (empty).
+// Takes a node from the value node pool, clears it and gives it the tag SCRIPT_TAG_UNSET (empty).
 ScriptValueNode* NewScriptValueNode(void)
 {
     ScriptValueNode* node = (ScriptValueNode*)TakePoolEntry(&g_valueNodePool);
-    FillMemory(node, 0, 12);
+    FillMemory(node, 0, sizeof(ScriptValueNode));
     InitScriptValue(node);
-    node->tag = -1;
+    node->tag = SCRIPT_TAG_UNSET;
     return node;
 }
 
@@ -79,18 +84,18 @@ void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 f
     dst->body = src->body;
 }
 
-// Takes a record from the payload pool and clears its 0x14 bytes.
+// Takes a record from the payload pool and clears it.
 ScriptValueRecord* NewScriptValueRecord(void)
 {
-    ScriptValueRecord* p = (ScriptValueRecord*)TakePoolEntry(&g_payloadPool);
-    FillMemory(p, 0, 0x14);
-    return p;
+    ScriptValueRecord* record = (ScriptValueRecord*)TakePoolEntry(&g_payloadPool);
+    FillMemory(record, 0, sizeof(ScriptValueRecord));
+    return record;
 }
 
 // Gives the value the tag -1 (empty).
 ScriptValue* InitScriptValue(ScriptValue* self)
 {
-    self->tag = -1;
+    self->tag = SCRIPT_TAG_UNSET;
     return self;
 }
 
@@ -132,54 +137,46 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
         return 0;
     switch (a->tag) {
     // A float.
-    case 0x15:
+    case SCRIPT_TAG_FLOAT:
         return a->f == b->f;
     // A bool: both zero or both not.
-    case 0x1B: {
-        s32 r = 0;
-        if (a->p == 0) {
-            if (b->p == 0)
-                goto yes;
-            goto out;
-        }
-        if (b->p != 0) {
-        yes:
-            r = 1;
-        }
-    out:
-        return r;
+    case SCRIPT_TAG_BOOL: {
+        s32 equal = 0;
+        if ((a->p == 0 && b->p == 0) || (a->p != 0 && b->p != 0))
+            equal = 1;
+        return equal;
     }
     // A matrix: its 16 floats.
-    case 0x17:
-        return CompareMemory(a->p, b->p, 0x40) == 0;
+    case SCRIPT_TAG_MATRIX:
+        return CompareMemory(a->p, b->p, sizeof(Mat4A)) == 0;
     // A pair.
-    case 0x19: {
-        f32* pa = a->v;
-        f32* pb = b->v;
-        s32 r = 0;
-        if (pa[0] == pb[0] && pa[1] == pb[1])
-            r = 1;
-        return r;
+    case SCRIPT_TAG_FLOAT_PAIR: {
+        f32* floatsA = a->v;
+        f32* floatsB = b->v;
+        s32 equal = 0;
+        if (floatsA[0] == floatsB[0] && floatsA[1] == floatsB[1])
+            equal = 1;
+        return equal;
     }
     // Vector A, vector B or a triple: three floats.
-    case 0x16:
-    case 0x18:
-    case 0x1A: {
-        f32* pa = a->v;
-        f32* pb = b->v;
-        s32 r = 0;
-        if (pa[0] == pb[0] && pa[1] == pb[1] && pa[2] == pb[2])
-            r = 1;
-        return r;
+    case SCRIPT_TAG_VECTOR:
+    case SCRIPT_TAG_VECTOR4:
+    case SCRIPT_TAG_FLOAT_TRIPLE: {
+        f32* floatsA = a->v;
+        f32* floatsB = b->v;
+        s32 equal = 0;
+        if (floatsA[0] == floatsB[0] && floatsA[1] == floatsB[1] && floatsA[2] == floatsB[2])
+            equal = 1;
+        return equal;
     }
     // Ints, pointers, lists, functions and the other word-sized kinds.
-    case 0x14:
-    case 0x1C:
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-    case 0x20:
-    case 0x21:
+    case SCRIPT_TAG_INT:
+    case SCRIPT_TAG_POINTER:
+    case SCRIPT_TAG_BUILTIN:
+    case SCRIPT_TAG_LIST:
+    case SCRIPT_TAG_FUNCTION:
+    case SCRIPT_TAG_REF:
+    case SCRIPT_TAG_HOST_FUNCTION:
         return a->i == b->i;
     }
     return 1;
@@ -193,42 +190,42 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     dst->tag = src->tag;
     switch (src->tag) {
     // A list: a copy of its nodes.
-    case 0x1E: {
-        ScriptValueNode* n = NewScriptValueNode();
-        CopyScriptValueChain(src->node, n, first);
-        dst->node = n;
+    case SCRIPT_TAG_LIST: {
+        ScriptValueNode* head = NewScriptValueNode();
+        CopyScriptValueChain(src->node, head, first);
+        dst->node = head;
         break;
     }
     // The pooled kinds: a new payload with the same numbers.
-    case 0x16: {
+    case SCRIPT_TAG_VECTOR: {
         Quad16* p = (Quad16*)AcquireVectorAPayload();
         *p = *(Quad16*)src->p;
         (void)AddRefVectorAPayload(p);
         dst->p = p;
         break;
     }
-    case 0x17: {
+    case SCRIPT_TAG_MATRIX: {
         Mat4A* p = (Mat4A*)AcquireMatrixPayload();
         *p = *(Mat4A*)src->p;
         (void)AddRefMatrixPayload(p);
         dst->p = p;
         break;
     }
-    case 0x18: {
+    case SCRIPT_TAG_VECTOR4: {
         Quad16* p = (Quad16*)AcquireVectorBPayload();
         *p = *(Quad16*)src->p;
         (void)AddRefVectorBPayload(p);
         dst->p = p;
         break;
     }
-    case 0x19: {
+    case SCRIPT_TAG_FLOAT_PAIR: {
         PairPayload* p = (PairPayload*)AcquirePairPayload();
         *p = *(PairPayload*)src->p;
         (void)AddRefPairPayload(p);
         dst->p = p;
         break;
     }
-    case 0x1A: {
+    case SCRIPT_TAG_FLOAT_TRIPLE: {
         TriplePayload* p = (TriplePayload*)AcquireTriplePayload();
         *p = *(TriplePayload*)src->p;
         (void)AddRefTriplePayload(p);
@@ -236,10 +233,10 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
         break;
     }
     // A function record: a copy of the record.
-    case 0x1F: {
-        ScriptValueRecord* r = NewScriptValueRecord();
-        CopyScriptValueRecord(src->rec, r, first);
-        dst->rec = r;
+    case SCRIPT_TAG_FUNCTION: {
+        ScriptValueRecord* record = NewScriptValueRecord();
+        CopyScriptValueRecord(src->rec, record, first);
+        dst->rec = record;
         break;
     }
     default:
@@ -254,11 +251,11 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
 void ReleaseScriptValuePayload(ScriptValue* self)
 {
     switch (self->tag) {
-    case 0x16: ReleaseVectorAPayload(self->p); break;
-    case 0x17: ReleaseMatrixPayload(self->p); break;
-    case 0x18: ReleaseVectorBPayload(self->p); break;
-    case 0x19: ReleasePairPayload(self->p); break;
-    case 0x1A: ReleaseTriplePayload(self->p); break;
+    case SCRIPT_TAG_VECTOR: ReleaseVectorAPayload(self->p); break;
+    case SCRIPT_TAG_MATRIX: ReleaseMatrixPayload(self->p); break;
+    case SCRIPT_TAG_VECTOR4: ReleaseVectorBPayload(self->p); break;
+    case SCRIPT_TAG_FLOAT_PAIR: ReleasePairPayload(self->p); break;
+    case SCRIPT_TAG_FLOAT_TRIPLE: ReleaseTriplePayload(self->p); break;
     }
 }
 
@@ -267,11 +264,11 @@ void ReleaseScriptValuePayload(ScriptValue* self)
 void AddRefScriptValuePayload(const ScriptValue* self)
 {
     switch (self->tag) {
-    case 0x16: AddRefVectorAPayload(self->p); break;
-    case 0x17: AddRefMatrixPayload(self->p); break;
-    case 0x18: AddRefVectorBPayload(self->p); break;
-    case 0x19: AddRefPairPayload(self->p); break;
-    case 0x1A: AddRefTriplePayload(self->p); break;
+    case SCRIPT_TAG_VECTOR: AddRefVectorAPayload(self->p); break;
+    case SCRIPT_TAG_MATRIX: AddRefMatrixPayload(self->p); break;
+    case SCRIPT_TAG_VECTOR4: AddRefVectorBPayload(self->p); break;
+    case SCRIPT_TAG_FLOAT_PAIR: AddRefPairPayload(self->p); break;
+    case SCRIPT_TAG_FLOAT_TRIPLE: AddRefTriplePayload(self->p); break;
     }
 }
 
@@ -288,7 +285,7 @@ void SetScriptValueInt(ScriptValue* self, s32 value)
 {
     ReleaseScriptValuePayload(self);
     self->i = value;
-    self->tag = 0x14;
+    self->tag = SCRIPT_TAG_INT;
 }
 
 // Makes the value a float (tag 0x15).
@@ -296,7 +293,7 @@ void SetScriptValueFloat(ScriptValue* self, f32 value)
 {
     ReleaseScriptValuePayload(self);
     self->f = value;
-    self->tag = 0x15;
+    self->tag = SCRIPT_TAG_FLOAT;
 }
 
 // Makes the value a bool (tag 0x1B), 1 for any nonzero flag.
@@ -307,7 +304,7 @@ void SetScriptValueBool(ScriptValue* self, s32 flag)
         self->i = 1;
     else
         self->i = 0;
-    self->tag = 0x1B;
+    self->tag = SCRIPT_TAG_BOOL;
 }
 
 // Makes the value a pointer (tag 0x1C).
@@ -315,7 +312,7 @@ void SetScriptValuePointer(ScriptValue* self, void* p)
 {
     ReleaseScriptValuePayload(self);
     self->p = p;
-    self->tag = 0x1C;
+    self->tag = SCRIPT_TAG_POINTER;
 }
 
 // Makes the value an int of tag 0x1D.
@@ -323,7 +320,7 @@ void SetScriptValueIntB(ScriptValue* self, s32 value)
 {
     ReleaseScriptValuePayload(self);
     self->i = value;
-    self->tag = 0x1D;
+    self->tag = SCRIPT_TAG_BUILTIN;
 }
 
 // Makes the value a chain of nodes (tag 0x1E).
@@ -331,7 +328,7 @@ void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node)
 {
     ReleaseScriptValuePayload(self);
     self->node = node;
-    self->tag = 0x1E;
+    self->tag = SCRIPT_TAG_LIST;
 }
 
 // Makes the value a record (tag 0x1F).
@@ -339,7 +336,7 @@ void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec)
 {
     ReleaseScriptValuePayload(self);
     self->rec = rec;
-    self->tag = 0x1F;
+    self->tag = SCRIPT_TAG_FUNCTION;
 }
 
 // Makes the value a vector A (tag 0x16) pointing at the pooled payload v, taking a reference on
@@ -349,7 +346,7 @@ void SetScriptValueVectorA(ScriptValue* self, f32* v)
     AddRefVectorAPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
-    self->tag = 0x16;
+    self->tag = SCRIPT_TAG_VECTOR;
 }
 
 // Makes the value a matrix (tag 0x17) pointing at the pooled payload v, taking a reference on it.
@@ -358,7 +355,7 @@ void SetScriptValueMatrix(ScriptValue* self, f32* v)
     (void)AddRefMatrixPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
-    self->tag = 23;
+    self->tag = SCRIPT_TAG_MATRIX;
 }
 
 // Makes the value a vector B (tag 0x18) pointing at the pooled payload v, taking a reference on
@@ -368,7 +365,7 @@ void SetScriptValueVectorB(ScriptValue* self, f32* v)
     (void)AddRefVectorBPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
-    self->tag = 24;
+    self->tag = SCRIPT_TAG_VECTOR4;
 }
 
 // Makes the value a pair (tag 0x19) pointing at the pooled payload v, taking a reference on it.
@@ -377,7 +374,7 @@ void SetScriptValuePair(ScriptValue* self, f32* v)
     (void)AddRefPairPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
-    self->tag = 25;
+    self->tag = SCRIPT_TAG_FLOAT_PAIR;
 }
 
 // Makes the value a triple (tag 0x1A) pointing at the pooled payload v, taking a reference on it.
@@ -386,7 +383,7 @@ void SetScriptValueTriple(ScriptValue* self, f32* v)
     (void)AddRefTriplePayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
-    self->tag = 26;
+    self->tag = SCRIPT_TAG_FLOAT_TRIPLE;
 }
 
 // Makes the value a pointer of tag 0x20.
@@ -394,14 +391,14 @@ void SetScriptValuePointerB(ScriptValue* self, void* p)
 {
     ReleaseScriptValuePayload(self);
     self->p = p;
-    self->tag = 0x20;
+    self->tag = SCRIPT_TAG_REF;
 }
 
 // Makes the value an int of tag 0x21.
 void SetScriptValueIntC(ScriptValue* self, s32 value)
 {
     ReleaseScriptValuePayload(self);
-    self->tag = 0x21;
+    self->tag = SCRIPT_TAG_HOST_FUNCTION;
     self->i = value;
 }
 
@@ -409,7 +406,7 @@ void SetScriptValueIntC(ScriptValue* self, s32 value)
 // the float truncated.
 ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in)
 {
-    if (in->tag == 0x14) {
+    if (in->tag == SCRIPT_TAG_INT) {
         CopyConstructScriptValue(out, in);
     } else {
         ScriptValue converted;
@@ -425,7 +422,7 @@ ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in)
 // the int converted.
 ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in)
 {
-    if (in->tag == 0x15) {
+    if (in->tag == SCRIPT_TAG_FLOAT) {
         CopyConstructScriptValue(out, in);
     } else {
         ScriptValue converted;
@@ -439,26 +436,27 @@ ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in)
 
 // Reads a chain of script values (a program or data list) from a stream: each node is a tag byte
 // (0xFF ends, bit 0x80 means a following node) and a payload by the tag (an int, float, bool,
-// pointer, vector, matrix, four-float vector, pair, triple, or a nested chain for tag 30). Gives
-// the first node, or null for 0xFF.
-ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
+// pointer, vector, matrix, four-float vector, pair, triple, or a nested chain for SCRIPT_TAG_LIST).
+// Gives the first node, or null for 0xFF.
+ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
 {
-    s32 tag = ReadBufferedU8(rd);
-    if (tag == 0xFF) {
+    s32 tagByte = ReadBufferedU8(stream);
+    if (tagByte == SCRIPT_STREAM_END) {
         return 0;
     }
-    s32 flag = tag & 0x80;
-    ScriptValueNode* n = NewScriptValueNode();
-    n->tag = tag & 0x7F;
-    // A stream with extras carries five more 16-bit fields per node, skipped.
+    s32 hasNext = tagByte & SCRIPT_STREAM_HAS_NEXT;
+    ScriptValueNode* node = NewScriptValueNode();
+    node->tag = tagByte & SCRIPT_STREAM_TAG_MASK;
+    // A stream with extras carries five more 16-bit fields per node, skipped (five calls: a
+    // counted loop stays a loop and shifts the saved registers).
     if (g_scriptStreamExtras) {
-        ReadBufferedU16(rd);
-        ReadBufferedU16(rd);
-        ReadBufferedU16(rd);
-        ReadBufferedU16(rd);
-        ReadBufferedU16(rd);
+        ReadBufferedU16(stream);
+        ReadBufferedU16(stream);
+        ReadBufferedU16(stream);
+        ReadBufferedU16(stream);
+        ReadBufferedU16(stream);
     }
-    switch (n->tag) {
+    switch (node->tag) {
     // Tags 0 to 19 carry no payload.
     case 0:
     case 1:
@@ -482,92 +480,81 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
     case 19:
         break;
     // Int, float, bool and the word-sized kinds: one word.
-    case 20:
-        SetScriptValueInt(n, ReadBufferedS32(rd));
+    case SCRIPT_TAG_INT:
+        SetScriptValueInt(node, ReadBufferedS32(stream));
         break;
-    case 21:
-        SetScriptValueFloat(n, ReadBufferedFloat(rd));
+    case SCRIPT_TAG_FLOAT:
+        SetScriptValueFloat(node, ReadBufferedFloat(stream));
         break;
-    case 27:
-        SetScriptValueBool(n, ReadBufferedU32(rd));
+    case SCRIPT_TAG_BOOL:
+        SetScriptValueBool(node, ReadBufferedU32(stream));
         break;
-    case 32:
-        SetScriptValuePointerB(n, (void*)ReadBufferedU32(rd));
+    case SCRIPT_TAG_REF:
+        SetScriptValuePointerB(node, (void*)ReadBufferedU32(stream));
         break;
-    case 28:
-        SetScriptValuePointer(n, (void*)ReadBufferedU32(rd));
+    case SCRIPT_TAG_POINTER:
+        SetScriptValuePointer(node, (void*)ReadBufferedU32(stream));
         break;
-    case 29:
-        SetScriptValueIntB(n, ReadBufferedU32(rd));
+    case SCRIPT_TAG_BUILTIN:
+        SetScriptValueIntB(node, ReadBufferedU32(stream));
         break;
     // Vector A, matrix, vector B, pair and triple: their floats in a new pooled payload.
-    case 22:
-    {
-        s32 i = 2;
-        f32* buf = (f32*)AcquireVectorAPayload();
-        f32* p = buf;
-        do {
-            *p++ = ReadBufferedFloat(rd);
-        } while (--i >= 0);
-        n->tag = -1;
-        SetScriptValueVectorA(n, buf);
-    }
+    case SCRIPT_TAG_VECTOR: {
+        f32* floats = (f32*)AcquireVectorAPayload();
+        for (s32 i = 0; i < 3; i++) {
+            floats[i] = ReadBufferedFloat(stream);
+        }
+        node->tag = SCRIPT_TAG_UNSET;
+        SetScriptValueVectorA(node, floats);
         break;
-    case 23:
-    {
-        s32 i = 15;
-        f32* buf = (f32*)AcquireMatrixPayload();
-        f32* p = buf;
-        do {
-            *p++ = ReadBufferedFloat(rd);
-        } while (--i >= 0);
-        n->tag = -1;
-        SetScriptValueMatrix(n, buf);
     }
+    case SCRIPT_TAG_MATRIX: {
+        f32* floats = (f32*)AcquireMatrixPayload();
+        for (s32 i = 0; i < 16; i++) {
+            floats[i] = ReadBufferedFloat(stream);
+        }
+        node->tag = SCRIPT_TAG_UNSET;
+        SetScriptValueMatrix(node, floats);
         break;
-    case 24:
-    {
-        s32 i = 2;
-        f32* buf = (f32*)AcquireVectorBPayload();
-        f32* p = buf;
-        do {
-            *p++ = ReadBufferedFloat(rd);
-        } while (--i >= 0);
-        n->tag = -1;
-        SetScriptValueVectorB(n, buf);
     }
+    case SCRIPT_TAG_VECTOR4: {
+        f32* floats = (f32*)AcquireVectorBPayload();
+        for (s32 i = 0; i < 3; i++) {
+            floats[i] = ReadBufferedFloat(stream);
+        }
+        node->tag = SCRIPT_TAG_UNSET;
+        SetScriptValueVectorB(node, floats);
         break;
-    case 25:
-    {
-        f32* p = (f32*)AcquirePairPayload();
-        p[0] = ReadBufferedFloat(rd);
-        p[1] = ReadBufferedFloat(rd);
-        n->tag = -1;
-        SetScriptValuePair(n, p);
     }
+    case SCRIPT_TAG_FLOAT_PAIR: {
+        f32* floats = (f32*)AcquirePairPayload();
+        floats[0] = ReadBufferedFloat(stream);
+        floats[1] = ReadBufferedFloat(stream);
+        node->tag = SCRIPT_TAG_UNSET;
+        SetScriptValuePair(node, floats);
         break;
-    case 26:
-    {
-        f32* p = (f32*)AcquireTriplePayload();
-        p[0] = ReadBufferedFloat(rd);
-        p[1] = ReadBufferedFloat(rd);
-        p[2] = ReadBufferedFloat(rd);
-        n->tag = -1;
-        SetScriptValueTriple(n, p);
     }
+    case SCRIPT_TAG_FLOAT_TRIPLE: {
+        f32* floats = (f32*)AcquireTriplePayload();
+        floats[0] = ReadBufferedFloat(stream);
+        floats[1] = ReadBufferedFloat(stream);
+        floats[2] = ReadBufferedFloat(stream);
+        node->tag = SCRIPT_TAG_UNSET;
+        SetScriptValueTriple(node, floats);
         break;
+    }
     // A nested chain.
-    case 30:
-        SetScriptValueChain(n, ReadScriptValueChain(rd));
+    case SCRIPT_TAG_LIST:
+        SetScriptValueChain(node, ReadScriptValueChain(stream));
         break;
     }
     // The rest of the chain.
-    if (flag) {
-        n->next = ReadScriptValueChain(rd);
+    if (hasNext) {
+        node->next = ReadScriptValueChain(stream);
     } else {
-        n->next = 0;
+        node->next = 0;
     }
-    return n;
+    return node;
 }
 
 // Adds a new entry with the key and a copy of value at the head of the list, and gives back a
@@ -581,7 +568,7 @@ ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key
     (void)AssignScriptValue(&node->value, value);
     node->next = list->head;
     list->head = node;
-    SetScriptValueTag(&result, 0x22);
+    SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     CopyConstructScriptValue(out, &result);
     DestroyScriptValue(&result, 2);
     return out;
@@ -591,13 +578,15 @@ ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key
 // a value with tag 0x22 in out.
 ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
+    // Both paths end in a shared `done` label: an early return (one shared or two scoped results)
+    // lets GCC merge the two tails and swap the saved registers.
     ScriptValue result;
     KeyedScriptValue* node = list->head;
     while (node != 0) {
         if (node->key == key) {
             InitScriptValue(&result);
             (void)AssignScriptValue(&node->value, value);
-            SetScriptValueTag(&result, 0x22);
+            SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
             CopyConstructScriptValue(out, &result);
             DestroyScriptValue(&result, 2);
             goto done;
@@ -605,7 +594,7 @@ ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 
         node = node->next;
     }
     InitScriptValue(&result);
-    SetScriptValueTag(&result, 0x22);
+    SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     CopyConstructScriptValue(out, &result);
     DestroyScriptValue(&result, 2);
 done:
@@ -616,15 +605,15 @@ done:
 // else 0.
 s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 {
-    KeyedScriptValue* n = list->head;
-    while (n != 0) {
-        if (n->key == key) {
+    KeyedScriptValue* node = list->head;
+    while (node != 0) {
+        if (node->key == key) {
             if (out != 0) {
-                AssignScriptValue(out, &n->value);
+                AssignScriptValue(out, &node->value);
             }
             return 1;
         }
-        n = n->next;
+        node = node->next;
     }
     return 0;
 }
@@ -641,9 +630,9 @@ void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out)
 // Allocates a keyed list (one word, its head) from front memory, empty.
 KeyedScriptValueList* NewKeyedList(void)
 {
-    KeyedScriptValueList* p = (KeyedScriptValueList*)AllocateZeroedFrontMemory(4);
-    FillMemory(p, 0, 4);
-    return p;
+    KeyedScriptValueList* list = (KeyedScriptValueList*)AllocateZeroedFrontMemory(sizeof(KeyedScriptValueList));
+    FillMemory(list, 0, sizeof(KeyedScriptValueList));
+    return list;
 }
 
 // Sets up the script value pools at startup: the mark roots, then the pools of value nodes,

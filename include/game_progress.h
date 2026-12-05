@@ -25,6 +25,17 @@ enum LevelFlag {
     LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetBestTimeState sets it on a win)
 };
 
+// The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them).
+// The three control bits flip the default up/down: clear, Up looks, aims or flies down.
+enum GameOptionFlag {
+    GAME_OPTION_SPEAKERS_MONO = 0x40,
+    GAME_OPTION_MUSIC_OFF = 0x80,
+    GAME_OPTION_AUTOSAVE_NOTICE_SEEN = 0x100,   // StartMemoryCardSave shows the autosave notice until set
+    GAME_OPTION_INVERT_LOOK = 0x200,            // the binoc-u-com: Up looks up
+    GAME_OPTION_INVERT_TURRET = 0x400,          // turrets: Up aims up
+    GAME_OPTION_INVERT_JET_PACK = 0x800,        // the jet pack: Up flies up
+};
+
 // What Sly has from the vaults (and one boss): GameProgress::vaultRewards. The page bits follow
 // the order players get the pages in (one per vault opened, not per level); seven are confirmed by
 // the moves' button labels and masks (g_powerUpLabels, g_powerUpRewards: Dive 0x12, Roll 0x404, Slow

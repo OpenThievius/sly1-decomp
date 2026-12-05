@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the walkers all get the first target only when the level record holds no more than the
-// host has and a flag only PAL has is clear (D_eu_0027F3A4); US tests the first alone.
-// The player's words by offset, as player.cpp wrote them before its fields were named.
-#define PS(T, o) (*(T*)((u8*)self + (o)))
+// PAL: at the key-open marker the keys and the lock get KEY_WALKER_OPEN_ALL only when every key is
+// found and a flag only PAL has is clear (D_eu_0027F3A4); US tests the keys alone.
 extern s32 D_eu_0027F3A4;
 void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
     // An animation player ended: queue the state that follows the finished clip.
-    case 5:
-        if ((void*)msg == PS(void*, 0x2244)) {
-            self->pendingFlags |= 2;
+    case PLAYER_NOTIFY_ANIM_ENDED:
+        if ((void*)msg == self->caneAnimPlayer) {
+            self->pendingFlags |= PLAYER_PENDING_CANE_MODE;
             if (self->caneMode == PLAYER_CANE_MODE_CLIMB_GRAB) {
                 self->pendingCaneMode = PLAYER_CANE_MODE_CLIMB;
             } else {
@@ -21,9 +19,9 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             switch (self->state) {
             case PLAYER_STATE_CLIMB:
                 if (self->subState == PLAYER_SUBSTATE_CLIMB_TURN || self->subState == PLAYER_SUBSTATE_CLIMB_GRAB) {
-                    self->pendingState = 7;
-                    self->pendingSubState = 0x18;
-                    self->pendingFlags |= 1;
+                    self->pendingState = PLAYER_STATE_CLIMB;
+                    self->pendingSubState = PLAYER_SUBSTATE_CLIMB_IDLE;
+                    self->pendingFlags |= PLAYER_PENDING_STATE;
                 }
                 break;
             case PLAYER_STATE_AIR:
@@ -32,15 +30,15 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                         break;
                     }
                 }
-                self->pendingState = 2;
-                self->pendingSubState = 2;
-                self->pendingFlags |= 1;
+                self->pendingState = PLAYER_STATE_AIR;
+                self->pendingSubState = PLAYER_SUBSTATE_FALL;
+                self->pendingFlags |= PLAYER_PENDING_STATE;
                 break;
             case PLAYER_STATE_BINOCUCOM:
                 if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE) {
-                    self->pendingState = 0xC;
-                    self->pendingSubState = 0x22;
-                    self->pendingFlags |= 1;
+                    self->pendingState = PLAYER_STATE_BINOCUCOM;
+                    self->pendingSubState = PLAYER_SUBSTATE_BINOCUCOM_LOOK;
+                    self->pendingFlags |= PLAYER_PENDING_STATE;
                     break;
                 }
                 if (self->subState != PLAYER_SUBSTATE_BINOCUCOM_LOWER) {
@@ -51,18 +49,18 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             case PLAYER_STATE_DECOY:
             case PLAYER_STATE_STUN:
             case PLAYER_STATE_MINE:
-                self->pendingSubState = -1;
-                self->pendingState = 0;
-                self->pendingFlags |= 1;
+                self->pendingSubState = PLAYER_SUBSTATE_NONE;
+                self->pendingState = PLAYER_STATE_STAND;
+                self->pendingFlags |= PLAYER_PENDING_STATE;
                 break;
             case PLAYER_STATE_HURT:
-                self->pendingFlags |= 0x10;
+                self->pendingFlags |= PLAYER_PENDING_CALLBACK;
                 break;
             }
         }
         break;
     // Kind 7 from the state clip [inference: it looped]: the eight-way blend picks its half again.
-    case 7:
+    case PLAYER_NOTIFY_ANIM_LOOPED:
         if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
             case PLAYER_STATE_WALK_EIGHT_WAY:
@@ -73,7 +71,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     // An animation marker of one of Sly's clips.
-    case 0x13: {
+    case PLAYER_NOTIFY_ANIM_MARKER: {
         PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)msg->source;
         if (animPlayer != (void*)self->stateAnimPlayer && animPlayer != (void*)self->caneAnimPlayer) {
             void* walker = self->stateWalker;
@@ -83,7 +81,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         switch (msg->code) {
         // Root motion: set the velocity from the clip's moved track.
-        case 0x138: {
+        case PLAYER_MARKER_ROOT_MOTION: {
             Vec4 velocity;
             AnimationTrack* track = animPlayer->anim->movedTrack;
             if (track == 0) {
@@ -101,118 +99,118 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
             break;
         }
-        case 0x13C:
+        case PLAYER_MARKER_SPIN_START:
             if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 self->spinTargetRate = (f32)g_spinTargetRateSubState8;
             } else {
                 self->spinTargetRate = (f32)g_spinTargetRateDefault;
             }
             break;
-        case 0x13D:
+        case PLAYER_MARKER_SPIN_STOP:
             self->spinTargetRate = 0;
             break;
-        case 0x13A:
+        case PLAYER_MARKER_HOLD_FOCUS:
             self->holdFocus = 1;
             break;
-        case 0x13B:
+        case PLAYER_MARKER_RELEASE_FOCUS:
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(self->pos));
             self->holdFocus = 0;
             self->poseOffset.z = 0.0f;
             break;
         // Key scene: send an effect (0x1A) from Sly to each key collected so far.
-        case 0x13E: {
-            f32 left = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x140) - msg->time;
+        case PLAYER_MARKER_KEYS_FLY_OUT: {
+            f32 timeLeft = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, PLAYER_MARKER_KEYS_OPEN) - msg->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
             s32 keyCount = MinOfCounts(count, most);
             for (s32 i = 0; i < keyCount; i++) {
                 WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
-                Effect* fx = CreateEffect(0x1A, 0);
-                self->data.effects[self->data.effectCount++] = fx;
-                if (fx != 0) {
-                    f32 nearest = 300.0f;
-                    fx->vt->init(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
-                    AddEffectListener(fx, self);
-                    PlacedObject* to = (PlacedObject*)host->keyTarget;
-                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
-                    fx->object = to;
+                Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, 0);
+                self->data.effects[self->data.effectCount++] = keyEffect;
+                if (keyEffect != 0) {
+                    f32 nearest = KEY_EFFECT_MIN_DISTANCE;
+                    keyEffect->vt->init(keyEffect, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
+                    AddEffectListener(keyEffect, self);
+                    PlacedObject* key = (PlacedObject*)host->keyTarget;
+                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(key->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    keyEffect->object = key;
                     distance = nearest >? distance;
-                    fx->life = left <? (distance * 0.00055555557f);
-                    fx->acceleration = g_currentWorld->gravity;
-                    fx->source = self->data.trailSources[0];
+                    keyEffect->life = timeLeft <? (distance * (1.0f / KEY_EFFECT_OUT_SPEED));
+                    keyEffect->acceleration = g_currentWorld->gravity;
+                    keyEffect->source = self->data.trailSources[0];
                 }
             }
             break;
         }
         // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
-        case 0x140: {
+        case PLAYER_MARKER_KEYS_OPEN: {
             s32 i;
             s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && D_eu_0027F3A4 == 0;
             for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
                 WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (all) {
-                        SetStateWalkerTarget((StateWalker*)host->walker, 0x22F);
+                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget((StateWalker*)host->walker, 0x230);
+                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget((StateWalker*)host->walker, 0x231);
+                    SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_MISSING);
                 }
             }
             if (all) {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x22F);
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_ALL);
                 g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
             } else {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x230);
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
             }
-            f32* marker = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
+            f32* marker = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, PLAYER_MARKER_KEYS_RETURN_END);
             if (marker == 0) {
                 break;
             }
-            f32 left = marker[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
+            f32 timeLeft = marker[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
             s32 keyCount = MinOfCounts(count, most);
             for (i = 0; i < keyCount; i++) {
                 WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
-                Effect* fx = CreateEffect(0x1A, 0);
-                self->data.effects[self->data.effectCount++] = fx;
-                if (fx != 0) {
-                    f32 nearest = 300.0f;
-                    fx->vt->init(fx, (u8*)&((PlacedObject*)host->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
-                    AddEffectListener(fx, self);
+                Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, 0);
+                self->data.effects[self->data.effectCount++] = keyEffect;
+                if (keyEffect != 0) {
+                    f32 nearest = KEY_EFFECT_MIN_DISTANCE;
+                    keyEffect->vt->init(keyEffect, (u8*)&((PlacedObject*)host->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
+                    AddEffectListener(keyEffect, self);
                     f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)host->keyTarget)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
-                    fx->object = self->data.trailSources[0];
+                    keyEffect->object = self->data.trailSources[0];
                     distance = nearest >? distance;
-                    f32 life = left <? (distance * 0.0016666667f);
-                    fx->life = life;
-                    fx->acceleration = g_currentWorld->gravity;
-                    fx->source = host->keyTarget;
-                    fx->start = g_gameClock.time + (left - life);
+                    f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
+                    keyEffect->life = life;
+                    keyEffect->acceleration = g_currentWorld->gravity;
+                    keyEffect->source = host->keyTarget;
+                    keyEffect->start = g_gameClock.time + (timeLeft - life);
                 }
             }
             break;
         }
-        case 0x15E:
-            PS(s32, 0x2738) = 1;
+        case PLAYER_MARKER_PRESS_ARM:
+            self->pressArmed = 1;
             break;
-        case 0x15F:
-            PS(s32, 0x2738) = 0;
+        case PLAYER_MARKER_PRESS_DISARM:
+            self->pressArmed = 0;
             break;
-        case 0x144:
-            self->pendingFlags |= 0x10;
+        case PLAYER_MARKER_CALLBACK:
+            self->pendingFlags |= PLAYER_PENDING_CALLBACK;
             break;
-        case 0x143:
+        case PLAYER_MARKER_NEXT_ATTACK:
             self->nextAttackAllowed = 1;
             break;
         }
         break;
     }
-    // Entered or left a containing collider.
-    case 0xA:
+    // Entered or timeLeft a containing collider.
+    case PLAYER_NOTIFY_ENTERED_COLLIDER:
         if (msg->obj == self) {
             self->containingCollider = (Collider*)msg->source;
             for (u32 slot = 0; slot < 8; slot++) {
@@ -220,35 +218,37 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         break;
-    case 0xB:
+    case PLAYER_NOTIFY_LEFT_COLLIDER:
         if (msg->obj == self && msg->source == self->containingCollider) {
             self->containingCollider = 0;
         }
         break;
     // The object Sly holds (hook, path, spire or rail) goes away: drop him.
-    case 2: {
+    case PLAYER_NOTIFY_OBJECT_GONE: {
         void* held;
+        // Written with gotos: retail tests the rail's track in a block of its own after the shared
+        // test of the others; returns or a structured switch reorder the blocks.
         switch (self->state) {
         case PLAYER_STATE_SWING:
             held = self->boundObject;
-            goto check;
+            goto drop_if_held;
         case PLAYER_STATE_CLIMB:
             held = self->aimCurve;
-            goto check;
+            goto drop_if_held;
         case PLAYER_STATE_CONTEXT:
             if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                goto pushed;
+                goto drop_if_on_track;
             }
             if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
-            held = PS(void*, 0x23B8);
-        check:
+            held = self->targetNode;
+        drop_if_held:
             if (held == (void*)msg) {
                 DropPlayerFromHold(self);
             }
             break;
-        pushed:
+        drop_if_on_track:
             if (self->targetTrack == (void*)msg) {
                 DropPlayerFromHold(self);
             }
@@ -258,4 +258,3 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     }
     }
 }
-#undef PS

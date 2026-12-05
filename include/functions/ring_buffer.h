@@ -12,10 +12,10 @@ struct TransferSink;
 
 void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer);
 void ResetRingBuffer(RingBuffer* ring);
-s32 FillRingBuffer(RingBuffer* self, s32 n, MemoryReader* port);
-s32 DrainRingBuffer(RingBuffer* self, s32 n, TransferSink* sink);
+s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader);
+s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink);
 s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src);
-void ConsumeSpan(RingBuffer* ring, s32 n);
+void ConsumeSpan(RingBuffer* ring, s32 count);
 s32 ReadMemoryReader(MemoryReader* self, s32 want, void* dst);
 int ReadNothing();
 

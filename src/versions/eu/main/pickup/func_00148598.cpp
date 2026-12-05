@@ -3,11 +3,11 @@
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
     if (self->state == state) return;
-    if (state == 1) {
+    if (state == PICKUP_STATE_COLLECTED) {
         LevelRecord* level = g_currentLevel;
-        s32 bits = level->flags;
-        if ((bits & 2) == 0) {
-            level->flags = bits | 2;
+        s32 levelFlags = level->flags;
+        if ((levelFlags & LEVEL_FLAG_KEY) == 0) {
+            level->flags = levelFlags | LEVEL_FLAG_KEY;
             g_currentEpisode->keysFound++;
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
@@ -16,7 +16,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
             player->desc05()->startEffect(player, 0, self);
         }
         TriggerScriptEvent(self, 2, 0, 0);
-        state = 2;
+        state = PICKUP_STATE_GONE;
         ResetAssist(&g_assistController);
         StartMemoryCardSave(&g_memoryCard);
     }

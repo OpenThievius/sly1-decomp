@@ -95,6 +95,20 @@ struct ColliderSpan {
     u8 pad58[0x70 - 0x58];
 };
 
+// BodyContact::kind as this file's contact builders give it (src/main/collider_contact.cpp); the
+// "sphere" kinds have their end on a sphere part's surface (RefreshContactEndPoints).
+enum ContactKind {
+    CONTACT_KIND_VERTEX_FACE = 1,   // a mesh vertex against a mesh face
+    CONTACT_KIND_EDGE_FACE = 2,     // a mesh edge's end against a mesh face
+    CONTACT_KIND_EDGE_EDGE = 3,     // two crossing mesh edges at their closest points
+    CONTACT_KIND_SPHERE_VERTEX = 4, // a sphere (end 0) on a mesh vertex
+    CONTACT_KIND_SPHERE_EDGE = 5,   // a sphere (end 0) on a mesh edge
+    CONTACT_KIND_SPHERE_FACE = 6,   // a sphere (end 0) on a mesh face
+    CONTACT_KIND_SPHERE_SPHERE = 7, // two spheres (end 1 on its surface)
+    CONTACT_KIND_SWEPT_MESH = 8,    // a fast part's motion through a mesh face
+    CONTACT_KIND_SWEPT_SPHERE = 9,  // a fast part's motion into a sphere (end 1 on its surface)
+};
+
 // A contact between two bodies (0xE0 bytes, the world's pool at +0x1AFC: InitWorldPools sets it
 // up for 0xE0-byte records, ExtractContactsByPartMode copies one whole; FreePooledContactChain gives a chain of them
 // back). Each body's table lists the contacts it is an end of.
@@ -293,6 +307,18 @@ struct Collider : PlacedObject {
 };
 
 typedef char check_Collider[sizeof(Collider) == 0x550 ? 1 : -1];
+
+// Collider::colliderFlags bits the world's collider queries test (GatherCollidersInBox/InSphere,
+// ReleaseContactTable).
+#define COLLIDER_FLAG_BODY_UNTOUCHABLE (1ULL << 42) // on a root: the body takes part in no query [inference]
+#define COLLIDER_FLAG_PART_UNTOUCHABLE (1ULL << 43) // on a part: queries without a filter leave it out
+#define COLLIDER_FLAG_KEEP_TRIES (1ULL << 55)       // releasing its contacts does not reset its root's try count
+#define COLLIDER_FLAG_SPHERE (1ULL << 40)         // the part is a sphere (sphereRadius), not a mesh
+#define COLLIDER_FLAG_ACTIVE_SWITCHED (1ULL << 45) // the switched collider in play (ActivateSwitchedCollider sets it)
+#define COLLIDER_FLAG_NO_SWEEP (1ULL << 44)       // its motion is not swept for fast contacts [inference]
+#define COLLIDER_FLAG_SWEPT_CONTACT (1ULL << 53)  // a swept contact was made for it this frame
+#define COLLIDER_FLAG_GRAVITY_OFF (1ULL << 51)    // no gravity force (collider.cpp's CF_GRAVITY_OFF, StepPiranha)
+#define COLLIDER_FLAG_CONTACTS_TOUCHED (1ULL << 61) // UpdateWorldContacts: a body whose contacts this pass rebuilt or released, collected at its end
 
 typedef char check_ColliderSpan[sizeof(ColliderSpan) == 0x70 ? 1 : -1];
 typedef char check_Desc03[sizeof(ColliderDescriptor) == 0x130 ? 1 : -1];

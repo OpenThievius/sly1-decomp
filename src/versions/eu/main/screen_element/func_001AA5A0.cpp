@@ -16,43 +16,43 @@ void SetScreenElementByteText(PalScreenElement* self, const char* s);
 void SubstituteScreenElementGlyphs(PalScreenElement* self, u8* s)
 {
     char buf[0x200];
-    char* cur = buf;
+    char* dst = buf;
     u8 c;
     while (*s != 0) {
         // A character the font lacks borrows font 3 or 4
-        Font* f = self->font;
-        if (f->Has(*s) == 0) {
-            Font* f3 = GetFontById(3);
-            if (f3->Has(*s) != 0) {
-                cur += FormatToString(cur, D_eu_0024E0A0, D_eu_00263550[3], *s);
+        Font* font = self->font;
+        if (font->Has(*s) == 0) {
+            Font* fallbackA = GetFontById(FONT_ID_FALLBACK_A);
+            if (fallbackA->Has(*s) != 0) {
+                dst += FormatToString(dst, D_eu_0024E0A0, D_eu_00263550[FONT_ID_FALLBACK_A], *s);
                 goto next;
             }
-            Font* f4 = GetFontById(4);
-            if (f4->Has(*s) != 0) {
-                cur += FormatToString(cur, D_eu_0024E0A0, D_eu_00263550[4], *s);
+            Font* fallbackB = GetFontById(FONT_ID_FALLBACK_B);
+            if (fallbackB->Has(*s) != 0) {
+                dst += FormatToString(dst, D_eu_0024E0A0, D_eu_00263550[FONT_ID_FALLBACK_B], *s);
                 goto next;
             }
         }
         // A '/' before digits: the digits in the small style
         c = *s;
-        if (c == 0x2F) {
-            if ((D_eu_0024FB49[s[1]] & 4) != 0) {
-                cur += FormatToString(cur, D_eu_0024E0A8);
+        if (c == '/') {
+            if ((D_eu_0024FB49[s[1]] & CHAR_CLASS_DIGIT) != 0) {
+                dst += FormatToString(dst, D_eu_0024E0A8);
                 s++;
-                while (*s != 0 && (D_eu_0024FB49[*s] & 4) != 0) {
-                    *cur++ = *s++;
+                while (*s != 0 && (D_eu_0024FB49[*s] & CHAR_CLASS_DIGIT) != 0) {
+                    *dst++ = *s++;
                 }
-                cur += FormatToString(cur, D_eu_0024E0B8);
+                dst += FormatToString(dst, D_eu_0024E0B8);
                 s--;
             } else {
-                *cur++ = c;
+                *dst++ = c;
             }
         } else {
-            *cur++ = c;
+            *dst++ = c;
         }
     next:
         s++;
     }
-    *cur = 0;
+    *dst = 0;
     SetScreenElementByteText(self, buf);
 }

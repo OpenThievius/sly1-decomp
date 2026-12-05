@@ -6,62 +6,65 @@ void DrawScreenElementText(PalScreenElement* self);
 s32 GetWideStringLength(u16* text);
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 
+// Draws a caption whose characters slide in one by one, each blended from its hidden x to its
+// shown x as the element's blend rises (character i is in place at blend (i + 1) / length), with
+// the frame box stretching along. Shown, it is drawn as plain text.
 void DrawSlidingGlyphElement(PalScreenElement* self)
 {
-    PalLayoutBuilder out;
-    s32 n;
+    PalLayoutBuilder layout;
+    s32 length;
     s32 i;
-    f32 c;
+    f32 progress;  // how far the current character is along its slide, 0 to 1
     f32 rest;
-    f32 x;
-    f32 y;
+    f32 shownX;
+    f32 hiddenX;
 
     switch (self->mode) {
-    case 2:
+    case SCREEN_ELEMENT_MODE_SHOWN:
         DrawScreenElementText(self);
         return;
-    case 1:
-    case 3:
+    case SCREEN_ELEMENT_MODE_SLIDING_IN:
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
         break;
     default:
         return;
     }
-    n = GetWideStringLength(self->text);
-    if (n == 0) {
+    length = GetWideStringLength(self->text);
+    if (length == 0) {
         return;
     }
-    // The frame stretches from the hidden x as the blend rises
-    x = self->shownX;
-    y = self->hiddenX;
-    c = ClampFloatSelect::Of(self->blend / (1.0f / (f32)n), 0.0f, 1.0f);
-    rest = 1.0f - c;
+    // The frame starts with the first character and stretches from the hidden x as the blend rises
+    shownX = self->shownX;
+    hiddenX = self->hiddenX;
+    progress = ClampFloatSelect::Of(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
+    rest = 1.0f - progress;
     if (self->frame != 0) {
         s32 grey = 0xFF808080;
-        f32 w = x * self->blend + y * (1.0f - self->blend) + self->w;
-        f32 h = self->h;
-        out.Pos(x * c + y * rest, self->y);
-        out.Size(w, h);
-        out.Color(grey);
-        out.SetHorizontalAlign(0);
-        out.SetVerticalAlign(0);
-        SetTextLayoutVerticalPlacement(&out, 0);
-        Font* o = self->frame->font;
-        if (o != 0) {
+        f32 width = shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w;
+        f32 height = self->h;
+        layout.Pos(shownX * progress + hiddenX * rest, self->y);
+        layout.Size(width, height);
+        layout.Color(grey);
+        layout.SetHorizontalAlign(0);
+        layout.SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(&layout, 0);
+        Font* frameFont = self->frame->font;
+        if (frameFont != 0) {
             // the class's this-adjustment from its vtable, not a field
-            o->vt->drawBox((Font*)((u8*)o + o->vt->adj9), self->frame, &out, &g_gsPacketWriter);
+            frameFont->vt->drawBox((Font*)((u8*)frameFont + frameFont->vt->adj9), self->frame, &layout, &g_gsPacketWriter);
         }
     }
     // Each character slides in a step after the one before it
     FontCalls::Begin(self->font, 0, &g_gsPacketWriter);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < length; i++) {
         s32 ch = self->text[i];
-        f32 d;
-        c = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)n), 0.0f, 1.0f);
-        rest = 1.0f - c;
-        FontCalls::Glyph(self->font, ch, self->color, &g_gsPacketWriter, c * x + rest * y, self->shownY);
-        d = FontCalls::Advance(self->font, ch);
-        x += d;
-        y += d;
+        f32 advance;
+        progress = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
+        rest = 1.0f - progress;
+        FontCalls::Glyph(self->font, ch, self->color, &g_gsPacketWriter, progress * shownX + rest * hiddenX, self->shownY);
+        advance = FontCalls::Advance(self->font, ch);
+        shownX += advance;
+        hiddenX += advance;
     }
     FontCalls::End(self->font, 0, &g_gsPacketWriter);
 }

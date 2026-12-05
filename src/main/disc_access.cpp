@@ -37,10 +37,23 @@ s32 g_discStatus = -1;
 s32 g_lastDiscReadResult = 0;
 s32 g_discReadErrors[6] = { 0, 0, 0, 0, 0, 0 };
 
+// The drive status RefreshDiscStatus waits for: a disc in place and ready to read [inference].
+#define DISC_STATUS_READY 0x14
+
+// The states of StepDiscSectorCheck (g_discSectorCheckState).
+enum DiscSectorCheckState {
+    DISC_CHECK_STATE_READ_SECTOR = 1,   // a new disc is in: start reading the check sector
+    DISC_CHECK_STATE_VERIFY_SECTOR = 2, // the read is under way: compare its CRC-32 when done
+    DISC_CHECK_STATE_WAIT_CHANGE = 3    // the disc is good: wait for it to be changed
+};
+
+// The sector size the check's CRC-32 covers.
+#define DISC_SECTOR_SIZE 0x800
+
 // Restarts the disc sector check from its first state (waiting for a disc change).
 void ResetDiscSectorCheck(void)
 {
-    g_discSectorCheckState = 3;
+    g_discSectorCheckState = DISC_CHECK_STATE_WAIT_CHANGE;
 }
 
 // The second word of a key (GetKeyedDataSize, hands it one).
@@ -69,61 +82,61 @@ s32 NormalizeDiscPath(s8* path)
     s8* out = path;
     s8* in = path;
     s32 count = 0;
-    s32 n = 0;
-    s32 max = 8;
+    s32 componentLength = 0;
+    s32 componentLimit = 8;
     // Copy each component back in place, cut to 8 characters before its dot and 3 after it
     while (in < end) {
         switch (*in) {
         // A separator ends a component that has characters
         case '/':
         case '\\':
-            if (n != 0) {
+            if (componentLength != 0) {
                 *out++ = 0;
-                n = 0;
-                max = 8;
+                componentLength = 0;
+                componentLimit = 8;
                 count++;
             }
             break;
         // The first dot of a component starts its extension
         case '.':
-            if (n != 0 && max == 8) {
+            if (componentLength != 0 && componentLimit == 8) {
                 *out++ = *in;
-                n = 0;
-                max = 3;
+                componentLength = 0;
+                componentLimit = 3;
             }
             break;
         // The ";1" at the very end is copied whole; any other ';' falls through to be replaced
         case ';':
-            if (n != 0 && in == end - 2 && in[1] == '1') {
+            if (componentLength != 0 && in == end - 2 && in[1] == '1') {
                 *out++ = *in++;
                 *out++ = *in;
-                n += 2;
+                componentLength += 2;
                 break;
             }
         // Any other character counts toward the limit, as '_' when not a letter or a digit
         default:
-            if (n < max) {
+            if (componentLength < componentLimit) {
                 if ((u8)(*in - 'A') < 26 || (u8)(*in - '0') < 10) {
                     *out++ = *in;
                 } else {
                     *out++ = '_';
                 }
-                n++;
+                componentLength++;
             }
             break;
         }
         in++;
     }
     // End the last component
-    if (n != 0) {
+    if (componentLength != 0) {
         *out = 0;
         count++;
     }
     return count;
 }
 
-// Takes the drive's status into g_discStatus and says whether it is 0x14. The store is
-// repeated until the word reads back as the status: a back edge made by hand, so no loop notes
+// Takes the drive's status into g_discStatus and says whether it is DISC_STATUS_READY. The store
+// is repeated until the word reads back as the status: a back edge made by hand, so no loop notes
 // (a `while` gives the same code with the loop's aligned label and its weighted references;
 // docs/toolchain/gcse.md, "A %hi copied into a second register").
 s32 RefreshDiscStatus(void)
@@ -134,14 +147,14 @@ again:
         g_discStatus = status;
         if (g_discStatus != status) goto again;
     }
-    return g_discStatus == 0x14;
+    return g_discStatus == DISC_STATUS_READY;
 }
 
-// When the disc status is 0x14, sends the second disc client's command 0x22; LoadIopModules calls
+// When the disc is ready, sends the second disc client's command 0x22; LoadIopModules calls
 // it between its disc status waits.
 void SendDiscCommand22WhenReady(void)
 {
-    if (g_discStatus == 0x14) {
+    if (g_discStatus == DISC_STATUS_READY) {
         SendDiscSCommand22(2);
     }
 }
@@ -149,54 +162,57 @@ void SendDiscCommand22WhenReady(void)
 // Does nothing.
 void InitDiscAccessModule(void) {}
 
-// A small state machine that checks the disc is still the right one: state 3 waits for a disc
-// change and then pauses the game on a message page, state 1 waits for the drive to be ready and
-// starts reading a fixed sector, and state 2 compares the CRC-32 of that sector with the expected
-// value (a mismatch goes back to state 1, a match clears the message and returns to state 3).
+// A small state machine that checks the disc is still the right one, stepped once a frame: it
+// waits for a disc change and then pauses the game on the disc-removed page, waits for the drive
+// to be ready and starts reading a fixed sector, and compares the CRC-32 of that sector with the
+// expected value (a mismatch reads again, a match closes the page and waits for the next change).
 void StepDiscSectorCheck(void)
 {
     s32 changed[1];
     s32 driveState;
     switch (g_discSectorCheckState) {
     // Waiting for a disc change; a drive no longer ready shows the disc-removed page
-    case 3:
+    case DISC_CHECK_STATE_WAIT_CHANGE:
         if (CheckDiscChanged(2, changed) != 0) {
             if (changed[0] != 0) {
                 if (RefreshDiscStatus() == 0) {
                     SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_DISC_REMOVED);
-                    g_discSectorCheckState = 1;
+                    g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
                 }
             }
         }
         break;
     // The drive is back: read the check sector
-    case 1:
+    case DISC_CHECK_STATE_READ_SECTOR:
         driveState = *(s32*)D_002701B8;
         if (driveState == 2) {
             if (RefreshDiscStatus() != 0) {
                 if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discCheckReadMode) == 1) {
+                    // Retail stores driveState, which is 2 here
                     g_discSectorCheckState = driveState;
                 }
             }
         }
         break;
-    // The sector is read: compare its CRC-32 with the expected one
-    case 2:
+    // The sector is read: compare its CRC-32 (table-driven, reflected) with the expected one
+    case DISC_CHECK_STATE_VERIFY_SECTOR:
         if (TestDiscReadDone(0) != 0) {
             u8* byte = g_discCheckSectorBuffer;
-            u32* tbl = g_crc32Table;
+            u32* table = g_crc32Table;
             u32 crc = 0xFFFFFFFF;
-            s32 n = 0x7FF;
+            s32 remaining = DISC_SECTOR_SIZE - 1;
+            // The table entry by byte offset: table[(crc ^ *byte) & 0xFF] (also tried with
+            // g_crc32Table indexed directly) adds the index first, retail adds the table first
             do {
-                crc = *(u32*)((u8*)tbl + (((crc ^ *byte) & 0xFF) << 2)) ^ (crc >> 8);
+                crc = *(u32*)((u8*)table + (((crc ^ *byte) & 0xFF) << 2)) ^ (crc >> 8);
                 byte++;
-                n--;
-            } while (n != -1);
+                remaining--;
+            } while (remaining != -1);
             if ((s32)crc != (s32)g_discCheckExpectedCrc[0]) {
-                g_discSectorCheckState = 1;
+                g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
             } else {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_NONE);
-                g_discSectorCheckState = 3;
+                g_discSectorCheckState = DISC_CHECK_STATE_WAIT_CHANGE;
             }
         }
         break;
@@ -214,12 +230,14 @@ extern const char g_emptyPathPrefix[4] = "";
 void FormatDiscPath(void* self, const char* name, s32 withDevice)
 {
     char buf[256];
+    // Start with a root separator ("\\" and its terminator, copied as one halfword)
     *(u16*)buf = g_discPathRootPrefix[0];
     AppendString((s8*)buf, name);
     s32 parts = NormalizeDiscPath((s8*)buf);
+    // NormalizeDiscPath ended each component with a zero: turn all but the last back into '\\'
     char* path = buf;
     for (s32 i = 1; i < parts; i++) {
-        path[GetStringLength((const char*)path)] = 0x5C;
+        path[GetStringLength((const char*)path)] = '\\';
     }
     FormatToString((char*)self, g_discPathFormat,
                   withDevice ? (void*)g_discDevicePrefix : (void*)g_emptyPathPrefix, buf);
@@ -250,6 +268,10 @@ void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 
 // True when the disc read has finished; with 0 it waits for the read, with a positive value it only
 // polls.
-s32 TestDiscReadDone(s32 value) { s32 result = SyncDiscRead((u32)value < 1u); return result == 0; }
+s32 TestDiscReadDone(s32 value)
+{
+    s32 result = SyncDiscRead((u32)value < 1u);
+    return result == 0;
+}
 
 LINKER_REMNANT(func_00140D88);

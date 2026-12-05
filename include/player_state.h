@@ -38,6 +38,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_LAUNCHED = 6,           // thrown on a ballistic path (LaunchPlayerTowardPoint)
     PLAYER_SUBSTATE_JUMP_ATTACK = 7,        // Square in the air
     PLAYER_SUBSTATE_DIVE_COLLECTION = 8,    // the Dive power-up in the air, with Dive Collection
+    PLAYER_SUBSTATE_LEAP_TO_TARGET = 9,     // the leap to Player::leapTarget
     PLAYER_SUBSTATE_LEAP_TO_SPIRE = 10,     // the automatic leaps, each ending on its target
     PLAYER_SUBSTATE_LEAP_TO_RAIL = 11,
     PLAYER_SUBSTATE_LEAP_TO_CURVE = 12,
@@ -47,6 +48,8 @@ enum PlayerSubState {
     // PLAYER_STATE_CONTEXT
     PLAYER_SUBSTATE_CONTEXT_IDLE = 16,
     PLAYER_SUBSTATE_CONTEXT_SNEAK = 17,     // moving along a curve or around a point
+    PLAYER_SUBSTATE_CONTEXT_SNEAK_18 = 18,  // 18 and 19: pushing at an open end of a target curve, by the end and the sneak's
+    PLAYER_SUBSTATE_CONTEXT_SNEAK_19 = 19,  // way (ControlPlayerOnTarget); SetPlayerState gives each a sneak clip (Player::fB28/fC38, fB2C/fC3C)
     PLAYER_SUBSTATE_CONTEXT_MOVE = 20,      // moving in a barrel, invisible or on a rail
     PLAYER_SUBSTATE_CONTEXT_ENTER = 21,     // turning into place
     // PLAYER_STATE_CLIMB
@@ -57,9 +60,11 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_CLIMB_TURN = 27,
     // PLAYER_STATE_KEY_SCENE
     PLAYER_SUBSTATE_KEY_COLLECTED = 28,
+    PLAYER_SUBSTATE_KEY_EFFECT = 29,        // StartPlayerEffect's mode 1, played like KEY_COLLECTED
     PLAYER_SUBSTATE_KEY_UNLOCK = 30,
     // PLAYER_STATE_DIVE
     PLAYER_SUBSTATE_DIVE = 31,
+    PLAYER_SUBSTATE_DIVE_32 = 32,           // nothing sets it; its clip is Player::f25BC [inference: unused]
     // PLAYER_STATE_BINOCUCOM
     PLAYER_SUBSTATE_BINOCUCOM_RAISE = 33,
     PLAYER_SUBSTATE_BINOCUCOM_LOOK = 34,
@@ -91,6 +96,16 @@ enum PlayerSubState {
     // PLAYER_STATE_MINE
     PLAYER_SUBSTATE_MINE_DROP = 57,
     PLAYER_SUBSTATE_MINE_DETONATE = 58,
+};
+
+// Player::jumpKind: where the jump started, which picks its clip and speed (SetPlayerState).
+enum PlayerJumpKind {
+    PLAYER_JUMP_KIND_NONE = -1,
+    PLAYER_JUMP_KIND_STANDING = 0,
+    PLAYER_JUMP_KIND_FROM_HOLD = 1,     // off a hook or a climbing path
+    PLAYER_JUMP_KIND_RUNNING = 2,
+    PLAYER_JUMP_KIND_3 = 3,             // nothing sets it [inference: unused]; jumps like FROM_HOLD, at its own speed
+    PLAYER_JUMP_KIND_FROM_LEDGE = 4,
 };
 
 // Player::contextMode: the kind of Circle move PLAYER_STATE_CONTEXT is doing, chosen by

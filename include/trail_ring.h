@@ -10,6 +10,9 @@
 
 struct AnimRecord;
 
+// The points a trail's ring holds (a power of two: the index wraps by masking).
+#define TRAIL_RING_SIZE 0x40
+
 // A point of the ring: the time it was added (0x00), its alpha (0x04), and the ribbon's two edges:
 // firstEdge (0x10) and secondEdge (0x20), the points AddTrailPoint stores and DrawTrailRibbon draws.
 struct TrailPoint { f32 time; f32 alpha; u8 pad8[8]; f32 firstEdge[4]; f32 secondEdge[4]; };
@@ -37,7 +40,7 @@ struct TrailRing {
         TimePolynomial ageAlpha;   // 0x50: a point's alpha over its age (DrawTrailRibbon)
         Vec4 ageAlphaCurve;        // 0x50: the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
     };
-    TrailPoint elems[0x40]; // 0x60
+    TrailPoint elems[TRAIL_RING_SIZE]; // 0x60
     Vec4 lastPos;          // 0xC60: the position of the last update (AddTrailPoint)
     Mat3 lastRot;          // 0xC70: and its rotation
 };

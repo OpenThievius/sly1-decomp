@@ -13,6 +13,17 @@ struct World;
 struct BaseObject;
 struct PlacedObject;
 
+// The flags of GatherObjectsByMode and the FindFirst* forms: a scope in the low byte, plus option bits.
+enum ObjectSearchFlags {
+    OBJECT_SEARCH_GROUP = 0x01,         // in the asker's own group (no alias on the way)
+    OBJECT_SEARCH_CHILDREN = 0x02,      // the asker's direct children
+    OBJECT_SEARCH_FLAGGED = 0x03,       // objects flagged as group levels
+    OBJECT_SEARCH_NEAREST = 0x04,       // the group level nearest the asker
+    OBJECT_SEARCH_WORLD = 0x05,         // the whole world
+    OBJECT_SEARCH_UNATTACHED = 0x100,   // take unattached objects too
+    OBJECT_SEARCH_TRUE_COUNT = 0x200    // return the true count, not capped at max
+};
+
 s32 GatherObjectsByMode(World* world, s32 flags, s32 id, void* scope, s32 max, void* found);
 BaseObject* FindFirstObjectById(World* world, s32 flags, s32 id, void* scope);
 BaseObject* FindFirstObjectByIdMode4(World* world, s32 id, void* scope);

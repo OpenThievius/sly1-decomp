@@ -23,16 +23,16 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt);
 void ResetTintBlendColliderOrientation(TintBlendCollider* self);
 void FinishTintBlendColliderRequest(TintBlendCollider* self);
 void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad);
-void SetTintBlendColliderTracked(TintBlendCollider* self, void* p);
+void SetTintBlendColliderTracked(TintBlendCollider* self, void* activator);
 void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf);
 void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved);
-s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 mode);
+s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 kind);
 void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other);
 s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req);
 void CollectTintBlendColliderContacts(TintBlendCollider* self);
 void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s32 end);
 void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, MessageBody* rec);
 s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self);
-void SetTintBlendColliderState(TintBlendCollider* self, s32 mode);
+void SetTintBlendColliderState(TintBlendCollider* self, s32 state);
 
 #endif

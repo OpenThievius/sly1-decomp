@@ -5,9 +5,9 @@ extern s32 D_eu_00263710;
 
 void* LookupLevelInfo(s32 id)
 {
-    u8* p = (u8*)FindLevelInfo(id);
-    if (p == 0) {
+    u8* level = (u8*)FindLevelInfo(id);
+    if (level == 0) {
         return 0;
     }
-    return p + (D_eu_00263710 << 5);
+    return level + D_eu_00263710 * sizeof(IdentityKey);  // PalLevelInfo::keys[language]
 }

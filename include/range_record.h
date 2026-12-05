@@ -34,10 +34,10 @@ struct RangeRecord {
     void* textureObject;    // 0xB4: StartPlacedObject
     RangeRecord* next;      // 0xB8: in World::rangeRecords (CollectRangeRecordsInReach walks it)
     u8 padBC[0xC0 - 0xBC];
-    s32 packetValid;        // 0xC0: cleared by InvalidateRangeRecordPacket whenever a value above changes
+    s32 packetQuads;        // 0xC0: the quadwords of the built packet (BuildRangeRecordPacket); 0 when it must be
+                            // built again (InvalidateRangeRecordPacket, whenever a value above changes)
     u8 padC4[0xD0 - 0xC4];
-    u8 packetBlock[0x20];   // 0xD0: the packet buffer memory the record's packet is built in
-    u8 padF0[0x2D0 - 0xF0];
+    u8 packetBlock[0x200];  // 0xD0: the 0x20 quadwords the record's packet is built in (BuildRangeRecordPacket)
     FrameTarget* meshQueueEntry;    // 0x2D0: its entry of g_meshQueueEntries (PrepareRangeRecord)
     u8 pad2D4[0x2E0 - 0x2D4];
 };

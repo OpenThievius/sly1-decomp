@@ -78,6 +78,52 @@ typedef struct __attribute__((packed)) Unaligned16 {
     u16 value;
 } Unaligned16;
 
+/* A record's length word, which its length does not count, and where a common record's
+ * augmentation string starts (after the length, the id and the version byte). */
+#define FRAME_LENGTH_SIZE 4
+/* The end of SplitOutOfOrderFrames' chain of records. */
+#define FRAME_CHAIN_END 0xFFFFFFFFu
+#define COMMON_AUGMENTATION_OFFSET 9
+
+/* How UnwindState.how says a register was saved: unchanged, at an offset from the frame
+ * address, in another register. */
+enum UnwindSaveRule {
+    UNWIND_RULE_SAME = 0,
+    UNWIND_RULE_OFFSET = 1,
+    UNWIND_RULE_REGISTER = 2
+};
+
+/* The unwind instructions (DWARF's call frame opcodes): the three with an operand in their low
+ * six bits, then the plain ones. */
+enum CallFrameOpcode {
+    CFA_ADVANCE_LOC = 0x40,
+    CFA_OFFSET = 0x80,
+    CFA_RESTORE = 0xC0,
+    CFA_OPERAND_MASK = 0x3F,
+    CFA_NOP = 0,
+    CFA_SET_LOC = 1,
+    CFA_ADVANCE_LOC1 = 2,
+    CFA_ADVANCE_LOC2 = 3,
+    CFA_ADVANCE_LOC4 = 4,
+    CFA_OFFSET_EXTENDED = 5,
+    CFA_RESTORE_EXTENDED = 6,
+    CFA_UNDEFINED = 7,
+    CFA_SAME_VALUE = 8,
+    CFA_REGISTER = 9,
+    CFA_REMEMBER_STATE = 10,
+    CFA_RESTORE_STATE = 11,
+    CFA_DEF_CFA = 12,
+    CFA_DEF_CFA_REGISTER = 13,
+    CFA_DEF_CFA_OFFSET = 14,
+    CFA_GNU_WINDOW_SAVE = 45,
+    CFA_GNU_ARGS_SIZE = 46
+};
+
+/* A LEB128 byte: seven value bits, the continuation bit, and the last byte's sign bit. */
+#define LEB128_VALUE_MASK 0x7F
+#define LEB128_MORE 0x80
+#define LEB128_SIGN 0x40
+
 /* A table's elements, as MergeFrameLists and SplitOutOfOrderFrames merge them by key. */
 typedef struct KeyedElem {
     s32 length;
@@ -124,14 +170,14 @@ u8* ReadUnsignedLeb128(u8* input, u32* output)
     u32 value;
 
     input++;
-    value = byte & 0x7F;
-    if (byte & 0x80) {
+    value = byte & LEB128_VALUE_MASK;
+    if (byte & LEB128_MORE) {
         do {
             byte = *input;
             shift += 7;
             input++;
-            value |= (byte & 0x7F) << shift;
-        } while (byte & 0x80);
+            value |= (byte & LEB128_VALUE_MASK) << shift;
+        } while (byte & LEB128_MORE);
     }
     *output = value;
     return input;
@@ -147,13 +193,13 @@ u8* ReadSignedLeb128(u8* input, s32* output)
 
     do {
         byte = *input++;
-        value |= (u32)(byte & 0x7F) << shift;
+        value |= (u32)(byte & LEB128_VALUE_MASK) << shift;
         shift += 7;
-    } while (byte & 0x80);
+    } while (byte & LEB128_MORE);
 
     if (shift < 32) {
         s32 signMask = -1;
-        if (byte & 0x40) {
+        if (byte & LEB128_SIGN) {
             value |= signMask << shift;
         }
     }
@@ -193,7 +239,9 @@ static inline s32 CompareFrames(KeyedElem* x, KeyedElem* y)
  * block of the same three statements changes them). */
 #define SWAP_FRAMES(x, y) do { KeyedElem* tmp = x; x = y; y = tmp; } while (0)
 
-/* A heap sort of the records that came out of order. */
+/* A heap sort of the records that came out of order. The two sift loops stay written out: one
+ * inline sift helper (with the index as its parameter, or copied to a local) makes the
+ * function 24 bytes longer. */
 static inline void SortFrames(KeyedArray* erratic)
 {
     KeyedElem** items = erratic->data;
@@ -253,17 +301,17 @@ FrameDesc** FinishFrameTableSort(FrameList* list, s32 count)
 s32 CountFrameDescriptions(FrameDesc* desc)
 {
     s32 count = 0;
-    s32 off = desc->length;
-    s32 nextLength;
-    if (off != 0) {
-        goto body;
+    s32 length = desc->length;
+
+    /* The block ends at a record of length 0. */
+    if (length != 0) {
         for (;;) {
-            off = nextLength;
-        body:
-            if (desc->commonDelta != 0 && desc->start != 0) count++;
-            desc = (FrameDesc*)((u8*)desc + off + 4);
-            nextLength = desc->length;
-            if (nextLength == 0) break;
+            if (desc->commonDelta != 0 && desc->start != 0)
+                count++;
+            desc = (FrameDesc*)((u8*)desc + length + FRAME_LENGTH_SIZE);
+            if (desc->length == 0)
+                break;
+            length = desc->length;
         }
     }
     return count;
@@ -277,19 +325,18 @@ void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi)
     s32 highest = *hi;
     if (cur->length != 0) {
         do {
-            if (cur->commonDelta == 0) goto next;
-            if (cur->start == 0) goto next;
-            {
+            if (cur->commonDelta != 0 && cur->start != 0) {
                 list->items[list->count++] = cur;
                 {
                     s32 start = (s32)cur->start;
                     s32 end = start + cur->range;
-                    if ((u32)start < (u32)lowest) lowest = start;
-                    if ((u32)highest < (u32)end) highest = end;
+                    if ((u32)start < (u32)lowest)
+                        lowest = start;
+                    if ((u32)highest < (u32)end)
+                        highest = end;
                 }
             }
-        next:
-            cur = (FrameDesc*)((u8*)cur + cur->length + 4);
+            cur = (FrameDesc*)((u8*)cur + cur->length + FRAME_LENGTH_SIZE);
         } while (cur->length != 0);
     }
     *lo = lowest;
@@ -385,7 +432,7 @@ u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info)
     u8* cursor;
     u32 len;
 
-    info->augmentation = (char*)common + 9;
+    info->augmentation = (char*)common + COMMON_AUGMENTATION_OFFSET;
     if (CompareStrings(info->augmentation, "") != 0 &&
         CompareStrings(info->augmentation, "eh") != 0 &&
         info->augmentation[0] != 'z') {
@@ -419,91 +466,91 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
     u8 op = *insn++;
 
     /* The opcodes with an operand in their low six bits: advance the location, a register saved
-     * at an offset. The test for restore (0xC0) is never reached, 0x40 being tested first. */
-    if (op & 0x40) {
-        *pc += (op & 0x3F) * info->codeAlign;
-    } else if (op & 0x80) {
-        reg = op & 0x3F;
+     * at an offset. The test for restore is never reached, its advance bit being tested first. */
+    if (op & CFA_ADVANCE_LOC) {
+        *pc += (op & CFA_OPERAND_MASK) * info->codeAlign;
+    } else if (op & CFA_OFFSET) {
+        reg = op & CFA_OPERAND_MASK;
         insn = ReadUnsignedLeb128(insn, (u32*)&offset);
         offset *= info->dataAlign;
-        work->state.how[reg] = 1;
+        work->state.how[reg] = UNWIND_RULE_OFFSET;
         work->state.value[reg] = offset;
-    } else if (op & 0xC0) {
-        reg = op & 0x3F;
-        work->state.how[reg] = 0;
+    } else if (op & CFA_RESTORE) {
+        reg = op & CFA_OPERAND_MASK;
+        work->state.how[reg] = UNWIND_RULE_SAME;
     } else {
         switch (op) {
-        case 0: /* nop */
+        case CFA_NOP:
             break;
-        case 1: /* set the location */
+        case CFA_SET_LOC:
             *pc = ((Unaligned32*)insn)->value;
             insn += 4;
             break;
-        case 2: /* advance the location by a byte, a half-word, a word */
+        case CFA_ADVANCE_LOC1: /* advance the location by a byte, a half-word, a word */
             *pc += *insn;
             insn += 1;
             break;
-        case 3:
+        case CFA_ADVANCE_LOC2:
             *pc += ((Unaligned16*)insn)->value;
             insn += 2;
             break;
-        case 4:
+        case CFA_ADVANCE_LOC4:
             *pc += ((Unaligned32*)insn)->value;
             insn += 4;
             break;
-        case 5: /* a register saved at an offset, the register as an operand */
+        case CFA_OFFSET_EXTENDED: /* the register as an operand */
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             offset *= info->dataAlign;
-            work->state.how[reg] = 1;
+            work->state.how[reg] = UNWIND_RULE_OFFSET;
             work->state.value[reg] = offset;
             break;
-        case 6: /* a register back to its rule of no change */
+        case CFA_RESTORE_EXTENDED: /* back to the rule of no change */
             insn = ReadUnsignedLeb128(insn, &reg);
-            work->state.how[reg] = 0;
+            work->state.how[reg] = UNWIND_RULE_SAME;
             break;
-        case 7: /* a register undefined, or kept: no record */
-        case 8:
+        case CFA_UNDEFINED: /* no record */
+        case CFA_SAME_VALUE:
             break;
-        case 9: /* a register saved in another register */
+        case CFA_REGISTER:
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, &reg2);
-            work->state.how[reg] = 2;
+            work->state.how[reg] = UNWIND_RULE_REGISTER;
             work->state.value[reg] = reg2;
             break;
-        case 12: /* the frame address: a register and an offset */
+        case CFA_DEF_CFA:
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             work->state.cfaColumn = reg;
             work->state.cfaOffset = offset;
             break;
-        case 13: /* the frame address's register */
+        case CFA_DEF_CFA_REGISTER:
             insn = ReadUnsignedLeb128(insn, &reg);
             work->state.cfaColumn = reg;
             break;
-        case 14: /* the frame address's offset */
+        case CFA_DEF_CFA_OFFSET:
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             work->state.cfaOffset = offset;
             break;
-        case 10: { /* push the rule state */
+        case CFA_REMEMBER_STATE: {
             UnwindWork* copy = (UnwindWork*)EnterRuntimeLock(sizeof(UnwindWork));
             *copy = *work;
             work->saved = copy;
             break;
         }
-        case 11: { /* pop the rule state */
+        case CFA_RESTORE_STATE: {
             UnwindWork* copy = work->saved;
             *work = *copy;
             LeaveRuntimeLock(copy);
             break;
         }
-        case 45: /* a register window saved: registers 16 to 31 at consecutive words */
+        case CFA_GNU_WINDOW_SAVE: /* registers 16 to 31 at consecutive words */
             for (reg = 16; reg < 32; reg++) {
-                work->state.how[reg] = 1;
+                work->state.how[reg] = UNWIND_RULE_OFFSET;
                 work->state.value[reg] = (reg - 16) * 4;
             }
             break;
-        case 46: /* the size of the outgoing arguments */
+        case CFA_GNU_ARGS_SIZE:
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             work->state.cfaReg = offset;
             break;
@@ -573,7 +620,7 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
 
     {
         FrameDesc* common = (FrameDesc*)((char*)&desc->commonDelta - desc->commonDelta);
-        end = (u8*)common + common->length + 4;
+        end = (u8*)common + common->length + FRAME_LENGTH_SIZE;
     }
     /* The common record's initial instructions, then the description's own up to the target
      * address. */
@@ -587,7 +634,7 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
         insn += skip;
     }
 
-    end = (u8*)desc + desc->length + 4;
+    end = (u8*)desc + desc->length + FRAME_LENGTH_SIZE;
     pc = desc->start;
     while (insn < end && pc <= target)
         insn = RunUnwindInstruction(insn, &work, &info, (u32*)&pc);
@@ -602,13 +649,13 @@ void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out)
 {
     u32 count = self->count;
     u32 next[count];
-    u32 head = 0xFFFFFFFFu;
+    u32 head = FRAME_CHAIN_END;
     u32 i;
     u32 cur;
     /* Keep a chain of the records still in order (each linked to the last one not above it);
      * a record lower than the chain's head pushes those above it out to the second array. */
     for (i = 0; i < count; i++) {
-        for (cur = head; cur != 0xFFFFFFFFu; cur = next[cur]) {
+        for (cur = head; cur != FRAME_CHAIN_END; cur = next[cur]) {
             KeyedElem* elem = self->data[i];
             KeyedElem* earlier = self->data[cur];
             if (elem->key - earlier->key >= 0) break;

@@ -2,21 +2,22 @@
 #include "pal_screen_element.h"
 // PAL: mode, state, stateSince and hideWhenStopped sit 784 (0x310) bytes further on than in US.
 void UpdateScreenElementSlide(PalScreenElement* self);
-void StepTimer(PalTimerElement* self, f32 value);
+void StepTimer(PalTimerElement* self, f32 dt);
 
-// Per-frame update of a timer element: updates the slide; while the timer is stopped (state 0)
-// in mode 1 or 2 it hides itself after a second or when f290 is set, otherwise it steps the
-// timer by the frame time.
+// Per-frame update of a timer element: updates the slide; once the timer has stopped, an element
+// sliding in or shown hides itself (at once when hideWhenStopped is set, otherwise a second after
+// stopping); a running timer steps by the frame time.
 void UpdateTimerElement(PalTimerElement* self)
 {
     UpdateScreenElementSlide(self);
-    if (self->mode == 0) {
+    if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
-    if (self->state == 0) {
-        s32 close = (1.0f <= g_gameTime - self->stateSince);
-        if ((u32)(self->mode - 1) < 2) {
-            if (self->hideWhenStopped != 0 || close) {
+    if (self->state == TIMER_STATE_STOPPED) {
+        s32 stoppedASecondAgo = (1.0f <= g_gameTime - self->stateSince);
+        // mode 1 or 2: sliding in or shown
+        if ((u32)(self->mode - SCREEN_ELEMENT_MODE_SLIDING_IN) < 2) {
+            if (self->hideWhenStopped != 0 || stoppedASecondAgo) {
                 self->vt->hide((ScreenElement*)self);
             }
         }

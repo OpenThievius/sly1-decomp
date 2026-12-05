@@ -7,29 +7,27 @@ void OpenKeyRecord(KeyRecord* self)
     if (g_streamVoiceLocked != 0) {
         return;
     }
-    // The stream's disc location, each word kept XORed with a mask; none, no stream.
-    KeyId l;
-    KeyId* p;
+    // The stream's disc location; none, no stream. (Reached through a pointer, as retail keeps
+    // its address in a register; naming the local directly changes the code.)
+    KeyId location;
+    KeyId* key;
     if (HasStreamVoice() != 0) {
         StopStreamVoice();
     }
-    p = &l;
-    ClearKeyId(p);
-    s32 r = 0;
+    key = &location;
+    ClearKeyId(key);
+    s32 hasLocation = 0;
     if (self != 0) {
-        s32 b = self->wordB ^ self->maskB;
-        p->second = b;
-        l.first = self->wordA ^ self->maskA;
-        r = b != 0;
+        hasLocation = DecodeKeyLocation(key, self) != 0;
     }
-    if (r == 0) {
+    if (hasLocation == 0) {
         return;
     }
-    s32 h = StartStreamedVoice(l.first, 0, 0, 0, 0x400, 0, 2, 0, 0, 1);
-    if (h == 0) {
+    s32 voice = StartStreamedVoice(location.first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 1);
+    if (voice == 0) {
         return;
     }
-    g_streamVoice = h;
+    g_streamVoice = voice;
     g_streamVoicePending = 1;
-    RequestStreamCallback(h, ClearStreamVoicePending, (u32)h);
+    RequestStreamCallback(voice, ClearStreamVoicePending, (u32)voice);
 }

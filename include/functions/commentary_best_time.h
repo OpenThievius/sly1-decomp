@@ -8,10 +8,10 @@
 
 struct SprintCaption;
 
-void* FindLevelEntry(s32 key);
+void* FindLevelEntry(s32 levelKey);
 void InitCommentaryPromptElement(SprintCaption* self);
 void UpdateBestTimeState(SprintCaption* self);
-void SetBestTimeState(SprintCaption* self, s32 n);
+void SetBestTimeState(SprintCaption* self, s32 newState);
 void DrawFramedText(SprintCaption* self);
 void FinishBestTimeRun(void* self);
 

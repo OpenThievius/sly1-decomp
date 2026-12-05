@@ -15,6 +15,6 @@ void UnregisterWorldListedAgent(WorldListedAgent* self);
 void CopyWorldListedAgent(WorldListedAgent* self, void* other);
 void InitChicken(Chicken* self);
 void StartChicken(Chicken* self);
-void SetSinCosPair(f32 value, SinCosPair* self);
+void SetSinCosPair(f32 angle, SinCosPair* self);
 
 #endif

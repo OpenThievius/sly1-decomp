@@ -6,6 +6,6 @@
 
 #include "common.h"
 
-char* func_001F6880(char* s, char* t);
+char* func_001F6880(char* text, char* pattern);
 
 #endif

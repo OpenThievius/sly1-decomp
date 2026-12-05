@@ -15,6 +15,48 @@ struct ScriptValue;
 // Returns the object that holds a property's field (PropertyDescriptor::target).
 typedef void* (*PropertyTarget)(void* obj, s32 one);
 
+// A property's type (PropertyDescriptor::type), which is also the kind StoreScriptArguments
+// reads a script argument as (a descriptor's first word serves as its one-entry kind array). A
+// kind array's 0 past the arguments it is used for is padding.
+enum ScriptArgKind {
+    ARG_BOOL = 0,           // the value's word
+    ARG_FLOAT = 1,          // converted to a float
+    ARG_VECTOR_A = 2,       // a 16-byte vector, copied from the payload
+    ARG_VECTOR4_A = 3,      // four floats as loaded (ApplyPropertyRecord) [inference: no reader names it]
+    ARG_MATRIX = 4,         // a 3x3 matrix, copied from the payload (loaded as three angles)
+    ARG_INT = 5,            // converted to an int (as are 6..8, 14..17 and 0x14)
+    ARG_ID = 6,             // an object or event id
+    ARG_CLASS_KIND = 7,     // a class kind (IsObjectOfKind)
+    ARG_VECTOR_B = 9,       // a 16-byte vector, copied from the payload
+    ARG_PAIR = 10,          // two floats, copied from the payload
+    ARG_TRIPLE = 11,        // three floats, copied from the payload
+    ARG_VECTOR4_B = 12,     // four floats as loaded, like 3 [inference]
+    ARG_NONE = 13,          // no script value; a raw word when loaded
+    ARG_SOUND_ID = 14,      // a sound id
+    ARG_LEVEL = 15,         // a level index (the save-progress queries) [inference]
+    ARG_FUNCTION = 18,      // a script function's result, whatever it gives (the PROP_CALLABLE entries) [inference]
+    ARG_PROPERTY_ID = 0x14, // an extra property's id
+    ARG_WORD = 0x1000,      // a flag or message word, the value's word; the low bits tell which set [inference]
+    ARG_OBJECT = 0x2000,    // an object pointer, the value's word; the low bits are the object's class id
+    ARG_LIST = -0x7FFFFFFF - 1 // the sign bit: a list of the kind in the other bits, which the getter fills
+};
+
+// PropertyDescriptor::flags: how scripts read the property, how they write it, how a level file's
+// record loads it (ApplyPropertyRecord), and where its field lives.
+enum PropertyFlag {
+    PROP_CALLABLE = 0x1,        // reading gives a callable reference to method (argCount arguments)
+    PROP_GET_FIELD = 0x2,       // reading loads the field at getter's offset
+    PROP_GET_FUNCTION = 0x4,    // reading calls getter as a function (otherwise a method slot at getter)
+    PROP_SET_FIELD = 0x10,      // writing stores at putter's offset
+    PROP_SET_FUNCTION = 0x20,   // writing calls putter as a function (otherwise a method slot at putter)
+    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter [inference: no reader tests it]
+    PROP_LOAD_FIELD = 0x80,     // loading stores at offset
+    PROP_LOAD_FUNCTION = 0x100, // loading calls offset as a function (otherwise a method slot at offset)
+    PROP_LOAD_CALL = 0x400,     // loading reads argCount values and calls setter as a script function
+    PROP_CLASS_DEFAULT = 0x800, // a class default: value applied by ApplyObjectClassDefaults
+    PROP_IN_TARGET = 0x1000     // the field is in the object target gives, not in the object itself
+};
+
 struct PropertyDescriptor {
     s32 type;               // 0x00: the kind of value (ApplyPropertyRecord switches on it)
     u32 flags;              // 0x04: 0x800 a class default, read from value (ApplyObjectClassDefaults)

@@ -15,18 +15,18 @@ struct QueueEntry;
 struct Vec4;
 
 void InitEntryQueue(EntryQueue* self);
-void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* out, f32* heading);
+void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor, f32* outHeading);
 void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target);
 void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next);
 void StartNextQueueEntry(EntryQueue* self);
-s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e);
+s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry);
 void AdvanceEntryQueue(EntryQueue* self);
 void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad);
 s32 IsEntryQueueRunning(EntryQueue* self);
 void ResetEntryQueue(EntryQueue* self);
 void BindEntryQueueToObject(EntryQueue* self, Player* player);
 void UnbindEntryQueue(EntryQueue* self);
-void* AddQueueEntry(EntryQueue* pool, s32 kind, s32 id, s32 noWait);
+void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait);
 void* AddQueueEntryKind0(void* self, s32 id);
 void* AddQueueEntryKind1(void* self, s32 id);
 void* AddQueueEntryKind10(void* self, s32 id);
@@ -35,10 +35,10 @@ void* AddQueueEntryKind3(void* self, s32 id);
 void AddQueueEntryKind4(void* self, s32 id, f32 time);
 void* AddQueueEntryKind9(EntryQueue* self, s32 id, s32 noWait);
 void AddQueueEntryKind5(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait);
-void AddQueueEntryKind6(EntryQueue* self, s32 id, s32 noWait, f32 value);
+void AddQueueEntryKind6(EntryQueue* self, s32 id, s32 noWait, f32 stickLevel);
 void AddQueueEntryKind7(EntryQueue* self, s32 id, s32 noWait, f32 value);
-void AddQueueEntryKind8(void* self, s32 id, s32 action, s32 noWait);
-void AddQueueEntryKind11(void* self, f32 value);
+void AddQueueEntryKind8(void* self, s32 id, s32 move, s32 noWait);
+void AddQueueEntryKind11(void* self, f32 scale);
 s32 AddQueueEntryKind12(void* self);
 
 #endif

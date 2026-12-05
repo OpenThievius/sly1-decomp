@@ -3,9 +3,9 @@
 // PAL: the Binocucom screen g_binocucomScreen keeps its reticle palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
 
-// Chooses which collider the player-linked object points at: when its pool has a choice, takes the
-// Binocucom reticle's centre, unprojects it through the camera to a segment (distances 10 to 80000),
-// gathers the colliders along it and keeps the best one for the object.
+// Each control step while an object of the pool is chosen: casts the ray through the sight's
+// crosshair, aims the pool at the first collider it hits (or at the ray's far end), colours the
+// crosshair by what it hits and turns the pool's launcher toward the aim point.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
@@ -13,71 +13,73 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         ObjectPoolLaunch* launch = &pool->launch;
         ObjectPoolTarget* target = &pool->target;
         ObjectPoolHeading* heading = &pool->heading;
-        f32 cx;
-        f32 cy;
-        Vec4 a;
-        Vec4 b;
-        Vec4 lo;
-        Vec4 hi;
-        Collider** list;
-        s32 n;
+        f32 centerX;
+        f32 centerY;
+        Vec4 nearScreen;
+        Vec4 farScreen;
+        Vec4 rayStart;
+        Vec4 rayEnd;
+        Collider** colliders;
+        s32 colliderCount;
 
-        // The ray through the crosshair (the Binocucom reticle's centre), from depth 10 to 80000
-        GetBinocucomReticleCenter(&g_binocucomScreen, &cx, &cy);
-        Vu0::Set(a, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.00426794f, 10.0f));
-        Vu0::Set(b, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.00426794f, 80000.0f));
-        UnprojectCameraPoint(g_camera, (f32*)&a, &lo);
-        UnprojectCameraPoint(g_camera, (f32*)&b, &hi);
-        Vec4 pos;
+        // The ray through the crosshair, from depth 10 to 80000: the centre in -1..1 screen units
+        // (2/640 across, 2/468.6 down)
+        GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
+        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * 0.003125f - 1.0f, 1.0f - centerY * 0.00426794f, 10.0f));
+        Vu0::Set(farScreen, Vu0::FromFloats(centerX * 0.003125f - 1.0f, 1.0f - centerY * 0.00426794f, 80000.0f));
+        UnprojectCameraPoint(g_camera, (f32*)&nearScreen, &rayStart);
+        UnprojectCameraPoint(g_camera, (f32*)&farScreen, &rayEnd);
+        Vec4 aimPoint;
         SpanHit hit;
-        // The nearest collider along it is the aim; the crosshair's palette shows what it is: 2
-        // for kinds 0xE and 7, 1 for kind 8 or one of the linked objects, else 0
+        // The nearest collider along it is the aim; the crosshair turns red on the player or an
+        // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
-        GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &n, &list);
-        Collider* found = FindNearestSpanObject(0, &lo, &hi, n, (Collider**)list, (ColliderSpan*)&hit);
+        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &colliderCount, &colliders);
+        Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, (ColliderSpan*)&hit);
         if (found != 0 && found->id != 1) {
             target->frameObject = found;
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
-            pos = hit.point;
-            if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
-                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 2;
-            } else if (IsObjectOfKind(found->root, 8) != 0) {
-                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 1;
+            aimPoint = hit.point;
+            if (IsObjectOfKind(found->root, OBJECT_CLASS_AGENT_0E) != 0 || IsObjectOfKind(found->root, OBJECT_CLASS_PLAYER) != 0) {
+                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_RED;
+            } else if (IsObjectOfKind(found->root, OBJECT_CLASS_AGENT) != 0) {
+                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
-                u8* c = (u8*)found;
-                while (c != 0) {
+                // Climb from the hit part toward the root until one of the linked objects
+                u8* part = (u8*)found;
+                while (part != 0) {
                     s32 i;
                     for (i = 0; i < self->linkedCount; i++) {
-                        if (((u8**)self->linkedObjects)[i] == c) {
+                        if (((u8**)self->linkedObjects)[i] == part) {
                             break;
                         }
                     }
                     if (i < self->linkedCount) {
                         break;
                     }
-                    c = (u8*)((BaseObject*)c)->parent;
+                    part = (u8*)((BaseObject*)part)->parent;
                 }
-                if (c != 0) {
-                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 1;
+                if (part != 0) {
+                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;
                 } else {
-                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 0;
+                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_BLUE;
                 }
             }
         } else {
             // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
-            target->point = hi;
-            ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 0;
-            pos = hi;
+            target->point = rayEnd;
+            ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_BLUE;
+            aimPoint = rayEnd;
         }
         PopBackMemoryMark();
         // Turn the pool's launcher toward the aim point
-        Vec4 c0;
-        Mat3 rot;
-        Vec4 d;
-        GetObjectPoolLaunchTransform(launch, &c0, rot.r, 0);
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(c0));
-        heading->yaw = ArctangentOfRatio(d.y, d.x);
-        heading->pitch = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d)))));
+        Vec4 launchPos;
+        Mat3 launchRot;
+        Vec4 toAim;
+        GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, 0);
+        Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
+        heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
+        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
     }
 }

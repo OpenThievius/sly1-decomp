@@ -5,6 +5,8 @@
 void SetupScreenElementText(PalScreenElement* self);
 s32 IsFontLoaded(s32 k);
 
+// Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent grey colour
+// and, once the frame font is loaded, its frame style.
 void InitPointerTextCaption(PalPointerTextCaption* self)
 {
     SetupScreenElementText(self);
@@ -13,8 +15,8 @@ void InitPointerTextCaption(PalPointerTextCaption* self)
     // the class's this-adjustment from its vtable, not a field
     self->font = vt->clone((Font*)((u8*)font + vt->adj1), 0.9f, 0.9f);
     self->color = 0xDF7F7F7F;
-    if (IsFontLoaded(2) != 0) {
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT) != 0) {
         self->frame = &g_pointerCaptionStyle;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
     }
 }

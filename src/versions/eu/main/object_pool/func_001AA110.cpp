@@ -4,17 +4,13 @@
 // is set, when the slot is filled.
 void QueueEachScreenElementDraw(void)
 {
-    PalScreenElement** slot = (PalScreenElement**)g_screenElements;
-    s32 n = 0x24;
-    do {
-        PalScreenElement* element = *slot;
-        n--;
+    for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
+        PalScreenElement* element = ((PalScreenElement**)g_screenElements)[i];
         if (element->mode != 0) {
-            ElementFn fn = element->vt->queueDraw;
-            if (fn != 0) {
-                fn((ScreenElement*)element);
+            ElementFn queueDraw = element->vt->queueDraw;
+            if (queueDraw != 0) {
+                queueDraw((ScreenElement*)element);
             }
         }
-        slot++;
-    } while (n >= 0);
+    }
 }

@@ -31,7 +31,7 @@ void ShowMuggshotBossBar(MuggshotBoss* self);
 void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag);
 void UpdateMuggshotBossState(MuggshotBoss* self);
 void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode);
-void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, MessageBody* key);
+void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, MessageBody* message);
 void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut);
 
 #endif

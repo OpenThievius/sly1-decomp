@@ -28,6 +28,31 @@ struct TrackPlayer {
     } speed;                // 0x18: AnimationPlayer::speed
 };
 
+// TimedObject::state. An object comes in over beginDuration, waits armed for an accepted
+// object, is tripped by one, and goes out over its end duration; an object whose `repeating`
+// is set runs the same four steps as states 4 to 7. Off is the resting state it restarts from.
+enum TimedObjectState {
+    TIMED_STATE_NONE = -1,          // at set-up
+    TIMED_STATE_BEGIN = 0,
+    TIMED_STATE_ARMED = 1,
+    TIMED_STATE_TRIPPED = 2,
+    TIMED_STATE_ENDING = 3,
+    TIMED_STATE_REPEAT_BEGIN = 4,
+    TIMED_STATE_REPEAT_ARMED = 5,
+    TIMED_STATE_REPEAT_TRIPPED = 6,
+    TIMED_STATE_REPEAT_ENDING = 7,
+    TIMED_STATE_OFF = 8,
+};
+
+// SequencedObject::substate, the steps of its repeat-tripped state: the object shrinks, its beam
+// reaches the player (who is burnt), then it grows back.
+enum SequencedSubstate {
+    SEQUENCED_SUBSTATE_NONE = -1,
+    SEQUENCED_SUBSTATE_SHRINK = 0,
+    SEQUENCED_SUBSTATE_BEAM = 1,
+    SEQUENCED_SUBSTATE_GROW = 2,
+};
+
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
 // 0x30).
 struct TimedObjectDescriptor : ColliderDescriptor {

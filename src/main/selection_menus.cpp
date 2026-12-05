@@ -21,6 +21,8 @@
 #include "screen_element.h"
 #include "packet_writer.h"
 #include "font.h"
+#include "screen_to_gs.h"
+#include "text_reader.h"
 #include "game_progress.h"
 #include "level_info.h"
 #include "attachment.h"
@@ -50,6 +52,30 @@
 #include "functions/game_progress.h"
 #include "functions/movie_player.h"
 
+// The hideout's choices: 0 is Bentley's movie selector, 1 to 5 the five episodes.
+#define CHOICE_MOVIES 0
+#define CHOICE_LAST_EPISODE 5
+#define CHOICE_NONE -1                  // choice after loading, before the first is set
+#define CHOICE_KEY_WALK 0               // keyIndex: walker 0 walks over to the choice
+#define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
+// The part holders 0x515..0x519 stand for episodes 1 to 5; slot 6 of a part turns it on.
+#define PART_HOLDER_FIRST_EPISODE_ID 0x515
+#define PART_HOLDER_EPISODE_COUNT 5
+#define PART_HOLDER_BOSS_PART 8
+#define PART_SLOT_TURN_ON 6
+// The object whose camera the open selection caption pushes back [inference: the hideout view].
+#define SELECTION_CAMERA_OBJECT_ID 0x4FD
+#define SELECTION_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
+#define PAD_CONNECTION_NONE 1                   // pad->connectionMode with no pad [inference]
+#define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
+#define SELECTION_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
+#define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \
+    (PAD_BUTTON_START | PAD_BUTTON_SELECT | PAD_BUTTON_SQUARE | PAD_BUTTON_CIRCLE | PAD_BUTTON_TRIANGLE)
+#define SOUND_EFFECT_MENU_MOVE 0x79             // the cursor moves (as pad_input.cpp's)
+#define SOUND_EFFECT_MENU_REFUSE 0x7B           // a locked entry is picked (as movie_player.cpp's)
+// The movie selector's grid: 4 by 4 cells, one per movie.
+#define MOVIE_GRID_SIDE 4
+
 // The state-walker keys of each choice (g_choiceKeys): the one walked to, the one targeted.
 struct ChoiceKeys { s32 walkerKey; s32 targetKey; };
 
@@ -60,145 +86,158 @@ extern f32 g_choiceSoundGap;
 extern s32 g_streamVoiceActive;
 extern BuiltFrameStyle g_selectionCaptionFrame;
 extern BuiltFrameStyle g_movieSelectorFrame;
-extern s32 D_00272420;
+extern s32 g_letterboxMode;
 
 extern "C" f32 Sine(f32 x);
 void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 
 // This file's functions.
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
-void ShowCurrentObjectCaptions(CurrentPlacedObject* o);
-void ConfirmCurrentObjectChoice(CurrentPlacedObject* o);
+void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex);
+void ShowCurrentObjectCaptions(CurrentPlacedObject* self);
+void ConfirmCurrentObjectChoice(CurrentPlacedObject* self);
 void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 
+// Fades a colour by a blend: scales its alpha, byte 3 of its RGBA bytes.
+inline void FadeColorAlpha(void* rgba, f32 blend)
+{
+    ((u8*)rgba)[3] = (u8)((f32)((u8*)rgba)[3] * blend);
+}
+
+// Draws a frame style's box through its font's box routine, when it has a font.
 struct CaptionDrawer {
-    static void Draw(FrameStyle* h, TextBoxLayout* out, void* tbl)
+    static void Draw(FrameStyle* frame, TextBoxLayout* layout, void* packetWriter)
     {
-        if (h->font != 0) {
-            const FontVt* vt = h->font->vt;
+        if (frame->font != 0) {
+            const FontVt* vt = frame->font->vt;
             // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
+            vt->drawBox((Font*)((u8*)frame->font + vt->adj9), frame, layout, packetWriter);
         }
     }
 };
 
-// Starts the placed object and resolves its nine part links. Objects 0x515 to 0x519 stand for
-// episodes 1 to 5: part i of one is turned on (slot 6) when level i of the episode is done (its key
-// found, or for a level without a key, visited), and the ninth when the episode's boss is beaten.
+// Slot 16 of the part holder (class 0x6A), after loading: starts the placed object and resolves
+// its nine part links. The holders 0x515 to 0x519 stand for episodes 1 to 5 on the hideout map:
+// part i of one is turned on when level i of the episode is done (its key found, or for a level
+// without a key, visited), and the ninth when the episode's boss is beaten.
 void CallFlaggedParts(PartHolderObject* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 9, g_partHolderLinks.links);
 
     // The five episode objects turn their parts on by the save's progress.
-    if ((u32)(self->id - 0x515) < 5) {
-        s32 t = self->id - 0x514;
-        s32 episodeBase = t << 8;
+    if ((u32)(self->id - PART_HOLDER_FIRST_EPISODE_ID) < PART_HOLDER_EPISODE_COUNT) {
+        s32 episode = self->id - (PART_HOLDER_FIRST_EPISODE_ID - 1);
+        s32 episodeLevelBase = episode << 8;
 
         for (s32 i = 0; i < 9; i++) {
             if (self->parts[i] == 0) {
                 continue;
             }
-            s32 flag;
+            s32 done;
             // The ninth part: the boss; the others: level i's key, or its visit for a keyless one.
-            if (i == 8) {
-                flag = g_saveData->episodes[t].flags & EPISODE_FLAG_BOSS_BEATEN;
+            if (i == PART_HOLDER_BOSS_PART) {
+                done = g_saveData->episodes[episode].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
-                s32 id = episodeBase | i;
-                u32 has = GetLevelFlags(id);
-                LevelRecord* level = GetLevelRecord(id);
-                if ((has & LEVEL_FLAG_KEY) != 0) {
-                    flag = level->bits & LEVEL_FLAG_KEY;
+                s32 levelId = episodeLevelBase | i;
+                u32 levelHas = GetLevelFlags(levelId);
+                LevelRecord* level = GetLevelRecord(levelId);
+                if ((levelHas & LEVEL_FLAG_KEY) != 0) {
+                    done = level->bits & LEVEL_FLAG_KEY;
                 } else {
-                    flag = level->bits & LEVEL_FLAG_VISITED;
+                    done = level->bits & LEVEL_FLAG_VISITED;
                 }
             }
-            if (flag != 0) {
-                PartObject* obj = self->parts[i];
-                obj->vtbl[6](obj);
+            if (done != 0) {
+                PartObject* part = self->parts[i];
+                part->vtbl[PART_SLOT_TURN_ON](part);
             }
         }
     }
 }
 
-// Sets up the choice screen: creates the state walkers of the four walker slots that have a graph,
-// finds the last available choice from the save's level flags (from 5), starts the finished level
-// objects, picks the first step sequence whose condition holds as pending, and selects the starting
-// choice; then positions walkers 2 and 3 and pushes the caption.
+// The hideout's choice screen, queued by BecomeCurrentObject: creates the state walkers of the
+// four walker slots that have a graph, finds the last episode offered from the save, shows the
+// objects of the episodes already entered, picks the first step sequence whose condition holds as
+// pending, and selects the starting choice; then stands walkers 2 and 3 at Murray's choice and
+// pushes the selection caption.
 void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 {
-    // The walkers of the slots that have a state graph.
+    // The walkers of the slots that have a state graph (written out: a loop passing i == 3 builds
+    // a different frame).
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
     if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
-    // The last choice offered: step back from 5 while the episode before it is not yet done.
-    self->lastChoice = 5;
+    // The last episode offered: step back from 5 while neither the boss two episodes before is
+    // beaten nor the episode before entered.
+    self->lastChoice = CHOICE_LAST_EPISODE;
     for (;;) {
-        s32 c = self->lastChoice;
-        if (c < 3) break;
-        if (g_saveData->episodes[c - 2].flags & 0x20) break;
-        s32 d = c - 1;
-        if (g_saveData->episodes[d].flags & 1) break;
-        self->lastChoice = d;
+        s32 choice = self->lastChoice;
+        if (choice < 3) break;
+        if (g_saveData->episodes[choice - 2].flags & EPISODE_FLAG_BOSS_BEATEN) break;
+        s32 previous = choice - 1;
+        if (g_saveData->episodes[previous].flags & EPISODE_FLAG_VISITED) break;
+        self->lastChoice = previous;
     }
-    // Show the objects of the episodes already done.
+    // Show the objects of the episodes already entered.
     for (s32 i = 1; i <= self->lastChoice; i++) {
-        StateTrigger* o = self->levelObjects[i - 1];
-        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->addToParent(o);
+        StateTrigger* levelObject = self->levelObjects[i - 1];
+        if (levelObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) levelObject->desc->addToParent(levelObject);
     }
-    // The first step sequence still to play whose goal condition holds: 0 always, 1 to 3 by the
-    // completed goals' bits.
+    // The first step sequence still to play whose condition holds: sequence 0 always, 1 to 3 by
+    // bit i of the completed goals. The cases share one `& 1` through a label: `(goals >> i) & 1`
+    // or an `& 1` in each case compiles differently.
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
-        ChoiceSequence* c = self->sequences[i];
-        if (c && *c->flagp == 0) {
-            s32 v = 0;
+        ChoiceSequence* sequence = self->sequences[i];
+        if (sequence && *sequence->flagp == 0) {
+            s32 holds = 0;
             switch (i) {
-            case 0: v = 1; break;
-            case 1: v = ComputeCompletedGoals() >> 1; goto mask;
-            case 2: v = ComputeCompletedGoals() >> 2; goto mask;
-            case 3: v = ComputeCompletedGoals() >> 3;
-            mask: v &= 1; break;
+            case 0: holds = 1; break;
+            case 1: holds = ComputeCompletedGoals() >> 1; goto mask;
+            case 2: holds = ComputeCompletedGoals() >> 2; goto mask;
+            case 3: holds = ComputeCompletedGoals() >> 3;
+            mask: holds &= 1; break;
             default: break;
             }
-            if (v) {
-                self->pendingSequence = c;
+            if (holds) {
+                self->pendingSequence = sequence;
                 break;
             }
         }
     }
-    // The starting choice: 0 when a sequence is pending, else the episode just left when it is
-    // done, else the first one not yet done near the last choice.
-    s32 idx;
+    // The starting choice: Bentley when a sequence is pending, else the episode just left when it
+    // was entered, else the first one not yet entered near the last choice.
+    s32 startChoice;
     if (self->pendingSequence) {
-        idx = 0;
+        startChoice = CHOICE_MOVIES;
     } else {
-        s32 a = g_previousEpisodeIndex;
-        if (a != -1 && (g_saveData->episodes[a].flags & 1)) {
-            idx = a;
+        s32 previousEpisode = g_previousEpisodeIndex;
+        if (previousEpisode != -1 && (g_saveData->episodes[previousEpisode].flags & EPISODE_FLAG_VISITED)) {
+            startChoice = previousEpisode;
         } else {
-            s32 c = self->lastChoice;
-            if ((g_saveData->episodes[c - 1].flags & 1) == 0) {
-                idx = c - 2;
-            } else if ((g_saveData->episodes[c].flags & 1) == 0) {
-                idx = c - 1;
+            s32 last = self->lastChoice;
+            if ((g_saveData->episodes[last - 1].flags & EPISODE_FLAG_VISITED) == 0) {
+                startChoice = last - 2;
+            } else if ((g_saveData->episodes[last].flags & EPISODE_FLAG_VISITED) == 0) {
+                startChoice = last - 1;
             } else {
-                idx = c;
+                startChoice = last;
             }
         }
     }
-    SetCurrentObjectChoice(self, idx, 0);
-    // Walkers 2 and 3 stand at the choice the walker marks.
+    SetCurrentObjectChoice(self, startChoice, CHOICE_KEY_WALK);
+    // Walkers 2 and 3 (Murray) stand at the last choice, or at Bentley's once the last episode is
+    // open and its boss two episodes back beaten or itself entered.
     if (self->walkers[2].walker || self->walkers[3].walker) {
-        idx = self->lastChoice;
-        if (idx != 5) {
-            self->walkerChoice = idx;
+        startChoice = self->lastChoice;
+        if (startChoice != CHOICE_LAST_EPISODE) {
+            self->walkerChoice = startChoice;
         } else {
-            GameProgress* t = g_saveData;
-            if (t->episodes[4].flags & 0x20) self->walkerChoice = 0;
-            else if (t->episodes[5].flags & 1) self->walkerChoice = 0;
-            else self->walkerChoice = idx;
+            GameProgress* progress = g_saveData;
+            if (progress->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) self->walkerChoice = CHOICE_MOVIES;
+            else if (progress->episodes[5].flags & EPISODE_FLAG_VISITED) self->walkerChoice = CHOICE_MOVIES;
+            else self->walkerChoice = startChoice;
         }
         if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_choiceKeys[self->walkerChoice].walkerKey);
         if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_choiceKeys[self->walkerChoice].walkerKey);
@@ -206,24 +245,26 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     PushStackElement(&g_elementStack, &g_selectionCaption);
 }
 
-// Starts the placed object as the current one: sets its flag bits, makes it the global current
-// object, sets the element stack to state 2, resolves its links and queues the setup of its
-// choices.
+// Slot 16 of the hideout's current object (class 0x69), after loading: starts the placed object,
+// sets the two-bit field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning
+// is not known), makes it the global current object, puts the element stack in the selection
+// state (also the state it resumes), resolves its links and queues the setup of its choices.
 void BecomeCurrentObject(CurrentPlacedObject* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~(3ULL << 40)) | (1ULL << 40);
     g_currentPlacedObject = (s32)self;
-    g_elementStack.resumeState = 2;
-    SetElementStackState(&g_elementStack, 2);
+    g_elementStack.resumeState = ELEMENT_STACK_SELECTION;
+    SetElementStackState(&g_elementStack, ELEMENT_STACK_SELECTION);
     ResolveObjectLinks(self, 0x12, g_currentPlacedObjectLinks);
-    self->choice = -1;
+    self->choice = CHOICE_NONE;
     AppendQueuedCall(self->world, (void*)SetupCurrentObjectChoices, self, 0, 0);
 }
 
-// Updates the two captions for the current choice: the first shows a name ("Bentley" for choice 0,
-// "Murray" for the walker's choice, the counts for a completed level, otherwise empty) and the
-// second shows "Press X to Start Mission!" when the choice is not yet done, or is hidden.
+// Updates the two captions for the current choice, every frame of the selection caption's input:
+// the copied text caption shows a name once walker 0 has arrived ("Bentley" for the movies,
+// the episode's counts for one entered, "Murray" for Murray's choice, otherwise empty), and the
+// selection caption shows "Press X to Start Mission!" for an episode not yet entered, or is hidden.
 void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 {
     s32 canStart = 0;
@@ -232,11 +273,11 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     // The name caption, once the walker has arrived.
     if (walker->currentEntry != walker->index) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
-    } else if (self->choice == 0) {
+    } else if (self->choice == CHOICE_MOVIES) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Bentley");
     } else {
         s32 flags = g_saveData->episodes[self->choice].flags;
-        if (flags & 1) {
+        if (flags & EPISODE_FLAG_VISITED) {
             SetEpisodeSummaryText(&g_copiedTextCaption, self->choice);
         } else if (self->choice == self->walkerChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Murray");
@@ -259,138 +300,133 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     }
 }
 
-// Moves the choice one step left or right with the pad's horizontal step; at an end it wraps only
-// when lastChoice is 5, otherwise it stays.
+// Moves the choice one step left or right with the pad's horizontal step; at an end it wraps
+// around only when every choice is open (lastChoice is the last episode), otherwise it stays.
 void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
 {
-    s32 n = self->choice;
-    s32 r = GetPadHorizontalStep((PadRecord*)pad);
-    f32 f = (f32)r;
-    s32 v = self->lastChoice;
-    s32 k = (v == 5);
+    s32 choice = self->choice;
+    s32 step = GetPadHorizontalStep(pad);
+    f32 direction = (f32)step;
+    s32 last = self->lastChoice;
+    s32 wraps = (last == CHOICE_LAST_EPISODE);
 
-    if (f < 0.0f) {
-        if (n <= 0) {
-            n = k ? v : n;
+    if (direction < 0.0f) {
+        if (choice <= 0) {
+            choice = wraps ? last : choice;
         } else {
-            n--;
+            choice--;
         }
-    } else if (0.0f < f) {
-        if (n >= v) {
-            n = k ? 0 : n;
+    } else if (0.0f < direction) {
+        if (choice >= last) {
+            choice = wraps ? 0 : choice;
         } else {
-            n++;
+            choice++;
         }
     }
-    SetCurrentObjectChoice(self, n, 0);
+    SetCurrentObjectChoice(self, choice, CHOICE_KEY_WALK);
 }
 
-// Confirms the current choice: for a level not yet done other than the walker's one it marks its
-// progress flag and plays its animation, and, unless that animation leads to an event, starts the
-// object fade and pops the stack element when it can; for the walker's choice it sets the target of
-// walker 3 instead. Then, unless that was the case, it moves on to key index 1.
+// Confirms the current choice (Cross or Select on the selection caption). An episode not yet
+// entered, other than Murray's: unlocks its movie, plays its animation, and unless that animation
+// carries a scripted event, fades to its first level (when it has one) and pops the caption.
+// Murray's choice sends walker 3 to its target and stops there; every other choice then moves
+// walker 0 to the choice's confirmed key.
 void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
 {
-    s32 callB = 1;
-    s32 idx = self->choice;
-    // An episode not yet done (other than the walker's): unlock its movie, play its animation and
-    // fade to its first level unless the animation raises an event.
-    if (idx != 0) {
-        if ((g_saveData->episodes[idx].flags & 1) == 0) {
-        if (idx != self->walkerChoice) {
-            s32 popElement = 1;
-            void* elt;
-            // address arithmetic over a variable index
-            u8* table = (u8*)self->choiceAnimations;
-            UnlockEpisodeMovie(idx);
-            elt = *(void**)(table + (self->choice << 2));
-            if (elt != 0) {
-                CreateAnimationPlayerWithoutPresetTargets((Animation*)elt, self, 0.0f, 1.0f, 0, 0);
-                elt = *(void**)(table + (self->choice << 2));
-                if (elt != 0 && HasAnimationEventKind19((Animation*)elt) != 0) {
-                    goto tail;
-                }
+    s32 walkToConfirmed = 1;
+    s32 choice = self->choice;
+    if (choice != CHOICE_MOVIES && (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) == 0) {
+        if (choice != self->walkerChoice) {
+            s32 popCaption = 1;
+            Animation* animation;
+            UnlockEpisodeMovie(choice);
+            animation = (Animation*)self->choiceAnimations[self->choice];
+            if (animation != 0) {
+                CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, 0);
+                animation = (Animation*)self->choiceAnimations[self->choice];
             }
-            {
-                LevelInfo* a = (LevelInfo*)LookupLevelInfo(self->choice << 8);
-                s32 flag = 0;
-                if (a != 0) {
-                    flag = (a->key.signedWords[1] != a->key.signedWords[7]);
+            // An animation with a scripted event leads on by itself; otherwise fade to the
+            // episode's first level (level 0) when its entry has a key [inference: a key's words 1
+            // and 7 differ].
+            if (animation == 0 || HasAnimationEventKind19(animation) == 0) {
+                LevelInfo* firstLevel = (LevelInfo*)LookupLevelInfo(self->choice << 8);
+                s32 hasLevel = 0;
+                if (firstLevel != 0) {
+                    hasLevel = (firstLevel->key.signedWords[1] != firstLevel->key.signedWords[7]);
                 }
-                if (flag) {
-                    StartLevelFade(&a->key, -1, SCREEN_FADE_STYLE_SLOW);
+                if (hasLevel) {
+                    StartLevelFade(&firstLevel->key, -1, SCREEN_FADE_STYLE_SLOW);
                 } else {
-                    popElement = 0;
+                    popCaption = 0;
                 }
             }
-        tail:
-            if (popElement) {
+            if (popCaption) {
                 PopStackElement(&g_elementStack);
             }
         } else {
-            // The walker's choice: send walker 3 to its target instead.
-            void* h = self->walkers[3].walker;
-            callB = 0;
-            if (h != 0) {
-                { SetStateWalkerTarget((StateWalker*)h, g_choiceKeys[idx].targetKey); }
+            // Murray's choice: send walker 3 to its target instead.
+            StateWalker* murrayWalker = self->walkers[3].walker;
+            walkToConfirmed = 0;
+            if (murrayWalker != 0) {
+                SetStateWalkerTarget(murrayWalker, g_choiceKeys[choice].targetKey);
             }
         }
-        }
     }
-    if (callB) {
-        SetCurrentObjectChoice(self, self->choice, 1);
+    if (walkToConfirmed) {
+        SetCurrentObjectChoice(self, self->choice, CHOICE_KEY_CONFIRMED);
     }
 }
 
-// Selects choice a with key index b (does nothing if both are unchanged): plays a sound for a
-// choice that is not the walker's (the first-time one when it is done, otherwise a per-choice sound
-// spaced by a minimum gap), moves the walker to that choice's keys (teleporting it first if there
-// was no choice yet), and records the choice and the time.
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
+// Selects a choice and key index (nothing if both are unchanged): plays a voice line for an
+// episode other than Murray's (a one-time line once it is entered, else the episode's own line,
+// no sooner than g_choiceSoundGap seconds after the last), sends walker 0 to that key of the
+// choice (teleporting it there first when no choice was set yet), and records the choice and
+// the time.
+void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
 {
-    if (a == self->choice && b == self->keyIndex) return;
-    // A sound for an episode: the first-time one once it is done, else its own, no more often
-    // than the gap allows.
-    if (a != self->walkerChoice && a > 0) {
-        KeyRecord* slot = 0;
-        if (g_saveData->episodes[a].flags & 1) {
-            s32 fl = g_saveData->optionFlags;
-            if (!(fl & 2)) {
-                g_saveData->optionFlags = fl | 2;
-                slot = &g_defaultChoiceSound;
+    if (choice == self->choice && keyIndex == self->keyIndex) return;
+    // The voice line for an episode.
+    if (choice != self->walkerChoice && choice > 0) {
+        KeyRecord* line = 0;
+        if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
+            s32 optionFlags = g_saveData->optionFlags;
+            if (!(optionFlags & 2)) {
+                g_saveData->optionFlags = optionFlags | 2;
+                line = &g_defaultChoiceSound;
             }
         } else {
-            f32 t = g_gameClock.time;
-            if (g_choiceSoundGap <= t - g_selectionCaption.lastAt) {
-                g_selectionCaption.lastAt = t;
-                slot = &g_choiceSounds[a];
+            f32 now = g_gameClock.time;
+            if (g_choiceSoundGap <= now - g_selectionCaption.lastAt) {
+                g_selectionCaption.lastAt = now;
+                line = &g_choiceSounds[choice];
             }
         }
-        if (slot) {
-            OpenKeyRecord(slot);
+        if (line) {
+            OpenKeyRecord(line);
             g_streamVoiceActive = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).
-    void* h = self->walkers[0].walker;
-    if (h) {
-        if (self->choice == -1) {
-            if (a != 0) {
-                TeleportStateWalker((StateWalker*)h, g_choiceKeys[a].targetKey);
-                SetStateWalkerTarget(self->walkers[0].walker, g_choiceKeys[a].walkerKey);
+    StateWalker* walker = self->walkers[0].walker;
+    if (walker) {
+        if (self->choice == CHOICE_NONE) {
+            if (choice != CHOICE_MOVIES) {
+                TeleportStateWalker(walker, g_choiceKeys[choice].targetKey);
+                SetStateWalkerTarget(self->walkers[0].walker, g_choiceKeys[choice].walkerKey);
             }
         } else {
-            // address arithmetic over a variable index
-            SetStateWalkerTarget((StateWalker*)h, *(s32*)((u8*)g_choiceKeys + (a * 8 + b * 4)));
+            // Word keyIndex of the choice's keys, as byte arithmetic: indexing (&walkerKey)[keyIndex]
+            // or ((s32*)g_choiceKeys)[choice * 2 + keyIndex] orders the address sum differently.
+            SetStateWalkerTarget(walker, *(s32*)((u8*)g_choiceKeys + (choice * 8 + keyIndex * 4)));
         }
     }
-    self->choice = a;
-    self->keyIndex = b;
+    self->choice = choice;
+    self->keyIndex = keyIndex;
     self->choiceTime = g_gameClock.time;
 }
 
-// Sets up the screen element text with font 2 if loaded, no hold time, no node, a fixed colour and
-// the last sound time set back by the choice sound gap.
+// Slot of the selection caption set-up: text element, font 2's frame when that font is loaded,
+// no hold time, no node, its colour, no voice playing, and the voice timer already past the gap.
 void InitSelectionCaption(ObjectScreenCaption* self)
 {
     SetupScreenElementText(self);
@@ -400,18 +436,19 @@ void InitSelectionCaption(ObjectScreenCaption* self)
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->node = 0;
-    *(u32*)self->rgba.c = 0xDF7F7F7F;
+    *(u32*)self->rgba.c = SELECTION_TEXT_COLOR;
     self->sound = 0;
     self->lastAt = -g_choiceSoundGap;
 }
 
-// If the caption is open, finds the object with id 0x4FD and pushes its camera controller.
+// Puts back the hideout view: while the caption is open, pushes the camera controller of the
+// object SELECTION_CAMERA_OBJECT_ID.
 void RestoreSelectionCaptionCamera(ObjectScreenCaption* self)
 {
     if (self->open != 0) {
-        LookupObject* p = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, 0x4FD, 0);
-        if (p != 0) {
-            PushObjectCameraController(p);
+        LookupObject* cameraObject = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, SELECTION_CAMERA_OBJECT_ID, 0);
+        if (cameraObject != 0) {
+            PushObjectCameraController(cameraObject);
         }
     }
 }
@@ -422,10 +459,12 @@ void UpdateSelectionCaption(ObjectScreenCaption* self)
     UpdateScreenElementSlide(self);
 }
 
-// Input of the selection caption: (with no step sequence running) starts a pending sequence (saving
-// the memory card for the first) and refreshes captions. With key index 1 and the walker arrived
-// (or 0.3 s) it pushes the grid selector or the map screen list. Once arrived, 0x800 (or no pad for
-// 5 s) opens pause page 0x17, 0x140 confirms, else it moves the choice.
+// Slot of the selection caption's input, every frame while it is on top: keeps the voice stream
+// fed; then, unless the letterbox is up or a step sequence is running, starts a pending sequence
+// (saving to the memory card before the first) and refreshes the captions. Once a choice is
+// confirmed and walker 0 has arrived (or 0.3 s passed) it opens the movie selector or the
+// episode's level list. Otherwise, with walker 0 arrived, Start (or no pad for 5 s) opens the
+// options page of the pause menu, Cross or Select confirms, and the d-pad moves the choice.
 void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
 {
     if (self->node == 0) {
@@ -441,29 +480,30 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         }
         self->sound = HasStreamVoice();
     }
-    if (D_00272420 != 0) {
+    if (g_letterboxMode != 0) {
         return;
     }
     if (g_activeStepSequence != 0) {
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    CurrentPlacedObject* o = (CurrentPlacedObject*)self->node;
-    StateWalker* p = o->walkers[0].walker;
-    if (o->pendingSequence != 0) {
-        if (o->pendingSequence == o->sequences[0]) {
+    CurrentPlacedObject* hideout = (CurrentPlacedObject*)self->node;
+    StateWalker* walker = hideout->walkers[0].walker;
+    if (hideout->pendingSequence != 0) {
+        if (hideout->pendingSequence == hideout->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
-        ChooseStepSequenceState((StepSequence*)o->pendingSequence);
-        o->pendingSequence = 0;
+        ChooseStepSequenceState((StepSequence*)hideout->pendingSequence);
+        hideout->pendingSequence = 0;
     }
-    ShowCurrentObjectCaptions(o);
-    // Confirmed and arrived (or 0.3 s on): the movie selector for choice 0, the episode's level
+    ShowCurrentObjectCaptions(hideout);
+    // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's level
     // list otherwise.
-    f32 delay = 0.3f;
-    if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - o->choiceTime)) {
-        s32 idx = o->choice;
-        if (idx == 0) {
+    f32 arriveTimeout = 0.3f;
+    if (hideout->keyIndex == CHOICE_KEY_CONFIRMED
+        && (walker->currentEntry == walker->index || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
+        s32 choice = hideout->choice;
+        if (choice == CHOICE_MOVIES) {
             if (g_movieSelector.mode != 0) {
                 return;
             }
@@ -473,38 +513,39 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         if (g_mapScreenList.mode != 0) {
             return;
         }
-        g_mapScreenList.current = g_mapScreenList.nodes[idx];
+        g_mapScreenList.current = g_mapScreenList.nodes[choice];
         PushStackElement(&g_elementStack, &g_mapScreenList);
         return;
     }
     // Arrived: the pause menu, confirming the choice, or moving it.
-    if (p->currentEntry != p->index) {
+    if (walker->currentEntry != walker->index) {
         return;
     }
-    if ((pad->flags & 0x800) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(pad, 0x800);
+    if ((pad->flags & PAD_BUTTON_START)
+        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, PAD_BUTTON_START);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((pad->flags & 0x140) != 0) {
-        ClearPadPressedBits(pad, 0x140);
-        ConfirmCurrentObjectChoice(o);
+    if ((pad->flags & SELECTION_CONFIRM_BUTTONS) != 0) {
+        ClearPadPressedBits(pad, SELECTION_CONFIRM_BUTTONS);
+        ConfirmCurrentObjectChoice(hideout);
         return;
     }
-    MoveCurrentObjectChoice(o, pad);
+    MoveCurrentObjectChoice(hideout, pad);
 }
 
-// Opens or closes the selection caption (no-op if already so). Opening selects the node's current
-// choice and sets the pad select flags; closing stops the voice stream, clears the flags and closes
-// the caption and the copied text caption.
-void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v)
+// Slot of the selection caption's opening and closing (nothing if already so). Opening reselects
+// the hideout's current choice and takes the pad's select repeat; closing stops the voice stream,
+// releases the pad and hides this caption and the copied text caption.
+void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open)
 {
-    s32 flag = (v != 0);
-    if (flag != (self->open == 0)) {
+    s32 opening = (open != 0);
+    if (opening != (self->open == 0)) {
         return;
     }
-    if (v != 0) {
-        SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, 0);
+    if (open != 0) {
+        SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, CHOICE_KEY_WALK);
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
     } else {
@@ -516,54 +557,58 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v)
         self->vt->hide(self);
         g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
     }
-    self->open = v;
+    self->open = open;
 }
 
-// Draws the selection caption when it has a node and text: its frame with alpha applied, and the
-// text, scaled by a pulse (between 0.9 and 1) driven by the elapsed time.
+// Slot of the selection caption's drawing, every frame: when it has a node and text, draws its
+// frame (box colour and frame colour faded by the element's blend) and its text centred in the
+// box, the text's scale pulsing between 0.9 and 1 with the elapsed time.
 void DrawSelectionCaption(ObjectScreenCaption* self)
 {
-    S32P frameColor;
-    LayoutBuilder out;
-    S32P slot;
-    u8 loc[0xB0];
+    S32P boxColor;
+    LayoutBuilder layout;
+    S32P color;
+    TextReader reader;
 
     if (self->node != 0 && self->text[0] != 0) {
-        // The frame, faded by the element's blend.
-        frameColor = self->colorWord;
-        ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
-        f32 p = self->w;
-        f32 q = self->h;
-        s32 held = frameColor.v;
-        out.Pos(self->x, self->y);
-        out.Size(p, q);
-        slot.v = held;
-        out.Color(&slot.v);
-        out.SetHorizontalAlign(TEXT_ALIGN_CENTER);
-        out.SetVerticalAlign(TEXT_ALIGN_CENTER);
+        // The box, faded by the element's blend (byte 3 is the alpha).
+        boxColor = self->colorWord;
+        FadeColorAlpha(&boxColor, self->blend);
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 boxColorBits = boxColor.v;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        color.v = boxColorBits;
+        layout.Color(&color.v);
+        layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
+        layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
 
-        FrameStyle* h = self->frame;
-        if (h != 0) {
-            slot = *(S32P*)&h->color;
-            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
-            CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = slot;
+        // The frame, its colour faded for the draw and then put back.
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            color = *(S32P*)&frame->color;
+            // Written out: FadeColorAlpha on the frame's colour in memory compiles 4 bytes longer.
+            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            *(S32P*)&self->frame->color = color;
         }
-        // The text, pulsing between 0.9 and 1 of its scale.
-        f32 r = Sine(g_elapsedTime * 10.0f);
-        f32 t = r * 0.5f + 0.5f;
-        f32 k = (1.0f - t) * 0.9f + t;
-        f32 v = self->scale * k;
-        PushFontScale(self->font, v, v);
-        InitTextReader((TextReader*)loc, &self->text[0], self->font);
-        DrawAlignedText((TextReader*)loc, &out, 0, &g_gsPacketWriter);
+        // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
+        // factor = lerp(0.9, 1, pulse).
+        f32 sine = Sine(g_elapsedTime * 10.0f);
+        f32 pulse = sine * 0.5f + 0.5f;
+        f32 factor = (1.0f - pulse) * 0.9f + pulse;
+        f32 scale = self->scale * factor;
+        PushFontScale(self->font, scale, scale);
+        InitTextReader(&reader, &self->text[0], self->font);
+        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
 
-// Sets the grid selector up: text element, the frame from font 2 (if loaded), a clone of its font,
-// its colour (0xDF7F7F7F) and its size, computed from the font heights and four cells of font 4 at
-// scale 1.3, plus margins (60 high, 90 wide).
+// Slot of the movie selector's set-up: text element, font 2's frame when that font is loaded, a
+// copy of its font, its colour, and its size: the title line plus four rows and four columns of
+// font 4's cells at 1.3 times their size, plus margins (60 high, 90 wide).
 void InitMovieSelector(MovieSelector* self)
 {
     SetupScreenElementText(self);
@@ -574,19 +619,15 @@ void InitMovieSelector(MovieSelector* self)
     Font* font = self->font;
     f32 height = 60.0f;
     f32 width = 90.0f;
-    const FontVt* vt = font->vt;
-    // the class's this-adjustment from its vtable, not a field
-    Font* n = vt->clone((Font*)((u8*)font + vt->adj1), 1.0f, 1.0f);
-    self->font = n;
-    self->color = 0xDF7F7F7F;
-    height = (f32)n->height * n->sy + height;
+    Font* titleFont = font->Clone(1.0f, 1.0f);
+    self->font = titleFont;
+    self->color = SELECTION_TEXT_COLOR;
+    height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(4);
     PushFontScale(cellFont, 1.3f, 1.3f);
-    const FontVt* v = cellFont->vt;
-    // the class's this-adjustment from its vtable, not a field
-    f32 r = v->width((Font*)((u8*)cellFont + v->adj3), 0x5F);
-    width = r * 4.0f + width;
-    height = height + (f32)cellFont->height * cellFont->sy * 4.0f;
+    f32 cellWidth = cellFont->Width('_');
+    width = cellWidth * MOVIE_GRID_SIDE + width;
+    height = height + (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
     PopFontScale(cellFont);
     SetScreenElementSize(self, width, height);
 }
@@ -603,18 +644,20 @@ u32 IsMovieUnlocked(u32 movie)
     return g_saveData->unlockedMovies & mask;
 }
 
-// Input of the movie selector: the buttons 0x9B0 (or no pad for 5 s) close it; Cross plays the
-// cursor's movie if it is unlocked, else plays sound 0x7B; the d-pad or stick steps move the
-// cursor around the 4x4 grid with wrap-around (a horizontal step off an edge also moves a row),
-// playing sound 0x79.
+// Slot of the movie selector's input, every frame while it is on top: Start, Select, Square,
+// Circle or Triangle (or no pad, past 5 s of the level clock) closes it; Cross plays the
+// cursor's movie when it is unlocked, else gives the refusal sound; a d-pad or stick step moves
+// the cursor around the 4x4 grid with wrap-around (a horizontal step off a row's end also moves
+// a row), with the cursor sound.
 void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 {
     s32 stepX;
     s32 stepY;
 
     // Close, or play the cursor's movie.
-    if ((pad->flags & 0x9B0) != 0 || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(pad, 0x9B0);
+    if ((pad->flags & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
+        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;
     }
@@ -624,7 +667,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
             QueueMovieByIndex(self->cursor);
             return;
         }
-        StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     // Move the cursor; stepping off a row's end moves to the next or previous row.
@@ -637,130 +680,141 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
     pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
     {
-        s32 n = self->cursor;
-        s32 q = n / 4;
-        s32 r = n % 4;
-        if (stepX < 0 && r == 0)
+        s32 cursor = self->cursor;
+        s32 row = cursor / MOVIE_GRID_SIDE;
+        s32 column = cursor % MOVIE_GRID_SIDE;
+        if (stepX < 0 && column == 0)
             stepY = -1;
-        if (stepX > 0 && r == 3)
+        if (stepX > 0 && column == MOVIE_GRID_SIDE - 1)
             stepY = 1;
-        s32 dy = stepY + 4;
-        s32 dx = stepX + 4;
-        q = (q + dy) % 4;
-        r = (r + dx) % 4;
-        self->cursor = q * 4 + r;
+        // Add a whole side first so that a step of -1 stays positive before the modulo.
+        s32 rowStep = stepY + MOVIE_GRID_SIDE;
+        s32 columnStep = stepX + MOVIE_GRID_SIDE;
+        row = (row + rowStep) % MOVIE_GRID_SIDE;
+        column = (column + columnStep) % MOVIE_GRID_SIDE;
+        self->cursor = row * MOVIE_GRID_SIDE + column;
     }
-    StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
-// Opens or closes the movie selector (no-op if already so). Opening sets the pad select flags,
-// shows it and puts the cursor on the last movie unlocked; closing clears the flags and hides it.
-void SetMovieSelectorOpen(MovieSelector* self, s32 flag)
+// Slot of the movie selector's opening and closing (nothing if already so). Opening takes the
+// pad's select repeat, shows it and places the cursor; closing releases the pad and hides it.
+void SetMovieSelectorOpen(MovieSelector* self, s32 open)
 {
-    if ((flag != 0) != (self->open == 0)) {
+    if ((open != 0) != (self->open == 0)) {
         return;
     }
-    if (flag != 0) {
-        s32 bit = MOVIE_COUNT - 1;
+    if (open != 0) {
+        s32 movie = MOVIE_COUNT - 1;
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
         self->vt->show(self);
+        // The search for the last movie unlocked starts from a mask that is already the last
+        // movie's unlock test (its bit, or 0): so the cursor lands on the last movie when it is
+        // unlocked, and on movie 0 otherwise.
         s32 mask = IsMovieUnlocked(MOVIE_COUNT - 1);
-        GameProgress* g = g_saveData;
-        for (; bit > 0; bit--) {
-            if (g->unlockedMovies & mask) {
+        GameProgress* progress = g_saveData;
+        for (; movie > 0; movie--) {
+            if (progress->unlockedMovies & mask) {
                 break;
             }
             mask >>= 1;
         }
-        self->cursor = bit;
+        self->cursor = movie;
     } else {
         ClearPadSelectFlags(1);
         self->vt->hide(self);
     }
-    self->open = flag;
+    self->open = open;
 }
 
 // One scale for both axes: the argument goes straight into $f12 and $f13 (an inline's unmodified
 // parameter is its constant), so no pseudo of the push's 1.3 is left for the loop's 1.3 to copy.
 inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s); }
 
-// Draws the movie selector: the frame (with the element's alpha applied to its colour), the title
-// of the cursor's movie ("???" until it is unlocked), sixteen cells of letters 'a'..'p' (an
-// underscore for a locked movie) with the cursor's cell pulsing in size, and a line under the
+// Slot of the movie selector's drawing, every frame: the box and frame (their colours faded by the
+// element's blend), the title of the cursor's movie ("???" until it is unlocked), the 4x4 grid of
+// letters 'a'..'p' (an underscore for a locked movie) in font 4 at 1.3 times its size, the
+// cursor's cell pulsing between 0.9 and 1 of that, and a line in the frame's colour under the
 // title.
 void DrawMovieSelector(MovieSelector* self)
 {
-    S32P frameColor;
-    LayoutBuilder out;
+    S32P boxColor;
+    LayoutBuilder layout;
 
-    frameColor = self->colorWord;
-    ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
-    f32 p = self->w;
-    f32 q = self->h;
-    s32 held = frameColor.v;
-    out.Pos(self->x, self->y);
-    out.Size(p, q);
+    boxColor = self->colorWord;
+    FadeColorAlpha(&boxColor, self->blend);
+    f32 width = self->w;
+    f32 height = self->h;
+    s32 boxColorBits = boxColor.v;
+    layout.Pos(self->x, self->y);
+    layout.Size(width, height);
     {
         // The colour word's slot, reused below for the frame's own colour; its address is named
         // (retail computes it into a register in this block, which gcse then reuses for the
         // string and the line's colour at the same offset).
         S32P slot;
-        slot.v = held;
+        slot.v = boxColorBits;
         s32* color = &slot.v;
-        out.Color(color);
-        out.SetHorizontalAlign(TEXT_ALIGN_CENTER);
-        out.SetVerticalAlign(TEXT_ALIGN_START);
-        FrameStyle* h = self->frame;
-        if (h != 0) {
-            slot = *(S32P*)&h->color;
-            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
-            CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
+        layout.Color(color);
+        layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        // The frame, its colour faded for the draw and then put back.
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            slot = *(S32P*)&frame->color;
+            // Written out: FadeColorAlpha on the frame's colour in memory compiles differently.
+            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }
     }
+    // The title, at the top of the box.
     const char* title = "???";
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
-    LayoutBuilder* o = &out;
+    LayoutBuilder* textLayout = &layout;
     f32 half = 0.5f;
-    DrawFontString(self->font, title, o, 0, &g_gsPacketWriter);
-    f32 left = 18.0f;
-    f32 gap = 12.0f;
-    Font* f = GetFontById(4);
-    PushUniformFontScale(f, 1.3f);
-    f32 cellW = f->Width('_');
-    f32 cellH = (f32)f->height * f->sy;
-    f32 y0 = self->y + (f32)self->font->height * self->font->sy + gap + cellH * half;
-    f32 x0 = self->x + left + cellW * half;
-    f32 dx = f->Width('_') + left;
-    f32 dy = (f32)f->height * f->sy + gap;
-    out.w = 0;
-    out.h = 0;
-    o->horizontalAlign = TEXT_ALIGN_CENTER;
-    o->verticalAlign = TEXT_ALIGN_CENTER;
-    for (s32 i = 0; i < 4; i++) {
-        f32 y = y0 + (f32)i * dy;
-        for (s32 j = 0; j < 4; j++) {
-            f32 x = x0 + (f32)j * dx;
-            s32 n = i * 4 + j;
-            char s[2] = { IsMovieUnlocked(n) != 0 ? 'a' + n : '_', 0 };
-            out.x = x;
-            out.y = y;
-            f32 k = 1.0f;
-            if (n == self->cursor)
-                k = (k - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
-            f32 v = self->blend * (k * 1.3f);
-            PushFontScale(f, v, v);
-            DrawFontString(f, s, &out, 0, &g_gsPacketWriter);
-            PopFontScale(f);
+    DrawFontString(self->font, title, textLayout, 0, &g_gsPacketWriter);
+    // The grid: cells of one underscore's width and one line's height, 18 apart across and 12
+    // down, starting under the title; each letter is centred on its cell.
+    f32 columnGap = 18.0f;
+    f32 rowGap = 12.0f;
+    Font* cellFont = GetFontById(4);
+    PushUniformFontScale(cellFont, 1.3f);
+    f32 cellWidth = cellFont->Width('_');
+    f32 cellHeight = (f32)cellFont->height * cellFont->sy;
+    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * half;
+    f32 firstColumnX = self->x + columnGap + cellWidth * half;
+    f32 columnPitch = cellFont->Width('_') + columnGap;
+    f32 rowPitch = (f32)cellFont->height * cellFont->sy + rowGap;
+    layout.w = 0;
+    layout.h = 0;
+    textLayout->horizontalAlign = TEXT_ALIGN_CENTER;
+    textLayout->verticalAlign = TEXT_ALIGN_CENTER;
+    for (s32 row = 0; row < MOVIE_GRID_SIDE; row++) {
+        f32 y = firstRowY + (f32)row * rowPitch;
+        for (s32 column = 0; column < MOVIE_GRID_SIDE; column++) {
+            f32 x = firstColumnX + (f32)column * columnPitch;
+            s32 movie = row * MOVIE_GRID_SIDE + column;
+            char letter[2] = { IsMovieUnlocked(movie) != 0 ? 'a' + movie : '_', 0 };
+            layout.x = x;
+            layout.y = y;
+            // The cursor's cell: factor = 1 - (1 - pulse) / 10, pulse = sin(10 t) / 2 + 1/2.
+            f32 factor = 1.0f;
+            if (movie == self->cursor)
+                factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
+            f32 scale = self->blend * (factor * 1.3f);
+            PushFontScale(cellFont, scale, scale);
+            DrawFontString(cellFont, letter, &layout, 0, &g_gsPacketWriter);
+            PopFontScale(cellFont);
         }
     }
-    PopFontScale(f);
-    s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.45454547f + 1936.0f) * 16.0f);
-    S32P slot = *(S32P*)&g_movieSelectorFrame.color;
-    DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
-                    &slot, 0);
+    PopFontScale(cellFont);
+    // The line under the title, one unit above the title's bottom, across the box.
+    s32 lineY = ScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
+    S32P lineColor = *(S32P*)&g_movieSelectorFrame.color;
+    DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }
 
 // The file's .data, in retail's order from 0x262718. The two styles are built by the static

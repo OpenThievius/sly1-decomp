@@ -84,26 +84,62 @@ typedef void (*EndFillFn)(Collider* body, s32 flags, s32 size, void* extra, f32*
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
+// The size of one drawn part record (TextureRenderObject::drawParts) and of the zeroed head of the
+// part draw frame, and the frame's kind word [inference: DrawPlacedObjectParts is its one writer].
+#define PART_DRAW_RECORD_SIZE 0x70
+#define PART_DRAW_FRAME_HEAD_SIZE 0x80
+#define PART_DRAW_FRAME_KIND 3
+#define VIF_UNPACK_V4_32 0xC    // VIF UNPACK format: four 32-bit words per quadword
+
+// What cut a pivot step short (PivotActiveSet): nothing (a full step), an at-low or at-high item
+// whose residual reached 0 (it rejoins the active list), or an active item whose value reached 0
+// or its limit (it leaves for the at-low or at-high list).
+enum ActiveSetStepStop {
+    ACTIVE_SET_STOP_NONE = 0,
+    ACTIVE_SET_STOP_LOW_RESIDUAL = 1,
+    ACTIVE_SET_STOP_ACTIVE_AT_ZERO = 2,
+    ACTIVE_SET_STOP_HIGH_RESIDUAL = 3,
+    ACTIVE_SET_STOP_ACTIVE_AT_LIMIT = 4,
+};
+
+#define ACTIVE_SET_MAX_PIVOTS 10            // pivot rounds of one PivotActiveSet call
+#define ACTIVE_SET_EPSILON 0.0001f          // changes and values smaller than this count as 0
+#define ACTIVE_SET_ENTER_RESIDUAL (-0.01f)  // a pending item's residual must be below this to enter
+#define FRICTION_MIN_SLIDE_SQ 0.01f         // squared sliding speed a contact needs to get friction
+#define FRICTION_HANDLER_SLOT 0x108         // the collider slot whose handler can clamp a friction item
+#define FRICTION_HANDLER_FLAG 0x10          // added to the flags the handler gets for a friction item
+// A body's table slots BuildContactItemRows calls: the rows of its response to the contact's unit
+// impulse, then the rows of each of its parts [inference: from what the two are handed].
+#define BODY_SLOT_CONTACT_ROWS 58
+#define BODY_SLOT_PART_ROWS 59
+
+// The solver's item number index.
+static inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)
+{
+    return (ActiveSetItem*)self->items + index;
+}
+
 // The file's .data: the view matrix DrawPlacedObjectParts multiplies the object's transform by.
 Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { -1.0f, -1.0f, 0.0f, 1.0f } } };
 
-// Deferred draw callback of a placed object with a model: sends the object's first DMA packet,
-// builds the transform of the view (clip matrix times the object's draw range matrix), draws each
-// of its 0x70-byte parts (DrawModelPart) and sends the second packet.
+// Deferred draw callback of a placed object with a model (QueuePlacedObjectDraw queues it): sends
+// the object's first DMA packet, uploads the view matrix (the unit-square-to-clip matrix times the
+// object's draw range projection) to VU1 memory 4, draws each of its parts (DrawModelPart) and
+// sends the second packet.
 void DrawPlacedObjectParts(DeferredRequest* self)
 {
     PartDrawFrame frame;
-    s32 i;
-    u8* base = (u8*)&g_vifPacketWriter;
+    s32 partIndex;
+    u8* writer = (u8*)&g_vifPacketWriter;
     TextureRenderObject* object = (TextureRenderObject*)self->arg;
-    AddDmaRefTag((PacketWriter*)base, object->firstPacketQwc, object->firstPacket);
-    FillMemory(&frame, 0, 0x80);
-    frame.kind = 3;
+    AddDmaRefTag((PacketWriter*)writer, object->firstPacketQwc, object->firstPacket);
+    FillMemory(&frame, 0, PART_DRAW_FRAME_HEAD_SIZE);
+    frame.kind = PART_DRAW_FRAME_KIND;
     frame.fn = (void*)DrawModelPart;
     frame.copy = self->block;
     frame.object = object;
     frame.record = object->model;
-    i = 0;
+    partIndex = 0;
     // retail's call passes the frame's own rows as the result's place, which an assignment of the
     // returned matrix does not
     ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(frame.product, &g_unitSquareToClipMatrix, &((RangeRecord*)object->drawRange)->viewProjection);
@@ -113,52 +149,44 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     frame.matrix[3] = frame.product[3];
     BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
     WriteVifBaseOffset((PacketWriter*)&g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)frame.matrix, 4);
+    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)frame.matrix, 4);
     CloseDmaTag((PacketWriter*)&g_vifPacketWriter);
     if (object->drawPartCount > 0) {
-        s32 off = 0;
+        s32 partOffset = 0;
         do {
-            i++;
+            partIndex++;
             // address arithmetic over a variable index
-            frame.part = (u8*)object->drawParts + off;
+            frame.part = (u8*)object->drawParts + partOffset;
             DrawModelPart((PartDrawRequest*)&frame);
-            off += 0x70;
-        } while (i < object->drawPartCount);
+            partOffset += PART_DRAW_RECORD_SIZE;
+        } while (partIndex < object->drawPartCount);
     }
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
 }
 
-// A ListFrame (list_iter.h) as RunActiveSetSolver builds it, word by word.
-struct ListFrameWords {
-    s32 list;
-    s32 cursor;
-    s32 link;
-    s32 prev;
-};
-
 // Sets up the solver for count constraints: clears the record, allocates (from back memory) room
-// for twice as many items of 0x60 bytes, the item lists linked at +0x4C, and the square matrices
-// and vectors the pivoting uses.
+// for twice as many items, the item lists, and the square matrices and vectors the pivoting uses.
 void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
 {
-    (void)FillMemory(self, 0, 0x50);
-    s32 n = count << 1;
-    self->slots = n;
-    s32 size = 0x60 * n;
-    self->items = (u8*)AllocateBackMemory(size);
-    (void)FillMemory(self->items, 0, size);
-    SetListLinkOffset(&self->active, 0x4C);
-    SetListLinkOffset(&self->atLow, 0x4C);
-    SetListLinkOffset(&self->atHigh, 0x4C);
-    SetListLinkOffset(&self->pending, 0x4C);
-    s32 sq = (n * n) << 2;
-    self->matrix = (f32*)AllocateBackMemory(sq);
-    self->factor = (f32*)AllocateBackMemory(sq);
+    (void)FillMemory(self, 0, sizeof(ActiveSetSolver));
+    s32 slots = count << 1;
+    self->slots = slots;
+    s32 itemBytes = sizeof(ActiveSetItem) * slots;
+    self->items = (u8*)AllocateBackMemory(itemBytes);
+    (void)FillMemory(self->items, 0, itemBytes);
+    SetListLinkOffset(&self->active, ACTIVE_SET_ITEM_LINK);
+    SetListLinkOffset(&self->atLow, ACTIVE_SET_ITEM_LINK);
+    SetListLinkOffset(&self->atHigh, ACTIVE_SET_ITEM_LINK);
+    SetListLinkOffset(&self->pending, ACTIVE_SET_ITEM_LINK);
+    s32 matrixBytes = (slots * slots) << 2;
+    self->matrix = (f32*)AllocateBackMemory(matrixBytes);
+    self->factor = (f32*)AllocateBackMemory(matrixBytes);
     self->rhs = (f32*)AllocateBackMemory(count << 3);
     self->solution = (f32*)AllocateBackMemory(count << 3);
 }
 
-// Empties the solver's lists, clears every item and puts all items back in the pending list.
+// Empties the solver's lists, clears every item's value, residual and link, and puts all items back
+// in the pending list.
 void ResetActiveSetSolver(ActiveSetSolver* self)
 {
     s32 i;
@@ -168,7 +196,7 @@ void ResetActiveSetSolver(ActiveSetSolver* self)
     ClearList(&self->atHigh);
     ClearList(&self->pending);
     for (i = 0; i < self->count; i++) {
-        ActiveSetItem* item = (ActiveSetItem*)(self->items + i * 0x60);
+        ActiveSetItem* item = SolverItem(self, i);
         item->x = item->val = 0.0f;
         (void)FillMemory(&item->next, 0, 8);
         AppendToList(&self->pending, item);
@@ -180,7 +208,7 @@ void ResetActiveSetSolver(ActiveSetSolver* self)
 void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
 {
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* other = (ActiveSetItem*)(self->items + i * 0x60);
+        ActiveSetItem* other = SolverItem(self, i);
         f32* row = other->row;
         if (row != 0) {
             Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(item->axis), Vu0::Vec::Of(other->axes[((BodyContact*)item->owner)->axesIndex]));
@@ -191,63 +219,65 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
     self->count++;
 }
 
-// Fills in what the solver needs of a constraint item the first time it is used: for each body of
-// its contact the rows of that body's response to a unit impulse (the bodies' slots 58 and 59),
-// then the axes (relative point velocity of the bodies at each other constraint's contact) and
-// its own row of dot products against every item's axis.
+// Fills in what the solver needs of a constraint item the first time it is used (RunActiveSetSolver):
+// for each body of its contact the rows of that body's response to a unit impulse (the bodies'
+// table slots BODY_SLOT_CONTACT_ROWS and BODY_SLOT_PART_ROWS), then the axes (relative point
+// velocity of the bodies at each other constraint's contact) and its own row of dot products
+// against every item's axis.
 void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists)
 {
     BodyContact* contact = (BodyContact*)item->owner;
     for (s32 i = 0; i < 2; i++) {
         Collider* body = contact->end[i].body;
         if (body != 0 && body->solverIndex >= 0) {
-            s32 idx = body->solverIndex;
-            f32* rows = (f32*)AllocateZeroedBackMemory(sizes[idx] << 5);
+            s32 group = body->solverIndex;
+            f32* rows = (f32*)AllocateZeroedBackMemory(sizes[group] << 5);
             item->rows[i] = rows;
-            ((EndRowsFn*)body->desc)[58](body, flags, contact, i, item, rows);
-            ((EndFillFn*)body->desc)[59](body, flags, sizes[idx], lists[idx], rows);
+            ((EndRowsFn*)body->desc)[BODY_SLOT_CONTACT_ROWS](body, flags, contact, i, item, rows);
+            ((EndFillFn*)body->desc)[BODY_SLOT_PART_ROWS](body, flags, sizes[group], lists[group], rows);
         }
     }
     Vec4* axes = (Vec4*)AllocateBackMemory(contactCount << 4);
     item->axes = (u8(*)[16])axes;
-    Vec4 out[2];
+    Vec4 endVelocity[2];
     for (s32 i = 0; i < contactCount; i++, axes++) {
         ContactEnd* ends = contacts[i]->end;
-        for (s32 j = 0; j < 2; j++) {
-            Collider* body = ends[j].body;
+        for (s32 endIndex = 0; endIndex < 2; endIndex++) {
+            Collider* body = ends[endIndex].body;
             if (body == 0 || body->solverIndex < 0) {
-                Vu0::Q(out[j]) = Vu0::Zero();
+                Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             } else if (body == contact->end[0].body) {
-                Collider* part = ends[j].part;
+                Collider* part = ends[endIndex].part;
                 // address arithmetic over a variable index
-                ComputeColliderPointVelocity(part, &ends[j].point, (ImpulseRow*)((u8*)item->rows[0] + (part->index << 5)), &out[j]);
+                ComputeColliderPointVelocity(part, &ends[endIndex].point, (ImpulseRow*)((u8*)item->rows[0] + (part->index << 5)), &endVelocity[endIndex]);
             } else if (body == contact->end[1].body) {
-                Collider* part = ends[j].part;
+                Collider* part = ends[endIndex].part;
                 // address arithmetic over a variable index
-                ComputeColliderPointVelocity(part, &ends[j].point, (ImpulseRow*)((u8*)item->rows[1] + (part->index << 5)), &out[j]);
+                ComputeColliderPointVelocity(part, &ends[endIndex].point, (ImpulseRow*)((u8*)item->rows[1] + (part->index << 5)), &endVelocity[endIndex]);
             } else {
-                Vu0::Q(out[j]) = Vu0::Zero();
+                Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             }
         }
-        Vu0::Q(*axes) = Vu0::Sub(Vu0::Vec::Of(out[0]), Vu0::Vec::Of(out[1])).q;
+        Vu0::Q(*axes) = Vu0::Sub(Vu0::Vec::Of(endVelocity[0]), Vu0::Vec::Of(endVelocity[1])).q;
     }
     f32* row = (f32*)AllocateBackMemory(self->slots << 2);
     item->row = row;
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* other = (ActiveSetItem*)(self->items + i * 0x60);
+        ActiveSetItem* other = SolverItem(self, i);
         *(u32*)row++ = Vu0::ToBits(Vu0::Dot(Vu0::Vec::Of(other->axis), Vu0::Vec::Of(((Vec4*)item->axes)[((BodyContact*)other->owner)->axesIndex])).q);
     }
 }
 
-// Brings item entering (if any) onto the active list, then up to 10 times solves the active items'
-// system and steps along the solution by the longest step (at most 1) before an item hits a
-// bound: an active item that does moves to the at-low or at-high list, one at a bound whose
-// residual turns the wrong way becomes active. Stops on a full step or when entering is dropped.
+// Brings item entering (if any) onto the active list, then up to ACTIVE_SET_MAX_PIVOTS times solves
+// the active items' system and steps along the solution by the longest step (at most 1) before an
+// item hits a bound: an active item that does moves to the at-low or at-high list, one at a bound
+// whose residual turns the wrong way becomes active. Stops on a full step or when entering is
+// dropped. Called by RunActiveSetSolver.
 void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
 {
     s32 iter;
-    ActiveSetItem* p;
-    ActiveSetItem* q;
+    ActiveSetItem* rowItem;
+    ActiveSetItem* columnItem;
     f32* solved;
     s32 i;
     if (entering) {
@@ -260,9 +290,9 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         // Gather the active items' coupling matrix and factor it
         {
             f32* out = self->matrix;
-            for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
-                for (q = (ActiveSetItem*)self->active.head; q; q = q->next) {
-                    *out = p->row[q - (ActiveSetItem*)self->items];
+            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+                for (columnItem = (ActiveSetItem*)self->active.head; columnItem; columnItem = columnItem->next) {
+                    *out = rowItem->row[columnItem - (ActiveSetItem*)self->items];
                     out++;
                 }
             }
@@ -271,8 +301,8 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         // Solve for the change of each active item's value that brings its residual to 0
         {
             f32* out = self->rhs;
-            for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
-                *out = -p->val;
+            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+                *out = -rowItem->val;
                 out++;
             }
         }
@@ -281,128 +311,131 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         for (i = 0; i < self->count; i++) {
             f32 sum = 0.0f;
             solved = self->solution;
-            for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
-                sum += *solved * p->row[i];
+            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+                sum += *solved * rowItem->row[i];
                 solved++;
             }
             ((ActiveSetItem*)self->items)[i].rate = sum;
         }
 
-        // The longest step (at most 1) before an active item reaches 0 (code 2) or its limit
-        // (code 4), or the residual of an item resting at a bound reaches 0 (codes 1 and 3)
+        // The longest step (at most 1) before an active item's value reaches 0 or its limit, or
+        // the residual of an item resting at a bound reaches 0
         ActiveSetItem* best = 0;
-        f32 bestT = 1.0f;
-        s32 code = 0;
+        f32 bestStep = 1.0f;
+        s32 stop = ACTIVE_SET_STOP_NONE;
         solved = self->solution;
-        for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
+        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
             f32 change = *solved;
             solved++;
-            if (p->kind != 2) {
-                if (0.0001f < change) {
-                    if (p->bounded != 0) {
-                        f32 t = (p->limit - p->x) / change;
-                        if (t < bestT) {
-                            bestT = t;
-                            best = p;
-                            code = 4;
+            if (rowItem->kind != ACTIVE_SET_KIND_EQUALITY) {
+                if (ACTIVE_SET_EPSILON < change) {
+                    if (rowItem->bounded != 0) {
+                        f32 step = (rowItem->limit - rowItem->x) / change;
+                        if (step < bestStep) {
+                            bestStep = step;
+                            best = rowItem;
+                            stop = ACTIVE_SET_STOP_ACTIVE_AT_LIMIT;
                         }
                     }
-                } else if (change < -0.0001f) {
-                    f32 t = -p->x / change;
-                    if (t < bestT) {
-                        bestT = t;
-                        best = p;
-                        code = 2;
+                } else if (change < -ACTIVE_SET_EPSILON) {
+                    f32 step = -rowItem->x / change;
+                    if (step < bestStep) {
+                        bestStep = step;
+                        best = rowItem;
+                        stop = ACTIVE_SET_STOP_ACTIVE_AT_ZERO;
                     }
                 }
             }
         }
-        for (ActiveSetItem* n = (ActiveSetItem*)self->atLow.head; n; n = n->next) {
-            f32 change = n->rate;
-            if (!(-0.0001f < change)) {
-                f32 t = -n->val / change;
-                if (t < bestT) {
-                    bestT = t;
-                    best = n;
-                    code = 1;
+        for (ActiveSetItem* resting = (ActiveSetItem*)self->atLow.head; resting; resting = resting->next) {
+            f32 change = resting->rate;
+            if (!(-ACTIVE_SET_EPSILON < change)) {
+                f32 step = -resting->val / change;
+                if (step < bestStep) {
+                    bestStep = step;
+                    best = resting;
+                    stop = ACTIVE_SET_STOP_LOW_RESIDUAL;
                 }
             }
         }
-        for (ActiveSetItem* n = (ActiveSetItem*)self->atHigh.head; n; n = n->next) {
-            f32 change = n->rate;
-            if (!(change < 0.0001f)) {
-                f32 t = -n->val / change;
-                if (t < bestT) {
-                    bestT = t;
-                    best = n;
-                    code = 3;
+        for (ActiveSetItem* resting = (ActiveSetItem*)self->atHigh.head; resting; resting = resting->next) {
+            f32 change = resting->rate;
+            if (!(change < ACTIVE_SET_EPSILON)) {
+                f32 step = -resting->val / change;
+                if (step < bestStep) {
+                    bestStep = step;
+                    best = resting;
+                    stop = ACTIVE_SET_STOP_HIGH_RESIDUAL;
                 }
             }
         }
         // Take the step
         for (i = 0; i < self->count; i++) {
-            ActiveSetItem* item = (ActiveSetItem*)self->items + i;
-            item->val += bestT * item->rate;
+            ActiveSetItem* item = SolverItem(self, i);
+            item->val += bestStep * item->rate;
         }
         {
             solved = self->solution;
-            for (p = (ActiveSetItem*)self->active.head; p; p = p->next) {
-                p->x += bestT * *solved;
+            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+                rowItem->x += bestStep * *solved;
                 solved++;
             }
         }
         // Move the item that cut the step short between the lists; a full step ends the pivot
-        switch (code) {
-        case 0:
+        switch (stop) {
+        case ACTIVE_SET_STOP_NONE:
             return;
-        case 2:
+        case ACTIVE_SET_STOP_ACTIVE_AT_ZERO:
             self->activeCount--;
             RemoveFromList(&self->active, best);
             AppendToList(&self->atLow, best);
             if (best == entering) return;
             break;
-        case 1:
+        case ACTIVE_SET_STOP_LOW_RESIDUAL:
             self->activeCount++;
             RemoveFromList(&self->atLow, best);
             AppendToList(&self->active, best);
             break;
-        case 4:
+        case ACTIVE_SET_STOP_ACTIVE_AT_LIMIT:
             self->activeCount--;
             RemoveFromList(&self->active, best);
             AppendToList(&self->atHigh, best);
             if (best == entering) return;
             break;
-        case 3:
+        case ACTIVE_SET_STOP_HIGH_RESIDUAL:
             self->activeCount++;
             RemoveFromList(&self->atHigh, best);
             AppendToList(&self->active, best);
             break;
         }
         iter++;
-    } while (iter < 10);
+    } while (iter < ACTIVE_SET_MAX_PIVOTS);
 }
 
 // Solves the constraint items for non-negative (or bounded) values: first activates all the
-// equality items (kind 2) and solves, then repeatedly picks the pending item whose residual is
-// most negative (below -0.01) and pivots it in, until none is left.
+// equality items and solves, then repeatedly picks the pending item whose residual is most
+// negative (below ACTIVE_SET_ENTER_RESIDUAL) and pivots it in, until none is left. Called by
+// AddFrictionItemsAndSolve and SolveActiveSetSystem.
 void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists)
 {
-    // Activate every equality item (kind 2) and solve for them
-    ListFrameWords fr;
-    ListFrame frame;
+    // Activate every equality item and solve for them, walking the pending list with a list frame
+    // (list_iter.h) since the walk unlinks items
+    WordListFrame walk;
+    // an unused frame: retail's stack keeps room for it (dropping it shrinks the frame by 16 bytes)
+    ListFrame unusedFrame;
     s32 pending = (s32)&self->pending;
-    fr.cursor = pending;
-    fr.list = pending;
-    s32 old = (s32)g_activeListFrames;
-    s32 link = ((ObjectList*)pending)->offset;
-    g_activeListFrames = (ListFrame*)&fr;
-    fr.prev = old;
+    walk.link = pending;
+    walk.list = pending;
+    s32 outerFrame = (s32)g_activeListFrames;
+    s32 linkOffset = ((ObjectList*)pending)->offset;
+    g_activeListFrames = (ListFrame*)&walk;
+    walk.prev = outerFrame;
     s32 head = *(s32*)pending;
-    fr.link = link;
-    fr.cursor = head + link;
+    walk.offset = linkOffset;
+    walk.link = head + linkOffset;
     ActiveSetItem* node = (ActiveSetItem*)head;
     while (node != 0) {
-        if (node->kind == 2) {
+        if (node->kind == ACTIVE_SET_KIND_EQUALITY) {
             if (node->row == 0) {
                 BuildContactItemRows(self, flags, node, contactCount, contacts, sizes, lists);
             }
@@ -410,28 +443,28 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
             AppendToList(&self->active, node);
             self->activeCount++;
         }
-        ActiveSetItem* next = *(ActiveSetItem**)fr.cursor;
-        s32 lk = fr.link;
-        fr.cursor = (s32)next + lk;
+        ActiveSetItem* next = *(ActiveSetItem**)walk.link;
+        s32 nextLinkOffset = walk.offset;
+        walk.link = (s32)next + nextLinkOffset;
         node = next;
     }
     PivotActiveSet(self, (ActiveSetItem*)0);
-    g_activeListFrames = (ListFrame*)fr.prev;
-    // Then pivot in the pending item with the most negative residual until none is below -0.01
+    g_activeListFrames = (ListFrame*)walk.prev;
+    // Then pivot in the pending item with the most negative residual until none is low enough
     for (;;) {
-        f32 best = -0.01f;
-        ActiveSetItem* sel = 0;
+        f32 lowest = ACTIVE_SET_ENTER_RESIDUAL;
+        ActiveSetItem* entering = 0;
         for (ActiveSetItem* item = (ActiveSetItem*)self->pending.head; item != 0; item = item->next) {
-            if (item->val < best) {
-                best = item->val;
-                sel = item;
+            if (item->val < lowest) {
+                lowest = item->val;
+                entering = item;
             }
         }
-        if (!sel) break;
-        if (sel->row == 0) {
-            BuildContactItemRows(self, flags, sel, contactCount, contacts, sizes, lists);
+        if (!entering) break;
+        if (entering->row == 0) {
+            BuildContactItemRows(self, flags, entering, contactCount, contacts, sizes, lists);
         }
-        PivotActiveSet(self, (ActiveSetItem*)sel);
+        PivotActiveSet(self, entering);
     }
 }
 
@@ -449,40 +482,42 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         // fastest along its surface
         s32 bestIndex = -1;
         Vu0::Q(best) = zero;
-        f32 top = 0.01f;
+        f32 bestSlideSq = FRICTION_MIN_SLIDE_SQ;
         BodyContact* bestContact = 0;
         for (s32 i = 0; i < contactCount; i++) {
-            ActiveSetItem* item = (ActiveSetItem*)(self->items + i * 0x60);
+            ActiveSetItem* item = SolverItem(self, i);
             if (item->twin != 0) {
                 continue;
             }
-            if (item->x < 0.0001f) {
+            if (item->x < ACTIVE_SET_EPSILON) {
                 continue;
             }
-            if (item->kind == 2) {
+            if (item->kind == ACTIVE_SET_KIND_EQUALITY) {
                 continue;
             }
             BodyContact* contact = contacts[i];
-            if (contact->friction < 0.0001f) {
+            if (contact->friction < ACTIVE_SET_EPSILON) {
                 continue;
             }
-            Vec4 acc;
-            Vu0::Q(acc) = Vu0::Q(contact->relativeVelocity);
-            for (s32 k = 0; k < self->count; k++) {
-                ActiveSetItem* other = (ActiveSetItem*)(self->items + k * 0x60);
+            // The contact's relative velocity plus every solved item's effect on it
+            Vec4 velocity;
+            Vu0::Q(velocity) = Vu0::Q(contact->relativeVelocity);
+            for (s32 otherIndex = 0; otherIndex < self->count; otherIndex++) {
+                ActiveSetItem* other = SolverItem(self, otherIndex);
                 if (other->x != 0.0f) {
-                    Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(((Vec4*)other->axes)[i]), Vu0::Scalar(other->x));
+                    Vu0::Q(velocity) = Vu0::MulAddX(Vu0::Q(velocity), Vu0::Q(((Vec4*)other->axes)[i]), Vu0::Scalar(other->x));
                 }
             }
-            u128 v = Vu0::Q(acc);
+            // Its part along the surface (the normal component removed)
+            u128 relative = Vu0::Q(velocity);
             u128 normal = Vu0::Q(contact->normal);
-            u128 tangent = Vu0::Sub(v, Vu0::MulX(normal, Vu0::Dot(v, normal)));
-            u128 len2 = Vu0::Dot(tangent, tangent);
-            Vu0::Q(acc) = tangent;
-            f32 len = Vu0::ToFloat(len2);
-            if (top < len) {
+            u128 tangent = Vu0::Sub(relative, Vu0::MulX(normal, Vu0::Dot(relative, normal)));
+            u128 tangentDot = Vu0::Dot(tangent, tangent);
+            Vu0::Q(velocity) = tangent;
+            f32 slideSq = Vu0::ToFloat(tangentDot);
+            if (bestSlideSq < slideSq) {
                 Vu0::Q(best) = tangent;
-                top = len;
+                bestSlideSq = slideSq;
                 bestIndex = i;
                 bestContact = contact;
             }
@@ -492,25 +527,25 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         }
         // Add a friction item against that sliding, bounded by the normal force times the
         // friction, paired with the contact's normal item
-        ActiveSetItem* frictionItem = (ActiveSetItem*)(self->items + self->count * 0x60);
-        ActiveSetItem* twin = (ActiveSetItem*)(self->items + bestIndex * 0x60);
+        ActiveSetItem* frictionItem = SolverItem(self, self->count);
+        ActiveSetItem* twin = SolverItem(self, bestIndex);
         frictionItem->twin = twin;
         twin->twin = frictionItem;
-        f32 mag = -Fpu::Sqrt(top);
+        f32 negSlideSpeed = -Fpu::Sqrt(bestSlideSq);
         frictionItem->owner = bestContact;
         ContactEnd* end = bestContact->end;
-        frictionItem->val = mag;
-        Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(best), Vu0::Scalar(1.0f / mag));
-        frictionItem->kind = 1;
+        frictionItem->val = negSlideSpeed;
+        Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(best), Vu0::Scalar(1.0f / negSlideSpeed));
+        frictionItem->kind = ACTIVE_SET_KIND_FRICTION;
         frictionItem->bounded = 1;
         frictionItem->limit = frictionItem->twin->x * bestContact->friction;
-        // Each end's part may adjust the item through its handler for slot 0x108
-        for (s32 j = 0; j < 2; j++) {
-            Collider* handler = FindHandlerForSlot(end[j].part, 0x108);
+        // Each end's part may clamp the item through its handler for the friction slot
+        for (s32 endIndex = 0; endIndex < 2; endIndex++) {
+            Collider* handler = FindHandlerForSlot(end[endIndex].part, FRICTION_HANDLER_SLOT);
             if (handler != 0) {
-                ColliderContactItemFn fn = handler->desc03()->clampContactLimit;
-                if (fn != 0) {
-                    fn(handler, flags | 0x10, frictionItem, j, dt);
+                ColliderContactItemFn clamp = handler->desc03()->clampContactLimit;
+                if (clamp != 0) {
+                    clamp(handler, flags | FRICTION_HANDLER_FLAG, frictionItem, endIndex, dt);
                 }
             }
         }
@@ -538,64 +573,64 @@ static inline void AddLimited(Vec4* acc, Vec4* v, f32 limitSq, f32 limit)
 }
 
 // The solver's impulses handed out: each solved item adds its rows, weighted by its x, to the
-// parts of the bodies at its contact's two ends (n groups of parts, counts[j] in group j); each
-// part then takes its own impulse, relative to its parent's motion at its position and in the
-// parent's frame when it has one, constrained and cut to maxLin and maxAng.
-void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng)
+// parts of the bodies at its contact's two ends (groupCount groups of parts, counts[g] in group
+// g); each part then takes its own impulse, relative to its parent's motion at its position and in
+// the parent's frame when it has one, constrained and cut to maxLin and maxAng.
+void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng)
 {
-    PartImpulse** bufs;
+    PartImpulse** groupImpulses;
     f32 maxLinSq;
     f32 maxAngSq;
-    s32 j;
+    s32 group;
 
     // An impulse accumulator for each part of each group
     PushBackMemoryMark();
-    bufs = (PartImpulse**)AllocateBackMemory(n * 4);
-    for (j = 0; j < n; j++) {
-        bufs[j] = (PartImpulse*)AllocateZeroedBackMemory(counts[j] << 5);
+    groupImpulses = (PartImpulse**)AllocateBackMemory(groupCount * 4);
+    for (group = 0; group < groupCount; group++) {
+        groupImpulses[group] = (PartImpulse*)AllocateZeroedBackMemory(counts[group] << 5);
     }
     maxLinSq = maxLin * maxLin;
     maxAngSq = maxAng * maxAng;
     // Each solved item adds its rows, weighted by its value, to the parts at both ends of its
     // contact
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* it = (ActiveSetItem*)(self->items + i * 0x60);
-        s32 k;
-        if (it->x == 0.0f) {
+        ActiveSetItem* item = SolverItem(self, i);
+        s32 endIndex;
+        if (item->x == 0.0f) {
             continue;
         }
-        for (k = 0; k < 2; k++) {
-            Collider* body = ((BodyContact*)it->owner)->end[k].body;
-            s32 m;
+        for (endIndex = 0; endIndex < 2; endIndex++) {
+            Collider* body = ((BodyContact*)item->owner)->end[endIndex].body;
+            s32 part;
             if (body == 0) {
                 continue;
             }
-            s32 group = body->solverIndex;
-            if (group < 0) {
+            s32 bodyGroup = body->solverIndex;
+            if (bodyGroup < 0) {
                 continue;
             }
-            Vec4* row = (Vec4*)it->rows[k];
-            PartImpulse* buf = bufs[group];
-            for (m = 0; m < counts[group]; m++) {
-                u128 lin = Vu0::Q(buf[m].lin);
-                Vu0::Q(buf[m].lin) = Vu0::MulAddX(lin, Vu0::Q(row[2 * m]), Vu0::ScalarAt(it->x));
-                u128 ang = Vu0::Q(buf[m].ang);
-                Vu0::Q(buf[m].ang) = Vu0::MulAddX(ang, Vu0::Q(row[2 * m + 1]), Vu0::ScalarAt(it->x));
+            Vec4* row = (Vec4*)item->rows[endIndex];
+            PartImpulse* impulses = groupImpulses[bodyGroup];
+            for (part = 0; part < counts[bodyGroup]; part++) {
+                u128 lin = Vu0::Q(impulses[part].lin);
+                Vu0::Q(impulses[part].lin) = Vu0::MulAddX(lin, Vu0::Q(row[2 * part]), Vu0::ScalarAt(item->x));
+                u128 ang = Vu0::Q(impulses[part].ang);
+                Vu0::Q(impulses[part].ang) = Vu0::MulAddX(ang, Vu0::Q(row[2 * part + 1]), Vu0::ScalarAt(item->x));
             }
         }
     }
     // Each part takes its impulse, relative to its parent's in the parent's frame, constrained by
     // its anchors and limited in length
-    for (j = 0; j < n; j++) {
-        s32 count = counts[j];
-        PartImpulse* buf = bufs[j];
-        Collider** list = lists[j];
+    for (group = 0; group < groupCount; group++) {
+        s32 count = counts[group];
+        PartImpulse* impulses = groupImpulses[group];
+        Collider** list = lists[group];
         for (s32 i = 0; i < count; i++) {
             Collider* body = list[i];
-            PartImpulse* own = &buf[body->index];
+            PartImpulse* own = &impulses[body->index];
             Collider* parent = (Collider*)body->parent;
             if (parent != 0) {
-                PartImpulse* up = &buf[parent->index];
+                PartImpulse* up = &impulses[parent->index];
                 Vec4 lin;
                 Vec4 ang;
                 Vec4 linLocal;
@@ -618,25 +653,25 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Colli
     PopBackMemoryMark();
 }
 
-// Solves a count by count linear system (data is the matrix, values the right-hand side) with the
+// Solves a count by count linear system (matrix row by row, values the right-hand side) with the
 // active-set solver, for callers that are not contacts; the solution is written to out.
-void SolveActiveSetSystem(s32 count, u8* data, f32* values, f32* out)
+void SolveActiveSetSystem(s32 count, u8* matrix, f32* values, f32* out)
 {
-    ActiveSetSolver loc;
+    ActiveSetSolver solver;
     s32 i;
 
     PushBackMemoryMark();
-    InitActiveSetSolver(&loc, count);
+    InitActiveSetSolver(&solver, count);
     for (i = 0; i < count; i++) {
-        ActiveSetItem* item = (ActiveSetItem*)(loc.items + i * 0x60);
+        ActiveSetItem* item = SolverItem(&solver, i);
         item->row = (f32*)AllocateBackMemory(count * 4);
-        CopyMemory(item->row, data + i * count * 4, count * 4);
+        CopyMemory(item->row, matrix + i * count * 4, count * 4);
         item->val = values[i];
-        AppendToList(&loc.pending, item);
+        AppendToList(&solver.pending, item);
     }
-    loc.count = count;
-    RunActiveSetSolver(&loc, 0, 0, 0, 0, 0);
+    solver.count = count;
+    RunActiveSetSolver(&solver, 0, 0, 0, 0, 0);
     for (i = 0; i < count; i++)
-        out[i] = *(f32*)(loc.items + i * 0x60 + 0x34);
+        out[i] = SolverItem(&solver, i)->x;
     PopBackMemoryMark();
 }

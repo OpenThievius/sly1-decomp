@@ -20,7 +20,7 @@ void* GetActiveExceptionRecord(ExceptionLookupArg* self);
 ThrownException* BeginCatchHandler(void);
 void* AllocateRuntimeBlockOrTerminate(u32 size);
 void FreeRuntimeBlock(void* block);
-void* MatchPendingThrowType(ThrownException* self, void* fn, ThrowMatchHeader* header);
+void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, ThrowMatchHeader* header);
 void PushThrownException(void* object, const type_info* type, void* destructor);
 void PopThrownException(ThrownException* self);
 void AbandonCatchHandler(void);

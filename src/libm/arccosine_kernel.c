@@ -22,12 +22,17 @@ static const f32 g_denT2 = 2.0209457874e+00f;
 static const f32 g_denT3 = -6.8828397989e-01f;
 static const f32 g_denT4 = 7.7038154006e-02f;
 
+/* The numerator and denominator of the rational approximation every range uses: their ratio is
+ * (asin(r) - r) / r for z = r^2. */
+#define ASIN_NUMERATOR(z) ((z) * (g_numT1 + (z) * (g_numT2 + (z) * (g_numT3 + (z) * (g_numT4 + (z) * (g_numT5 + (z) * g_numT6))))))
+#define ASIN_DENOMINATOR(z) (g_one + (z) * (g_denT1 + (z) * (g_denT2 + (z) * (g_denT3 + (z) * g_denT4))))
+
 /* Unchecked arccosine in radians, 0 to pi: three ranges (|x| < 0.5, x <= -0.5, x >= 0.5) each
- * with a rational polynomial and the square root kernel; returns 0 for x = 1, pi for x = -1 and
- * NaN for |x| > 1. */
+ * with a rational polynomial in polyInput (x squared, or (1 -+ x) / 2) and the square root
+ * kernel; returns 0 for x = 1, pi for x = -1 and NaN for |x| > 1. */
 f32 ArccosineKernel(f32 x)
 {
-    f32 t, num, den, ratio, root, head, tail;
+    f32 polyInput, num, den, ratio, root, head, tail;
     s32 bits, mag, headBits;
 
     FLOAT_TO_BITS(bits, x);
@@ -47,30 +52,30 @@ f32 ArccosineKernel(f32 x)
         if (mag <= 0x23000000) {
             return g_halfPiHead + g_halfPiTail;
         }
-        t = x * x;
-        num = t * (g_numT1 + t * (g_numT2 + t * (g_numT3 + t * (g_numT4 + t * (g_numT5 + t * g_numT6)))));
-        den = g_one + t * (g_denT1 + t * (g_denT2 + t * (g_denT3 + t * g_denT4)));
+        polyInput = x * x;
+        num = ASIN_NUMERATOR(polyInput);
+        den = ASIN_DENOMINATOR(polyInput);
         ratio = num / den;
         return g_halfPiHead - (x - (g_halfPiTail - x * ratio));
     } else if (bits < 0) {
         /* x <= -0.5: pi - 2 asin(sqrt((1 + x) / 2)) */
-        t = (g_one + x) * 0.5f;
-        num = t * (g_numT1 + t * (g_numT2 + t * (g_numT3 + t * (g_numT4 + t * (g_numT5 + t * g_numT6)))));
-        den = g_one + t * (g_denT1 + t * (g_denT2 + t * (g_denT3 + t * g_denT4)));
-        root = SquareRootKernel(t);
+        polyInput = (g_one + x) * 0.5f;
+        num = ASIN_NUMERATOR(polyInput);
+        den = ASIN_DENOMINATOR(polyInput);
+        root = SquareRootKernel(polyInput);
         ratio = num / den;
         return g_pi - 2.0f * (root + (ratio * root - g_halfPiTail));
     } else {
         /* x >= 0.5: 2 asin(sqrt((1 - x) / 2)), the root split into a short head and a tail
          * for precision */
-        t = (g_one - x) * 0.5f;
-        root = SquareRootKernel(t);
+        polyInput = (g_one - x) * 0.5f;
+        root = SquareRootKernel(polyInput);
         head = root;
         FLOAT_TO_BITS(headBits, head);
         BITS_TO_FLOAT(head, headBits & 0xfffff000);
-        tail = (t - head * head) / (root + head);
-        num = t * (g_numT1 + t * (g_numT2 + t * (g_numT3 + t * (g_numT4 + t * (g_numT5 + t * g_numT6)))));
-        den = g_one + t * (g_denT1 + t * (g_denT2 + t * (g_denT3 + t * g_denT4)));
+        tail = (polyInput - head * head) / (root + head);
+        num = ASIN_NUMERATOR(polyInput);
+        den = ASIN_DENOMINATOR(polyInput);
         ratio = num / den;
         return 2.0f * (head + (ratio * root + tail));
     }

@@ -37,7 +37,7 @@ struct PointGraph {
     s32 pointCount;         // 0x00
     GraphPoint* points;     // 0x04
     s32 linkCount;          // 0x08
-    s32 nA;                 // 0x0C
+    s32 outerLinkCount;     // 0x0C: the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
     u8* links;              // 0x10
     s32 triCount;           // 0x14
     u8* tris;               // 0x18

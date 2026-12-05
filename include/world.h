@@ -46,6 +46,18 @@ struct UpdatedObject {
 // A list head typed for the objects it holds: the first element, the last, and the offset of the link in an element.
 struct UpdatedObjectList { UpdatedObject* head; u8 pad4[4]; s32 offset; };
 
+// The flag byte of a pair of contact tables (World::tablePairFlags, kept the same at both orders;
+// SetContactPairFlags sets and clears them).
+enum ContactPairFlag {
+    CONTACT_PAIR_OVERLAP_AXIS0 = 0x01,  // the bodies' boxes overlap on sweep axis 0 (SortSweepAxes)
+    CONTACT_PAIR_OVERLAP_AXIS1 = 0x02,  // ... on sweep axis 1
+    CONTACT_PAIR_OVERLAP_AXIS2 = 0x04,  // ... on sweep axis 2
+    CONTACT_PAIR_MAY_CONTACT = 0x08,    // either body's class lets the pair touch (InitContactPairFlags)
+    CONTACT_PAIR_ACTIVE = 0x0F,         // all four: the pair gets contact rows
+    CONTACT_PAIR_FORCED = 0x40,         // rows whatever the boxes do (child_group_object.cpp, player_link.cpp)
+    CONTACT_PAIR_LINKED = 0x80,         // its contact rows are in both tables
+};
+
 // A pool of free records of one size (PopFreeSlot takes the first, PopZeroedFreeSlot clears it).
 struct FreeListPool { s32 size; void* base; void* head; };
 

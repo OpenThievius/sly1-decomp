@@ -2,6 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: the sprint caption's state and pressed flag are at 0x570 and 0x57C (US 0x260, 0x26C).
 
+// Triggers a step sequence; see the US definition.
 void ChooseStepSequenceState(StepSequence* self)
 {
     PalSprintCaption* timer = (PalSprintCaption*)&g_timerCaption;
@@ -13,19 +14,19 @@ void ChooseStepSequenceState(StepSequence* self)
         return;
     if (self == g_activeStepSequence)
         return;
-    s32 mode = 1;
+    s32 state = SEQUENCE_STATE_WAITING;
     if (*(s32*)self->playedSlot != 0) {
-        mode = (self->mode == 2) ? self->state : 5;
+        state = (self->mode == SEQUENCE_MODE_BINOCUCOM) ? self->state : SEQUENCE_STATE_HINT_SHOWN;
     } else {
-        s32 n = self->extraTargetCount;
-        if (n > 0) {
-            for (s32 i = 0; i < n; i++) {
+        s32 count = self->extraTargetCount;
+        if (count > 0) {
+            for (s32 i = 0; i < count; i++) {
                 if (*(s32*)self->extraTargets[i] != 0) {
-                    mode = 5;
+                    state = SEQUENCE_STATE_HINT_SHOWN;
                     break;
                 }
             }
         }
     }
-    SetStepSequenceState(self, mode);
+    SetStepSequenceState(self, state);
 }

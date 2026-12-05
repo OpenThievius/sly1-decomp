@@ -44,6 +44,41 @@ struct MpegCallback {
     s32 arg;                // 0x04
 };
 
+// The kinds of MpegMessage, below.
+enum MpegMessageKind {
+    MPEG_MESSAGE_ERROR = 0,             // an error, with its text
+    MPEG_MESSAGE_STALL = 1,             // the decoder waits for the IPU's input
+    MPEG_MESSAGE_DMA_START = 2,         // a stretch of the decoder's DMA starts
+    MPEG_MESSAGE_DMA_END = 3,           // and ends
+    MPEG_MESSAGE_COLOUR_CONVERSION = 4, // a colour conversion is under way
+    MPEG_MESSAGE_TIME_STAMPS = 5,       // asks for the time stamps of the picture just read
+};
+
+// A picture's coding type (pictureType) and structure (pictureStructure), as the stream codes them.
+enum MpegPictureType {
+    MPEG_PICTURE_I = 1,                 // intra
+    MPEG_PICTURE_P = 2,                 // predicted
+    MPEG_PICTURE_B = 3,                 // bidirectional
+};
+enum MpegPictureStructure {
+    MPEG_STRUCTURE_TOP_FIELD = 1,
+    MPEG_STRUCTURE_BOTTOM_FIELD = 2,
+    MPEG_STRUCTURE_FRAME = 3,
+};
+
+// The slots of MpegDecoder::pictures: a set of four for the frame, one for the top fields and one
+// for the bottom fields, each with the older and newer reference pictures (in display order),
+// the picture being decoded (one of the others) and the spare that B pictures decode into.
+enum MpegPictureSlot {
+    MPEG_SLOT_OLDER_REFERENCE = 0,
+    MPEG_SLOT_NEWER_REFERENCE = 1,
+    MPEG_SLOT_CURRENT = 2,
+    MPEG_SLOT_SPARE = 3,
+    MPEG_SLOT_FRAME = 0,                // the sets' first slots
+    MPEG_SLOT_TOP_FIELD = 4,
+    MPEG_SLOT_BOTTOM_FIELD = 8,
+};
+
 // A message the decoder passes to the callback of its kind (RunMpegCallback runs it): the kind
 // first, then whatever that kind carries. 0 is an error (its text), 1 the decoder waiting on the
 // IPU, 2 and 3 the start and the end of a stretch of its DMA, 4 a colour conversion under way,
@@ -102,6 +137,13 @@ struct MpegPictureInfo {
     s64 dts;                // 0x08
     s64 flags;              // 0x10
 };
+
+// MpegPictureInfo::flags: the picture's coding type in bits 0-2, then these.
+#define MPEG_INFO_STRUCTURE_SHIFT 3             // bits 3-4: the picture structure
+#define MPEG_INFO_REPEAT_FIRST_FIELD_SHIFT 5
+#define MPEG_INFO_TOP_FIELD_FIRST_SHIFT 6
+#define MPEG_INFO_PROGRESSIVE_FRAME_SHIFT 7
+#define MPEG_INFO_PROGRESSIVE_SEQUENCE_SHIFT 8
 
 // What the library hands out: the decoder state at +0x40 and the information about the last
 // pictures output.

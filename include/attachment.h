@@ -68,6 +68,21 @@ struct Attachment {
     s32 key;                // 0x14: the list is kept in descending key order (InsertAttachment, SortAttachments)
 };
 
+// LinkRecord::flags: which parts LoadFollowRecord read from the stream, and LINK_RESOLVED once
+// ResolveFollowRecordObjects has turned the stored ids into objects.
+enum LinkRecordFlag {
+    LINK_FIRST_OFFSET = 0x1,      // m[0] is a fixed rotation applied to the owner's pose
+    LINK_SECOND_OFFSET = 0x2,     // m[1] is a fixed rotation applied to the pose and its offset
+    LINK_FOLLOW_POSITION = 0x4,   // the owner's position sits in followed's frame, not its parent's
+    LINK_FOLLOW_ROTATION = 0x8,   // the owner's rotation sits in followed's frame, not its parent's
+    LINK_FOLLOWS_FRAME = 0xC,     // either of the two (followed is read by LoadFollowRecord)
+    LINK_FOLLOW = 0x10,           // followed is constrained to (by index until resolved)
+    LINK_TWO_SEGMENT_CHAIN = 0x20, // the owner poses a two-segment chain ending at chainEnd (angle)
+    LINK_PAIR = 0x40,             // followed and second
+    LINK_OWN_DRAW_QUADS = 0x80,   // the record keeps the draw matrix (quads; unscaleByParent read with it)
+    LINK_RESOLVED = 0x8000,
+};
+
 // The 0xC0-byte record the owner points to at PlacedObject::linkRecord (LoadFollowRecord reads it from the
 // stream by the flag bits at +0xB0): two matrices, then either the objects it follows (ids until
 // ResolveFollowRecordObjects resolves them) or, with flag 0x80, four quadwords of its own (DrawPlacedObject).

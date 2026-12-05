@@ -8,7 +8,7 @@ void SetScreenElementSlideInTime(void* self, f32 v);
 void SetScreenElementSlideOutTime(void* self, f32 v);
 void PauseStagedBankVoice(void);
 void ResumeStagedBankVoice(void);
-s32 SetPadSelectFlags(s32 bits);
+void SetPadSelectFlags(s32 bits);
 void ClearPadSelectFlags(u32 mask);
 void ResetPadStepRepeat(PadRecord* p);
 void SetElementStackState(void* obj, s32 mode);
@@ -19,19 +19,19 @@ void SetWarpMenuOpen(PalWarpPageList* self, s32 open)
     if ((open != 0) != (self->open == 0)) return;
     if (open != 0) {
         HideScreenElements(self);
-        s32 r = GetCurrentWarpEntry();
-        if (r == 10) {
-            r = (IsWarpEntryAvailable(self->current, 1, 0, 0) != 0);
+        s32 entry = GetCurrentWarpEntry();
+        if (entry == WARP_ENTRY_HIDEOUT) {
+            entry = (IsWarpEntryAvailable(self->current, WARP_ENTRY_HUB, 0, 0) != 0);
         }
-        SetWarpCursor(self->current, r, 2);
+        SetWarpCursor(self->current, entry, WARP_OPEN_FROM_MENU);
         self->scaleTarget = 1.0f;
         self->scale = 1.0f;
-        Animation* an = self->current->openAnimation;
-        if (an != 0) {
-            SetScreenElementSlideInTime(self, an->length);
+        Animation* animation = self->current->openAnimation;
+        if (animation != 0) {
+            SetScreenElementSlideInTime(self, animation->length);
         }
-        GameProgress* g = g_saveData;
-        if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
+        GameProgress* progress = g_saveData;
+        if (((progress->episodeIndex << 8) | progress->levelIndex) == 0x308) {
             PauseStagedBankVoice();
         }
         self->vt->show((ScreenElement*)self);
@@ -42,14 +42,14 @@ void SetWarpMenuOpen(PalWarpPageList* self, s32 open)
         self->vt->hide((ScreenElement*)self);
         if (self->current->warpChosen == 0) {
             BeginWarpPageClose(self->current);
-            Animation* an = self->current->closeAnimation;
-            if (an != 0) {
-                SetScreenElementSlideOutTime(self, an->length);
+            Animation* animation = self->current->closeAnimation;
+            if (animation != 0) {
+                SetScreenElementSlideOutTime(self, animation->length);
             }
             ClearPadSelectFlags(1);
             SetElementStackState(&g_elementStack, 3);
-            GameProgress* g = g_saveData;
-            if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
+            GameProgress* progress = g_saveData;
+            if (((progress->episodeIndex << 8) | progress->levelIndex) == 0x308) {
                 ResumeStagedBankVoice();
             }
         }

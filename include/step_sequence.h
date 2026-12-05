@@ -16,6 +16,24 @@ struct StepSequence;
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct IdLinkedObject;   // id_linked_object.h
 
+// A StepSequence's states (StepSequence::state; SetStepSequenceState undoes and sets them up).
+enum {
+    SEQUENCE_STATE_IDLE = 0,        // waiting to be triggered (startPending starts it)
+    SEQUENCE_STATE_WAITING = 1,     // triggered, waiting to show its text; holds Sly's control unless in SEQUENCE_MODE_FREE
+    SEQUENCE_STATE_STOPPED = 2,     // put back when the Binocucom screen is reset (no set-up of its own)
+    SEQUENCE_STATE_RUNNING = 3,     // running its steps, its voice playing
+    SEQUENCE_STATE_CLOSING = 4,     // closing its caption, which turns the Binocucom screen off
+    SEQUENCE_STATE_HINT_SHOWN = 5,  // triggered again once played: its hint glyph shown while Sly may start it
+    SEQUENCE_STATE_HINT_HIDDEN = 6, // the same with the glyph hidden (Sly may not start it now)
+};
+
+// A StepSequence's modes (StepSequence::mode).
+enum {
+    SEQUENCE_MODE_NORMAL = 0,       // runs with the target camera, anchored on cameraAnchorId
+    SEQUENCE_MODE_FREE = 1,         // does not hold Sly's control while waiting (SetStepSequenceModeOne)
+    SEQUENCE_MODE_BINOCUCOM = 2,    // its own camera controller, the pad's select flag and a volume dip [inference: a Binocucom sequence]
+};
+
 // A step (0x28 bytes): ReadSequenceSteps reads `type` and then, by type, the words after it
 // (0 and 7: an optional block at +4; 1, 2: two shorts; 3: two floats, two bytes, a string at
 // +0x14 and four shorts; 4: a short). SkipRemainingSteps plays them; TestStepWaitConditions looks ahead.

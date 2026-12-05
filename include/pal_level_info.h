@@ -17,4 +17,6 @@ struct PalLevelInfo {
 
 typedef char check_PalLevelInfo[sizeof(PalLevelInfo) == 0xAC ? 1 : -1];
 
+extern PalLevelInfo D_eu_002490F0[46];  // PAL's level table
+
 #endif

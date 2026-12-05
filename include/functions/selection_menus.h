@@ -18,17 +18,17 @@ void BecomeCurrentObject(CurrentPlacedObject* self);
 void ShowCurrentObjectCaptions(CurrentPlacedObject* self);
 void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 void ConfirmCurrentObjectChoice(CurrentPlacedObject* self);
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
+void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex);
 void InitSelectionCaption(ObjectScreenCaption* self);
 void RestoreSelectionCaptionCamera(ObjectScreenCaption* self);
 void UpdateSelectionCaption(ObjectScreenCaption* self);
 void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad);
-void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v);
+void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open);
 void DrawSelectionCaption(ObjectScreenCaption* self);
 void InitMovieSelector(MovieSelector* self);
 u32 IsMovieUnlocked(u32 movie);
 void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad);
-void SetMovieSelectorOpen(MovieSelector* self, s32 flag);
+void SetMovieSelectorOpen(MovieSelector* self, s32 open);
 void DrawMovieSelector(MovieSelector* self);
 
 #endif

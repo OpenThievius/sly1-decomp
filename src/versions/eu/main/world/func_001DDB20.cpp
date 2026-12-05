@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the unaligned word is at 0x590 (US 0x280).
-void ShowPauseMenuPageWith(void* unused, s32 a1, s32 a2)
+void ShowPauseMenuPageWith(void* unused, s32 page, s32 pageWord)
 {
-    s32 saved = a1;
-    u8* p = (u8*)&g_pauseMenuElement;
-    ((PackedPageWord*)(p + 0x590))->v = a2;
-    SetPauseMenuLayerPage(&g_pauseMenuElement, 0, saved);
+    u8* menu = (u8*)&g_pauseMenuElement;
+    ((PackedPageWord*)(menu + 0x590))->v = pageWord;
+    SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
 }

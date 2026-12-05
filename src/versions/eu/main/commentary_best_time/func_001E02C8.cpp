@@ -7,58 +7,56 @@ const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
 u16* AppendStringToWide(u16* dst, const u8* src);
 s32 FormatToString(char* dst, const char* fmt, ...);
-void SetScreenElementHoldTime(PalScreenElement* o, f32 v);
+void SetScreenElementHoldTime(PalScreenElement* element, f32 seconds);
 
 // Changes the state of the sprint caption, as US's SetBestTimeState.
-void SetBestTimeState(PalSprintCaption* self, s32 n)
+void SetBestTimeState(PalSprintCaption* self, s32 newState)
 {
-    if (self->state == n) {
+    if (self->state == newState) {
         return;
     }
     // Leaving the old state.
     switch (self->state) {
-    case 1:
+    case SPRINT_CAPTION_STATE_AVAILABLE:
         if (self->pressed != 0) {
             self->vt->hide((ScreenElement*)self);
             self->pressed = 0;
         }
         break;
-    case 2:
+    case SPRINT_CAPTION_STATE_RUNNING:
         StopTimer(&g_timerElement);
         g_timerElement.vt->hide(&g_timerElement);
         self->vt->hide((ScreenElement*)self);
         break;
     }
     // Entering the new one.
-    switch (n) {
+    switch (newState) {
     // Running: no charms, the countdown starts, and the caption shows the best time or the start
     // message.
-    case 2: {
-        f32 zero = 0.0f;
-        f32 one = 1.0f;
-        StartSoundEffect(0x6D, 0, 0, 0, 3000.0f, 300.0f, one, zero, zero, 0, 0);
+    case SPRINT_CAPTION_STATE_RUNNING: {
+        StartSoundEffect(SOUND_SPRINT_START, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
-        SetTimerLimit(&g_timerElement, zero, 0);
+        SetTimerLimit(&g_timerElement, 0.0f, 0);
         StartTimerCounting(&g_timerElement);
-        LevelRecord* cam = g_currentLevel;
-        if (cam->flags & 8) {
+        LevelRecord* level = g_currentLevel;
+        if (level->flags & LEVEL_FLAG_SPRINT) {
             char time[32];
             u16 text[128];
-            f32 t = cam->sprintBestTimeLeft;
-            if (t < one) {
-                FormatToString(time, " &10.%d", (s32)(t * 10.0f));
+            f32 bestTimeLeft = level->sprintBestTimeLeft;
+            if (bestTimeLeft < 1.0f) {
+                FormatToString(time, " &10.%d", (s32)(bestTimeLeft * 10.0f));
             } else {
-                s32 s = (s32)t;
-                s32 minutes = s / 60;
-                s32 seconds = s % 60;
+                s32 wholeSeconds = (s32)bestTimeLeft;
+                s32 minutes = wholeSeconds / 60;
+                s32 seconds = wholeSeconds % 60;
                 FormatToString(time, " &1%d:%02d", minutes, seconds);
             }
             CopyWideString(text, GetTextTableEntry(0xAB));
             AppendStringToWide(text, (u8*)time);
-            SetScreenElementHoldTime(self, zero);
+            SetScreenElementHoldTime(self, 0.0f);
             self->vt->setText((ScreenElement*)self, (const char*)text);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
@@ -69,44 +67,44 @@ void SetBestTimeState(PalSprintCaption* self, s32 n)
     }
     // Finished: time left beats the sprint (first time: count it, maybe unlock the reward),
     // a better time is kept and saved; no time left is a fail. The pause menu tells the outcome.
-    case 3: {
-        PalTimerElement* o = (PalTimerElement*)&g_timerElement;
-        s32 id;
-        f32 t = o->time;
-        if (0.0f < t) {
-            LevelRecord* cam = g_currentLevel;
-            if (cam->flags & 8) {
-                if (cam->sprintBestTimeLeft < t) {
-                    cam->sprintBestTimeLeft = t;
-                    id = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
+    case SPRINT_CAPTION_STATE_FINISHED: {
+        PalTimerElement* timer = (PalTimerElement*)&g_timerElement;
+        s32 page;
+        f32 timeLeft = timer->time;
+        if (0.0f < timeLeft) {
+            LevelRecord* level = g_currentLevel;
+            if (level->flags & LEVEL_FLAG_SPRINT) {
+                if (level->sprintBestTimeLeft < timeLeft) {
+                    level->sprintBestTimeLeft = timeLeft;
+                    page = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
-                    id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
+                    page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
                 }
             } else {
-                id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
-                cam->flags |= 8;
-                cam->sprintBestTimeLeft = o->time;
-                g_currentEpisode->sprintsBeaten = g_currentEpisode->sprintsBeaten + 1;
+                page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
+                level->flags |= LEVEL_FLAG_SPRINT;
+                level->sprintBestTimeLeft = timer->time;
+                g_currentEpisode->sprintsBeaten++;
                 if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
                     UnlockGoalRewards(LEVEL_FLAG_SPRINT);
                     StartMemoryCardSave(&g_memoryCard);
                 }
             }
         } else {
-            id = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
-            if (g_currentLevel->flags & 8) {
-                id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
+            page = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
+            if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+                page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, id);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
         break;
     }
     }
-    self->state = n;
+    self->state = newState;
     self->stateSince = *self->clock;
-    if (n == 2) {
+    if (newState == SPRINT_CAPTION_STATE_RUNNING) {
         RemoveLuckyCharmPickups(g_currentWorld);
     }
-    self->active = (self->state != 0);
+    self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
 }

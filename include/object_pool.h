@@ -20,6 +20,7 @@ struct Quad16;
 struct PointObject;       // class 0x7E (point_object.h)
 struct TransformObject;   // class 0x73 (transform_object.h)
 struct AimSpot;           // class 0x75 (transform_object.h)
+struct ObjectPool;
 
 // How an object pool aims its shot at the target (ObjectPoolTarget::aimMode, the mode
 // ComputeObjectPoolTargetPoint reads). Only level data and scripts set it.
@@ -36,17 +37,42 @@ enum ObjectPoolHeadingFlag {
     OBJECT_POOL_HEADING_FLAG_SPEED = 0x4,   // the record's speed in place of the shot's own
 };
 
-// 0x3C: a record a pool shares with the pools copied from it (GetObjectPoolShare, CopyObjectPool).
+// ObjectPoolShare::role: the pool's place among the pools sharing one set of objects.
+enum ObjectPoolShareRole {
+    OBJECT_POOL_SHARE_ROLE_NONE = 0,    // not shared yet
+    OBJECT_POOL_SHARE_ROLE_OWNER = 1,   // the original: sharers lists the copies' records
+    OBJECT_POOL_SHARE_ROLE_SHARER = 2,  // a copy: sharers is the original
+};
+
+// The starting pose a shared pool saves for each entry's original object (SpawnObjectPoolCopies)
+// and gives back to the object it launches (LaunchChosenPoolObject).
+struct ObjectPoolPose {
+    Vec4 pos;               // 0x00: PlacedObject::initialPos
+    Vec4 angles;            // 0x10: PlacedObject::initialAngles
+};
+
+// 0x20 bytes: a record a pool shares with the pools copied from it (GetObjectPoolShare, CopyObjectPool).
 struct ObjectPoolShare {
-    s32 owner;              // 0x0: the pool
+    ObjectPool* owner;      // 0x00: the pool
     s32 shared;             // 0x04: nonzero on a copy that shares its original's objects
-    s32 role;               // 0x08: 0 none, 1 the original (sharers lists the copies), 2 a copy (sharers is the original)
+    s32 role;               // 0x08: ObjectPoolShareRole
+    ObjectPoolPose* savedPoses; // 0x0C: one per entry, allocated by SpawnObjectPoolCopies
+    ObjectPoolPose* chosenPose; // 0x10: the saved pose of the chosen object's entry
     union {
-        s32 fC;             // 0xC
-        Quad16* savedPoses; // 0x0C: two quadwords per entry, allocated by SpawnObjectPoolCopies
+        ObjectList sharers; // 0x14: the owner's list of its sharers' records
+        struct {
+            ObjectPool* original; // 0x14: a sharer's original
+            void* link;     // 0x18: a sharer's link in its owner's list
+        };
     };
-    s32 chosenPose;         // 0x10: the saved poses of the chosen object
-    void* sharers;          // 0x14: the copies, or the original
+};
+
+typedef char check_ObjectPoolShare[sizeof(ObjectPoolShare) == 0x20 ? 1 : -1];
+
+// ObjectPoolEntry::flags.
+enum ObjectPoolEntryFlag {
+    OBJECT_POOL_ENTRY_FLAG_KEEP = 0x1,      // a chosen object stays in the list (ChooseObjectPoolItem)
+    OBJECT_POOL_ENTRY_FLAG_ENABLED = 0x2,   // the entry can be chosen from
 };
 
 // One entry of an object pool: an object found by id and the copies of it SpawnObjectPoolCopies makes.
@@ -55,7 +81,7 @@ struct ObjectPoolEntry {
     s32 count;              // 0x04: the objects in use; SetObjectPoolEntryCount caps it at total
     void** objects;         // 0x08: the object and its copies
     s32 total;              // 0x0C: the objects SpawnObjectPoolCopies made
-    s32 flags;              // 0x10: 1 keeps a chosen object in the list (ChooseObjectPoolItem), 2 enables the entry
+    s32 flags;              // 0x10: ObjectPoolEntryFlag
 };
 
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];

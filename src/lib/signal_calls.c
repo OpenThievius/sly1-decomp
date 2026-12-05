@@ -19,13 +19,13 @@ s32 GetProcessId(void);
  * when the call returns -1 with an error set; returns the call's result. */
 s32 SendSignalFor(struct LibcState* state, s32 pid, s32 sig)
 {
-    s32 ret;
+    s32 result;
 
     g_systemCallError = 0;
-    ret = SignalProcess(pid, sig);
-    if (ret == -1 && g_systemCallError != 0)
+    result = SignalProcess(pid, sig);
+    if (result == -1 && g_systemCallError != 0)
         state->error = g_systemCallError;
-    return ret;
+    return result;
 }
 
 /* The current process's id (the kernel call GetProcessId); the state record is not used. */

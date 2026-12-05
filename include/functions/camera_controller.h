@@ -9,7 +9,6 @@
 struct Camera;
 struct CameraController;
 struct CameraPlacement;
-struct CameraSoundOwner;
 struct FrameCameraController;
 struct PadRecord;
 struct Quad16;
@@ -22,10 +21,10 @@ void SetCameraControllerValue(CameraController* self, s32 value);
 void UpdateIdleCameraController(CameraController* self, u8* eye, u8* tail, f32 dt);
 Quad16 GetCameraControllerTargetPoint(TargetCameraController* self);
 Quad16 GetTargetCameraControllerEyePoint(TargetCameraController* self);
-void StartCameraSounds(CameraSoundOwner* self);
-void PushStackValue(TargetCameraController* s, s32 value);
-s32 PopStackValue(TargetCameraController* s);
-s32 PeekStackValue(TargetCameraController* s);
+void StartCameraSounds(TargetCameraController* self);
+void PushStackValue(TargetCameraController* self, s32 value);
+s32 PopStackValue(TargetCameraController* self);
+s32 PeekStackValue(TargetCameraController* self);
 void InitTargetCameraController(TargetCameraController* self, Camera* owner);
 void ActivateTargetCameraController(TargetCameraController* self);
 void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
@@ -35,6 +34,6 @@ void ActivateFrameCameraController(FrameCameraController* self);
 void UpdateFrameCameraController(FrameCameraController* self, f32 dt);
 void ActivateValueCameraController(ValueCameraController* self, void* target);
 void DeactivateValueCameraController(ValueCameraController* self);
-void UpdateValueCameraController(ValueCameraController* ctl);
+void UpdateValueCameraController(ValueCameraController* self);
 
 #endif

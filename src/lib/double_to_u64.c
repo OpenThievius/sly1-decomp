@@ -15,23 +15,25 @@ double ConvertS64ToDouble(s64_t x);
  * result is exact for large values. */
 u64_t ConvertDoubleToU64(double a)
 {
-    double t;
-    u64_t v;
+    double highPart;
+    u64_t result;
 
     if (a < 0)
         return 0;
-    v = ConvertDoubleToU32(a * (1.0 / 4294967296.0));
-    v <<= 32;
-    if ((s64_t)v >= 0) {
-        t = ConvertS64ToDouble(v);
+    result = ConvertDoubleToU32(a * (1.0 / 4294967296.0));
+    result <<= 32;
+    /* The high word back as a double (halved and doubled when its top bit is set, as the signed
+     * conversion needs), then the rest of a added or taken off. */
+    if ((s64_t)result >= 0) {
+        highPart = ConvertS64ToDouble(result);
     } else {
-        t = ConvertS64ToDouble((v & 1) | (v >> 1));
-        t = t + t;
+        highPart = ConvertS64ToDouble((result & 1) | (result >> 1));
+        highPart = highPart + highPart;
     }
-    a -= t;
+    a -= highPart;
     if (a < 0)
-        v -= ConvertDoubleToU32(-a);
+        result -= ConvertDoubleToU32(-a);
     else
-        v += ConvertDoubleToU32(a);
-    return v;
+        result += ConvertDoubleToU32(a);
+    return result;
 }

@@ -6,9 +6,10 @@
 // into the element's line record (0x408).
 // A page of the pause menu in PAL (g_pauseMenuPages): US MenuPage with its title a text id.
 struct PalMenuPage { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
-extern s32 D_eu_002636EC;
-extern s32 D_eu_002636D8[];
-extern s32 D_eu_00263710;
+extern s32 D_eu_002636EC;   // how many languages the language page offers
+extern s32 D_eu_002636D8[]; // those languages
+extern s32 D_eu_00263710;   // the language picked
+#define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
 PalTextReader* InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 void BreakTextIntoLines(PalTextReader* buf, f32 w, PalTextLines* out);
 f32 SumTextWidth(PalTextReader* buf);
@@ -36,127 +37,127 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[page];
     // The main and options pages hold only the choices the current game allows, as in US.
     switch (page) {
-    case 0:
+    case PAUSE_MENU_PAGE_PAUSED:
         row->count = 0;
-        for (u32 i = 0; i < 8; i++) {
-            s32 item = g_pauseMenuCandidates[i];
+        for (u32 i = 0; i < ARRAY_COUNT(g_pauseMenuCandidates); i++) {
+            s32 choice = g_pauseMenuCandidates[i];
             s32 show = 1;
-            switch (item) {
-            case 4:
+            switch (choice) {
+            case PAUSE_MENU_CHOICE_VIEW_MAP:
                 if (g_currentWarpPage == 0) {
                     show = 0;
                 }
                 break;
-            case 5:
+            case PAUSE_MENU_CHOICE_OPTIONS:
                 show = 1;
                 break;
-            case 18: {
-                s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
-                if (key != 0x204 && key != 0x407) {
+            case PAUSE_MENU_CHOICE_RESTART_RACE: {
+                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+                if (levelKey != LEVEL_KEY_RACE_A && levelKey != LEVEL_KEY_RACE_B) {
                     show = 0;
                     break;
                 }
                 show = 0;
                 StateWalker* walker = FindRaceStateWalker();
                 if (walker != 0) {
-                    s32 code;
-                    GetStateWalkerCurrentKey(walker, &code);
-                    if (code < 0x431) {
-                        show = code >= 0x42F;
+                    s32 raceState;
+                    GetStateWalkerCurrentKey(walker, &raceState);
+                    if (raceState < RACE_KEY_LOST) {
+                        show = raceState >= RACE_KEY_RACING;
                     }
                 }
                 break;
             }
-            case 19:
+            case PAUSE_MENU_CHOICE_RESTART_SPRINT:
                 show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
-            case 20: {
-                s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
+            case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
+                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
                 show = 0;
-                if (key == 0x304 || key == 0x307 || key == 0x502) {
+                if (levelKey == LEVEL_KEY(3, 4) || levelKey == LEVEL_KEY(3, 7) || levelKey == LEVEL_KEY(5, 2)) {
                     show = 1;
                 }
                 break;
             }
-            case 21:
+            case PAUSE_MENU_CHOICE_EXIT_LEVEL:
                 if (g_saveData->episodeIndex == 0) {
                     show = 0;
                 } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
                            (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
-                    item = 0x16;
+                    choice = PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT;
                 }
                 break;
             }
             if (show != 0) {
-                row->items[row->count++] = item;
+                row->items[row->count++] = choice;
             }
         }
         break;
-    case 0x17:
+    case PAUSE_MENU_PAGE_OPTIONS:
         row->count = 0;
-        for (u32 i = 0; i < 9; i++) {
-            s32 item = g_optionsMenuCandidates[i];
+        for (u32 i = 0; i < ARRAY_COUNT(g_optionsMenuCandidates) - 1; i++) {
+            s32 choice = g_optionsMenuCandidates[i];
             s32 show = 1;
-            switch (item) {
-            case 6:
-                show = g_elementStack.resumeState == 1;
+            switch (choice) {
+            case PAUSE_MENU_CHOICE_NEW_GAME:
+                show = g_elementStack.resumeState == ELEMENT_STACK_TITLE;
                 break;
-            case 7:
+            case PAUSE_MENU_CHOICE_LOAD_GAME:
                 break;
-            case 8:
-                show = g_elementStack.resumeState != 1;
+            case PAUSE_MENU_CHOICE_SAVE_GAME:
+                show = g_elementStack.resumeState != ELEMENT_STACK_TITLE;
                 break;
             }
             if (show != 0) {
-                row->items[row->count++] = item;
+                row->items[row->count++] = choice;
             }
         }
         break;
-    // The language page: one choice per language on offer, then "Back".
-    case 0x21:
+    // The language page: one choice per language on offer (PAL's choices after US's), then "Back".
+    case PAL_PAUSE_MENU_PAGE_LANGUAGE:
         row->count = 0;
         for (s32 i = 0; i < D_eu_002636EC; i++) {
-            row->items[row->count++] = D_eu_002636D8[i] + 0x1B;
+            row->items[row->count++] = D_eu_002636D8[i] + PAUSE_MENU_CHOICE_COUNT;
         }
-        row->items[row->count++] = 0x11;
+        row->items[row->count++] = PAUSE_MENU_CHOICE_BACK;
         break;
     }
     // The row first highlighted: the first free slot for a new game, the slot in use for save and
     // load, "No" on the yes/no questions, the current language on the language page.
     self->cursor = 0;
     switch (page) {
-    case 16:
+    case PAUSE_MENU_PAGE_NEW_GAME:
         for (self->cursor = 0; self->cursor < 3 && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
              self->cursor++) {
         }
         break;
-    case 11:
-    case 17:
+    case PAUSE_MENU_PAGE_SAVE_GAME:
+    case PAUSE_MENU_PAGE_LOAD_GAME:
         if (g_memoryCard.saveSlot != 0) {
             self->cursor = (CardSlot*)g_memoryCard.saveSlot - g_memoryCard.slots;
         }
         break;
-    case 2:
-    case 4:
-    case 7:
-    case 14:
-    case 18:
-        self->cursor = 1;
+    case PAUSE_MENU_PAGE_CONFIRM_QUIT:
+    case PAUSE_MENU_PAGE_CARD_UNFORMATTED:
+    case PAUSE_MENU_PAGE_NO_SAVE_FILE:
+    case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
+    case PAUSE_MENU_PAGE_CONFIRM_ERASE:
+        self->cursor = PAUSE_MENU_CHOICE_NO;
         break;
-    case 0x21:
+    case PAL_PAUSE_MENU_PAGE_LANGUAGE:
         self->cursor = D_eu_00263710;
         break;
     }
     // Size the box: the title wrapped into the element's lines over the item rows, as wide as the
     // widest label or the row of labels with their gaps.
     f32 width = 0.0f;
-    f32 items = width;
+    f32 itemsWidth = width;
     f32 height = width;
-    PalTextReader tr;
+    PalTextReader reader;
     if (row->title != -1) {
         PushFontScale(self->font, row->titleScale, row->titleScale);
-        InitTextReaderFromTextTable(&tr, row->title, self->font, 0);
-        BreakTextIntoLines(&tr, 500.0f, &self->lines);
+        InitTextReaderFromTextTable(&reader, row->title, self->font, 0);
+        BreakTextIntoLines(&reader, 500.0f, &self->lines);
         PopFontScale(self->font);
         height = self->lines.height;
         width = self->lines.width >? width;
@@ -168,27 +169,27 @@ void BuildPauseMenuPage(PalPauseMenu* self)
         height += (f32)self->font->height * self->font->sy;
     }
     for (s32 i = 0; i < row->count && row->items[i] != -1; i++) {
-        MenuChoiceTexts* r = &D_eu_0026B308[row->items[i]];
-        f32 w = 0.0f;
-        if (r->count != 0) {
-            for (s32 j = 0; j < r->count; j++) {
-                InitTextReaderFromTextTable(&tr, r->textIds[j], self->font, 0);
-                w = SumTextWidth(&tr) >? w;
+        MenuChoiceTexts* texts = &D_eu_0026B308[row->items[i]];
+        f32 labelWidth = 0.0f;
+        if (texts->count != 0) {
+            for (s32 j = 0; j < texts->count; j++) {
+                InitTextReaderFromTextTable(&reader, texts->textIds[j], self->font, 0);
+                labelWidth = SumTextWidth(&reader) >? labelWidth;
             }
         } else {
-            InitWideTextReader(&tr, GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
-            w = SumTextWidth(&tr);
+            InitWideTextReader(&reader, GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
+            labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {
-            items = items >? w;
+            itemsWidth = itemsWidth >? labelWidth;
         } else {
             if (i != 0) {
-                items += (f32)self->font->advance * self->font->sx * 2.0f;
+                itemsWidth += (f32)self->font->advance * self->font->sx * 2.0f;
             }
-            items += w;
+            itemsWidth += labelWidth;
         }
     }
     PopFontScale(self->font);
-    width = items >? width;
+    width = itemsWidth >? width;
     SetScreenElementSize(self, width + 10.0f, height);
 }

@@ -10,14 +10,15 @@ u16* CopyWideString(u16* dst, u16* src);
 
 void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* text)
 {
-    if (self->mode == 0) {
+    if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         SetScreenElementWideText(self, text);
         return;
     }
+    // nothing for a mode outside 0 to 3
     if (self->mode < 0) {
         return;
     }
-    if (self->mode >= 4) {
+    if (self->mode > SCREEN_ELEMENT_MODE_SLIDING_OUT) {
         return;
     }
     if (self->pending == 0) {
@@ -31,5 +32,5 @@ void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* text)
     } else {
         self->pendingText[0] = 0;
     }
-    self->vt->setMode((ScreenElement*)self, 3);
+    self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
 }

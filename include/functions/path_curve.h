@@ -15,13 +15,13 @@ struct SplinePathCurve;
 struct Vec4;
 struct VectorConstraint;
 
-f32 AccumulateSegmentLengths(s32 n, void* pointData, void* lengthData);
+f32 AccumulateSegmentLengths(s32 count, void* pointData, void* lengthData);
 f32 WrapCurveTime(s32 count, f32* table, s32 wrap, f32 time);
-s32 FindPathCurveSegment(f32 time, s32 n, f32* times, s32 wrap, f32* lo, f32* hi);
+s32 FindPathCurveSegment(f32 time, s32 count, f32* keys, s32 wrap, f32* outOffset, f32* outDuration);
 void InterpolatePathCurvePoint(f32 time, s32 count, Vec4* points, f32* times, s32 wrap, Vec4* pos, Vec4* tan);
-void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, Vec4* outPoint, Vec4* outDir, s32* outIdx, f32* outT);
-void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, s32 idx, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outIdx, f32* outT);
-void TransformPointArray(s32 count, Quad16* dst, void* transform, void* self);
+void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction);
+void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction);
+void TransformPointArray(s32 count, Quad16* points, void* from, void* to);
 PathCurve* CreatePathCurve(s32 kind);
 f32 GetBaseCurveLengthAtTime(void);
 f32 GetBaseCurveTimeAtLength(void);
@@ -46,7 +46,7 @@ void ProjectOntoPathCurveNearTime(PathCurve* self, f32 time, Vec4* pos, VectorCo
 void ProjectOntoPathCurveNearLength(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 void ReadSplinePathCurve(SplinePathCurve* self, BufferedStream* src);
 void ResetSplineSegmentCache(SplinePathCurve* self);
-void SampleSplineSegment(SplinePathCurve* self, s32 i);
+void SampleSplineSegment(SplinePathCurve* self, s32 segment);
 void SampleSplinePathAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir);
 void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* dir);
 void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* colorPtr);
