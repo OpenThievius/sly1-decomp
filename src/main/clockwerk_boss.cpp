@@ -46,11 +46,19 @@
 #include "functions/world_contacts.h"
 #include "functions/anim_record.h"
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-
 // Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is SetJetpackMode's FLT_MAX literal
 // at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34, in retail's order.
+
+extern s32 g_displayMode;
+extern s32 D_00270B54;
+extern s32 D_002717CC;
+
+void SetJetpackMode(Jetpack* self, s32 mode);
+extern "C" f32 Cosine(f32 x);
+void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode);
+void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag);
+void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
+void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
 // The float UpdateClockwerkBoss reads as zero; the word after it is padding before the link table.
 f32 g_clockwerkFourthBlendWeight = 0.0f;
@@ -129,8 +137,6 @@ f32 g_clockwerkFlyBlendSpeed = 1250.0f;
 f32 g_clockwerkHoverBlendSpeedX = 750.0f;
 f32 g_clockwerkHoverBlendSpeedY = 750.0f;
 
-extern s32 g_clockwerkHeadStateRequest;
-extern s32 g_clockwerkHeadEndingStarted;
 f32 g_clockwerkHeadEndingDelay = 3.0f;
 
 ObjectLink g_clockwerkHeadLinks[3] = {
@@ -141,7 +147,6 @@ ObjectLink g_clockwerkHeadLinks[3] = {
 // size: s32, word load/store only
 s32 g_clockwerkHeadStateRequest = 0;
 
-extern s32 g_clockwerkHeadStateRequest;
 s32 g_clockwerkHeadEndingStarted = 0;
 
 // Initialiser of the jetpack: a switched collider with no mode yet (-1).
@@ -158,13 +163,6 @@ struct JetpackAimMarker {
     void* frame;            // 0xE0
 };
 typedef char check_JetpackAimMarker[sizeof(JetpackAimMarker) == 0xE4 ? 1 : -1];
-
-struct StateGraph;
-struct BlendAnimation;
-struct Collider;
-struct BlendAnimationView;
-void SetJetpackMode(Jetpack* self, s32 mode);
-struct AnimRecord;
 
 // Starts the jetpack: resolves its links, makes its follow objects and state
 // walker, builds the five-weight blend animation (rest, minus and plus x and y) with the rest
@@ -187,10 +185,6 @@ void StartJetpack(Jetpack* self)
 }
 
 ASM_FUNC(func_001794E0);
-
-extern f32 g_jetpackAnchorPositionGain[];
-extern f32 g_jetpackAnchorVelocityGain[];
-extern f32 g_jetpackRotationGain[];
 
 // Per-frame forces of the jetpack: in modes 0 and 1 the ordinary collider step; in
 // modes 2 and 3 it steers toward the anchor point (taken to the frame of its parent object), in
@@ -232,9 +226,6 @@ void MoveJetpack(Jetpack* self, f32 dt, s32 flag)
     void (*fn)(BaseObject*) = self->desc->recomputeFrame;
     if (fn != 0) fn(self);
 }
-
-extern AimReticle g_spinningSpriteElement;
-struct HitRequest;
 
 static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
 {
@@ -317,10 +308,6 @@ struct RampProfile3 {
     f32 endSpeed;
     f32 rampTime;
 };
-
-struct RampProfile;
-struct Vec4;
-struct Mat3;
 
 // The product outer inner of two rotations into product: outer's rows loaded once, inner's rows
 // each rotated by them, each result row stored to its vector local and then to product's row.
@@ -501,8 +488,6 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     ClearRootTries(self);
 }
 
-void SetJetpackMode(Jetpack* self, s32 mode);
-
 // Finishes the switched collider and puts it in mode 2.
 void FinishJetpackHit(Jetpack* self)
 {
@@ -523,7 +508,6 @@ void HandleJetpackActivation(Jetpack* self, void* active)
         self->pulseActive = 0;
     }
 }
-extern "C" f32 Cosine(f32 x);
 
 // Draw-time tint of the jetpack: sets its object-tree colour to the base colour
 // mixed toward a fixed colour by a pulse (a cosine of the time since the pulse started, faded by
@@ -579,8 +563,9 @@ void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
     ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
 }
 
-// Matches retail's bytes (EXACT us and eu): the call result is tested directly with a goto to the zero return.
-
+// Whether the jetpack ignores a hit: always for a pit, and for any hit in mode 0, the charm hit or
+// the fall, while its pulse is active or while the pad's select flag is held. Each test jumps to a
+// shared return, as retail's code has it.
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
 {
     if (hitKind == HIT_KIND_PIT) goto one;
@@ -594,8 +579,6 @@ one:
 zero:
     return 0;
 }
-
-void SetJetpackMode(Jetpack* self, s32 mode);
 
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
 // otherwise starts the pulse while Sly has a lucky charm, moves toward the anchor, enters mode 3
@@ -719,9 +702,6 @@ void InitClockwerkBoss(ClockwerkBoss* self)
     self->mode = CLOCKWERK_BOSS_MODE_NONE;
 }
 
-void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode);
-void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag);
-
 // Starts the flying Clockwerk: resolves its links, builds its three combined blend animations (mode
 // 0, mode 1 and a loop) each at weight 1, enters mode 0 and starts the loop animation.
 void StartClockwerkBoss(ClockwerkBoss* self)
@@ -822,10 +802,6 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     }
 }
 
-extern s32 g_displayMode;
-extern s32 D_00270B54;
-extern s32 D_002717CC;
-
 // Shows his power meter while he is in mode 0 or 1 and nothing else (menus, a
 // fade) is covering the screen, otherwise hides it.
 void ShowClockwerkBossBar(ClockwerkBoss* self)
@@ -842,8 +818,6 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
     if (busy) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
-
-void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 
 // A hit on the flying Clockwerk: a projectile's event that hit the object the script set
 // (weakPoint) takes one away from his power meter, plays his hit animation and sends script event
@@ -942,8 +916,6 @@ void StartClockwerkHead(ClockwerkHead* self)
     ResolveObjectLinks(self, 3, g_clockwerkHeadLinks);
 }
 
-void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
-
 // Per-frame update of Clockwerk's head: stops its hit player once it has run out, applies a pending
 // state request (g_clockwerkHeadStateRequest), and once defeated fades out to the ending movie
 // after g_clockwerkHeadEndingDelay seconds.
@@ -972,10 +944,6 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
     }
 }
 
-extern s32 g_displayMode;
-extern s32 D_00270B54;
-extern s32 D_002717CC;
-
 // Same as ShowClockwerkBossBar for Clockwerk's head, which shows the bar in mode 1 only.
 void ShowClockwerkHeadBar(ClockwerkHead* self)
 {
@@ -986,8 +954,6 @@ void ShowClockwerkHeadBar(ClockwerkHead* self)
     if (busy) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
-
-extern s32 g_clockwerkHeadStateRequest;
 
 // A hit on Clockwerk's head: on an event with flag 0x20 it decrements
 // its hits left and its power meter, requests CLOCKWERK_HEAD_STATE_DEFEATED when they reach 0, otherwise picks

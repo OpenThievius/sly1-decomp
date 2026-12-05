@@ -5,6 +5,9 @@
 #include "common.h"
 #include "float_bits.h"
 
+f32 AbsoluteValue(f32 x);
+s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s32 precision, const s32* twoOverPi);
+
 static const s32 g_digits2OverPi[] = {
     0xA2, 0xF9, 0x83, 0x6E, 0x4E, 0x44, 0x15, 0x29, 0xFC, 0x27, 0x57, 0xD1,
     0xF5, 0x34, 0xDD, 0xC0, 0xDB, 0x62, 0x95, 0x99, 0x3C, 0x43, 0x90, 0x41,
@@ -46,9 +49,6 @@ static const f32 g_halfPiHead2 = 1.0804273188e-05f;
 static const f32 g_halfPiTail2 = 6.0770999344e-11f;
 static const f32 g_halfPiHead3 = 6.0770943833e-11f;
 static const f32 g_halfPiTail3 = 6.1232342629e-17f;
-
-f32 AbsoluteValue(f32 x);
-s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s32 precision, const s32* twoOverPi);
 
 /* Range reduction for the trigonometric functions: writes x minus n times pi/2 to parts[0] (head)
  * and parts[1] (tail) and returns n (the quadrant, modulo 4 for the caller). Small arguments use

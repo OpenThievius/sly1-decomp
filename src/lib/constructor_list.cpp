@@ -12,6 +12,8 @@
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"
 
+extern u8 g_frameInfoObject0[], g_frameInfoObject1[], g_frameInfoObject2[], g_frameInfoObject3[], g_frameInfoObject4[], g_frameInfoObject5[];
+
 extern "C" void ConstructScriptMachineStaticsAtStartup();
 extern "C" void ConstructValuePoolsAtStartup();
 extern "C" void ConstructTextPanelStaticsAtStartup();
@@ -28,6 +30,7 @@ extern "C" void ConstructScratchpadTransfersAtStartup();
 extern "C" void ConstructWorldLoadRequestGlobalAtStartup();
 extern "C" void DestroyScriptMachineStaticsAtExit();
 extern "C" void DestroyValuePoolsAtExit();
+
 void* g_constructorList[26] = {
     (void*)0x12, (void*)ConstructScriptMachineStaticsAtStartup, (void*)ConstructValuePoolsAtStartup, (void*)ConstructTextPanelStaticsAtStartup,
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultRgbaColorAtStartup, (void*)ConstructBoxStylesAtStartup,
@@ -41,5 +44,4 @@ void* g_constructorList[26] = {
 // The frame information of the six objects that have it (the libraries' C++ files: allocate.cpp,
 // exception.cpp, new_handler.cpp, type_info.cpp and the two before them), which
 // RegisterProgramFrameInfo hands to the runtime, ending in a zero.
-extern u8 g_frameInfoObject0[], g_frameInfoObject1[], g_frameInfoObject2[], g_frameInfoObject3[], g_frameInfoObject4[], g_frameInfoObject5[];
 u8* g_frameInfoList[7] = { g_frameInfoObject0, g_frameInfoObject1, g_frameInfoObject2, g_frameInfoObject3, g_frameInfoObject4, g_frameInfoObject5, 0 };

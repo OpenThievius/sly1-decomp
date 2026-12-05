@@ -17,6 +17,13 @@ struct ModuleBlob { u8 b[0xFC]; };
 // The buffer of the request and of its reply: the size of the data it carries (the reply's
 // result, in the same word), the reply's second word, the name and the data.
 struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; };
+// A word read at any alignment.
+struct __attribute__((packed)) UnalignedWord { u32 v; };
+
+extern char D_00276970[16];
+
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 s32 g_moduleLoaderBound = -1;
 const char* D_002771D0 = "....";
@@ -26,15 +33,6 @@ extern const char D_0024EB88[] = "all";
 static ModuleLoadBuffer g_moduleLoaderBuffer __attribute__((aligned(64)));
 static RemoteCallClient g_moduleLoaderClient __attribute__((aligned(64)));
 static s32 g_moduleLoaderVersion;
-
-extern char D_00276970[16];
-
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 BindModuleLoader(void);
-
-// A word read at any alignment.
-struct __attribute__((packed)) UnalignedWord { u32 v; };
 
 // Binds g_moduleLoaderClient to the IOP's service 0x80000006 once, retrying until it is bound, and
 // keeps the service's version word in g_moduleLoaderVersion.

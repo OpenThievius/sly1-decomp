@@ -32,19 +32,19 @@
 #include "functions/switched_collider.h"
 #include "functions/world.h"
 #include "functions/warp_menu.h"
-struct Vec4;
-
-struct MemberObject;
-
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
 
 // A quadratic in t (c[0] + t * (c[1] + t * c[2])), on 16 bytes: the file's four start on a
 // 16-byte line, so 0x274A48 is padding after the float before the first.
 struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
+
+extern f32 g_stepScale;
+extern s32 D_0026E228[8];
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 Cosine(f32 x);
+void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
+void SetHitCountColliderState(HitCountCollider* self, s32 state);
+void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
 
 // The file's .data, in retail's order.
 s32 g_hitCountColliderLinks[36] = { 4, 1317, 1632, 4, 1320, 1580, 2, 354, 1420, 2, 355, 1424, 6, 352, 1412, 0, 1319, 1636, 0, 1321, 1560, 0, 1322, 1564, 0, 1323, 1568, 0, 1324, 1572, 0, 1325, 1652, 0, 1326, 1656 };
@@ -76,10 +76,6 @@ void InitHitCountCollider(HitCountCollider* self)
 struct __attribute__((packed)) UnalignedFloatPair { u64 v; };
 struct __attribute__((packed)) UnalignedPointer { void* p; };
 
-struct StateGraph;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
 // Start of the collider: starts the placed object, keeps its radius as the base radius, resolves
 // its links, creates the state walker, and records its heading and its aim object's heading; it
 // also points the two caption elements at its collected count and hits left.
@@ -105,16 +101,6 @@ void StartHitCountCollider(HitCountCollider* self)
     self->itemCount = c + 1;
     SetHitCountColliderState(self, 1);
 }
-
-extern f32 g_stepScale;
-extern s32 D_0026E228[8];
-
-struct Vec4;
-struct RampProfile;
-struct Mat3;
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Cosine(f32 x);
 
 // Per-frame update of the hit-count collider: updates it as a switched collider, handles a
 // collected or touched object, plays the hit clip (each hit uses one of hitsLeft) and sets the step
@@ -218,8 +204,6 @@ void ShowHitCountColliderCounters()
     }
 }
 
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
 // Per-frame control while the player drives the collider: with an object in f628 that has run out
 // (its value at 0x18 is 0) it calls finishHit (slot 80) in state 2 or moves 3 to 4; outside state 1 it resets its
 // movement vector and handles the pad input.
@@ -314,9 +298,6 @@ void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 
 s32 IsHitCountColliderImmuneToHit(HitCountCollider* self)
 { if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
 
-// What slot 76 tells its own slot 14 (kind 0x17) when it is hit: itself and the message's owner.
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
 // Handles a request to take over the collider: refused when isImmuneToHit (slot 75) says so, replies to a mode 0
 // request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
 // while Sly has a lucky charm (HasLuckyCharm), it goes to state 2 and sets the accepted mark.
@@ -348,8 +329,6 @@ s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* request)
 
 // True while in states 2 to 4 or once the accepted mark is set.
 s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self) { if (self->state < 5) { if (self->state >= 2) return 1; } return self->acceptedMark != 0; }
-
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
 // Finishes the switched collider and enters state 1.
 void FinishHitCountCollider(HitCountCollider* self)
@@ -384,12 +363,6 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester)
     request.onHit = PushRequesterAwayFromSender;
     self->desc05()->applyHit(self, (void*)&request);
 }
-
-extern s32 D_0026E228[8];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct AssistController;
-void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 
 // Changes the collider's state (the value at +0x610). Leaving state 2 records the time and sets a
 // mark; entering state 2 or 3 stores the opposite of the heading as the facing angle, and each new

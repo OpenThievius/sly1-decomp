@@ -69,23 +69,7 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
-struct BufferedStream;
-struct BaseObject;
-
-struct BaseObject;
-
-// A list walk whose frame pushes itself when it is made and pops itself when it goes out of scope.
-
-// The loop walks an intrusive list with an iterator that registers itself on a global stack
-// (g_activeListFrames) for its lifetime and unregisters in its destructor.
-
-extern EffectQuad g_unitXQuad;
-
-struct StateGraph;
-
-void SetWalkerColliderState(WalkerCollider* self, s32 n);
-
-void SetWalkerColliderSubState(WalkerCollider* self, s32 state);
+#include "clamped_quadratic.h"
 
 // The three floats of ApproachAngleWithRamp's ramp (g_walkerControlRamp), copied as a doubleword and a word.
 struct RampParams { s64 a __attribute__((packed)); s32 b; };
@@ -97,24 +81,8 @@ struct HeadingFrame {
     RampParams ramp;   // 0x30
 };
 
-extern const f32 g_walkerControlRamp[4];
-
-void ReadWalkerColliderInput(WalkerCollider* self, PadRecord* src);
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-
 // Eight bytes kept across a copy, at any alignment.
 struct Bytes8 { u8 b[8]; };
-
-void SetPairedState(PairedObject* self, s32 mode);
-
-void SetHitTargetState(HitTarget* self, s32 value);
-
-extern f32 g_hitTargetTurnRamp[4];
-
-void SetObjectCreatorState(ObjectCreator* self, int flag);
 
 // A step of a pad pattern: the two bytes the actuators get, and how long they keep them.
 struct PadStep {
@@ -143,101 +111,74 @@ struct PadPatternPlayer {
     f32 stepTime;           // 0x1C
 };
 
-int IsPadPatternEnabled(GameProgress* ctx);
-
-void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-
-void DetachPairedPartner(void* controller, void* paired);
-
-s32 PairWithNearestWaitingObject(void* self, void* child);
-
-void SetPairedState(PairedObject* self, s32 mode);
-
-s32 PairWithNearestFreeObject(void* self, void* child);
-
-extern f32 g_walkerTurnRamp[4];
-
-extern PadPattern g_padPatterns[11];
-
-extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
-
-extern s32 g_padPatternSetting;
-
-s32 GetCurrentEntryVariant(void);
-
-void UpdatePairControllerTuning(PairController* self, f32 dt);
-
-void SetPairControllerState(void* self, void* p);
-
-void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-
-s32 GetSoundStateObjectState(SoundStateObject* self);
-
-void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-
-s32 ChooseHitTargetState(HitTarget* self);
-
-void SetHitTargetState(HitTarget* self, s32 value);
-
-struct PlayingSound;
-
-extern s32 g_hitTargetStateIds[10];
-
-void RemoveFinishedHitTarget(PairController* self, HitTarget* obj);
-
-struct BodyContact;
-struct ContactEnd03;
-struct ImpulseRow;
-
 // A pair controller's pose (0xC0 bytes, twelve quadwords): the table InitPairController copies into
 // PairController::poseA and poseB (g_pairControllerPoseTable).
 struct __attribute__((aligned(16))) PairPose {
     AlignedQuad q[12];
 };
 
+// What ResolveWalkerColliderContact moves: a walker's point (+0x630), and a contact record's normal (+0x80)
+// with its entries of 0x40 bytes, each with a point at +0x30.
+struct WalkerPointView {
+    u8 pad0[0x630];
+    Vec4 point;            // 0x630
+};
+
+struct ContactPointEntry {
+    u8 pad0[0x30];
+    Vec4 point;            // 0x30
+};
+
+union ContactPoints {
+    ContactPointEntry entries[1];   // 0x00
+    struct {
+        u8 pad0[0x80];
+        Vec4 normal;       // 0x80
+    };
+};
+
+extern EffectQuad g_unitXQuad;
+extern const f32 g_walkerControlRamp[4];
 extern const PairPose g_pairControllerPoseTable;
-
-s32 ChoosePairControllerState(PairController* self);
-
-void SetPairControllerState(PairController* self, s32 mode);
-
-void SpawnPairedObject(PairController* self);
-
-void StartPairedObjects(PairController* self);
-
-void SetObjectCreatorState(ObjectCreator* t, s32 flag);
-
-extern void SetPairedState(PairedObject* self, s32 mode);
-
-void StopPadPatternOutput(PadPatternPlayer* self);
-
-void SetPadPatternState(PadPatternPlayer* self, s32 state);
-
-// StartPadPatternFromTable passes no time (whatever $f12 holds): this declaration leaves the float out.
-void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
-
 extern f32 g_frameStep;
 
-void SetPairedState(PairedObject* self, s32 mode);
-
 void SetWalkerColliderState(WalkerCollider* self, s32 n);
-
-struct AssistController;
-
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-
+void SetWalkerColliderSubState(WalkerCollider* self, s32 state);
+void ReadWalkerColliderInput(WalkerCollider* self, PadRecord* src);
+s32 ChooseWalkerColliderState(WalkerCollider* self);
+s32 ChooseWalkerColliderSubState(WalkerCollider* self);
+void UpdatePairControllerTuning(PairController* self, f32 dt);
+s32 ChoosePairControllerState(PairController* self);
+void SetPairControllerState(PairController* self, s32 mode);
+void SpawnPairedObject(PairController* self);
+void StartPairedObjects(PairController* self);
 void ReleasePairedAttachment(PairController* self, PairedObject* obj);
-
-void ActivatePairedAttachment(void* controller, PairedObject* paired);
-
 void FinishPairedObjectTransition(PairController* self, PairedObject* obj);
-
 void RemovePairedObject(PairController* self, PairedObject* obj);
-
+void RemoveFinishedHitTarget(PairController* self, HitTarget* obj);
+void ActivatePairedAttachment(void* controller, PairedObject* paired);
 void AttachPairedPartner(void* controller, void* paired);
-
-// A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
-#include "clamped_quadratic.h"
+void DetachPairedPartner(void* controller, void* paired);
+s32 PairWithNearestWaitingObject(void* self, void* child);
+s32 PairWithNearestFreeObject(void* self, void* child);
+void SetPairedState(PairedObject* self, s32 mode);
+s32 ChoosePairedObjectState(PairedObject* self);
+void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 flag);
+s32 ChooseHitTargetState(HitTarget* self);
+void SetHitTargetState(HitTarget* self, s32 value);
+void* FindHitTargetChild(Collider* self);
+s32 GetSoundStateObjectState(SoundStateObject* self);
+void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
+s32 ChooseObjectCreatorState(ObjectCreator* self);
+void SetObjectCreatorState(ObjectCreator* self, s32 flag);
+void StopPadPatternOutput(PadPatternPlayer* self);
+void SetPadPatternState(PadPatternPlayer* self, s32 state);
+void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
+int IsPadPatternEnabled(GameProgress* ctx);
+s32 GetCurrentEntryVariant(void);
+void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
 
 ObjectLink g_walkerColliderLoadLinks[2] = { { 0x2, 0x28E, 0x640 }, { 0x2, 0x292, 0x650 } };
 
@@ -354,9 +295,6 @@ void ControlWalkerCollider(WalkerCollider* self, PadRecord* src, f32 dt)
     TransformRotationBetweenFrames(0, self, &f.rot, &f.rot);
     ((PlacedObject*)self->aimedPart)->desc02()->setRotation(((PlacedObject*)self->aimedPart), &f.rot);
 }
-
-s32 ChooseWalkerColliderState(WalkerCollider* self);
-s32 ChooseWalkerColliderSubState(WalkerCollider* self);
 
 // Vu0::NormalizeOr that also gives the length it found.
 static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
@@ -616,26 +554,6 @@ void StepWalkerCollider(WalkerCollider* self, f32 dt)
     BuildYawPitchMatrix(self->heading, 0.0f, (Mat3*)buf);
     TurnColliderTowardRotation(self, g_frameDt, (Mat3*)buf, g_walkerTurnRamp);
 }
-
-// What ResolveWalkerColliderContact moves: a walker's point (+0x630), and a contact record's normal (+0x80)
-// with its entries of 0x40 bytes, each with a point at +0x30.
-struct WalkerPointView {
-    u8 pad0[0x630];
-    Vec4 point;            // 0x630
-};
-
-struct ContactPointEntry {
-    u8 pad0[0x30];
-    Vec4 point;            // 0x30
-};
-
-union ContactPoints {
-    ContactPointEntry entries[1];   // 0x00
-    struct {
-        u8 pad0[0x80];
-        Vec4 normal;       // 0x80
-    };
-};
 
 // Slot 0x104 of the walker collider: unless its attachment is animation-driven, removes from the
 // contact point the part of its drive along the contact normal.
@@ -1532,9 +1450,6 @@ void StartPairedObject(PairedObject* self)
     self->desc->removeFromParent(self);
 }
 
-s32 ChoosePairedObjectState(PairedObject* self);
-void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 flag);
-
 // The distance from b to a on the ground (their x and y).
 static inline f32 GroundDistance(u128 a, u128 b)
 {
@@ -1651,8 +1566,6 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     }
     SetPlacedObjectSpinFromFloats(self, 0.0f, 0.0f, w);
 }
-
-void* FindHitTargetChild(Collider* self);
 
 // The state the paired object should be in: free (1) until it reaches its attachment and a
 // free partner takes it (3) or none (2); while paired (2, 3) until a hit target child links
@@ -2141,8 +2054,6 @@ void StartObjectCreator(ObjectCreator* self)
     self->created = FindFirstObjectByIdGathered(self->world, 0x101, 0x59, self->children.head);
     SetObjectCreatorState(self, 0);
 }
-
-s32 ChooseObjectCreatorState(ObjectCreator* self);
 
 // dir = d made unit length, or fallback when d is shorter than 0.0001.
 static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)

@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: CC0-1.0 The kernel library's TLB set-up, its own object from
-// 0x1FA9B0 to 0x1FAC00, built whole (config/us/files.tsv): a file-local copy of the system call
-// stub 0x56 (WriteTlbEntryForSetUp, which only SetUpTlbEntries calls; the public one is WriteTlbEntrySyscall), the
-// entry SetUpTlbForMemory, which sets the TLB up through SetUpTlbEntries when QueryMemorySize reports
+// SPDX-License-Identifier: CC0-1.0
+// The kernel library's TLB set-up, its own object from 0x1FA9B0 to 0x1FAC00, built whole
+// (config/us/files.tsv): a file-local copy of the system call stub 0x56 (WriteTlbEntryForSetUp,
+// which only SetUpTlbEntries calls; the public one is WriteTlbEntrySyscall), the entry
+// SetUpTlbForMemory, which sets the TLB up through SetUpTlbEntries when QueryMemorySize reports
 // 0x2000000 and calls SetUpTlbSyscall otherwise, and SetUpTlbEntries itself, which reports the entry
 // counts and writes the three tables of entries g_tlbSetup points to (C with a register variable
 // and the TLB's system sequence: docs/ASM_CLASSIFICATION.md, "Two kernel-library functions
@@ -12,22 +13,6 @@
 #include "system.h"
 #include "functions/command_channel.h"
 #include "functions/formatted_output.h"
-
-ASM_FUNC(func_001FA9B0);
-
-s32 QueryMemorySize(void);
-s32 SetUpTlbSyscall(void);
-s32 SetUpTlbEntries(void);
-
-// Sets the TLB up through SetUpTlbEntries when QueryMemorySize reports 0x2000000, and calls the
-// system call stub SetUpTlbSyscall otherwise.
-s32 SetUpTlbForMemory(void)
-{
-    if (QueryMemorySize() == 0x2000000) {
-        return SetUpTlbEntries();
-    }
-    return SetUpTlbSyscall();
-}
 
 // One TLB entry as the kernel's call takes it: the page mask, the virtual page (EntryHi) and
 // the two physical pages (EntryLo0, EntryLo1).
@@ -54,7 +39,24 @@ struct TlbSetup {
 
 extern TlbSetup g_tlbSetup;
 extern const char g_tlbReportFormat[], g_tlbOverflowMessage1[], g_tlbOverflowMessage2[], g_tlbOverflowMessage3[];
+extern u8 D_0027B184[];
+
+s32 QueryMemorySize(void);
+s32 SetUpTlbSyscall(void);
+s32 SetUpTlbEntries(void);
 void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
+
+ASM_FUNC(func_001FA9B0);
+
+// Sets the TLB up through SetUpTlbEntries when QueryMemorySize reports 0x2000000, and calls the
+// system call stub SetUpTlbSyscall otherwise.
+s32 SetUpTlbForMemory(void)
+{
+    if (QueryMemorySize() == 0x2000000) {
+        return SetUpTlbEntries();
+    }
+    return SetUpTlbSyscall();
+}
 
 // Reports the three ranges, writes the kernel and default entries and wires them, then the
 // extended ones, and maps every entry left with an empty page from 0xE0000000. The counter is
@@ -157,5 +159,4 @@ TlbEntry g_tlbExtendedEntries[8] = {
     { 0x7FE000, 0x31800000, 0x6003F, 0x7003F }
 };
 
-extern u8 D_0027B184[];
 TlbSetup g_tlbSetup = { 0xD, 0x12, 8, 0, g_tlbKernelEntries, g_tlbDefaultEntries, g_tlbExtendedEntries, D_0027B184 };

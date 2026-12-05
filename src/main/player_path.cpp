@@ -22,6 +22,22 @@
 #include "functions/world.h"
 #include "functions/collider_contact.h"
 
+// What the player watches while it follows the path (+0x2230) in states 0x17 and 0x1B: a record
+// whose second word points to an object with a float at +0x34, and a float at +0x14.
+struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 time; };   // an AnimationPlayer: its animation and time
+struct PathWatchTarget { u8 pad00[0x34]; f32 length; };                                     // the animation's length (Animation::length)
+
+// The pad's stick (+0x40, +0x44) as ControlPlayerOnPath reads it.
+struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
+
+// The easing ApproachValueWithRamp takes: a rate, then two more values.
+struct PathRamp { f32 rate; f32 endSpeed; f32 rampTime; f32 maxAccel; };   // a RampProfile (ramp_profile.h)
+
+extern f32 g_pathFlipDirectionLimit;
+
+void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
+                            s32 unused6);
+
 // The file's .data, in retail's order. g_pathFlipDirectionLimit holds two floats (0.3, 10) under one label, which
 // GCC would align to 8 as one object: it stays included, and ControlPlayerOnPath reads its first.
 float g_pathFinishMargin = 35.0f;
@@ -33,9 +49,6 @@ float g_pathSpeedEaseRate = 1.0f;
 float g_pathTurnThreshold = 0.400000006f;
 float g_pathPlaceStep[2] = {10.0f, 0.0f};
 float g_pathVelocityRamp[4] = {1500.0f, 0.0f, 0.5f, 0.0f};
-
-struct BlendAnimation;
-struct Collider;
 
 // Builds the player's blend of its two path animation entries: samples the frame chain of each,
 // stores the value, builds the combined blend animation (kind 0x10, 2 entries) and sets the blend's
@@ -163,14 +176,6 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
     }
 }
 
-// What the player watches while it follows the path (+0x2230) in states 0x17 and 0x1B: a record
-// whose second word points to an object with a float at +0x34, and a float at +0x14.
-struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 time; };   // an AnimationPlayer: its animation and time
-struct PathWatchTarget { u8 pad00[0x34]; f32 length; };                                     // the animation's length (Animation::length)
-
-void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
-                            s32 unused6);
-
 // Moves the player one step along the path: places the goal pose on the path at the current
 // position, then turns the player's rotation to it with a spin blend (limited by the time left in
 // the sub-states 0x17 and 0x1B, otherwise it takes the placed pose directly).
@@ -196,20 +201,6 @@ void StepPlayerOnPath(Player* self)
     Vu0::Q(k) = Vu0::FromFloat(angle.x / g_gameClock.dt);
     Vu0::Q(self->angularVelocity) = Vu0::MulX(Vu0::Q(axis), Vu0::Q(k));
 }
-
-extern f32 g_pathFlipDirectionLimit;
-
-// The pad's stick (+0x40, +0x44) as ControlPlayerOnPath reads it.
-struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
-
-// The easing ApproachValueWithRamp takes: a rate, then two more values.
-struct PathRamp { f32 rate; f32 endSpeed; f32 rampTime; f32 maxAccel; };   // a RampProfile (ramp_profile.h)
-
-struct Vec4;
-struct RampProfile;
-struct RampProfile;
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
 
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
@@ -425,8 +416,6 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     }
     SetPlayerState(self, PLAYER_STATE_CLIMB, state);
 }
-
-struct PooledContact;
 
 // The player held on its path: the contact row for the path's frame's root (or the player's own
 // list at +0x4B4 when the frame has no flag 2), the point and direction at the player's length in

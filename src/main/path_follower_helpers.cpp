@@ -40,19 +40,35 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
-struct Mat3;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-struct RampProfile;
-
-struct AssistController;
 
 // A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"
 
+// The record a wheel's emitter (PathEmitter's slot at 0x7C) takes: flags, the spawn data and
+// how many to spawn.
+struct WheelEmit {
+    s32 flags;              // 0x00: 0xC0
+    u8 pad04[0x3C - 0x04];
+    void* spawn;            // 0x3C: the WheelSpawn
+    s32 count;              // 0x40
+    u8 pad44[0x50 - 0x44];
+};
+
+// Where and how a wheel's particles start: a point, a basis and a velocity.
+struct WheelSpawn {
+    Vec4 pos;              // 0x00
+    Mat3 basis;            // 0x10
+    Vec4 vel;              // 0x40
+    u8 pad50[0x60 - 0x50];
+};
+
+typedef void (*EmitFn)(PathEmitter* self, WheelEmit* rec);
+
+// path_follower.cpp's data.
 extern float g_nitroBoostTime;
 extern float g_nitroEffectFadeCurve[4];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 f32 g_wheelParticleTurnRange[2] = { 0.400000006f, 0.800000012f };
 f32 g_wheelParticleTurnRangeBank3[2] = { 0.0500000007f, 0.300000012f };
@@ -75,26 +91,6 @@ f32 g_followerSlideVolumeLimits[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_followerSlideGainCoefficients[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_followerSlideGainLimits[2] = { 0.0f, 1.0f };
 f32 g_followerSlideSidewaysFactor = 0.75f;
-
-// The record a wheel's emitter (PathEmitter's slot at 0x7C) takes: flags, the spawn data and
-// how many to spawn.
-struct WheelEmit {
-    s32 flags;              // 0x00: 0xC0
-    u8 pad04[0x3C - 0x04];
-    void* spawn;            // 0x3C: the WheelSpawn
-    s32 count;              // 0x40
-    u8 pad44[0x50 - 0x44];
-};
-
-// Where and how a wheel's particles start: a point, a basis and a velocity.
-struct WheelSpawn {
-    Vec4 pos;              // 0x00
-    Mat3 basis;            // 0x10
-    Vec4 vel;              // 0x40
-    u8 pad50[0x60 - 0x50];
-};
-
-typedef void (*EmitFn)(PathEmitter* self, WheelEmit* rec);
 
 // The wheels' particles: the nitro effect's fade over the boost, then for each wheel the emitters of its two
 // spawn counts (the first with a random turn and tilt, the second plain).
@@ -239,8 +235,6 @@ void RecordPathFollowerProgress(PathFollower* self)
     }
 }
 
-struct ObjectGatherer;
-
 // For each entry marker the follower moves into or out of: kind 0 advances the current entry,
 // counts the laps and at the last one moves the state walker on; kind 1 holds the marker at +0xAFC
 // while inside it. Its loop's constants leave the loop as retail's only at this file's threshold
@@ -302,8 +296,6 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
         }
     }
 }
-
-struct PlayingSound;
 
 // Per-frame update of the follower's engine sound (when its sound is playing): eases a speed value
 // toward the target speed (as a 0..1 fraction of g_followerSoundSpeedScale) and derives the sound's

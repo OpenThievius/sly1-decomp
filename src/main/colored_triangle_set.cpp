@@ -23,6 +23,15 @@
 #include "functions/anim_record.h"
 #include "functions/switched_collider.h"
 
+typedef int Quad128 __attribute__((mode(TI)));
+
+union Quad128Floats {
+    Quad128 v;
+    f32 f[4];
+};
+
+void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
+
 // Built at startup: the compiler's initialiser and constructor for this file are ConstructTriangleGroupColors
 // and ConstructTriangleGroupColorsAtStartup (config/us/generated.tsv).
 // The colour of a group of triangles, made by the file's static initialiser.
@@ -32,19 +41,8 @@ struct TriangleGroupColor {
 };
 TriangleGroupColor g_triangleGroupGrey(0xBF, 0xBF, 0xBF, 0x7F);
 TriangleGroupColor g_triangleGroupBlue(0x00, 0x87, 0xFF, 0x7F);
+
 ColoredTriangleSet* g_coloredTriangleSet;
-
-struct BufferedStream;
-struct AnimRecord;
-
-typedef int Quad128 __attribute__((mode(TI)));
-
-union Quad128Floats {
-    Quad128 v;
-    f32 f[4];
-};
-
-void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
 
 // Copies the object's data but keeps its own list link.
 void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src)

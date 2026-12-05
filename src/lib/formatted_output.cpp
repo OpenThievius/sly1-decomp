@@ -15,6 +15,14 @@
 
 typedef void (*OutputCharFn)(s32 c);
 
+// The double arithmetic of the toolchain's runtime, and the formatter's entry through the hook.
+extern "C" s32 CompareDoubles(double a, double b);
+extern "C" double SubtractDoubles(double a, double b);
+extern "C" double MultiplyDoubles(double a, double b);
+extern "C" double DivideDoubles(double a, double b);
+extern "C" double ConvertDoubleToU64(double a);
+void PrintToOutputHook(const char* fmt, ...);
+
 static u8 g_outputLine[0x80];
 s32 g_outputLineLength = 0;
 
@@ -102,14 +110,6 @@ s32 RoundDoubleToInteger(double a)
     return m;
 }
 
-extern "C" s32 CompareDoubles(double a, double b);
-extern "C" double SubtractDoubles(double a, double b);
-extern "C" double MultiplyDoubles(double a, double b);
-extern "C" double DivideDoubles(double a, double b);
-extern "C" double ConvertDoubleToU64(double a);
-s32 RoundDoubleToInteger(double a);
-void PrintToOutputHook(const char* fmt, ...);
-
 // Writes a double through the output hook in the form 0.ddddddde+n (the formatter's %e and %f).
 void FormatExponent(double value)
 {
@@ -137,10 +137,7 @@ void FormatExponent(double value)
         PrintToOutputHook("e%d", exp10);
 }
 
-// A small formatter: %c %d %u %o %x %s %e %f, the length modifiers l and h and a
-// zero-padded width of one or two digits, written one character at a time through
-// the output hook. Arguments come from 8-byte slots.
-
+// The formatter's arguments come from 8-byte slots.
 #define NEXT_ARG_1F7588(ap, T) (ap += 8, *(T*)(ap - 8))
 
 // The small formatter of %c %d %u %o %x %s %e %f with l, h and a zero-padded width, writing each
@@ -410,8 +407,6 @@ void PrintToOutputHook(const char* fmt, ...)
     char* ap = (char*)__builtin_next_arg(fmt) - 56;
     FormatOutput(fmt, ap);
 }
-
-void BufferOutputChar(s32 c);
 
 extern "C" void PrintBuffered(const char* fmt, ...)
 {

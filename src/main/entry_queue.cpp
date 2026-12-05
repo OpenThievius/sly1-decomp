@@ -41,20 +41,15 @@
 #include "functions/point_graph.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
-struct BaseObject;
 
-struct BaseObject;
+extern f32 g_pathProbeDistance;
 
-struct TransformSet;
-
-struct BaseObject;
-struct TransformSet;
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
 // and the script commands that add entries. Its .rodata (0x24B000-0x24B054) is the jump tables
 // of StartNextQueueEntry and CheckQueueEntryDone; its .data (0x263E34-0x263E48) the five floats its VU0
 // functions read; its .bss the spare entry g_queueOverflowEntry.
-
 f32 D_00263E34 = -200.0f;
 f32 g_queueGoalReachDistance = 25.0f;
 f32 g_queuePathReachTolerance = 15.0f;
@@ -68,8 +63,6 @@ void InitEntryQueue(EntryQueue* self)
     self->buffer = AllocateFrontMemory(0xA00);
     self->flag68 = 1;
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the world position and heading of a node object of a queue entry: for kinds 0x7E, 0x73,
 // 0x6E (a point on a path curve nearest the player) and 2 from the object, otherwise (or with no
@@ -471,8 +464,6 @@ void AdvanceEntryQueue(EntryQueue* self)
         self->pendingEntry = 0;
 }
 
-extern f32 g_pathProbeDistance;
-
 // Per-frame, fakes the pad input the player reads while an entry runs: sets the stick heading
 // toward the node (or along the path curve in the direction of the target position) and its level
 // from the entry's value, presses the button bit 0x20 where the state asks for it, and for kind 5
@@ -679,7 +670,6 @@ void UnbindEntryQueue(EntryQueue* self)
 
 // The entry AddQueueEntry hands out once the queue's 0x80 entries are used (0x14 bytes).
 static u8 g_queueOverflowEntry[0x14];
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Adds an entry (0x14 bytes, cleared, with the kind, the object id and noWait) at the end of the queue's
 // buffer and gives it back; once the 0x80 entries are used it hands out a spare entry instead.

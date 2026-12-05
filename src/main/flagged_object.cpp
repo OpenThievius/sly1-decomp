@@ -29,13 +29,8 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/switched_collider.h"
-struct BaseObject;
-struct TransformObject;
-struct Vec4;
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
-struct AnimationPlayer;
+extern s32 g_timerCaptionState;
 
 // The file's .rodata: the FLT_MAX literal of ResetFlagTable, then the literal of
 // UpdateFlaggedObject.
@@ -47,8 +42,6 @@ u32 g_flaggedObjectLinks[4] = { 2, 0x545, 0x5A8, 0 };
 // byte arrays; the other files declare it as FlagTable.
 u8 g_flagTable[528] = {0};
 u8 g_flagTableSaved[544] = {0};
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a
 // huge value and no fade recorded.
@@ -157,8 +150,6 @@ done:
     }
 }
 
-struct BufferedStream;
-
 // Reads an object's rotation (at +0x50), position (+0x40), four mesh tables (+0x80 to +0x8C)
 // and its property records from the stream.
 void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
@@ -256,8 +247,6 @@ void ResolveListIds(FlaggedObject* self)
     }
 }
 
-struct StateGraph;
-
 // Starts the flagged object: starts the objects of both lists, finds its child (by id, or the
 // first child of kind 0x74 when it has none yet), and, when it has a state graph, creates its
 // state walker, sending it to key 0x547 when its flag is already set in the flag table.
@@ -309,8 +298,6 @@ void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
     }
 }
 
-extern s32 g_timerCaptionState;
-
 // Per-frame update: when the active player enters the shape of one of the B objects and the
 // object's flag is not yet set (or was set far away), it saves that object's position in the flag
 // table and raises the flag.
@@ -361,9 +348,6 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
     }
     return HandleObjectEvent(self, ev);
 }
-
-struct AssistController;
-struct FlaggedObject;
 
 // Sets the object's bit in the flag table (a checkpoint reached): lowers the assist level for it
 // (LowerAssistForProgress), saves a snapshot

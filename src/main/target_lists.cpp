@@ -44,70 +44,10 @@
 #include "functions/pooled_object.h"
 #include "functions/game_progress.h"
 #include "functions/warp_menu.h"
-struct BufferedStream;
-struct BaseObject;
-struct Vec4;
-
-struct BaseObject;
-
-struct FrameTarget;
-struct ImageRecord;
 #include "gs_display.h"
-struct PaletteRecord;
-
-struct Mat3;
-struct Vec4;
-
 #include "texture_upload_packet.h"
-
 #include "gathered_event_object.h"
-
-struct StateResetObject;
-struct StateResetGroup;
-
-extern "C" void ResetGs(s16 mode, s16 x, s16 y, s16 flag);
-struct GsOffset;
-extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField);
-extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 SwapDoubleBuffer(void* self, s32 flag);
-
 #include "dma_chain_block.h"
-
-extern u8 g_screenClearPacketC[];
-
-struct TexturePacketValue : PacketWriter { s32 value; };
-
-extern s32 g_imageSlotsB;
-extern s32 g_imageSlotsA;
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
-extern u8 g_screenClearPacketA[];
-extern u8 g_screenClearPacketC[];
-extern u8 g_screenClearPacketB[];
-
-struct GsDBuff;
-extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
-void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
-extern "C" s32 SendDrawEnvironment(void* self);
-struct DmaChannel;
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-
-s32 WaitGsPaths(s32, s32);
-
-extern s32 g_imageSlotsB;
-extern s32 g_imageSlotsA;
-
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
-extern s32 g_imageRecordCountA;
-extern s32 g_imageRecordCountB;
 
 struct ChildListWalk {
     ObjectList* iter;
@@ -155,18 +95,7 @@ struct HoldMatrices {
     u8 e[0x10];
 };
 
-// The start of what a queue entry copies: two GIF tags whose words SubmitMeshQueueEntry marks (bit
-// 15) when the entry has a flag.
-
-extern "C" s32 GetGsInterruptMask(void);
-extern "C" s32 SwapGsInterruptMask(s32 mask);
-extern "C" void SyncDataCache(s32 a);
-extern "C" s32 AwaitSemaphore(s32 sema);
-
-extern s32 g_imageRecordCountB;
-extern s32 g_imageRecordCountA;
-extern s32 g_imageSlotsB;
-extern s32 g_imageSlotsA;
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The file's .data, in retail's order (0x2626E8 to 0x262714): the three object lists.
 ObjectList g_targetCurveList = { 0 };
@@ -233,8 +162,6 @@ void CopyTargetCurve(TargetCurve* self, TargetCurve* src)
     CopyObjectData(self, src);
     self->link = saved;
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the place on a target curve at length t where the player is held: the curve's point (in the
 // world) offset sideways, 20 units to one side for mode 0 and 70 for mode 1, and the heading angle
@@ -346,8 +273,6 @@ void CopyTargetPoint(TargetPoint* self, TargetPoint* src)
     CopyObjectData(self, src);
     self->link = saved;
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the place on a target point's ring at distance t along it (an angle of t over the ring's
 // radius): the point's position plus the offset at that angle, the radius grown by 20 for mode 0
@@ -540,8 +465,6 @@ PooledObject* FindEarliestPooledChild(PlacedObject* self)
     }
     return (PooledObject*)best;
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the point on the ring around a listed part the player holds (its ring radius plus 70) in
 // the direction of the active switched collider, in the horizontal plane, and the heading angle of

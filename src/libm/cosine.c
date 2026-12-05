@@ -5,11 +5,11 @@
 #include "common.h"
 #include "float_bits.h"
 
-static const f32 g_one = 1.0f;
-
 s32 ReduceByHalfPi(f32 x, f32* parts);
 f32 CosineKernel(f32 x, f32 y);
 f32 SineKernel(s32 hasTail, f32 x, f32 y);
+
+static const f32 g_one = 1.0f;
 
 /* Cosine of a float in radians: reduces by multiples of pi/2 (ReduceByHalfPi) and picks the
  * cosine or sine kernel and the sign from the quadrant; returns NaN for infinities and NaNs. */

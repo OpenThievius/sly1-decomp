@@ -41,7 +41,6 @@
 #include "text_reader.h"
 #include "text_box_layout.h"
 #include "scope_marker.h"
-#include "vu0.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "playing_sound.h"
@@ -75,30 +74,7 @@
 #include "functions/game_progress.h"
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
-struct CappedWordList;
-struct EffectOwnerSlot;
-struct PlacedObject;
-struct SpawnSetup;
-struct SpawnTargetOwner;
-struct SpawnTargetRecord;
-
-struct BumpAllocator;
-
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
-void SetEffectSpawnerInactive(EffectSpawner* self);
-
-EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-void SetSpawnRecordKind(EffectSpawnerRecord* self,s32 kind);
-
-struct RecordMember;
-EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own);
-void SetSpawnRecordKind(EffectSpawnerRecord* self,s32 kind);
+#include "delayed_message_body.h"
 
 // The message SendPointEventToWorldListener sends (kind 12): a point and a float.
 struct PointEventMessage {
@@ -118,34 +94,9 @@ struct SpawnSetup {
     u8 tail[0x18];
 };
 
-void GenerateSpawnArrays(s32 n, void* record, sptr* out);
-
-struct BufferedStream;
-
-void InitSpawnRecord(void* mem);
-void ReadSpawnMesh(void* p, void* other);
-EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-struct CappedWordList;
-void ReadCappedWordList(CappedWordList* self, s32 count, void* owner, void* src);
-
 struct SpawnerLinkedObject { u8 pad00[0x18]; void* target; u8 pad1C[0x18]; s32 value; };
 
-EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
-
-s32 IsEffectSpawnerActive(EffectSpawner* self);
-
-struct RangeEmitter;
-void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
-
-struct LookSource;
-struct WorldListedObject;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 struct EffectOwnerSlot { s32* particleOwnerCache; s32* effectOwnerCache; void* ownerArgument; };
-
-typedef void (*VFn)();
 
 struct SpawnSpan {
     f32 lo;
@@ -172,15 +123,10 @@ struct BroadcastMessage {
 
 struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
 struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// An EffectOwnerSlot held as words and cleared when made: the caches and argument a spawn hands on.
-struct SpawnOwnerSlot { s32 particleOwnerCache; s32 effectOwnerCache; s32 ownerArgument; SpawnOwnerSlot() { FillMemory(this, 0, sizeof(*this)); } };
+
 // An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (0x20) and direction (0x60), the
 // placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0).
 struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; SpawnBlock block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
-
-void InitSpawnRecord(void* mem);
-void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
 
 typedef void (*EffectStartFn)(Effect* self, void* a, s32 z, f32 f);
 
@@ -198,28 +144,9 @@ struct TwoVectorMessage {
     u8 pad1[0x50 - 0x38];
 };
 
-void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
-
-void RemoveObjectNodeFromWorld(WorldObjectNode* self);
-extern PackedFloatPair g_cyclerTargetRadiusRange;
-extern PackedFloatPair g_cyclerTargetHeightRange;
-extern PackedFloatPair g_cyclerTangentRadiusRange;
-extern PackedFloatPair g_cyclerTangentHeightRange;
-extern PackedFloatPair g_cyclerCheckDelayRange;
-extern PackedFloatPair g_cyclerHoldExtraRange;
-extern PackedFloatPair g_cyclerAdvanceDelayRange;
-extern PackedFloatPair g_cyclerWrapDelayRange;
-extern PackedFloatPair g_cyclerMessageIntervalRange;
-
-struct MemberTargetObject;
-
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
-#include "delayed_message_body.h"
 struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; u8 link[8]; /* 0x64: the link in World::delayedMessages */ };
-
-struct ListLink;
-void HandleSpawnMessage(void* self, void* body);
 
 struct MemberTargetObject {
     u8 pad0[0x18];
@@ -232,39 +159,16 @@ struct MemberTargetObject {
     MemberTargetObject* f7c;
 };
 
-void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
-
-void InitSpawnRecord(void* p);
-
-struct RampProfile;
-
 // The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's
 // transform, and their product, which is copied back over the transform and drawn.
 struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 transform[4]; u8 pad2[0x10]; Quad16 product[4]; };
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
-
-void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
-
-struct __attribute__((aligned(16))) GroupForwardMessage {
-    s32 f0;
-    u8 pad0[0x10 - 0x4];
-    Quad16 f10;
-    Quad16 f20;
-    u8 pad1[0x50 - 0x30];
-};
-
-struct PlayingSound;
 
 // The colour UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
 // with that colour at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
 struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
-
-extern s32 g_displayMode;
-void DrawScreenFill(u8* request);
 
 // A link of a kind 3 spawn record as AddRangeEntry writes it (SpawnLink and SpawnSegment read it): the
 // ids of its two end objects, the widths and radii at those ends (ChooseSpawnPosition).
@@ -285,132 +189,7 @@ struct RangeEmitter {
     RangeEntry* entries;
 };
 
-// A cell of a group's list (ObjectGroup::cells): the object and the next cell.
-
 struct ClassKindNode { ClassKindNode* next; s32 value; };
-
-extern u8 g_classDescriptorTable[];
-
-void HandleSpawnMessage(void* a, void* b);
-
-// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
-// (list_iter.h) and each step reads the next item through the link.
-
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* obj = *(T**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct BufferedStream;
-void FindOrBuildMemberGroup(void** out, void* self);
-
-#include "cycler_draw_params.h"
-extern f32 g_cyclerShrinkCurve[4];
-extern f32 g_cyclerGrowCurve[4];
-
-s32 IsClassOfKind(s32 index, s32 value);
-void CollectObjectByMode(PlacedObject* obj, s32 kind, s32 all, s32 zero, PlacedObject* root, s32 max,
-                   s32* countOut, PlacedObject** found, s32* minOut);
-
-// An entry of a GCC 2.95 vtable as this file defines g_fontMethods (the font table).
-#include "vtable_entry.h"
-struct FloatPair2 { f32 x; f32 y; };
-
-extern Font* g_fonts[];
-extern Font* g_defaultFont;
-
-// The packet memory a GIF writer fills: quadwords.
-typedef u64 UQuadword128 __attribute__((mode(TI)));
-
-extern u8 g_groupMicroprogram[];
-extern u8 g_groupMicroprogramEnd[];
-
-extern Font* g_defaultFont;
-
-struct DmaChannel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-
-typedef s32 (*ObjectFilterFn)(void* a, void* b);
-
-struct GroundCandidate;
-struct GroundFilterContext;
-
-extern "C" s32 PostSemaphore(s32 sema);
-
-extern ObjectList g_deferredReleaseListA;
-extern ObjectList g_deferredReleaseListB;
-extern ObjectList g_deferredReleaseListC;
-extern s32 g_frameReadySemaphore;
-
-extern s32 g_drawFrameData;
-extern void* g_maskedImagesPacket;
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
-struct DmaChannel;
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-
-extern s8 g_fontEscapeKeys[];
-extern Font* g_fonts[];
-
-#include "font_frame.h"
-
-// Matched: for loop over i with g_fontRecords + i * 0x88.
-
-extern s32 g_fontCount;
-
-extern u8 g_codeChecksumSize[];
-extern s32 g_codeChecksumFailed;
-
-extern s32 g_frameDoneSemaphore;
-extern volatile s32 g_renderThreadWaiting;
-extern void* g_drawingFrame;
-extern s32 g_fieldOffsetMode;
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-
-extern s32 g_glyphUOffset;
-extern s32 g_glyphVOffset;
-
-extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
-extern s32 g_frameReadySemaphore;
-extern s32 g_frameDoneSemaphore;
-void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
-void func_0015E678(void);
-
-extern s32 g_frameReadySemaphore;
-extern s32 g_frameDoneSemaphore;
-extern u32 g_renderFrameIndex;
-struct DmaChannel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-extern s32 g_fieldOffsetMode;
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-
-struct TextBoxLayout;
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef float f32;
-
-extern void* g_drawingFrame;
-extern s32 g_frameReadySemaphore;
-extern volatile s32 g_renderThreadWaiting;
-
-extern s32 g_frameDoneSemaphore;
-extern s32 g_nextBuildFrameIndex;
-
-extern "C" s32 AwaitSemaphore(s32 sema);
 
 // The spawn record (SpawnRecord above, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
 // an effect's spawn block (EffectSpawnData, the block SpawnBlock is a view of) and a table of thirteen
@@ -429,7 +208,161 @@ struct SpawnRecordParts {
     u8 pad1F0[0x200 - 0x1F0];
 };
 typedef char check_SpawnRecordParts[sizeof(SpawnRecordParts) == 0x200 ? 1 : -1];
+
+struct SpawnCurve;
+typedef void (*CurveEvalFn)(SpawnCurve* self, f32 t, Vec4* pos, Vec4* dir);
+struct SpawnCurveClass { u8 pad0[8]; CurveEvalFn eval; };
+struct SpawnCurve {
+    SpawnCurveClass* desc;  // 0x00
+    u8 pad04[8];
+    s32 count;              // 0x0C
+    u8 pad10[4];
+    f32* lengths;           // 0x14
+};
+
+// A piece of a ring of segments between two objects: the radii at its ends and its length.
+struct SpawnSegment {
+    u8 pad00[8];
+    f32 widthStart;         // 0x08: the width at the segment's first end
+    f32 widthEnd;           // 0x0C: the width at the segment's second end
+    f32 radiusStart;        // 0x10: the radius points are placed at around the first end
+    f32 radiusEnd;          // 0x14: and around the second
+    PlacedObject* from;     // 0x18
+    PlacedObject* to;       // 0x1C
+    f32 distance;           // 0x20: the distance between the two end objects
+    f32 len;                // 0x24
+};
+
+struct SpawnTriangle {
+    s32 v[3];               // 0x00
+    f32 area;               // 0x0C
+};
+
+struct SpawnMesh {
+    u8 pad00[4];
+    Vec4* verts;            // 0x04
+    s32 count;              // 0x08
+    SpawnTriangle* tris;    // 0x0C
+    Vec4* normals;          // 0x10
+    f32 area;               // 0x14
+};
+
+// A range a random float is drawn from.
+struct SpawnRange {
+    f32 lo;
+    f32 hi;
+};
+
+struct SpawnShape {
+    s32 kind;               // 0x00
+    u8 pad04[0xC];
+    union {
+        Vec4 point;        // 0x10
+        struct {
+            f32 lo[4];      // 0x10
+            f32 hi[4];      // 0x20
+        } box;
+        SpawnCurve* curve;  // 0x10
+        struct {
+            s32 count;      // 0x10
+            SpawnSegment* segs; // 0x14
+            f32 len;        // 0x18
+        } ring;
+        SpawnMesh mesh;     // 0x10
+    };
+    u8 pad30[0x40 - 0x30];
+    s32 mode;               // 0x40
+    u8 pad44[0x50 - 0x44];
+    Vec4 dir;               // 0x50
+    SpawnRange jitter;      // 0x60
+    u8 pad68[4];
+    void* anchor;           // 0x6C
+};
+
+struct AnchoredSpawn {
+    u8 pad00[0x6C];
+    PlacedObject* anchor;   // 0x6C: the object whose frame the spawn is given in
+    s32 mode;               // 0x70: 1, 2 and 3 take less of the anchor's motion
+};
+
+struct SpawnPlacement {
+    SpawnSpan range;        // 0x00: the distance from the point
+    f32 flatten;            // 0x08: scales the z of the direction
+    u8 pad0C[0x50 - 0x0C];
+    f32 jitter;             // 0x50
+    f32 life;               // 0x54: added to the start time for the end
+    f32 lo58;               // 0x58: a distance along the direction, picked between lo58 and hi5C
+    f32 hi5C;               // 0x5C
+    f32 lo60;               // 0x60: how long before now it started, picked between lo60 and hi64
+    f32 hi64;               // 0x64
+};
+
+// One target of a spawn record at 0x24 (0x28 bytes): two ids, the objects they name, and the
+// distance between those objects with the weight made of it.
+struct SpawnLink {
+    s32 ids[2];             // 0x00
+    f32 widthStart;         // 0x08: the width at the first object
+    f32 widthEnd;           // 0x0C: the width at the second object
+    u8 pad10[0x18 - 0x10];
+    PlacedObject* objs[2];  // 0x18
+    f32 distance;           // 0x20
+    f32 weight;             // 0x24
+};
+
+struct SpawnTargetRecord {
+    u8 pad00[0x10];
+    s32 kind;               // 0x10
+    u8 pad14[0x20 - 0x14];
+    s32 count;              // 0x20
+    SpawnLink* links;       // 0x24
+    f32 total;              // 0x28
+    u8 pad2C[0x120 - 0x2C];
+    s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode; the member's id is looked up while it is 0
+    u8 pad124[0x188 - 0x124];
+    s32 targetId;           // 0x188: the id of the target object
+    MemberTargetObject* targetObject; // 0x18C: the object the id names
+};
+
+struct SpawnTargetOwner { u8 pad00[0x14]; void* world; };
+
+extern s32 g_displayMode;
+extern u8 g_classDescriptorTable[];
 extern SpawnTable g_spawnRecordDefaults;
+extern s32 g_surfaceContactSounds[74];
+extern f32 g_spawnScaleRatioRange[2];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+void ComputeChainedWorldFrame(void* a, void* frame, void* out);
+
+// This file's functions, declared ahead of their first use.
+s32 IsEffectSpawnerActive(EffectSpawner* self);
+void SetEffectSpawnerActiveFor(EffectSpawner* self, f32 f);
+void SetEffectSpawnerActiveForever(EffectSpawner* self);
+void InheritFlaggedAncestorValue(EffectSpawner* self);
+void RandomizeEffectSpawnerDelay(EffectSpawner* self);
+EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
+void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
+void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
+void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
+void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
+void HandleSpawnMessage(void* self, void* body);
+void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
+void RemoveObjectNodeFromWorld(WorldObjectNode* self);
+
+// An EffectOwnerSlot held as words and cleared when made: the caches and argument a spawn hands on.
+struct SpawnOwnerSlot { s32 particleOwnerCache; s32 effectOwnerCache; s32 ownerArgument; SpawnOwnerSlot() { FillMemory(this, 0, sizeof(*this)); } };
+
+// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
+// (list_iter.h) and each step reads the next item through the link.
+template <class T> struct NextInList {
+    static T* Of(ListFrame* it)
+    {
+        T* obj = *(T**)it->link;
+        it->link = (u8*)obj + it->offset;
+        return obj;
+    }
+};
 
 // The vectors and the block are built once each, as function-local statics with brace
 // initialisers: a vector copied from a global makes each run at run time, through a temporary
@@ -470,8 +403,6 @@ void InitEffectSpawner(EffectSpawner* self)
     self->sharedId=-1;
     SetListLinkOffset((ObjectList*)self->list314,0x320);
 }
-
-struct BufferedStream;
 
 struct MeshTriangle {
     s32 corner[3];          // 0x00
@@ -618,10 +549,6 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
 tail:
     ResolveSpawnRecordTargets((SpawnTargetRecord*)self->rec, (SpawnTargetOwner*)self);
 }
-
-void SetEffectSpawnerActiveFor(EffectSpawner* self, f32 f);
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
-void InheritFlaggedAncestorValue(EffectSpawner* self);
 
 // Start: the record's flag, the mode and its first delay, the margin and rate from the record's
 // box, then the copy the object named by f310 is made of it when there is none.
@@ -817,12 +744,6 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
         }
     }
 }
-
-void RandomizeEffectSpawnerDelay(EffectSpawner* self);
-void WrapSpawnerParticlesIntoBox(EffectSpawner* self);
-void SetEffectSpawnerActiveFor(EffectSpawner* self, f32 f);
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
-s32 IsEffectSpawnerActive(EffectSpawner* self);
 
 // Per-frame update of an effect spawner: updates the placed object, then, when the spawner is
 // active and one of its linked objects is attached (and near the camera), spawns effects from its
@@ -1153,10 +1074,6 @@ struct __attribute__((aligned(16))) SplashTail {
     s32 f38;                // 0x38
     s32 f3C;                // 0x3C
 };
-extern s32 g_surfaceContactSounds[74];
-void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
-
-// A playing sound, as far as the surface-contact effects reach into it.
 
 // Both callers (swamp_skiff.cpp and collider.cpp) declare it with these parameters and are
 // retail's code with them; a float takes its register wherever it is declared.
@@ -1245,76 +1162,6 @@ void SendPointEventToWorldListener(Quad16* point, f32 value)
         obj->desc->receiveMessage(obj, &message);
     }
 }
-
-struct SpawnCurve;
-typedef void (*CurveEvalFn)(SpawnCurve* self, f32 t, Vec4* pos, Vec4* dir);
-struct SpawnCurveClass { u8 pad0[8]; CurveEvalFn eval; };
-struct SpawnCurve {
-    SpawnCurveClass* desc;  // 0x00
-    u8 pad04[8];
-    s32 count;              // 0x0C
-    u8 pad10[4];
-    f32* lengths;           // 0x14
-};
-
-// A piece of a ring of segments between two objects: the radii at its ends and its length.
-struct SpawnSegment {
-    u8 pad00[8];
-    f32 widthStart;         // 0x08: the width at the segment's first end
-    f32 widthEnd;           // 0x0C: the width at the segment's second end
-    f32 radiusStart;        // 0x10: the radius points are placed at around the first end
-    f32 radiusEnd;          // 0x14: and around the second
-    PlacedObject* from;     // 0x18
-    PlacedObject* to;       // 0x1C
-    f32 distance;           // 0x20: the distance between the two end objects
-    f32 len;                // 0x24
-};
-
-struct SpawnTriangle {
-    s32 v[3];               // 0x00
-    f32 area;               // 0x0C
-};
-
-struct SpawnMesh {
-    u8 pad00[4];
-    Vec4* verts;            // 0x04
-    s32 count;              // 0x08
-    SpawnTriangle* tris;    // 0x0C
-    Vec4* normals;          // 0x10
-    f32 area;               // 0x14
-};
-
-// A range a random float is drawn from.
-struct SpawnRange {
-    f32 lo;
-    f32 hi;
-};
-
-struct SpawnShape {
-    s32 kind;               // 0x00
-    u8 pad04[0xC];
-    union {
-        Vec4 point;        // 0x10
-        struct {
-            f32 lo[4];      // 0x10
-            f32 hi[4];      // 0x20
-        } box;
-        SpawnCurve* curve;  // 0x10
-        struct {
-            s32 count;      // 0x10
-            SpawnSegment* segs; // 0x14
-            f32 len;        // 0x18
-        } ring;
-        SpawnMesh mesh;     // 0x10
-    };
-    u8 pad30[0x40 - 0x30];
-    s32 mode;               // 0x40
-    u8 pad44[0x50 - 0x44];
-    Vec4 dir;               // 0x50
-    SpawnRange jitter;      // 0x60
-    u8 pad68[4];
-    void* anchor;           // 0x6C
-};
 
 static inline f32 RandomInRange(const SpawnRange& r)
 {
@@ -1485,12 +1332,6 @@ normalize:
     Vu0::Set(*pos, Vu0::Add(at, Vu0::MulX(n, Vu0::Vec::Scalar(RandomInRange(shape->jitter)))).q);
 }
 
-struct AnchoredSpawn {
-    u8 pad00[0x6C];
-    PlacedObject* anchor;   // 0x6C: the object whose frame the spawn is given in
-    s32 mode;               // 0x70: 1, 2 and 3 take less of the anchor's motion
-};
-
 // Brings a spawn position and direction into the anchor's frame. Unless mode 3 the direction is
 // turned too, and unless mode 2 the anchor's own motion at that point is added to it.
 void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
@@ -1539,18 +1380,6 @@ void ComputeSpawnRingDirection(SpawnRing* ring, SpawnSpan* range, Vec4* axis, s3
     BuildPerpendicularPair(&basis.r[2], &basis.r[0], &g_unitXVector, &g_unitZVector);
     Vu0::Q(*out) = Vu0::Rotate(basis, Vu0::Q(dir));
 }
-
-struct SpawnPlacement {
-    SpawnSpan range;        // 0x00: the distance from the point
-    f32 flatten;            // 0x08: scales the z of the direction
-    u8 pad0C[0x50 - 0x0C];
-    f32 jitter;             // 0x50
-    f32 life;               // 0x54: added to the start time for the end
-    f32 lo58;               // 0x58: a distance along the direction, picked between lo58 and hi5C
-    f32 hi5C;               // 0x5C
-    f32 lo60;               // 0x60: how long before now it started, picked between lo60 and hi64
-    f32 hi64;               // 0x64
-};
 
 // Picks a direction, start time and end time for particle index: the direction from the ring, a
 // start time randomly before now, the end time start plus life, and a random push of the position
@@ -1656,9 +1485,6 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
     }
     }
 }
-
-struct WorldListedObject;
-struct OwnedRecord;
 
 // A chunk of particles an effect owner keeps (its 0x624 word, the next at 0x1090): this frame's
 // positions, velocities and records and a copy of them for the frame before, 0x2C of each.
@@ -1799,8 +1625,6 @@ void GenerateSpawnArrays(s32 n, void* record, sptr* out)
         }
     }
 }
-
-void ComputeChainedWorldFrame(void* a, void* frame, void* out);
 
 // Generates two sets of spawn arrays for the record (for the effects that need a start and an end):
 // the second set through the record's own sub-record, then, for each of the n entries, the pair of
@@ -1973,34 +1797,6 @@ void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f3
         }
     }
 }
-
-// One target of a spawn record at 0x24 (0x28 bytes): two ids, the objects they name, and the
-// distance between those objects with the weight made of it.
-struct SpawnLink {
-    s32 ids[2];             // 0x00
-    f32 widthStart;         // 0x08: the width at the first object
-    f32 widthEnd;           // 0x0C: the width at the second object
-    u8 pad10[0x18 - 0x10];
-    PlacedObject* objs[2];  // 0x18
-    f32 distance;           // 0x20
-    f32 weight;             // 0x24
-};
-
-struct SpawnTargetRecord {
-    u8 pad00[0x10];
-    s32 kind;               // 0x10
-    u8 pad14[0x20 - 0x14];
-    s32 count;              // 0x20
-    SpawnLink* links;       // 0x24
-    f32 total;              // 0x28
-    u8 pad2C[0x120 - 0x2C];
-    s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode; the member's id is looked up while it is 0
-    u8 pad124[0x188 - 0x124];
-    s32 targetId;           // 0x188: the id of the target object
-    MemberTargetObject* targetObject; // 0x18C: the object the id names
-};
-
-struct SpawnTargetOwner { u8 pad00[0x14]; void* world; };
 
 // Looks up the objects a spawn record names: its target by id and, for kind 3 (strips between two
 // objects), the two ends of each link, with the distance between them and a weight (average width
@@ -2429,10 +2225,6 @@ struct __attribute__((aligned(16))) ChainFrame {
     u8 b[0x60];
     void Clear() { FillMemory(this, 0, sizeof(*this)); }
 };
-
-struct ValueRange;
-void ComputeChainedWorldFrame(void* a, void* frame, void* out);
-extern f32 g_spawnScaleRatioRange[2];
 
 // The sound a spawner member plays (HoldingMember::soundParams): the sound, two radii, a volume and a pitch.
 struct SpawnSoundParams {
@@ -3252,9 +3044,6 @@ void DrawScalingVolume(ScalingVolume* self, void* camera, void* transform)
     DrawPlacedObject(self, camera, frame.transform);
 }
 
-struct TreeNode03;
-struct FacePoint;
-
 // Tests a world point against the volume's face tree: the point is moved into the volume's frame
 // and divided by its scale; false if the scale is almost zero.
 s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point)
@@ -3268,10 +3057,6 @@ s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point)
     Vu0::Q(localPoint) = Vu0::MulX(Vu0::Q(localPoint), Vu0::Q(inverseScale));
     return IsPointInsideFaceTree((TreeNode03*)self->links, (FacePoint*)&localPoint);
 }
-
-extern f32 g_cyclerRotationRamp[6];
-extern f32 g_cyclerFallPositionSteer[4];
-extern f32 g_cyclerFallRotationSteer[4];
 
 // The file's .data, 0x261F70 to 0x262180, in retail's order. The two packet streams
 // (globals.h), whose labels are shorter than PacketWriter, are included from the disassembly.

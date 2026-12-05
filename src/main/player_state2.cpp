@@ -45,19 +45,16 @@
 #include "path_curve_object.h"
 #include "functions/curve_segment.h"
 #include "functions/heap.h"
-struct BaseObject;
-
-struct BaseObject;
-
-struct BaseObject;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct TargetHit;
 
 // From 0x17D248 to colored_triangle_set: player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
 // point-object list of class 0x80. Its .data runs from 0x263E50 to 0x264094 (tuning floats the
 // VU0 functions read, vectors, the probe segments and the list head g_pointObjects); its
 // .rodata from 0x24B060 to 0x24B164 is the jump tables of its VU0 functions.
+
+extern f32 g_contactSideSigns[];
+extern u16 D_00262D18;
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 g_jumpSubStateDuration = 0.150000006f;
 f32 g_airFaceVelocitySpeed = 300.0f;
@@ -491,6 +488,7 @@ struct EdgeNode : MeshEdgePair {
     EdgeNode* nextInFirst;
     EdgeNode* nextInSecond;
 };
+
 struct EdgeGroup {
     u8 pad00[8];
     f32 normalZ;
@@ -498,8 +496,7 @@ struct EdgeGroup {
     EdgeNode* firstEdges;
     EdgeNode* secondEdges;
 };
-struct KeyedPointSet;
-struct KeyedEdge;
+
 // Works out in *offset the horizontal direction away from a ledge for a contact on part, by the
 // contact's kind: 1 (a vertex) sums the ledge edges on that vertex, 3 (an edge) takes that edge's,
 // 2 (a face group) sums its edges the tree reaches. Then it tests the probe segments at the point
@@ -571,7 +568,6 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
     return TestProbeSegmentsAgainstColliders(self, point, (Quad16*)offset);
 }
 
-extern f32 g_contactSideSigns[];
 // Looks for a contact the player could grab as a ledge (not in the first 0.15 s of the state): of
 // its vertex, edge and face contacts it keeps the highest one with a usable ledge
 // (ComputeLedgeOffsetForContact) that the player is not moving away from and whose point is not
@@ -664,9 +660,6 @@ struct MeshPointHit {
     Vec4 point;
     u8 pad10[0x30 - 0x10];
 };
-struct FaceRef;
-struct MeshHitEntry;
-struct ValueRange;
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link (as effect_spawner.cpp's).
@@ -902,16 +895,6 @@ s32 ShouldPlayerLaunchAtTarget(Player* self)
     PopBackMemoryMark();
     return -0.1f < acc.z;
 }
-
-extern f32 g_jumpSubStateDuration;
-extern f32 g_airFaceVelocitySpeed;
-extern f32 g_jumpStickFullWindow;
-extern f32 g_jumpStickTapDuration;
-extern f32 g_jumpAttackLandDelay;
-extern f32 g_diveLandingDelay;
-extern f32 g_leapMaxVelocityChange[2];
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern u16 D_00262D18;
 
 // The airborne player's step. Each leap state reads the game clock through a pointer of its own,
 // formed before the leap record is loaded, as retail's order shows; state 6's test is written with
@@ -1249,6 +1232,7 @@ void ComputeUpwardBoostVelocity(PlacedObject* self, Vec4* velocity)
     velocity->z = boosted;
     velocity->z = (boosted >? self->velocity.z);
 }
+
 // The same with a second pair of constants.
 void ComputeUpwardBoostVelocityUnitSlope(PlacedObject* self, Vec4* velocity)
 {

@@ -4,6 +4,10 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
+f32 AbsoluteValue(f32 x);
+f32 SquareRootKernel(f32 x);
+
 static const f32 g_one = 1.0f;
 static const f32 g_tenTo30 = 1.0e30f;
 static const f32 g_halfPiHead = 1.5707962513e+00f;
@@ -19,9 +23,6 @@ static const f32 g_denT1 = -2.4033949375e+00f;
 static const f32 g_denT2 = 2.0209457874e+00f;
 static const f32 g_denT3 = -6.8828397989e-01f;
 static const f32 g_denT4 = 7.7038154006e-02f;
-
-f32 AbsoluteValue(f32 x);
-f32 SquareRootKernel(f32 x);
 
 /* Unchecked arcsine in radians, -pi/2 to pi/2: a rational polynomial for |x| < 0.5, else a
  * square-root identity; returns x for tiny x, +-pi/2 for |x| = 1 and NaN for |x| > 1. */

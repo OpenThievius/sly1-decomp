@@ -4,15 +4,16 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
+f32 Arctangent(f32 x);
+f32 AbsoluteValue(f32 x);
+
 static const f32 g_tenToMinus30 = 1.0e-30f;
 static const f32 g_zero = 0.0f;
 static const f32 g_quarterPi = 7.8539818525e-01f;
 static const f32 g_halfPi = 1.5707963705e+00f;
 static const f32 g_pi = 3.1415925026e+00f;
 static const f32 g_piTail = 1.5099578832e-07f;
-
-f32 Arctangent(f32 x);
-f32 AbsoluteValue(f32 x);
 
 /* Unchecked two-argument arctangent of y / x in radians, -pi to pi, in the right quadrant:
  * handles zero and infinite arguments by case, otherwise takes Arctangent of |y / x| (or a

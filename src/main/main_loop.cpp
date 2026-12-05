@@ -36,10 +36,6 @@
 #include "functions/target_lists.h"
 #include "functions/text_format.h"
 #include "functions/world_listed_object.h"
-
-// Types other files define, named by the parameters of their functions declared here.
-struct LoadProgress;
-
 #include "fpu.h"
 #include "attachment.h"
 #include "globals.h"
@@ -55,6 +51,9 @@ struct LoadProgress;
 #include "vu0.h"
 #include "functions/warp_menu.h"
 
+// Types other files define, named by the parameters of their functions declared here.
+struct LoadProgress;
+
 // The objects CompareObjectsForSort orders: by the words at 0x304 and 0x308, then flag bit 38, then
 // the word at 0x2D0 (a placed object's subclass).
 struct SortKeyedObject : PlacedObject {
@@ -65,32 +64,28 @@ struct SortKeyedObject : PlacedObject {
     s32 sortKey;            // 0x308: the second sort key
 };
 
-struct DmaChannel;
-extern DmaChannel* g_vif0Channel;
-extern u8 g_vu0ProgramChain[];
-extern "C" void SyncDataCache(s32 unused);
-struct DmaChannel;
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+// A light (class 0x51) as UploadLightVolumes reads it: the sort keys, its direction, the word
+// it sends with it, the 0x60 bytes it sends for a volume, and its link in the world's list.
+struct LightVector { f32 x, y, z, w; };
+struct LightVolume { f32 w[24]; };
+struct LightObject : SortKeyedObject {
+    u8 pad310[0x334 - 0x310];
+    f32 rangeMax;           // 0x334: ConeVolume::rangeMax; a kind 1 light uploads it as its direction's w
+    u8 pad338[0x370 - 0x338];
+    LightVolume volume;     // 0x370
+    u8 pad3D0[0x410 - 0x3D0];
+    LightObject* next;      // 0x410
+};
 
-struct DmaChannel;
-extern DmaChannel* g_vif1Channel;
-extern u8 g_vu1ProgramChain[];
-
-extern "C" void SyncDataCache(s32 a);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+// A run of lights of one kind in g_sortedLights, as UploadLightVolumes groups them for
+// CollectLightsForSphere: the first light, the count, the flag bits a caller can mask out and
+// the kind that picks the VU0 test.
+struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
 // The first word of a DMA channel's register block (CHCR), which g_vif1Channel points to.
 struct DmaChannelFlags {
     s32 flags;
 };
-
-extern s32 g_worldLoadRequest;
-
-void RunStartupInitializers(void);
-struct WorldLoadRequest;
-struct ElementStack;
 
 // RunStartupInitializers's locals: the load progress record (load_progress.h) and the four colours
 // InitLoadProgress takes, in one frame.
@@ -100,15 +95,26 @@ typedef void (*StartupFn)(void);
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 
+typedef s32 (*SortCompareFn)(void* a, void* b);
+
+extern DmaChannel* g_vif0Channel;
+extern DmaChannel* g_vif1Channel;
+extern u8 g_vu0ProgramChain[];
+extern u8 g_vu1ProgramChain[];
+extern s32 g_worldLoadRequest;
+
+extern "C" void SyncDataCache(s32 a);
+extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
+extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+extern "C" s32 InitDiscLibrary(s32 mode);
+extern "C" s32 WaitDiscReady(s32 mode);
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* s1, U32P* s2, U32P* s3, U32P* s4);
 void BeginLoadProgress(LoadProgress* p);
 void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);
+void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 
-extern "C" s32 InitDiscLibrary(s32 mode);
-extern "C" s32 WaitDiscReady(s32 mode);
-struct ModuleBlob;
-
+// This file's functions.
 s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b);
 void InitAim(AimAttachment* self, PlacedObject* owner);
 void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src);
@@ -118,11 +124,6 @@ void LoadIopModules();
 void SendVif0StartupPacket(void);
 void SendVif1StartupPacket();
 void RunStartupInitializers(void);
-
-// A run of lights of one kind in g_sortedLights, as UploadLightVolumes groups them for
-// CollectLightsForSphere: the first light, the count, the flag bits a caller can mask out and
-// the kind that picks the VU0 test.
-struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
 s32 g_lightingChangeFrame = 0;
 s32 g_lightCount = 0;
@@ -162,23 +163,6 @@ s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b)
     }
     return x->kind - y->kind;
 }
-
-// A light (class 0x51) as UploadLightVolumes reads it: the sort keys, its direction, the word
-// it sends with it, the 0x60 bytes it sends for a volume, and its link in the world's list.
-struct LightVector { f32 x, y, z, w; };
-struct LightVolume { f32 w[24]; };
-struct LightObject : SortKeyedObject {
-    u8 pad310[0x334 - 0x310];
-    f32 rangeMax;           // 0x334: ConeVolume::rangeMax; a kind 1 light uploads it as its direction's w
-    u8 pad338[0x370 - 0x338];
-    LightVolume volume;     // 0x370
-    u8 pad3D0[0x410 - 0x3D0];
-    LightObject* next;      // 0x410
-};
-
-typedef s32 (*SortCompareFn)(void* a, void* b);
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 // Sorts the world's lights, groups the runs of one kind and flags (at most 16 to a group) and
 // sends each light's direction or volume to VU0 in one unpack.

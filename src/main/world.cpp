@@ -86,85 +86,21 @@
 #include "functions/game_progress.h"
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
-struct ColliderPose;
-struct ParentFrame;
-struct PlacedObject;
+#include "quadratic_curve.h"
 
-struct BaseObject;
-
-struct Mat3;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-
-void ResetPathFollower(void* self);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void ResetPathFollower(PathFollower* self);
-
-void SetCachedVoiceParam(s32 index, s32 value);
-
-void RefreshCachedVoiceParam(s32 i, s32 unused1);
-
-void* TakeCallRecord(World* self);
-
-void ReleaseCallRecords(World* self, EffectEndHook* node);
+struct ColoredTriangleSet;
 
 typedef void (*FollowerEffectFn)(void* self, s32 mode, PlacedObject* other);
-struct FollowerEffectTarget { FollowerEffectFn* vtbl; };
+typedef int Quadword __attribute__((mode(TI)));
+typedef void (*ActiveFollowerFn)(void* self);
+typedef u64 UQuadword __attribute__((mode(TI)));
 
-void FindPathFollowerPathPosition(void* self);
+struct FollowerEffectTarget { FollowerEffectFn* vtbl; };
 
 struct NoticeLink { u8 pad[0x50]; void* owner; };
 struct CountedNotice { u8 pad0[8]; s32 kind; u8 pad1[0x6CC - 0xC]; NoticeLink* link; };
 
-void UpdateColliderBounds(Collider* self);
-void ExpandColliderBoundsBySphere(void* self, void* p, f32 f);
-
-extern u8 g_nitroCountCaptionTarget[];
-
-void SetWorldActiveFollower(World* self, void* v);
-void SetPathFollowerMode(PathFollower* self, s32 mode);
-
-struct MarkStacks;
-struct ScriptScope;
-struct ScriptValueNode;
-struct ScriptValue;
-extern u8 g_markStacks[];
-
-void ProcessPathFollowerContacts(PathFollower* self);
-
-struct AssistController;
-
-// A quadratic by its three coefficients (ResetPathFollower).
-#include "quadratic_curve.h"
-
-void SetIopChannel2Setting(World* self, s32 a, s32 b);
-void InitContactTables(World* self);
-void SetWorldGravityZ(World* self, f32 x);
-
-typedef s32 VoiceParamIndex;
-
-s32 GetCachedVoiceParam(s32 index);
-
-extern s32 g_switchedColliderCount;
-struct ColoredTriangleSet;
-extern ColoredTriangleSet* g_coloredTriangleSet;
-extern f32 g_stepScale;
-extern s32 g_controlBlockingElementCount;
-
-void StopAllSoundsAndWait(void);
-
 struct __attribute__((packed)) PackedWord { s32 v; };
-
-typedef int Quadword __attribute__((mode(TI)));
-
-Quadword AddWeightedVectors(Quadword a, Quadword b, Quadword c, Quadword d);
 
 struct BlendRange {
     f32 lo;
@@ -192,54 +128,64 @@ struct RangeClamp {
 struct EntrySlot { s32 key; s32 value; };
 struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
 
-void* PushSoundLevel(s32 level);
-
-struct AssistController;
-
-struct SoundLevelEntry;
-struct SoundLevelEntry;
-void RemoveSoundLevelAndRecompute(SoundLevelEntry* p);
-
-typedef void (*ActiveFollowerFn)(void* self);
 struct ActiveFollowerChild { ActiveFollowerFn* vtbl; };
 
-void UnlinkContactTable(BodyContactTable* node, BodyContactTable** head);
-void PushContactTable(BodyContactTable* node, BodyContactTable** head);
-
 struct __attribute__((packed)) PackedPageWord { s32 v; };
-
-void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
-
-s32 HasStreamVoice(void);
 
 struct __attribute__((aligned(16))) CurveSample { s32 v[4]; };
 struct __attribute__((packed)) PackedCurveColor { s32 v; };
 struct CurveFrame { CurveSample pts[10]; PackedCurveColor c; };
 
-struct CurvePoint;
-struct ClipPoint;
-struct PackedColor;
-void DrawProjectedLine(ClipPoint* a, ClipPoint* b, PackedColor* c, u8* obj, s32 k);
-
-void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
-
-s32 IsPadSelectFlagHeld(World* self);
-
-typedef u64 UQuadword __attribute__((mode(TI)));
 struct __attribute__((aligned(16))) ClipPoint { f32 x, y, z, w; };
 struct __attribute__((packed)) PackedColor { s32 v; };
 struct SegmentEnd { f32 x, y, z; };
 struct SegmentFrame { ClipPoint buf[4]; PackedColor tmp; };
 
-extern SegmentEnd g_projectionScale;
-extern SegmentEnd g_projectionOffset;
-
-s32 ClipSegmentToPlanes(ClipPoint* out);
-
 // How many copies SpawnListedObjectCopies makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
 
 struct ClipPlane { f32 x, y, z, w; };
+
+extern u8 g_nitroCountCaptionTarget[];
+extern u8 g_markStacks[];
+extern s32 g_switchedColliderCount;
+extern ColoredTriangleSet* g_coloredTriangleSet;
+extern f32 g_stepScale;
+extern s32 g_controlBlockingElementCount;
+extern SegmentEnd g_projectionScale;
+extern SegmentEnd g_projectionOffset;
+extern s32 g_movieChecksumFailed;
+extern float g_nitroCooldown;
+extern s32 g_pathFollowerTallyGoal;
+extern u8 g_screenClearPacketA[];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void SetCachedVoiceParam(s32 index, s32 value);
+void RefreshCachedVoiceParam(s32 i, s32 unused1);
+void UpdateColliderBounds(Collider* self);
+void ExpandColliderBoundsBySphere(void* self, void* p, f32 f);
+void SetWorldActiveFollower(World* self, void* v);
+void SetPathFollowerMode(PathFollower* self, s32 mode);
+void SetIopChannel2Setting(World* self, s32 a, s32 b);
+void InitContactTables(World* self);
+void SetWorldGravityZ(World* self, f32 x);
+s32 GetCachedVoiceParam(s32 index);
+void StopAllSoundsAndWait(void);
+Quadword AddWeightedVectors(Quadword a, Quadword b, Quadword c, Quadword d);
+void* PushSoundLevel(s32 level);
+void RemoveSoundLevelAndRecompute(SoundLevelEntry* p);
+void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
+s32 HasStreamVoice(void);
+void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
+void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
+s32 EnsureSoundBankLoaded(s32 bank);
+void SilenceVolumeChannel2(void);
+void RequestStagedBank(KeyRecord* self);
+void PlayStagedBank(void* self);
+void StartWorldSoundEntries(World* self);
 
 f32 g_pushVelocity[4] = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
@@ -340,10 +286,6 @@ void UpdatePathFollower(PathFollower* self, f32 dt)
         ClearRootTries(self);
     }
 }
-
-extern s32 g_movieChecksumFailed;
-extern float g_nitroCooldown;
-extern s32 g_pathFollowerTallyGoal;
 
 // The pad's control of a path follower: its heading from the stick, its pace in mode 2 and the
 // button 0x80, then by kind the race places (0) or the end of the round (1).
@@ -494,10 +436,6 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
 // released.
 void ReleasePathFollowerContacts(PathFollower* self) { self->contactStamp++; }
 
-struct FaceRef;
-struct PooledContact;
-struct MaskedCollider;
-
 // Whether a lies below b along axis (their dot products with it).
 static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
 {
@@ -568,9 +506,6 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
 }
 
 ASM_FUNC(func_001DA6E0);
-
-struct Vec4;
-struct RampProfile;
 
 static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -1140,8 +1075,6 @@ void ReleaseCallRecords(World* self, EffectEndHook* node)
     }
 }
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
-
 // Queues a call unless an identical one is already waiting in the world's queue.
 void AppendQueuedCallOnce(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg)
 {
@@ -1673,19 +1606,6 @@ void SpawnListedObjectCopies(World* self)
         }
     }
 }
-
-void SkipBufferedBlocks(BufferedStream* s);
-void ReadBufferedBlockBody(BufferedStream* s);
-s32 EnsureSoundBankLoaded(s32 bank);
-void SilenceVolumeChannel2(void);
-struct KeyRecord;
-void RequestStagedBank(KeyRecord* self);
-void CreateConeVolumes(World* self);
-extern u8 g_screenClearPacketA[];
-void SpawnListedObjectCopies(World* self);
-void RunQueuedCalls(World* self);
-void PlayStagedBank(void* self);
-void StartWorldSoundEntries(World* self);
 
 // Loads a level's world from its stream and brings it to a running state. In order:
 //  1. resets the assist controller and the script value pools; reads the script stream extras

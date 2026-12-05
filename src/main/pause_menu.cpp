@@ -44,12 +44,6 @@
 #include "functions/group_marker.h"
 #include "functions/game_progress.h"
 
-struct BaseObject;
-struct PairController;
-// Types other files define, named by the parameters of their functions declared here.
-
-void DrawLoadProgressBar(LoadProgress*);
-
 // The DISPLAY register pair at g_displayRegisters (0x18 and 0x40), read as ChangePauseMenuPage reads them.
 struct DisplayRegRead {
     u8 pad[0x18];
@@ -60,22 +54,6 @@ struct DisplayRegRead {
         s64 word;
     };
 };
-
-extern f32 g_screenAdjustX;
-extern f32 g_screenAdjustY;
-extern f32 g_screenAdjustSavedX;
-extern f32 g_screenAdjustSavedY;
-
-// The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
-struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
-
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-
-void BuildPauseMenuPage(PauseMenu* self);
-void SetPauseMenuPage(void* self, s32 v);
-
-void ChangePauseMenuPage(void* self, s32 from, s32 to);
-void SetPauseMenuPage(void* self, s32 v);
 
 // The two DISPLAY registers at g_displayRegisters (the screen's position: 12 bits of x, 11 of y).
 // The register at +0x18 is described with 32-bit bit-fields, the one at +0x40 with 64-bit ones;
@@ -88,27 +66,9 @@ struct DisplayPositionRegs {
     u8 pad20[0x20];
     DisplayReg64 displayRegB;
 };
-extern DisplayPositionRegs g_displayRegisters;
-extern f32 g_screenAdjustSavedX;
-extern f32 g_screenAdjustSavedY;
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-extern "C" s32 ConvertFloatToU32(f32 value);
 
-extern u8 g_hideoutLevelKey[];
-extern CardSlot g_cardSlots[];
-
-void CancelPauseMenuPage(PauseMenu* self);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
-void BuildPauseMenuPage(PauseMenu* self);
-struct PathFollower;
-struct StateWalker;
-void StartPauseMenuExitFade(void);
-struct PlayingSound;
-struct BaseObject;
-struct Vec4;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+// The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
+struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
 
 // The glyph mark FindSubstring finds in a page title: the glyph is its third byte.
 struct GlyphMark {
@@ -116,46 +76,74 @@ struct GlyphMark {
     u8 glyph;
 };
 
-extern CardSlot* g_cardSlotInAction;
-extern s32 D_00264A4C;
-extern f32 g_screenAdjustRateX;
 // The speeds the screen-position page moves the screen at (x is g_screenAdjustRateX).
 struct ScreenAdjustRate { f32 verticalRate; f32 f4; };
-extern ScreenAdjustRate g_screenAdjustRateY;
-extern f32 g_screenAdjustX;
-extern f32 g_screenAdjustY;
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-void ActivatePauseMenuSelection(PauseMenu* self);
-void CancelPauseMenuPage(PauseMenu* self);
-void StartPauseMenuExitFade(void);
-GlyphMark* FindSubstring(char* s, char* t);
-s32 GetCyclingGlyph(void);
-extern "C" s32 ConvertFloatToU32(f32 value);
+// A page of the pause menu (g_pauseMenuPages): its title, the scales of the title and the items,
+// whether the items stand in a column, and the items (indices of choice labels).
+struct MenuPage { char* title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
+
+// A choice's labels, one per state (g_menuChoiceStates).
+struct ChoiceLabels { s32 count; char** labels; };
 
 enum PadSelectBits {
     PAD_SELECT_NONE = 0
 };
 
-void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
-
-// InitTextReader builds a text buffer and returns it (a constructor's `this`).
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// A page of the pause menu (g_pauseMenuPages): its title, the scales of the title and the items,
-// whether the items stand in a column, and the items (indices of choice labels).
-struct MenuPage { char* title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
-extern MenuPage g_pauseMenuPages[33];
-
+// Other files' data.
+extern DisplayPositionRegs g_displayRegisters;
+extern u8 g_hideoutLevelKey[];
+extern CardSlot g_cardSlots[];
+extern CardSlot* g_cardSlotInAction;
+extern s32 D_00264A4C;
 extern f32 D_00262CEC;
 extern u8 g_fadeRampProfile[];
+extern s32 g_timerCaptionState;
+extern s32 D_00269984;
 
+// This file's buffers, defined after the tables that point to them.
+extern s32 g_pauseMenuItems[];
+extern s32 g_optionsMenuItems[];
+extern char g_saveSlotLabel0[];
+extern char g_saveSlotLabel1[];
+extern char g_saveSlotLabel2[];
+extern char g_quitChoiceLabel[];
+extern char g_vibrationChoiceLabel[];
+extern char g_musicChoiceLabel[];
+extern char g_speakerChoiceLabel[];
+extern char g_lookControlChoiceLabel[];
+extern char g_turretControlChoiceLabel[];
+extern char g_jetPackControlChoiceLabel[];
+
+extern "C" s32 ConvertFloatToU32(f32 value);
 extern "C" f32 Sine(f32 x);
-struct RampProfile;
+GlyphMark* FindSubstring(char* s, char* t);
+s32 GetCyclingGlyph(void);
+
+// This file's functions, in the order they are defined.
+LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
+void BeginLoadProgress(LoadProgress* p);
+void UpdateLoadProgress(LoadProgress* self, s32 value);
+void EndLoadProgress(LoadProgress* p);
+void DrawLoadProgressBar(LoadProgress* o);
 char* GetMenuChoiceLabel(s32 index);
+void FormatGameSummary(GameProgress* self, char* dst);
+StateWalker* FindRaceStateWalker(void);
+void BuildPauseMenuPage(PauseMenu* self);
+void InitPauseMenu(PauseMenu* self);
+void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
+void SetPauseMenuOpen(PauseMenu* self, s32 mode);
+void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
+void StartPauseMenuExitFade(void);
+void UpdatePauseMenu(PauseMenu* self);
+void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+void SetPauseMenuMode(PauseMenu* self, s32 v);
+void ShowPauseMenu(PauseMenu* self);
+void HidePauseMenu(PauseMenu* self);
+void DrawPauseMenu(PauseMenu* self);
+void SetPauseMenuPage(PauseMenu* self, s32 v);
+void ActivatePauseMenuSelection(PauseMenu* self);
+void CancelPauseMenuPage(PauseMenu* self);
 
 struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
 {
@@ -198,27 +186,9 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
     *out = r;
 } };
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // The file's .data, in retail's order from 0x269CD8, and the strings of its menus, which open
 // its .rodata. The style (ConstructMenuBoxStyle, the static initialiser, builds it) and the buffers the
 // menus' labels are written into at run time are zeros until then.
-// A choice's labels, one per state (g_menuChoiceStates).
-struct ChoiceLabels { s32 count; char** labels; };
-
-extern s32 g_pauseMenuItems[];
-extern s32 g_optionsMenuItems[];
-extern char g_saveSlotLabel0[];
-extern char g_saveSlotLabel1[];
-extern char g_saveSlotLabel2[];
-extern char g_quitChoiceLabel[];
-extern char g_vibrationChoiceLabel[];
-extern char g_musicChoiceLabel[];
-extern char g_speakerChoiceLabel[];
-extern char g_lookControlChoiceLabel[];
-extern char g_turretControlChoiceLabel[];
-extern char g_jetPackControlChoiceLabel[];
-
 s32 g_pauseMenuCandidates[8] = { 3, 18, 19, 20, 4, 5, 21, 9 };
 s32 g_yesNoItems[2] = { 0, 1 };
 s32 g_messagePageItems[2] = { 2, 0 };
@@ -350,28 +320,6 @@ f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;
 f32 g_screenAdjustSavedY = 0;
 
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
-void BeginLoadProgress(LoadProgress* p);
-void UpdateLoadProgress(LoadProgress* self, s32 value);
-void EndLoadProgress(LoadProgress* p);
-void DrawLoadProgressBar(LoadProgress* o);
-void FormatGameSummary(GameProgress* self, char* dst);
-StateWalker* FindRaceStateWalker(void);
-void InitPauseMenu(PauseMenu* self);
-void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
-void SetPauseMenuOpen(PauseMenu* self, s32 mode);
-void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
-void StartPauseMenuExitFade(void);
-void UpdatePauseMenu(PauseMenu* self);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-void SetPauseMenuMode(PauseMenu* self, s32 v);
-void ShowPauseMenu(PauseMenu* self);
-void HidePauseMenu(PauseMenu* self);
-void DrawPauseMenu(PauseMenu* self);
-void SetPauseMenuPage(PauseMenu* self, s32 v);
-void ActivatePauseMenuSelection(PauseMenu* self);
-void CancelPauseMenuPage(PauseMenu* self);
-
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2)
 {
     self->barColorWord = *barColor;
@@ -470,10 +418,6 @@ StateWalker* FindRaceStateWalker(void)
     }
     return v;
 }
-
-extern s32 g_timerCaptionState;
-extern s32 D_00269984;
-struct KeyRecord;
 
 // Builds the page on view: the items of the main and options pages as the game's state allows,
 // the labels that depend on the state, the row first highlighted, and the box's size.

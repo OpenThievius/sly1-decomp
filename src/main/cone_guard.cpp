@@ -30,8 +30,7 @@
 
 #include "gathered_event_object.h"
 
-struct StateResetObject;
-struct StateResetGroup;
+typedef s32 (*SlotFnRet)(void* self);
 
 // Initialises the agent with its sight cone: ranges 1000 and 1500, angles 45 and 180 degrees, a
 // leash of 2000 by 300, target range up to 300 and a limit of 60 degrees, and both zone ids unset.
@@ -85,9 +84,6 @@ void DrawConeGuard(ConeGuard* self, void* camera, void* matrix)
 {
     DrawAgent(self, camera, matrix);
 }
-
-typedef s32 (*SlotFnRet)(void* self);
-struct ObjectGatherer;
 
 // Decides whether the agent may act on its target (1) or not (0). It says no while the pad select
 // flag is held, in states 0x10 and 0xB, or when the target is outside the leash (height, XY

@@ -30,6 +30,17 @@
 #include "functions/world.h"
 #include "functions/font.h"
 
+// The buffer the best time is written into.
+struct BestTimeTextBuffer { char c[0x40]; };
+
+extern s32 D_002701C4;
+extern s32 g_timerRateExponent;
+extern f32 D_0027240C;
+
+extern "C" f32 Power(f32 x, f32 y);
+void SetBestTimeState(SprintCaption* self, s32 n);
+void SetPauseMenuLayerPage(PauseMenu* y, s32 a, s32 b);
+
 extern const char g_levelCredits0100[24] = "Nate Fox\nHokyo Lim";
 extern const char g_levelCredits0102[32] = "Rob McDaniel\nSuzanne Kaufmann";
 extern const char g_levelCredits0103[80] = "Rob McDaniel\nDev Madan\nAugie Pagan\nKarin Yamagiwa\nHokyo Lim\nSuzanne Kaufmann";
@@ -62,12 +73,9 @@ extern const char g_levelCredits0504[48] = "Matthew Morgaine\nMatt Olsen\nChris 
 extern const char g_levelCredits0505[32] = "Suzanne Kaufmann\nChris Bentzel";
 extern const char g_levelCredits0506[40] = "Rob McDaniel\nDev Madan\nTravis Kotzesbue";
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // The frame style the sprint caption draws its box with.
 BuiltFrameStyle g_commentaryFrameStyle(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 
-struct BestTimeTextBuffer { char c[0x40]; };
 BestTimeTextBuffer g_bestTimeText = {};
 
 // The entry of the table of 33 level entries whose level id is key, or null.
@@ -88,9 +96,6 @@ void* FindLevelEntry(s32 key)
 // The record a level entry keeps at +8 (World::commentaryRecord points to it; UpdateBestTimeState streams it):
 // its two words at +4 and +0x1C differ while there is commentary to play.
 struct CommentaryRecord { u8 pad0[4]; s32 a; u8 pad1[0x1C - 8]; s32 b; static s32 differs(CommentaryRecord* r) { if (r == 0) return 0; return r->a != r->b; } };
-
-void* FindLevelEntry(s32 k);
-void SetBestTimeState(SprintCaption* self, s32 n);
 
 // Sets up the commentary prompt element: its text, the level entry's timer length, commentary
 // record and credits (where the world has none), the frame font and the scale 0.6; it starts in
@@ -139,17 +144,6 @@ void InitCommentaryPromptElement(SprintCaption* self)
     }
     self->f270 = 0;
 }
-
-void SetBestTimeState(SprintCaption* self, s32 n);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern s32 D_002701C4;
-extern s32 g_timerRateExponent;
-
-struct KeyRecord;
-void SetBestTimeState(SprintCaption* self, s32 n);
-extern "C" f32 Power(f32 x, f32 y);
 
 // The per-frame update of the caption element: slides it, and in states 0 and 1 handles a pending
 // prompt (a press of the pad bit 4 starts the commentary's locked stream voice and shows the
@@ -200,12 +194,6 @@ void UpdateBestTimeState(SprintCaption* self)
     break;
     }
 }
-
-extern s32 g_timerRateExponent;
-
-struct PlayingSound;
-extern "C" f32 Power(f32 x, f32 y);
-void SetPauseMenuLayerPage(PauseMenu* y, s32 a, s32 b);
 
 // Changes the state of the timer's caption element (0 off, 1 prompt, 2 timer running, 3 finished).
 // Entering 2 plays a sound and starts the timer counting down from the level's time, with the best
@@ -312,15 +300,6 @@ struct FrameFont {
         }
     }
 };
-
-struct Font;
-extern f32 D_0027240C;
-struct TextReader;
-struct TextBoxLayout;
-struct TextBoxLayout;
-struct PacketWriter;
-struct TextReader;
-struct Vec4U;
 
 // Draws the element's text in its frame: with a text set, scales the font, fades the colour and the
 // frame's by blend, draws the frame font box at the shown position (the vertical offset applied)

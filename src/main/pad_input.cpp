@@ -20,8 +20,35 @@
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
 
-// Types other files define, named by the parameters of their functions declared here.
-struct PadPatternPlayer;
+// The timer of the button codes: when the sequence in progress times out.
+struct ButtonCodeTimer { f32 time; f32 pad[3]; };
+
+extern u16 D_00262D18;
+extern const char g_scrambledPassword[24];
+
+// The pad library's calls, and the memory fill.
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" s32 InitPadLibrary(s32 mode);
+extern "C" s32 OpenPadPort(s32 port, s32 slot, u8* buffer);
+extern "C" s32 GetPadSlotState(s32 port, s32 slot);
+extern "C" s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index);
+extern "C" s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 word0, s32 word1);
+extern "C" s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind);
+extern "C" s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src);
+extern "C" s32 HasFullPadMask(s32 port, s32 slot);
+extern "C" s32 SendFullPadMask(s32 port, s32 slot);
+extern "C" s32 GetPadRequestMode(s32 port, s32 slot);
+extern "C" s32 ReadPadFrame(s32 port, s32 slot, u8* data);
+
+// This file's functions, named before their definitions.
+void DisableButtonCodes(void);
+void SetButtonCodeFlags(s32 flags);
+void ShowPasswordMessage(void);
+void UpdatePadRouting(void);
+void InitPadRecord(PadRecord* self, s32 a, s32 b);
+void SetPadConnectionState(PadRecord* self, s32 mode, s32 n);
+s32 PollPadInput(PadRecord* self);
+void AdvanceButtonCodes(PadRecord* p, s32 old);
 
 // The pad and button-code file: the pad records g_padRecord and g_blankPadRecord, their connection
 // state machine and input polling, the repeating step readers, and the cheat-code list with its
@@ -47,10 +74,6 @@ u16 g_padButtonMasks[12] = {
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_LEFT, PAD_BUTTON_CIRCLE
 u16 g_reloadButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
-
-void DisableButtonCodes(void);
-void SetButtonCodeFlags(s32 flags);
-void ShowPasswordMessage(void);
 ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, (ButtonCodeFn)ReloadLevel, 0x0 } };
 u16 g_disableCodesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
 ButtonCodeSlot g_disableCodesButtonCode = { { g_disableCodesButtonSequence, 0xB, (ButtonCodeFn)DisableButtonCodes, 0x0 } };
@@ -80,12 +103,7 @@ PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = 0;
 
-struct ButtonCodeTimer { f32 time; f32 pad[3]; };
 ButtonCodeTimer g_buttonCodeTimer = { 0.0f, { 0.0f, 0.0f, 0.0f } };
-
-void UpdatePadRouting(void);
-extern "C" s32 InitPadLibrary(s32 mode);
-void InitPadRecord(PadRecord* self, s32 a, s32 b);
 
 // Sets the pad routing, initialises the pad library and the main pad record (port 0, slot 0).
 void InitPadSystem(void)
@@ -95,16 +113,12 @@ void InitPadSystem(void)
     InitPadRecord(&g_padRecord, 0, 0);
 }
 
-void UpdatePadRouting();
-
 // Sets the given pad-select flags and updates the routing.
 s32 SetPadSelectFlags(s32 bits)
 {
     g_padSelectFlags |= bits;
     return ((s32 (*)())UpdatePadRouting)();
 }
-
-void UpdatePadRouting(void);
 
 // Clears the given pad-select flags and updates the routing.
 void ClearPadSelectFlags(u32 mask)
@@ -137,10 +151,6 @@ void UpdatePadRouting()
     g_padRouting = 7;
 }
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 OpenPadPort(s32 port, s32 slot, u8* buffer);
-void SetPadConnectionState(PadRecord* self, s32 mode, s32 n);
-
 // Initialises a pad record for port a, slot b: clears it, allocates its 64-byte-aligned buffer
 // and its pattern player, and opens the pad port.
 void InitPadRecord(PadRecord* self, s32 a, s32 b)
@@ -155,18 +165,6 @@ void InitPadRecord(PadRecord* self, s32 a, s32 b)
     self->patternPlayer = ReservePermanentMemory(0x20);
     self->patternsEnabled = 1;
 }
-
-extern "C" s32 GetPadSlotState(s32 port, s32 slot);
-extern "C" s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index);
-extern "C" s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 word0, s32 word1);
-extern "C" s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src);
-extern "C" s32 HasFullPadMask(s32 port, s32 slot);
-extern "C" s32 SendFullPadMask(s32 port, s32 slot);
-extern "C" s32 GetPadRequestMode(s32 port, s32 slot);
-s32 PollPadInput(PadRecord* self);
-void SetPadConnectionState(PadRecord* self, s32 mode, s32 n);
 
 // Runs the pad's connection state machine each frame (mode and step; nothing in mode 0). Modes 1
 // and 2 negotiate the controller (reply list, request the full mode, send the six-byte request and
@@ -421,10 +419,6 @@ void ReadAnalogStick(PadRecord* p, u8 x, u8 y, f32* outX, f32* outY, f32* outMag
     *prevY = y;
 }
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 ReadPadFrame(s32 port, s32 slot, u8* data);
-void AdvanceButtonCodes(PadRecord* p, s32 old);
-
 // Reads one frame of the pad into the record: buttons (inverted, with newly pressed and released
 // sets), device type (0 returned if it changed), pressure bytes at step 4 and both sticks (from
 // step 2). Unless the camera uses its own controller, a held d-pad overrides the left stick
@@ -495,8 +489,6 @@ void ClearPadPressedBits(PadRecord* self, u32 mask)
     u16 m = (u16)mask;
     self->flags &= (u16)~m;
 }
-
-struct PadPatternPlayer;
 
 // Starts a rumble pattern of the given duration on the pad, when the pad is connected and in
 // the right mode.
@@ -594,8 +586,6 @@ s32 GetPadHorizontalStep(PadRecord* self)
 done:
     return self->stepX;
 }
-
-void ClearPadPressedBits(PadRecord* self, u32 mask);
 
 // Gives -1, 0 or 1: an up or down step from the d-pad or the stick, with the same auto-repeat as
 // GetPadHorizontalStep (1/3 s first, shrinking to 0.1 s). Up is -1.
@@ -695,8 +685,6 @@ f32 GetPadButtonAnalog(PadRecord* self, s32 idx)
     return 0.0f;
 }
 
-extern u16 D_00262D18;
-
 // Adds a button-code sequence to the list (once); it starts at position 1 when its first button
 // is what is pressed now, else at 0.
 void AddButtonCode(ButtonCode* node)
@@ -764,9 +752,6 @@ void AdvanceButtonCodes(PadRecord* self, s32 value)
     g_buttonCodeTimer.time = clock->elapsed + 1.0f;
 }
 
-void ResetButtonCodes(void);
-struct PlayingSound;
-
 // Once the button-code timer has expired, drops the codes marked for removal and, among the codes
 // that have been completely entered, takes the longest one, plays sound 0x79 and calls its
 // function; then it resets all the codes and the timer.
@@ -824,8 +809,6 @@ void SetButtonCodeFlags(s32 flags)
 
 LINKER_REMNANT(func_0016F470);
 
-extern const char g_scrambledPassword[24];
-
 // The code ending in Square, Square, Square: a test left in the game. In A Perilous Ascent (level
 // 0x400) with completion mask bits 2 and 4 (ComputeCompletedGoals), 99 coins and no lives left, it
 // shows "The password is: chetkido" for 10 seconds. The word is kept scrambled (each byte xor 0x23)
@@ -852,8 +835,6 @@ void ShowPasswordMessage(void)
         }
     }
 }
-
-void AddButtonCode(ButtonCode* entry);
 
 // Adds the game's nine built-in button-code sequences to the list the pad watches.
 void RegisterButtonCodes(void)

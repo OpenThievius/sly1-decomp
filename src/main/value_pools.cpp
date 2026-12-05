@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+// The pools that follow value.cpp: the entry pool, the keyed values and the five payload pools,
+// 0x11C128-0x11CBB8. Its .data, the payload pools' slot counts, starts where value.cpp's ends
+// (0x25C2F0) and ends where the IOP command file's starts (0x25C340).
 #include "common.h"
 #include "asm_func.h"
 #include "entry_pool.h"
@@ -8,17 +11,40 @@
 #include "functions/value_pools.h"
 #include "functions/heap.h"
 
-// The pools that follow value.cpp: the entry pool, the keyed values and the five payload pools,
-// 0x11C128-0x11CBB8. Its .data, the payload pools' slot counts, starts where value.cpp's ends
-// (0x25C2F0) and ends where the IOP command file's starts (0x25C340).
+// The header of every entry of an entry pool, 8 bytes before the entry's payload: the link of the
+// free or live list, and the state word the collector marks (MarkPoolEntryUsed) and the sweep tests
+// (ReleaseDeadPoolEntries).
+struct PoolEntryHeader {
+    PoolEntryHeader* next;  // 0x00: the next entry of the free or live list
+    s32 state;              // 0x04: 1 once marked, 0 when cleared (ClearPoolLiveStates)
+};
+
+extern u8 g_markStacks[];
+
+// The payload pools (a slot pool's head each), their first slots and their reference counts.
+extern s32 g_vectorAPayloadPool;
+extern u8 g_matrixPayloadPool[];
+extern u8 g_vectorBPayloadPool[];
+extern u8 g_pairPayloadPool[];
+extern s32 g_triplePayloadPool[];
+extern u8* g_vectorAPayloadBase;
+extern u8* g_matrixPayloadBase;
+extern u8* g_vectorBPayloadBase;
+extern u8* g_pairPayloadBase;
+extern u8* g_triplePayloadBase;
+extern u8* g_payloadRefCounts[];
+extern u8* g_matrixPayloadRefCounts;
+extern u8* g_vectorBPayloadRefCounts;
+extern u8* g_pairPayloadRefCounts;
+extern u8* g_triplePayloadRefCounts;
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 s32 g_vectorAPayloadCapacity = 256;
 s32 g_matrixPayloadCapacity = 256;
 s32 g_vectorBPayloadCapacity = 64;
 s32 g_pairPayloadCapacity = 64;
 s32 g_triplePayloadCapacity[16] = { 32 };
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Allocates the pool's memory (size entries of count + 8 bytes, the 8 being each entry's header)
 // from front memory and chains all entries into the free list.
@@ -48,17 +74,6 @@ void ShutDownEntryPool(EntryPool* p)
 {
 }
 
-// The header of every entry of an entry pool, 8 bytes before the entry's payload: the link of the
-// free or live list, and the state word the collector marks (MarkPoolEntryUsed) and the sweep tests
-// (ReleaseDeadPoolEntries).
-struct PoolEntryHeader {
-    PoolEntryHeader* next;  // 0x00: the next entry of the free or live list
-    s32 state;              // 0x04: 1 once marked, 0 when cleared (ClearPoolLiveStates)
-};
-
-extern u8 g_markStacks[];
-struct MarkStacks;
-
 // Takes an entry from the free list (running the collector first if it is empty), puts it at the
 // head of the live list and gives back its payload; 0 if still none.
 void* PopPoolFreeEntry(EntryPool* self)
@@ -75,8 +90,6 @@ void* PopPoolFreeEntry(EntryPool* self)
     }
     return 0;
 }
-
-// Newly matched US functions from the small-function wave.
 
 void* TakePoolEntry(EntryPool* self)
 {
@@ -165,12 +178,6 @@ void MarkPoolEntryUsed(void* payload)
     GetPoolEntryHeader((u8*)payload)->state = 1;
 }
 
-extern s32 D_0025C268;
-extern s32 D_0025C288;
-extern s32 D_0025C2A8;
-extern s32 D_0025C2C8;
-extern s32 D_0025C2E8;
-
 // Copies a chain of keyed values: each node's key and value (the value cloned with c), making a
 // new node for each next link.
 void CopyKeyedValueChain(KeyedScriptValue* a, KeyedScriptValue* b, s32 c)
@@ -183,8 +190,6 @@ void CopyKeyedValueChain(KeyedScriptValue* a, KeyedScriptValue* b, s32 c)
         b->next = n;
     }
 }
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Takes a node from the keyed value pool, clears its 16 bytes and gives its value the tag -1
 // (empty).
@@ -203,9 +208,6 @@ void DestroyKeyedValue(KeyedScriptValue* a)
     DestroyScriptValue(&a->value, 2);
 }
 
-extern s32 g_vectorAPayloadPool;
-struct FreeListPool;
-
 // Takes a cleared slot from the vector A payload pool; if the pool is empty it runs the script
 // value collector and takes from what that frees.
 f32* AcquireVectorAPayload(void)
@@ -219,9 +221,6 @@ f32* AcquireVectorAPayload(void)
     }
     return (f32*)p;
 }
-
-extern u8* g_vectorAPayloadBase;
-extern u8* g_payloadRefCounts[];
 
 // Adds one reference to a vector A payload (counted per 16-byte slot) and gives the new count.
 s32 AddRefVectorAPayload(void* payload)
@@ -247,9 +246,6 @@ void ReleaseVectorAPayload(void* payload)
 
 LINKER_REMNANT(func_0011C610);
 
-extern u8 g_matrixPayloadPool[];
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // The same as AcquireVectorAPayload, for the matrix payload pool.
 f32* AcquireMatrixPayload(void)
 {
@@ -262,8 +258,6 @@ f32* AcquireMatrixPayload(void)
     }
     return (f32*)payload;
 }
-
-extern u8* g_matrixPayloadBase;
 
 // Adds one reference to a matrix payload (counted per 64-byte slot) and gives the new count.
 s32 AddRefMatrixPayload(void* payload)
@@ -293,8 +287,6 @@ void FreeMatrixPayload(void* item)
     PushFreeSlot((FreeListPool*)g_matrixPayloadPool, item);
 }
 
-extern u8 g_vectorBPayloadPool[];
-
 // The same as AcquireVectorAPayload, for the vector B payload pool.
 f32* AcquireVectorBPayload(void)
 {
@@ -307,8 +299,6 @@ f32* AcquireVectorBPayload(void)
     }
     return (f32*)payload;
 }
-
-extern u8* g_vectorBPayloadBase;
 
 // Adds one reference to a vector B payload (counted per 16-byte slot) and gives the new count.
 s32 AddRefVectorBPayload(void* payload)
@@ -334,8 +324,6 @@ void ReleaseVectorBPayload(void* payload)
 
 LINKER_REMNANT(func_0011C850);
 
-extern u8 g_pairPayloadPool[];
-
 // The same as AcquireVectorAPayload, for the pair payload pool.
 f32* AcquirePairPayload(void)
 {
@@ -348,8 +336,6 @@ f32* AcquirePairPayload(void)
     }
     return (f32*)payload;
 }
-
-extern u8* g_pairPayloadBase;
 
 // Adds one reference to a pair payload (counted per 8-byte slot) and gives the new count.
 s32 AddRefPairPayload(void* payload)
@@ -375,9 +361,6 @@ void ReleasePairPayload(void* payload)
 
 LINKER_REMNANT(func_0011C960);
 
-extern s32 g_triplePayloadPool[];
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // The same as AcquireVectorAPayload, for the triple payload pool (12-byte slots).
 f32* AcquireTriplePayload(void)
 {
@@ -390,9 +373,6 @@ f32* AcquireTriplePayload(void)
     }
     return p;
 }
-
-extern u8* g_triplePayloadBase;
-extern u8* g_triplePayloadRefCounts;
 
 // Adds one reference to a triple payload (counted per 12-byte slot) and gives the new count.
 s32 AddRefTriplePayload(void* payload)
@@ -423,10 +403,6 @@ void ReleaseTriplePayload(void* payload)
     }
     PushFreeSlot((FreeListPool*)t, payload);
 }
-
-extern u8* g_matrixPayloadRefCounts;
-extern u8* g_vectorBPayloadRefCounts;
-extern u8* g_pairPayloadRefCounts;
 
 struct PayloadPoolInit {
     static void Load(void* buf, s32 size, s32* id, u8** out)

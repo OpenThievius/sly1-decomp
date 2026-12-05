@@ -4,13 +4,14 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
+f32 LogarithmKernel(f32 x);
+
 static const f32 g_scaleUp = 3.3554432000e+07f;
 static const f32 g_invLn10 = 4.3429449201e-01f;
 static const f32 g_log10Of2Head = 3.0102920532e-01f;
 static const f32 g_log10Of2Tail = 7.9034151668e-07f;
 static const f32 g_zero = 0.0f;
-
-f32 LogarithmKernel(f32 x);
 
 /* Unchecked base-10 logarithm: the exponent and the logarithm of the mantissa scaled by log10(2)
  * and 1/ln(10) pieces; -infinity for 0 and NaN for a negative. */

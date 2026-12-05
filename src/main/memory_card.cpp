@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x18B580 to 0x18D410: the background job (include/background_job.h) and the
-// memory card (include/memory_card.h): its states, its save files and the calls to the card.
-// Its name is ours, after the card.
+// memory card (include/memory_card.h): the background job the card's calls run on (a thread of
+// its own), the card object and its states, the save files (the directory, its icon and header,
+// the three slots) and the wrappers of the card library's calls, each finished through
+// FinishMemoryCardCall. Its name is ours, after the card.
 #include "common.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
@@ -24,129 +26,76 @@
 #include "functions/text_format.h"
 #include "functions/buffered_stream.h"
 
-// The memory card: the background job its calls run on (a thread of its own), the card object
-// and its states, the save files (the directory, its icon and header, the three slots) and the
-// wrappers of the card library's calls, each finished through FinishMemoryCardCall.
+// The icon file icon.sys: the magic it starts with (g_iconSysMagic), an icon file's name, and the
+// whole 0x3C4-byte header (the title's line break, the background colours, the lights and the
+// three icon files' names).
+struct IconSysMagic {
+    s32 magic;
+    u8 terminator;
+};
 
-MemoryCard g_memoryCard = {};
-BackgroundJob g_backgroundJob = {0};
+struct IconFileName {
+    u8 name[8];
+};
 
-extern u8 g_backgroundJobThread[];
-extern const u32 g_memoryCardIconKey[8];
-extern u8 g_cardDirectoryBuffer[];
-extern u8 g_cardDirectoryPath[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
-s32 EndOwnThread();
-void SetThreadPriority(s32 thread, s32 b);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 a, s32 b);
-
-void InitBackgroundJob(BackgroundJob* self);
-void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg);
-void WaitForBackgroundJob(BackgroundJob* job);
-s32 IsBackgroundJobRunning(BackgroundJob* p);
-s32 ClassifyMemoryCardCallResult(s32 value);
-s32 ClassifyMemoryCardSyncResult(s32 value);
-s32 MapMemoryCardErrorCode(s32 call, s32 result);
-s32 SyncMemoryCardResult(s32 noWait, s32 call, s32* out);
-s32 FinishMemoryCardCall(s32 value, s32 call, s32* out);
-void InitMemoryCard(MemoryCard* self, s32 port, s32 slot);
-s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs);
-void SetMemoryCardState(MemoryCard* self, s32 value);
-void SetMemoryCardDisplayMode(MemoryCard* self, s32 value);
-s32 LoadMemoryCardSaveSlots(void* self);
-s32 SaveGameToMemoryCardSlot(MemoryCard* self);
-s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count);
-s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut);
-s32 WriteMemoryCardSaveHeader(void* owner, void* path, void* infoOut);
-s32 WriteMemoryCardIcon(void* self, const char* dir);
-s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* key, const char* name);
-s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* info);
-s32 WriteMemoryCardSlotFile(void* owner, void* name, void* state);
-s32 WriteMemoryCardSlot(void* owner, void* path, void* infoOut, void* a3);
-s32 PollMemoryCard(MemoryCard* o);
-s32 GetMemoryCardFreeBytes(void* owner, s32* path);
-s32 FormatMemoryCard(void* p);
-s32 CreateMemoryCardDirectory(void* p, void* value);
-s32 OpenMemoryCardFile(void* p, const char* name, s32 mode, s32* fd);
-s32 CloseMemoryCardFile(void* owner, s32 fd);
-s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got);
-s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got);
-s32 CreateMemoryCardFile(void* self, void* code, void* data, s32 version);
-
-// Starts the card client, the background job and the global memory card object (port 0, slot 0).
-void InitMemoryCardSystem(void)
-{
-    InitMemoryCardClient();
-    InitBackgroundJob(&g_backgroundJob);
-    InitMemoryCard(&g_memoryCard, 0, 0);
-}
-
-// Creates the job's lock semaphore (count 1) and sets no thread and result 0x22.
-void InitBackgroundJob(BackgroundJob* self)
-{
-    s32 r = CreateLockSemaphore(1, 1);
-    self->semaphore = r; self->thread = -1; self->result = 0x22;
-}
-
-// The background thread's entry: waits for the job's semaphore, runs the job, stores its result,
-// clears the job and thread, posts the semaphore and ends the thread.
-void RunBackgroundJob()
-{
-    AwaitSemaphore(g_backgroundJob.semaphore);
-    BackgroundJob* o = &g_backgroundJob;
-    s32 r = o->job(o->arg);
-    o->result = r;
-    *(s32*)g_backgroundJobThread = -1;
-    o->thread = -1;
-    o->arg = 0;
-    o->job = 0;
-    PostSemaphore(g_backgroundJob.semaphore);
-    EndOwnThread();
-}
-
-extern u8 g_backgroundJobStack[];
-extern u8 g_globalPointer[];
-s32 MakeThread(ThreadParams* param);
-
-// Waits for the previous job, then runs fn(arg) on a new thread (priority 3, 0x4000-byte stack)
-// through RunBackgroundJob; the job's result starts as 0x20 (running).
-void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg)
-{
-    ThreadParams param;
-    WaitForBackgroundJob(job);
-    job->job = (s32 (*)(void*))fn;
-    job->arg = arg;
-    job->result = 0x20;
-    FillMemory(&param, 0, 0x30);
-    param.entry = RunBackgroundJob;
-    param.stack = g_backgroundJobStack;
-    param.stackSize = 0x4000;
-    param.gp = g_globalPointer;
-    param.priority = 3;
-    job->thread = MakeThread(&param);
-    *(s32*)g_backgroundJobThread = job->thread;
-    RunThread(job->thread, job);
-}
-
-// When a job is running, raises its thread's priority to 1, then waits for the job's semaphore and
-// posts it again.
-void WaitForBackgroundJob(BackgroundJob* job)
-{
-    if (IsBackgroundJobRunning(&g_backgroundJob)) {
-        SetThreadPriority(job->thread, 1);
-    }
-    AwaitSemaphore(job->semaphore);
-    PostSemaphore(job->semaphore);
-}
-
-// True while the job has a thread (its thread id is not -1).
-s32 IsBackgroundJobRunning(BackgroundJob* p)
-{
-    return *(s32*)((char*)p + 4) != -1;
-}
+struct IconSysHeader {
+    s32 magic;
+    u8 magicTerminator;     // 0x004: the 0 after the magic "PS2D", copied with it from g_iconSysMagic
+    s16 titleBreakOffset;
+    u8 pad08[4];
+    s32 backgroundAlpha;
+    s32 backgroundColor0Red;
+    s32 backgroundColor0Green;
+    s32 backgroundColor0Blue;
+    u8 pad1C[4];
+    s32 backgroundColor1Red;
+    s32 backgroundColor1Green;
+    s32 backgroundColor1Blue;
+    u8 pad2C[4];
+    s32 backgroundColor2Red;
+    s32 backgroundColor2Green;
+    s32 backgroundColor2Blue;
+    u8 pad3C[4];
+    s32 backgroundColor3Red;
+    s32 backgroundColor3Green;
+    s32 backgroundColor3Blue;
+    u8 pad4C[4];
+    s32 lightDir1X;
+    f32 lightDir1Y;
+    f32 lightDir1Z;
+    u8 pad5C[4];
+    f32 lightDir2X;
+    f32 lightDir2Y;
+    f32 lightDir2Z;
+    u8 pad6C[4];
+    f32 lightDir3X;
+    f32 lightDir3Y;
+    f32 lightDir3Z;
+    u8 pad7C[4];
+    f32 lightColor1Red;
+    f32 lightColor1Green;
+    f32 lightColor1Blue;
+    u8 pad8C[4];
+    f32 lightColor2Red;
+    s32 lightColor2Green;
+    f32 lightColor2Blue;
+    u8 pad9C[4];
+    f32 lightColor3Red;
+    f32 lightColor3Green;
+    f32 lightColor3Blue;
+    u8 padAC[4];
+    f32 ambientRed;
+    f32 ambientGreen;
+    f32 ambientBlue;
+    u8 padBC[4];
+    u8 pad0C0[0x104 - 0xC0];
+    IconFileName listIconName;
+    u8 pad10C[0x144 - 0x10C];
+    IconFileName copyIconName;
+    u8 pad14C[0x184 - 0x14C];
+    IconFileName deleteIconName;
+    u8 pad18C[0x3C4 - 0x18C];
+};
 
 // A directory entry as the card returns it (0x40 bytes): two times, the size, the attributes
 // and the name at 0x20 (ListMemoryCardDirectory reads 0x480 bytes of them).
@@ -196,6 +145,151 @@ struct CardFileInfo {
     u8 modifiedMinute;
     u8 modifiedSecond;
 };
+
+// A file info record's modification time, as CompareMemoryCardEntryTimes reads it.
+struct CardEntryTimes {
+    u8 pad00[0x52];
+    u8 modifiedMonth;       // 0x52
+    u8 modifiedDay;         // 0x53
+    u16 modifiedYear;       // 0x54
+    u8 modifiedHour;        // 0x56
+    u8 modifiedMinute;      // 0x57
+    u8 modifiedSecond;      // 0x58
+};
+
+// Two words a card call gives back: SyncCardRequest's command and result, or a file's handle and
+// the count written (CreateMemoryCardFile).
+struct CardCallResult { s32 id; s32 value; };
+
+// The 16 bytes GetKeyedDataSize hands GetKeyIdSecond: a KeyId and two words it leaves alone.
+struct KeyIdSlot { KeyId id; s32 w8; s32 wC; };
+
+// A save file's name ("/%s/%s%d" and the like), built on the stack.
+struct CardFileName {
+    char path[0x50];
+};
+
+// The first words of a save image (a GameProgress) as WriteMemoryCardSlotFile stamps it.
+struct ProgressHeader { s32 type; s32 size; s32 handle; };
+
+extern u8 g_backgroundJobThread[];
+extern u8 g_backgroundJobStack[];
+extern u8 g_globalPointer[];
+extern const u32 g_memoryCardIconKey[8];
+extern u8 g_cardDirectoryBuffer[];
+extern u8 g_cardDirectoryPath[];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" s32 PostSemaphore(s32 sema);
+s32 EndOwnThread();
+s32 MakeThread(ThreadParams* param);
+void SetThreadPriority(s32 thread, s32 b);
+void SetPauseMenuLayerPage(PauseMenu* self, s32 a, s32 b);
+
+void InitBackgroundJob(BackgroundJob* self);
+void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg);
+void WaitForBackgroundJob(BackgroundJob* job);
+s32 IsBackgroundJobRunning(BackgroundJob* p);
+s32 ClassifyMemoryCardCallResult(s32 value);
+s32 ClassifyMemoryCardSyncResult(s32 value);
+s32 MapMemoryCardErrorCode(s32 call, s32 result);
+s32 SyncMemoryCardResult(s32 noWait, s32 call, s32* out);
+s32 FinishMemoryCardCall(s32 value, s32 call, s32* out);
+void InitMemoryCard(MemoryCard* self, s32 port, s32 slot);
+s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs);
+void SetMemoryCardState(MemoryCard* self, s32 value);
+void SetMemoryCardDisplayMode(MemoryCard* self, s32 value);
+s32 LoadMemoryCardSaveSlots(void* self);
+s32 SaveGameToMemoryCardSlot(MemoryCard* self);
+s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count);
+s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut);
+s32 WriteMemoryCardSaveHeader(void* owner, void* path, void* infoOut);
+s32 WriteMemoryCardIcon(void* self, const char* dir);
+s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* key, const char* name);
+s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* info);
+s32 WriteMemoryCardSlotFile(void* owner, void* name, void* state);
+s32 WriteMemoryCardSlot(void* owner, void* path, void* infoOut, void* a3);
+s32 PollMemoryCard(MemoryCard* o);
+s32 GetMemoryCardFreeBytes(void* owner, s32* path);
+s32 FormatMemoryCard(void* p);
+s32 CreateMemoryCardDirectory(void* p, void* value);
+s32 OpenMemoryCardFile(void* p, const char* name, s32 mode, s32* fd);
+s32 CloseMemoryCardFile(void* owner, s32 fd);
+s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got);
+s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got);
+s32 CreateMemoryCardFile(void* self, void* code, void* data, s32 version);
+
+MemoryCard g_memoryCard = {};
+BackgroundJob g_backgroundJob = {0};
+
+// Starts the card client, the background job and the global memory card object (port 0, slot 0).
+void InitMemoryCardSystem(void)
+{
+    InitMemoryCardClient();
+    InitBackgroundJob(&g_backgroundJob);
+    InitMemoryCard(&g_memoryCard, 0, 0);
+}
+
+// Creates the job's lock semaphore (count 1) and sets no thread and result 0x22.
+void InitBackgroundJob(BackgroundJob* self)
+{
+    s32 r = CreateLockSemaphore(1, 1);
+    self->semaphore = r; self->thread = -1; self->result = 0x22;
+}
+
+// The background thread's entry: waits for the job's semaphore, runs the job, stores its result,
+// clears the job and thread, posts the semaphore and ends the thread.
+void RunBackgroundJob()
+{
+    AwaitSemaphore(g_backgroundJob.semaphore);
+    BackgroundJob* o = &g_backgroundJob;
+    s32 r = o->job(o->arg);
+    o->result = r;
+    *(s32*)g_backgroundJobThread = -1;
+    o->thread = -1;
+    o->arg = 0;
+    o->job = 0;
+    PostSemaphore(g_backgroundJob.semaphore);
+    EndOwnThread();
+}
+
+// Waits for the previous job, then runs fn(arg) on a new thread (priority 3, 0x4000-byte stack)
+// through RunBackgroundJob; the job's result starts as 0x20 (running).
+void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg)
+{
+    ThreadParams param;
+    WaitForBackgroundJob(job);
+    job->job = (s32 (*)(void*))fn;
+    job->arg = arg;
+    job->result = 0x20;
+    FillMemory(&param, 0, 0x30);
+    param.entry = RunBackgroundJob;
+    param.stack = g_backgroundJobStack;
+    param.stackSize = 0x4000;
+    param.gp = g_globalPointer;
+    param.priority = 3;
+    job->thread = MakeThread(&param);
+    *(s32*)g_backgroundJobThread = job->thread;
+    RunThread(job->thread, job);
+}
+
+// When a job is running, raises its thread's priority to 1, then waits for the job's semaphore and
+// posts it again.
+void WaitForBackgroundJob(BackgroundJob* job)
+{
+    if (IsBackgroundJobRunning(&g_backgroundJob)) {
+        SetThreadPriority(job->thread, 1);
+    }
+    AwaitSemaphore(job->semaphore);
+    PostSemaphore(job->semaphore);
+}
+
+// True while the job has a thread (its thread id is not -1).
+s32 IsBackgroundJobRunning(BackgroundJob* p)
+{
+    return *(s32*)((char*)p + 4) != -1;
+}
 
 // Converts a card directory entry into the game's file info record: the name and size, the
 // attribute bits moved to the game's flag bits, and the creation and modification times.
@@ -250,10 +344,6 @@ s32 ClassifyMemoryCardCallResult(s32 value)
     if (value > 0) return 30;
     return 31;
 }
-
-// Two words a card call gives back: SyncCardRequest's command and result, or a file's handle and
-// the count written (CreateMemoryCardFile).
-struct CardCallResult { s32 id; s32 value; };
 
 // Maps a sync call's raw result to a code: 0 to 32, 1 to 33, -1 to 34, anything else 31.
 s32 ClassifyMemoryCardSyncResult(s32 value)
@@ -488,16 +578,6 @@ void UpdateMemoryCard(MemoryCard* self)
 
 // Compares two file info records (CardFileInfo) by their modification times: the year, then the
 // month, day, hour, minute and second in turn; the first difference is the result.
-struct CardEntryTimes {
-    u8 pad00[0x52];
-    u8 modifiedMonth;       // 0x52
-    u8 modifiedDay;         // 0x53
-    u16 modifiedYear;       // 0x54
-    u8 modifiedHour;        // 0x56
-    u8 modifiedMinute;      // 0x57
-    u8 modifiedSecond;      // 0x58
-};
-
 s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs)
 {
     CardEntryTimes* l = (CardEntryTimes*)lhs;
@@ -580,9 +660,6 @@ s32 RunMemoryCardFormatJob(MemoryCard* self)
     return r;
 }
 
-// The 16 bytes GetKeyedDataSize hands GetKeyIdSecond: a KeyId and two words it leaves alone.
-struct KeyIdSlot { KeyId id; s32 w8; s32 wC; };
-
 // Unmasks a key record's two words into a key id and gives back its second part when the key is
 // set, else 0.
 s32 GetKeyedDataSize(KeyRecord* self)
@@ -651,11 +728,6 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
     }
     return r;
 }
-
-// A save file's name ("/%s/%s%d" and the like), built on the stack.
-struct CardFileName {
-    char path[0x50];
-};
 
 // The background job that reads the save directory and its three slots into the object: with no
 // save directory it asks for state 4 (card full) when under 0xC400 bytes are free and gives 0xE;
@@ -818,72 +890,6 @@ s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut)
 }
 
 LINKER_REMNANT(func_0018C9F8);
-
-struct IconSysMagic {
-    s32 magic;
-    u8 terminator;
-};
-struct IconFileName {
-    u8 name[8];
-};
-struct IconSysHeader {
-    s32 magic;
-    u8 magicTerminator;     // 0x004: the 0 after the magic "PS2D", copied with it from g_iconSysMagic
-    s16 titleBreakOffset;
-    u8 pad08[4];
-    s32 backgroundAlpha;
-    s32 backgroundColor0Red;
-    s32 backgroundColor0Green;
-    s32 backgroundColor0Blue;
-    u8 pad1C[4];
-    s32 backgroundColor1Red;
-    s32 backgroundColor1Green;
-    s32 backgroundColor1Blue;
-    u8 pad2C[4];
-    s32 backgroundColor2Red;
-    s32 backgroundColor2Green;
-    s32 backgroundColor2Blue;
-    u8 pad3C[4];
-    s32 backgroundColor3Red;
-    s32 backgroundColor3Green;
-    s32 backgroundColor3Blue;
-    u8 pad4C[4];
-    s32 lightDir1X;
-    f32 lightDir1Y;
-    f32 lightDir1Z;
-    u8 pad5C[4];
-    f32 lightDir2X;
-    f32 lightDir2Y;
-    f32 lightDir2Z;
-    u8 pad6C[4];
-    f32 lightDir3X;
-    f32 lightDir3Y;
-    f32 lightDir3Z;
-    u8 pad7C[4];
-    f32 lightColor1Red;
-    f32 lightColor1Green;
-    f32 lightColor1Blue;
-    u8 pad8C[4];
-    f32 lightColor2Red;
-    s32 lightColor2Green;
-    f32 lightColor2Blue;
-    u8 pad9C[4];
-    f32 lightColor3Red;
-    f32 lightColor3Green;
-    f32 lightColor3Blue;
-    u8 padAC[4];
-    f32 ambientRed;
-    f32 ambientGreen;
-    f32 ambientBlue;
-    u8 padBC[4];
-    u8 pad0C0[0x104 - 0xC0];
-    IconFileName listIconName;
-    u8 pad10C[0x144 - 0x10C];
-    IconFileName copyIconName;
-    u8 pad14C[0x184 - 0x14C];
-    IconFileName deleteIconName;
-    u8 pad18C[0x3C4 - 0x18C];
-};
 
 // The header and icon files' names.
 extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };
@@ -1050,9 +1056,6 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
     CloseMemoryCardFile(owner, handle);
     return r;
 }
-
-// The first words of a save image (a GameProgress) as WriteMemoryCardSlotFile stamps it.
-struct ProgressHeader { s32 type; s32 size; s32 handle; };
 
 // Marks the progress block as type 18, size 0x1A00, stores its checksum and creates the card file
 // from it.

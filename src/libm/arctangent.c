@@ -5,13 +5,13 @@
 #include "common.h"
 #include "float_bits.h"
 
+f32 AbsoluteValue(f32 x);
+
 static const f32 g_atanAnchorHead[] = { 0.4636476f, 0.7853981f, 0.9827937f, 1.5707963f };
 static const f32 g_atanAnchorTail[] = { 5.0121582e-09f, 3.7748947e-08f, 3.4473217e-08f, 7.5497894e-08f };
 static const f32 g_atanCoefficients[] = { 0.33333334f, -0.2f, 0.14285715f, -0.111111104f, 0.09090887f, -0.07691876f, 0.06661073f, -0.058335703f, 0.04976878f, -0.03653157f, 0.01628582f };
 static const f32 g_one = 1.0f;
 static const f32 g_tenTo30 = 1.0e30f;
-
-f32 AbsoluteValue(f32 x);
 
 /* Arctangent of a float in radians, -pi/2 to pi/2: |x| is reduced to one of four anchor angles
  * (0.4636, pi/4, 0.9828, pi/2) by an angle-subtraction identity, then an 11-term series; tiny x

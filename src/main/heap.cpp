@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
+// The game's memory: the heap's bounds, its permanent, front and back cursors (the back one
+// with a stack of marks, under a lock), the copy routines, and the allocation hooks the
+// libraries call.
 #include "common.h"
 #include "asm_func.h"
 #include "key_id.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"
-struct RecursiveLock;
 
-// The game's memory: the heap's bounds, its permanent, front and back cursors (the back one
-// with a stack of marks, under a lock), the copy routines, and the allocation hooks the
-// libraries call.
+struct RecursiveLock;
+struct LibcState;
+typedef u64 Q18D780 __attribute__((mode(TI)));
 
 extern u8 g_imageEnd[];
-
-s32 g_heapStart = 0;
-s32 g_heapEnd;
-
 extern s32 D_002C2A10;
 extern u8* g_permanentCursor;
 extern u8* g_frontResetMark;
@@ -27,7 +25,8 @@ extern u8 g_backMarks[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-typedef u64 Q18D780 __attribute__((mode(TI)));
+s32 g_heapStart = 0;
+s32 g_heapEnd;
 
 // Zeroes an 8-byte key id.
 void ClearKeyId(KeyId* p)
@@ -167,8 +166,6 @@ void PopBackMemoryMark(void)
 
 // The allocation hooks the C runtime calls (throw.c, unwind.c, signal.c): a size in, nothing
 // allocated.
-struct LibcState;
-
 extern "C" void* EnterRuntimeLock(u32 size)
 {
     return 0;

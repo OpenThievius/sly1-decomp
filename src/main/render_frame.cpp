@@ -46,6 +46,9 @@
 #include "functions/text_format.h"
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
+// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
+// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
+#include "delayed_message_body.h"
 
 // The world and the camera (globals.h, which this file does not include: it defines the packet
 // writers that header declares as PacketWriter, at their own sizes, below).
@@ -84,90 +87,8 @@ struct VifWriterState {
 typedef char check_GsWriterState[sizeof(GsWriterState) == 0x28 ? 1 : -1];
 typedef char check_VifWriterState[sizeof(VifWriterState) == 0x24 ? 1 : -1];
 
-extern GsWriterState g_gsPacketWriter;
-extern VifWriterState g_vifPacketWriter;
-
-// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
-// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
-#include "delayed_message_body.h"
-
-// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
-// (list_iter.h) and each step reads the next item through the link.
-
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* item = *(T**)it->link;
-        it->link = (u8*)item + it->offset;
-        return item;
-    }
-};
-
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
-
-extern u8 g_groupMicroprogram[];
-extern u8 g_groupMicroprogramEnd[];
-
-struct DmaChannel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-
-void ActivateRenderFrame(void* frame, s32 unused);
-
-void ConstructPacketWriters(s32 flag, s32 code);
-
-extern void* g_lastDmaRefStart;
-
-void WriteGsFinishPacket(void* self, void* outCount, u8** outBegin);
-void CloseDrawBuffer(void* writer, void* outCount, u8** outBegin);
-extern "C" s32 PostSemaphore(s32 sema);
-
-extern ObjectList g_deferredReleaseListA;
-extern ObjectList g_deferredReleaseListB;
-extern ObjectList g_deferredReleaseListC;
-extern s32 g_frameReadySemaphore;
-
-extern s32 g_drawFrameData;
-extern void* g_maskedImagesPacket;
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
-struct DmaChannel;
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-
-extern u8 g_codeChecksumSize[];
-extern s32 g_codeChecksumFailed;
-
-extern s32 g_frameDoneSemaphore;
-extern volatile s32 g_renderThreadWaiting;
-extern void* g_drawingFrame;
-extern s32 g_fieldOffsetMode;
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-void SendRenderFrameToDma(RenderFrame* self, s32 flag);
-void BlitFrameToDisplay(void);
-void ReleaseFrameNodes(RenderFrame* self);
-
-extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
-extern s32 g_frameReadySemaphore;
-extern s32 g_frameDoneSemaphore;
-void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-void func_0015E678(void);
-
-extern s32 g_frameReadySemaphore;
-extern s32 g_frameDoneSemaphore;
-extern u32 g_renderFrameIndex;
-struct DmaChannel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-extern s32 g_fieldOffsetMode;
-
-void VerifyCodeChecksum(void);
-extern "C" s32 AwaitSemaphore(s32 sema);
-void ActivateRenderFrame(RenderFrame* self);
-void BlitFrameToDisplay(void);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 struct FrameNode {
     u8 pad0[0x14];
@@ -176,14 +97,56 @@ struct FrameNode {
     void* pooledSlot;
 };
 
-extern void* g_drawingFrame;
+extern GsWriterState g_gsPacketWriter;
+extern VifWriterState g_vifPacketWriter;
+extern u8 g_groupMicroprogram[];
+extern u8 g_groupMicroprogramEnd[];
+extern DmaChannel* g_vif1Channel;
+extern DmaChannel* g_gifChannel;
+extern void* g_lastDmaRefStart;
+extern ObjectList g_deferredReleaseListA;
+extern ObjectList g_deferredReleaseListB;
+extern ObjectList g_deferredReleaseListC;
 extern s32 g_frameReadySemaphore;
-extern volatile s32 g_renderThreadWaiting;
-
+extern s32 g_drawFrameData;
+extern void* g_maskedImagesPacket;
+extern u8 g_codeChecksumSize[];
+extern s32 g_codeChecksumFailed;
 extern s32 g_frameDoneSemaphore;
+extern volatile s32 g_renderThreadWaiting;
+extern void* g_drawingFrame;
+extern s32 g_fieldOffsetMode;
+extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
+extern u32 g_renderFrameIndex;
 extern s32 g_nextBuildFrameIndex;
+extern s32 g_displayFrameCounter;
+extern s32 g_displayFieldParity;
+// The two display buffers' register records (display.cpp): FRAME at +0 and DISPFB-style
+// words chosen by the frame counter's parity.
+extern u8 g_fieldOffsetPacket0[];
+extern u8 g_drawEnvBlockEven[];
+extern u8 g_fieldOffsetPacket1[];
+extern u8 g_drawEnvBlockOdd[];
 
+extern "C" s32 PostSemaphore(s32 sema);
+extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
+void func_0015E678(void);
+void BlitFrameToDisplay(void);
+void ReleaseFrameNodes(RenderFrame* self);
+
+// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
+// (list_iter.h) and each step reads the next item through the link.
+template <class T> struct NextInList {
+    static T* Of(ListFrame* it)
+    {
+        T* item = *(T**)it->link;
+        it->link = (u8*)item + it->offset;
+        return item;
+    }
+};
 
 // A frame's colour record, as PackFrameColors reads it: 64-byte entries whose quadwords at +0x10
 // and +0x20 hold colours as four words, a run of colour quadwords, and where the packed colours go.
@@ -518,15 +481,6 @@ void DrainRenderFrames(s32 flag)
     ClearScreenOwner(3);
     g_drawingFrame = 0;
 }
-
-// The two display buffers' register records (display.cpp): FRAME at +0 and DISPFB-style
-// words chosen by the frame counter's parity.
-extern u8 g_fieldOffsetPacket0[];
-extern u8 g_drawEnvBlockEven[];
-extern u8 g_fieldOffsetPacket1[];
-extern u8 g_drawEnvBlockOdd[];
-extern s32 g_displayFrameCounter;
-extern s32 g_displayFieldParity;
 
 // A FRAME word's buffer base and the low bits of its pixel format, without width or mask.
 static inline u64 FrameBits(const u64& frameReg)

@@ -61,8 +61,6 @@
 #include "functions/symmetric_solve.h"
 #include "functions/warp_menu.h"
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the object's
 // transform, the object, its record at +0x22C, the part, and the view matrix.
 struct PartDrawFrame {
@@ -80,9 +78,11 @@ struct PartDrawFrame {
     Quad16 product[4];    // 0xC0: the clip matrix times the draw range's view projection
 };
 
+typedef void (*EndRowsFn)(Collider* body, s32 flags, void* contact, s32 end, ActiveSetItem* item, f32* rows);
+typedef void (*EndFillFn)(Collider* body, s32 flags, s32 size, void* extra, f32* rows);
+
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-struct PartDrawRequest;
 
 // The file's .data: the view matrix DrawPlacedObjectParts multiplies the object's transform by.
 Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { -1.0f, -1.0f, 0.0f, 1.0f } } };
@@ -190,9 +190,6 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
     AppendToList(&self->pending, item);
     self->count++;
 }
-
-typedef void (*EndRowsFn)(Collider* body, s32 flags, void* contact, s32 end, ActiveSetItem* item, f32* rows);
-typedef void (*EndFillFn)(Collider* body, s32 flags, s32 size, void* extra, f32* rows);
 
 // Fills in what the solver needs of a constraint item the first time it is used: for each body of
 // its contact the rows of that body's response to a unit impulse (the bodies' slots 58 and 59),

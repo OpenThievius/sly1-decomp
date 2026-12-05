@@ -43,39 +43,6 @@
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
 #include "functions/game_progress.h"
-struct BufferedStream;
-struct MpegHandle;
-
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-
-ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, 0x6B0 } };
-f32 g_movieFrameLookahead = 0.5f;
-// Each movie's title (movie.h), shown by the hideout's movie selector.
-const char* g_movieTitles[MOVIE_COUNT] = {
-    "The Secret Police File",
-    "The Tokyo Police File",
-    "The Making Of Sly Cooper",
-    "Commercials & Outtakes",
-    "Tide of Terror",
-    "Raleigh Hung out to Dry",
-    "Sunset Snake Eyes",
-    "Muggshot Busted",
-    "Vicious Voodoo",
-    "Mz Ruby Vexed",
-    "Fire in the Sky",
-    "The Panda King on Ice",
-    "The Cold Heart of Hate",
-    "Ten Seconds",
-    "The Thievius Raccoonus",
-    "Credits"
-};
-MoviePlayer g_moviePlayer;
-s32 g_movieChecksumFailed;
-s32 g_keyedMovieWatched;
 
 // A transfer to the IOP's memory, as StartIopDma takes it.
 struct IopDmaTransfer {
@@ -84,12 +51,6 @@ struct IopDmaTransfer {
     void* size;
     s32 attr;
 };
-
-extern "C" void SyncDataCache(s32 a);
-extern "C" void* StartIopDma(IopDmaTransfer* span, s32 n);
-extern "C" s32 GetIopDmaStatus(void* obj);
-
-extern u8 g_movieDataRingBuffer[];
 
 // A block of data the decoder hands a stream callback.
 struct MovieDataBlock { u8 pad0[8]; u8* data; s32 size; };
@@ -106,67 +67,16 @@ struct AttachedTransformFrame {
     Mat4A blkF0;
 };
 
-struct DmaChannel;
+extern u8 g_movieDataRingBuffer[];
 extern DmaChannel* g_gifChannel;
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-
 extern u8 g_movieCrcTable[];
-
 extern s32 g_fieldOffsetMode;
-
 extern const u32 g_movieKeys[128];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-struct SameMovieKey {
-    static s32 Of(IdentityKey* a, const IdentityKey* b)
-    {
-        if (a == b) return 1;
-        if (!a) return 0;
-        if (!b) return 0;
-        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
-    }
-};
-struct KeyIdOfMovie {
-    static s32 Of(KeyId* p, IdentityKey* key)
-    {
-        ClearKeyId(p);
-        s32 ok;
-        if (!key) {
-            ok = 0;
-        } else {
-            u32 t = key->words[1] ^ key->words[7];
-            p->k1 = t;
-            p->k0 = key->words[0] ^ key->words[5];
-            ok = t != 0;
-        }
-        return ok;
-    }
-};
-
 extern u8 g_packetBufferMemory[];
 extern s32 g_discSectorCheckState;
-
-struct GameClock;
-struct ScreenFade;
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
 extern u8 g_movieDecodeThreadStack[];
 extern u8 g_globalPointer[];
 extern s32 g_movieDecodeThread;
-
-s32 MakeThread(ThreadParams* p);
-
-struct ReaderEmpty {
-    static bool Of(StreamReaderWindow* b) { return b->readyLength == b->usedLength; }
-};
-
-extern "C" s32 PostSemaphore(s32 sema);
-
 extern u8 g_movieDecoderWork[];
 extern u8 g_moviePictureBuffer[];
 extern u8 g_movieVideoRingBuffer[];
@@ -174,6 +84,17 @@ extern u8 g_movieUploadPacket[];
 extern u8 g_movieDrawPacket[];
 extern u8 g_moviePlayerChecksumEnd[];
 
+extern "C" void SyncDataCache(s32 a);
+extern "C" void* StartIopDma(IopDmaTransfer* span, s32 n);
+extern "C" s32 GetIopDmaStatus(void* obj);
+extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" s32 PostSemaphore(s32 sema);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+s32 MakeThread(ThreadParams* p);
+
+// This file's functions.
+void LaunchContactListObject(ContactListObject* self);
 s32 FindKeyIndex(IdentityKey* key);
 const char* GetMovieTitle(s32 index);
 void QueueMovieByIndex(s32 idx);
@@ -204,6 +125,62 @@ void AdvanceCodeChecksum(MoviePlayer* self);
 void StepMovieFrame(MoviePlayer* self);
 void FinishMovie(MoviePlayer* self);
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
+
+struct SameMovieKey {
+    static s32 Of(IdentityKey* a, const IdentityKey* b)
+    {
+        if (a == b) return 1;
+        if (!a) return 0;
+        if (!b) return 0;
+        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
+    }
+};
+
+struct KeyIdOfMovie {
+    static s32 Of(KeyId* p, IdentityKey* key)
+    {
+        ClearKeyId(p);
+        s32 ok;
+        if (!key) {
+            ok = 0;
+        } else {
+            u32 t = key->words[1] ^ key->words[7];
+            p->k1 = t;
+            p->k0 = key->words[0] ^ key->words[5];
+            ok = t != 0;
+        }
+        return ok;
+    }
+};
+
+struct ReaderEmpty {
+    static bool Of(StreamReaderWindow* b) { return b->readyLength == b->usedLength; }
+};
+
+ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, 0x6B0 } };
+f32 g_movieFrameLookahead = 0.5f;
+// Each movie's title (movie.h), shown by the hideout's movie selector.
+const char* g_movieTitles[MOVIE_COUNT] = {
+    "The Secret Police File",
+    "The Tokyo Police File",
+    "The Making Of Sly Cooper",
+    "Commercials & Outtakes",
+    "Tide of Terror",
+    "Raleigh Hung out to Dry",
+    "Sunset Snake Eyes",
+    "Muggshot Busted",
+    "Vicious Voodoo",
+    "Mz Ruby Vexed",
+    "Fire in the Sky",
+    "The Panda King on Ice",
+    "The Cold Heart of Hate",
+    "Ten Seconds",
+    "The Thievius Raccoonus",
+    "Credits"
+};
+MoviePlayer g_moviePlayer;
+s32 g_movieChecksumFailed;
+s32 g_keyedMovieWatched;
 
 // Initialises the child group object and marks it ready.
 void InitContactListObject(ContactListObject* self)
@@ -378,8 +355,6 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
     ClampVectorLength(&accel, &accel, self->turnRate);
     AddColliderForce(self, &accel);
 }
-
-void LaunchContactListObject(ContactListObject* self);
 
 // Launches the object like LaunchContactListObject and sets the time at which it should reach the
 // anchor: glideSpeed seconds from now when that is positive, otherwise computed from the distance to

@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 static const double g_roundBias[] = { 4.50359962737049600000e+15, -4.50359962737049600000e+15 };
 
 /* The double rounded to the nearest integer, ties to even (rint), by adding and subtracting a

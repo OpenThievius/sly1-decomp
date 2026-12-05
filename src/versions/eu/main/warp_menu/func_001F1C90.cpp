@@ -3,9 +3,6 @@
 // PAL: the list's open flag, page and scales are at 0x56C, 0x570, 0x58C and 0x590 (US 0x25C, 0x260, 0x27C, 0x280).
 
 void HideScreenElements(void* self);
-s32 GetCurrentWarpEntry(void);
-s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB);
-void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
 void BeginWarpPageClose(void* self);
 void SetScreenElementSlideInTime(void* self, f32 v);
 void SetScreenElementSlideOutTime(void* self, f32 v);

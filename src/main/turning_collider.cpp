@@ -24,10 +24,10 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
-struct Mat3;
-struct Mat4A;
-struct Quad16;
-struct Vec4;
+
+extern s32 g_lastPhaseSoundId;
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The file's .data, in retail's order.
 f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
@@ -213,9 +213,6 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
     g_previousStickLevel = level;
 }
 
-extern s32 g_lastPhaseSoundId;
-struct PlayingSound;
-
 // Sets the player's step phase to phase and, when it passes a half-cycle crossing of one of two
 // phase offsets in settings (and the minimum interval since the last has passed), plays a step sound
 // 0x47 to 0x4A (never the same twice in a row) at the player with the volume settings[2] or settings[3], then varies the
@@ -323,10 +320,6 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
 // Always 3.
 s32 GetTurningColliderContactMode(void) { return 3; }
 
-struct BodyContact;
-struct ContactEnd03;
-struct ImpulseRow;
-
 // Computes the collider's impulse response with its mode (angularAnchorMode) temporarily set to the one
 // the class's method 55 gives.
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ContactEnd03* hit, ImpulseRow* rows)
@@ -336,8 +329,6 @@ void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, Bod
     ComputeColliderImpulseResponse(self, flags, contact, end, hit, rows);
     self->angularAnchorMode = old;
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Sets the collider's rotation and takes the heading and stick heading from it.
 void SetTurningColliderRotation(TurningCollider* self, Mat3* rot)
@@ -494,8 +485,6 @@ void ResolveTurningColliderContact(TurningCollider* self, void* contact, s32 end
     }
 }
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Recomputes the collider's frame, then its heading weight: a quadratic curve of the angle
 // between its facing and its heading, clamped to the unit range.
 void RecomputeTurningColliderFrame(TurningCollider* self)
@@ -586,8 +575,6 @@ apply:
     ContactEnd03* end = &contact->end[side];
     Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
 }
-
-struct PooledContact;
 
 static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 {
@@ -735,8 +722,6 @@ void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, void* 
         }
     }
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Turns the collider's spin toward its heading with the ramp and gives the new spin to the
 // class's method 21.

@@ -41,35 +41,6 @@ struct PackedRgba
     PackedRgba(u32 v) { rgba = v; }
 };
 
-void UpdateCameraProjection(Camera* self);
-
-void SnapCameraZoom(void* self, f32 x);
-
-void SetCameraFarDistance(Camera* self, f32 value);
-
-void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
-void PushCameraController(Camera* self, s32 key, CameraController* ctl, void* target, void* argument);
-
-typedef int s32;
-typedef unsigned char u8;
-typedef float f32;
-
-void UpdateCameraProjection(Camera* self);
-
-typedef int s32;
-typedef unsigned char u8;
-typedef float f32;
-
-void UpdateCameraProjection(Camera* self);
-
-void UpdateCameraProjection(Camera* self);
-
-void UpdateCameraProjection(Camera* self);
-
-void SetCameraPlacement(Camera* self, Quad16* position, Quad16* orientation);
-
-// EXACT: float constants and .data floats as locals, 1.0f stores in source order 1C0,1C4,1C8
-
 // What InitCamera copies whole: the four settings at 0x1D0 (from g_cameraDefaultRamp), the fog
 // colour at 0x204 and the three rows of the identity frame at 0x80.
 struct __attribute__((packed)) ParamBlock16 {
@@ -88,47 +59,38 @@ struct __attribute__((aligned(16))) FrameRow {
     s32 d;
 };
 
-void UpdateCameraProjection(Camera* self);
-void ResetCamera(Camera* self, s32 a1);
-
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
-extern const Fn_Table g_cameraControllerMethods[];
-extern const Fn_Table g_targetCameraControllerMethods[];
-extern const Fn_Table g_frameCameraControllerMethods[];
-extern const Fn_Table g_valueCameraControllerMethods[];
-extern const Fn_Table g_onOffCameraControllerMethods[];
-
-void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
-void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
-void SnapCameraZoom(void* self, f32 x);
-void UpdateCameraProjection(Camera* c);
 
 // Slot 73 (+0x124) of a target's method table: CaptureColliderPose and its overrides fill the
 // placement's pose for the frame's time step. The time step is in $f12 whatever its place in
 // the list; UpdateCamera's call needs it written before the record.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+typedef f32 (*MeshHitWeigh)(void* ctx, void* center, void* point, MeshHitSample* hit);
 
+extern const Fn_Table g_cameraControllerMethods[];
+extern const Fn_Table g_targetCameraControllerMethods[];
+extern const Fn_Table g_frameCameraControllerMethods[];
+extern const Fn_Table g_valueCameraControllerMethods[];
+extern const Fn_Table g_onOffCameraControllerMethods[];
+extern f32 g_frameStep;
+
+extern "C" f32 Sine(f32 x);
+extern "C" f32 Tangent(f32 x);
+extern "C" f32 Arctangent(f32 x);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void BuildCameraGroundFrame(void* self);
 void LookupValueTreeLeaf(void* a, void* b, void* c);
-
-struct PacketWriter;
-
-void UpdateCameraMatrices(Camera* self);
-
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
-                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
-
-void ApplyLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32 x, f32 y, f32 z);
-void ComputeLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32* x, f32* y, f32* z);
-
+// This file's functions.
 void InitCameraModule(void);
 void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
+void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
+void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 p);
+void UpdateCameraProjection(Camera* self);
 void SnapCurrentCameraZoom(void* object, f32 zoom);
 void SetCurrentCameraNearDistance(void* object, f32 distance);
 void SetCurrentCameraFarDistance(void* object, f32 distance);
@@ -155,12 +117,19 @@ s32 IsCameraObstacle(void* context, Collider* e);
 void UpdateCamera(Camera* self, s32 flag, f32 dt);
 void UpdateCameraLocation(Camera* self);
 void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Quad16* out);
+void UpdateCameraMatrices(Camera* self);
 void WriteCameraMatricesPacket(Camera* self);
 void SetCameraPlacement(Camera* self, Quad16* position, Quad16* orientation);
 void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
+void ComputeLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32* x, f32* y, f32* z);
+void ApplyLookFrameCoordinates(Quad16* from, Quad16* to, Quad16* out, f32 x, f32 y, f32 z);
 void SetCameraLookAnchor(Camera* self, Quad16* anchor);
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
+                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* p, s32 mode, f32* out);
+void PushCameraController(Camera* self, s32 key, CameraController* ctl, void* target, void* argument);
 void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController* controller, void* target, void* argument);
+void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
 void RequestCameraSnap(Camera* self, f32* src);
 void QueueCameraSnap(Camera* self);
 void RequestPlainCameraSnap(void* self);
@@ -171,6 +140,7 @@ s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
 void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
 void RecordCameraTimestamp(Camera* self);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 
 // The file's .data, in retail's order; the labels only its assembly reads are included.
 f32 g_cameraResetPosition[4] = { 0.0f, -2000.0f, 500.0f, 0.0f };
@@ -226,8 +196,6 @@ void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 k,
     Vu0::Q(*vel) = Vu0::MulAddX(Vu0::Q(*vel), Vu0::Q(acc), Vu0::Scalar(dt));
     Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*vel), Vu0::Scalar(dt));
 }
-
-void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 k, f32 damp, f32 dt);
 
 // Moves the camera's tracking offset (with its velocity) and look offset (with its velocity)
 // toward the offset behind the target by springs; for the player the springs depend on its camera
@@ -300,8 +268,6 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 p)
     out[3] = out[0] + 36864.0f;
 }
 
-extern "C" f32 Tangent(f32 x);
-
 // Recomputes the camera's projection from its zoom (the field of view): the tangent of half of it
 // and of its horizontal extent by the aspect, the distance scale (at least 1), the projection
 // matrix for the 640x224 screen with the near and far distances, and the fog terms, then the camera
@@ -326,7 +292,9 @@ void UpdateCameraProjection(Camera* self)
 // Initialises the camera object: the scale and ramp defaults, the near-clip and fog defaults (a
 // field of view ratio of about 1.3, near 100, far 20000), the identity orientation, the projection,
 // and the five controllers it owns (the base one, the target, frame, value and on/off controllers)
-// with their method tables and owner; ends with ResetCamera.
+// with their method tables and owner; ends with ResetCamera. The constants and the .data defaults
+// are read into locals first, and the three stores of 1.0f (0x1C0, 0x1C4, 0x1C8) come in source
+// order, as retail's code has them.
 void InitCamera(Camera* self)
 {
     InitObject(self);
@@ -762,8 +730,6 @@ void BuildFrustumSideNormals(Mat3* m, Vec4* out, f32 x, f32 y)
     Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(m->r[1]), Unit(Vu0::MulAddX(Vu0::Q(m->r[0]), Vu0::Q(m->r[2]), Vu0::Scalar(ny))));
 }
 
-extern "C" f32 Sine(f32 x);
-
 // For g_cameraSwingDuration seconds after self->swingStartTime the view swings by a sine of the time since then,
 // scaled by a curve of that time. The weight is written at each use: each
 // Vu0::Scalar(swing) stores its slot again, and the repeat (dir's before the call, tilt's
@@ -900,8 +866,6 @@ void SetCameraLookAnchor(Camera* self, Quad16* anchor)
     ComputeLookFrameCoordinates(anchor, (Quad16*)self->position, &lookPoint, &self->headingRate, &self->pitchRate, &self->distanceRate);
     *(Quad16*)self->lookFocus = *anchor;
 }
-
-void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
 
 // Places the camera on an orbit around focus, looking at target, from the spherical coordinates of
 // the offset plus yaw and pitch offsets scaled by the zoom. Unless snapping, the five current
@@ -1219,8 +1183,6 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* p, f32 x, f32 y)
     Vu0::Q(self->aimOffset) = Vu0::Sub(Vu0::Q(far), Vu0::Q(*p));
 }
 
-extern "C" f32 Arctangent(f32 x);
-
 // The orbit step: the camera moves to focus, the spring at aimOffset/aimOffsetVelocity eases toward rest,
 // and the heading and pitch of target plus the spring's offset, seen from focus, turn by the
 // arctangents of the screen turn scaled by projectionScaleX and projectionScaleY; the frame is rebuilt from them.
@@ -1306,11 +1268,6 @@ void FindNearestFreePointAround(s32 count, Collider** objs, Vec4* origin, Vec4* 
     *out = best;
 }
 
-typedef f32 (*MeshHitWeigh)(void* ctx, void* center, void* point, MeshHitSample* hit);
-struct FaceRef;
-struct CollisionMesh;
-struct MeshHitEntry;
-
 // Gives in out where origin must move to be clear of the meshes of the given colliders within r of
 // center: up to 64 hit points are gathered, the weights that fn asks for are solved with the active-set
 // solver, and their weighted sum (limited to limit in length) is added to origin; origin itself if
@@ -1364,8 +1321,6 @@ s32 HasColliderSecondTree(void* context, Collider* other)
 {
     return other->tree2.nodes != 0;
 }
-
-extern f32 g_frameStep;
 
 // How far the camera's probe from v is clear of the hit: the dot of v with the hit's normal minus
 // the clearance, which follows a ramp from the hit's depth toward the camera's near clearance less
@@ -1422,8 +1377,6 @@ void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceF
 
 // Stores the current game time as the camera's swing start time.
 void RecordCameraTimestamp(Camera* self) { self->swingStartTime = g_gameTime; }
-
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 
 // True when the sphere (centre p, given radius) is inside all of the camera's side planes and its
 // distance fade (ComputeCameraDistanceFade) is non-zero.

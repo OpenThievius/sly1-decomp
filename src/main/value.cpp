@@ -10,6 +10,16 @@
 #include "functions/buffered_stream.h"
 #include "functions/value_pools.h"
 
+// The payloads of tags 0x19 and 0x1A as CloneScriptValue copies them (ldl/ldr for the first two
+// words: the pool does not align them).
+struct PairPayload { U64P xy; };
+struct TriplePayload { U64P xy; s32 z; };
+
+extern u8 g_markStacks[];
+extern u32 g_scriptStreamExtras;
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
 // empties them all. Built at startup: the compiler's initialiser, constructor and destructor for this
 // file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (config/us/generated.tsv).
@@ -18,21 +28,6 @@ EntryPool g_scopePool;
 EntryPool g_keyedValuePool;
 EntryPool g_payloadPool;
 EntryPool g_propertyRefPool;
-
-// The payloads of tags 0x19 and 0x1A as CloneScriptValue copies them (ldl/ldr for the first two
-// words: the pool does not align them).
-struct PairPayload { U64P xy; };
-struct TriplePayload { U64P xy; s32 z; };
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern u8 g_markStacks[];
-struct MarkStacks;
-
-// The pooled payloads (value_pools.cpp): each tag's allocator, reference and release.
-
-// The stream reader (buffered_stream.cpp).
-
-extern u32 g_scriptStreamExtras;
 
 // Takes an entry from the property ref pool and clears its 12 bytes.
 void* TakeZeroedPoolEntry(void)

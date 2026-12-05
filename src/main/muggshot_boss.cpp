@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
+// The methods of class 0x0C (0xE50 bytes, an agent): its links and clips, the search for the
+// object it acts on, its states and the notifications it answers.
 #include "common.h"
 #include "game_clock.h"
 #include "boss_stage.h"
@@ -40,10 +42,7 @@
 #include "functions/muggshot_boss.h"
 #include "functions/agent.h"
 #include "functions/sound_system.h"
-struct BaseObject;
-
-// The methods of class 0x0C (0xE50 bytes, an agent): its links and clips, the search for the
-// object it acts on, its states and the notifications it answers.
+#include "quadratic_curve.h"
 
 // The objects the gauge agent looks for (g_muggshotBossGaugeTargets, copied into fE24): an id, a float and
 // the object found for the id.
@@ -53,6 +52,34 @@ struct GaugeTarget {
     BaseObject* value;      // 0x08: FindFirstObjectById's result
 };
 
+// The camera as an agent's draw method reads it (include/camera.h): its position and the first row
+// of its rotation, along which the depth of a deferred request is measured.
+struct AgentDrawArgs {
+    u8 pad00[0x40];
+    Vec4 position;         // 0x40
+    u8 pad50[0x80 - 0x50];
+    Vec4 firstRotationRow; // 0x80
+};
+
+// A 0x70-byte hit TestColliderSegmentHit gives (collider_contact.cpp's MeshHit): its score at 0x40.
+struct __attribute__((aligned(16))) HitCandidate { u8 pad0[0x40]; f32 score; u8 pad1[0x70 - 0x44]; };
+
+// What GatherCollidersInBox hands its filter (IsMuggshotBossBlocker): the object hit at 0x50.
+struct BlockerQuery { u8 pad[0x50]; Collider* sub; };
+
+// HasMuggshotBossClearLine's locals: a point and the walker's current key.
+struct LineCheckFrame {
+    u8 buf[0x10];
+    s32 code;
+};
+
+typedef s32 (*DescriptorTestFn)(void* self);
+
+extern f32 g_ringSevenPoints[14];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+
 ObjectLink g_muggshotBossLoadLinks[2] = { { 0, 0x82, 0xC24 }, { 0, 0x83, 0xC74 } };
 ObjectLink g_muggshotBossStartLinks[3] = { { 1, 0x437, 0xE0C }, { 0, 0x440, 0xE18 }, { 0, 0x441, 0xE1C } };
 s32 g_muggshotBossClipIds[4] = { 0x446, 0x447, 0x448, 0 };
@@ -60,12 +87,6 @@ GaugeTarget g_muggshotBossGaugeTargets[6] = {
     { 0x35, 50.0f, 0 }, { 0x36, 50.0f, 0 }, { 0x38, 80.0f, 0 },
     { 0x3B, 80.0f, 0 }, { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }
 };
-
-struct BlendAnimationView;
-struct PlayerBlendItem;
-struct TurningCollider;
-struct StateGraph;
-struct AgentNotification;
 
 // Initialiser of the boss: an agent with its field at +0xE3C unset (-1).
 void InitMuggshotBoss(MuggshotBoss* self)
@@ -105,8 +126,6 @@ void StartMuggshotBoss(MuggshotBoss* self)
     }
 }
 
-extern f32 g_ringSevenPoints[14];
-
 // DrawPlayerBurnRing's counterpart (player_request.cpp): the same block, built once as a
 // function-local static with a brace initialiser (include/ring_params.h). DrawMuggshotBoss queues
 // it as a deferred request's callback, with the agent as the request's argument.
@@ -141,17 +160,6 @@ f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
 
-// The camera as an agent's draw method reads it (include/camera.h): its position and the first row
-// of its rotation, along which the depth of a deferred request is measured.
-struct AgentDrawArgs {
-    u8 pad00[0x40];
-    Vec4 position;         // 0x40
-    u8 pad50[0x80 - 0x50];
-    Vec4 firstRotationRow; // 0x80
-};
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // Draws the boss as an agent and, when it draws a ring, queues a deferred request (group 0xD,
 // sorted by its distance along the camera's first rotation row) for the marker ring.
 void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform)
@@ -167,9 +175,6 @@ void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform
         QueueDeferredRequest(&request);
     }
 }
-
-// A 0x70-byte hit TestColliderSegmentHit gives (collider_contact.cpp's MeshHit): its score at 0x40.
-struct __attribute__((aligned(16))) HitCandidate { u8 pad0[0x40]; f32 score; u8 pad1[0x70 - 0x44]; };
 
 // Tests the segment start..end against each of the count colliders in the table colliders and gives back
 // the one hit with the lowest score (0 if none), copying that hit's record to hitOut if given. When bit 0 of flags
@@ -204,9 +209,6 @@ s32 FindNearestHitObject(s32 flags, void* start, void* end, s32 count, s32* coll
     }
     return best;
 }
-
-// What GatherCollidersInBox hands its filter (IsMuggshotBossBlocker): the object hit at 0x50.
-struct BlockerQuery { u8 pad[0x50]; Collider* sub; };
 
 // True when the object in the query would block the boss's line: it is not one of the five excluded
 // kinds in a table, not of class id 3, not a kind-0x34 object (IdFilterObject) whose id filter
@@ -250,12 +252,6 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* start, void* end)
     PopBackMemoryMark();
     return r != 0;
 }
-
-// HasMuggshotBossClearLine's locals: a point and the walker's current key.
-struct LineCheckFrame {
-    u8 buf[0x10];
-    s32 code;
-};
 
 // True when the boss may attack its target: not before the time stored at +0x748, and only if it
 // has a target that is not marked in a way that excludes it. In the attack states 0x43A and 0x43C
@@ -305,8 +301,6 @@ second:
     }
     return 0;
 }
-
-typedef s32 (*DescriptorTestFn)(void* self);
 
 // Whether the boss can take part in something: not while the pad select flag is held, it is
 // flagged busy (fC10), in state 0xB or 0x10, or slot 0x66 of its descriptor says no, and only when
@@ -435,13 +429,6 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
         break;
     }
 }
-
-#include "quadratic_curve.h"
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct BlendTimeScale;
-struct PlayingSound;
-typedef Agent* (*GaugeTargetFn)(MuggshotBoss* self);
 
 // Per-frame state update of the second world's boss after the generic agent update. In state 12
 // (the paired attack animation) it sets the player blend weights from the target distance and the
@@ -578,7 +565,9 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, Message
     HandleAgentNotification(self, messageKind, (AgentNotification*)key);
 }
 
-// Hoisting 1.0f into a local `one` matched the constant scheduling.
+// The boss's level factor: in the first two fights the level's assist level times 1.3 less 0.3,
+// clamped to 0..1, otherwise the assist level squared. The 1.0f bound is a local (`one`), which
+// gives retail's scheduling of the constant.
 void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut)
 {
     s32 kind;

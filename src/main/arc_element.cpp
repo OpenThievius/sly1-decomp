@@ -43,13 +43,103 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/sound_system.h"
-struct ObjectLink;
-struct PlacedObject;
-struct World;
-struct Mat3;
-struct Vec4;
-struct DeferredRequest;
-// Types other files define, named by the parameters of their functions declared here.
+
+#define GIF_SCREEN_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
+#define GIF_SCREEN_Y(y) ((s32)(((y) * 0.45454547f + 1936.0f) * 16.0f))
+
+struct SpanHit {
+    Vec4 point;
+    u8 pad10[0x60];
+};
+
+struct ZeroPair { s32 lo; s32 hi; };
+
+// A view of the vertices that starts one vertex before the first (0x254): through it, the fields
+// of the vertex i are at 0x2C more (x at 0x2C, y at 0x34, the colours at 0x3C and 0x40, the
+// brightness at 0x44 and 0x48, the rates from 0x4C), and the previous vertex's next place is at
+// 0x04 and 0x0C.
+struct ArcPointStep {
+    u8 pad0[4];
+    f32 previousNextX;
+    u8 pad1[4];
+    f32 previousNextY;
+    u8 pad2[0x2C - 0x10];
+    f32 x;
+    u8 pad3[4];
+    f32 y;
+    u8 pad4[4];
+    u32 colorA;
+    u32 colorB;
+    f32 level;
+    f32 target;
+    f32 rateA;
+    f32 rateB;
+    f32 rateC;
+};
+
+typedef void (*ConeSpriteFn)(void* self);
+struct ConeSprite { ConeSpriteFn* vtbl; };
+
+// What an arc holds (HeldItemSparkle::current): the camera zoom it is seen at, where on the screen it
+// stands (a depth and the fractions of the arc's box), its offset from the point found, and its
+// point in the special object's frame.
+struct ArcHeld : PlacedObject {
+    u8 pad2D0[0x2D4 - 0x2D0];
+    f32 zoom;               // 0x2D4
+    f32 depth;              // 0x2D8
+    f32 u;                  // 0x2DC
+    f32 v;                  // 0x2E0
+    u8 pad2E4[0x2F0 - 0x2E4];
+    Vec4 offset;           // 0x2F0: in the camera's frame
+    Vec4 point;            // 0x300: in the special object's frame
+};
+
+// A placement handed to slot 36: a matrix with its translation and a scale.
+struct ArcPlacement {
+    Vec4 rows[4];
+    f32 scaleX;
+    f32 scaleY;
+};
+
+// The deferred request QueueArcDraw queues: the arc at 0x60.
+struct ArcDrawRequest {
+    u8 pad00[0x60];
+    HeldItemSparkle* arc;         // 0x60
+};
+
+// The request queued for each of the arc's draws: the function, its count and the arc.
+struct ArcQueueRequest {
+    void (*fn)(ArcDrawRequest* request); // 0x00
+    s32 f04;                // 0x04
+    s32 count;              // 0x08
+    u8 pad0C[0x60 - 0x0C];
+    HeldItemSparkle* arc;         // 0x60
+    u8 pad64[0x80 - 0x64];
+};
+
+extern s32 g_displayMode;
+extern s32 D_00270448;
+extern u8 g_arcGreyColor[8];
+extern f32 g_arcSpriteRange[2];
+extern Rgba4 g_arcTickColorFrom;
+extern Rgba4 g_arcTickColorTo;
+extern u8 g_coneVolumeColor[];
+extern f32 g_coneVolumeFirstAngle;
+extern f32 g_coneVolumeSecondLevel;
+extern f32 g_coneVolumeSecondAngle;
+extern f32 g_coneVolumeThirdLevel;
+extern f32 g_coneVolumeThirdAngle;
+
+void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self);
+void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self);
+void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* buf, s32 a);
+void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf);
+void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
+void DrawArcOutlinePacket(ArcDrawRequest* request);
+void DrawArcTickPacket(ArcDrawRequest* request);
+void SetArcSpecialObject(HeldItemSparkle* self, void* special);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Initialises the collider: the switched collider's defaults, cameraMode = 1, two 0x40-byte front-heap
 // tables (linkedObjects, linkedIds) and the ranges -1.5 to 1.5 and -0.7 to 0.7 at 0x650-0x65C.
@@ -153,10 +243,6 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
     }
 }
 
-void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self);
-void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // Control step: chooses the target; when the pad's bits 0xC0 are pressed it clears them and
 // advances the state walker; then, if the player has something at 0x2740 and is attached, calls the
 // player's method 0x134 with t and a cleared 0xC4-byte buffer.
@@ -236,13 +322,6 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
     }
     return 1;
 }
-
-struct SpanHit {
-    Vec4 point;
-    u8 pad10[0x60];
-};
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Chooses which collider the player-linked object points at: when its pool has a choice, takes the
 // caption box's centre, unprojects it through the camera to a segment (distances 10 to 80000),
@@ -386,8 +465,6 @@ void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, Place
     }
 }
 
-struct ZeroPair { s32 lo; s32 hi; };
-
 // Gives back zero interact flags: this collider never interacts.
 void GetPlayerLinkedColliderInteractFlags(PlayerLinkedCollider* self, void* other, ZeroPair* out)
 {
@@ -397,29 +474,6 @@ void GetPlayerLinkedColliderInteractFlags(PlayerLinkedCollider* self, void* othe
 
 // The collider's target, or the collider itself when it has none.
 void* GetPlayerLinkedColliderTarget(PlayerLinkedCollider* self) { return self->target ? self->target : self; }
-
-// A view of the vertices that starts one vertex before the first (0x254): through it, the fields
-// of the vertex i are at 0x2C more (x at 0x2C, y at 0x34, the colours at 0x3C and 0x40, the
-// brightness at 0x44 and 0x48, the rates from 0x4C), and the previous vertex's next place is at
-// 0x04 and 0x0C.
-struct ArcPointStep {
-    u8 pad0[4];
-    f32 previousNextX;
-    u8 pad1[4];
-    f32 previousNextY;
-    u8 pad2[0x2C - 0x10];
-    f32 x;
-    u8 pad3[4];
-    f32 y;
-    u8 pad4[4];
-    u32 colorA;
-    u32 colorB;
-    f32 level;
-    f32 target;
-    f32 rateA;
-    f32 rateB;
-    f32 rateC;
-};
 
 // Initialises the arc element (its kinds 0x1A and the other one mirror each other): size 160 by
 // 125.4, the edge positions and the 57 points, each with an angular step of 1/57 and its start
@@ -481,20 +535,6 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     }
 }
 
-extern u8 g_coneVolumeColor[];
-extern f32 g_arcSpriteRange[2];
-extern f32 g_coneVolumeFirstAngle;
-extern f32 g_coneVolumeSecondLevel;
-extern f32 g_coneVolumeSecondAngle;
-extern f32 g_coneVolumeThirdLevel;
-extern f32 g_coneVolumeThirdAngle;
-
-typedef void (*ConeSpriteFn)(void* self);
-struct ConeSprite { ConeSpriteFn* vtbl; };
-
-struct ConeVolume;
-struct U64P;
-
 // Creates the arc's sprite: a cone volume object (class 0x51) in mode 1 with the global cone volume
 // colour, angles and levels and the arc's own range.
 void CreateArcSprite(HeldItemSparkle* self)
@@ -516,8 +556,6 @@ void CreateArcSprite(HeldItemSparkle* self)
 // Gives back the first and one-past-last of the arc's 57 points that are visible: size (0 to 1) of
 // the 57 points, centred.
 void GetArcVisibleRange(HeldItemSparkle* self, s32* first, s32* second) { s32 n = (s32)(self->size * 57.0f); s32 half = (57 - n) / 2; *first = half; *second = half + n; }
-
-extern s32 g_displayMode;
 
 // Writes the GIF vertices of the arc's outline: in display mode 4 a plain rectangle at the
 // element's shown position and size (with the y scale for the screen), otherwise the visible part
@@ -561,8 +599,6 @@ void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* c, s32 k)
     }
 }
 
-extern u8 g_arcGreyColor[8];
-
 struct ColorLerp {
     static u8 Of(s32 a, s32 b, f32 t)
     {
@@ -571,9 +607,6 @@ struct ColorLerp {
     return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
     }
 };
-
-#define GIF_SCREEN_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
-#define GIF_SCREEN_Y(y) ((s32)(((y) * 0.45454547f + 1936.0f) * 16.0f))
 
 // The arc's points: a quad from the edge to each point, coloured from its own colour toward
 // grey by its level, then sparkles scattered at random over each point's span, more the
@@ -637,9 +670,6 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
         }
     }
 }
-
-extern Rgba4 g_arcTickColorFrom;
-extern Rgba4 g_arcTickColorTo;
 
 struct FadeClamp {
     static f32 Of(f32 x, f32 lo, f32 hi)
@@ -712,9 +742,6 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(yb), 0, 0);
 }
 
-void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf);
-void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
-
 // When drawing the arc is allowed, writes a GIF tag with two register writes (0x47, 0x42) and then
 // the arc's point and tick vertices to the GS packet.
 void DrawArc(HeldItemSparkle* self)
@@ -737,8 +764,6 @@ void SetArcFade(HeldItemSparkle* self, s32 fade)
         self->fadeSince = g_elapsedTime;
     }
 }
-
-extern s32 g_displayMode;
 
 // Makes the arc's target its current object: the old one gets its method 3 (unless it is the
 // special object in display mode 4), the new one its method 2, the tree-records value (not in mode
@@ -763,8 +788,6 @@ void ApplyArcTarget(HeldItemSparkle* self)
         ((PlacedObject*)self->current)->flags |= 0x100000000UL;
     }
 }
-
-struct PlayingSound;
 
 // Changes the arc's phase: 0 plays sound 0x8C and resets the 57 points to full level with random
 // targets and fixed rates, 2 plays sound 0x8D, and the other phases set their own point levels.
@@ -801,8 +824,6 @@ void SetArcPhase(HeldItemSparkle* self, s32 mode)
     self->phaseSince = g_gameClock.elapsed;
 }
 
-extern s32 g_displayMode;
-
 // Sets the arc's screen element mode; on leaving mode 0 it sets the element's offset and size by
 // the display mode (640 by 360 in mode 4, 160 by 125.4 otherwise), and with mode 2 it restarts the
 // phase 3.
@@ -825,11 +846,6 @@ done:
     self->phase = -1;
     SetArcPhase(self, 3);
 }
-
-extern s32 D_00270448;
-extern s32 g_displayMode;
-
-struct RampProfile;
 
 // Per-frame update of the arc screen element (a ring of 57 points): works out the mode and phase
 // from whether it has a current and a target object and the display mode, calls SetArcMode and
@@ -961,41 +977,6 @@ void UpdateArc(HeldItemSparkle* self)
     SetArcPhase(self, sub);
 }
 
-struct ArcDrawRequest;
-void DrawArcOutlinePacket(ArcDrawRequest* request);
-void DrawArcTickPacket(ArcDrawRequest* request);
-
-// What an arc holds (HeldItemSparkle::current): the camera zoom it is seen at, where on the screen it
-// stands (a depth and the fractions of the arc's box), its offset from the point found, and its
-// point in the special object's frame.
-struct ArcHeld : PlacedObject {
-    u8 pad2D0[0x2D4 - 0x2D0];
-    f32 zoom;               // 0x2D4
-    f32 depth;              // 0x2D8
-    f32 u;                  // 0x2DC
-    f32 v;                  // 0x2E0
-    u8 pad2E4[0x2F0 - 0x2E4];
-    Vec4 offset;           // 0x2F0: in the camera's frame
-    Vec4 point;            // 0x300: in the special object's frame
-};
-
-// A placement handed to slot 36: a matrix with its translation and a scale.
-struct ArcPlacement {
-    Vec4 rows[4];
-    f32 scaleX;
-    f32 scaleY;
-};
-
-// The request queued for each of the arc's draws: the function, its count and the arc.
-struct ArcQueueRequest {
-    void (*fn)(ArcDrawRequest* request); // 0x00
-    s32 f04;                // 0x04
-    s32 count;              // 0x08
-    u8 pad0C[0x60 - 0x0C];
-    HeldItemSparkle* arc;         // 0x60
-    u8 pad64[0x80 - 0x64];
-};
-
 // A request cleared. Through the inline the request's address is a constant at each use, formed
 // again at each call (addiu a0,sp,N), as retail does; FillMemory(&request, ..) directly leaves it
 // in a saved register across the calls (docs/TOOLCHAIN.md,
@@ -1117,14 +1098,6 @@ done:
     }
 }
 
-// The deferred request QueueArcDraw queues: the arc at 0x60.
-struct ArcDrawRequest {
-    u8 pad00[0x60];
-    HeldItemSparkle* arc;         // 0x60
-};
-
-void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* buf, s32 a);
-
 // Draw callback of the arc's outline: skips an empty visible range, resets the camera's zoom to the
 // current object's for the draw when the two differ (and restores it after), then builds the packet
 // from the outline vertices and sends it.
@@ -1233,8 +1206,6 @@ void DrawArcTickPacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-void SetArcSpecialObject(HeldItemSparkle* self, void* special);
-
 // Sets the object the arc points at. When the caption box is in state 4 the arc is retargeted at
 // once: with a target it goes to phase 1 and fades up, without one it goes to phase 3 and clears
 // its special object.
@@ -1289,12 +1260,9 @@ void ResetArc(HeldItemSparkle* self)
     self->phase = 3;
 }
 
-extern u8 g_arcGreyColor[8];
 // Sets the arc's 8-byte grey colour to 0x80 in its first four bytes when called with enabled set
 // and value 0xFFFF (the form a compiler-made static constructor calls).
 void ConstructGreyColor(s32 enabled, u32 value) { if (value == 0xFFFF && enabled) { g_arcGreyColor[0] = 0x80; g_arcGreyColor[1] = 0x80; g_arcGreyColor[2] = 0x80; g_arcGreyColor[3] = 0x80; } }
-
-void ConstructGreyColor(s32 enabled, u32 value);
 
 // Startup constructor: sets the arc's grey colour.
 void ConstructGreyColorAtStartup(void)

@@ -51,29 +51,7 @@
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
-struct BaseObject;
-struct Vec4;
-
-struct BaseObject;
-
-struct Mat3;
-struct Vec4;
-
-extern f32 g_timeScale;
-
-void SetCameraControllerOwner(CameraController* self, Camera* owner);
-
-// What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
 #include "sin_cos_pair.h"
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // What StartCameraSounds keeps of each sound it starts: the IOP voice at +0x18 it pauses.
 struct CameraSound {
@@ -89,8 +67,12 @@ struct CameraSoundOwner {
     s32 secondSound;
 };
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+extern void* D_002704F4;
+extern f32 D_002704F8;
+extern s32 D_00270518;
+
+extern "C" f32 Arctangent(f32 x);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 D_00261BF0 = 0.0f;
 f32 g_cameraPlacementEase = 0.300000012f;
@@ -256,20 +238,6 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
     }
     return v;
 }
-extern f32 g_cameraPlacementEase;
-extern f32 g_cameraPitchMin;
-extern f32 g_cameraPitchMax;
-extern Vec4 g_cameraEyeOffsetSubState22;
-extern f32 g_cameraStickSpeedCurve[4];
-extern f32 g_cameraZoomRampFar[4];
-extern f32 g_cameraZoomRampNear[4];
-extern f32 g_cameraZoomSpeedDecayRamp[4];
-extern f32 g_cameraZoomFractionRamp[4];
-extern f32 g_cameraTurnSpeedDecayRamp[3];
-extern f32 g_cameraAimPushSpeed;
-Quad16 GetCameraControllerTargetPoint(TargetCameraController* self);
-Quad16 GetTargetCameraControllerEyePoint(TargetCameraController* self);
-s32 PeekStackValue(TargetCameraController* s);
 
 // The fraction of the way v lies from r[0] to r[1], 0 when the two are equal.
 static inline f32 RangeFraction(const f32* r, f32 v)
@@ -308,14 +276,6 @@ static inline f32 Blend(f32 t, f32 a, f32 b)
 {
     return (1.0f - t) * a + t * b;
 }
-
-extern void* D_002704F4;
-extern f32 D_002704F8;
-extern s32 D_00270518;
-extern "C" f32 Arctangent(f32 x);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
-                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 
 // Per-frame update of the target camera controller. Its mode (from a value stack) picks how the
 // zoom fraction moves (stick, fit to a kept object, fixed, none) and drives the zoom sound; the
@@ -644,9 +604,6 @@ void ActivateFrameCameraController(FrameCameraController* self)
     Camera* parent = self->owner;
     SetCameraLookAnchor(parent, (Quad16*)&((Collider*)parent->stack[0].target)->previousPos);
 }
-
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
-                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 
 // Places the camera relative to the placed object at the top of its stack: the eye sits 10 units
 // along the object's frame rotated by the controller's frame, the target is offset by a rotated

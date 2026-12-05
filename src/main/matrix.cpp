@@ -10,17 +10,10 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/warp_menu.h"
-struct HomogeneousMatrix;
-struct Mat3;
-struct Vec4;
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
 // many of them VU0 assembly.
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 Arcsine(f32 x);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // A 4x4 matrix as ResetMatrixHomogeneous writes it: the last word of the first three rows, then the
 // fourth row as one quadword.
@@ -30,6 +23,12 @@ struct HomogeneousMatrix {
     u8 pad2[0xC];  s32 row2W;
     Quad16 row3;
 };
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 Arcsine(f32 x);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 Arccosine(f32 x);
+
 // The fourth row of a 4x4 matrix: 0 0 0 1.
 extern const Quad16 g_unitWQuad = { { 0, 0, 0, 0x3F800000 } };
 
@@ -259,8 +258,6 @@ f32 GetMatrixRotationCosine(f32* p)
 {
     return ClampToMagnitude((p[0] + p[5] + p[10] - 1.0f) * 0.5f, 1.0f);
 }
-
-extern "C" f32 Arccosine(f32 x);
 
 // Converts a rotation matrix to an angle in radians (*angle, 0 to pi) and a unit axis: the angle
 // from the trace, the axis components from the diagonal, signed by the off-diagonal differences.

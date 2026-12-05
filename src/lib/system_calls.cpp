@@ -10,6 +10,13 @@
 #include "asm_func.h"
 #include "system.h"
 
+extern "C" s32 DisableInterrupts(void);
+extern "C" s32 EnableInterrupts(void);
+s32 DisableInterruptCauseSyscall(s32 cause);
+s32 EnableInterruptCauseSyscall(s32 cause);
+s32 DisableDmaInterruptSyscall(s32 channel);
+s32 EnableDmaInterruptSyscall(s32 channel);
+
 ASM_FUNC(func_001F6900);
 
 ASM_FUNC(func_001F6910);
@@ -145,13 +152,6 @@ ASM_FUNC(func_001F6D10);
 ASM_FUNC(func_001F6D20);
 
 ASM_FUNC(func_001F6D30);
-
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-s32 DisableInterruptCauseSyscall(s32 cause);
-s32 EnableInterruptCauseSyscall(s32 cause);
-s32 DisableDmaInterruptSyscall(s32 channel);
-s32 EnableDmaInterruptSyscall(s32 channel);
 
 extern "C" s32 DisableInterruptCause(s32 cause)
 {

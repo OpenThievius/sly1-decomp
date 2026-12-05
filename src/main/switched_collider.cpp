@@ -43,49 +43,34 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/effect.h"
-struct ColliderPose;
-struct Quad16;
-struct SpawnBlock;
-struct SpawnTail;
-struct Mat3;
 
-s32 FindSwitchedColliderIndex(void* obj);
-s32 FindSwitchedColliderIndex(void* value);
-void ActivateSwitchedColliderIndex(s32 index);
-void AddToSwitchedColliderList(void* self);
-void RemoveFromSwitchedColliderList(SwitchedCollider* value);
-void AddToSwitchedColliderList(SwitchedCollider* self);
-void RemoveFromSwitchedColliderList(SwitchedCollider* self);
-void* GetActiveSwitchedCollider();
 // The two interaction flags GetSwitchedColliderInteractFlags gives, as UpdateStepSequence reads them.
 struct InteractFlags {
     s32 keepRunning;        // 0x00: clear, a running step sequence in state 5 goes to state 6
     s32 allowStart;         // 0x04: set, a pending step sequence may start
 };
+
 // Descriptor slot 72 as ActivateSwitchedColliderIndex calls it, with the collider switched from or to.
 typedef void (*ActivationHook)(void* self, s32 mode, void* other);
-// A record whose 16-bit flags sit at 0xAA.
 
-void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
-void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 mode);
-void* GetActiveSwitchedCollider(void);
-void ActivateSwitchedCollider(void* value);
-// ApproachValueWithRamp takes its float arguments first: the caller then sets $f14 before $a0.
-struct RampProfile;
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
 // The parameters SpawnEffectsAt is given (found0, word 0x28, set by the caller): the spawn record's tail from
 // its effect kind on (0x1B0, effect_spawner.cpp's SpawnEffectParams).
 struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; s32 found0, found1, found2, ownerFlag, f38, f3C; };
-struct SpawnTail;
-struct SpawnBlock;
-void* GetActiveSwitchedCollider(void);
-// kind==0x10 loop test at the top (retail tests it with the first slot peeled) and
-// keeps one more register (frame 64 bytes as retail, but a different loop shape).
 
-struct PlayingSound;
 typedef void (*SlotFn)(void* self);
+
+// This file's functions.
+s32 FindSwitchedColliderIndex(void* obj);
+void ActivateSwitchedColliderIndex(s32 index);
+void AddToSwitchedColliderList(void* self);
+void AddToSwitchedColliderList(SwitchedCollider* self);
+void RemoveFromSwitchedColliderList(SwitchedCollider* self);
+void* GetActiveSwitchedCollider();
+void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
+void ActivateSwitchedCollider(void* value);
 void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
+void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
+
 struct ClampInt {
     static s32 Of(s32 v, s32 lo, s32 hi)
     {
@@ -95,7 +80,6 @@ struct ClampInt {
     }
 };
 
-void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
 EffectSpawnParams g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, 0, 0, 0, 1, 0, 0 };

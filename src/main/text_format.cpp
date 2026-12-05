@@ -35,49 +35,16 @@
 #include "functions/heap.h"
 #include "functions/path_follower.h"
 #include "functions/render_frame.h"
-struct FormatSpec;
-struct PaddedOutput;
-
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 NewSemaphore(void* self);
-
-s32 PrintFormattedVa(const char* fmt, void* ap);
+#include "functions/warp_menu.h"
+#include "double_bits.h"
 
 // The stack room of an output buffer as the format functions declare one: its header and the
 // 0x400 bytes AppendToOutputBuffer fills before it flushes.
 struct OutputBufferStorage { u8 bytes[0x420]; };
 
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
-
-s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
-
-s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* a, void* b);
-
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
-
-extern "C" s32 GetStringLength(const char* s);
-
-extern "C" s32 GetStringLength(const char* s);
-
-s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
-
 // A lock one thread may take again (InitRecursiveLock, EnterRecursiveLock, LeaveRecursiveLock):
 // how many times its holder took it, the holder's thread id (-1 for none) and the semaphore.
 struct RecursiveLock { s32 count; s32 last; s32 sema; };
-
-extern "C" s32 PostSemaphore(s32 sema);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern u8 g_hexDigits[0x18];
-
-extern "C" u64 DivideUnsigned64(u64 num, u64 den);
-extern "C" s64 RemainderUnsigned64(u64 num, u64 den);
-
-extern "C" s32 GetCurrentThreadId(void);
-extern "C" s32 AwaitSemaphore(s32 sema);
 
 // A conversion of the formatter (FormatToOutputBuffer): ParseFormatSpec parses it from a '%' on, and
 // FormatConversionArg hands it to the writer of its kind (FormatStringArg strings, FormatIntegerArg
@@ -107,34 +74,9 @@ struct FormatFrame {
     u8 pad44[0xC];
 };
 
-char* FindCharInString(const char* s, s32 c);
-extern "C" s32 GetStringLength(const char* s);
-s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va);
-void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len);
-
-extern u8 g_charClassFlags[];
-
 struct IntegerArg {
     u64 v;
 };
-
-s32 ExtractIntegerSign(FormatSpec* self, void* dst);
-extern "C" s32 GetStringLength(const char* s);
-s32 GetConversionRadix(s8 c);
-s32 WriteIntegerDigits(u8* buf, s32 len, u64 value, u32 radixArg);
-void UppercaseString(char* p);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 ParseSignedDecimal(s8* s, s32* out);
-extern u8 g_charClassFlags[];
-
-extern "C" s32 GetStringLength(const char* s);
-void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str);
-void FormatIntegerArg(FormatSpec* sp, OutputBuffer* c, u64 v);
-void FormatFloatArg(FormatSpec* sp, OutputBuffer* c, double value);
-s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double value);
-void UppercaseString(char* p);
-extern "C" double ConvertFloatToDouble(f32 x);
 
 struct PaddedOutput : OutputBuffer {
     void Pad(u8 ch, s32 count)
@@ -148,38 +90,50 @@ struct PaddedOutput : OutputBuffer {
     }
 };
 
-extern "C" f32 Power(f32 x, f32 y);
-extern "C" double SubtractDoubles(double a, double b);
-
-extern u8 g_hexDigits[];
-
-void* CopyString(void* dst, const char* src);
-extern "C" s32 GetStringLength(const char* s);
-s32 GetDecimalExponent(double v);
-extern "C" f32 Power(f32 x, f32 y);
-extern "C" double ConvertFloatToDouble(f32 x);
-extern "C" double MultiplyDoubles(double a, double b);
-extern "C" double AddDoubles(double a, double b);
-
-#include "double_bits.h"
-#include "functions/warp_menu.h"
-
+extern u8 g_charClassFlags[];
 extern u8 g_renderThreadStack[];
 extern u8 g_globalPointer[];
 
-extern "C" s32 GetCurrentThreadId(void);
+s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
+s32 PrintFormattedVa(const char* fmt, void* ap);
+s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
+s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* a, void* b);
+s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va);
+void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len);
+s32 ParseSignedDecimal(s8* s, s32* out);
+s32 ExtractIntegerSign(FormatSpec* self, void* dst);
+s32 GetConversionRadix(s8 c);
+s32 WriteIntegerDigits(u8* buf, s32 len, u64 value, u32 radixArg);
+void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str);
+void FormatIntegerArg(FormatSpec* sp, OutputBuffer* c, u64 v);
+void FormatFloatArg(FormatSpec* sp, OutputBuffer* c, double value);
+s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double value);
+s32 GetDecimalExponent(double v);
+char* FindCharInString(const char* s, s32 c);
+void* CopyString(void* dst, const char* src);
+void UppercaseString(char* p);
+s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 void SetThreadPriority(s32 a, s32 b);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 MakeThread(ThreadParams* p);
 
-extern "C" s32 CompareDoubles(double a, double b);
-extern "C" f32 ConvertDoubleToFloat(double a);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" s32 GetStringLength(const char* s);
+extern "C" s32 NewSemaphore(void* self);
+extern "C" s32 PostSemaphore(s32 sema);
+extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" s32 GetCurrentThreadId(void);
+extern "C" u64 DivideUnsigned64(u64 num, u64 den);
+extern "C" s64 RemainderUnsigned64(u64 num, u64 den);
+extern "C" f32 Power(f32 x, f32 y);
 extern "C" f32 LogarithmBase10(f32 x);
 extern "C" double ConvertFloatToDouble(f32 x);
+extern "C" f32 ConvertDoubleToFloat(double a);
 extern "C" s32 ConvertDoubleToS32(double a);
 extern "C" double ConvertS32ToDouble(s32 a);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" double AddDoubles(double a, double b);
+extern "C" double SubtractDoubles(double a, double b);
+extern "C" double MultiplyDoubles(double a, double b);
+extern "C" s32 CompareDoubles(double a, double b);
 
 // The file's .data, in retail's order; the labels only its assembly reads are included.
 u8 g_hexDigits[0x18] = "0123456789abcdef";

@@ -13,68 +13,11 @@
 #include "exception.h"
 #include "typeinfo.h"
 
-extern void (*g_terminateHandler)();
-extern "C" u8* GetActiveExceptionSlot();
 // The argument GetActiveExceptionRecord passes through to the slot lookup, which ignores it.
 struct ExceptionLookupArg;
 
 typedef void (*TerminateHandler)(void) __attribute__((noreturn));
 typedef void (*UnexpectedHandler)(void) __attribute__((noreturn));
-
-// The unexpected handler, at first DefaultUnexpectedHandler (defined below, after its first use).
-extern s32 g_unexpectedHandler;
-
-void InvokeTerminateHandler(void) __attribute__((noreturn));
-
-// Calls the terminate hook g_terminateHandler and never returns.
-void InvokeTerminateHandler(void)
-{
-    ((TerminateHandler)g_terminateHandler)();
-}
-
-void DefaultUnexpectedHandler(void) __attribute__((noreturn));
-
-// The first value of the unexpected handler g_unexpectedHandler: calls InvokeTerminateHandler.
-void DefaultUnexpectedHandler(void)
-{
-    InvokeTerminateHandler();
-}
-
-// Stores a new terminate hook in g_terminateHandler and returns the old one.
-TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
-{
-    TerminateHandler old = (TerminateHandler)g_terminateHandler;
-    g_terminateHandler = (void (*)())handler;
-    return old;
-}
-
-// Stores a new unexpected handler in g_unexpectedHandler and returns the old one.
-s32 ReplaceUnexpectedHandler(s32 value)
-{
-    s32 previous = g_unexpectedHandler;
-    g_unexpectedHandler = value;
-    return previous;
-}
-
-void InvokeUnexpectedHandler(void) __attribute__((noreturn));
-
-// Calls the unexpected handler g_unexpectedHandler and never returns; CheckExceptionSpecification calls it.
-void InvokeUnexpectedHandler(void)
-{
-    ((UnexpectedHandler)g_unexpectedHandler)();
-}
-
-// Returns the thrown object's address: the active exception record's pointer plus 8.
-void* GetThrownObjectAddress(void)
-{
-    return *(u8**)GetActiveExceptionSlot() + 8;
-}
-
-// Returns the active exception record from the exception context.
-void* GetActiveExceptionRecord(ExceptionLookupArg* self)
-{
-    return *(void**)GetActiveExceptionSlot();
-}
 
 // The 0x30-byte record of a thrown exception (PushThrownException makes it and puts it on the
 // slot's chain, GetActiveExceptionSlot): the function that tests whether a handler takes it
@@ -103,6 +46,76 @@ struct ExceptionSlot {
 
 typedef char check_ThrownException[sizeof(ThrownException) == 0x30 ? 1 : -1];
 
+// What MatchPendingThrowType is handed with the handler: a record whose kind, at 0x04 as in
+// ThrownException's, must be 4.
+struct ThrowMatchHeader {
+    u8 pad0[4];
+    s16 kind;
+};
+
+// The function a handler gives, which returns the type it takes.
+typedef const type_info* (*HandlerTypeFn)();
+
+extern void (*g_terminateHandler)();
+// The unexpected handler, at first DefaultUnexpectedHandler (defined at the end of the file, after
+// its first use).
+extern s32 g_unexpectedHandler;
+
+extern "C" u8* GetActiveExceptionSlot();
+extern "C" void* EnterRuntimeLock(u32 size);
+extern "C" void LeaveRuntimeLock(void* p);
+extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object);
+extern "C" bool IsPointerType(const type_info* type);
+void InvokeTerminateHandler(void) __attribute__((noreturn));
+void DefaultUnexpectedHandler(void) __attribute__((noreturn));
+void InvokeUnexpectedHandler(void) __attribute__((noreturn));
+
+// Calls the terminate hook g_terminateHandler and never returns.
+void InvokeTerminateHandler(void)
+{
+    ((TerminateHandler)g_terminateHandler)();
+}
+
+// The first value of the unexpected handler g_unexpectedHandler: calls InvokeTerminateHandler.
+void DefaultUnexpectedHandler(void)
+{
+    InvokeTerminateHandler();
+}
+
+// Stores a new terminate hook in g_terminateHandler and returns the old one.
+TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
+{
+    TerminateHandler old = (TerminateHandler)g_terminateHandler;
+    g_terminateHandler = (void (*)())handler;
+    return old;
+}
+
+// Stores a new unexpected handler in g_unexpectedHandler and returns the old one.
+s32 ReplaceUnexpectedHandler(s32 value)
+{
+    s32 previous = g_unexpectedHandler;
+    g_unexpectedHandler = value;
+    return previous;
+}
+
+// Calls the unexpected handler g_unexpectedHandler and never returns; CheckExceptionSpecification calls it.
+void InvokeUnexpectedHandler(void)
+{
+    ((UnexpectedHandler)g_unexpectedHandler)();
+}
+
+// Returns the thrown object's address: the active exception record's pointer plus 8.
+void* GetThrownObjectAddress(void)
+{
+    return *(u8**)GetActiveExceptionSlot() + 8;
+}
+
+// Returns the active exception record from the exception context.
+void* GetActiveExceptionRecord(ExceptionLookupArg* self)
+{
+    return *(void**)GetActiveExceptionSlot();
+}
+
 // Marks the active exception record as being handled (flag 1), counts the entry in its 64-bit count
 // and returns it; the compiler calls it on entering a catch.
 ThrownException* BeginCatchHandler(void)
@@ -112,8 +125,6 @@ ThrownException* BeginCatchHandler(void)
     obj->refs++;
     return obj;
 }
-
-extern "C" void* EnterRuntimeLock(u32 size);
 
 // Allocates a block under the runtime lock and calls InvokeTerminateHandler when that fails;
 // PushThrownException allocates its record with it.
@@ -125,26 +136,12 @@ void* AllocateRuntimeBlockOrTerminate(u32 size)
     return p;
 }
 
-extern "C" void LeaveRuntimeLock(void* p);
-
 // Releases a block through LeaveRuntimeLock; PopThrownException frees its record and buffer with
 // it.
 void FreeRuntimeBlock(void* block)
 {
     LeaveRuntimeLock(block);
 }
-
-// What MatchPendingThrowType is handed with the handler: a record whose kind, at 0x04 as in
-// ThrownException's, must be 4.
-struct ThrowMatchHeader {
-    u8 pad0[4];
-    s16 kind;
-};
-
-// The function a handler gives, which returns the type it takes.
-typedef const type_info* (*HandlerTypeFn)();
-
-extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object);
 
 // Exception record callback: with -1 returns the type match already found; otherwise gets the
 // thrown type from the given function, matches it with MatchThrownType against the record's type
@@ -183,9 +180,6 @@ void PushThrownException(void* object, const type_info* type, void* destructor)
     obj->next = *p;
     *p = obj;
 }
-
-void FreeRuntimeBlock(void* block);
-extern "C" bool IsPointerType(const type_info* type);
 
 // Drops one reference of an exception record and, at the last, unlinks it, runs its destructor
 // callback, frees its buffer and the record; terminates when it is not on the chain.

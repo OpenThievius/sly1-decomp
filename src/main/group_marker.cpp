@@ -27,6 +27,33 @@
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 
+typedef void (*DrawHook)(ColorFade* self, void* camera, s32 transform);
+typedef s32 (*SortCompareFn)(void* a, void* b);
+
+extern u8 g_projectionConstantsUploaded[];
+extern s32 g_groupConstantsUploaded;
+extern s32 g_groupConstantsCurrent;
+extern u32 g_cameraUploadedThisFrame;
+extern u8 g_screenClearPacketA[];
+extern u8 g_screenClearPacketB[];
+extern u8 g_groupMicroprogram[];
+extern u8 g_groupMicroprogramEnd[];
+extern u8 g_alternateMicroprogram[];
+extern u8 g_alternateMicroprogramEnd[];
+extern void* g_maskImageUploads[];
+extern s32 g_vu1BufferBase;
+
+void PrepareBasicGroup(void);
+void PrepareFlushedGroup(void);
+void PrepareGroupWithoutCamera(void);
+void PrepareStandardGroup(void);
+void PrepareAlternateBlockGroup(void);
+void PrepareUnzoomedGroup(void);
+void UploadProjectionConstants(void);
+void UploadCameraOncePerFrame(void);
+void UploadGroupConstants(void);
+void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
+
 // The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
 // them too.
 f32 g_projectionScale[4] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
@@ -36,31 +63,6 @@ f32 g_projectionOffset[4] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f
 u8 g_nextDeferredRequest[16];
 s32 g_projectionExtraConstants[4];
 GroupMarker g_groupMarkers[18];
-
-void PrepareBasicGroup(void);
-void PrepareFlushedGroup(void);
-void PrepareGroupWithoutCamera(void);
-void PrepareStandardGroup(void);
-void PrepareAlternateBlockGroup(void);
-void PrepareUnzoomedGroup(void);
-struct ColorFade;
-typedef void (*DrawHook)(ColorFade* self, void* camera, s32 transform);
-extern u8 g_projectionConstantsUploaded[];
-extern s32 g_groupConstantsUploaded;
-extern s32 g_groupConstantsCurrent;
-extern u8 g_screenClearPacketA[];
-extern u8 g_screenClearPacketB[];
-extern u8 g_groupMicroprogram[];
-extern u8 g_groupMicroprogramEnd[];
-void UploadProjectionConstants(void);
-void UploadCameraOncePerFrame(void);
-extern void* g_maskImageUploads[];
-typedef s32 (*SortCompareFn)(void* a, void* b);
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
-void UploadGroupConstants(void);
-extern u32 g_cameraUploadedThisFrame;
-extern u8 g_alternateMicroprogram[];
-extern u8 g_alternateMicroprogramEnd[];
 
 // g_nextDeferredRequest points at the next free 128-byte entry of g_deferredRequests (1024 of them).
 void QueueDeferredRequest(DeferredRequest* src)
@@ -325,8 +327,6 @@ void PrepareUnzoomedGroup(void)
         g_camera->zoomGoal = keep21;
     }
 }
-
-extern s32 g_vu1BufferBase;
 
 // The caller passes the camera too, unused here; the world goes on to UploadLightVolumes. The
 // four words at g_groupConstantsUploaded are cleared in address order.

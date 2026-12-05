@@ -6,7 +6,6 @@ extern s32 D_eu_00263710;
 extern s32 D_eu_00263624;
 extern CardSlot D_eu_00255538[];
 
-void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
 

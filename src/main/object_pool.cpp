@@ -58,58 +58,19 @@
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
 #include "functions/world.h"
-struct BaseObject;
-struct Vec4;
+#include "placed_object.h"
+#include "object_event.h"
+#include "object_message.h"
+#include "hit_target.h"
+#include "value_range.h"
 
-struct BaseObject;
-
-struct BaseObject;
-struct Mat3;
-
-struct BaseObject;
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct MemoryCard;
-
-// The font object's calls.
-struct Font;
-struct TextBoxLayout;
-struct TextBoxLayout;
-struct PacketWriter;
-struct TextReader;
-struct Vec4U;
-
-void ClearObjectPoolChoice(ObjectPool* p);
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-extern Font* g_defaultFont;
-
-extern GaugeBar g_gaugeBarElement;
-
-extern ElementPlaceTable g_elementPlaces;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-void ClearObjectPoolChoice(ObjectPool* p);
-
-ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* table, s32 key);
-
-void* GetObjectPoolShare(void* self);
-
-extern void* const g_screenElements[];
-
-struct ScreenFade;
-
-extern void* const g_screenElements[];
+struct ReleasedObject;
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 
+extern ElementPlaceTable g_elementPlaces;
+extern void* const g_screenElements[];
 extern const Fn_Table g_livesCaptionMethods[];
 extern const Fn_Table g_clueBottleCaptionMethods[];
 extern const Fn_Table g_keyCountCaptionMethods[];
@@ -145,49 +106,16 @@ extern const Fn_Table g_selectionCaptionMethods[];
 extern const Fn_Table g_movieSelectorMethods[];
 extern const Fn_Table g_timerCaptionMethods[];
 
-extern s8 g_fontEscapeKeys[];
-extern u8 g_charClassFlags[];
-
-void ChooseObjectPoolItem(ObjectPool* self);
-
-extern void* const g_screenElements[];
-
-extern void* const g_screenElements[];
-
-extern void* const g_screenElements[];
-
-extern ElementPlaceTable g_elementPlaces;
-
-// allocator puts the count in $s1 and the pointer in $s0; retail is the other way round.
-
-extern s32 g_pathFollowerTallyGoal;
-
-// EXACT: dst built as i*4 + (u32)items
-
-void AdvanceObjectPoolEntry(ObjectPool* self);
-s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
-
-s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
-
-struct PlayingSound;
-
-// Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
+void ClearObjectPoolChoice(ObjectPool* p);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void InitScreenElement();
-void InitPauseMenu();
-void SetPauseMenuOpen();
-void UpdatePauseMenu();
-void SetPauseMenuMode();
-void ShowPauseMenu();
-void HidePauseMenu();
-void DrawPauseMenu();
-struct HeldItemSparkle;
-void InitWarpMenu();
-void HandleWarpMenuInput();
-void SetWarpMenuOpen();
-void DrawWarpMenu();
+void SpawnObjectPoolCopies(ObjectPool* self);
+void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame);
+void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
+void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
+void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
 
 // The list walk (list_iter.h): push a frame, step through the elements, pop it.
-
 struct ListWalkEnd {
     static void Of(ListFrame* it)
     {
@@ -278,8 +206,6 @@ BeatGlyphElement g_mzRubyCallGlyphElement;
 BeatGlyphElement g_mzRubyResponseGlyphElement;
 CyclingGlyphElement g_cyclingGlyphElement;
 CounterCaption g_completionPercentCaption;
-
-void SpawnObjectPoolCopies(ObjectPool* self);
 
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no
@@ -669,12 +595,6 @@ s32 HasObjectPoolChoice(ObjectPool* self)
     return self->chosenObject != 0;
 }
 
-#include "placed_object.h"
-#include "object_event.h"
-#include "object_message.h"
-#include "hit_target.h"
-#include "value_range.h"
-struct ReleasedObject;
 struct ReleasedObjectClass {
     u8 pad00[8];
     u32 flags;                      // 0x08
@@ -707,10 +627,6 @@ struct ReleasedObject {
     u8 pad6E8[0xC3C - 0x6E8];
     s32 fC3C;                       // 0xC3C
 };
-void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame);
-void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
-void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
-void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
 
 // v made a unit vector, or the fallback when shorter than 1e-4; its length.
 static inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
@@ -1083,11 +999,6 @@ void ShowPandaKingBossBar(void)
         g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
     }
 }
-
-#include "object_event.h"
-#include "object_message.h"
-
-struct Agent;
 
 // Object event handler of the world 4 boss: on an event with flag 0x20 it counts the hit, lowers
 // the gauge, sends a message to its attached object and starts one of three animations (chosen by

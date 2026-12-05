@@ -27,24 +27,11 @@
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"
-#include "common.h"
-#include "list_iter.h"
-#include "buffered_stream.h"
-#include "key_id.h"
-#include "list_iter.h"
 #include "functions/blend_animation.h"
 #include "functions/heap.h"
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
 #include "functions/warp_menu.h"
-
-// Loops min(a, c) times doing nothing; probably what is left of a compiled-out loop.
-void LoopOverMinCountNoOp(s32 a, s32 b, s32 c, s32 d)
-{
-    s32 i;
-    for (i = 0; i < (a < c ? a : c); i++) {
-    }
-}
 
 // A curve BuildCombinedBlendAnimation makes or reads, as the two layouts it has after the kind:
 // a position or rotation curve (kind 2, the blend: PositionCurveKind2, RotationCurveKind2 in
@@ -89,6 +76,14 @@ struct BlendAnimation {
     u8 pad6C[0x78 - 0x6C]; s32 key; f32 speedScale;
     u8 pad80[0xB0 - 0x80]; s32 stride; s32 nitems; void* data; s32 nkeys; BlendSequence* keys;
 };
+
+// Loops min(a, c) times doing nothing; probably what is left of a compiled-out loop.
+void LoopOverMinCountNoOp(s32 a, s32 b, s32 c, s32 d)
+{
+    s32 i;
+    for (i = 0; i < (a < c ? a : c); i++) {
+    }
+}
 
 // Builds one blend animation (a record of class 0x84) from count items a stride apart, each holding
 // a source animation: it makes the key table (nkeys sequences of keyA and keyB entries) and, for
@@ -357,8 +352,6 @@ s32 FindCyclicRangeIndex(f32 x, f32 period, s32 count, BlendTimeScale* p, f32* o
 }
 
 LINKER_REMNANT(func_001399F0);
-
-#include "list_iter.h"
 
 // Sets the weights of a blend animation's items (itemCount items stride bytes apart at items): copies them into
 // the blend, recomputes its duration for each key sequence (ComputeBlendedDuration) and rescales

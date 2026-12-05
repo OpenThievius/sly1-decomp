@@ -34,24 +34,28 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/switched_collider.h"
-struct BufferedStream;
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
+extern const KeyRecord g_streamVoiceKeys[7];
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+
+// This file's functions, called before their definitions.
+void FollowObjectById(TargetFollower* self, s32 x);
+void SetFollowedObject(TargetFollower* self, FollowableObject* x);
+void PlaceTargetFollowerOnFollowed(TargetFollower* self);
+void SetTargetFollowerMode(TargetFollower* self, s32 mode);
+void PlayPendingFollowerSound(TargetFollower* self);
+s32 ChooseTargetFollowerMode(TargetFollower* self);
+void* ChooseEntryTableObject(EntryTableObject* self);
 
 // The target follower (class 0x47), the entry-table object (0x64) and the followable object
 // (0x2A). Its .data runs from 0x2629C8 to 0x262A30: the current follower, the two link tables of
 // class 0x47 and the two floats LaunchPoolItemAtTarget reads. Its .rodata, from 0x24A7F0, is the jump
 // tables and FLT_MAX literals of its VU0 functions.
-
 TargetFollower* g_currentTargetFollower = 0;
 s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, 0x550, 0x0, 0x2F8, 0x57C, 0x0, 0x2F9, 0x580, 0x0, 0x2FB, 0x588, 0x0, 0x2FC, 0x58C, 0x0 };
 s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, 0x584, 0x0, 0x2F7, 0x568 };
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
-
-struct StateGraph;
-
-extern TargetFollower* g_currentTargetFollower;
 
 // Initialises the collider and sets the follower's defaults (no followed id, no mode, 3000 and
 // 1000 for its sound ranges, its tune values) and clears the current target follower.
@@ -99,8 +103,6 @@ void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream)
     }
 }
 
-void FollowObjectById(TargetFollower* self, s32 x);
-
 // Starts the placed object and resolves its links: creates its state walker, finds the launch
 // pool, works out the height offset of the follower above its anchor, and follows the object with
 // the saved id if there is one.
@@ -125,10 +127,6 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     self->trailObject = CreateTypedRecord(0x73, g_currentWorld, 0, 0x302, -1);
 }
 
-void SetFollowedObject(TargetFollower* self, FollowableObject* x);
-void PlaceTargetFollowerOnFollowed(TargetFollower* self);
-void SetTargetFollowerMode(TargetFollower* self, s32 mode);
-
 // Remembers the id, finds that object and, if it exists, follows it and puts the follower on it,
 // into mode 2 when the object has a tune object and mode 4 when it has none.
 void FollowObjectById(TargetFollower* self, s32 x)
@@ -146,8 +144,6 @@ void FollowObjectById(TargetFollower* self, s32 x)
     }
 }
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // Steps the collider and, unless stepping is halted, turns the collider toward a rotation about
 // the up axis by the follower's heading.
 void StepTargetFollower(TargetFollower* self, f32 t)
@@ -161,11 +157,6 @@ void StepTargetFollower(TargetFollower* self, f32 t)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, (Mat3*)&buf);
     TurnColliderTowardRotation((Collider*)self, t, (Mat3*)&buf, (f32*)self->tuningBytes);
 }
-
-void PlayPendingFollowerSound(TargetFollower* self);
-s32 ChooseTargetFollowerMode(TargetFollower* self);
-void SetTargetFollowerMode(TargetFollower* self, s32 mode);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Per-frame update: updates the collider and any pending sound; only the current target follower
 // goes on, changing mode until the chosen mode is stable and, in modes 2 and 4, turning its
@@ -198,8 +189,6 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
         break;
     }
 }
-
-void* ChooseEntryTableObject(EntryTableObject* self);
 
 // Chooses the follower's next mode from the current one: in modes 2 and 4 it compares the next
 // entry of its followed list with the current followed object (mode 4 when there is none or it
@@ -281,8 +270,6 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
     }
     return mode;
 }
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Makes x the followed object (nothing if it is already); when its tune object differs it records
 // it and sets the trail countdown to 3, and passes the tune's value to the launch pool.
@@ -415,8 +402,6 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     self->phaseOneEndTime = t - self->leadTime;
 }
 
-extern const KeyRecord g_streamVoiceKeys[7];
-
 // With a 20 in 100 chance, when voices are enabled and none is playing, opens one of six stream
 // voice keys at random and marks the voice pending.
 void StartRandomStreamVoice(TargetFollower* self)
@@ -439,8 +424,6 @@ void StartRandomStreamVoice(TargetFollower* self)
     self->voicePending = 1;
 }
 
-struct PlayingSound;
-
 // When a voice is pending and the stream voice has finished loading, clears the pending flag and
 // plays the sound with the follower's volume and pan.
 void PlayPendingFollowerSound(TargetFollower* self)
@@ -452,11 +435,6 @@ void PlayPendingFollowerSound(TargetFollower* self)
         }
     }
 }
-
-void LaunchPoolItemAtTarget(void* self);
-void LaunchTargetFollowerAtFollowed(void* self);
-void StartRandomStreamVoice(void* self);
-void SetTargetFollowerMode(void* self, s32 mode);
 
 // On notification 0x13 reacts to the message code: 0x2FD launches a pool item at the target,
 // 0x2FE and 0x2FF are the cases handled by the calls at the end of the function (0x2FF sets mode
@@ -493,11 +471,6 @@ callDAC0:
 call928:
     StartRandomStreamVoice(self);
 }
-
-void PlaceTargetFollowerOnFollowed(TargetFollower* self);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-void* ChooseEntryTableObject(EntryTableObject* self);
 
 // Changes the follower's mode (0 to 4): leaving mode 1 puts it on the followed object, then it
 // records the time, sets up what the new mode needs (the next launch time one second on for mode 1,
@@ -589,15 +562,11 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
     SetStateWalkerTarget((StateWalker*)self->stateWalker, key);
 }
 
-extern TargetFollower* g_currentTargetFollower;
-
 // Makes follower the current target follower (a global).
 void SetCurrentTargetFollower(TargetFollower* follower)
 {
     g_currentTargetFollower = follower;
 }
-
-extern TargetFollower* g_currentTargetFollower;
 
 // Clears the current target follower, whichever it was.
 void ClearCurrentTargetFollower(TargetFollower* follower)
@@ -692,8 +661,6 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
     }
     self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, 4, self->tuneObjectId, self);
 }
-
-extern TargetFollower* g_currentTargetFollower;
 
 // Handles the placed-object notification and keeps the current target follower's list of
 // followables in step: kind 0xC appends this object, kind 0xD removes it, and kind 2 removes it

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: CC0-1.0 The MPEG library's macroblock layer, from 0x20C1A0 to
+// SPDX-License-Identifier: CC0-1.0
+// The MPEG library's macroblock layer, from 0x20C1A0 to
 // 0x20D138, built whole (config/us/files.tsv): the decoding of a macroblock's modes and motion
 // vectors (PrepareMacroblockPrediction, ComputeMotionVectors, ComputeDualPrimeVectors's prediction set-up), the prediction that
 // calls the hand-written routines of src/lib/mpeg_motion_compensation.cpp through the two tables of
@@ -30,10 +31,16 @@ void BlendLumaBlockHalfHorizontal(MpegBlockPart*);
 void BlendChromaBlockHalfHorizontal(MpegBlockPart*);
 void BlendLumaBlockHalfBoth(MpegBlockPart*);
 void BlendChromaBlockHalfBoth(MpegBlockPart*);
+// The hand-written residual routines of the same file.
+void ClampMacroblock(s32 destination, u32 buffer);
+void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
+
+// This file's functions, called before their definitions.
+void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);
+void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
+
 MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertical, FetchLumaBlockHalfHorizontal, FetchLumaBlockHalfBoth, BlendLumaBlock, BlendLumaBlockHalfVertical, BlendLumaBlockHalfHorizontal, BlendLumaBlockHalfBoth };
 MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
-
-void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);
 
 // For macroblock n, checks its motion type (reporting "Invalid modion type -- ignored" outside 1
 // to 3), computes its motion vectors and prediction and waits for the IPU's output DMA channel
@@ -78,12 +85,6 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
     }
     return 1;
 }
-
-// Motion-compensated prediction of one macroblock: picks the reference
-// fields and vectors for each motion type and hands each block to the
-// predictor.
-
-void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
 
 // Works out a macroblock's motion vectors from its position and flags and fetches its prediction
 // through PredictMacroblock; PrepareMacroblockPrediction calls it.
@@ -287,9 +288,6 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     self->macroblock[self->currentMacroblock].chroma[n] = g_chromaBlockFunctions[chromaSel];
     self->macroblock[self->currentMacroblock].count++;
 }
-
-void ClampMacroblock(s32 destination, u32 buffer);
-void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
 
 // Adds the prediction to the decoded residual through the hand-written routines
 // AddAndClampMacroblock and ClampMacroblock (DecodeAllMacroblocks calls it).

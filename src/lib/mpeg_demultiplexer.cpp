@@ -15,32 +15,6 @@
 
 // A stream id and the mask of its significant bits.
 struct StreamIdMask { u64 id; u64 mask; };
-extern StreamIdMask g_streamIds[10];
-
-// Turns a stream number into its id through the table g_streamIds (SetStreamCallback calls it).
-u64 GetStreamId(u32 idx, s32 key)
-{
-    u64 id = 0;
-    s32 shift = 0;
-    if (idx < 10) {
-        StreamIdMask entry;
-        switch (g_streamIds[idx].mask) {
-        case 0xFFFFFFFFFFULL:
-            shift = 0;
-            break;
-        case 0xFFFF000000ULL:
-            shift = 24;
-            break;
-        case 0xFF00000000ULL:
-            shift = 32;
-            break;
-        }
-        id = g_streamIds[idx].id | ((u64)key << shift);
-    }
-    return id;
-}
-
-LINKER_REMNANT(func_0020A218);
 
 // What the pack header yields: its clock's 9-bit extension, its low 32 bits and its top bit, and
 // whether a system header follows.
@@ -72,8 +46,42 @@ struct DemuxRecord {
     PacketHeader packet;    // 0x18
 };
 
+// The lengths of the optional fields.
+struct FieldLengths
+{
+    u8 bits[16];
+};
+
+extern StreamIdMask g_streamIds[10];
+
 s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info);
+s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
 s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr);
+
+// Turns a stream number into its id through the table g_streamIds (SetStreamCallback calls it).
+u64 GetStreamId(u32 idx, s32 key)
+{
+    u64 id = 0;
+    s32 shift = 0;
+    if (idx < 10) {
+        StreamIdMask entry;
+        switch (g_streamIds[idx].mask) {
+        case 0xFFFFFFFFFFULL:
+            shift = 0;
+            break;
+        case 0xFFFF000000ULL:
+            shift = 24;
+            break;
+        case 0xFF00000000ULL:
+            shift = 32;
+            break;
+        }
+        id = g_streamIds[idx].id | ((u64)key << shift);
+    }
+    return id;
+}
+
+LINKER_REMNANT(func_0020A218);
 
 // Walks a buffer of packs and hands each packet to its stream's callback (DemultiplexBuffer calls
 // it).
@@ -200,8 +208,6 @@ MpegStreamFn SetStreamCallback(MpegHandle* self, s32 idx, s32 key, MpegStreamFn 
     return result;
 }
 
-s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
-
 // Parses a pack header with the bit reader (DemultiplexPacks calls it).
 s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
 {
@@ -241,12 +247,6 @@ s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info)
     }
     return 1;
 }
-
-// The lengths of the optional fields.
-struct FieldLengths
-{
-    u8 bits[16];
-};
 
 // The length of each optional field the header's flags announce.
 extern const FieldLengths g_packetOptionalFieldLengths = { { 0x00, 0x10, 0x08, 0x18, 0x08, 0x18, 0x10, 0x20, 0x18, 0x28, 0x20, 0x30, 0x20, 0x30, 0x28, 0x38 } };

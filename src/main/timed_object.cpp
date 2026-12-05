@@ -25,10 +25,6 @@
 #include "functions/warp_menu.h"
 #include "functions/effect_spawner.h"
 #include "functions/placed_object.h"
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-
 #include "list_iter.h"
 #include "timed_object.h"
 #include "switched_collider.h"
@@ -39,8 +35,33 @@ struct ScaledTransform;
 #include "hit_request.h"
 #include "vu0.h"
 #include "path_curve.h"
-struct BufferedStream;
-struct EffectSpawner;
+
+// The record at PlacedObject::aimAttachment of these objects (an AimAttachment): its near key is
+// cleared at start and set to 4 or 0 as the sequence enters state 0 or 2.
+struct TimedAimRecord {
+    u8 pad0[0x44];
+    s32 nearKey;            // 0x44: AimAttachment::nearKey
+};
+
+// The curve object at 0x34 of a path curve object.
+struct GroupCurveObject {
+    u8 pad00[0x34];
+    PathCurve* curve;       // 0x34
+};
+
+struct DrawPoints {
+    u8 pad0[0xC];
+    s32 count;
+    u8 pad10[0x18 - 0x10];
+    Vec4* points;
+};
+
+struct SequencedTransform {
+    Quad16 rows[4];
+    f32 outerFade;
+    f32 innerFade;
+    u8 pad48[8];
+};
 
 ObjectLink g_timedGroupLinks[2] = { { 2, 0x28A, 0xAE4 }, { 2, 0x28B, 0xAE8 } };
 
@@ -50,17 +71,6 @@ ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28C, 0x5D0 },
     { 2, 0x28D, 0x5D4 },
 };
-
-// The record at PlacedObject::aimAttachment of these objects (an AimAttachment): its near key is
-// cleared at start and set to 4 or 0 as the sequence enters state 0 or 2.
-struct TimedAimRecord {
-    u8 pad0[0x44];
-    s32 nearKey;            // 0x44: AimAttachment::nearKey
-};
-
-struct PlayingSound;
-
-struct AnimCursor;
 
 // Initialiser of the timed object: a collider that does not repeat, with no state yet (-1).
 void InitTimedObject(TimedObject* self)
@@ -226,7 +236,6 @@ void LoadTimedGroup(TimedGroup* self, BufferedStream* stream)
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link.
-
 template <class T> struct NextInList {
     static T* Of(ListFrame* it)
     {
@@ -234,14 +243,6 @@ template <class T> struct NextInList {
         it->link = (u8*)obj + it->offset;
         return obj;
     }
-};
-
-struct ValueListObject;
-
-// The curve object at 0x34 of a path curve object.
-struct GroupCurveObject {
-    u8 pad00[0x34];
-    PathCurve* curve;       // 0x34
 };
 
 // Collects the path curves and the 0x50 objects among the group's children, and widens the
@@ -461,13 +462,6 @@ void SetStaggeredColliderFrozen(TimedGroup* self, s32 frozen)
     }
     g_groupStaggerDirty = 1;
 }
-
-struct DrawPoints {
-    u8 pad0[0xC];
-    s32 count;
-    u8 pad10[0x18 - 0x10];
-    Vec4* points;
-};
 
 // Draws the group's collider and, in states 0 to 7, for each child group a chain of beam segments
 // through its points (in this object's frame), cut off at the length ComputeTimedGroupRamp gives;
@@ -918,13 +912,6 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
 tail:
     self->desc30()->enterState(self, st);
 }
-
-struct SequencedTransform {
-    Quad16 rows[4];
-    f32 outerFade;
-    f32 innerFade;
-    u8 pad48[8];
-};
 
 static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 {

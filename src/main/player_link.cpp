@@ -26,12 +26,16 @@
 #include "functions/turning_collider.h"
 #include "functions/world_contacts.h"
 #include "functions/warp_menu.h"
-struct BaseObject;
-struct Mat3;
-struct Vec4;
 
-struct Mat3;
-struct Vec4;
+typedef u64 Quad128 __attribute__((mode(TI)));
+
+// What the player's link system (Player::linkSystem) and its parts are read as.
+struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
+struct LinkedRootHolder { s32 pad0; void* root; };
+struct LinkedPartBlend { u8 pad0[0x34]; f32 length; };   // the blend's length (Animation::length)
+struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; };   // the state's animation player (AnimationPlayer::time, speed)
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The file's .data, in retail's order: the constants of its assembly.
 float g_linkAlongDrag = -0.25f;
@@ -59,10 +63,6 @@ float g_linkPoseTiltA = 3.5f;
 float g_linkPoseTiltB = -1.70000005f;
 float g_linkPoseOffsetRamp[3] = {3000.0f, 1000.0f, 0.150000006f};
 float g_linkPoseRotationRamp[3] = {30.0f, 10.0f, 0.150000006f};
-
-struct BlendAnimation;
-struct Collider;
-struct BlendAnimationView;
 
 // Three blend items of 12 bytes, as CreateThreeEntryBlend sets their weights (0, 0, 1).
 struct ThreeBlendRecord { s32 weight0; u8 pad0[0xC - 0x4]; s32 weight1; u8 pad1[0x18 - 0x10]; f32 weight2; };
@@ -93,8 +93,6 @@ struct LinkRow {
 struct __attribute__((aligned(16))) LinkVector {
     f32 v[4];
 };
-
-struct VectorConstraint;
 
 // Works out the impulse at point that gives objects a and b the relative velocity target: for each
 // axis it measures how the point's velocity on each object changes per unit impulse (mass, inverse
@@ -176,19 +174,9 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
     }
 }
 
-extern f32 g_linkAlongDrag;
-extern f32 g_linkSwingAcrossDrag;
-extern f32 g_linkRestAcrossDrag;
-extern f32 g_linkKickDuration;
-extern f32 g_linkKickAcceleration[4];
-extern f32 g_linkKickCurve[4];
-extern f32 g_linkLengthRamp[4];
-extern f32 g_linkLengthMin;
-extern f32 g_linkLengthMax;
 // The game clock as the link reads it.
 static inline const f32& ClockDt(const GameClock* c) { return c->dt; }
 static inline f32 ClockTime(const GameClock* c) { return c->time; }
-struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
 
 // The player swinging on the link (states 0x32 and 0x34 pump it): the anchor's frame and
 // motion, the swing's turning about the anchor eased and damped, its length kept, and the
@@ -368,11 +356,6 @@ void SyncPlayerTarget(Player* self)
     AddColliderTorque((Collider*)((LinkTargetHolder*)self->linkSystem)->target, &self->linkTorque);
 }
 
-struct RampProfile;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
-
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
@@ -383,10 +366,6 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     }
     return v;
 }
-
-struct LinkedPartBlend { u8 pad0[0x34]; f32 length; };   // the blend's length (Animation::length)
-struct LinkedRootHolder { s32 pad0; void* root; };
-struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; };   // the state's animation player (AnimationPlayer::time, speed)
 
 // Per-frame control of the player while it is on a linked object: takes the heading from the object
 // (reversed when linkReversed), compares the camera-relative stick direction with it to see whether
@@ -561,8 +540,6 @@ void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 flag)
     self->stateBits = 0;
 }
 
-struct PooledContact;
-
 // Adds the contacts of the player with the object node for the axes of flags (bits 1 2 4: always,
 // bits 8 0x10 0x20: when the offset along that axis is under 0.0001), in the frame of axis.
 void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* offset)
@@ -618,8 +595,6 @@ struct HeadingVector {
     f32 y;
 };
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Gives the heading, as an angle in the x/y plane, of the bound hook's first axis in the world
 // frame.
 void GetLinkedObjectHeading(Player* self, f32* heading)
@@ -662,9 +637,6 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     Vu0::Q(k) = total;
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(base->pos), Vu0::Sub(Vu0::Q(a), total));
 }
-
-typedef u64 Quad128 __attribute__((mode(TI)));
-struct Mat3;
 
 struct LinkPoseTarget {
     u8 pad00[0x20];

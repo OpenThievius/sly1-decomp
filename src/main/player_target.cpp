@@ -42,22 +42,69 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/curve_segment.h"
-struct BaseObject;
-struct Vec4;
-
-struct BaseObject;
-
-struct PlacedObject;
-struct World;
-
-struct BaseObject;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct TargetCurve;
-struct TargetPoint;
 
 struct __attribute__((aligned(16))) OnOffDefaultsBlock { f32 f[36]; };
+
+// What a target cost search passes to its scorer: the player, the target, and the record at
+// +0x10 the scorer hands on.
+struct TargetCostContext { Player* player; BaseObject* target; u8 pad08[0x10 - 8]; Vec4 point; };
+struct ObjectPlacementScore { u8 vecA[0x10]; u8 vecB[0x10]; f32 result; };
+struct PointPlacementScore { u8 vecA[0x10]; f32 result; };
+
+// What ScoreTargetPathAt reads: the player, the frame the point is in, and the point.
+// ScorePlayerLeapToPoint also takes a float in $f12 (it reads $f12 at entry); ScoreTargetPathAt
+// passes its own float parameter straight through.
+struct PathScoreArgs { Player* self; BaseObject* frame; u8 pad08[8]; Vec4 point; };
+
+// What ScoreTargetPathNearest reads: the player and the target vector.
+struct PathScoreContext {
+    Player* self;
+    TargetVector* target;
+};
+
+struct PathScoreFrame {
+    Vec4 point;
+    PathScoreArgs args;
+    f32 score;
+};
+
+typedef f32 (*MinimumFn)(void* ctx, f32 x);
+
+struct TargetSpanHit {
+    Vec4 point;
+    u8 pad10[0x34];
+    f32 exitTime;
+    u8 pad48[0x28];
+};
+
+// What a cost search hands its scorer: the player, the target, and the point at +0x10.
+struct CostContext { Player* self; void* target; u8 pad08[8]; Vec4 v; };
+
+// The phase clip a player's sub-states 0x11 and 0x14 advance (+0x2230): its clip, whose length
+// is at +0x34, the time and the speed.
+struct PhaseClip {
+    u8 pad00[0x34];
+    f32 length;             // 0x34
+};
+struct PhasePlayer {
+    u8 pad00[8];
+    PhaseClip* clip;        // 0x08
+    u8 pad0C[0x14 - 0x0C];
+    f32 time;               // 0x14
+    f32 speed;              // 0x18
+};
+
+struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
+
+extern f32 g_soundEffect7EVolume;
+extern s32 g_codeChecksumFailed;
+extern f32 g_phaseTimeOffset;
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void SetPlayerOnOffPhase(Player* self, s32 n);
 
 // The file's .data, in retail's order.
 float g_targetSearchLimit = 150.0f;
@@ -244,6 +291,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
 }
 
 static inline f32 MinF(f32 a, f32 b) { return b <? a; }
+
 // Scores landing on a moving target: when the player can reach the point's height, it builds a
 // Hermite arc from the player to the point and the cost is the arc's horizontal length (at most
 // 1000000); when it cannot, the time is the fall time and the cost 1010000 less the height reached.
@@ -344,14 +392,6 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t)
     Vu0::Q(*outB) = Vu0::MulX(Vu0::Q(d), Vu0::Scalar(clamped));
 }
 
-// What a target cost search passes to its scorer: the player, the target, and the record at
-// +0x10 the scorer hands on.
-struct TargetCostContext { Player* player; BaseObject* target; u8 pad08[0x10 - 8]; Vec4 point; };
-struct ObjectPlacementScore { u8 vecA[0x10]; u8 vecB[0x10]; f32 result; };
-
-void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t);
-void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-
 // The score of landing on a target object at parameter t: places the point on the object and
 // rates it for the player (ScorePlayerTargetPlacement).
 f32 ScoreRailAt(TargetCostContext* self, f32 t)
@@ -362,12 +402,6 @@ f32 ScoreRailAt(TargetCostContext* self, f32 t)
     return score.result;
 }
 
-struct PointPlacementScore { u8 vecA[0x10]; f32 result; };
-
-struct TargetPoint;
-struct TargetCurve;
-void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-
 // Same as ScoreRailAt for a target point at parameter t.
 f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
 {
@@ -376,8 +410,6 @@ f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
     ScorePlayerTargetPlacement(self->player, &self->point, self->target->parent, (Vec4*)score.vecA, 0, 0, &score.result, 0, 0);
     return score.result;
 }
-
-void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 
 // Same as ScoreRailAt for a target curve at parameter t.
 f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t)
@@ -460,10 +492,6 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point,
     }
 }
 
-// What ScoreTargetPathAt reads: the player, the frame the point is in, and the point.
-// ScorePlayerLeapToPoint also takes a float in $f12 (it reads $f12 at entry); this
-// function passes its own float parameter straight through.
-struct PathScoreArgs { Player* self; BaseObject* frame; u8 pad08[8]; Vec4 point; };
 // The score of a leap to the path's point at parameter t (ScorePlayerLeapToPoint).
 f32 ScoreTargetPathAt(PathScoreArgs* args, f32 t)
 {
@@ -471,21 +499,6 @@ f32 ScoreTargetPathAt(PathScoreArgs* args, f32 t)
     ScorePlayerLeapToPoint(args->self, args->frame, t, &args->point, &score, 0, 0);
     return score;
 }
-
-// What ScoreTargetPathNearest reads: the player and the target vector.
-struct PathScoreContext {
-    Player* self;
-    TargetVector* target;
-};
-
-struct PathScoreFrame {
-    Vec4 point;
-    PathScoreArgs args;
-    f32 score;
-};
-
-typedef f32 (*MinimumFn)(void* ctx, f32 x);
-void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
 // The best (lowest) score for a target vector at length t: takes the vector's point there and
 // searches for a local minimum of ScoreTargetPathAt (the leap's time) from it, in the vector's
@@ -506,15 +519,6 @@ f32 ScoreTargetPathNearest(PathScoreContext* self, f32 t)
     FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &frame.args, 0.5f, quarter, quarter, 3.0f, 0, &frame.score);
     return frame.score;
 }
-
-struct TargetSpanHit {
-    Vec4 point;
-    u8 pad10[0x34];
-    f32 exitTime;
-    u8 pad48[0x28];
-};
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
 
 // Tests whether a leap arc is blocked: walks the Hermite arc in 0.1 s steps over the colliders in
 // its box and stops at the first span hit more than 100 units from the arc's start (a hit within 50
@@ -576,26 +580,6 @@ f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias)
     }
     return total;
 }
-
-// ChoosePlayerTargetByCost: the six candidate searches (listed points, class 0x71's, hooks, target
-// vectors, target points, target curves), the cheapest kept, and the player's record and state set
-// from it.
-extern f32 g_soundEffect7EVolume;
-extern s32 g_codeChecksumFailed;
-
-// What a cost search hands its scorer: the player, the target, and the point at +0x10.
-struct CostContext { Player* self; void* target; u8 pad08[8]; Vec4 v; };
-
-void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
-s32 AddTargetObstructionCost(f32 duration, BaseObject* self, void* filter, void* filterContext, void* start, void* startVel, Vec4* end, void* endVel, Vec4* afterPoint);
-void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
-void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t);
-void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // The squared distance between two points, and the distance.
 static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
@@ -975,25 +959,6 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     return state;
 }
 
-// The phase clip a player's sub-states 0x11 and 0x14 advance (+0x2230): its clip, whose length
-// is at +0x34, the time and the speed.
-struct PhaseClip {
-    u8 pad00[0x34];
-    f32 length;             // 0x34
-};
-struct PhasePlayer {
-    u8 pad00[8];
-    PhaseClip* clip;        // 0x08
-    u8 pad0C[0x14 - 0x0C];
-    f32 time;               // 0x14
-    f32 speed;              // 0x18
-};
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void SetPlayerOnOffPhase(Player* self, s32 n);
-struct BlendAnimationView;
-struct TurningCollider;
-
 // v made unit length, or fallback when shorter than 0.0001 (as player_path.cpp's).
 static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 {
@@ -1255,8 +1220,6 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
     SetPlayerState(self, mode, sub);
 }
 
-struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
-
 // For a foot probe, finds where the foot meets the track the player rides: takes the track point at
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
 // between the probe point and it, and stores the span's far end relative to the probe at +0x20 of
@@ -1294,8 +1257,6 @@ void CollectPlayerTargetSpans(Player* self, TargetProbe* probe, u8* footPart)
         Vu0::Q(*(Vec4*)(footPart + 0x20)) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(probe->point));
     }
 }
-
-extern f32 g_phaseTimeOffset;
 
 // The per-frame update of the player's state 6 by sub-state: CONTEXT_SNEAK and CONTEXT_MOVE update
 // the animation blend weights for the target mode (eight- or six-entry blend) and play the

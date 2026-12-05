@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
+// The script machine's built-in functions (the table g_scriptBuiltins, which EvalScriptCall calls through,
+// lists them from AddScriptValues on), their helpers and the collector's mark stacks: one source
+// file, 0x112698 to 0x11AE78 (.rodata from 0x248FE0, .data from 0x259938 to 0x25C250, no .bss).
+// A built-in has ScriptBuiltinFn's signature (script_builtin.h); the evaluator (EvalScriptExpression) and the
+// handlers it dispatches to take the result's place, an expression (a chain of ScriptValueNode) and
+// the scope.
 #include "common.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -32,16 +38,6 @@
 #include "functions/matrix.h"
 #include "functions/object_properties.h"
 #include "functions/value_pools.h"
-struct HomogeneousMatrix;
-
-struct BaseObject;
-
-// The script machine's built-in functions (the table g_scriptBuiltins, which EvalScriptCall calls through,
-// lists them from AddScriptValues on), their helpers and the collector's mark stacks: one source
-// file, 0x112698 to 0x11AE78 (.rodata from 0x248FE0, .data from 0x259938 to 0x25C250, no .bss).
-// A built-in has ScriptBuiltinFn's signature (script_builtin.h); the evaluator (EvalScriptExpression) and the
-// handlers it dispatches to take the result's place, an expression (a chain of ScriptValueNode) and
-// the scope.
 
 // The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
 // CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are defined below at
@@ -91,6 +87,33 @@ struct MarkStacks {
 // WrapAngle).
 typedef f32 (*ScriptMathFn)(f32 x);
 
+// The two floats of tag 0x19, copied as one 8-byte value.
+struct ScriptFloatPair {
+    f32 v[2];
+};
+
+// A row of the 0x40-byte block of tag 0x17 (AcquireMatrixPayload), 16-aligned: copied with lq/sq.
+struct __attribute__((aligned(16))) MatrixRow {
+    f32 f[4];               // 0x00
+};
+
+// What RotateMatrixUpright fills in for BuildMatrixFromRotationAndTranslation: 0x30 bytes.
+struct UprightBasis {
+    u8 bytes[0x30];         // 0x00
+};
+
+// A sample's 16-aligned quadword and 0x30-byte rotation, as SampleAnimationFrameChain fills them in the
+// untyped back-memory buffers SampleScriptAnimation allocates.
+struct __attribute__((aligned(16))) ScriptSampleQuad {
+    f32 f[4];
+};
+struct __attribute__((aligned(16))) ScriptSampleRotation {
+    f32 f[12];
+};
+
+// The result of a built-in that returns its value (RetValue, defined with AppendScriptLists).
+struct RetValue;
+
 // The pools (value.cpp).
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
@@ -102,14 +125,13 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Other files' functions the built-ins call.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct ValueRange;
-struct PlayingSound;
 
 // The table's records (script_builtin.h): g_scheduleScriptCallArgCount (0x259DE8) is the count word of
 // the last record of the first label (ScheduleScriptCall's, 0x259DE4), the one word ScheduleScriptCall
 // reads.
 extern ScriptBuiltin g_scriptBuiltins[];
 extern s32 g_scheduleScriptCallArgCount;
+extern const char g_assertFailedMessage[];
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
 ScriptValue* IgnoreScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -227,6 +249,8 @@ ScriptValue* SendScriptPointEventToWorldListener(ScriptValue* ret, s32 count, Sc
 
 u128* CopyQuadword(u128* out, void* src);
 u128* StoreQuadword(u128* out, u128 v);
+u128* StoreFloatAsQuadword(u128* out, f32 f);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The evaluator (EvalScriptExpression) and the handlers it dispatches to by the expression's kind.
 ScriptValue* EvalScriptVariable(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
@@ -280,13 +304,12 @@ extern "C" f32 Tangent(f32 x);
 extern "C" f32 Arccosine(f32 x);
 extern "C" f32 Arcsine(f32 x);
 extern "C" f32 SquareRoot(f32 x);
-ScriptMathFn g_scriptMathFunctions[8] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
-// The built-ins not matched yet (INCLUDE_ASM below) have the built-in signature.
+
+// The rest of the built-ins the table lists.
 ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* DivideScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
-struct RetValue;
 RetValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptDotProduct(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptCrossProduct(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -301,6 +324,8 @@ ScriptValue* MakeScriptDirectionMatrix(ScriptValue* ret, s32 count, ScriptValue*
 ScriptValue* FindScriptObjectsInBox(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* GetScriptPointAheadOfCamera(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SampleScriptAnimation(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
+
+ScriptMathFn g_scriptMathFunctions[8] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
 ScriptBuiltin g_scriptBuiltins[125] = {
     { (ScriptBuiltinFn)AddScriptValues, 1, 1 },
     { (ScriptBuiltinFn)SubtractScriptValues, 1, 1 },
@@ -512,6 +537,7 @@ ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, Scr
     DestroyScriptValue(&t, 2);
     return ret;
 }
+
 // The script's - built-in, AddScriptValues with subtraction: the first argument minus each further
 // argument in turn, for numbers (int result only if all are ints), vectors and matrices.
 ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
@@ -601,18 +627,17 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
 struct __attribute__((aligned(16))) ScriptVectorRow {
     f32 v[4];               // 0x00
 };
+
 // Declared void here: retail's calls leave v0 free for the copy that follows (a value the call
-// set would end in v0, and the next lq would take v1).
-extern "C" void CopyBytes(void* dst, void* src, s32 n); // stays void (see above): retail returns a value, but DivideScriptValues differs in registers if declared
+// set would end in v0, and the next lq would take v1). Retail's CopyBytes returns a value, but
+// DivideScriptValues differs in registers when it is declared so.
+extern "C" void CopyBytes(void* dst, void* src, s32 n);
 struct ScriptMatrixPayload {
     ScriptVectorRow row[4];      // 0x00
     ScriptMatrixPayload() {}
     ScriptMatrixPayload(const ScriptMatrixPayload& o) { CopyBytes(this, (void*)&o, sizeof(*this)); }
 };
-// The two floats of tag 0x19, copied as one 8-byte value.
-struct ScriptFloatPair {
-    f32 v[2];
-};
+
 // A matrix scaled by a weight in a GPR (Vu0::ScalarInGpr), returned by value: ScaleMatrix into
 // the inline's own matrix, which the return copies into the caller's with CopyBytes. Inlined, the
 // call's arguments go straight into a0-a2, so retail forms the matrix's address afresh for
@@ -623,8 +648,6 @@ static inline ScriptMatrixPayload ScaledMatrix(const ScriptMatrixPayload* m, u12
     ScaleMatrix((Mat4A*)&r, (const Mat4A*)m, s);
     return r;
 }
-u128* StoreFloatAsQuadword(u128* out, f32 f);
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The script's * built-in: multiplies the first argument by each further one. Number times number
 // is a number (an int only if all are ints); a scalar scales a vector (0x16 or 0x18), a matrix or a
@@ -1912,11 +1935,6 @@ ScriptValue* MakeScriptVector(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     return ret;
 }
 
-// A row of the 0x40-byte block of tag 0x17 (AcquireMatrixPayload), 16-aligned: copied with lq/sq.
-struct __attribute__((aligned(16))) MatrixRow {
-    f32 f[4];               // 0x00
-};
-
 // The script's matrix constructor: with 3 or 4 arguments they are row vectors copied in (the rest
 // is the identity); with 9 or 16 numbers they fill a 3x3 or 4x4 block row by row, a 3x3 over the
 // identity. The result is a new tag 0x17 value.
@@ -2563,11 +2581,6 @@ ScriptValue* MakeScriptDirectionMatrix(ScriptValue* ret, s32 count, ScriptValue*
     DestroyScriptValue(&obj, 2);
     return ret;
 }
-
-// What RotateMatrixUpright fills in for BuildMatrixFromRotationAndTranslation: 0x30 bytes.
-struct UprightBasis {
-    u8 bytes[0x30];         // 0x00
-};
 
 // Script built-in: a matrix with the object's rotation made upright and the object's position
 // (the translation at +0x30) as its translation.
@@ -3425,15 +3438,6 @@ ScriptValue* SendScriptPointEventToWorldListener(ScriptValue* ret, s32 count, Sc
     return ret;
 }
 
-// A sample's 16-aligned quadword and 0x30-byte rotation, as SampleAnimationFrameChain fills them in the
-// untyped back-memory buffers SampleScriptAnimation allocates.
-struct __attribute__((aligned(16))) ScriptSampleQuad {
-    f32 f[4];
-};
-struct __attribute__((aligned(16))) ScriptSampleRotation {
-    f32 f[12];
-};
-
 // The script's animation-sampling built-in: samples the animation args[0] (two float arguments,
 // then the objects args[3] and args[4], through SampleAnimationFrameChain) for n entries and gives
 // back a list with one list of n values per bit set in the mask args[6]: 1 positions, 2 rotation
@@ -3619,7 +3623,6 @@ ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptSco
 
 // The message EvalScriptAssert prints, kept as retail's bytes: retail places it on 16 bytes, 8 past
 // where GCC puts the literal (the 8 zero bytes before it are not explained yet).
-extern const char g_assertFailedMessage[];
 INCLUDE_RODATA(D_00249200);
 
 // The script's assert form: evaluates its condition and, when the value is zero, prints the failure
@@ -4324,6 +4327,7 @@ ScriptScope* NewScriptScope(void)
     FillMemory(p, 0, 0x1C);
     return p;
 }
+
 // The scope pool's remove callback (installed by value.cpp); it does nothing.
 void ReleaseScriptScope(void)
 {

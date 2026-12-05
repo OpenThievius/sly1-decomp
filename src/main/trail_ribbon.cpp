@@ -18,6 +18,8 @@
 #include "functions/trail_ribbon.h"
 #include "functions/game_progress.h"
 
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+
 // The object that draws a trail: an alpha scale at +0x50 and its ring at +0x60.
 struct TrailOwner {
     u8 pad0[0x50];
@@ -158,8 +160,6 @@ done:
     self->lastPos = *pos;
     self->lastRot = *mat;
 }
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Queues the ribbon draw (DrawTrailRibbon) as a deferred request sorted by the target's distance
 // along the camera's view; nothing when the ring holds fewer than 2 points.

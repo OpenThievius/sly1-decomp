@@ -30,9 +30,7 @@
 #include "functions/state_walker.h"
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
-struct BaseObject;
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+#include "functions/sound_system.h"
 
 // The pose source that adds up the offsets of the attachments after it (g_childSumPoseSourceMethods): the number
 // of them to take.
@@ -44,6 +42,11 @@ struct ChildPoseSource : Attachment {
 // Each cane mode's counterpart in the other stance (an attack moving or standing), and a float
 // nothing reads.
 struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
+
+// Two entries of a blend record, 0xC bytes apart, whose weights SetBlendItemWeights takes.
+struct TwoBlendWeights { f32 a; u8 pad[0xC - 4]; f32 b; };
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The file's .data, in retail's order.
 f32 g_attackItemDelay = 0.06666667f;
@@ -147,17 +150,6 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
         }
     }
 }
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-struct StateGraph;
-struct TwoBlendWeights;
-extern f32 g_attackItemDelay;
-extern f32 g_attackADuration;
-extern f32 g_attackBDuration;
-extern s32 g_forceAttackA;
-extern s32 g_forceAttackB;
 
 // Changes what the player's cane does (PlayerCaneMode): leaves the old mode (the hook's or the
 // climbable's sound, the held slot object, the state walker), picks the animation, sound, delay
@@ -550,10 +542,6 @@ struct NearestAhead {
     f32 dir[4];
     AimSpot* found;
 };
-// Two entries of a blend record, 0xC bytes apart, whose weights SetBlendItemWeights takes.
-struct TwoBlendWeights { f32 a; u8 pad[0xC - 4]; f32 b; };
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Aims a cane attack: sets the weights of its two-entry blend from the nearest aim spot ahead (the
 // higher it is relative to the eye, the more of the second entry, an upward swing; all of it when

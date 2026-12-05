@@ -50,18 +50,27 @@
 #include "functions/game_progress.h"
 #include "functions/movie_player.h"
 
-extern s32 g_previousEpisodeIndex;
-extern s32 g_currentPlacedObject;
 // The state-walker keys of each choice (g_choiceKeys): the one walked to, the one targeted.
 struct ChoiceKeys { s32 walkerKey; s32 targetKey; };
+
+extern s32 g_previousEpisodeIndex;
+extern s32 g_currentPlacedObject;
 extern ChoiceKeys g_choiceKeys[6];
-// A sound request of a choice (g_choiceSounds by choice, g_defaultChoiceSound), 0x20 bytes.
 extern f32 g_choiceSoundGap;
 extern s32 g_streamVoiceActive;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 extern BuiltFrameStyle g_selectionCaptionFrame;
+extern BuiltFrameStyle g_movieSelectorFrame;
 extern s32 D_00272420;
+
+extern "C" f32 Sine(f32 x);
+void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
+
+// This file's functions.
+void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
+void ShowCurrentObjectCaptions(CurrentPlacedObject* o);
+void ConfirmCurrentObjectChoice(CurrentPlacedObject* o);
+void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
+
 struct CaptionDrawer {
     static void Draw(FrameStyle* h, TextBoxLayout* out, void* tbl)
     {
@@ -72,7 +81,6 @@ struct CaptionDrawer {
         }
     }
 };
-extern BuiltFrameStyle g_movieSelectorFrame;
 
 // Starts the placed object and resolves its nine part links. Objects 0x515 to 0x519 stand for
 // episodes 1 to 5: part i of one is turned on (slot 6) when level i of the episode is done (its key
@@ -111,7 +119,6 @@ void CallFlaggedParts(PartHolderObject* self)
     }
 }
 
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Sets up the choice screen: creates the state walkers of the four walker slots that have a graph,
 // finds the last available choice from the save's level flags (from 5), starts the finished level
 // objects, picks the first step sequence whose condition holds as pending, and selects the starting
@@ -240,7 +247,6 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     }
 }
 
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Moves the choice one step left or right with the pad's horizontal step; at an end it wraps only
 // when lastChoice is 5, otherwise it stays.
 void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
@@ -267,8 +273,6 @@ void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
     SetCurrentObjectChoice(self, n, 0);
 }
 
-struct IdentityKey;
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Confirms the current choice: for a level not yet done other than the walker's one it marks its
 // progress flag and plays its animation, and, unless that animation leads to an event, starts the
 // object fade and pops the stack element when it can; for the walker's choice it sets the target of
@@ -323,7 +327,6 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
     }
 }
 
-struct KeyRecord;
 // Selects choice a with key index b (does nothing if both are unchanged): plays a sound for a
 // choice that is not the walker's (the first-time one when it is done, otherwise a per-choice sound
 // spaced by a minimum gap), moves the walker to that choice's keys (teleporting it first if there
@@ -400,11 +403,6 @@ void UpdateSelectionCaption(ObjectScreenCaption* self)
     UpdateScreenElementSlide(self);
 }
 
-// The object the element shows (a view of it: its mode at +0x2D0, its animation clock at +0x2D8).
-void ShowCurrentObjectCaptions(CurrentPlacedObject* o);
-void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
-void ConfirmCurrentObjectChoice(CurrentPlacedObject* o);
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 // Input of the selection caption: (with no step sequence running) starts a pending sequence (saving
 // the memory card for the first) and refreshes captions. With key index 1 and the walker arrived
 // (or 0.3 s) it pushes the grid selector or the map screen list. Once arrived, 0x800 (or no pad for
@@ -472,7 +470,6 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
     MoveCurrentObjectChoice(o, pad);
 }
 
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Opens or closes the selection caption (no-op if already so). Opening selects the node's current
 // choice and sets the pad select flags; closing stops the voice stream, clears the flags and closes
 // the caption and the copied text caption.
@@ -498,11 +495,6 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v)
     self->open = v;
 }
 
-extern "C" f32 Sine(f32 x);
-struct TextReader;
-struct TextBoxLayout;
-struct TextBoxLayout;
-struct TextReader;
 // Draws the selection caption when it has a node and text: its frame with alpha applied, and the
 // text, scaled by a pulse (between 0.9 and 1) driven by the elapsed time.
 void DrawSelectionCaption(ObjectScreenCaption* self)
@@ -585,7 +577,6 @@ u32 IsMovieUnlocked(u32 movie)
     return g_saveData->unlockedMovies & mask;
 }
 
-struct PlayingSound;
 // Input of the movie selector: the buttons 0x9B0 (or no pad for 5 s) close it; Cross plays the
 // cursor's movie if it is unlocked, else plays sound 0x7B; the d-pad or stick steps move the
 // cursor around the 4x4 grid with wrap-around (a horizontal step off an edge also moves a row),
@@ -665,10 +656,7 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 flag)
 // One scale for both axes: the argument goes straight into $f12 and $f13 (an inline's unmodified
 // parameter is its constant), so no pseudo of the push's 1.3 is left for the loop's 1.3 to copy.
 inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s); }
-struct Font;
-struct PacketWriter;
-struct TextBoxLayout;
-struct Vec4U;
+
 // Draws the movie selector: the frame (with the element's alpha applied to its colour), the title
 // of the cursor's movie ("???" until it is unlocked), sixteen cells of letters 'a'..'p' (an
 // underscore for a locked movie) with the cursor's cell pulsing in size, and a line under the
@@ -751,7 +739,6 @@ void DrawMovieSelector(MovieSelector* self)
 // initialiser GCC writes for them (ConstructBoxStyles); their bytes are zero until then.
 // The rodata from 0x24A7A0 is ShowCurrentObjectCaptions's strings ("" to the mission prompt) and
 // DrawMovieSelector's "???", all literals.
-
 PartHolderLinks g_partHolderLinks = {
     { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
       { 2, 0x51E, 0x2E0 }, { 2, 0x51F, 0x2E4 }, { 2, 0x520, 0x2E8 }, { 2, 0x521, 0x2EC },

@@ -61,12 +61,6 @@ struct SyscallEntry {
 
 s32* FindKernelWord(s32 value);
 
-SyscallEntry g_kernelWordSearchCall = { 0x83, FindKernelWord, 0 };
-s32 g_librarySemaphore0;
-s32 g_librarySemaphore1;
-
-static IopResetCommand g_iopResetPacket __attribute__((aligned(64)));
-
 void StopIopDma(char* text, void* option);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
@@ -75,6 +69,12 @@ extern "C" s32 NewSemaphore(SemaphoreParams* params);
 void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
 extern "C" void WriteBackDataCacheRange(IopResetCommand* start, s32 size);
+
+SyscallEntry g_kernelWordSearchCall = { 0x83, FindKernelWord, 0 };
+s32 g_librarySemaphore0;
+s32 g_librarySemaphore1;
+
+static IopResetCommand g_iopResetPacket __attribute__((aligned(64)));
 
 // Sends the IOP the reset command 0x80000003 with its argument in a packet by DMA and waits for the
 // IOP to come back.

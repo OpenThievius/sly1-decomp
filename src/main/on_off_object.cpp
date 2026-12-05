@@ -60,30 +60,70 @@
 #include "functions/path_curve.h"
 #include "functions/world.h"
 #include "functions/buffered_stream.h"
-struct Mat3;
-struct Vec4;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern f32 g_onOffObjectBlockDefaults[16];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern f32 g_onOffObjectBlockDefaults[];
-extern f32 g_onOffObjectQuad450Default[4];
-extern f32 g_onOffObjectPackDefault[2];
 
 // A point as TransformPointBetweenFrames writes it and IsPointInsideFaceTree tests it.
 struct FacePoint {
     s32 v[4];
 };
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 struct SpanCandidate { u8 pad[0x20]; f32 value; };
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+// The camera parameters of an on/off object, the 0x90 bytes at 0x2F0 (OnOffCameraBlock) that
+// GetOnOffObjectBlock returns: only the floats the camera controller reads are named.
+struct OnOffCameraParams {
+    f32 distance;
+    u8 pad04[0x2C];
+    f32 height;
+    u8 pad34[0x24];
+    f32 screenOffsetX;
+    f32 screenOffsetY;
+    u8 pad60[0x4];
+    f32 turnRate;
+    f32 followSpeed;
+    u8 pad6C[0x14];
+    f32 springStiffness;
+    f32 springDamping;
+    u8 pad88[0x8];
+};
+struct OnOffCameraView {
+    u8 pad00[0x0C];
+    f32 angle;
+    f32 distance;
+    f32 height;
+    s32 turningToGoal;
+    f32 goalAngle;
+    s32 mode;
+    s32 active24;
+    s32 userTurned;
+    f32 angleVelocity;
+    f32 lastTurnTime;
+    f32 frameAngle;
+    f32 lastAngle1;
+    f32 lastAngle2;
+    f32 holdStartTime;      // 0x40: the latest of the start, a snap and the target pose's stamp time;
+                            // the limit branch ramps in from 0.75 s after it
+    f32 turnScale;
+    f32 distanceVelocity;
+    f32 heightVelocity;
+    Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
+                            // of geometry
+    f32 lastMoveTime;       // 0x60: OnOffCameraController::lastMoveTime
+};
+
+typedef f32 (*MeshHitWeigh)(void* ctx, void* a, void* b, MeshHitSample* hit);
+
+// A point of a mesh's tables: a float and a vector (32 bytes).
+struct MeshPoint {
+    f32 f;
+    u8 pad04[0xC];
+    Vec4 v;
+};
+
+// A link of a mesh's tables: the point it starts at and two other links, or none.
+struct MeshLink {
+    MeshPoint* point;
+    MeshLink* next[2];
+};
 
 // The eight scrambled words that locate a level's data on the disc: the key of the sector
 // range is w[0] ^ w[5] and w[1] ^ w[7]; two blocks are the same level when w[2] ^ w[6] agree.
@@ -103,8 +143,6 @@ struct WorldLoadRequest {
     WorldLoadRequest();
 };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-
 struct SameWorldKey {
     static s32 Of(WorldKeyBlock* a, WorldKeyBlock* b)
     {
@@ -117,16 +155,21 @@ struct OwnedStream : BufferedStream {
     void SetOwner(void* o) { owner = o; }
 };
 
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 extern u8 D_002623D8[];
-
 extern f32 g_frameStep;
+extern s32 D_0026FA64;
+extern f32 g_cameraAimSpringStiffness;
+extern f32 g_cameraAimSpringDamping;
 
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 FloatRemainder(f32 x, f32 y);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* a, U32P* b, U32P* c, U32P* d);
 void BeginLoadProgress(LoadProgress* p);
-struct GameClock;
-struct LevelInfo;
 void EndLoadProgress(LoadProgress* p);
-struct Counter;
+void ComputeConstrainedPushOut(void* ctx, s32 count, Collider** objs, MeshHitWeigh fn, f32 r, f32 limit, void* a4, Vec4* origin, Vec4* out);
+
 f32 g_onOffCameraMoveCooldown = 0.5f;
 f32 g_onOffCameraRetryDelay = 2.0f;
 s32 g_onOffCameraPushDisabled = 0;
@@ -362,8 +405,6 @@ void PlaceOnOffCameraFrame(OnOffObject* self, Vec4* eye, Vec4* out, Vec4* dir)
     }
 }
 
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-
 // Gives in *out the camera point on an on/off object's rail: three coordinates from quadratic
 // polynomials of x clamped to ranges, positioned on the rail (a curve, a circle of orbitRadius,
 // or the object's own frame) at the angle plus or minus offset (mode 1 or 2 is the side), in the
@@ -433,48 +474,6 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
     Vu0::Q(t) = Vu0::Add(Vu0::Q(t), Vu0::Q(r));
     TransformPointBetweenFrames(self, 0, &t, out);
 }
-
-// The camera parameters of an on/off object, the 0x90 bytes at 0x2F0 (OnOffCameraBlock) that
-// GetOnOffObjectBlock returns: only the floats this function reads are named.
-struct OnOffCameraParams {
-    f32 distance;
-    u8 pad04[0x2C];
-    f32 height;
-    u8 pad34[0x24];
-    f32 screenOffsetX;
-    f32 screenOffsetY;
-    u8 pad60[0x4];
-    f32 turnRate;
-    f32 followSpeed;
-    u8 pad6C[0x14];
-    f32 springStiffness;
-    f32 springDamping;
-    u8 pad88[0x8];
-};
-struct OnOffCameraView {
-    u8 pad00[0x0C];
-    f32 angle;
-    f32 distance;
-    f32 height;
-    s32 turningToGoal;
-    f32 goalAngle;
-    s32 mode;
-    s32 active24;
-    s32 userTurned;
-    f32 angleVelocity;
-    f32 lastTurnTime;
-    f32 frameAngle;
-    f32 lastAngle1;
-    f32 lastAngle2;
-    f32 holdStartTime;      // 0x40: the latest of the start, a snap and the target pose's stamp time;
-                            // the limit branch ramps in from 0.75 s after it
-    f32 turnScale;
-    f32 distanceVelocity;
-    f32 heightVelocity;
-    Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
-                            // of geometry
-    f32 lastMoveTime;       // 0x60: OnOffCameraController::lastMoveTime
-};
 
 // Starts the controller on an object: reads the target's placement, computes the blended point
 // and, for a curved or circular rail, its angle, then stores the camera's angle, distance and
@@ -556,8 +555,6 @@ void NoteOnOffCameraControllerPushed(OnOffCameraController* self, s32 ignored)
 // Does nothing.
 void NoteOnOffCameraControllerRemoved(OnOffCameraController* self, s32 ignored) {}
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Updates the object's rail angle for the target's point: for a curve it asks the curve (probably for
 // the nearest parameter to the point), for a circle it takes the angle of the point around the
 // centre scaled by the radius.
@@ -586,23 +583,6 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
         object->orbitAngle = angle * object->orbitRadius;
     }
 }
-
-extern s32 D_0026FA64;
-extern f32 g_cameraAimSpringStiffness;
-extern f32 g_cameraAimSpringDamping;
-extern s32 g_onOffCameraPushDisabled;
-extern f32 g_onOffCameraTurnLimit;
-extern f32 g_onOffCameraAimGain;
-extern f32 g_onOffCameraStepRate[4];
-extern f32 g_onOffCameraTurnTiltCoefficients[4];
-extern f32 g_onOffCameraTurnTiltLimits[2];
-extern f32 g_onOffCameraAngleProfileScales[6];
-extern f32 g_onOffCameraTurnBlendCoefficients[4];
-extern RampProfile g_onOffCameraFadeRamp;
-extern RampProfile g_onOffCameraAngleRamp;
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
-struct PlayingSound;
 
 // Per-frame update of the camera controller of an on/off object (looks like a camera rail, a
 // curve or circle whose angle the camera follows): blends the target's point, lets the stick turn the
@@ -1005,8 +985,6 @@ done:
     FindFreeOnOffCameraScreenSpan(self, &sum);
 }
 
-extern f32 g_onOffCameraMoveCooldown;
-extern f32 g_onOffCameraRetryDelay;
 // Checks whether the camera can see five probe points around the target; when it cannot for
 // longer than a delay it queues a camera snap. Skipped while the pad select flag is held, a flag
 // is set or the last move is recent.
@@ -1069,9 +1047,6 @@ f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCan
     return candidate->value;
 }
 
-struct MeshHitSample;
-typedef f32 (*MeshHitWeigh)(void* ctx, void* a, void* b, MeshHitSample* hit);
-void ComputeConstrainedPushOut(void* ctx, s32 count, Collider** objs, MeshHitWeigh fn, f32 r, f32 limit, void* a4, Vec4* origin, Vec4* out);
 // Looks for a camera position that sees the target through free space: from the point from and the
 // wanted position it finds the first free span among the colliders in the box, and when that is
 // blocked tries angles around the target (alternating sides, up to half a turn) to pick the one
@@ -1136,19 +1111,6 @@ void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, 
     }
     PopBackMemoryMark();
 }
-
-// A point of a mesh's tables: a float and a vector (32 bytes).
-struct MeshPoint {
-    f32 f;
-    u8 pad04[0xC];
-    Vec4 v;
-};
-
-// A link of a mesh's tables: the point it starts at and two other links, or none.
-struct MeshLink {
-    MeshPoint* point;
-    MeshLink* next[2];
-};
 
 // Sets a link's other link from its index in the table, -1 for none.
 static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 k)

@@ -68,50 +68,43 @@
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 #include "functions/world.h"
-struct HitRequest;
-struct Mat3;
-struct Matrix3x4;
+#include "script_list.h"
 
-struct ScriptListBuilder;
-struct ScriptValueFilter;
-
-#define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct ScriptScope;
 // A quadword passed by value in one register (TransformMeshToWorld's position).
 typedef u64 Qword128 __attribute__((mode(TI)));
-void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
+
 // An anchor preset (GetAnchorPreset): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
-extern AnchorPreset g_anchorPresets[8];
-// Matched by indexing the end as (u32)e + (i << 6).
 
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-// What class 0x03's slot 69 (CaptureColliderPose) writes of a collider.
-extern "C" void SyncDataCache(s32 a);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-typedef signed int s32;
-typedef unsigned char u8;
 // The comparison HeapSortRecords's heap sort orders its records by.
 typedef s32 (*SortCompareFn)(void* a, void* b);
-// The counts CollectConnectedColliders fills for ProcessColliderGroups (its two lists of connected colliders).
+
 // The two counts CollectConnectedColliders fills, in one local (retail's frame keeps them together).
 struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
+
 // What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
 typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
-// The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
-struct PooledContact;
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// A script list being built (BuildScriptListFromCallback hands one to a getter; AppendPropertyToScriptList appends a value
-// of `type` to it).
-#include "script_list.h"
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// A type and a list of script values: ScriptListContainsValue tells whether a value is among them.
+// The collider's hook as InitColliderMeshMotion builds it: two vectors per vertex, and the three
+// vertex indices of each face.
+struct MeshMotion {
+    Vec4* velocity;
+    Vec4* accel;
+    struct Tri { s32 i[3]; } *tris;
+};
+
+// A row of what ComputeColliderImpulseResponse writes, one per part (Collider::index): the
+// change of velocity and of spin.
+struct ImpulseRow {
+    Vec4 linear;           // 0x00
+    Vec4 angular;          // 0x10
+};
+
+extern "C" f32 Arccosine(f32 x);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
+extern "C" void SyncDataCache(s32 a);
+void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
 
 // The file's .data, in retail's order.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
@@ -780,7 +773,6 @@ void SaveColliderPreviousPosition(Collider* self)
     self->previousPos = self->worldPos;
 }
 
-// What slot 13 of a moved collider is told (kind 3): the collider and where it was.
 // The record a collider's position change hands to its event method (event 3). Its frame slot
 // is 0x30 bytes where placed_object.cpp's MoveNotice, the same event's record there, is 0x20:
 // SetColliderPosition writes only who and before, and leaves the third quadword as it is.
@@ -1226,9 +1218,6 @@ void RemoveColliderAttachment(Collider* o, ColliderAttachment* node)
 tail:
     ClearRootTries(o);
 }
-
-struct Oscillator;
-extern "C" f32 Arccosine(f32 x);
 
 // The rows of m, each turned by r, returned by value (g++'s named return value): each row goes
 // to the result as soon as it is made.
@@ -1775,12 +1764,6 @@ s32 PrepareColliderHit(Collider* self, void* source, HitRequest* offer)
     return 0;
 }
 
-struct MeshMotion {
-    Vec4* velocity;
-    Vec4* accel;
-    struct Tri { s32 i[3]; } *tris;
-};
-
 // Builds the collider's hook: two zeroed vectors per vertex, and the three vertex indices of
 // each face gathered from the edges that bound it, then wound to face along the face's
 // normal.
@@ -2013,8 +1996,6 @@ void ExtractContactsByPartMode(Collider* self, BodyContact** out)
     }
 }
 
-struct TreeNode03;
-
 // Whether the point lies inside the collider: within the bounding radius when flag 0x8000<<25 is
 // set, or inside its plane tree.
 s32 IsPointInsideCollider(Collider* self, Vec4* p)
@@ -2056,13 +2037,6 @@ void NumberColliderParts(Collider* self, s32* index, Collider** list)
 }
 
 ASM_FUNC(func_001BC7F8);
-
-// A row of what ComputeColliderImpulseResponse writes, one per part (Collider::index): the
-// change of velocity and of spin.
-struct ImpulseRow {
-    Vec4 linear;           // 0x00
-    Vec4 angular;          // 0x10
-};
 
 // For one end of a contact, fills the rows (indexed by part) with the change of velocity and spin
 // the unit impulse along the contact makes on that part and each of its ancestors, up to a rigid
@@ -2171,8 +2145,6 @@ struct GroupSolveContact {
     f32 speed;                      // 0xC8
     s32 index;                      // 0xCC
 };
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Solves a group of contacts for a set of parts with the active-set solver (InitActiveSetSolver,
 // RunActiveSetSolver). flags: 4 is a position-correction pass (depths), 1 a solve for the half-step

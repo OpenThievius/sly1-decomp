@@ -112,8 +112,6 @@ struct PooledContact {
     PooledContact* next;    // 0xD0
 };
 
-struct FreeListPool;
-
 // Makes one contact from the pool for two parts (the second may be none): stores the penetration
 // depth, point, normal and kind, the body and the point in each part's frame at both ends, the
 // surface-pair friction and bounce and the vertex and face involved; lets each end's handler
@@ -307,27 +305,6 @@ void MeasurePointToSegment(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist)
     }
     *(u32*)dist = Vu0::ToBits(Vu0::Sqrt(sum));
 }
-
-struct DmaChannel;
-extern DmaChannel* g_vif0Channel;
-extern u8 g_vu0ProgramChain[];
-extern "C" void SyncDataCache(s32 mode);
-struct DmaChannel;
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-
-struct DmaChannel;
-extern DmaChannel* g_vif1Channel;
-extern u8 g_vu1ProgramChain[];
-
-extern "C" void SyncDataCache(s32 mode);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-
-// An edge of a collision mesh (CollisionMesh::edges): its two vertex indices first.
-
-// A face of a collision mesh (CollisionMesh::faces, 0x20 bytes): its plane, then flags (8 marks a face
-// CreateMeshPairContacts has tried).
 
 // A 0x70-byte hit CollectTreeNodeSpans fills (CollectEdgeContacts, AddSweptPartMeshContact) and GroupEdgesByKey
 // sorts: four quads, two floats, two words, the edge it came from and a link.
@@ -745,9 +722,6 @@ struct VertexHit {
     f32 depth;              // 0x30
     u8 pad34[0xC];
 };
-
-struct PlaneTreeNode;
-struct PlaneTreeOutput;
 
 // The squared distance between two points.
 static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)

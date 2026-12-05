@@ -55,15 +55,7 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
-struct ColliderSpan;
-struct PlaneNode;
-struct Vec4;
-
-struct PlacedObject;
-
-struct BaseObject;
-struct Mat3;
-struct Vec4;
+#include "sin_cos_pair.h"
 
 // An agent of the world's list at +0x1CCC (linked at +0xC10), seen as its table of slots:
 // slot 0x50 takes a hit request (ChooseBombRoosterState, HandleBombRoosterObjectEvent).
@@ -81,33 +73,16 @@ struct HitRequestBuffer {
     s32 words[8];
 };
 
-struct Agent;
-
-// What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
-#include "sin_cos_pair.h"
-
-void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
-
-void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
-void ReleaseBombRoosterPair(ChickenHuntManager* self);
-void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
 // The active collider seen as its table of slots: slot 81 (UpdateChickenHuntManager, CountWhackedChicken).
 typedef void (*ColliderSlotFn)(void* self);
 
 struct ColliderSlots { ColliderSlotFn* vtbl; };
 
-struct StateGraph;
-
-void ComputeChickenHuntRates(ChickenHuntManager* self);
-
-void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
 typedef s32 (*ColliderQueryFn)(void* self);
 
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
 
-void ComputeChickenHuntRates(ChickenHuntManager* self);
-typedef void (*TimerDoneFn)(void* self);
-void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
+typedef Chicken* (*TargetOfFn)(Chicken* self);
 
 // The coefficients of a quadratic in the count's fraction (ChickenHuntCurve::Eval).
 struct Quadratic {
@@ -161,6 +136,14 @@ struct BlendedChickenHuntParams {
     Quadratic qA0;
 };
 
+void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
+void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
+void ReleaseBombRoosterPair(ChickenHuntManager* self);
+void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
+void ComputeChickenHuntRates(ChickenHuntManager* self);
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
+void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
+
 // The file's statics (.bss from 0x27C00C).
 static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)
 
@@ -168,8 +151,6 @@ s32 g_chickenGoalPeriod = 4;
 f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
 ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
-
-typedef Chicken* (*TargetOfFn)(Chicken* self);
 
 // Chooses where an agent heads next. In states 12 and 13, every few frames (staggered by its
 // number), it tries 16 directions around the circle and scores each probe point (walls, its

@@ -47,22 +47,6 @@
 #include "functions/world_contacts.h"
 #include "functions/world.h"
 #include "functions/switched_collider.h"
-struct PlacedObject;
-
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct MemoryCard;
-struct ScaledTransform;
-
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-
-extern s32 g_displayMode;
-struct BufferedStream;
-struct Collider;
-void ApplyScaledOffset(ScaledOffsetObject* self);
-void FinishCoinVanish(CoinPickup* self);
 
 // What a pickup tells the world's object (World::keyedObjects[30], its slot 27) or its listener (slot
 // 31): its state and itself.
@@ -97,48 +81,29 @@ struct __attribute__((packed)) CaptionBoxView {
     f32 rate;
 };
 
-void AwardLuckyCharm(World* world);
-void AddLife(void);
-
-extern s32 g_timerCaptionState;
-
-extern s32 g_memoryChecksumFailed;
-struct AssistController;
-extern void* g_sprintHourglass;
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
-void FinishExtraLifeVanish(ExtraLifePickup* self);
-
-extern s32 g_displayMode;
-
-extern void* g_extraLifeCollectEffectParams[28];
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void CollectExtraLife(ExtraLifePickup* pickup);
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-extern u8 g_timerCaptionActive[];
-
-extern f32 g_scatterStagger;
-s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
-struct ValueListObject;
-
 struct __attribute__((aligned(16))) PickupQuad {
     s32 a, b, c, d;
 };
 
-extern f32 g_awardedCharmScreenPoint[4];
-extern PickupQuad g_awardedCharmVelocity;
-s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern s32 g_displayMode;
+extern s32 g_timerCaptionState;
+extern s32 g_memoryChecksumFailed;
+extern void* g_sprintHourglass;
+extern u8 g_timerCaptionActive[];
 
-extern void* g_coinCollectEffectParams[28];
-void CollectCoin(CoinPickup* coin);
+void ApplyScaledOffset(ScaledOffsetObject* self);
+void AwardLuckyCharm(World* world);
+void AddLife(void);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void CollectExtraLife(ExtraLifePickup* pickup);
+s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
+void CollectCoin(CoinPickup* coin);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void RemoveLuckyCharmPickups(World* self);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 ObjectLink g_pickupLinks[5] = {
     { 0, 0x25F, 0x2E4 },
@@ -314,14 +279,6 @@ void StartPickup(Pickup* self)
     }
     self->desc02()->setState(self, self->initialState);
 }
-
-extern f32 g_pickupDragRate;
-extern f32 g_pickupAimZScale;
-extern f32 g_pickupArriveTime;
-extern f32 g_pickupOrbitTarget[4];
-extern f32 g_pickupRollRamp[4];
-extern f32 g_pickupOrbitRamps[12];
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The sources an object's animation gives (slot 0 of each): an offset or a frame, and a spin.
 struct PickupSource;
@@ -556,10 +513,6 @@ struct PickupMeshHit {
     u8 pad24[0x30 - 0x24];
 };
 
-struct FaceRef;
-struct CollisionMesh;
-struct MeshHitEntry;
-
 // Bounces the pickup off the surfaces around it: gathers the colliders in a box of its collision
 // radius, finds the nearest triangle hit among the eligible ones and reflects its motion off that
 // surface's normal.
@@ -686,11 +639,6 @@ s32 HandlePickupContact(Pickup* self, ObjectEvent* ev)
     return 1;
 }
 
-extern f32 g_pickupGlintInterval;
-void BouncePickupOffSurfaces(Pickup* self);
-void CollectPickupNearPlayer(Pickup* self);
-void RemoveLuckyCharmPickups(World* self);
-
 // Per-frame update of a pickup: updates the placed object and moves it, and does what its state
 // asks (see the cases). As its face turns past the camera's plane it may (by glintChance, at most
 // once per g_pickupGlintInterval) start an effect at the anchor on the side the camera faces.
@@ -800,13 +748,11 @@ void UpdatePickup(Pickup* self, f32 dt)
     ClearRootTries(self);
 }
 
-// States 4 and 5 scale the drawn object by a curve of the time in the state: each arm evaluates
-// it and splats it itself, so cross-jumping leaves only the arms' own loads in them.
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // Draw hook that scales an awarded lucky charm: while orbiting the scale grows (over
 // g_pickupGrowTime seconds from the state's start) or shrinks and is applied to the draw
-// transform; does nothing for objects flagged hidden (bit 32).
+// transform; does nothing for objects flagged hidden (bit 32). States 4 and 5 scale the drawn
+// object by a curve of the time in the state: each arm evaluates it and splats it itself, so
+// cross-jumping leaves only the arms' own loads in them.
 void ApplyPickupScale(Pickup* self, void* camera, void* transform)
 {
     if (self->flags & (1ULL << 32)) return;
@@ -853,7 +799,6 @@ void ApplyPickupScale(Pickup* self, void* camera, void* transform)
     ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
 }
 
-struct StateGraph;
 // The pickup's state setter (slot 47; the subclasses' setters end in it): leaving a state that has
 // no motion of its own (none, gone, orbiting, arriving) takes up the object's position and
 // velocity; then it sets the new state's motion, enables or disables the class 0x75 object, hides
@@ -1319,8 +1264,6 @@ struct PickupCandidate {
     Pickup* obj;
 };
 
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-
 // Fills out with up to max pickups of class kind from the pool of dropped ones (Pickup::pooled):
 // gone ones first, then the farthest from the viewer (the player, or else the camera), so a pickup
 // still in view is reused last. Returns how many.
@@ -1558,8 +1501,6 @@ void InitNitroPickup(NitroPickup* self)
     InitPickup(self);
     self->collectible = 0;
 }
-
-extern f32 D_00261BE4;
 
 // A race vehicle (class 0x19) whose mesh touches the nitro takes it: the nitro is thrown along the
 // vehicle's velocity (never downward), tells its listener, plays sound 0x2C and is gone, and the

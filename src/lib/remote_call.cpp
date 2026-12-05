@@ -97,13 +97,47 @@ struct RemoteCallState {
     s32 f3C;
 };
 
-s32 g_remoteCallsReady = 0;
+// A queued request of the server (QueueServerRequest): the packet's words, and at 0x40 the list it is
+// queued on (its first and last entries at 0x0C and 0x10, the thread to wake at 0x00).
+struct ServerRequestEntry {
+    s32 threadId;
+    s32 threadBusy;
+    s32 f08;
+    s32 firstQueued;
+    s32 lastQueued;
+    s32 f14;
+    s32 f18;
+    s32 client;             // 0x1C: the request packet's client (QueueServerRequest copies it)
+    s32 senderPacket;       // 0x20: the request packet's self word, the sender's packet
+    s32 cmd;                // 0x24: the request packet's command
+    s32 recvAddr;
+    s32 recvBytes;
+    s32 wantsReply;
+    s32 flags;              // 0x34: the request packet's flags word
+    s32 f38;
+    s32 next;
+    ServerRequestEntry* list;
+};
 
-static u8 D_00626000[0x800];
-static u8 D_00626800[0x800];
-static u8 D_00627000[0x800];
-static RemoteCallState g_remoteCallState;
+// The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the entry it was
+// assigned at 0x34.
+struct ServerRequestPacket {
+    u32 head[4];            // 0x00: the channel's header
+    s32 flags;              // 0x10
+    s32 self;               // 0x14: the sender's own address of the packet
+    s32 id;                 // 0x18
+    s32 client;             // 0x1C
+    s32 cmd;                // 0x20
+    s32 sendBytes;
+    s32 recvAddr;
+    s32 recvBytes;
+    s32 wantsReply;
+    ServerRequestEntry* serverEntry;
+};
 
+typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
+
+// The kernel's system calls.
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 extern "C" s32 NewSemaphore(SemaphoreParams* params);
@@ -112,16 +146,21 @@ extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
-struct CommandPacket;
-struct CommandChannel;
-typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
+// The command channel's, and this file's handlers, which InitRemoteCalls installs.
 extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
 void HandleRemoteCallReply(RemoteCallPacket* reply);
 void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools);
-void QueueServerRequest(struct ServerRequestPacket* self);
+void QueueServerRequest(ServerRequestPacket* self);
 void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
+
+s32 g_remoteCallsReady = 0;
+
+static u8 D_00626000[0x800];
+static u8 D_00626800[0x800];
+static u8 D_00627000[0x800];
+static RemoteCallState g_remoteCallState;
 
 extern "C" void InitRemoteCalls(s32 mode)
 {
@@ -348,44 +387,6 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     FreeRequestPacket(packet);
     return -2;
 }
-
-// A queued request of the server (QueueServerRequest): the packet's words, and at 0x40 the list it is
-// queued on (its first and last entries at 0x0C and 0x10, the thread to wake at 0x00).
-struct ServerRequestEntry {
-    s32 threadId;
-    s32 threadBusy;
-    s32 f08;
-    s32 firstQueued;
-    s32 lastQueued;
-    s32 f14;
-    s32 f18;
-    s32 client;             // 0x1C: the request packet's client (QueueServerRequest copies it)
-    s32 senderPacket;       // 0x20: the request packet's self word, the sender's packet
-    s32 cmd;                // 0x24: the request packet's command
-    s32 recvAddr;
-    s32 recvBytes;
-    s32 wantsReply;
-    s32 flags;              // 0x34: the request packet's flags word
-    s32 f38;
-    s32 next;
-    ServerRequestEntry* list;
-};
-
-// The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the entry it was
-// assigned at 0x34.
-struct ServerRequestPacket {
-    u32 head[4];            // 0x00: the channel's header
-    s32 flags;              // 0x10
-    s32 self;               // 0x14: the sender's own address of the packet
-    s32 id;                 // 0x18
-    s32 client;             // 0x1C
-    s32 cmd;                // 0x20
-    s32 sendBytes;
-    s32 recvAddr;
-    s32 recvBytes;
-    s32 wantsReply;
-    ServerRequestEntry* serverEntry;
-};
 
 // Appends an incoming request to its server's list and, when the server's thread is idle, wakes it
 // with QueueThreadRequest.

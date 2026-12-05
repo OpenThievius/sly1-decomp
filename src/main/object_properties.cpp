@@ -43,29 +43,19 @@
 #include "functions/placed_object.h"
 #include "functions/value_pools.h"
 #include "functions/buffered_stream.h"
-struct HomogeneousMatrix;
+#include "dma_channel.h"
+#include "script_list.h"
 
-struct ScriptListBuilder;
-struct ScriptValueFilter;
+struct ScriptScope;
+struct MarkEntry;
+struct MarkStacks;
 
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val);
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-typedef signed int s32;
-typedef unsigned char u8;
 // An entry of World::scriptEntries: an expression read from the level and the scope it was evaluated in
 // (0 until EvalScriptEntry evaluates it).
-struct ScriptScope;
 struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
-extern u8 g_markStacks[];
-struct MarkEntry;
-struct MarkStacks;
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
+
 // A property's getter (PropertyDescriptor::getter with flags 4, or the method at that offset of
 // the object's table): fills `out` with the value of `obj`.
 typedef void (*PropertyGetter)(void* obj, void* out);
@@ -73,18 +63,33 @@ typedef void (*PropertyGetter)(void* obj, void* out);
 // of the object's table): stores `value` into `obj`.
 typedef void (*PropertySetter)(void* obj, s32 value);
 typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix, object and 0x2000 kinds take the payload's pointer
-ScriptValue* WritePropertyValue(ScriptValue* out, void* base, PropertyDescriptor* d, ScriptValue* val);
+
 // A DMA tag of a chain (two doublewords; StartToSprChain writes the first).
 struct DmaTag { u64 lo; u64 hi; };
+
+// The payloads of script values of kind 10 and 11 (two and three words), copied word by word.
+struct ScriptPair { s32 w[2]; };
+struct ScriptTriple { s32 w[3]; };
+
+extern u8 g_markStacks[];
 // The tags of the two transfers' chains (8 each, read uncached).
 extern DmaTag g_sprChainTagsA[8];
 extern DmaTag g_sprChainTagsB[8];
+extern u32 g_scriptStreamExtras;
 
-// One of the two scratchpad transfer buffers (g_sprTransfers; g_sprTransferIndex picks the current one):
-// StartToSprChain sends up to 8 blocks into the scratchpad by a DMA chain, StartFromSprChain sends
-// them back to memory.
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
+extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+extern "C" void StartDmaChainToMemory(DmaChannel* ch);
+extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
+ScriptScope* NewScriptScope(void);
+ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
+// Declared void on purpose, although the definition (script_machine.cpp) returns ret: as
+// SetExtraObjectProperty in base_object.cpp, the original returned a ScriptValue by value, a
+// call GCC 2.95 makes with no value register. Declared ScriptValue*, the call becomes a
+// `call_value` setting v0 and the second scheduling pass swaps `lw a1,0(v0)` and `lw a2,4(v0)`
+// in EvalScriptEntry; world.cpp's caller compiles the same either way.
+void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 
 // Transfer i's record, cleared, with its tags read uncached (0x20000000) and its first tag's
 // scratchpad address: the static initialiser (ConstructScratchpadTransfers) builds the two in a temporary and
@@ -97,55 +102,12 @@ static inline SprTransfer MakeSprTransfer(s32 i)
     transfer.base = 0x70000000 + i * 0x2000;
     return transfer;
 }
-#include "dma_channel.h"
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" void StartDmaChainToMemory(DmaChannel* ch);
-// A script list being built (BuildScriptListFromCallback hands one to a getter; AppendPropertyToScriptList appends a value
-// of `type` to it).
-#include "script_list.h"
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// (if/else with the small path first moved $s0/$s1)
-ScriptValue *ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* desc);
-ScriptScope* NewScriptScope(void);
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
-struct ScriptScope;
-struct ScriptValue;
-ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
-extern u32 g_scriptStreamExtras;
 
-// Declared void on purpose, although the definition (script_machine.cpp) returns ret: as
-// SetExtraObjectProperty in base_object.cpp, the original returned a ScriptValue by value, a
-// call GCC 2.95 makes with no value register. Declared ScriptValue*, the call becomes a
-// `call_value` setting v0 and the second scheduling pass swaps `lw a1,0(v0)` and `lw a2,4(v0)`
-// in EvalScriptEntry; world.cpp's caller compiles the same either way.
-void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
-// A type and a list of script values: ScriptListContainsValue tells whether a value is among them.
-
-// The payloads of script values of kind 10 and 11 (two and three words), copied word by word.
-struct ScriptPair { s32 w[2]; };
-struct ScriptTriple { s32 w[3]; };
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-void LoadScriptEntryTable(World* self, BufferedStream* stream);
-ScriptScope* GetScriptEntryScope(s32 index, World* self);
-ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
-PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key);
-ScriptValue* BuildScriptListFromCallback(ScriptValue* self, void* ctx, s32 type, PropertyGetter cb);
-ScriptValue* ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* desc);
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
-s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val);
-ScriptValue* StoreScriptArguments(ScriptValue* out, s32 n, ScriptValue* args, const u32* kinds, void** dsts);
-ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals);
-ScriptValue* GetObjectProperty(ScriptValue* self, BaseObject* object, s32 id);
-ScriptValue* UpdateObjectProperty(ScriptValue* self, BaseObject* object, s32 key, ScriptValue* value);
-ScriptValue* AddObjectProperty(ScriptValue* self, BaseObject* object, s32 key, ScriptValue* value);
-ScriptValue* SetExtraObjectProperty(ScriptValue* self, BaseObject* object, s32 key, ScriptValue* value);
-ScriptValue* StoreScriptArgumentsVa(ScriptValue* ret, s32 count, ScriptValue* args, const void* kinds, ...);
-void StartToSprChain(s32 size, ...);
-void StartFromSprChain(void* first, ...);
+// The two scratchpad transfer buffers (g_sprTransferIndex picks the current one): StartToSprChain
+// sends up to 8 blocks into the scratchpad by a DMA chain, StartFromSprChain sends them back to
+// memory.
 SprTransfer g_sprTransfers[2] = { MakeSprTransfer(0), MakeSprTransfer(1) };
 s32 g_sprTransferIndex = 0;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Reads a world's script entry table from a stream: the count and the expression chain of each
 // entry (skipping the extra blocks when the stream carries them), then makes the world's script

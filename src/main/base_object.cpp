@@ -39,7 +39,25 @@
 #include "functions/world.h"
 #include "functions/warp_menu.h"
 #include "color_quad.h"
-struct Mat3;
+
+struct __attribute__((packed)) PairValuePayload { u64 bits; };
+
+// The script function RunScriptEventHandler calls (the value of a script variable): the scope it was
+// made in, its parameters, its body.
+struct ScriptParam { s32 unused00; s32 name; ScriptParam* next; };
+
+struct ScriptParams { s32 pad0; s32 selfName; ScriptParam* head; };
+
+struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 pad8; s32 padC; void* body; };
+
+struct LinePoints { f32 fullAt; f32 zeroAt; };
+
+extern u8 g_markStacks[];
+extern const s32 g_scriptEventOffsets[];
+extern s32 g_scriptEventPairs[];
+extern u8 g_coneProgramMode0[];
+extern u8 g_coneProgramMode1[];
+extern u8 g_coneProgramMode23[];
 
 // Declared void on purpose, although the definition (object_properties.cpp) returns self. The
 // original returned a ScriptValue by value: retail's callers here construct the argument
@@ -52,40 +70,9 @@ struct Mat3;
 // callers in script_machine.cpp compile the same either way. The project calls the value's class
 // through free functions (include/script_value.h), so the no-value call is spelled void.
 void SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
-
 ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals);
-
-struct ValueRange;
-
-struct __attribute__((packed)) PairValuePayload { u64 bits; };
-
-extern u8 g_markStacks[];
-
-struct MarkStacks;
-
-struct MarkEntry;
-
-struct EffectEndHook;
-struct World;
-
-// The script function RunScriptEventHandler calls (the value of a script variable): the scope it was
-// made in, its parameters, its body.
-struct ScriptParam { s32 unused00; s32 name; ScriptParam* next; };
-
-struct ScriptParams { s32 pad0; s32 selfName; ScriptParam* head; };
-
-struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 pad8; s32 padC; void* body; };
-
-extern const s32 g_scriptEventOffsets[];
-extern s32 g_scriptEventPairs[];
-
 extern "C" f32 Cosine(f32 x);
-
-struct LinePoints { f32 fullAt; f32 zeroAt; };
-
 extern "C" f32 Tangent(f32 x);
-
-extern "C" f32 Cosine(f32 x);
 
 // Runs the class's methods 1 and 2 in turn.
 void InitObject(BaseObject* self)
@@ -795,10 +782,6 @@ void NoteConeVolumeLightingChange(ConeVolume* self)
     }
 }
 
-extern u8 g_coneProgramMode0[];
-extern u8 g_coneProgramMode1[];
-extern u8 g_coneProgramMode23[];
-
 // Rebuilds the cone volume's vertex-unit packet after a change: picks its shape (0, 1 or 2 by
 // which angles and levels are non-zero), writes its colour, the lines fitted through its angle
 // and level samples, the mode's direction or range data and starts the mode's VU program.
@@ -1027,8 +1010,6 @@ void UpdateConeVolumeTangents(ConeVolume* self)
     self->innerRatioRoot = Fpu::Sqrt(self->innerRatioX);
     self->innerRatioRootEnd = 1.0f;
 }
-
-struct ValueListObject;
 
 // Updates the mask of which value leaves the cone volume touches: all of them in mode 0, those
 // within rangeMax of the volume in mode 1, and in modes 2 and 3 those within the sphere that

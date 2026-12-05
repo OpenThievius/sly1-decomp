@@ -42,11 +42,6 @@
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
 #include "functions/pose_source.h"
-struct Mat3;
-
-struct WeightCurve;
-
-struct HitRequest;
 
 // The file's .data, 0x264230 to 0x264260, in retail's order.
 ObjectLink g_pathSpeedColliderLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };

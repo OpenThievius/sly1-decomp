@@ -56,20 +56,54 @@
 #include "functions/script_machine.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
-struct GraphQueryOwner;
-
-struct World;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
-struct TargetBinding;
 
 // A quadratic in t (c[0] + t * (c[1] + t * c[2])) on 16 bytes, as in hit_count_collider: the file's
 // .data starts on 16 (0x274C18 to 0x274C20 is padding after the previous file's), and 0x274C54
 // to 0x274C5F is the quadratic's own.
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
+
+struct AgentLinks {
+    u8 pad00[0x50];
+    s32 state;              // 0x50
+    u8 pad54[0x58 - 0x54];
+    s32 count;              // 0x58
+    Agent* found[16];       // 0x5C
+};
+
+// What a state change tells the script (event 15): the old state and where the new one is.
+struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
+
+// What HandleAgentNotification is handed with a notification: the sender first, then a time or
+// an object, then an event code.
+struct AgentNotification {
+    void* source;           // 0x00
+    union {
+        f32 time;           // 0x04
+        void* obj;          // 0x04
+    };
+    s32 code;               // 0x08
+};
+
+// The 48-byte record CreateStateResetGroup makes for a group of StateResetObject objects: the keeper at +0x2C.
+struct ItemTimeoutGroup {
+    u8 pad0[0x2C];
+    void* keeper;           // 0x2C
+};
+// What GatherAnimationEventObjects hands back for one agent: the objects and their count.
+struct GatheredStateResetObjects {
+    s32 count;
+    StateResetObject** items;
+};
+
+typedef void (*AgentMotionFn)(void* self, Agent* agent, s32 a, s32 b, Vec4* out, f32 t, f32 u);
+typedef void (*AgentSlotFn)(Agent* self);
+
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern f32 g_contactSideSigns[];
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 Arccosine(f32 x);
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
 // The file's .data, in retail's order; its assembly reads the quadratics.
 s32 g_agentLoadLinks[4] = { 2, 0x195, 0x87C, 0 };
@@ -99,8 +133,6 @@ f32 g_guardLoseTargetDelayRange[2] = { 0.0f, 0.3f };
 float g_guardSquadSearchSpacing[2] = {700.0f, 0.0f};
 float g_guardSquadSearchAngleJitter[2] = {-0.200000003f, 0.200000003f};
 PaddedQuadratic g_guardSquadSearchRadiusScale = { { 0.800000012f, 1.20000005f, 0.0f } };
-
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
 // Set-up of a new agent after the turning collider's: state and path graph id are none (-1), the
 // target range is up to 300, the retarget delay 0.2 to 0.5 s, the angle limit 0.1745 rad (10
@@ -152,9 +184,6 @@ void InitAgent(Agent* self)
     self->contactValue = 1.25f;
     self->turnsToPush = on;
 }
-
-struct BufferedStream;
-struct Collider;
 
 // Slot 10 of the agent: loads the collider, resolves its links and then the state and secondary
 // clips.
@@ -341,9 +370,6 @@ static inline void StoreScaledQuadword(Vec4* dst, f32 k, u8* p)
     CopyQuadword((u128*)&u, p);
     StoreQuadword((u128*)dst, ScaleQuadword(tv, u));
 }
-extern "C" f32 Arccosine(f32 x);
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-typedef void (*AgentMotionFn)(void* self, Agent* agent, s32 a, s32 b, Vec4* out, f32 t, f32 u);
 
 // The agent's per-step motion: while following a clip's own motion it pushes along the clip's root
 // motion; with a pitch it steers by the turn blend; during an arrival time it follows a Hermite
@@ -469,16 +495,6 @@ void FaceAgentFromAnimationMotion(Agent* self)
     f32 y = out[1];
     SetAgentFacingAngles(self, out[0], y);
 }
-
-extern f32 g_contactSideSigns[];
-
-struct AgentLinks {
-    u8 pad00[0x50];
-    s32 state;              // 0x50
-    u8 pad54[0x58 - 0x54];
-    s32 count;              // 0x58
-    Agent* found[16];       // 0x5C
-};
 
 static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
 {
@@ -1121,9 +1137,6 @@ void UpdateAgentState(Agent* self)
     }
 }
 
-// What a state change tells the script (event 15): the old state and where the new one is.
-struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
-
 // Moves the agent to a new state: clears the change-request bit, calls the leave and enter slots
 // (0x5B, 0x5C) around storing the state and its game clock time, and raises script event 15 with
 // the old and new state.
@@ -1211,8 +1224,6 @@ void LeaveAgentState(Agent* self, s32 mode)
         self->requestBits &= ~2;
     }
 }
-
-struct AssistController;
 
 // Set-up on entering the agent's new state: follows the state's secondary clip as the mesh, does
 // the per-state work (a main player in state 1, the coin drop, flag bit, fade-out and contact change
@@ -1379,9 +1390,6 @@ void EnterAgentState(Agent* self, s32 evt, Animation* clipOverride)
 // The state of the agent's keeper (3 when it has none).
 s32 GetGuardSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return ((GuardSquad*)self->squad)->state; }
 
-#include "object_message.h"
-struct HitRequest;
-
 // The agent's reaction to a hit on an object: ignored while requests are blocked or the object is
 // in the target pool; otherwise the generic handler runs. When the hit counts, the agent turns away
 // from the push, changes to state 16 (if it has hits left) or 11, tells its member group the hit
@@ -1435,8 +1443,6 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     return handled;
 }
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 // Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds an event from
 // the request (its source, an attack kind from the request's kind, the agent as target at its
 // position) and returns whether an object takes it.
@@ -1488,8 +1494,6 @@ void ApplyPendingAgentChanges(Agent* self)
         ChangeAgentState(self, self->requestedState, 0);
     }
 }
-
-struct ValueRange;
 
 // Starts a leap to the next path point (or the last): works out the flight time from the distance
 // (clamped through the range at +0xB9C, times fB98) and the launch velocity that lands there under
@@ -1570,19 +1574,6 @@ ret1:
 ret0:
     return 0;
 }
-
-// What HandleAgentNotification is handed with a notification: the sender first, then a time or
-// an object, then an event code.
-struct AgentNotification {
-    void* source;           // 0x00
-    union {
-        f32 time;           // 0x04
-        void* obj;          // 0x04
-    };
-    s32 code;               // 0x08
-};
-
-typedef void (*AgentSlotFn)(Agent* self);
 
 // The agent's message handler, after the switched collider's: kind 5 (an animation player ended)
 // ends the state clip or clears the main clip, 0x15 and 0x16 take a state object in and out of
@@ -2114,9 +2105,6 @@ void AddAgentStateTrigger(Agent* self, StateTrigger* value)
 // in one group to carry a blend over.
 void AddAgentClipGroup(Agent* self, s32 a, s32 b, s32 c, s32 d) { if ((u32)self->clipGroupCount < 8) { AgentClipGroup* e = &self->clipGroups[self->clipGroupCount]; self->clipGroupCount++; e->ids[0] = a; e->ids[1] = b; e->ids[2] = c; e->ids[3] = d; } }
 
-struct FaceRef;
-struct PooledContact;
-
 // The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
 // own target (or a parentless object of kind 0x4C), adds the mesh contacts between each attached
 // mesh key object and the other collider into hitContacts, which DeliverAgentAttackHits reads.
@@ -2469,17 +2457,6 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
 }
 
-// The 48-byte record CreateStateResetGroup makes for a group of StateResetObject objects: the keeper at +0x2C.
-struct ItemTimeoutGroup {
-    u8 pad0[0x2C];
-    void* keeper;           // 0x2C
-};
-// What GatherAnimationEventObjects hands back for one agent: the objects and their count.
-struct GatheredStateResetObjects {
-    s32 count;
-    StateResetObject** items;
-};
-
 // Groups the state objects that the members' main clips refer to: for each member agent it gathers
 // the objects its clip triggers and gives each its own timeout group (owned by the keeper), putting
 // objects with the same id (groupId) of later members into the same group.
@@ -2569,10 +2546,6 @@ void UpdateGuardSquad(GuardSquad* self)
         }
     }
 }
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // Chooses the squad's next state (0, 1 or 2) from whether any member is free: state 0 goes to
 // 2 when one is (with a sound if no member is of kind 9), state 1 to 2 when one is free or to 0
@@ -2668,8 +2641,6 @@ void SetGuardSquadTriggerStates(GuardSquad* self, s32 mode)
         SetStateTriggerStateFromMessage(self->triggers[i], mode);
     }
 }
-
-struct SoundLevelEntry;
 
 // Changes the squad's state. Leaving 2 removes its sound level and gives each member a random
 // state-8 deadline; leaving 1 gives each a random state-6 deadline. Entering 2 pushes the sound

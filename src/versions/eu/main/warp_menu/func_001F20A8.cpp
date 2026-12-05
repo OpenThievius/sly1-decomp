@@ -6,7 +6,6 @@
 extern f32 D_eu_0027FDA0[];
 extern char D_eu_0024FAF8[];
 extern char D_eu_0024FB00[];
-void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
 
 // PAL's layout (PalLayoutBuilder), its vertical alignment set through PAL's own setter.

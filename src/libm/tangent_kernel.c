@@ -5,6 +5,8 @@
 #include "common.h"
 #include "float_bits.h"
 
+f32 AbsoluteValue(f32 x);
+
 static const f32 g_one = 1.0f;
 static const f32 g_quarterPiHead = 7.8539812565e-01f;
 static const f32 g_quarterPiTail = 3.7748947079e-08f;
@@ -14,8 +16,6 @@ static const f32 g_tanCoefficients[] = {
     2.4646313977e-04f, 7.8179444245e-05f, 7.1407252108e-05f, -1.8558637748e-05f,
     2.5907305826e-05f,
 };
-
-f32 AbsoluteValue(f32 x);
 
 /* Tangent of x + y for |x| up to about pi/4 (sign = 1), or minus the reciprocal for the odd
  * quadrants (sign = -1), from a polynomial of degree 13 in x squared. */

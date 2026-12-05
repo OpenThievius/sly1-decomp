@@ -26,6 +26,58 @@ typedef struct ReadTail {
     u8 src1[0x40];
 } ReadTail;
 
+/* A read's request: where and how many sectors, the buffer, the read mode's three bytes, and
+ * where the IOP puts the tail and the result. */
+typedef struct ReadRequest {
+    s32 lsn;
+    s32 sectors;
+    void* buffer;
+    u8 tries;
+    u8 speed;
+    u8 pattern;
+    u8 pad0F;
+    u8* tail;
+    u32* result;
+} ReadRequest;
+
+/* The read mode: tries, speed and the sector pattern (2048, 2328 or 2340 bytes). */
+typedef struct ReadMode {
+    u8 tries;
+    u8 speed;
+    u8 pattern;
+} ReadMode;
+
+struct CommandPacket;
+struct CommandChannel;
+typedef void (*CommandHandler)(struct CommandPacket* packet, struct CommandChannel* channel);
+
+s32 ScheduleAlarm(u16 ticks, void (*handler)(s32, u16, s32), s32 arg);
+s32 GetCurrentThreadId(void);
+s32 QueryThreadStatus(s32 thread, void* status);
+s32 NewSemaphore(SemaphoreParams* param);
+s32 FreeSemaphore(s32 sema);
+s32 PostSemaphore(s32 sema);
+s32 PostSemaphoreFromInterrupt(s32 sema);
+s32 AwaitSemaphore(s32 sema);
+s32 TrySemaphore(s32 sema);
+void PrintBuffered(const char* fmt, ...);
+void InitRemoteCalls(s32 mode);
+s32 DisableInterrupts(void);
+s32 EnableInterrupts(void);
+void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
+void ClearCommandHandler(s32 cmd);
+void WriteBackDataCacheRange(void* start, s32 size);
+
+void WakeDiscWaiter(s32 id, u16 time, s32 sema);
+void EndDiscCommand(s32* code);
+void CopyDiscReadTail(ReadTail* tail);
+void CreateDiscSemaphores(void);
+void RunDiscCallback(void);
+s32 BeginDiscNCommand(s32 command);
+s32 SyncDiscNCommand(s32 mode);
+s32 SyncDiscSCommand(s32 mode);
+s32 BeginDiscSCommand(s32 command);
+
 /* The .data starts on 64 bytes (0x14 bytes of padding after the DMA library's); the words the
  * end callback writes in the interrupt (whether a command is busy, its status) are volatile. */
 char g_discLibraryIdentification[16] __attribute__((aligned(64))) = "PsIIlibcdvd 2420";
@@ -68,36 +120,6 @@ static RemoteCallClient g_discModeClient;
 static s32 g_discInitModeBuffer[4] __attribute__((aligned(64)));
 /* What WaitDiscReady sends: its one word, in a buffer that runs to the pad library's .bss. */
 static s32 g_discModeBuffer[12];
-
-s32 ScheduleAlarm(u16 ticks, void (*handler)(s32, u16, s32), s32 arg);
-s32 GetCurrentThreadId(void);
-s32 QueryThreadStatus(s32 thread, void* status);
-s32 NewSemaphore(SemaphoreParams* param);
-s32 FreeSemaphore(s32 sema);
-s32 PostSemaphore(s32 sema);
-s32 PostSemaphoreFromInterrupt(s32 sema);
-s32 AwaitSemaphore(s32 sema);
-s32 TrySemaphore(s32 sema);
-void PrintBuffered(const char* fmt, ...);
-void InitRemoteCalls(s32 mode);
-s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
-struct CommandPacket;
-struct CommandChannel;
-typedef void (*CommandHandler)(struct CommandPacket* packet, struct CommandChannel* channel);
-void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
-void ClearCommandHandler(s32 cmd);
-void WriteBackDataCacheRange(void* start, s32 size);
-
-void WakeDiscWaiter(s32 id, u16 time, s32 sema);
-void EndDiscCommand(s32* code);
-void CopyDiscReadTail(ReadTail* tail);
-void CreateDiscSemaphores(void);
-void RunDiscCallback(void);
-s32 BeginDiscNCommand(s32 command);
-s32 SyncDiscNCommand(s32 mode);
-s32 SyncDiscSCommand(s32 mode);
-s32 BeginDiscSCommand(s32 command);
 
 /* The alarm handler of WaitDiscTicks: posts the waiter's semaphore and ends the handler. */
 void WakeDiscWaiter(s32 id, u16 time, s32 sema)
@@ -234,6 +256,7 @@ s32 InstallDiscCallbackHandler(void)
 }
 
 LINKER_REMNANT(func_002030B8);
+
 /* The messages of functions the linker stripped, which no code reads. */
 const char D_0024F560[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
 const char D_0024F588[] = "Libcdvd bind err CdSearchFile\n";
@@ -552,27 +575,6 @@ s32 GetDiscReadPosition(void)
         return *(u32*)((u32)g_discReadResult | 0x20000000);
     return 0;
 }
-
-/* A read's request: where and how many sectors, the buffer, the read mode's three bytes, and
- * where the IOP puts the tail and the result. */
-typedef struct ReadRequest {
-    s32 lsn;
-    s32 sectors;
-    void* buffer;
-    u8 tries;
-    u8 speed;
-    u8 pattern;
-    u8 pad0F;
-    u8* tail;
-    u32* result;
-} ReadRequest;
-
-/* The read mode: tries, speed and the sector pattern (2048, 2328 or 2340 bytes). */
-typedef struct ReadMode {
-    u8 tries;
-    u8 speed;
-    u8 pattern;
-} ReadMode;
 
 /* Starts a read of sectors into a buffer, the buffer and the request written back from the
  * data cache first; the end callback copies the tail. */

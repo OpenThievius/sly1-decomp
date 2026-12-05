@@ -65,25 +65,17 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
-struct BufferedStream;
-struct MemoryCard;
-struct ScaledTransform;
-struct Mat4A;
-// Types other files define, named by the parameters of their functions declared here.
 
-struct AssistController;
 // A descriptor slot called by its index (the slots past class 0x01's, whose types the
 // descriptors give differently).
 typedef s32 (*SlotTest)(void* self);
 typedef void (*SlotFn)(void* self);
-struct StateWalker;
-struct StateGraph;
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-struct FlagTable;
 typedef void (*SlotFnInt)(void* self, s32 a);
-extern s32 D_00270454;
-extern s32 g_memoryChecksumFailed;
-struct PlayingSound;
+
+// A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
+// point table at 0xA8 and the record table at 0xC4.
+struct GridCell { s32 corner[4]; };
+
 // A list walk's frame (as ListFrame), pushed by its constructor.
 struct ListWalkFrame {
     s32 list; s32 cursor; s32 link; s32 prev;
@@ -95,15 +87,8 @@ struct ListWalkFrame {
         *(s32*)&g_activeListFrames = (s32)this;
     }
 };
-// A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
-// point table at 0xA8 and the record table at 0xC4.
-struct GridCell { s32 corner[4]; };
-struct LoadStream;
-struct BufferedStream;
-struct BufferedStream;
-struct CollisionMesh;
+
 // A list walk's frame (as ListFrame) that pushes itself and pops itself when it goes.
-struct ListWalker;
 struct ListWalker {
     ObjectList *list;
     s32 *cur;
@@ -125,7 +110,12 @@ struct ListWalker {
         return n;
     }
 };
-struct BlendAnimation;
+
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern s32 D_00270454;
+extern s32 g_memoryChecksumFailed;
+
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The file's .data, in retail's order. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
 // UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle, g_gathererTurnRamp and g_gathererApproachCurve by StepObjectGatherer and
@@ -707,8 +697,6 @@ struct SpinKeyframe {
     u8 from[0x10];          // 0x40
     u8 to[0x10];            // 0x50
 };
-
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -1391,6 +1379,7 @@ struct GatherCandidate {
     u8 pad1C[0x40 - 0x1C];
     Vec4 pos;              // 0x40
 };
+
 // Physics step of the gatherer: after the collider step it turns toward its wander point (state 1)
 // or its candidate's point (state 2) in the horizontal plane, and otherwise steers its rotation
 // toward zero.
@@ -1422,7 +1411,6 @@ void StepObjectGatherer(ObjectGatherer* self, f32 dt)
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link.
-
 template <class T> struct NextInList {
     static T* Of(ListFrame* it)
     {

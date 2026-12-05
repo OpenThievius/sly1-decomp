@@ -2,8 +2,6 @@
 #include "pal_screen_element.h"
 // PAL: the open flag and the mode of each element are at 0x56C and 0x560 (US 0x25C, 0x250).
 
-extern s32 g_displayMode;
-
 s32 IsArcDrawAllowed(void)
 {
     s32 m;

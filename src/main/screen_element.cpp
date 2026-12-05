@@ -44,86 +44,6 @@
 #include "functions/base_object.h"
 #include "functions/font.h"
 #include "functions/game_progress.h"
-struct BaseObject;
-struct Mat3;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct BackgroundJob;
-
-extern void* const g_screenElements[];
-
-// The font object's calls.
-struct Font;
-struct PacketWriter;
-struct TextBoxLayout;
-struct Vec4U;
-
-void StepTimer(TimerElement* self, f32 value);
-
-extern Font* g_defaultFont;
-
-extern ElementPlaceTable g_elementPlaces;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
-
-extern s8 g_fontEscapeKeys[];
-extern u8 g_charClassFlags[];
-
-void DrawCyclingGlyphElement(u8* a);
-extern Quadratic16 g_slideEaseOutCoefficients;
-
-extern s32 g_pathFollowerTallyGoal;
-
-struct PlayingSound;
-
-void DrawScreenElementText();
-f32 GetScreenElementSlideInTime();
-f32 GetScreenElementHoldTime();
-f32 GetScreenElementSlideOutTime();
-void ResetScreenElement();
-void ShowScreenElement();
-void HideScreenElement();
-void SetScreenElementClock();
-s32 AreScreenElementsTogether();
-void SetScreenElementText();
-void SetScreenElementMode();
-void UpdateCounterCaption();
-void InitGauge();
-void DrawGauge();
-void InitPointerTextCaption();
-void SetElementTextAfterSlideOut();
-void SetElementModeApplyingPendingText();
-s32 AreElementsTogetherOrPending();
-void ShowElementUnlessTextPending();
-void HideElementOrDropPendingText();
-void DrawSlidingGlyphElement();
-void InitCopiedTextCaption();
-void SetElementTextCopiedAfterSlideOut();
-void SetElementModeApplyingCopiedText();
-void ShowElementUnlessCopiedTextPending();
-void HideElementOrDropCopiedText();
-void DrawMessageElement();
-void InitHintGlyphElement();
-void UpdateHintGlyphElement();
-void DrawHintGlyphElement();
-void InitTitleElement();
-void DrawTitleElement();
-void InitPromptElement();
-void SetElementModeRebuildingText();
-void UpdatePromptElement();
-void DrawPromptElement();
-void InitLetterboxElement();
-void SetElementModeFollowingFade();
-void DrawLetterboxElement();
-void InitLetterGlyphElement();
-void DrawLetterGlyphElement();
-void InitCyclingGlyphElement();
-void SetElementModeClearingFlag();
-
-void FormatCounterCaption(CounterCaption* self);
 
 // A text reader and the size MeasureText gives for it.
 struct MeasuredText {
@@ -132,47 +52,10 @@ struct MeasuredText {
     f32 y;
 };
 
-void RebuildPromptText(PromptElement* self);
-
-extern FrameStyle g_framedElementStyle;
-
-extern FrameStyle g_pointerCaptionStyle;
-
-extern "C" s32 CompareStrings(const char* a, const char* b);
-
-extern FrameStyle g_copiedCaptionStyle;
-
 // What g_resumePromptSource points to: a float at 0x0C whose being nonzero makes the prompt offer
 // to resume the game rather than start a new one (InitPromptElement, UpdatePromptElement); retail
 // never sets the pointer.
 struct ResumePromptSource { u8 pad0[0xC]; f32 offersResume; };
-extern s32 g_padConnectionMode;
-extern ResumePromptSource* g_resumePromptSource;
-
-extern f32 g_cyclingGlyphElementScale;
-// The letter GetCyclingGlyph picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
-#ifdef VERSION_EU
-typedef u8 GlyphChar;
-#else
-typedef s8 GlyphChar;
-#endif
-GlyphChar GetCyclingGlyph(void);
-
-extern f32 g_promptFontScaleX;
-// The vertical scale of the clone InitPromptElement makes of its font (g_promptFontScaleX is the
-// horizontal one); the label runs on over a word nothing reads.
-extern f32 g_promptFontScaleY[2];
-extern FrameStyle g_promptStyle;
-
-extern LetterboxElement g_letterboxElement;
-
-void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
-
-extern f32 g_titleFontScaleX;
-extern f32 g_titleFontScaleY;
-extern FrameStyle g_titleStyle;
-
-extern f32 g_letterGlyphScale;
 
 struct ProgressEntry {
     u32 flags;
@@ -180,20 +63,23 @@ struct ProgressEntry {
     f32 time;
 };
 
-extern "C" f32 Cosine(f32 x);
-
-extern const char* g_promptTexts[];
-extern const char* g_noControllerText;
-
 // A colour and a text reader, one frame slot (RebuildPromptText).
 struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
-extern const char* g_episodeTitles[];
-
 struct GlyphCycleTable { s8* p; s32 pad; };
-extern GlyphCycleTable g_cyclingGlyphSet;
 
-extern s32 g_worldLoadFlags;
+struct FontMethodEntry { s16 delta; s16 index; void (*fn)(void* self, f32 x, f32 y, s32 a, s32 b, void* c); };
+struct ElementFontView { u8 pad[0x4C]; FontMethodEntry* vtbl; };
+
+// The curve DrawLetterGlyphElement keeps in memory: where it starts, a floor stored as the word 0, and a rate.
+struct PopCurve {
+    f32 start;
+    union {
+        s32 none;
+        f32 floor;
+    };
+    f32 k;
+};
 
 struct StyleDrawerBuilder {
     static void Draw(FrameStyle* h, LayoutBuilder* out, void* tbl)
@@ -206,6 +92,7 @@ struct StyleDrawerBuilder {
     }
 };
 
+// The font object's calls.
 struct FontCalls {
     // the class's this-adjustment from its vtable, not a field
     static f32 Advance(Font* f, s32 ch) { return f->vt->width((Font*)((u8*)f + f->vt->adj3), ch); }
@@ -223,12 +110,6 @@ struct ClampFloatSelect {
         return x < lo ? lo : (hi < x ? hi : x);
     }
 };
-
-struct FontMethodEntry { s16 delta; s16 index; void (*fn)(void* self, f32 x, f32 y, s32 a, s32 b, void* c); };
-struct ElementFontView { u8 pad[0x4C]; FontMethodEntry* vtbl; };
-extern RampProfile g_gaugeFillRamp;
-
-extern "C" f32 Sine(f32 x);
 
 struct ChannelLerp {
     static u8 Of(s32 a, s32 b, f32 t)
@@ -251,7 +132,53 @@ struct LerpRgba4 {
     }
 };
 
+extern void* const g_screenElements[];
+extern Font* g_defaultFont;
+extern ElementPlaceTable g_elementPlaces;
+extern s8 g_fontEscapeKeys[];
+extern u8 g_charClassFlags[];
+extern s32 g_pathFollowerTallyGoal;
+extern s32 g_padConnectionMode;
+extern s32 g_worldLoadFlags;
+extern ResumePromptSource* g_resumePromptSource;
+extern LetterboxElement g_letterboxElement;
+extern Quadratic16 g_slideEaseOutCoefficients;
+extern RampProfile g_gaugeFillRamp;
+extern f32 g_elementBlendLimit;
+extern FrameStyle g_framedElementStyle;
+extern FrameStyle g_pointerCaptionStyle;
+extern FrameStyle g_copiedCaptionStyle;
+extern f32 g_titleFontScaleX;
+extern f32 g_titleFontScaleY;
+extern FrameStyle g_titleStyle;
+extern f32 g_promptFontScaleX;
+// The vertical scale of the clone InitPromptElement makes of its font (g_promptFontScaleX is the
+// horizontal one); the label runs on over a word nothing reads.
+extern f32 g_promptFontScaleY[2];
+extern FrameStyle g_promptStyle;
+extern const char* g_promptTexts[];
+extern const char* g_noControllerText;
+extern const char* g_episodeTitles[];
+extern f32 g_letterGlyphScale;
+extern f32 g_cyclingGlyphElementScale;
+extern GlyphCycleTable g_cyclingGlyphSet;
+
+void StepTimer(TimerElement* self, f32 value);
+void FormatCounterCaption(CounterCaption* self);
+void RebuildPromptText(PromptElement* self);
+void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
+// The letter GetCyclingGlyph picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
+#ifdef VERSION_EU
+typedef u8 GlyphChar;
+#else
+typedef s8 GlyphChar;
+#endif
+GlyphChar GetCyclingGlyph(void);
 void ConstructScreenTextStyles(s32 a, s32 b);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" s32 CompareStrings(const char* a, const char* b);
+extern "C" f32 Cosine(f32 x);
+extern "C" f32 Sine(f32 x);
 
 // Gives a text element the defaults: the default font, scale 1.0, colour 0xFF808080 and an
 // empty text.
@@ -2033,8 +1960,6 @@ void UpdatePromptElement(PromptElement* self)
     UpdateScreenElementSlide(self);
 }
 
-extern f32 g_elementBlendLimit;
-
 // Draws the prompt element: its frame and text, positioned between hidden and shown by the blend,
 // with the colour's alpha pulsing as a sine of the elapsed time.
 void DrawPromptElement(PromptElement* self)
@@ -2103,16 +2028,6 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
     self->h = (f32)in->height * in->sy;
     PopFontScale(self->font);
 }
-
-// The curve DrawLetterGlyphElement keeps in memory: where it starts, a floor stored as the word 0, and a rate.
-struct PopCurve {
-    f32 start;
-    union {
-        s32 none;
-        f32 floor;
-    };
-    f32 k;
-};
 
 // Draws the element's text scaled by a popping curve of the time since it appeared (it shrinks
 // from the start scale to a floor along a parabola); nothing is drawn when the size is 0.

@@ -46,8 +46,16 @@
 #include "functions/game_progress.h"
 #include "functions/placed_object.h"
 
-// Types other files define, named by the parameters of their functions declared here.
-struct TargetArcSource;
+typedef void (*SlotMoveFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, Vec4* out, Vec4* out2);
+typedef void (*PlayerRequestFn)(void* data, Player* self);
+
+extern "C" f32 ConvertDoubleToFloat(double x);
+extern "C" double ConvertFloatToDouble(f32 x);
+void InterpolateBlendEntryPosition(void* collider, void* items, f32 a, f32 b, s32 i, s32 j, void* out);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 s32 g_playerBlendDeltaIdsA[2] = {286, 287};
 s32 g_playerBlendDeltaIdsB[2] = {288, 289};
@@ -69,7 +77,6 @@ float g_hullAngleStep = 0.25f;
 float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
 float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.932472229f, 0.361241668f, 0.739008904f, 0.673695624f, 0.445738345f, 0.895163298f, 0.0922683626f, 0.995734155f, -0.273662984f, 0.961825669f, -0.602634609f, 0.798017204f, -0.850217164f, 0.526432157f, -0.982973099f, 0.183749512f, -0.982973099f, -0.183749512f, -0.850217164f, -0.526432157f, -0.602634609f, -0.798017204f, -0.273662984f, -0.961825669f, 0.0922683626f, -0.995734155f, 0.445738345f, -0.895163298f, 0.739008904f, -0.673695624f, 0.932472229f, -0.361241668f};
 
-typedef void (*SlotMoveFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, Vec4* out, Vec4* out2);
 struct SlotMover { SlotMoveFn* vtbl; };
 struct SlotMoverHolder { u8 pad00[4]; SlotMover* mover; };
 // The animation of a blend item or slot (switched_collider.h) as these functions read it: its
@@ -81,8 +88,6 @@ struct BlendSlotObject {
     SlotMoverHolder* holder; // 0x9C
 };
 
-struct BlendAnimation;
-struct Collider;
 struct PlayerBlendCurve { u8 pad00[0x10]; void* sequence; };
 
 // Builds the combined animation blend of the six items (a 3 by 2 grid, see
@@ -190,8 +195,6 @@ s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio)
     return found != 0;
 }
 
-extern "C" f32 ConvertDoubleToFloat(double x);
-
 // Fills a table of n by m floats, spaced by stride bytes, with the products of two sets of
 // weights (rows[i] * cols[j]) given as doubles, where the first of each set is one minus the sum
 // of the others. Gives 1 when any entry changed.
@@ -232,12 +235,8 @@ s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...)
     return changed;
 }
 
-extern "C" double ConvertFloatToDouble(f32 x);
-
 struct BlendSpan { f32 time; u8 pad4[8]; f32 length; };
 struct BlendSpans { u8 pad0[8]; BlendSpan* first; u8 padC[8]; BlendSpan* second; };
-
-void InterpolateBlendEntryPosition(void* collider, void* items, f32 a, f32 b, s32 i, s32 j, void* out);
 
 // Per-frame weights for the six-entry blend: works out two blend factors from where the player
 // stands against the entries' positions and whether the segments between them hit a collider
@@ -552,8 +551,6 @@ void StepPlayerHurt(Player* self)
     TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
 }
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Per-frame update of the request sub states: in 0x2B it turns the player away from its velocity
 // and calls the callback after 0.25 s on the ground; in 0x2C it waits for the animation's end and
 // then calls the callback or, if it touches a target of the right kinds, picks a target by cost
@@ -619,12 +616,6 @@ void RunPlayerCallback(Player* self)
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     }
 }
-
-typedef void (*PlayerRequestFn)(void* data, Player* self);
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // The player is hit (slot 76, a message of kind 0 to 6 from a guard or a hazard): refused when
 // IsPlayerImmuneToHit says so, or it only ends a context move of mode 2 [inference: the barrel];
@@ -757,9 +748,6 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     return self->hitCounted;
 }
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
 // The callback after a kind 0 request has run: when the player touched a target of one of six
 // kinds in state 0x2C, it finishes the switched collider and goes to the state for the chosen
 // target; otherwise to state 0x24 (finishing the request) or 0x2D when Sly has no lucky charm;
@@ -801,9 +789,6 @@ void ContinueAfterPlayerKnockback(Player* self)
     }
 }
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
 // After a knockdown's knockback: plays sound 0xA6, puts the player down on the ground
 // (PLAYER_SUBSTATE_KNOCKED_DOWN) and sets RecoverPlayerOrDie as the callback for when that ends.
 void ContinueAfterPlayerKnockdown(Player* self)
@@ -836,8 +821,6 @@ void RestorePlayerMotionAfterHold(Player* self)
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
 }
-
-struct PlayerWorld;
 
 // Whether a hit of kind kind cannot touch the player now: for kinds 3 and 5 (water, pit) by his state
 // and sub-state, for the others while hurt or scripted, while invulnerable after a charm, under the
@@ -909,7 +892,6 @@ void FinishPlayerDeath(void* self)
     LoseLife();
 }
 
-struct AnimRecord;
 // A point of the ring in camera space and its angle about the centre.
 struct __attribute__((aligned(16))) RingEntry {
     Vec4 pos;               // 0x00
@@ -920,9 +902,6 @@ struct __attribute__((aligned(16))) RingEntry {
 // The comparison for SortElements on ring entries: -1 when a's angle is lower than b's, else 1 (so
 // ascending by angle).
 s32 CompareSortedTargets(RingEntry* a, RingEntry* b) { if (a->angle < b->angle) return -1; return 1; }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // The ring around a set of anchors: the points projected into camera space, the lowest first,
 // sorted by angle about it, the hull (a Graham scan against the z axis), the points where the

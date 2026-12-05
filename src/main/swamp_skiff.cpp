@@ -62,45 +62,11 @@
 #include "functions/player.h"
 #include "functions/pooled_object.h"
 #include "functions/world.h"
-struct BufferedStream;
-struct BaseObject;
-struct Vec4;
-
-struct BaseObject;
-struct GraphQueryOwner;
-struct PointGraphObject;
-struct Vec4;
-
-struct Effect;
-struct PlacedObject;
-
-struct Collider;
-
-struct Mat3;
-struct Vec4;
-
-struct AssistController;
-
-void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
-
-extern u8 g_swampSkiffFuelCaptionTarget[];
-
-void EndSwampSkiffOnTimeout(s32 timer, s32 flag);
-
-extern u8 g_aimSwitchPoseSourceMethods[];
-
-struct StateGraph;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-struct BufferedStream;
-struct ScriptScope;
 
 // The id that names no object.
 struct NoId {
     static s32 None() { return -1; }
 };
-
-void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx);
 
 // Notifications 10 and 11: a value and the agent they are for.
 struct AgentValueNotice {
@@ -108,10 +74,34 @@ struct AgentValueNotice {
     s32 b;
 };
 
-struct AgentNotification;
-struct Agent;
+extern u8 g_swampSkiffFuelCaptionTarget[];
+extern u8 g_aimSwitchPoseSourceMethods[];
 
-struct ObjectGatherer;
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void InitObjectGroup(ObjectGroup* self);
+void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);
+void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);
+void StartObjectGroup(ObjectGroup* self);
+void InitSwampSkiff(SwampSkiff* self);
+void LoadSwampSkiff(SwampSkiff* self, BufferedStream* stream);
+void StartSwampSkiff(SwampSkiff* self);
+s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
+void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
+void EndSwampSkiffOnTimeout(s32 timer, s32 flag);
+void HandleSwampSkiffActivation(SwampSkiff* a, void* b);
+void ShowSwampSkiffDisplays(SwampSkiff* self);
+void SpawnPiranhaAtRandomNode(SwampSkiff* self);
+void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx);
+void ComputeSwampSkiffContactValue(SwampSkiff* ctx, BodyContact* out);
+void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
+void StartPiranha(Piranha* self);
+s32 ChoosePiranhaState(Piranha* self);
+void LeavePiranhaState(Piranha* self, s32 mode);
+void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
+void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req);
+void UpdatePiranha(Piranha* self, f32 dt);
+u32 CanPiranhaAttackTarget(void);
+void StartTikiTorch(TikiTorch* self);
 
 // The file's .data, in retail's order.
 f32 g_swampSkiffNoticeTopSpeed = 2200.0f;
@@ -163,31 +153,6 @@ f32 g_piranhaSightDistance = 1100.0f;
 ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, 0x558 }, { 0x0, 0x3E5, 0x554 }, { 0x20, 0x3E6, 0x55C } };
 // The object InitSwampSkiff registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = 0;
-
-void InitObjectGroup(ObjectGroup* self);
-void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);
-void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);
-void StartObjectGroup(ObjectGroup* self);
-void InitSwampSkiff(SwampSkiff* self);
-void LoadSwampSkiff(SwampSkiff* self, BufferedStream* stream);
-void StartSwampSkiff(SwampSkiff* self);
-s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
-void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
-void EndSwampSkiffOnTimeout(s32 timer, s32 flag);
-void HandleSwampSkiffActivation(SwampSkiff* a, void* b);
-void ShowSwampSkiffDisplays(SwampSkiff* self);
-void SpawnPiranhaAtRandomNode(SwampSkiff* self);
-void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx);
-void ComputeSwampSkiffContactValue(SwampSkiff* ctx, BodyContact* out);
-void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
-void StartPiranha(Piranha* self);
-s32 ChoosePiranhaState(Piranha* self);
-void LeavePiranhaState(Piranha* self, s32 mode);
-void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
-void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req);
-void UpdatePiranha(Piranha* self, f32 dt);
-u32 CanPiranhaAttackTarget(void);
-void StartTikiTorch(TikiTorch* self);
 
 // Initialises the placed object and appends it to the world's list at 0x1C3C.
 void InitObjectGroup(ObjectGroup* self)
@@ -483,16 +448,6 @@ s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
     return self->root != root;
 }
 
-extern f32 g_swampSkiffNoticeTopSpeed;
-extern f32 g_swampSkiffNoticePushStrength;
-extern f32 g_swampSkiffFloorTopSpeed;
-extern f32 g_swampSkiffFloorPushStrength;
-extern f32 g_swampSkiffProbeTop;
-extern f32 g_swampSkiffProbeBottom;
-
-struct Oscillator;
-s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
-
 // Per-frame update of the swamp skiff: after the base update it sets top speed and push strength
 // by whether it is on the floor (or a notice value is set), and averages the surface normals under
 // its four probe points into groundNormal (the old one where a hit is steeper than 0.7 in z).
@@ -643,9 +598,6 @@ void HandleSwampSkiffActivation(SwampSkiff* a, void* b)
 {
     HandleSwitchedColliderActivation(a, b);
 }
-
-TikiTorch* FindUnlitTorchAhead(SwampSkiff* self);
-extern f32 g_swampSkiffTorchLightDelay;
 
 // Pad control: the stick sets the heading (camera-relative) and the push. A button press (0xC0) at
 // the carry walker's rest key with agents waiting drops the held object and starts a delivery;
@@ -800,8 +752,6 @@ void ComputeSwampSkiffContactValue(SwampSkiff* ctx, BodyContact* out)
     out->bounce = g_swampSkiffContactBounce;
     out->friction = g_swampSkiffContactFriction;
 }
-
-struct PlayingSound;
 
 // Applies the contact of the collider with the attached set it rests on, from the depth
 // MeasureAttachedSetContactDepth gives (and a normal perturbed by the set's oscillator): pushes out
@@ -1052,8 +1002,6 @@ void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg)
         FaceAgentAlongPath(self);
     }
 }
-
-extern LevelRecord* g_currentLevel;
 
 // In state 12, the animation runs at a speed that grows with the distance on the ground from
 // the active collider (a quadratic, clamped), both blended by the level's assist level.

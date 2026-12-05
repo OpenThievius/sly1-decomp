@@ -16,8 +16,6 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
-struct PackedColor;
-struct ClipPoint;
 
 // What the nearest-time search (FindLocalMinimum) passes its measure: the curve and two points,
 // the ends of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime), or
@@ -47,15 +45,13 @@ struct SegmentFraction { s32 idx; f32 t; };
 
 // An entry of a table of functions.
 typedef void (*Fn_Table)();
+typedef f32 (*MinimumFn)(void* ctx, f32 x);
+
 extern const Fn_Table g_pathCurveKind0Methods[];
 extern const Fn_Table g_pathCurveKind1Methods[];
+extern const Vec4 g_unitXVector;
 
-struct CurvePoint;
-struct BufferedStream;
-struct BufferedStream;
-typedef f32 (*MinimumFn)(void* ctx, f32 x);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
-
 void func_0014DB70(void);
 
 // The length of the polyline through n points, giving the total and, when other is not null,
@@ -116,9 +112,6 @@ s32 FindPathCurveSegment(f32 time, s32 n, f32* times, s32 wrap, f32* lo, f32* hi
     if (hi) *hi = times[i + 1] - times[i];
     return i;
 }
-
-struct VectorConstraint;
-extern const Vec4 g_unitXVector;
 
 // Linear interpolation along a polyline of points at the time given (using the segment found by
 // FindPathCurveSegment): writes the position to pos and the unit direction of the segment (or the x

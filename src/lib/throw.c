@@ -53,6 +53,8 @@ typedef struct EhContext {
     s32 pending;            /* 0x0C */
 } EhContext;
 
+typedef struct CodeAddress CodeAddress;
+
 UnwindFrame* FindFrameUnwindState(void* pc, UnwindFrame* frame);
 void* FillMemory(void* p, s32 value, s32 size);
 void* CopyBytes(void* dst, const void* src, s32 n);
@@ -63,6 +65,7 @@ void AbortProgram(void) __attribute__((noreturn));
 void AbortOnTerminate(void);
 EhContext* GetStaticExceptionContext(void);
 void InstallExceptionContextGetter(void);
+void ThrowToTopHandler(void) __attribute__((noreturn));
 
 /* The terminate hook, and the function that returns the exception context. */
 void (*g_terminateHandler)(void) = AbortOnTerminate;
@@ -162,8 +165,6 @@ u8* GetHandlerChainSlot(void)
 {
     return (u8*)(*g_exceptionContextGetter)() + 4;
 }
-
-void ThrowToTopHandler(void) __attribute__((noreturn));
 
 /* Throws: runs the cleanups registered in the top handler, then jumps to that handler. */
 void ThrowToTopHandler(void)
@@ -380,8 +381,6 @@ void* CopySavedRegister(s32 reg, u32 fromFrame, u32 toFrame)
     }
     return CopyBytes(dst, src, size);
 }
-
-typedef struct CodeAddress CodeAddress;
 
 /* Finds the unwind state of a code address, then works out the frame's own address from the
  * caller's state and the frame's offset; the handler search calls it for each frame. */

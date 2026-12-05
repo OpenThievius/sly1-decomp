@@ -4,12 +4,13 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
+f32 CopySign(f32 x, f32 y);
+
 static const f32 g_scaleUp = 3.355443200e+07f;
 static const f32 g_scaleDown = 2.9802322388e-08f;
 static const f32 g_tenTo30 = 1.0e30f;
 static const f32 g_tenToMinus30 = 1.0e-30f;
-
-f32 CopySign(f32 x, f32 y);
 
 /* x times 2^n for a float (scalbn), by adding n to the exponent bits; handles denormal input,
  * overflow to +-1e30 * 1e30 (infinity) and underflow through a final scaling for denormal

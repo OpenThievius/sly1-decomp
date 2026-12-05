@@ -5,6 +5,9 @@
 #include "common.h"
 #include "float_bits.h"
 
+f32 ScaleByPowerOfTwo(f32 x, s32 n);
+f32 RoundDown(f32 x);
+
 static const s32 g_termsForPrecision[] = { 4, 7, 9 };
 
 static const f32 g_halfPiParts[] = {
@@ -17,9 +20,6 @@ static const f32 g_zero = 0.0f;
 static const f32 g_one = 1.0f;
 static const f32 g_digitBase = 2.5600000000e+02f;
 static const f32 g_invDigitBase = 3.9062500000e-03f;
-
-f32 ScaleByPowerOfTwo(f32 x, s32 n);
-f32 RoundDown(f32 x);
 
 /* The slow path of the range reduction, for huge arguments: multiplies the argument's base-2^8
  * digits by a table of the digits of 2/pi (twoOverPi), keeps the fraction and the low bits of the

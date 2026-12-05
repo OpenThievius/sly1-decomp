@@ -81,14 +81,6 @@
 #include "functions/agent.h"
 #include "functions/effect_spawner.h"
 #include "functions/placed_object.h"
-struct Animation;
-struct MzRubyTimeline;
-struct Agent;
-struct SeekingAgent;
-struct ColorFade;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct InteractTarget;
 
 // The kinds a property's arguments are read as (StoreScriptArgumentsVa's fourth argument): one word per
 // argument, copied from the file's .rodata into the frame as one block.
@@ -98,8 +90,6 @@ struct Kinds4 { s32 k[4]; };
 struct Kinds5 { s32 k[5]; };
 struct Kinds6 { s32 k[6]; };
 
-struct ObjectGatherer;
-struct TargetVector;
 void AddPathFollowerEntry(PathFollower* self, void* item);
 void AddPathFollowerActiveEntry(PathFollower* item, void* a, f32 x, f32 y, s32 b, s32 c);
 void ResetPathFollower(PathFollower* st);
@@ -129,6 +119,28 @@ s32 PushSoundLevelBuiltin(void* self, s32 p);
 void RemoveSoundLevelBuiltin(void* unused, void* p);
 void SetWorldFlagBit(World* self, s32 bit);
 void ClearWorldFlagBit(World* self, s32 bit);
+
+// The getters, setters and target functions of other files that FillObjectPropertyTable names,
+// declared as their files define them.
+void StorePlacedObjectLocalVelocity();
+void StorePlacedObjectLocalSpin();
+void GetPlacedObjectLocalVelocity();
+void SetConeVolumeVector340(ConeVolume* self, Quad16* src);
+void SetWorldLightingParamA(World* self, f32 v);
+void SetWorldLightingParamB(World* self, f32 v);
+void SetWorldSoundLevel(void* self, f32 x);
+void SetWorldValueAndTarget(World* self, f32 v);
+void SetWorldValueTarget(World* self, f32 value);
+void GetScriptAssistLevel(void* unused, f32* out);
+void SetScriptAssistLevel(f32 level);
+void GetScriptExtraLifeMeter(void* unused, f32* out);
+void SetScriptExtraLifeMeter(void* unused, f32 level);
+void GetHasStreamVoice(void* self, s32* out);
+void GetSavedLuckyCharms(void* self, s32* out);
+void GetSavedLives(void* unused, s32* out);
+void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg);
+void SetPathFollowerSecondPath(u8* self, PathCurveObject* obj);
+void SetPathFollowerMode(PathFollower* self, s32 mode);
 
 // The file's .rodata: the argument signatures its functions copy, in retail's order.
 extern const s32 g_createScriptObjectCopyArgKinds[2] = { 0x2000, 0x2000 };
@@ -4061,11 +4073,12 @@ ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* o
     return ret;
 }
 
-// FillObjectPropertyTable fills the 1,179 property descriptors of g_objectPropertyDescriptors, one
+// Fills the 1,179 property descriptors of g_objectPropertyDescriptors that the scripts see, one
 // after another: the kind of value, the flags, then what the flags ask for (a field's offset or a
 // function for reading, the script built-in, the same for writing, the field's offset, the
 // function that finds the object holding the field), and last the default value. An entry
-// stores only the fields it uses; the table starts as zeros.
+// stores only the fields it uses; the table starts as zeros. Called once from pose_source.cpp's
+// start-up.
 //
 // The entries are plain assignments, field by field in this order, and a descriptor that reads
 // and calls the same function sets both fields in one assignment. That is what retail's code
@@ -4073,53 +4086,6 @@ ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* o
 // constant is set just before its store, so the instruction counts that place CSE's flushes
 // (every 1,001 insns in a block this long) are those of statements, not of a helper's
 // arguments.
-
-// The getters, setters and target functions of other files that the table names, declared as
-// their files define them, after the types of theirs that this file does not use otherwise
-// (U128 is placed_object.cpp's 128-bit word).
-struct ConeVolume;
-struct ClockwerkHead;
-struct FlaggedObject;
-struct ChickenHuntManager;
-struct IdFilterObject;
-struct IdLinkedObject;
-struct IdLookupObject;
-struct ObjectCycler;
-struct PairController;
-struct U64P;
-struct Point2;
-struct PointGraphObject;
-struct RampProfile;
-struct ScaledOffsetObject;
-struct ScriptListBuilder;
-struct TimedValue;
-typedef u64 U128 __attribute__((mode(TI)));
-
-void StorePlacedObjectLocalVelocity();
-void StorePlacedObjectLocalSpin();
-void GetPlacedObjectLocalVelocity();
-struct PackedRampProfile;
-struct TimedStateObject;
-void SetConeVolumeVector340(ConeVolume* self, Quad16* src);
-void SetWorldLightingParamA(World* self, f32 v);
-void SetWorldLightingParamB(World* self, f32 v);
-void SetWorldSoundLevel(void* self, f32 x);
-void SetWorldValueAndTarget(World* self, f32 v);
-void SetWorldValueTarget(World* self, f32 value);
-void GetScriptAssistLevel(void* unused, f32* out);
-void SetScriptAssistLevel(f32 level);
-void GetScriptExtraLifeMeter(void* unused, f32* out);
-void SetScriptExtraLifeMeter(void* unused, f32 level);
-void GetHasStreamVoice(void* self, s32* out);
-void GetSavedLuckyCharms(void* self, s32* out);
-void GetSavedLives(void* unused, s32* out);
-void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg);
-void SetPathFollowerSecondPath(u8* self, PathCurveObject* obj);
-void SetPathFollowerMode(PathFollower* self, s32 mode);
-
-// Fills the 1179 property descriptors the scripts see (type, flags and the getter, field offset
-// or script function of each), one record after another; called once from pose_source.cpp's
-// start-up.
 void FillObjectPropertyTable()
 {
     PropertyDescriptor* p = g_objectPropertyDescriptors;

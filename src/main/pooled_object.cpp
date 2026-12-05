@@ -86,165 +86,30 @@
 #include "functions/zone_collider.h"
 #include "functions/switched_collider.h"
 #include "functions/target_lists.h"
-struct BufferedStream;
-struct Pickup;
-struct Vec4;
-
-struct Pickup;
-
-struct PlacedObject;
-
-struct BaseObject;
-struct Mat3;
-struct Vec4;
-
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-
-s32 IsInList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
-extern ObjectLink g_pooledObjectLinks[1];
-
-extern ChickenHuntManager* g_chickenHuntManager;
+#include "dma_channel.h"
+// An entry of a GCC 2.95 vtable as this file defines g_packetWriterVtable (packet_writer.h).
+#include "vtable_entry.h"
+#include "movie_player.h"
+#include "functions/game_progress.h"
+#include "functions/heap.h"
+#include "functions/warp_menu.h"
+#include "functions/world.h"
 
 // Slot 2 of the held record's table, as ReleasePooledHolder calls it.
 typedef void (*Held23Slot2Fn)(void* self, s32 arg);
 
-struct ClipPoint;
-struct PackedColor;
-
-struct CurvePoint;
-void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
-                       CurvePoint* out, f32 start, f32 end);
-
-void AppendToList(ObjectList* self, void* item);
-
-extern ObjectLink g_takerLinks[3];
-
-void SyncPooledHolderWithPlayer(PooledHolder* self);
-struct StateGraph;
-
-extern ObjectLink g_chickenHuntManagerLinks[3];
-
-void RaiseAssistForFailure(AssistController* self, f32 amount);
-
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
-extern const Fn_Table g_pathCurveKind0Methods[];
-extern const Fn_Table g_pathCurveKind1Methods[];
 
-s32 AcquirePooledObject(PooledHolder* self);
-PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
-
-s32 IsListEmpty(ObjectList* self);
-void SelectEarliestPooledObject(PooledHolder* self);
-
-void UpdateHeldPooledObject(PooledObject* self, f32 dt);
-
-void UpdatePooledHolderAim(PooledHolder* self, s32* state);
-void ThrowHeldPooledObject(PooledHolder* self);
-void SetPooledHolderWalkerState(PooledHolder* self, s32 code);
-
-extern const f32 D_00249FB8;
-
-void func_0014DB70(void);
-
-extern const ChickenHuntParams g_defaultChickenHuntParams;
-extern const f32 D_00249FB0;
-
-// Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
-// Defined in src/main/path_curve.cpp.
-extern const Fn_Table g_pathCurveKind0Methods[14];
-extern const Fn_Table g_pathCurveKind1Methods[14];
-
-extern const ChickenHuntParams g_defaultChickenHuntParams;
-
-void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr);
+typedef void (*ObjFn)(void* self);
+typedef void (*ObjPtrFn)(void* self, void* value);
 
 // The caption box as SetStepSequenceState clears its child (CaptionBox::child, +0x324): an unaligned
 // store (swl/swr), so a packed view.
 struct __attribute__((packed)) CaptionBoxPacked { u8 pad0[0x324]; void* child; };
 
-void SetStepSequenceState(StepSequence* self, s32 next);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-void SetAssistLevel(AssistController* self, f32 level);
-
 // An item's link in a list (ObjectList::offset bytes into it): the next and the previous item.
 struct ListLink { void* next; void* prev; };
-
-void PrependToList(ObjectList*, u32);
-
-extern "C" s32 ResetDmaController(s32 mode);
-extern void ResetGsPaths();
-#include "dma_channel.h"
-extern "C" DmaChannel* GetDmaChannel(u32 index);
-extern DmaChannel* g_vif0Channel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-
-void CloseDmaTag(PacketWriter* self);
-
-void CloseDmaTag(PacketWriter* self);
-
-extern "C" void SyncDataCache(s32 unused);
-struct DmaChannel;
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-
-void CloseDmaTag(PacketWriter* self);
-
-struct SequenceMessage;
-void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg);
-s32 TestStepWaitConditions(StepSequence* self);
-void SkipRemainingSteps(StepSequence* self);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void SetListLinkOffset(ObjectList* self, s32 offset);
-
-extern s32 g_screenFadeMode;
-void SetStepSequenceState(StepSequence* self, s32 next);
-
-void ClearList(ObjectList* self);
-
-extern s32 g_worldLoadFlags;
-void SetAssistLevel(void*, f32);
-
-// An entry of a GCC 2.95 vtable as this file defines g_packetWriterVtable (packet_writer.h).
-#include "vtable_entry.h"
-void SkipDisplayListWriterSlot();
-void ClearPacketBuffer(PacketWriter* self);
-
-extern s32 g_controlBlockingElementCount;
-
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
-extern f32 D_BC23D70A;
-
-void ClearList(ObjectList* self);
-void AppendToList(ObjectList* self, void* item);
-
-extern s32 g_screenFadeMode;
-extern s32 D_00270B30;
-extern s32 D_002717A8;
-
-void SetStepSequenceState(StepSequence* self, s32 next);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void ChooseStepSequenceState(StepSequence* self);
-void ShowStepSequenceText(StepSequence* sequence, StepSequenceHost* host);
-void SkipRemainingSteps(StepSequence* self);
-void RunStepSequence(StepSequence* self);
-
-extern u16 g_stepWaitButtonMasks[16];
-extern u8 g_stepWaitButtonGlyphs[16];
-
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
 
 // A word of a step sequence's message, read as an id or a time.
 struct KeyRecord;
@@ -263,15 +128,6 @@ struct SequenceMessage {
     s32 anchorId;           // 0x24: type 3: the camera's anchor object, -1 for the sequence's default
 };
 
-#include "movie_player.h"
-#include "functions/game_progress.h"
-#include "functions/heap.h"
-#include "functions/warp_menu.h"
-#include "functions/world.h"
-
-extern "C" u32 GetStringLength(const char* s);
-struct MoviePlayer;
-
 // Draws a count between two bounds by the level's assist level (0 gives the first, 1 the second).
 struct AssistLerp
 {
@@ -284,16 +140,59 @@ struct AssistLerp
     }
 };
 
-void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count);
-void ClearPacketBuffer(PacketWriter* self);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** copy, s32 flags);
-
+// Other files' data, and this file's, defined at its end.
+extern s32 g_screenFadeMode;
+extern s32 g_worldLoadFlags;
+extern s32 D_00270B30;
+extern s32 D_002717A8;
+extern ObjectLink g_pooledObjectLinks[1];
+extern ObjectLink g_takerLinks[3];
+extern f32 g_launchHorizontalSpeed;
+extern f32 g_launchLiftSpeed;
+extern u16 g_stepWaitButtonMasks[16];
+extern u8 g_stepWaitButtonGlyphs[16];
+extern s32 g_controlBlockingElementCount;
 extern AssistTuning g_assistTuningNormal[2];
 extern AssistTuning g_assistTuningKeyFound;
 extern AssistTuning g_assistTuningNoCarryOver;
+extern DmaChannel* g_vif0Channel;
+extern DmaChannel* g_vif1Channel;
+extern DmaChannel* g_gifChannel;
 
+// Other files' functions.
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" u32 GetStringLength(const char* s);
+extern "C" s32 ResetDmaController(s32 mode);
+extern "C" DmaChannel* GetDmaChannel(u32 index);
+extern "C" void SyncDataCache(s32 unused);
+extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
+extern void ResetGsPaths();
+
+// This file's functions, called before their definitions.
+void UpdateHeldPooledObject(PooledObject* self, f32 dt);
+void SetPooledHolderWalkerState(PooledHolder* self, s32 code);
+void UpdatePooledHolderAim(PooledHolder* self, s32* state);
+s32 AcquirePooledObject(PooledHolder* self);
+void ThrowHeldPooledObject(PooledHolder* self);
+void SelectEarliestPooledObject(PooledHolder* self);
+PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
+void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr);
+void SetStepSequenceState(StepSequence* self, s32 next);
+void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg);
+s32 TestStepWaitConditions(StepSequence* self);
+void SkipRemainingSteps(StepSequence* self);
+void RunStepSequence(StepSequence* self);
+void ShowStepSequenceText(StepSequence* sequence, StepSequenceHost* host);
+void ChooseStepSequenceState(StepSequence* self);
+void SetAssistLevel(AssistController* self, f32 level);
 void AppendToList(ObjectList* self, void* item);
+void RemoveFromList(ObjectList* list, void* item);
+s32 IsInList(ObjectList* self, void* item);
+s32 IsListEmpty(ObjectList* self);
+void ClearPacketBuffer(PacketWriter* self);
+void CloseDmaTag(PacketWriter* self);
+void SkipDisplayListWriterSlot();
+
 // Initialises the collider and puts the state at -1 (none).
 void InitPooledObject(PooledObject* self)
 {
@@ -402,9 +301,6 @@ void SetPooledObjectState(PooledObject* self, s32 state)
     }
 }
 
-extern f32 g_launchHorizontalSpeed;
-extern f32 g_launchLiftSpeed;
-
 // The owner-message callback of a pooled object's launch: gives the other object, through its
 // slot 36, the pooled object's horizontal direction (its velocity with z cleared, unit length,
 // or X when it has none) times g_launchHorizontalSpeed plus g_launchLiftSpeed upward; a kind-7 object is put in
@@ -428,19 +324,12 @@ void LaunchObjectFromPooledObject(PlacedObject* self, PlacedObject* other)
     }
 }
 
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
 // What a group member's slot 0x7C is told when a held object lands (UpdateHeldPooledObject).
 struct HeldLandEvent {
     s32 kind;               // 0x00: 4
     u8 pad04[0x20 - 0x04];
     Vec4 pos;              // 0x20
 };
-
-typedef void (*ObjFn)(void* self);
-typedef void (*ObjPtrFn)(void* self, void* value);
 
 // Per-frame update of a held pooled object: finds the part it touches and reacts. When it is the
 // player (and not in state 6 with target mode 2) it asks the player to take the object; when it is
@@ -809,8 +698,6 @@ s32 AcquirePooledObject(PooledHolder* self)
     self->acquireTime = g_gameClock.time;
     return 1;
 }
-
-void SetPooledObjectState(PooledObject* self, s32 state);
 
 // Throws the object the holder holds: the speed and source are those of the aim target (speed 15)
 // if it has one that is still attached, otherwise the holder's own; it works out the direction and

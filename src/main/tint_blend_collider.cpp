@@ -46,17 +46,32 @@
 #include "functions/world.h"
 #include "functions/world_contacts.h"
 #include "attachment.h"
-struct Mat3;
-struct Vec4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
-struct ScaledTransform;
 
 // The links StartTintBlendCollider resolves (ResolveObjectLinks: flags, id, offset), and the word after
 // them that aligns the next table.
 struct ColliderLink { s32 flags, id, offset; };
 struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
+
+// The collider's effect (its frame) and a part's matrix attachment (OwnerSnapshotAttachment:
+// the position it is given, here the velocity in the part's frame, and its rotation), as
+// ControlTintBlendCollider reads them.
+struct TintPart { u8 pad00[0x18]; PlacedObject* frame; };
+struct TintBody { u8 pad00[0x20]; Vec4 pos; u8 pad30[0x40 - 0x30]; Mat3 rot; };
+
+struct AttachedEffect { void** vtbl; };
+
+// Descriptor slots called by their index.
+typedef void (*LinkTargetFn)(void* self, void* a1, s32 a2);
+typedef void (*AttachedEffectFn)(void* self);
+typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
+typedef void (*OwnerMessageFn)(void* self, void* message);
+typedef void (*TintSelfFn)(void* self);
+
+extern s32 g_movieChecksumFailed;
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 Cosine(f32 x);
+void OrthonormalizeMatrix(Mat3* m);
 
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
 Quad16 g_tintBlendHeadingWeightCurve = { { 0x3F800000, 0, 0, 0 } };
@@ -154,8 +169,6 @@ void StartChainLink(ChainLink* self)
     TransformPointBetweenFrames(step[-1].node, 0, &step[-1].restOffset, &step->pos);
     step->length = step[-1].length;
 }
-
-void OrthonormalizeMatrix(Mat3* m);
 
 // The clock's dt, read through the clock's address.
 static inline const f32& ClockDt(const GameClock* clock) { return clock->dt; }
@@ -343,8 +356,6 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
     CopyPlacedObjectFrame(self, other);
 }
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Initialises the turning collider, takes its heading from its rotation, builds the heading
 // matrix, sets state -1 and a tint start time far in the past (-10).
 void InitTintBlendCollider(TintBlendCollider* self)
@@ -360,15 +371,10 @@ void InitTintBlendCollider(TintBlendCollider* self)
     (*(Quad16*)&self->headingWeightCurve) = g_tintBlendHeadingWeightCurve;
 }
 
-// EXACT: literal 1 stores (no `one` local), `||` condition, g_player compared as a pointer
-
-struct AttachedEffect { void** vtbl; };
-typedef void (*LinkTargetFn)(void* self, void* a1, s32 a2);
-typedef void (*AttachedEffectFn)(void* self);
-
 // The start method of the tint collider: starts the turning collider, resolves its nine links and
 // its followed mesh, attaches matrix attachments to its two linked objects, makes its state walker
-// and enters state 0, or state 1 when f73C or the player is missing.
+// and enters state 0, or state 1 when f73C or the player is missing. Retail's code stores literal
+// 1s (no local holds the 1), tests one `||` condition and compares g_player as a pointer.
 void StartTintBlendCollider(TintBlendCollider* self)
 {
     TintBlendCollider* s = self;
@@ -394,10 +400,6 @@ void StartTintBlendCollider(TintBlendCollider* self)
     s->data.pickupReachObject = self;
     s->data.pickupReachRadius = 150.0f;
 }
-
-struct TintGlowEffect;
-typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
-typedef void (*OwnerMessageFn)(void* self, void* message);
 
 // The collider's per-frame update: the turning collider's, resets its orientation when an
 // attachment drives it, sends the contacts it holds to their claiming owners (method 0x47, then
@@ -483,15 +485,6 @@ void FinishTintBlendColliderRequest(TintBlendCollider* self)
     FinishSwitchedCollider(self);
     SetTintBlendColliderState(self, 1);
 }
-
-extern s32 g_movieChecksumFailed;
-
-// The collider's effect (its frame) and a part's matrix attachment (OwnerSnapshotAttachment:
-// the position it is given, here the velocity in the part's frame, and its rotation), as this
-// function reads them.
-struct TintPart { u8 pad00[0x18]; PlacedObject* frame; };
-struct TintBody { u8 pad00[0x20]; Vec4 pos; u8 pad30[0x40 - 0x30]; Mat3 rot; };
-typedef void (*TintSelfFn)(void* self);
 
 // A tuning curve at z: poly[0] + poly[1] z + poly[2] z^2.
 static inline f32 Quadratic(const f32* poly, f32 z)
@@ -620,8 +613,6 @@ struct UnitClamp {
     }
 };
 
-extern "C" f32 Cosine(f32 x);
-
 // Draws the collider with its tint colour set: while tinted, the base colour is blended toward a
 // fixed colour by the product of two curves, one of the time since the tint faded, the other of a
 // cosine that pulses 10 times a second from the time the tint started; untinted it is the base
@@ -681,9 +672,6 @@ s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 mode)
     if (mode == HIT_KIND_PIT || self->state == 2 || self->state == 0 || self->state == 3 || self->tinted != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
     return 0;
 }
-
-extern f32 g_tintLaunchSpeed;
-extern f32 g_tintLaunchLift;
 
 // After a tint request, sends the other collider (a player) off along this collider's horizontal
 // velocity with a fixed speed and vertical speed, faces it back along that direction and puts it in

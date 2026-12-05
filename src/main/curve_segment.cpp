@@ -24,13 +24,10 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/warp_menu.h"
-struct Mat3;
-struct Vec4;
 
 struct CurvePoint { u8 pad0[16]; };
 
-void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
-                       CurvePoint* out, f32 start, f32 end);
+extern "C" f32 ConvertDoubleToFloat(double x);
 
 // Evaluates one cubic Bezier key segment of a value curve at time diff within a segment of length
 // delta. First it inverts the time polynomial by 16 bisection steps to find the curve parameter,
@@ -259,8 +256,6 @@ f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, co
     SampleCurvePoints(dur, p0, m0, p1, m1, 20, buf, 0.0f, end);
     return AccumulateSegmentLengths(20, buf, 0);
 }
-
-extern "C" f32 ConvertDoubleToFloat(double x);
 
 // The search's start, a statement macro: how many window ends there are, and the cursor before
 // the first. It is the original's run-once loop: its loop notes make flow count the count's

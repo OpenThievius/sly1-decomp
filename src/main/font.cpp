@@ -41,56 +41,8 @@
 #include "functions/pooled_object.h"
 #include "functions/texture_upload.h"
 #include "functions/game_progress.h"
-struct BumpAllocator;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// An entry of a GCC 2.95 vtable as this file defines g_fontMethods (the font table).
 #include "vtable_entry.h"
-extern const VtableEntry g_fontMethods[22];
-void CopyFont(Font*, Font*);
-
-extern Font* g_fonts[];
-extern Font* g_defaultFont;
-
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
-
-void CopyFontMetrics(Font* self, Font* dst);
-FontGlyph* FindFontGlyph(Font* self, u8 key);
-
-void SetFontClipRect(Font* unused, Vec4U* rect, PacketWriter* writer);
-s32 AddFontImagesToFrame(Font* self, void* writer);
-
-extern Font* g_defaultFont;
-
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
-
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
-
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
-
-s32 WrapTextLines(TextReader* self, f32 limit);
-
-extern s8 g_fontEscapeKeys[];
-extern Font* g_fonts[];
-
-s32 WrapFontString(Font* self, u8* s, f32 w);
-
 #include "font_frame.h"
-
-// Matched: for loop over i with g_fontRecords + i * 0x88.
-
-extern s32 g_fontCount;
-
-void UploadFontImages(Font* self, void* vramCursor);
-
-s32 WrapTextLines(TextReader* self, f32 limit);
-f32 MeasureTextWidth(TextReader* self);
 
 struct FontHeader {
     u16 imageIndex;      // 0x0: the entry of g_imageRecordsA
@@ -104,31 +56,29 @@ struct FontHeader {
     u16 padE;
 };
 
-struct BufferedStream;
+extern Font* g_fonts[];
+extern Font* g_defaultFont;
+extern s8 g_fontEscapeKeys[];
+extern s32 g_fontCount;
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
 
+void CopyFont(Font*, Font*);
+void RewindTextReader(TextReader* self);
+FontGlyph* FindFontGlyph(Font* self, u8 key);
+void SetFontClipRect(Font* unused, Vec4U* rect, PacketWriter* writer);
 s32 AddFontImagesToFrame(Font* self, void* writer);
+s32 WrapFontString(Font* self, u8* s, f32 w);
 void func_0015E678(void);
-
-void RewindTextReader(TextReader* self);
-
-struct TextBoxLayout;
-
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
 void SetTextDefaultColor(TextReader* self, LayoutRgba* p);
-
-// Inline text codes: ~RRGGBB / ~. colour, &<id> / &. font, ^<d><d> / ^. scale.
 Font* FindFontByKeyChar(s32 id);
-void CopyFont(Font* font, Font* out);
 void PopFontScale(Font* font);
 void PushFontScale(Font* font, f32 su, f32 sv);
-
-void PushFontScale(Font* font, f32 su, f32 sv);
-void PopFontScale(Font* font);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                    f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer);
+// The font table names this one; PAL's own definition takes the key as a u16.
+void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f32 x, f32 y);
+extern "C" void HandleAbstractCall();
 
 // Forgets the default font.
 void ClearDefaultFont(void)
@@ -644,13 +594,6 @@ void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketW
     }
 }
 
-void SetFontClipRect(Font* unused, Vec4U* rect, PacketWriter* writer);
-void ResetFontClipRect(Font* unused, Vec4U* clip, PacketWriter* writer);
-void BeginFontDraw(Font* self, Vec4U* clip, void* writer);
-void BeginFontGlyphPacket(Font* self, void* writer);
-void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f32 x, f32 y);
-void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
-extern "C" void HandleAbstractCall();
 extern const VtableEntry g_fontMethods[22] = {{0, 0}, {0, (void (*)())CloneFont}, {0, (void (*)())HasFontGlyph}, {0, (void (*)())GetFontCharWidth}, {0, (void (*)())BeginFontDraw}, {0, (void (*)())BeginFontGlyphPacket}, {0, (void (*)())DrawFontGlyph}, {0, (void (*)())ResetFontClipRect}, {0, (void (*)())(void (*)(Font*, s8, u32, PacketWriter*, f32, f32))DrawFontGlyphTurned}, {0, (void (*)())DrawFontFrame}, {0, 0}, {0, 0}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, (void (*)())SetFontClipRect}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, (void (*)())ResetFontClipRect}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, 0}};
 
 // Loads a font from the stream: a 0x10-byte header (the images, the sizes, the scale and the glyph
@@ -709,8 +652,8 @@ void UploadFontImages(Font* self, void* vramCursor)
     }
 }
 
-// EXACT: element address written as off + (u32)entries
-
+// Finds a key's glyph by binary search of the font's glyph table (8-byte entries sorted by key),
+// or 0. The element's address is written off + (u32)glyphs, the form retail's code has.
 FontGlyph* FindFontGlyph(Font* self, u8 key)
 {
     s32 lo = 0;

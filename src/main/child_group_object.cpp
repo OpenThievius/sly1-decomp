@@ -34,14 +34,8 @@
 #include "functions/zone_collider.h"
 #include "functions/collider_contact.h"
 #include "functions/switched_collider.h"
-struct BufferedStream;
-struct Quad16;
 
-struct BaseObject;
-struct Vec4;
-
-struct Mat3;
-struct Vec4;
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The file's .data, in retail's order: class 0x3B's set-up values, then the constants of its
 // assembly functions.
@@ -95,7 +89,6 @@ void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other)
     if (other->slot) self->slot = (void*)CopyToFrontMemory(0x24, other->slot);
 }
 
-struct ChildListFrame;
 struct ChildListFrame {
     void* base; void* cur; s32 off; ChildListFrame* prev;
     ChildListFrame(ObjectList* list) {
@@ -218,8 +211,6 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
         }
     }
 }
-
-struct PooledContact;
 
 // Looks up the entry with the given key among the object's entries and, if found and the object
 // is active, creates a pooled contact for it (kind 9) carrying that entry's data and value; this
@@ -383,9 +374,6 @@ void StartChildGroupDelay(ChildGroupObject* self, f32 delta)
     self->blastTime = g_gameTime + delta;
 }
 
-extern f32 g_childGroupKnockbackLift;
-struct VectorConstraint;
-
 // The owner-message callback of a group's knockback: pushes the object away from the group
 // (from the group to it, flat and unit length, or along X when they coincide; a kind-0x3D
 // group's own direction at 0x700 instead), by g_childGroupKnockbackSpeed along it and g_childGroupKnockbackLift upward,
@@ -414,16 +402,6 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
         SetPlayerState((Player*)other, 4, 0x2B);
     }
 }
-
-extern f32 g_childGroupApproachCurve[4];
-extern f32 g_childGroupDistanceCurve[4];
-
-struct FaceRef;
-struct CollisionMesh;
-struct MeshHitEntry;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct PlayingSound;
-struct TimedStateObject;
 
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 

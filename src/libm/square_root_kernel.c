@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 static const f32 g_one = 1.0f;
 static const f32 g_tenToMinus30 = 1.0e-30f;
 

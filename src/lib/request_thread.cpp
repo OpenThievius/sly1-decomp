@@ -20,15 +20,28 @@
 struct RequestEntry { u8 kind; u8 operand; };
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
 struct RequestRing { u32 head; u32 tail; RequestEntry entries[0x200]; };
+// What MakeThread creates a thread from: the function it runs, its stack and the stack's size, the
+// global pointer it runs with and its priority (thread_params.h's ThreadParams, without its tail).
+struct ThreadParams { s32 f0; void* entry; void* stack; s32 stackSize; void* gp; s32 priority; };
+struct StartFrame { ThreadParams ctx; u8 pad[0x18]; SemaphoreParams init; };
 
-static u8 g_requestThreadStack[0x400];
-static s32 g_requestSemaphore;
-static RequestRing g_requestRing;
+extern u8 g_globalPointer[];
 
 extern "C" s32 AwaitSemaphore(s32 sema);
 void RotateReadyThreads(s32 operand);
 void WakeThread(s32 thread);
 void PauseThread(s32 thread);
+extern "C" s32 NewSemaphore(SemaphoreParams* params);
+s32 MakeThread(ThreadParams* params);
+extern "C" s32 FreeSemaphore(s32 sema);
+extern "C" s32 GetCurrentThreadId(void);
+void SetThreadPriority(s32 thread, s32 priority);
+s32 WakeThreadFromInterrupt(s32 tid);
+extern "C" s32 PostSemaphoreFromInterrupt(s32 sema);
+
+static u8 g_requestThreadStack[0x400];
+static s32 g_requestSemaphore;
+static RequestRing g_requestRing;
 
 extern const char g_requestThreadErrorText[40] = "## internel error in libkernl.a!\n";
 
@@ -58,19 +71,7 @@ void RunRequestThread(RequestRing* ring)
     }
 }
 
-// What MakeThread creates a thread from: the function it runs, its stack and the stack's size, the
-// global pointer it runs with and its priority (thread_params.h's ThreadParams, without its tail).
-struct ThreadParams { s32 f0; void* entry; void* stack; s32 stackSize; void* gp; s32 priority; };
-struct StartFrame { ThreadParams ctx; u8 pad[0x18]; SemaphoreParams init; };
-
 s32 g_requestThreadId = 0;
-extern u8 g_globalPointer[];
-
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-s32 MakeThread(ThreadParams* params);
-extern "C" s32 FreeSemaphore(s32 sema);
-extern "C" s32 GetCurrentThreadId(void);
-void SetThreadPriority(s32 thread, s32 priority);
 
 // Once (g_requestThreadId), creates g_requestSemaphore and the thread RunRequestThread on the stack
 // g_requestThreadStack, sets its priority and starts it (InitKernelLibrary calls it).
@@ -102,9 +103,6 @@ s32 StartRequestThread(void)
     SetThreadPriority(GetCurrentThreadId(), 1);
     return g_requestThreadId;
 }
-
-s32 WakeThreadFromInterrupt(s32 tid);
-extern "C" s32 PostSemaphoreFromInterrupt(s32 sema);
 
 // From an interrupt handler: wakes thread tid unless it is the current one; for the current
 // one, queues an empty request carrying its id and signals the request semaphore. Returns the

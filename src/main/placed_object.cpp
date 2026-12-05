@@ -85,29 +85,8 @@
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
-
-// Types other files define, named by the parameters of their functions declared here.
-struct AnimatorOwner;
-struct AttachmentBlock;
-struct AttachmentCopy;
-struct AttachmentTargets;
-struct Counter;
-struct FadeRequestBlock;
-struct PartDrawRequest;
-struct ListLink;
-struct MarkStacks;
-struct ModelRecord;
-struct MoviePlayer;
-struct PlayingSound;
-struct PackedRampProfile;
-struct RampProfile;
-struct RefCounted;
-struct ScriptListBuilder;
-struct ValueRange;
-struct ZoneTargetEntry;
 #include "code_checksum.h"
 #include "switched_collider.h"
-#include "shapes.h"
 #include "id_filter_object.h"
 #include "aim_blend_grid.h"
 #include "object_message.h"
@@ -117,6 +96,102 @@ struct ZoneTargetEntry;
 #include "game_progress.h"
 #include "base_object.h"
 #include "stream_reader_window.h"
+#include "functions/buffered_stream.h"
+#include "functions/heap.h"
+#include "functions/object_properties.h"
+#include "functions/pose_source.h"
+#include "functions/script_machine.h"
+#include "functions/world.h"
+#include "color_quad.h"
+
+struct PackedRampProfile;
+
+// An entry of a table of functions defined at the end of this file.
+typedef void (*Fn_Table)();
+typedef void (*PositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
+typedef void (*RotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
+// A source of an object's pose (BlendSourceEntry's mover and sub): its first method gives the pose at a
+// time and scale, a vector and a second value (SampleAnimationFrameChain).
+typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
+
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern u8 D_002623D8[];
+extern const Fn_Table g_trackPoseSourceMethods[10];
+extern RangeRecord g_sharedRangeRecord;
+extern u8 g_aimSwitchPoseSourceMethods[];
+// Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
+extern const Fn_Table g_linkedPoseSourceMethods[10];
+extern const Fn_Table g_identityPoseSourceMethods[10];
+extern const Fn_Table g_aimPoseSourceBases[26];
+extern u8 g_codeChecksumEnd[];
+extern u8 g_markStacks[];
+
+AnimationPlayer* NewAnimationPlayer(World* pool);
+void CloseStreamReader(StreamReader* self);
+s32 IsObjectOfKind(BaseObject* list, s32 key);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void ClearRootTries(PlacedObject* self);
+s32 IsVelocityNegligible(void* a);
+s32 IsSpinNegligible(void* a);
+void ResolveFollowRecordObjects(PlacedObject* self);
+void SetAimTarget(PlacedObject* self, void* b);
+void StartAnimationFromContext(PlacedObject* self);
+void InsertAttachment(PlacedObject* self, Attachment* src);
+void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt);
+void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
+                   Vec4* outDir);
+void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed);
+void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
+void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
+void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
+void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* velSum, Vec4* spin, Vec4* spinSum);
+void ConvertVectorsBetweenObjectFrames(BaseObject* a, BaseObject* b, void* c, void* d, void* e, s32 f, s32 g, u8* h, u8* i, s32 j, s32 k);
+void SetOrientationSourceMode(PlacedObject* self, s32 value);
+void InitRangeRecord(void* self);
+void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
+void SetGroupActivityMode(PlacedObject* self, u32 value);
+void SetVelocitySpring(PlacedObject* self, Quad16* src);
+void SetPositionRamp(PlacedObject* self, PackedRampProfile* src);
+void SetPositionSpring(PlacedObject* self, Quad16* value);
+extern void SetPositionSourceMode(PlacedObject* self, s32 value);
+extern void EnsureBaseAttachment(void*);
+extern void SortAttachments(void*);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
+void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out);
+void SetRotationSpring(PlacedObject* self, Quad16* src);
+void SetSpinSpring(PlacedObject* self, Quad16* src);
+s32 IsReadPending(StreamReader* self);
+extern "C" s32 SyncDiscNCommand(s32 mode);
+void CommitChunk(StreamReader* self);
+void StartLinkedObjectAnimation(Animation* self);
+void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 startTime, f32 speed, s32 flags, AnimationPlayer** out);
+void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed);
+void SetAnimationPlayerSpeed(AnimationPlayer* self, f32 x);
+void ApplyListedPoseSources(AnimationPlayer* self, s32 flag);
+void SettleListedPoseSources(AnimationPlayer* self);
+void RunSeekAnimationEvents(AnimationPlayer* self, Animation* sub, s32* out);
+void StopAnimationPlayer(AnimationPlayer* self);
+void SeekAnimationEventCursor(AnimationPlayer* self);
+extern "C" s32 GetDiscError();
+s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size);
+void StartChunkRead(StreamReader* self);
+void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
+void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg);
+void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
+extern "C" f32 FloatRemainder(f32 x, f32 y);
+void StartPlacedObject(PlacedObject* self);
+s32 IsAccelerationNegligible(void* a);
+s32 IsSpinAccelerationNegligible(void* a);
+void OrthonormalizeMatrix(Mat3* m);
+void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
+extern "C" f32 Sine(f32 x);
+void LoadFollowRecord(PlacedObject* self, void* stream);
+BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
+void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
+                   Vec4* outPos, Vec4* outDir);
+extern "C" f32 Arccosine(f32 x);
 
 f32 g_defaultPositionSpring[4] = { 0.0f, 15.0f, 0.0149999997f, 0.0f };
 f32 g_defaultVelocitySpring[4] = { 0.0f, 2.5f, 0.00249999994f, 0.0f };
@@ -128,75 +203,15 @@ f32 g_fadeRampProfile[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_steeringHeadingCurve[4] = { -50.0f, 4.0f, 0.0f, 0.0f };
 f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 
-AnimationPlayer* NewAnimationPlayer(World* pool);
-void CloseStreamReader(StreamReader* self);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-s32 ApplyAnimationLoopMode(AnimationPlayer* t, f32* a, f32* b);
-
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-
 // An entry of PlacedObject::partStates: its word at +8.
 struct PartState { u8 pad[8]; s32 value; };
 
-extern f32 g_valueRampProfile[4];
-extern f32 g_frameStep;
-
-void StartPlacedObject(void* self);
-
-void SetCountedObjectCounter(CountedObject* node, StateTrigger* value);
-
-extern u8 D_002623D8[];
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
-// The position curves' tables, defined at the end of this file.
-extern const PositionCurveVt g_positionCurveKind0Methods;
-extern const PositionCurveVt g_positionCurveKind1Methods;
-extern const PositionCurveVt g_positionCurveKind2Methods;
-
-void SetPlacedObjectVelocity(void* a, void* b);
-void SetPlacedObjectSpin(void* a, void* b);
-
-extern const RotationCurveVt g_rotationCurveKind0Methods;
-extern const RotationCurveVt g_rotationCurveKind1Methods;
-extern const RotationCurveVt g_rotationCurveKind2Methods;
-
-extern const ScaleCurveVt g_scaleCurveKind0Methods;
-extern const ScaleCurveVt g_scaleCurveKind1Methods;
-
-// The dispatch tables CreateWeightCurve gives each kind of curve: three functions, or one and a
-// shared one, each table followed by a zero word.
-extern const WeightCurveVt g_weightCurveKind0Methods;
-extern const WeightCurveVt g_weightCurveKind1Methods;
-extern const WeightCurveVt g_weightCurveKind2Methods;
-extern const WeightCurveVt g_weightCurveKind3Methods;
-extern const WeightCurveVt g_weightCurveKind4Methods;
-
-// Two stores of the set-up written as small inline helpers, the shape that matches: a value
+// Two stores of the set-up written as small inline helpers, the form retail's code has: a value
 // passed as an int, and a matrix copied through its own pointer (as each copy's own register).
 struct SetupStores {
     static void SetOrientationMode(PlacedObject* o, s32 value) { o->defaultOrientationMode = value; }
     static void Copy(Mat3* dst, const Mat3* src) { *dst = *src; }
 };
-
-#include "world.h"
-#include "object_cycler.h"
-#include "paired_object.h"
-#include "functions/buffered_stream.h"
-#include "functions/heap.h"
-#include "functions/object_properties.h"
-#include "functions/pose_source.h"
-#include "functions/script_machine.h"
-#include "functions/world.h"
-#include "color_quad.h"
-struct BufferedStream;
-
-void ClearRootTries(PlacedObject* self);
 
 // What slot 29 tells the object's listeners (kind 3): the position before, and the object.
 struct MoveNotice {
@@ -204,32 +219,6 @@ struct MoveNotice {
     u8 pad[0xC];
     Vec4 q;
 };
-
-s32 IsVelocityNegligible(void* a);
-void ClearRootTries(void* self);
-
-s32 IsSpinNegligible(void* a);
-
-void UpdateObjectTree(void* self, f32 f);
-
-void ResolveFollowRecordObjects(PlacedObject* self);
-void SavePlacedObjectInitialFrame(void* self);
-void SetAimTarget(PlacedObject* self, void* b);
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
-void StartAnimationFromContext(PlacedObject* self);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
-void InsertAttachment(PlacedObject* self, Attachment* src);
-
-void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt);
-
-void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
-                   Vec4* outDir);
-void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed);
 
 // A value kept within [lo, hi].
 struct ClampRange {
@@ -265,98 +254,18 @@ struct TakeFrameLocals {
     u8 pad60[0x30];
 };
 
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* velSum, Vec4* spin, Vec4* spinSum);
-void ConvertVectorsBetweenObjectFrames(BaseObject* a, BaseObject* b, void* c, void* d, void* e, s32 f, s32 g, u8* h, u8* i, s32 j, s32 k);
-
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
-extern const Fn_Table g_trackPoseSourceMethods[10];
-
-void SetOrientationSourceMode(PlacedObject* self, s32 value);
-
-void EnsureAimAttachment(void* self);
-
-extern RangeRecord g_sharedRangeRecord;
-void InitRangeRecord(void* self);
-
-void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
-
-void SetGroupActivityMode(PlacedObject* self, u32 value);
-
-AimSpot* FindOrCreateAimSpot(PlacedObject* self);
-
-extern ColorRecord g_colorPresets[4];
-
-void EnsureColorRecord(void* self);
-
-void InitRangeRecord(void* self);
-
-void EnsureAimAttachment(PlacedObject* self);
-
-void* EnsureRangeRecord(PlacedObject* self);
-
-void EnsureSoundRecord(PlacedObject* self);
-
 // A quadword moved whole (lq/sq), and the frame of the four scaled-spring setters: the
 // default profile, the argument as a quadword and their product.
 typedef u64 U128 __attribute__((mode(TI)));
 struct ScaledSpringFrame { U128 r; U128 a; U128 b; };
 
-void SetVelocitySpring(PlacedObject* self, Quad16* src);
-
 // A ramp profile (+0x21C, +0x220) as the setters copy it: four floats at an address they do not
 // trust to be aligned.
 struct __attribute__((packed)) PackedRampProfile { f32 x, y, z, w; };
 
-void SetPositionRamp(PlacedObject* self, PackedRampProfile* src);
-
-extern void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
-
-RangeRecord* GetRangeRecord(PlacedObject* self);
-
-void SetPositionSpring(PlacedObject* self, Quad16* value);
-
-// Newly matched US functions from the small-function wave.
-extern void SetPositionSourceMode(PlacedObject* self, s32 value);
-extern void EnsureBaseAttachment(void*);
-extern void SortAttachments(void*);
-extern void EnsureAimAttachment(void*);
-extern void EnsureSoundRecord(PlacedObject* self);
-extern void EnsureColorRecord(void*);
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-extern ColorRecord g_defaultColorRecord[2];
-
 struct EulerLocals { f32 tmp[4]; f32 out[4]; u8 pad[0x20]; };
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
 s32 g_checksumMismatch[4];
-
-void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
-void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out);
-
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
-
-void SetRotationSpring(PlacedObject* self, Quad16* src);
-
-void SetSpinSpring(PlacedObject* self, Quad16* src);
-
-void InsertAttachment(PlacedObject* self, Attachment* src);
-
-extern u8 g_aimSwitchPoseSourceMethods[];
-
-extern const Fn_Table g_identityPoseSourceMethods[];
-
-extern const Fn_Table g_aimPoseSourceBases[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The 0xC-byte payload of kinds 21 and 23: the owner id of the attachment the event drives
 // (RunAnimationEvent reads it first), then two floats.
@@ -387,15 +296,6 @@ struct KeyedValues { s32 key; f32* values; };
 struct SetMode3 {
     static s32 Of(Attachment* a, s32 v) { s32 o = a->valueMode; a->valueMode = v; return o != v; }
 };
-extern const Fn_Table g_linkedPoseSourceMethods[];
-
-// Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
-extern const Fn_Table g_linkedPoseSourceMethods[10];
-extern const Fn_Table g_identityPoseSourceMethods[10];
-extern const Fn_Table g_aimPoseSourceBases[26];
-
-// The script list a property getter fills (object_properties defines it; AppendPropertyToScriptList).
-struct ScriptListBuilder;
 
 struct ListWalkNextPlaced {
     static PlacedObject* Of(ListFrame* it)
@@ -427,56 +327,8 @@ ColorRecord g_defaultColorRecord[2] = {
     { { 0x00000005, 0x00000000, 0x00000000, 0x00000000, 0x43960000, 0x437F0000, 0x437F0000, 0x00000000, 0x43960000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } }
 };
 
-extern u8 g_codeChecksumEnd[];
-void InitPlacedObject(void* self);
-
-s32 IsReadPending(StreamReader* self);
-extern "C" s32 SyncDiscNCommand(s32 mode);
-void CommitChunk(StreamReader* self);
-
-void StartLinkedObjectAnimation(Animation* self);
-
-void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 startTime, f32 speed, s32 flags, AnimationPlayer** out);
-
-AnimationPlayer* FindAnimationPlayerByScope(Animation* self, s32 key);
-void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 startTime, f32 speed, s32 flags, AnimationPlayer** out);
-void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed);
-
-void FindOrCreateAnimationPlayerAndSeek(void* self, BaseObject* key, s32 seekMode, s32 flags, void** out, f32 time, f32 speed);
-
-void SetAnimationPlayerSpeed(AnimationPlayer* self, f32 x);
-void ApplyListedPoseSources(AnimationPlayer* self, s32 flag);
-void SettleListedPoseSources(AnimationPlayer* self);
-void RunSeekAnimationEvents(AnimationPlayer* self, Animation* sub, s32* out);
-void StopAnimationPlayer(AnimationPlayer* self);
-void SeekAnimationEventCursor(AnimationPlayer* self);
-
-TrackFollowAttachment* FindPlayerAttachmentByOwner(AnimationPlayer* self, s32 owner);
-
-void SortAttachments(void* p);
-
-extern "C" s32 GetDiscError();
-
-s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size);
-
-void StopAnimationPlayer(AnimationPlayer* self);
-
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-
-void StartChunkRead(StreamReader* self);
-
-s32 PollChunkRead(StreamReader* self);
-
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-
 // RunAnimationEvent's stop flag and the script event's argument, side by side in the frame.
 struct EndEventLocals { s32 stop; s32 eventArg; };
-
-void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
-void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg);
-void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
-
-extern "C" f32 FloatRemainder(f32 x, f32 y);
 
 struct EventObjectPair {
     s32 animationId;
@@ -491,42 +343,20 @@ union EventScratch {
     s32 w[3];
 };
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void FadeInPlacedObject(Collider* t, f32 v);
-void FadeOutPlacedObject(Collider* t, f32 v);
-void ApplyListedPoseSources(AnimationPlayer* self, s32 flag);
 // the node keeps the inline setter of its second mode byte that retail's code calls (see NOTES.md)
 struct TrackAttachment : TrackFollowAttachment {
     void SetMode(s32 mode) { rotationMode = mode; }
 };
-void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 startTime, f32 speed, s32 flags, AnimationPlayer** out);
-void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg);
-void SelectValueEntryByKey(PlacedObject* self, s32 key);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 struct FalloffRange { u32 field0; f32 minimum; f32 maximum; };
 struct RangeFalloffOwner { u8 pad0[8]; FalloffRange* range; };
 
-void StartPlacedObject(PlacedObject* self);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-
-// kept: the bitfields make `n->f10 = n->f11 = 3` store from two registers, as retail does
+// The bitfields make `n->f10 = n->f11 = 3` store from two registers, as retail does.
 struct TrackAttachmentBits {
     u8 pad0[0x10]; s32 mode0 : 8; s32 mode1 : 8; s32 mode2 : 8; s32 mode3 : 8; s32 key;
     u8 pad1[0x1C - 0x18]; AnimationPlayer* player;
     u8 pad2[0x28 - 0x20]; s32 index;
 };
-
-Attachment* CreateTrackAttachment(BaseObject* item);
-void InsertAttachment(PlacedObject* self, Attachment* src);
-void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
-void ApplyListedPoseSources(AnimationPlayer* self, s32 flag);
-
-void StartChunkRead(StreamReader* self);
-void CommitChunk(StreamReader* self);
-
-extern u8 g_markStacks[];
 
 // When the object does not hold its count, tells its counter that one more is done; then runs the
 // masked collider's activation handling.
@@ -1362,8 +1192,6 @@ void RecomputePlacedObjectFrame(PlacedObject* self)
     }
 }
 
-struct ValueListObject;
-
 // The product a b into the object's world matrix (worldRot), written through the object: b's rows
 // read by index (MulRotationRowsIndexed), each result row stored to its vector local and to the
 // matrix local. The helper's frame is 16 bytes bigger than the other products': g++ saves an
@@ -1457,10 +1285,6 @@ void BeginPlacedObjectMove(PlacedObject* self)
     (void)self;
 }
 
-s32 IsAccelerationNegligible(void* a);
-s32 IsSpinAccelerationNegligible(void* a);
-void OrthonormalizeMatrix(Mat3* m);
-
 // Advances the object by one step: takes the position and rotation from its attachments, or
 // integrates velocity, acceleration and spin over the frame time, then moves each child that wants
 // it (desc flag 1). If anything moved and flag is 0, it calls the object's moved callback.
@@ -1515,9 +1339,6 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 flag)
     }
     g_activeListFrames = (ListFrame*)it.prev;
 }
-
-typedef void (*PositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
-typedef void (*RotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
 
 // Like AccumulateFrameChain, but each object's position and rotation come from its own methods
 // evaluated at time t. Gives the combined position, rotation, velocity and spin of self relative to
@@ -1839,9 +1660,6 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     ModelPartState* state;  // 0x7C
 };
 
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
-void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
-
 // Queues one draw request (DrawModelPart) for each visible model part of the object: builds the
 // object's transform, skips parts hidden by the camera mask or outside the camera planes, and
 // scales the block's fades by the per-part distance fade.
@@ -2045,8 +1863,6 @@ void SetObjectRecordValue(PlacedObject* state, u32 value)
     state->recordValue = value;
     state->recordFlags |= 2;
 }
-
-extern "C" f32 Sine(f32 x);
 
 // Pulses the object's colour: blends the colour record's two colours by a sine of the game time
 // (period r->factor seconds), converts the result from hue/saturation/value to RGB with alpha 0x80,
@@ -2389,8 +2205,6 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
         } while ((n = (PlacedObject*)n->next) != 0);
     }
 }
-
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
 // Gives the linear velocity (vel, velSum) and spin (spin, spinSum) of the frame chain self up to
 // top at the point origin, adding each level's own motion plus the cross-product terms of the
@@ -2855,7 +2669,6 @@ Attachment* CreateTrackAttachment(BaseObject* item)
     return CreatePoseSource(item->world, (PlacedObject*)item, (const AttachmentMethods*)g_trackPoseSourceMethods);
 }
 
-void LoadFollowRecord(PlacedObject* self, void* stream);
 struct BakedRow {
     s32 id;
     f32* values;
@@ -4871,10 +4684,6 @@ s32 HasAnimationEventKind19(Animation* self)
     return 0;
 }
 
-BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
-void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
-                   Vec4* outPos, Vec4* outDir);
-
 // The time on an animation's path for the owner nearest the point: the curve of the owner's track
 // sampled from 0 to the length in steps of a tenth of it (at least 0.5), then refined from the best
 // time with RefineNearestAnimationPathTime. With no track, the owner's position, time 0 and the default direction.
@@ -4967,10 +4776,6 @@ BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key)
     }
     return 0;
 }
-
-// A source of an object's pose (BlendSourceEntry's mover and sub): its first method gives the pose at a
-// time and scale, a vector and a second value (SampleAnimationFrameChain).
-typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
 // Fills per-depth arrays (position, rotation, velocity, spin; any may be null) of the frame chain
 // from o up to top at animation time t, composing each ancestor's pose, scaled by the player's
@@ -5976,8 +5781,6 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* o, f32* pos, f32* vel)
     return r;
 }
 
-extern "C" f32 Arccosine(f32 x);
-
 // One frame of an animation player. While an attachment that follows it belongs to an object
 // with flag bit 38 set (and the world's beatBossLoaded is clear) the player only stops its sound. The time
 // advances by dt times the speed, weighted by how near the driven attachment's object is to its
@@ -6439,8 +6242,6 @@ tail:
     }
     return hit ^ 1;
 }
-
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
 // Called when something touches the filter object: fires script events 2 and 0x1D (with the other
 // party's data), then, when it has a mode and no pending target, checks the distance from the

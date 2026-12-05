@@ -24,6 +24,9 @@ typedef struct Unpacked {
 #define IS_ZERO(p) (((p)->kind ^ 2) == 0)
 #define IS_INF(p) (((p)->kind ^ 4) == 0)
 
+u64 MultiplySigned64(s64 u, s64 v);
+f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction);
+
 /* The NaN that an invalid operation returns. */
 static Unpacked g_invalidOperationNan;
 
@@ -235,7 +238,6 @@ u64 SubtractDoubles(u64 pa, u64 pb)
     return PackDouble(AddUnpackedDoubles(&a, &b, &c));
 }
 
-u64 MultiplySigned64(s64 u, s64 v);
 /* Multiplies two unpacked doubles (the soft-float multiply core): NaN and infinity/zero cases
  * first (infinity times zero gives the NaN record g_invalidOperationNan), then the 64-bit fractions through
  * four 32-bit partial products, the exponents added and the result renormalised and rounded to
@@ -594,8 +596,6 @@ u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction)
     args.fraction.ll = fraction;
     return PackDouble(&args);
 }
-
-f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction);
 
 /* Unpacks a double, narrows its fraction to 32 bits with a sticky low bit and packs it as a float
  * with PackFloatFromParts. */

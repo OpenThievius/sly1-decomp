@@ -56,32 +56,37 @@
 #include "functions/zone_collider.h"
 #include "functions/anim_record.h"
 #include "functions/heap.h"
-struct PathFollower;
-struct ColliderPose;
-struct BaseObject;
 
-struct Mat3;
+// A pad record's stick and buttons (PadRecord's 0x40, 0x44, 0xA8 and 0xAA: pad_record.h's ranges
+// clash with this file's view of g_unitRange).
+struct PadStick {
+    u8 pad00[0x40];
+    f32 x;                  // 0x40
+    f32 y;                  // 0x44
+    u8 pad48[0xA8 - 0x48];
+    u16 held;               // 0xA8: ControlModeWalker tests 0x80
+    u16 pressed;            // 0xAA: ControlModeWalker tests and clears 0x40
+};
 
-struct ScaledTransform;
-// Types other files define, named by the parameters of their functions declared here.
+struct SpritePackets {
+    s32 count;
+    u8* data;               // the quadwords, a GIF tag first
+};
+
+struct SpriteIcon {
+    u8 pad00[0x1C];
+    SpritePackets* packets;     // 0x1C
+};
+
+typedef void (*FrameFn)(void* self, Mat3* m);
+
+extern u8 g_modeWalkerScreenPoint[];
+extern f32 g_frameStep;
 
 void SetModeWalkerMode(ModeWalker* self, s32 n);
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-struct CountedNotice;
-struct PathFollower;
-
-typedef void (*LaunchFn)(void* walker, void* player);
-
-struct HitRequest;
-
 void LaunchPlayerFromModeWalker(void* walker, void* player);
-
-struct AnimRecord;
-
-extern "C" f32 Cosine(f32 x);
-
+void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
 // The file's .data, 0x2640B0 to 0x264230, in retail's order. GCC puts an object of eight bytes
@@ -157,22 +162,6 @@ void StartModeWalkerObject(ModeWalker* self)
     ((F32P*)&base->alphaScale)->v = 0.0f;
     base->icon = FindAnimRecord(0x36A);
 }
-
-// A pad record's stick and buttons (PadRecord's 0x40, 0x44, 0xA8 and 0xAA: pad_record.h's ranges
-// clash with this file's view of g_unitRange).
-struct PadStick {
-    u8 pad00[0x40];
-    f32 x;                  // 0x40
-    f32 y;                  // 0x44
-    u8 pad48[0xA8 - 0x48];
-    u16 held;               // 0xA8: ControlModeWalker tests 0x80
-    u16 pressed;            // 0xAA: ControlModeWalker tests and clears 0x40
-};
-
-extern AimReticle g_spinningSpriteElement;
-extern u8 g_modeWalkerScreenPoint[];
-void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad);
-typedef void (*FrameFn)(void* self, Mat3* m);
 
 // The rotation's weight is a Scalar passed straight to MulX (its expand-time slot, a scalar's
 // memory, stored after the product as retail's is), and m2 and the axis are declared after
@@ -585,18 +574,6 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
     self->aim[2] = ApproachValueWithRamp(self->aim[2], far >? best.z, g_gameClock.dt, (RampProfile*)g_walkerAimDistanceRamp, 0);
     self->target = chosen;
 }
-
-struct SpritePackets {
-    s32 count;
-    u8* data;               // the quadwords, a GIF tag first
-};
-
-struct SpriteIcon {
-    u8 pad00[0x1C];
-    SpritePackets* packets;     // 0x1C
-};
-
-extern f32 g_frameStep;
 
 // Draws the spinning sprite element (an icon): its alpha fades toward 1 while menus and fades are
 // clear and toward 0 otherwise (snapping at once when the camera snaps), and when visible it draws

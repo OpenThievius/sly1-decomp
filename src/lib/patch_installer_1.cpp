@@ -9,6 +9,16 @@
 #include "common.h"
 #include "asm_func.h"
 
+struct SyscallPatchSlot {
+    s32 key;
+    void* value;
+};
+
+void SetSystemCallHandlerFirstPatch(s32 a, s32 b);
+void CopyKernelWordsSyscallFirstPatch(u32 a, void* b, s32 c);
+extern "C" void SyncDataCache(s32 a);
+s32 RunSyscall5BFirstPatch(s32 key);
+
 ASM_FUNC(func_001F6EE0);
 
 ASM_FUNC(func_001F6EF0);
@@ -98,11 +108,6 @@ u32 g_secondKernelPatchCode[10] = {
     0x00000000, 0x00000000,
 };
 
-struct SyscallPatchSlot {
-    s32 key;
-    void* value;
-};
-
 SyscallPatchSlot g_kernelPatchHandlers[8] = {
     { 0x5A, (void*)CopyKernelWords },
     { 0x5B, (void*)0x80076000 },
@@ -113,11 +118,6 @@ SyscallPatchSlot g_kernelPatchHandlers[8] = {
     { 0x12C, 0 },
     { 0x8, 0 },
 };
-
-void SetSystemCallHandlerFirstPatch(s32 a, s32 b);
-void CopyKernelWordsSyscallFirstPatch(u32 a, void* b, s32 c);
-extern "C" void SyncDataCache(s32 a);
-s32 RunSyscall5BFirstPatch(s32 key);
 
 // Unless bit 8 of the hardware word at 0x10001810 is set, copies g_firstKernelPatchCode to
 // 0x80076000 and g_secondKernelPatchCode to 0x82000, syncs the caches and sets the system calls

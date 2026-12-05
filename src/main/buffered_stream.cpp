@@ -28,13 +28,11 @@
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"
-#include "common.h"
-#include "list_iter.h"
-#include "buffered_stream.h"
-#include "key_id.h"
 #include "object_finder.h"
 #include "mesh_face03.h"
+#include "min_of.h"
 #include "functions/base_object.h"
+#include "functions/buffered_stream.h"
 #include "functions/collider.h"
 #include "functions/disc_access.h"
 #include "functions/effect.h"
@@ -54,6 +52,52 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
+// A stream that reads the disc in whole sectors, as RefillBufferedStreamFromSectors reads it.
+struct SectorStreamState {
+    s32 flags;      // 0x00
+    s32 mode;
+    u8* base;       // 0x08
+    s32 total;      // 0x0C
+    u8 pad10[0x10];
+    u8* pos;        // 0x20
+    s32 rem;        // 0x24
+    u8 pad28[0x10];
+    s32 done;       // 0x38
+    s32 size;       // 0x3C
+    s32 left;       // 0x40
+    s32 start;      // 0x44
+    s32 sector;     // 0x48
+    s32 count;      // 0x4C
+    s32 cur;        // 0x50
+    s32 readIdx;    // 0x54
+    s32 writeIdx;   // 0x58
+};
+
+// A stream that reads a file, as RefillBufferedStreamFromFile reads it.
+struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
+
+// A plane of a tree read from the stream (the value list's, PlaneNode in warp_menu.cpp): its
+// normal, its offset and the two sides' links, each a node index or a leaf mask (bit 31).
+struct LinkedItem {
+    u8 pad0[0x10];
+    f32 offset;             // 0x10: the plane's offset along its normal (PlaneNode::offset)
+    s32 linkA;
+    s32 linkB;
+    u8 pad1[0x20 - 0x1C];
+};
+
+// The 0x20-byte block ReadOptionalBufferedBlock reads.
+struct OptionalBlock {
+    s32 w[8];
+};
+
+extern "C" s32 StopDiscRead();
+extern "C" s32 GetDiscReadPosition();
+extern "C" s32 SyncDiscNCommand(s32 mode);
+extern "C" s32 GetDiscError();
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
+void UpdateLoadProgress(LoadProgress* self, s32 value);
+
 // Initialises a stream over a buffer of size bytes rounded up to a 0x40 boundary, with no
 // mode, no data and the given flags.
 BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags)
@@ -72,11 +116,6 @@ BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s
     self->bufferSize = size - (align - (sptr)buffer);
     return self;
 }
-
-// Newly matched US functions from the small-function wave.
-extern void ConstructTextPanelStatics(s32, s32);
-extern void CloseBufferedStream(BufferedStream* self);
-extern void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 
 // Closes the stream and frees it when bit 0 of flags is set.
 void DestroyBufferedStream(BufferedStream* self, s32 flags)
@@ -111,25 +150,11 @@ s32 OpenBufferedSectorStream(BufferedStream* r, s32 sector, s32 size)
 // Sets the stream to read size bytes from memory at data (mode 2).
 void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data) { self->remaining = size; self->cur = data; self->mode = 2; }
 
-#include "common.h"
-#include "list_iter.h"
-#include "buffered_stream.h"
-#include "key_id.h"
-struct TextPointObject;
-
-struct Effect;
-
-s32 OpenBufferedSectorStream(BufferedStream* r, s32 sector, s32 size);
-
 // Opens a sector stream from a (sector, size) pair.
 s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair)
 {
     return OpenBufferedSectorStream(stream, pair->first, pair->second);
 }
-
-struct TextReader;
-
-extern "C" s32 StopDiscRead();
 
 // Closes the stream's file (mode 0) or stops its disc read (mode 1), and clears its mode,
 // pointers, counts and unpack state.
@@ -163,41 +188,10 @@ void CloseBufferedStream(BufferedStream* self)
     self->unpackCarry = 0;
 }
 
-struct ClueBottle;
-
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 {
     return self->bytesLeft -= n;
 }
-
-struct RampProfile;
-extern "C" f32 Cosine(f32 x);
-
-struct SectorStreamState {
-    s32 flags;      // 0x00
-    s32 mode;
-    u8* base;       // 0x08
-    s32 total;      // 0x0C
-    u8 pad10[0x10];
-    u8* pos;        // 0x20
-    s32 rem;        // 0x24
-    u8 pad28[0x10];
-    s32 done;       // 0x38
-    s32 size;       // 0x3C
-    s32 left;       // 0x40
-    s32 start;      // 0x44
-    s32 sector;     // 0x48
-    s32 count;      // 0x4C
-    s32 cur;        // 0x50
-    s32 readIdx;    // 0x54
-    s32 writeIdx;   // 0x58
-};
-
-#include "min_of.h"
-
-extern "C" s32 GetDiscReadPosition();
-extern "C" s32 SyncDiscNCommand(s32 mode);
-extern "C" s32 GetDiscError();
 
 struct SectorReadIssue {
     static void Read(SectorStreamState* self, s32 sector, s32 len, void* dst)
@@ -284,7 +278,6 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
     } while (self->rem == 0 && self->left > 0);
 }
 
-struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
 // Reads the next piece of the file (at most 0x8000 bytes, and no more than is left) into the
 // stream's buffer.
 void RefillBufferedStreamFromFile(FileStreamState* self)
@@ -297,9 +290,7 @@ void RefillBufferedStreamFromFile(FileStreamState* self)
 }
 
 struct MaxOf { static s32 Of(s32 a, s32 b) { return a < b ? b : a; } };
-void RefillBufferedStreamFromFile(FileStreamState* self);
-void RefillBufferedStreamFromSectors(SectorStreamState* self);
-void UpdateLoadProgress(LoadProgress* self, s32 value);
+
 // Refills the stream's buffer from its file or from its sectors (by mode), lowers the count of
 // bytes still to read and reports the load progress.
 void RefillBufferedStream(BufferedStream* self)
@@ -313,9 +304,6 @@ void RefillBufferedStream(BufferedStream* self)
     self->bytesToRead = value;
     if (self->progress) UpdateLoadProgress((LoadProgress*)self->progress, value);
 }
-
-void RefillBufferedStream(BufferedStream* d);
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
 // Decompresses the next block of the stream into the scratchpad at 0x70000000 (0x2000 bytes at a
 // time): a flag byte per eight items says whether each is a literal byte or a back-reference copy,
@@ -379,18 +367,6 @@ void UnpackBufferedStream(BufferedStream* d)
     d->nextCount = n;
     d->unpackFlags = flags;
 }
-
-struct BaseObject;
-struct PlayingSound;
-struct Vec4;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
-extern u8 func_00135E20[];
-extern u8 func_00135E40[];
-
-void UnpackBufferedStream(BufferedStream* self);
-void RefillBufferedStream(BufferedStream* self);
 
 // Reads the given number of bytes from the stream into out, refilling the buffer (by unpacking or
 // reading the next block) whenever it runs dry. Does nothing for a stream in an error state.
@@ -518,10 +494,6 @@ s32 ReadBufferedS8(BufferedStream* self)
     return value;
 }
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-
 // Reads a little-endian 16-bit signed value from the stream.
 s32 ReadBufferedS16(BufferedStream* self)
 {
@@ -556,8 +528,6 @@ s32 ReadBufferedS32(BufferedStream* self)
 
 LINKER_REMNANT(func_00137DF0);
 
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-
 // Reads a little-endian float from the stream.
 f32 ReadBufferedFloat(BufferedStream* r)
 {
@@ -574,8 +544,6 @@ f32 ReadBufferedFloat(BufferedStream* r)
     return value;
 }
 
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-
 void ReadBufferedVector3(BufferedStream* src, void* dst)
 {
     ReadBufferedStreamBytes(src, 12, dst);
@@ -591,11 +559,6 @@ void ReadBufferedRotation3(BufferedStream* self, void* out)
     ReadBufferedStreamBytes(self, 0xC, buffer + 0x10);
     ReadBufferedStreamBytes(self, 0xC, buffer + 0x20);
 }
-
-struct Font;
-struct TextReader;
-
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 
 // Reads a 4x4 matrix stored as four 12-byte rows into rows of 16 bytes, setting the fourth
 // column to (0, 0, 0, 1).
@@ -615,14 +578,6 @@ void ReadBufferedMatrix4(BufferedStream* self, void* out)
     *(s32*)(b + 0xC) = 0;
     *(f32*)(c + 0xC) = 1.0f;
 }
-
-u16 ReadBufferedU16(BufferedStream* self);
-s32 ReadBufferedU8(BufferedStream* self);
-f32 ReadBufferedFloat(BufferedStream* r);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
-
-s32 ReadBufferedU8(BufferedStream* self);
-f32 ReadBufferedFloat(BufferedStream* r);
 
 // Reads a collision mesh from the stream: the radius, the vertices (16 bytes each), then the faces
 // (32 bytes each) with their points and words, and the edge data.
@@ -688,8 +643,6 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     }
 }
 
-u16 ReadBufferedU16(BufferedStream* self);
-
 // Reads a face tree (a binary tree over a mesh's faces) from the stream: the counts, then for each
 // node the face, the two child indexes (0xFFFF for none) and the rest of its record, linked to the
 // nodes and faces by pointer.
@@ -714,21 +667,6 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* in, MeshTree* out)
         }
     }
 }
-
-// A plane of a tree read from the stream (the value list's, PlaneNode in warp_menu.cpp): its
-// normal, its offset and the two sides' links, each a node index or a leaf mask (bit 31).
-struct LinkedItem {
-    u8 pad0[0x10];
-    f32 offset;             // 0x10: the plane's offset along its normal (PlaneNode::offset)
-    s32 linkA;
-    s32 linkB;
-    u8 pad1[0x20 - 0x1C];
-};
-
-u16 ReadBufferedU16(BufferedStream* self);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
-f32 ReadBufferedFloat(BufferedStream* r);
-u32 ReadBufferedU32(BufferedStream* self);
 
 // Reads an array of linked items (32 bytes each) from the stream: a count, then each item's vector,
 // a float and two link words; a link with the top bit set is kept as a plain value, otherwise it is
@@ -772,21 +710,12 @@ void ReadBufferedString(BufferedStream* self, u8** out)
 
 LINKER_REMNANT(func_00138510);
 
-u16 ReadBufferedU16(BufferedStream* self);
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-
 // Skips a block stored as a 16-bit length followed by that many bytes.
 void SkipBufferedBlock(BufferedStream* self)
 {
     s32 n = ReadBufferedU16(self);
     ReadBufferedStreamBytes(self, n, 0);
 }
-
-struct OptionalBlock {
-    s32 w[8];
-};
-
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 
 // Reads a 0x20-byte block and gives a copy of it in front memory through *out, or 0 when its
 // two key words (1 and 7) are equal, which marks it as absent.

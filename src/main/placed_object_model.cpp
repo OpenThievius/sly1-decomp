@@ -55,129 +55,7 @@
 #include "functions/warp_menu.h"
 #include "functions/heap.h"
 #include "functions/anim_record.h"
-struct NodeAttachment;
-struct Oscillator;
-
 #include "placed_model_parts.h"
-
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-
-// EXACT: self->block store ahead of self->f20 store.
-
-// Built at startup: the compiler's initialiser and constructor for this file are ConstructDefaultRgbaColor
-// and ConstructDefaultRgbaColorAtStartup (config/us/generated.tsv).
-
-extern u8 g_morphTargetBlendProgram[];
-extern u8 g_morphTargetTailProgram[];
-extern u8 g_morphTargetEndProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteMorphTargetMscal(s32 mode, void* writer);
-
-extern u8 g_flushBatchProgram[];
-
-void FlipVifBaseOffset(void);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitBatchFinishProgram[];
-
-// A run of bytes, for the fill and copy calls.
-
-extern u8 g_litBatchProgram[];
-extern u8 g_litBatchSecondProgram[];
-extern u8 g_litBatchThirdProgram[];
-extern u8 g_litBatchFinishProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// A vertex's indices into the position, normal and uv arrays, and its flags.
-
-// A weight's two index lists: the positions it moves, then the normals.
-
-extern u8 g_unlitBatchFinishProgram[];
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitKind4BatchFinishProgram[];
-extern u8 g_unlitKind4BatchProgram[];
-extern u8 g_nodeLinkProgram[];
-extern u8 g_skinWeightProgram[];
-extern u8 g_positionDeltaProgram[];
-extern u8 g_extraStreamFirstProgram[];
-extern u8 g_unlitExtraStreamSecondProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteStripMeshMscal(s32 mode, void* writer);
-
-void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
-
-// Four quadwords: a matrix as the attachment code copies it.
-
-extern u8 g_litBatchFinishProgram[];
-extern u8 g_litBatchSecondFinishProgram[];
-
-void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
-// Index written (i << 4) * 9: a plain &items[i] gives a mult that loop.c does not strength-reduce (no s4 offset giv).
-
-// The lit strip builder's packets: 0x24-byte slots, written two apart.
-
-extern u8 g_litBatchProgram[];
-extern u8 g_litBatchThirdProgram[];
-extern u8 g_skinWeightProgram[];
-extern u8 g_litSkinWeightProgram[];
-extern u8 g_positionDeltaProgram[];
-extern u8 g_normalDeltaProgram[];
-extern u8 g_normalDeltaFinishProgram[];
-extern u8 g_nodeLinkProgram[];
-extern u8 g_extraStreamFirstProgram[];
-extern u8 g_litExtraStreamSecondProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteStripMeshMscal(s32 mode, void* writer);
-void WriteStripMeshMscal(s32 mode, void* writer);
-void WriteMorphTargetMscal(s32 mode, void* writer);
-void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 n, Vec3* vecs, s32 extra,
-                   void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
-void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
-                   Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs,
-                   WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt,
-                   s32** outs);
-void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
-                   StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
-                   s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
-                   f32* weights, PacketSlot* pkt, s32** outs);
-void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets);
-void StartAttachments(AttachmentBlock* self, PlacedObject* ctx);
-void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx);
-void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src);
-void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f);
-void UpdateLinkConstraint(PlacedObject* self);
-void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par);
-void FlipVifBaseOffset(void);
-
-// The lights a batch is lit by: CollectLightsForSphere (main_loop.cpp) takes the world, the
-// sphere's centre in a1 and its radius in $f12, which this function passes on untouched (the
-// caller, trail_ribbon.cpp's builder, sets both), then a mask, a maximum and the three outputs.
-struct LightObject;
-s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
-                  LightObject** out);
 
 // A packet buffer this reader fills (0x24 bytes: the three are 0x24 apart).
 struct ModelPacket {
@@ -253,7 +131,58 @@ struct MovedPointer {
     }
 };
 
-struct BufferedStream;
+// The VU1 microprograms the packet builders name, the mesh queue's count and the light count.
+extern u8 g_flushBatchProgram[];
+extern u8 g_stripMeshMode1Program[];
+extern u8 g_morphTargetMode0Program[];
+extern u8 g_morphTargetMode1Program[];
+extern u8 g_morphTargetBlendProgram[];
+extern u8 g_morphTargetTailProgram[];
+extern u8 g_morphTargetEndProgram[];
+extern u8 g_unlitBatchProgram[];
+extern u8 g_unlitBatchFinishProgram[];
+extern u8 g_unlitKind4BatchProgram[];
+extern u8 g_unlitKind4BatchFinishProgram[];
+extern u8 g_unlitExtraStreamSecondProgram[];
+extern u8 g_litBatchProgram[];
+extern u8 g_litBatchSecondProgram[];
+extern u8 g_litBatchThirdProgram[];
+extern u8 g_litBatchFinishProgram[];
+extern u8 g_litBatchSecondFinishProgram[];
+extern u8 g_litSkinWeightProgram[];
+extern u8 g_litExtraStreamSecondProgram[];
+extern u8 g_nodeLinkProgram[];
+extern u8 g_skinWeightProgram[];
+extern u8 g_positionDeltaProgram[];
+extern u8 g_normalDeltaProgram[];
+extern u8 g_normalDeltaFinishProgram[];
+extern u8 g_extraStreamFirstProgram[];
+extern s32 g_meshQueueCount;
+extern s32 g_lightCount;
+
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+
+// This file's functions, named before their definitions.
+void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
+void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
+void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 n, Vec3* vecs, s32 extra,
+                   void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
+void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
+                   Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs,
+                   WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt,
+                   s32** outs);
+void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
+                   StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
+                   s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
+                   f32* weights, PacketSlot* pkt, s32** outs);
+void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets);
+
+// The lights a batch is lit by: CollectLightsForSphere (main_loop.cpp) takes the world, the
+// sphere's centre in a1 and its radius in $f12, which this function passes on untouched (the
+// caller, trail_ribbon.cpp's builder, sets both), then a mask, a maximum and the three outputs.
+s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
+                  LightObject** out);
+
 s32 ReadBufferedU8(BufferedStream* self);
 // Declared returning an int, not the definition's u16: with u16, ReadPlacedObjectModel spills its
 // values to other stack slots than retail's (ReadTextureTable, in anim_record.cpp, needs the u16).
@@ -265,14 +194,13 @@ u32 ReadBufferedU32(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* r);
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 void ReadBufferedMatrix4(BufferedStream* self, void* out);
-struct BufferedStream;
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 void ReadBufferedVector4(BufferedStream* self, void* out);
 void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
-void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
-extern s32 g_meshQueueCount;
 
 // The file's .data, in retail's order, from 0x2623E0.
+// g_defaultModelColor is built at startup: the compiler's initialiser and constructor for this
+// file are ConstructDefaultRgbaColor and ConstructDefaultRgbaColorAtStartup (config/us/generated.tsv).
 ColorWord g_defaultModelColor(0x80101010);
 s32 D_002623E4 = 1;
 s32 g_morphStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
@@ -1642,7 +1570,6 @@ struct PartHeaderBatch {
     };
 };
 struct ModelVifQuadword { u64 lo; u64 hi; };
-extern s32 g_lightCount;
 struct VifPacketWriter {
     static u32* Open(PacketWriter* w)
     {

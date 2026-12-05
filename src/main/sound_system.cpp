@@ -59,132 +59,57 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/pooled_object.h"
+#include "random_range_low.h"
+#include "sound_entry.h"
+
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Sine(f32 x);
-void ReleaseSoundLevel(SoundLevelEntry* self);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-#include "random_range_low.h"
-extern s32 g_streamVoiceLocked;
-void StopStreamVoice(void);
-extern s32 g_stagedBankVoice;
-void RequestStagedBank(KeyRecord* self);
-extern "C" void SyncDataCache(s32 a);
-extern u8 g_soundBankHandles[];
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 EnsureSoundBankLoaded(s32 a);
-void ResetVolumeChannelFactors(void);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void FreeSoundRecord(PlayingSound* self);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void ApplySoundRecordVolumePan(PlayingSound* self);
-void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
-extern s32 g_soundLevelBelowZero;
-extern s32 g_currentSoundLevel;
-void RemoveSoundLevelEntry(void* self);
-void RecomputeSoundLevel(SoundLevelEntry* entry);
-typedef signed int s32;
-typedef unsigned char u8;
-extern s32 g_stagedBankState;
-extern s32 g_stagedBankHandle;
-void RemoveSoundLevelEntry(void* self);
-void RecomputeSoundLevel(SoundLevelEntry* self);
-extern s32 g_streamVoice;
 // How far the listener is from a position (MeasureCameraWeightedDistance or MeasureListenerDistance, as ChooseSoundListenerFunction chooses).
 typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
-f32 MeasureListenerDistance(void* listener, void* position);
-f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position);
-extern s32 g_streamVoicePending;
-s32 HasStreamVoice(void);
-void ClearStreamVoicePending(s32 reply, s64 callbackArg);
 typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
-void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
-f32 ComputeSoundListenerFactor(void* self);
-void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void ClearSoundRecordHandle(PlayingSound** slot);
-void StopStagedBankVoice(void);
-void UnloadStagedBank(void);
-void StoreStagedBankHandle(s32 h, s64 callbackArg);
-void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 callbackArg);
-void* AllocateSoundLevelEntry(void);
-// A row of g_soundEntries (global_tables.cpp defines it): the bank a sound is in, -1 for none, and
-// its index in that bank.
-#include "sound_entry.h"
-extern SoundEntry g_soundEntries[];
-extern u8 g_soundBankLoaded[];
-extern u8 g_soundEntryLoops[];
-s32 EnsureSoundEntryBankLoaded(s32 idx);
-
-void ComputeSoundRecordDoppler(PlayingSound* self);
-void SetSoundRecordPitch(PlayingSound* self, f32 x);
-
-extern const KeyRecord g_soundBankKeys[7];
-extern "C" s32 WaitDiscReady(s32 mode);
-s32 IsSoundEntryLooping(s32 id);
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance);
-void ScheduleAmbientSoundRecord(PlayingSound* self);
-void StartSoundRecordVoice(PlayingSound* self, s32 id);
-// The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
-void ComputeSoundAttenuation(void* position, f32* volume, s32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
-// The list walk of World::soundRecords, element by element.
-struct PlayingSoundFrame : ListFrame {
-    PlayingSound* Next() { PlayingSound* n = *(PlayingSound**)link; link = (u8*)n + offset; return n; }
-};
-s32 IsSoundEmitterUpdateDisabled(void);
-void* GetSoundListenerPosition(void);
-void RequestVoiceCallback(s32 voice, IopCallbackFn callback, u64 callbackArg);
-void MarkSoundRecordIfIdMatches(s32 reply, s64 key);
-void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
-void StopSoundRecord(PlayingSound* self, s32 n);
-extern U64P g_defaultSoundRepeat;
-extern U64P g_defaultSoundRange;
-extern s32 g_cachedVoiceParams[];
-void SetCachedVoiceParam(s32 index, s32 value);
-extern s32 g_iopChannel2Values[6];
-extern f32 g_volumeChannelFactors[11][4];
-void ApplyVolumeChannelFactors(s32 column);
-extern u8 g_worldSoundHandle[4];
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void StopWorldSoundRecords(s32 item);
-void ClearSoundLevels(void);
-void ClearCachedVoiceParams(void);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern f32 g_defaultVolumeChannelFactors[11][4];
-extern s32 g_iopChannel2Values[];
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 StepBiasedRandomWalk(void);
 // StepBiasedRandomWalk's random walk: six steps for each of seven rows, and the row for each position
 // from -12 to 12, copied to the stack.
 struct RandomWalkSteps { s32 v[42]; };
 struct RandomWalkRows { s32 v[25]; };
-extern const RandomWalkSteps g_randomWalkSteps;
-extern const RandomWalkRows g_randomWalkRows;
-extern s32 g_randomWalkPosition;
-void StopSoundRecord(PlayingSound* self, s32 n);
-void SetIopVolumeChannel8(f32 x);
+// The list walk of World::soundRecords, element by element.
+struct PlayingSoundFrame : ListFrame {
+    PlayingSound* Next() { PlayingSound* n = *(PlayingSound**)link; link = (u8*)n + offset; return n; }
+};
+
+// The data of other files.
+extern u8 g_soundBankHandles[];
+extern SoundEntry g_soundEntries[];
+extern u8 g_soundBankLoaded[];
+extern u8 g_soundEntryLoops[];
+extern const KeyRecord g_soundBankKeys[7];
+extern s32 g_cachedVoiceParams[];
+extern const s32 g_soundEntryForcedLoops[772];
+
+// The math library, the kernel and the disc library.
+extern "C" f32 Cosine(f32 x);
+extern "C" f32 Sine(f32 x);
+extern "C" void SyncDataCache(s32 a);
+extern "C" s32 WaitDiscReady(s32 mode);
+
+// The IOP commands (iop_commands.cpp).
+void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
+void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 callbackArg);
+void RequestVoiceCallback(s32 voice, IopCallbackFn callback, u64 callbackArg);
+
+// This file's functions, named before their definitions.
+void StopStreamVoice(void);
+void ResetVolumeChannelFactors(void);
 void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
+f32 MeasureListenerDistance(void* listener, void* position);
+s32 HasStreamVoice(void);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void ClearSoundRecordHandle(PlayingSound** slot);
+void StopWorldSoundRecords(s32 item);
+void ClearCachedVoiceParams(void);
 void SilenceVolumeChannel3(s32 flag);
 void ApplySoundOptionFlag(s32 value);
-void StopAllSoundsAndWait(void);
-void StopWorldSoundRecords(s32 item);
-void PushIopChannel2Setting(World* self, s32 index, s32 value);
-void PopIopChannel2Setting(World* self);
-void SetIopChannel2Setting(World* self, s32 index, s32 value);
-void AddWorldSoundEntry(World* self, s32 key);
-void SetLastWorldSoundEntryFromPoint(World* self, Point2* p);
-void SetLastWorldSoundEntryValues(World* self, U64P* item);
-void StartWorldSoundEntries(World* self);
-void SetCachedVoiceParam(s32 index, s32 value);
-s32 GetCachedVoiceParam(s32 index);
-void RefreshCachedVoiceParam(s32 i, s32 ignored);
-s32 StepBiasedRandomWalk();
-void PlaySoundWithWanderingPitch(void);
-extern const s32 g_soundEntryForcedLoops[772];
+
 s32 g_stagedBankState = 0;
 s32 g_stagedBankRecord = 0;
 s32 g_stagedBankVoice = 0;
@@ -207,8 +132,6 @@ s32 g_randomWalkPosition = 0;
 f32 g_volumeChannelFactors[11][4] = { 0 };
 u8 g_worldSoundHandle[4] = { 0 };
 s32 g_soundLevelBelowZero = 0;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Stops the staged bank's voice, unloads the bank, waits for the IOP commands to drain and
 // resets the staged state.

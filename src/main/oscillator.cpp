@@ -55,40 +55,20 @@
 #include "functions/zone_collider.h"
 #include "functions/base_object.h"
 #include "functions/game_progress.h"
-struct PlacedObject;
-struct World;
-
-struct VectorList4;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct TargetArcSource;
-struct TargetHit;
+#include "functions/heap.h"
+#include "functions/matrix.h"
+#include "functions/oscillator.h"
+#include "functions/player.h"
+#include "min_of.h"
 
 struct NoiseOctave { f32 w; f32 x; f32 y; f32 z; };
 struct NoiseBlend { f32 lo; f32 hi; f32 scale; s32 count; NoiseOctave items[1]; };
 
-f32 SampleSmoothNoise(f32 a, f32 b, f32 c);
-f32 ApplyBiasCurve(f32 a, f32 b);
-
 struct VectorListItem { f32 a; f32 b; f32 c; f32 d; };
 struct VectorList4 { u8 pad[0xC]; u32 count; VectorListItem items[4]; };
 
-void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag);
-
 // The scale (the reciprocal of the period) of an oscillator entry.
 struct OscillatorEntryScale { u8 pad[0x64]; f32 scale; };
-
-void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode);
-
-void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode);
-
-void* GetOscillatorEntryForVectors(void* self, s32 mode);
-void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
-
-void* GetOscillatorEntryForVectors(void* self, s32 mode);
-void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
-
-struct BufferedStream;
 
 // A model part as AttachNodeToOwner reads it (ModelPart, model_part.h): its link record, which the
 // oscillator takes as its part, and its strips (ModelStrip) with their pointers into the packets
@@ -96,10 +76,6 @@ struct BufferedStream;
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
 struct AttachmentElement { u8 pad0[0x20]; SlotPointers* extra; u8 pad1[0x2C]; };
 struct NodeAttachment { u8 pad0[0x54]; OscPart* link; s32 stripCount; AttachmentElement* strips; };
-
-struct BufferedStream;
-
-void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag);
 
 struct OscillatorAxisEntry {
     s32 kind;
@@ -121,36 +97,7 @@ struct OscillatorPlaneEntry {
     f32 firstBlendScale;
 };
 
-f32 HashToUnitFloat(s32 i);
-
-#include "min_of.h"
-
-extern s32 (*g_warpCursorTables[6])[4];
-
-#include "common.h"
-#include "functions/heap.h"
-#include "functions/matrix.h"
-#include "functions/player.h"
-struct LevelInfo;
-struct HitRequest;
-struct ScaledTransform;
-struct Mat3;
-struct Vec4;
-
-struct ContactTrackerRecord;
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out);
 struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
-
-struct ZoneTargetEntry;
-void FillTrackedNodes(ContactTrackerRecord* self);
-
-HoldingMember* FindArrivalPoint(s32 id, s32 parent);
-void PlaceAtArrivalPoint(TransformSet* self);
-
-extern u8 g_hideoutLevelKey[];
-
-// What StartLevelFade fades: the entry LookupLevelInfo gives for a level.
-void StartObjectSubGroupFinish(ObjectSubGroup* self);
 
 struct TrackedTargetChoice {
     u8 pad00[0x0C];
@@ -159,6 +106,7 @@ struct TrackedTargetChoice {
     s32 candidateCount; // 0x94: the candidates from bestTarget on ChooseBestTargetCandidate weighs
     BaseObject* bestTarget; // 0x98: the best candidate ChooseBestTargetCandidate finds
 };
+
 struct TargetLaunchFrame {
     s32 a[4];           // 0x00
     u8 pad10[0x10];
@@ -168,8 +116,6 @@ struct TargetLaunchFrame {
     f32 distance;       // 0x60: the distance of the best target candidate
 };
 
-struct BufferedStream;
-
 struct NextListed {
     static BaseObject* Of(ListFrame* it)
     {
@@ -178,10 +124,6 @@ struct NextListed {
         return obj;
     }
 };
-
-void AddTrackedNode(ContactTrackerRecord* self, BaseObject* n);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 struct AddGathererContact {
     static void Of(ContactTracker* self, ObjectGatherer* p, Vec4* a, Vec4* b)
@@ -199,8 +141,13 @@ struct AddGathererContact {
     }
 };
 
-void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
-void BeginLevelExit(s32 flag, s32 fadeStyle);
+extern u8 g_hideoutLevelKey[];
+extern s32 D_0026FA64;
+extern s32 D_002701C4;
+extern s32 D_0026F388;
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // Initialiser of the oscillator: no pending id, no entry current and no last time.
 void InitOscillator(Oscillator* self)
@@ -249,7 +196,6 @@ static inline f32 MinA(f32 a, f32 b) { return a <? b; }
 static inline f32 MinB(f32 a, f32 b) { return b <? a; }
 static inline f32 MaxA(f32 a, f32 b) { return a >? b; }
 static inline f32 MaxB(f32 a, f32 b) { return b >? a; }
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // Rebuilds the oscillator's per-vertex tables after its parts or entries changed (framesDirty):
 // each vertex of a part's mesh blocks gets a weight (1, or a ramp of its distance along the
@@ -560,8 +506,6 @@ struct OscillatorEntry {
     u8 pad70[0x80 - 0x70];
     u8 tiltNoise[0xD0 - 0x80]; // 0x80: kind 1: a NoiseBlend (the first angle)
 };
-
-void RefreshOscillatorFrames(Oscillator* self);
 
 // Per-frame evaluation of the oscillator (once per game time): for each entry fills its frame
 // rows, either from a sine/cosine of the phase (frequency times the game time plus an offset)
@@ -925,9 +869,6 @@ struct ArrivalWatcher {
     const Vt* vt;
 };
 
-void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Moves the player (or just the camera, when there is no player) to the arrival point: places it
 // clear of contacts with the point's direction, zero spin and its velocity, starts the animations
 // and watchers of the point, resets sub groups, snaps the camera behind it and sends script event
@@ -1223,15 +1164,6 @@ void StartObjectSubGroupFade(ObjectSubGroup* self)
     StartScreenFade(&g_screenFade, &m, self->exitFadeStyle);
 }
 
-extern s32 D_0026FA64;
-extern s32 D_002701C4;
-extern s32 D_0026F388;
-extern CopiedTextCaption g_copiedTextCaption;
-extern CaptionBox g_typedTextCaptionBox;
-struct TreeNode03;
-struct FacePoint;
-void StartObjectSubGroupFinish(ObjectSubGroup* self);
-
 // Per-frame update of a sub group, a state machine on where the player is relative to its face
 // tree: state 5 waits for fadeTime and starts the fade, state 4 shows the entry's caption, 3
 // finishes when the player is inside, 1 times out toward 3, 0 goes to 1 once the player is
@@ -1350,8 +1282,6 @@ void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) {
 // Removes the camera controller that PushObjectCameraController pushed, if it did.
 void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, 0xB, 7, &g_camera->valueController, 0, self); self->cameraPushed = 0; } }
 
-void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
-
 // Initialiser of the contact tracker: a collider whose tracked-node record points back to it,
 // with part mode 1 and a set of flag bits.
 void InitContactTracker(ContactTracker* self)
@@ -1430,16 +1360,6 @@ struct TrackerHit {
     s32 spanExitFace;       // 0x84: the span's exit face, 0 when the edge ends inside
     u8 pad88[0x18];
 };
-
-typedef s32 (*TargetHitFn)(Collider* self, s32 kind);
-typedef void (*TargetNotifyFn)(Collider* self, TrackerHit* hit);
-struct FaceRef;
-struct CollisionMesh;
-struct MeshHitEntry;
-struct PooledContact;
-struct HitRequest;
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out);
-struct TreeNode03;
 
 // Per-frame update of a collider that reacts to the active switched collider overlapping it (part
 // mode 1 or 4): checks that the bounding spheres overlap, then tests the other's mesh or point

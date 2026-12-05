@@ -27,45 +27,41 @@
 #include "functions/text_format.h"
 #include "functions/texture_upload.h"
 #include "gs_display.h"
-
-void SendDisplayResetPacket(void);
-void SignalDisplaySync(void);
-extern "C" void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
-struct GsOffset;
-extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField);
-extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 SwapDoubleBuffer(void* self, s32 field);
-
 #include "dma_chain_block.h"
 #include "functions/game_progress.h"
 #include "functions/pooled_object.h"
 
+struct GsOffset;
+struct GsDBuff;
+
 extern u8 g_screenClearPacketC[];
-void SendPacketToBothBuffers(void* chain);
-struct DmaChannel;
 extern DmaChannel* g_gifChannel;
-
-void SendGsPacketAndWait(DmaChannel* channel, void* chain);
-
 extern u8 g_screenClearPacketA[];
-extern u8 g_screenClearPacketC[];
 extern u8 g_screenClearPacketB[];
 
-struct GsDBuff;
+void SendDisplayResetPacket(void);
+void SignalDisplaySync(void);
+extern "C" void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
+extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField);
+extern "C" void SyncDataCache(s32 mode);
+extern "C" s32 SwapDoubleBuffer(void* self, s32 field);
+void SendGsPacketAndWait(DmaChannel* channel, void* chain);
 extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
 void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
 void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void ResetDisplayBuffers(void);
 s32 HandleVblankStart(s32 cause);
 s32 HandleGsFinish(s32 cause);
-
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
 extern "C" s32 SendDrawEnvironment(void* self);
-struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+s32 WaitGsPaths(s32 a0, s32 a1);
+void FlipDisplayFrame(void);
+extern "C" s32 GetGsInterruptMask(void);
+extern "C" s32 SwapGsInterruptMask(s32 mask);
+extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" void PostSemaphoreFromInterrupt(s32 sema);
+extern "C" void WriteDisplayRegisters(void* self);
 
 // The file's .data, in retail's order (0x262480 to 0x2626D0): the word HandleVblankStart reads,
 // the display's two records (0x28 bytes each, read by ApplyFieldDisplayOffset; retail puts them on 16
@@ -93,20 +89,6 @@ static s32 g_vblankWaiting;
 static s32 g_displayFlipBusy;
 static s32 g_displayFlipPending;
 
-void ApplyFieldDisplayOffset(void);
-s32 WaitGsPaths(s32 a0, s32 a1);
-
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-
-void SendGsPacketAndWait(DmaChannel* channel, void* b);
-void FlipDisplayFrame(void);
-
-extern "C" s32 GetGsInterruptMask(void);
-extern "C" s32 SwapGsInterruptMask(s32 mask);
-extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 AwaitSemaphore(s32 sema);
-
 // Used when the field being shown is not the one the draw field parity expects: writes to the GS
 // display registers a display rectangle one line shorter and shifted by one line (the display
 // position for one parity, the frame buffer offset for the other) and enables the first read
@@ -132,9 +114,6 @@ void ApplyFieldDisplayOffset(void)
     }
     ((GsPrivRegs*)0x12000000)->pmode = pm;
 }
-
-extern "C" void PostSemaphoreFromInterrupt(s32 sema);
-extern "C" void WriteDisplayRegisters(void* self);
 
 // The vertical blank start handler: wakes a waiter of the next blank, then by the display's
 // mode puts the field offset or the next frame's display registers; then ends the handler.
@@ -272,8 +251,6 @@ void ResetDisplayBuffers(void)
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
 }
-
-extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 
 // The GS FINISH interrupt handler: when SendGsPacketAndWait is waiting and the CSR shows FINISH,
 // clears the wait and posts its semaphore; then ends the handler.

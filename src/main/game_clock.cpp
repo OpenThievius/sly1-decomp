@@ -4,16 +4,16 @@
 #include "system.h"
 #include "game_clock.h"
 
+void SetGameClockRunning(GameClock* clock, s32 running);
+s64 ReadCycleCounter(void);
+extern "C" f32 ConvertS64ToFloat(s64 x);
+
 // The file's .data, in retail's order: the two scale factors, the clock, and the tick count
 // ResetGameClockTick and the assembly ReadCycleCounter keep.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 GameClock g_gameClock = { 0 };
 u64 g_lastCycleCount = 0;
-
-void SetGameClockRunning(GameClock* clock, s32 running);
-s64 ReadCycleCounter(void);
-extern "C" f32 ConvertS64ToFloat(s64 x);
 
 // Sets the time scale and turns the game clock on when it is above 0, off otherwise.
 void SetGameClockScale(f32 x)

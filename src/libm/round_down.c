@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 static const f32 g_tenTo30 = 1.0e30f;
 
 /* The float rounded toward minus infinity (floor), by masking the fraction bits; values with no

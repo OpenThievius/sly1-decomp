@@ -56,6 +56,7 @@
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/path_curve.h"
+#include "functions/path_follower.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_request.h"
@@ -69,51 +70,17 @@
 #include "attached_set.h"
 #include "effect_spawner.h"
 #include "functions/sound_system.h"
-struct ContactPair;
-struct PlacedObject;
-
-struct BaseObject;
-
-struct Mat3;
-
-typedef void (*VFnB)(void* self, void* arg);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-void FlushOutputBuffer(OutputBuffer* self);
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct StateGraph;
-struct PlayingSound;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-f32 GetWrappedDifference(f32 x, f32 lim, f32 base);
-
-struct RampProfile;
-
-void UpdatePathFollowerPace(PathFollower* self);
-void AdvancePathFollowerAlongPath(PathFollower* self, s32* out);
-void ComputePathFollowerHeadingTarget(PathFollower* self);
-void SteerPathFollower(PathFollower* self);
 
 // A quadratic by its three coefficients (UpdatePathFollowerPace).
 #include "quadratic_curve.h"
 
-extern f32 g_steerAngleGain;
-extern f32 g_steerAngleLimit;
-extern f32 g_steerAngleRamp[3];
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x); f32 WrapAngle(f32 a); f32 ClampToMagnitude(f32 a, f32 b);
-
+typedef void (*VFnB)(void* self, void* arg);
+typedef s32 (*PrepareHitFn)(Collider* self, s32 a, HitRequest* msg);
 typedef int Quadword __attribute__((mode(TI)));
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-void InitHitRequest(HitRequest* self, s32 kind, void* source);
+extern "C" f32 Cosine(f32 x);
 
 float g_markerRingTintCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
 float g_markerRingPulseCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
@@ -195,9 +162,6 @@ struct RingSource {
     u8 pad50[0x30];
     Vec4 viewAxis;         // 0x80: along it
 };
-
-typedef void (*RingDrawFn)(void* request);
-extern "C" f32 Cosine(f32 x);
 
 struct RingClamp {
     static f32 Of(f32 x, f32 lo, f32 hi)
@@ -314,11 +278,6 @@ struct HitMessage {
     u8 pad3C[0x50 - 0x3C];
 };
 
-struct Oscillator;
-struct TreeNode03;
-s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out);
-typedef s32 (*PrepareHitFn)(Collider* self, s32 a, HitRequest* msg);
-
 // For the player standing on an object (f2438): tests whether the player's feet are inside its
 // plane tree (following any oscillator), sends the object a message when the player lands, and
 // calls the hit method of each recent hit object whose height range contains the contact point,
@@ -433,8 +392,6 @@ s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out)
     Vu0::Q(*out) = Vu0::Add(Vu0::Q(hit.q[0]), Vu0::Q(shift));
     return 1;
 }
-
-struct AttachedSet;
 
 // The player's reaction to touching an attached set: in sub states 6 and 0x2B (while falling) the
 // collider's own reaction, in 0x27 and 0x2F a damped force that follows the set's motion at the
@@ -765,40 +722,6 @@ void StartPathFollower(PathFollower* self)
     }
     ResetPathFollower(self);
 }
-
-extern float g_nitroBoostTime;
-extern float g_leanCurve[];
-extern float g_leanRange[];
-extern float g_nitroGripCurve[];
-extern float g_nitroGripRange[];
-extern float g_maxAccelCurve[];
-extern float g_maxAccelRange[];
-extern float g_uprightSteerDelay;
-extern f32 g_uprightRampTime;
-extern Vec4 g_uprightPull;
-extern float g_wheelSlipCurve[];
-extern float g_wheelSlipRange[];
-extern float g_suspensionDampingGain;
-extern float g_suspensionSpringGain;
-extern float g_suspensionDampingCurve[];
-extern float g_suspensionSpringCurve[];
-extern float g_airSteerCurve[];
-extern float g_airSteerTurn[];
-extern float g_driveForceFull;
-extern float g_gripLimitCap;
-extern float g_steerRateGain;
-extern float g_steerSpeedCap;
-extern f32 g_steerSpeedCurve[];
-extern f32 g_headingAlignCurve[];
-extern f32 g_headingAlignRange[];
-extern f32 g_speedRampBelow[];
-extern f32 g_speedRampAbove[];
-extern f32 g_wheelSpinCurve[];
-extern f32 g_wheelSpinRange[];
-extern f32 g_forceLeverDrop;
-
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
 
 // v made unit length into out; returns its length.
 static inline f32 NormalizeInto(Vec4& out, Vec4 v)

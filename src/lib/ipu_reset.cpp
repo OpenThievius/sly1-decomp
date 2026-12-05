@@ -11,10 +11,13 @@
 #include "common.h"
 #include "asm_functions.h"
 
+struct IpuQuadword { u64 lo; u64 hi; } __attribute__((aligned(16)));
+
+extern "C" s32 DisableInterrupts(void);
+extern "C" s32 EnableInterrupts(void);
+
 // The library's identification string, 16 characters without a terminator.
 char g_ipuLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'i', 'p', 'u', ' ', ' ', '2', '4', '0', '0' };
-
-struct IpuQuadword { u64 lo; u64 hi; } __attribute__((aligned(16)));
 
 // The default quantiser matrices: intra, then one row of the non-intra (all 16), sent four times.
 volatile IpuQuadword g_ipuQuantiserMatrices[5] = {
@@ -24,14 +27,12 @@ volatile IpuQuadword g_ipuQuantiserMatrices[5] = {
     { 0x3030282828262623ULL, 0x5345453A38382E2EULL },
     { 0x1010101010101010ULL, 0x1010101010101010ULL },
 };
+
 // The colour table the reset loads.
 IpuQuadword g_ipuColourTable[2] = {
     { 0x03E0084204210000ULL, 0x1CE718C614A51084ULL },
     { 0x7C00294A2529001FULL, 0x39CE7FFF35AD318CULL },
 };
-
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
 
 // The IPU initialisation's own copy of StartIpuInputTransfer, for channel 4.
 void StartIpuInputForReset(u32 value)

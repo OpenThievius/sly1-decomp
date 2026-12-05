@@ -13,9 +13,53 @@
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
 
-// Types other files define, named by the parameters of their functions declared here.
-struct SpanQuery;
-struct SpanSet;
+// A span's endpoint as MergeOverlappingSpans sorts them.
+struct SpanEvent {
+    f32 time;
+    s32 end;
+    u8 pad0[8];
+    Quad16 point;
+    Quad16 normal;
+};
+
+// The collision tree TestTreeSegmentHit walks: its records, objects and their edge links, the
+// other objects, the vertex set and the query.
+struct SpanRecord {
+    struct SpanObject* obj;
+    u8 pad04[8];
+};
+struct SpanLink {
+    s16 vertA;
+    s16 vertB;
+    u8 pad04[2];
+    s16 other;
+    SpanLink* next;
+};
+struct SpanObject {
+    u8 pad00[0x14];
+    SpanLink* links;
+    u8 pad18[4];
+    u16 flags;
+};
+struct SpanOther {
+    u8 pad00[0x1C];
+    u16 flags;
+    u8 pad1E[2];
+};
+struct SpanSet {
+    u8 pad00[8];
+    u8* verts;
+    u8 padC[4];
+    SpanOther* others;
+};
+struct SpanQuery {
+    u8 pad00[4];
+    s32 count;
+    void* tree;
+};
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // Finds which of the colliders in list the segment between from and to meets first and gives it, with the span
 // in *out when out is given; null when none. With flags bit 0 a segment that starts inside an
@@ -352,14 +396,6 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
 
 LINKER_REMNANT(func_00142990);
 
-struct SpanEvent {
-    f32 time;
-    s32 end;
-    u8 pad0[8];
-    Quad16 point;
-    Quad16 normal;
-};
-
 // Sort comparison for span events: orders by time, treating times within 0.0001 as equal, then by
 // the end flag.
 s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
@@ -371,8 +407,6 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
         return 1;
     return a->end - b->end;
 }
-
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // Merges overlapping spans of the array in place: sorts the endpoints of all spans by time and
 // keeps one span for each run in which some span is open (each takes the first start's and the last
@@ -430,43 +464,6 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
     PopBackMemoryMark();
     return dst - spans;
 }
-
-struct SpanRecord {
-    struct SpanObject* obj;
-    u8 pad04[8];
-};
-struct SpanLink {
-    s16 vertA;
-    s16 vertB;
-    u8 pad04[2];
-    s16 other;
-    SpanLink* next;
-};
-struct SpanObject {
-    u8 pad00[0x14];
-    SpanLink* links;
-    u8 pad18[4];
-    u16 flags;
-};
-struct SpanOther {
-    u8 pad00[0x1C];
-    u16 flags;
-    u8 pad1E[2];
-};
-struct SpanSet {
-    u8 pad00[8];
-    u8* verts;
-    u8 padC[4];
-    SpanOther* others;
-};
-struct SpanQuery {
-    u8 pad00[4];
-    s32 count;
-    void* tree;
-};
-struct PlaneTreeNode;
-struct PlaneTreeOutput;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Collects the spans where the segment p to q, thickened by radius, hits a collision tree: with the
 // segment wholly inside the tree it is one span; otherwise the tree's spans plus those of the edge

@@ -60,7 +60,28 @@ struct DmaTransfer { s32 src; s32 dst; s32 size; s32 mode; };
 struct PacketHeader { s32 sizeCount; s32 addr; s32 cmd; };
 
 struct ImageEndRecord { s32 word; void* imageEnd; };
+
+// A quadword, moved with lq and sq.
+typedef unsigned int Quadword __attribute__((mode(TI)));
+
 extern u8 g_imageEndMarker[];
+
+void ExitProgramSyscall(s32 status);
+void CallDebugService(s32 req, void* arg);
+extern "C" s32 DisableInterrupts(void);
+extern "C" s32 EnableInterrupts(void);
+extern "C" void SyncDataCache(s32 a);
+void ArmIopDmaChain(void);
+s32 ArmIopDmaChainFromInterrupt(void);
+s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
+s32 RemoveDmaHandler(s32 cause, s32 id);
+s32 ReadIopRegister(u32 reg);
+u32 WriteIopRegister(u32 reg, u32 value);
+s32 StartIopDmaFromInterrupt(DmaTransfer* transfers, s32 n);
+extern "C" s32 StartIopDma(DmaTransfer* transfers, s32 n);
+s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
+s32 HandleCommandInterrupt(s32 cause);
+extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
 static ImageEndRecord g_imageEndRecord = { 0, g_imageEndMarker };
 static s32 g_commandChannelReady[2] = { 0, 0 };
@@ -72,21 +93,6 @@ static s32 g_commandDmaHandlerId;
 static CommandChannel g_commandChannel;
 static HandlerSlot g_commandSystemSlots[32];
 static s32 g_commandChannelWords[32];
-
-void ExitProgramSyscall(s32 status);
-void CallDebugService(s32 req, void* arg);
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-extern "C" void SyncDataCache(s32 a);
-void ArmIopDmaChain(void);
-s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
-s32 RemoveDmaHandler(s32 cause, s32 id);
-s32 ReadIopRegister(u32 reg);
-u32 WriteIopRegister(u32 reg, u32 value);
-s32 StartIopDmaFromInterrupt(DmaTransfer* transfers, s32 n);
-extern "C" s32 StartIopDma(DmaTransfer* transfers, s32 n);
-s32 HandleCommandInterrupt(s32 cause);
-extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
 // Runs the kernel's TLB set-up (SetUpTlbForMemory); TerminateProgram and the exit path call it
 // before leaving.
@@ -162,8 +168,6 @@ s32 GetChannelWord(s32 index)
 }
 
 LINKER_REMNANT(func_001FA1D8);
-
-s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
 
 // Sets up the command channel to the IOP, once (a flag guards it, tested with interrupts off):
 // clears the handler table and the 32 words, installs handlers for system commands 0 and 1, clears
@@ -324,11 +328,6 @@ s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 ad
 {
     return SendCommandPacket(cmd, 1, (PacketHeader*)packet, size, data, addr, count);
 }
-
-s32 ArmIopDmaChainFromInterrupt(void);
-
-// A quadword, moved with lq and sq.
-typedef unsigned int Quadword __attribute__((mode(TI)));
 
 // The DMA interrupt handler of the command channel: with interrupts enabled again, takes the
 // packet from the receive buffer (the low byte of its first word is its size; zero when none

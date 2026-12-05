@@ -10,6 +10,8 @@
 #include "common.h"
 #include "asm_func.h"
 
+extern "C" void func_001FAD68(void);
+
 static u8 g_constructorSavedRegisters[0x200];
 static u64 D_0062A740;
 static u64 D_0062A748;
@@ -20,8 +22,6 @@ static s32 D_0062A768;
 static s32 g_constructorsRun;
 
 ASM_FUNC(func_001FAC00);
-
-extern "C" void func_001FAD68(void);
 
 // Runs the program's global constructors the first time it is called (the second entry of the
 // original assembly walks the list g_constructorList backwards); later calls do nothing.

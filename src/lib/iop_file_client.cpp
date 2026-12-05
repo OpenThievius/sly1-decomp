@@ -94,6 +94,24 @@ struct FileCommandCall {
     void* arg;              // 0x04
 };
 
+struct CommandPacket;
+struct CommandChannel;
+typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
+
+extern "C" s32 NewSemaphore(SemaphoreParams* params);
+extern "C" s32 FreeSemaphore(s32 sema);
+extern "C" s32 PostSemaphore(s32 sema);
+extern "C" void PostSemaphoreFromInterrupt(s32 sema);
+extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" void InitRemoteCalls(s32 mode);
+extern "C" s32 DisableInterrupts(void);
+extern "C" s32 EnableInterrupts(void);
+extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
+extern "C" void WriteBackDataCacheRange(void* data, s32 size);
+void RunFileClientCallback(void* packet, FileCommandCall* call);
+
 volatile s32 g_semaphoreSlots[32] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                 -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 s32 g_fileClientOpen = 0;
@@ -111,23 +129,6 @@ static RemoteCallClient g_fileClient __attribute__((aligned(64)));
 static s32 g_fileClientResult;
 static u8 g_fileReplyHandlerArgument[0x40] __attribute__((aligned(64)));
 static FileCommandCall g_fileCommandCallback __attribute__((aligned(64)));
-
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" s32 FreeSemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
-extern "C" void PostSemaphoreFromInterrupt(s32 sema);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void InitRemoteCalls(s32 mode);
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-struct CommandPacket;
-struct CommandChannel;
-typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
-extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
-extern "C" void WriteBackDataCacheRange(void* data, s32 size);
-void RunFileClientCallback(void* packet, FileCommandCall* call);
 
 // Creates the two semaphores that guard the file client's handle table and its replies
 // (OpenFileClient and FindFileHandle call it).

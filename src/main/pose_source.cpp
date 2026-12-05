@@ -75,23 +75,13 @@ struct AxisCurveClosure {
 // descriptor, then the word before the next one.
 struct PropertyListSlot { void* node; s32 pad; };
 
-// EXACT: reuse parameter world directly instead of a local copy
-
-extern u8 g_classDescriptorTable[];
-
-// EXACT: dtor of the temp called before cur = result; array dtor written as while (args.buf != cur) { cur--; dtor(cur,0); }
-
 typedef void (*PropertyMethodFn)(void);
 
 union PropertyValues { ScriptValue buf[32]; f32 floats[8]; s32 words[2]; };
 
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-
 // The angles and their rates EvaluateVectorKeyCurve gives a keyed rotation curve (EvaluateKeyedRotationCurve).
 struct KeyedAngleSample { u8 bytes[0x20]; };
 typedef void (*KeyedRotationToldFn)(PlacedObject* self, void* rotation, void* rate);
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Gives the owner the position and the orientation this attachment gives (slots 29, 30, 32, 33).
 struct PoseLocals {
@@ -115,7 +105,10 @@ struct KeyedCurveClosure {
     f32 angle;
 };
 
-f32 g_valueRampProfile[4] = { 3.0f, 1.0f, 0.1f, 0.0f };
+typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
+typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
+
+extern u8 g_classDescriptorTable[];
 extern f32 g_frameStep;
 
 // The position curves' tables, defined at the end of this file.
@@ -130,8 +123,6 @@ extern const RotationCurveVt g_rotationCurveKind2Methods;
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
 
-typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
-
 // The dispatch tables CreateWeightCurve gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
 extern const WeightCurveVt g_weightCurveKind0Methods;
@@ -140,7 +131,11 @@ extern const WeightCurveVt g_weightCurveKind2Methods;
 extern const WeightCurveVt g_weightCurveKind3Methods;
 extern const WeightCurveVt g_weightCurveKind4Methods;
 
-typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
+void OrthonormalizeMatrix(Mat3* m);
+
+f32 g_valueRampProfile[4] = { 3.0f, 1.0f, 0.1f, 0.0f };
 
 // Fills the object property table with the built-in entries.
 void InitObjectBuiltinTable(void)
@@ -181,6 +176,8 @@ BaseObject* CreateTypedRecord(s32 index, void* world, BaseObject* parent, s32 id
 // as a script call (arguments read into script values and passed to the setter), with 0x80 by
 // storing it at the descriptor's offset, otherwise through a setter method. The types are byte,
 // int, float, vectors of two to four floats, a rotation given as three floats and a 16-bit id.
+// The call's result is destroyed before cur takes it, then the arguments from the last one down
+// (while (args.buf != cur)), as retail's code has it.
 void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
 {
     PropertyValues args;
@@ -1887,10 +1884,6 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* rot, Ve
     }
     *out = force;
 }
-
-void OrthonormalizeMatrix(Mat3* m);
-void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
-                            s32 unused6);
 
 // Moves the owner's rotation toward the pose source's orientation A and spin B (and a link angle
 // value) once per frame, by mode: 2 and 7 copy; 1 integrates a spring acceleration; 3, 6 and 9 turn

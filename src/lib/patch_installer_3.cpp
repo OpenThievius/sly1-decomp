@@ -8,6 +8,12 @@
 #include "common.h"
 #include "asm_func.h"
 
+// The file's system call stubs (original assembly, below), and the cache flush it calls.
+void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
+u32 RunSyscall5BThirdPatch(u32 call);
+void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
+extern "C" void SyncDataCache(s32 mode);
+
 ASM_FUNC(func_001FA890);
 
 // Copies bytes / 4 words from src to dst and returns 0; the third patch installer installs it as
@@ -61,10 +67,6 @@ u32 g_thirdKernelPatchCode[220] = {
 };
 
 u32 g_thirdKernelPatchHandlers[16] = { 0x5A, 0x1FA8A0, 0x5B, 0x80075000, 0x54, 0x1FAC40, 0x55, 0, 0x56, 0, 0x57, 0, 0x58, 0, 0x59, 0 };
-u32 RunSyscall5BThirdPatch(u32 call);
-void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
-void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
-extern "C" void SyncDataCache(s32 mode);
 
 // Copies g_thirdKernelPatchCode to 0x80075000 and sets the system calls that
 // g_thirdKernelPatchHandlers lists; InitKernelLibrary calls it.

@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 static const f32 g_ln2Head = 6.9313812256e-01f;
 static const f32 g_ln2Tail = 9.0580006145e-06f;
 static const f32 g_scaleUp = 3.355443200e+07f;

@@ -5,6 +5,10 @@
 #include "common.h"
 #include "float_bits.h"
 
+f32 AbsoluteValue(f32 x);
+f32 SquareRootKernel(f32 x);
+f32 ScaleByPowerOfTwo(f32 x, s32 n);
+
 static const f32 g_bases[] = { 1.0f, 1.5f };
 static const f32 g_log2BaseHead[] = { 0.0f, 5.84960938e-01f };
 static const f32 g_log2BaseTail[] = { 0.0f, 1.56322085e-06f };
@@ -35,10 +39,6 @@ static const f32 g_twoOver3Ln2Tail = 4.7017383622e-06f;
 static const f32 g_invLn2 = 1.4426950216e+00f;
 static const f32 g_invLn2Head = 1.4426879883e+00f;
 static const f32 g_invLn2Tail = 7.0526075433e-06f;
-
-f32 AbsoluteValue(f32 x);
-f32 SquareRootKernel(f32 x);
-f32 ScaleByPowerOfTwo(f32 x, s32 n);
 
 /* Unchecked x to the power y: handles the special arguments (zeros, infinities, NaNs, +-1,
  * negative base with an integer or odd y) first, then forms y times the logarithm of |x| in

@@ -16,15 +16,39 @@
 #include "functions/mpeg_ipu_decode.h"
 #include "functions/text_format.h"
 
+// Other files' functions.
+extern "C" s32 DisableInterrupts(void);
+extern "C" s32 EnableInterrupts(void);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+
+// This file's functions, called before their definitions.
+void ResetMpegDecoder(MpegHandle* self);
+s32 ReleaseMpegPictures(MpegHandle* device);
+void InitMpegRing(MpegRing* ring, u32 start, u32 size);
+void MarkMpegRing(MpegRing* ring);
+s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 align);
+s32 RunMpegPictureLoop(MpegHandle* self);
+s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit);
+s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit);
+s32 FlushPendingPicture(MpegHandle* self);
+void ResetMpegPictureMode(MpegDecoder* self);
+void OutputPendingPicture(MpegDecoder* self);
+void SetUpMpegScratchpadBuffers(MpegDecoder* self);
+void ResetMpegDmaAndIpu(MpegDecoder* self);
+void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value);
+void ReportMpegError(MpegDecoder* self, const char* text);
+void AllocatePictureBuffers(MpegHandle* handle);
+void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* firstField0, u32* firstField1, u32* firstField2, u32* secondField0, u32* secondField1, u32* secondField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
+void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table);
+void SaveMpegDmaState(MpegHandle* self);
+void RestoreMpegDmaState(MpegHandle* self);
+
 // The library's identification string, 16 characters without a terminator.
 char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
 
 // The default quantiser matrices: intra, and non-intra (all 16).
 u8 g_defaultIntraQuantiser[64] = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
 u8 g_defaultNonIntraQuantiser[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
-
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
 
 // Initialises the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before
 // it makes a decoder.
@@ -40,19 +64,6 @@ void InitMpegLibrary(void)
     *(volatile u32*)0x1000B420 = 0;
     ResetIpu();
 }
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void ReportMpegError(MpegDecoder* self, const char* text);
-void InitMpegRing(MpegRing* ring, u32 start, u32 size);
-s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 align);
-void SetUpMpegScratchpadBuffers(MpegDecoder* self);
-void ResetMpegDecoder(MpegHandle* self);
-s32 ReleaseMpegPictures(MpegHandle* device);
-// Copies a ring buffer's allocation position (+8) into its mark (+0xC), which RewindMpegRingToMark
-// returns to; CreateMpegDecoder sets it once the ring is made.
-void MarkMpegRing(MpegRing* ring); // stays void: retail returns a value, but declared so CreateMpegDecoder differs in registers
-void SaveMpegDmaState(MpegHandle* self);
-void RestoreMpegDmaState(MpegHandle* self);
 
 // Sets up a decoder in a work area, reporting "The size of work area is too small" when it is, with
 // its ring buffer and DMA hooks (InitMoviePlayback calls it).
@@ -146,8 +157,6 @@ s32 DeleteMpegDecoder(MpegHandle* self)
 
 LINKER_REMNANT(func_0020B050);
 
-s32 RunMpegPictureLoop(MpegHandle* self);
-
 // Sets the output address and size of a decoder and runs its picture loop (StepMovieFrame calls
 // it).
 s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks)
@@ -169,8 +178,6 @@ s32 GetMpegDecoderStatus(MpegHandle* device)
     return device->decoder->ended;
 }
 
-void ResetMpegPictureMode(MpegDecoder* self);
-void ResetMpegDmaAndIpu(MpegDecoder* self);
 // Clears a decoder's state words and its pictures' bookkeeping so the next stream starts clean
 // (FinishMovie and CreateMpegDecoder call it).
 void ResetMpegDecoder(MpegHandle* self)
@@ -256,6 +263,9 @@ void InitMpegRing(MpegRing* ring, u32 start, u32 size)
     ring->mark = start;
 }
 
+// Copies a ring buffer's allocation position (+8) into its mark (+0xC), which RewindMpegRingToMark
+// returns to; CreateMpegDecoder sets it once the ring is made. Retail's leaves the mark in $v0, but
+// it is void: CreateMpegDecoder's registers show that its caller takes no result.
 void MarkMpegRing(MpegRing* ring)
 {
     ring->mark = ring->cursor;
@@ -269,8 +279,6 @@ s32 RewindMpegRingToMark(MpegRing* ring)
     ring->cursor = value;
     return value;
 }
-
-void ReportMpegError(MpegDecoder* self, const char* text);
 
 // Takes an aligned block of a size from a decoder's ring buffer, reporting an error when it does
 // not fit.
@@ -289,10 +297,6 @@ s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 ali
     (void)ReportMpegError(owner, "work area size is too small");
     return 0;
 }
-
-void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value);
-s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit);
-s32 FlushPendingPicture(MpegHandle* self);
 
 // The decoder's picture loop: parses headers and decodes pictures until a picture is out or the
 // stream ends (DecodeMpegPicture calls it).
@@ -388,8 +392,6 @@ s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit)
     return result;
 }
 
-s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit);
-
 // Runs DecodeFieldPicture when the current picture's structure is not 3 and DecodeFramePicture when
 // it is.
 s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit)
@@ -458,8 +460,6 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
     return result;
 }
 
-extern void OutputPendingPicture(MpegDecoder* self);
-
 // When a picture has been decoded and is waiting, outputs it with OutputPendingPicture, records its
 // size in the owner and clears the waiting flag, returning 1.
 s32 FlushPendingPicture(MpegHandle* self)
@@ -485,8 +485,6 @@ void ResetMpegPictureMode(MpegDecoder* self)
     self->mpeg2 = 0;
     SetIpuMpeg1Mode(1);
 }
-
-void ReportMpegError(MpegDecoder* self, const char* text);
 
 // Outputs the decoded picture by its structure, with OutputFramePicture for 3 and
 // OutputFieldPicturePair otherwise, reporting "the second field is missing" when a second field is
@@ -515,9 +513,6 @@ void SetUpMpegScratchpadBuffers(MpegDecoder* self)
     self->macroblock[1].output = spr + 0x3300;
     self->currentMacroblock = 0;
 }
-
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
 
 // With interrupts disabled, clears the control registers of the IPU's DMA channels 3, 4 and 8,
 // resets the IPU (0x40000000 into its control register) and waits for it with SyncIpu.
@@ -580,9 +575,6 @@ s32 SetPictureDimensions(MpegPicture* picture, s32 width, s32 height)
     return 1;
 }
 
-void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table);
-void AllocatePictureBuffers(MpegHandle* handle);
-
 // Reads a sequence header (start code 0x1B3) and the extensions after it: the picture size, rate
 // and aspect, an optional intra and non-intra quantiser matrix (else the defaults, loaded with
 // LoadIpuQuantiserMatrix); ParseMpegHeaders calls it.
@@ -617,8 +609,6 @@ void ReadSequenceHeader(MpegDecoder* self)
     ReadExtensionsAndUserData(self);
     AllocatePictureBuffers(self->handle);
 }
-
-void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* firstField0, u32* firstField1, u32* firstField2, u32* secondField0, u32* secondField1, u32* secondField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
 
 // After a sequence header, when the width or height in macroblocks changed,
 // rewinds the ring, allocates three 64-byte aligned picture buffers from it, fills the pictures'
@@ -710,10 +700,6 @@ void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* fir
     *secondField2 = second2;
 }
 
-void WaitIpuCommandDone(MpegDecoder* self); // stays void: retail returns a value, but declared so LoadIpuQuantiserMatrix differs in registers
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-
 // Runs the callback with kinds 2 and 3 around a DMA of a 64-byte matrix to the IPU through channel
 // 4 followed by a command (0x50000000 or 0x58000000 from the caller), waiting for the IPU each step
 // (ReadSequenceHeader calls it for the default matrices).
@@ -736,8 +722,6 @@ void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table)
     signal.kind = 3;
     RunMpegCallback(self->handle, &signal);
 }
-
-void ReportMpegError(MpegDecoder* self, const char* text);
 
 // Reads the sequence extension: the profile and level (reporting "Unsupported profile/level"), the
 // chroma format (it must be 420) and the high bits of the width, height and bit rate.
@@ -786,15 +770,11 @@ void ReadSequenceDisplayExtension(MpegDecoder* self)
     self->displayHeight = ReadIpuBits(self, 0xE);
 }
 
-void ReportMpegError(MpegDecoder* self, const char* text);
-
 // Reports "_sequenceScalableExtension() is not implemented".
 void RejectSequenceScalableExtension(MpegDecoder* self)
 {
     ReportMpegError(self, "_sequenceScalableExtension() is not implemented");
 }
-
-void ReportMpegError(MpegDecoder* self, const char* text);
 
 // Reports "Unknown Extension".
 void RejectUnknownExtension(MpegDecoder* self)
@@ -802,15 +782,11 @@ void RejectUnknownExtension(MpegDecoder* self)
     ReportMpegError(self, "Unknown Extension");
 }
 
-void ReportMpegError(MpegDecoder* self, const char* text);
-
 // Reports "_pictureSpatialScalableExtension is not supported".
 void RejectSpatialScalableExtension(MpegDecoder* self)
 {
     ReportMpegError(self, "_pictureSpatialScalableExtension is not supported");
 }
-
-void ReportMpegError(MpegDecoder* self, const char* text);
 
 // Reports "_pictureTemporalScalableExtension is not supported".
 void RejectTemporalScalableExtension(MpegDecoder* self)

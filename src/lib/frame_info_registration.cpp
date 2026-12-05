@@ -8,14 +8,15 @@
 // g_programFrameTable. Written for this project from retail's code.
 #include "common.h"
 
+struct FrameTable;
+
 extern u8 g_frameInfoList[];
+
+extern "C" void RegisterFrameInfo(void* begin, FrameTable* ob);
+extern "C" void* DeregisterFrameInfo(void* value);
 
 // The runtime's record of the registered frame information.
 static u8 g_programFrameTable[0x18];
-
-struct FrameTable;
-extern "C" void RegisterFrameInfo(void* begin, FrameTable* ob);
-extern "C" void* DeregisterFrameInfo(void* value);
 
 // Run at startup (the last entry of the constructor list): registers the program's exception frame
 // information (g_frameInfoList) with the runtime's RegisterFrameInfo, using the file's 0x18-byte

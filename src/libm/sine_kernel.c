@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 static const f32 g_half = 0.5f;
 static const f32 g_sinX3 = -1.6666667163e-01f;
 static const f32 g_sinX5 = 8.3333337680e-03f;

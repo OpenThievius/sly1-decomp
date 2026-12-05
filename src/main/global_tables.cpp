@@ -12,13 +12,8 @@
 #include "key_record.h"
 #include "screen_element.h"
 #include "level_entry.h"
-
-// The sounds' table: each sound's bank and its index in the bank, by id (EnsureSoundEntryBankLoaded reads it;
-// UpdateSoundEmitters reads it from its second word, D_00245024).
 #include "sound_entry.h"
 #include "attachment.h"
-
-void UpdateColliderBounds();
 
 extern const ClassHead g_classRoot;
 extern const ClassDescriptor<28> g_objectClass;
@@ -254,6 +249,9 @@ extern const KeyRecord g_soundBankKeys[7] = {
     { 0x62D93F7B, 0xF44F6995, 0xE714AFF6, 0xE9D43879, 0x45BB4335, 0x62D5735D, 0xE714AFAC, 0xF4443211 },
     { 0x903B9250, 0x94FE5B03, 0xAE386CA4, 0x5CA78ADB, 0x9C29A26A, 0x9030552E, 0xAE386C98, 0x94FB9367 },
 };
+
+// The sounds' table: each sound's bank and its index in the bank, by id (EnsureSoundEntryBankLoaded reads it;
+// UpdateSoundEmitters reads it from its second word, D_00245024).
 extern const SoundEntry g_soundEntries[771] = {
     { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 0, 6 }, { 0, 7 },
     { 0, 8 }, { 0, 9 }, { 0, 10 }, { 0, 11 }, { 0, 12 }, { 0, 13 }, { 0, 14 }, { 0, 15 },

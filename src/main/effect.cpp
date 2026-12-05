@@ -71,75 +71,15 @@
 #include "functions/zone_collider.h"
 #include "functions/player.h"
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-
-struct TreeNode03;
-
-struct Oscillator;
-
-// A list walk whose frame pushes itself when it is made and pops itself when it goes out of scope.
+// A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
+#include "clamped_quadratic.h"
 
 // An entry of the effect kinds' tables of functions (src/main/class_descriptors.cpp).
 typedef void (*Fn_Table)();
 
-extern const Fn_Table g_basicEffectMethods[];
-
-extern const Fn_Table g_fallingEffectMethods[];
-
-extern const Fn_Table g_risingEffectMethods[];
-
-extern const Fn_Table g_impactEffectMethods[];
-
-extern const Fn_Table g_growingEffectMethods[];
-
-extern const Fn_Table g_shrinkingFallEffectMethods[];
-
-extern const Fn_Table g_droppingEffectMethods[];
-
-extern const Fn_Table g_streakEffectMethods[];
-
-extern const Fn_Table g_scaledEffectMethods[];
-
-extern const Fn_Table g_trailSegmentEffectMethods[];
-
-extern const Fn_Table g_spawningEffectMethods[];
-
-extern const Fn_Table g_followUpEffectMethods[];
-
-extern const Fn_Table g_wideTrailSegmentEffectMethods[];
-
-extern const Fn_Table g_shortFallingEffectMethods[];
-
-extern u8 g_emitterEffectMethods[];
-
-extern const Fn_Table g_cameraSpaceEffectMethods[];
-
-extern const Fn_Table g_longStreakEffectMethods[];
-
-extern const Fn_Table g_phasedEffectMethods[];
-
-extern const Fn_Table g_projectileEffectMethods[];
-
-extern const Fn_Table g_hitMarkEffectMethods[];
-
-extern const Fn_Table g_tumblingEffectMethods[];
-
-extern const Fn_Table g_aimedEffectMethods[];
-
-extern const Fn_Table g_streakedEffectMethods[];
-
-extern const Fn_Table g_spinningEffectMethods[];
-
-extern const Fn_Table g_facingEffectMethods[];
-
-extern const Fn_Table g_delayedEffectMethods[];
-
-extern const Fn_Table g_messageEffectMethods[];
-
-// The loop walks an intrusive list with an iterator that registers itself on a global stack
-// (g_activeListFrames) for its lifetime and unregisters in its destructor.
+// A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a centre (its position at 0x10, the
+// angle at 0x20).
+struct AngledPoint { u8 pad00[0x20]; f32 angle; };
 
 // The next object of a list walk, and the walk moved past it.
 struct NextEffect {
@@ -151,8 +91,6 @@ struct NextEffect {
     }
 };
 
-// A list walk's start: the frame takes the list and is pushed.
-
 struct NextListItem {
     static u8* Of(ListFrame* it)
     {
@@ -162,6 +100,7 @@ struct NextListItem {
     }
 };
 
+// A list walk's end: the frame is popped from the stack of active walks (g_activeListFrames).
 struct EndListWalk {
     static void Of(ListFrame* it)
     {
@@ -169,51 +108,45 @@ struct EndListWalk {
     }
 };
 
-struct PlaneTreeNode;
-struct PlaneTreeOutput;
+// The effect kinds' tables.
+extern const Fn_Table g_basicEffectMethods[];
+extern const Fn_Table g_fallingEffectMethods[];
+extern const Fn_Table g_risingEffectMethods[];
+extern const Fn_Table g_impactEffectMethods[];
+extern const Fn_Table g_growingEffectMethods[];
+extern const Fn_Table g_shrinkingFallEffectMethods[];
+extern const Fn_Table g_droppingEffectMethods[];
+extern const Fn_Table g_streakEffectMethods[];
+extern const Fn_Table g_scaledEffectMethods[];
+extern const Fn_Table g_trailSegmentEffectMethods[];
+extern const Fn_Table g_spawningEffectMethods[];
+extern const Fn_Table g_followUpEffectMethods[];
+extern const Fn_Table g_wideTrailSegmentEffectMethods[];
+extern const Fn_Table g_shortFallingEffectMethods[];
+extern u8 g_emitterEffectMethods[];
+extern const Fn_Table g_cameraSpaceEffectMethods[];
+extern const Fn_Table g_longStreakEffectMethods[];
+extern const Fn_Table g_phasedEffectMethods[];
+extern const Fn_Table g_projectileEffectMethods[];
+extern const Fn_Table g_hitMarkEffectMethods[];
+extern const Fn_Table g_tumblingEffectMethods[];
+extern const Fn_Table g_aimedEffectMethods[];
+extern const Fn_Table g_streakedEffectMethods[];
+extern const Fn_Table g_spinningEffectMethods[];
+extern const Fn_Table g_facingEffectMethods[];
+extern const Fn_Table g_delayedEffectMethods[];
+extern const Fn_Table g_messageEffectMethods[];
 
 extern EffectQuad g_unitXQuad;
 
-// A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a centre (its position at 0x10, the
-// angle at 0x20).
-struct AngledPoint { u8 pad00[0x20]; f32 angle; };
-
-extern s32 g_effectImpactIgnoredKinds[4];
-
-extern f32 g_followUpEffectAlphaCurve[4];
-
-extern f32 g_followUpEffectAcceleration[4];
-
-extern f32 g_facingEffectAlphaCurve[4];
-
-extern f32 g_facingEffectSizeCurve[4];
-
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-
-extern f32 g_trailSegmentAlphaCurve[4];
-
-extern f32 g_trailSegmentSizeCurve[4];
-
-extern f32 g_wideTrailAlphaCurve[4];
-
-extern f32 g_wideTrailSizeCurve[4];
-
-extern Vec4 g_scaledEffectSizeCurve;
-
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-extern f32 g_phaseFadeInAlphaCurve[4];
-
-extern f32 g_phaseFadeOutAlphaCurve[4];
-
-extern f32 g_spawningEffectSizeCurve[4];
-
-extern f32 g_spawningEffectAlphaCurve[4];
-
-// A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
-#include "clamped_quadratic.h"
+void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
+s32 IsSpinNegligible(void* a);
+s32 IsVelocityNegligible(void* a);
+s32 IsAccelerationNegligible(void* a);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // The file's .data (0x26B530 to 0x26C3E0), all initialised, in address order.
 
@@ -630,7 +563,6 @@ void ShortenEffectLife(Effect* self, f32 x)
     }
 }
 
-struct AttachedSet;
 // The larger of two floats (max.s; through an inline function, b >? a reads a first and gives
 // the result b's register).
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
@@ -730,11 +662,6 @@ s32 HandleEffectContact(Effect* self, void* hit, void* hitPoint, void* hitNormal
     return 1;
 }
 
-s32 IsSpinNegligible(void* a);
-s32 IsVelocityNegligible(void* a);
-s32 IsAccelerationNegligible(void* a);
-struct EffectSpinRecord;
-
 // The four rows MoveEffect builds a turn in and TurnMatrixBySpin fills.
 struct EffectFrame {
     Vec4 r[4];
@@ -797,8 +724,6 @@ void UpdateEffect(Effect* self, f32 dt)
     }
     self->vt->end(self, flag);
 }
-
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 
 // What an effect hands its object's draw method (slot 38): the placement, then the alpha and a
 // scale.
@@ -979,8 +904,6 @@ void EndEffectWithImpactOnExit(Effect* value, u32 enabled)
 {
     EndEffectWithImpact(value, enabled < 1);
 }
-
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 
 // Initialiser of the impact effect: its size is limit capped at 200, with 0.6 of it as the second
 // size.
@@ -1274,8 +1197,6 @@ void MoveTrailSegment(Effect* self, f32 dt)
     }
 }
 
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
-
 // Draws a trail segment as a beam from its point to its anchor's point (another effect, an object's
 // position or its fixed point), with width 100 times the first quadratic of the fraction of life
 // gone and the second as alpha, after the camera culling and distance fade. It is removed when
@@ -1429,8 +1350,6 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     self->objectBits = v;
     self->accelerationQuad = *(EffectQuad*)&g->gravity;
 }
-
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 
 // Initialiser of the effect kind that lives in camera space: projects its position into the
 // camera's frame and picks a random offset within the kind's parameter ranges, with the shared
@@ -1853,8 +1772,6 @@ struct HullPoint {
     u8 pad24[0x30 - 0x24];
 };
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // The frame looking from the camera toward pos: the camera's position moved to the origin, then
 // the basis built from the direction (its rows as the columns), and the product passed to
 // ComputeProjectedHull, returned by value as a temporary.
@@ -1884,8 +1801,6 @@ s32 ComputeHullSeenFromCamera(Vec4* pos, s32 n, HullPoint* pts)
     t = MultiplyMatrices(*(Mat4A*)&m1, *(Mat4A*)&m0);
     return ComputeProjectedHull(&t, n, pts);
 }
-
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // Gives the convex hull of n points projected by the matrix m (perspective divide by z): finds the
 // lowest point of the projection and puts it first, sorts the others by the angle around it and

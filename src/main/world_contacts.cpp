@@ -30,32 +30,23 @@
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"
-#include "common.h"
-#include "list_iter.h"
-#include "buffered_stream.h"
-#include "key_id.h"
-#include "common.h"
-#include "list_iter.h"
-#include "world_listed_object.h"
-#include "effect_spawner.h"
-#include "world.h"
-#include "child_group_object.h"
-#include "aim_blend_grid.h"
-#include "packet_writer.h"
-#include "owned_record.h"
-#include "object_message.h"
-#include "globals.h"
-#include "list_iter.h"
 #include "functions/collider_contact.h"
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
 #include "functions/world_contacts.h"
+#include "contact_parts.h"
 
 struct ContactPairLink { BodyContact* f0; s32 f4; ContactPairLink* f8; Collider* fC; };
 
-struct ContactRowNode;
-struct ContactRowList;
-struct ContactRowSource;
+struct ContactRowNode { s32 a0; ContactRowNode* next; void* a8; s32 value; };
+struct ContactRowList { ContactRowNode* head; };
+struct ContactRowSource { u8 pad0[4]; s32 value4; };
+
+struct SweepAxisSlot {
+    s32 flag;
+    void* owner;
+    void* link;
+};
 
 // Sets and clears flag bits (set, clr) of a pair of objects in the world's pair table (kept
 // symmetric for both orders). When the pair becomes active (all four low bits set, or bit 0x40) it
@@ -97,10 +88,6 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
         PushFreeSlot(&w->contactRowPool, n2);
     }
 }
-
-struct ContactRowNode { s32 a0; ContactRowNode* next; void* a8; s32 value; };
-struct ContactRowList { ContactRowNode* head; };
-struct ContactRowSource { u8 pad0[4]; s32 value4; };
 
 // Takes a row from the world's pool, fills it from the source's value and pushes it on the
 // front of the list.
@@ -158,12 +145,6 @@ s32 GetContactRowHead(Collider* self, Collider* other)
     }
     return r;
 }
-
-struct SweepAxisSlot {
-    s32 flag;
-    void* owner;
-    void* link;
-};
 
 // Adds two entries (the collider's start and end links) to each of the three sweep axes' tables
 // and marks the axes unsorted.
@@ -226,18 +207,6 @@ void RemoveColliderFromSweepAxes(World* self, void* owner)
         MoveMemory(cur - 1, cur + 1, (self->bodyCount * 2 - (cur - base)) * 12 - 12);
     }
 }
-
-#include "common.h"
-#include "list_iter.h"
-#include "world_listed_object.h"
-#include "effect_spawner.h"
-#include "world.h"
-#include "child_group_object.h"
-#include "aim_blend_grid.h"
-#include "packet_writer.h"
-#include "owned_record.h"
-#include "object_message.h"
-#include "globals.h"
 
 // Marks the world's sweep axes as needing a new sort.
 void MarkSweepAxesUnsorted(World* self)
@@ -308,15 +277,11 @@ void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask)
     }
 }
 
-#include "contact_parts.h"
-
 struct ContactCursor
 {
     BodyContact* prev;
     BodyContact* it;
 };
-
-struct ColliderPair;
 
 // The world's contact pass for a frame: sorts the objects (sweep axes) and, for each linked pair
 // not yet visited, frees the old contacts and builds new ones (BuildObjectPairContacts), clearing

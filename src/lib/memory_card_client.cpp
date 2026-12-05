@@ -18,22 +18,6 @@
 #include "semaphore_params.h"
 #include "functions/request_thread.h"
 
-// The library's identification string, 16 characters without a terminator.
-char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
-
-// The request in flight (0 when none) and the semaphore that serialises the requests.
-s32 g_cardRequestInFlight = 0;
-s32 g_cardSemaphore = -1;
-
-// The remote call's client record, bound to the server.
-static RemoteCallClient g_cardClient __attribute__((aligned(64)));
-// Where CopyCardInfoReply stores the results of the request GetCardInfo sent.
-static u32* g_cardInfoOutputA;
-static u32* g_cardInfoOutputB;
-static u32* g_cardInfoOutputC;
-// A 64-byte aligned buffer no code reads: the data of a function the linker stripped.
-static u8 D_0062AD80[0x40] __attribute__((aligned(64)));
-
 // The request sent to the server: 0x30 bytes, of which each command fills the words it uses.
 // The read and close commands send the file's descriptor first; the read adds its length and the
 // buffer and reply table.
@@ -81,7 +65,6 @@ union CardRequest {
     CardFormatRequest format;
     u8 bytes[0x30];
 };
-static CardRequest g_cardRequestBuffer __attribute__((aligned(64)));
 
 // A request that carries a name: five words, then the name.
 struct CardNameRequest {
@@ -92,10 +75,6 @@ struct CardNameRequest {
     s32 entries;      // 0x10: the address the IOP writes the entries to
     char name[0x400]; // 0x14
 };
-static CardNameRequest g_cardPathRequestBuffer;
-
-// The transfer buffer the completion handlers read.
-static u8 g_cardReplyDirectoryBuffer[0x10C0] __attribute__((aligned(64)));
 
 // The server's reply: the result of the call, then the versions in the binding's reply.
 struct CardReply {
@@ -104,15 +83,59 @@ struct CardReply {
     s32 managerVersion;   // 0x08
     u8 pad0C[0x34];
 };
-static CardReply g_cardReplyBuffer __attribute__((aligned(64)));
 
+// What the server leaves in the transfer buffer for the completion handler: two runs of bytes,
+// each with its length and the destination it is copied to.
+struct CardReplyCopy {
+    s32 n0;
+    s32 n1;
+    u8* dst0;
+    u8* dst1;
+    u8 src0[0x40];
+    u8 src1[0x40];
+};
+
+// The kernel and library calls the client makes, and its own wait, called before its definition.
 extern "C" s32 NewSemaphore(SemaphoreParams* r);
-s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 TrySemaphore(s32 sema);
 extern "C" s32 PostSemaphore(s32 sema);
 extern "C" void InitRemoteCalls(s32 mode);
 extern "C" s32 PrintFormatted(const char* fmt, ...);
+extern "C" void WriteBackDataCacheRange(void* a, s32 b);
+extern "C" void SyncDataCache(s32 a);
+extern "C" s32 GetCurrentThreadId(void);
+extern "C" void ScheduleAlarm(s32 id, void (*cb)(s32 id, u16 time, s32 thread), s32 ctx);
+void SleepCurrentThread(void);
+s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
+
+// The library's identification string, 16 characters without a terminator.
+char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
+
+// The request in flight (0 when none) and the semaphore that serialises the requests.
+s32 g_cardRequestInFlight = 0;
+s32 g_cardSemaphore = -1;
+
+// The remote call's client record, bound to the server.
+static RemoteCallClient g_cardClient __attribute__((aligned(64)));
+// Where CopyCardInfoReply stores the results of the request GetCardInfo sent.
+static u32* g_cardInfoOutputA;
+static u32* g_cardInfoOutputB;
+static u32* g_cardInfoOutputC;
+// A 64-byte aligned buffer no code reads: the data of a function the linker stripped.
+static u8 D_0062AD80[0x40] __attribute__((aligned(64)));
+
+// The request sent to the server.
+static CardRequest g_cardRequestBuffer __attribute__((aligned(64)));
+
+// The request that carries a name.
+static CardNameRequest g_cardPathRequestBuffer;
+
+// The transfer buffer the completion handlers read.
+static u8 g_cardReplyDirectoryBuffer[0x10C0] __attribute__((aligned(64)));
+
+// The server's reply.
+static CardReply g_cardReplyBuffer __attribute__((aligned(64)));
 
 // Binds the memory card client to the IOP's server and checks the server's version, printing its
 // messages (InitMemoryCardSystem calls it).
@@ -234,17 +257,6 @@ s32 CloseCardFile(s32 value)
 
 LINKER_REMNANT(func_002097D8);
 
-// What the server leaves in the transfer buffer for the completion handler: two runs of bytes,
-// each with its length and the destination it is copied to.
-struct CardReplyCopy {
-    s32 n0;
-    s32 n1;
-    u8* dst0;
-    u8* dst1;
-    u8 src0[0x40];
-    u8 src1[0x40];
-};
-
 // The completion handler that copies the server's results out of uncached memory into the caller's
 // buffers.
 void CopyCardDirectoryReply(CardReplyCopy* reply)
@@ -263,8 +275,6 @@ void CopyCardDirectoryReply(CardReplyCopy* reply)
         }
     }
 }
-
-extern "C" void WriteBackDataCacheRange(void* a, s32 b);
 
 // Sends the card server a read request (operation 5) of a size into a buffer for a handle
 // (ReadMemoryCardFile calls it).
@@ -298,8 +308,6 @@ s32 ReadCardFile(s32 fd, void* buf, s32 size)
     }
     return r;
 }
-
-extern "C" void SyncDataCache(s32 a);
 
 // Sends the card server a write request (operation 6) of data for a handle (WriteMemoryCardFile
 // calls it).
@@ -347,10 +355,6 @@ void WakeCardWaiter(s32 id, u16 time, s32 thread)
     QueueThreadRequest(thread);
     SyncAndEnableInterrupts();
 }
-
-extern "C" s32 GetCurrentThreadId(void);
-extern "C" void ScheduleAlarm(s32 id, void (*cb)(s32 id, u16 time, s32 thread), s32 ctx);
-void SleepCurrentThread(void);
 
 // Arms an alarm of a number of ticks that wakes the current thread and sleeps until it does.
 void WaitCardTicks(u16 id)

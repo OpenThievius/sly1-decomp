@@ -41,6 +41,9 @@ typedef struct DmaSettings {
     u32 ringSize;         /* D_RBSR: the ring buffer's size */
 } DmaSettings;
 
+s32 PrintFormatted(const char* fmt, ...);
+s32 SetDmaSettings(DmaSettings* settings);
+
 DmaChannel* g_dmaChannels[10] = {
     (DmaChannel*)0x10008000, (DmaChannel*)0x10009000, (DmaChannel*)0x1000A000, (DmaChannel*)0x1000B000,
     (DmaChannel*)0x1000B400, (DmaChannel*)0x1000C000, (DmaChannel*)0x1000C400, (DmaChannel*)0x1000C800,
@@ -54,9 +57,6 @@ u8 g_dmaMfifoBits[16] = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 u8 g_dmaStallBits[16] = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 DmaSettings g_dmaSettings = { 0 };
 u32 D_002793F0[4] = { 0 };
-
-s32 PrintFormatted(const char* fmt, ...);
-s32 SetDmaSettings(DmaSettings* settings);
 
 /* Sets n bytes at dst to 0 (a byte loop, not memset); ResetDmaController clears its settings record
  * with it. */

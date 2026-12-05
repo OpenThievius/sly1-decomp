@@ -48,23 +48,18 @@
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"
 #include "functions/pooled_object.h"
+#include "functions/point_graph.h"
 #include "functions/pose_source.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/agent.h"
-struct ColliderSpan;
-struct PlaneNode;
-struct Vec4;
-struct BaseObject;
-struct Mat3;
-struct Mat4A;
-struct DeferredRequest;
-struct GuardSquad;
-struct HitRequest;
-struct Agent;
+#include "object_event.h"
+#include "dma_channel.h"
 
-struct ObjectPool;
+// One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
+#include "spr_block.h"
+
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 the object
 // pool IsObjectInPool looks a request's source up in [inference: a PlayerLinkedCollider, whose
 // pool is at 0x618].
@@ -74,39 +69,9 @@ struct SeekPartner {
     u8 pad04[0x618 - 0x04];
     void* pool;             // 0x618: an ObjectPool (IsObjectInPool, ApplyHitToSeekingAgent)
 };
-struct BufferedStream;
+
 // Notification 0x13: its source and an id.
 struct SourceNotice { s32 f_0; u8 pad4[4]; s32 f_8; };
-struct AgentNotification;
-// The point graph FindPointGraphPath and SnapPointToPointGraph take, at 0x34 of its owner.
-s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
-s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* p);
-void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out);
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-extern "C" void SyncDataCache(s32 a);
-// ApproachValueWithRamp takes its float arguments first: the caller then sets $f14 before $a0.
-struct RampProfile;
-#include "object_event.h"
-struct BufferedStream;
-void MeasurePointGraphEdges(PointGraph* m);
-
-s32 IsPointPathShortcutBlocked(void* tree, Vec4* from, Vec4* to);
-// Up to d spans between two points of the graph (0xE0 bytes for d = 2: two ColliderSpans).
-s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans);
-
-f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
-ObjectLink g_pointGraphLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
-f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
-s32 g_screenOwner = 0;
-TargetVectorList g_targetVectors = { 0 };
-
-// Initialises the collider, sets flag bit 43 of its flags and its anchors (3, 0, 3, 0).
-void InitContactlessCollider(ContactlessCollider* self)
-{
-    InitCollider(self);
-    self->colliderFlags |= (u64)0x8000 << 28;
-    SetColliderAnchors(self, 3, 0, 3, 0);
-}
 
 // The request queued for a part: the part drawer, the depth and group, the transform and the
 // fades, the part's centre, the object and the part.
@@ -126,18 +91,27 @@ struct __attribute__((aligned(16))) PartRequest {
     ModelPartState* partState; // 0x7C
 };
 
-// One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
-#include "spr_block.h"
-
-// Block n of the current scratchpad transfer.
-
-struct PartDrawRequest;
-struct DmaChannel;
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
+extern "C" void SyncDataCache(s32 a);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void MeasurePointGraphEdges(PointGraph* m);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-#include "dma_channel.h"
+
+f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
+ObjectLink g_pointGraphLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
+f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
+s32 g_screenOwner = 0;
+TargetVectorList g_targetVectors = { 0 };
+
+// Initialises the collider, sets flag bit 43 of its flags and its anchors (3, 0, 3, 0).
+void InitContactlessCollider(ContactlessCollider* self)
+{
+    InitCollider(self);
+    self->colliderFlags |= (u64)0x8000 << 28;
+    SetColliderAnchors(self, 3, 0, 3, 0);
+}
 
 // Queues a draw request (DrawModelPart) for each model part of the object that the camera can see,
 // without the per-part masks of QueuePlacedObjectModelParts: the parts and their states are
@@ -378,8 +352,6 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
         break;
     }
 }
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Per-frame state handling of a seeking agent, by its state: state 7 turns toward the goal point,
 // state 2 goes on with the general agent update when it has a main player, and the other states run

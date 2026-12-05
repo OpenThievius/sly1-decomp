@@ -50,21 +50,25 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/pooled_object.h"
-struct Mat4A;
+#include "contact_parts.h"
+#include "spr_block.h"
+#include "dma_channel.h"
 
-struct DeferredRequest;
+// The deferred draw request SubmitWorldListedObjectBlock queues for WriteListedObjectParticlePacket.
+struct DeferredRadiusRequest { void (*fn)(void* self); s32 zero; s32 count; u8 pad0[0x50 - 0x0C]; f32 radius; u8 pad1[0x60 - 0x54]; void* owner; u8 pad2[0x80 - 0x64]; };
+
+extern u8 g_listedParticleProgram0[];
+extern u8 g_listedParticleProgram1[];
+extern u8 g_listedParticleProgram2[];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 
 // The file's .data: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket (4-aligned, so
 // the .data starts right after text_panel.cpp's; 0x26131C is padding before class 0x3B's).
 s32 g_alphaStatePacket1 = 0;
 s32 g_alphaStatePacket2 = 0;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-struct ContactRowNode;
-struct ContactRowList;
-struct ContactRowSource;
-
-#include "contact_parts.h"
 
 // Builds a small GIF packet that sets the GS TEST_1 register to 0x7180B and ALPHA_1 from the index,
 // and hands its buffer over through outPacket.
@@ -88,8 +92,6 @@ void InitAlphaStatePackets(void)
     BuildAlphaStatePacket(1, &g_alphaStatePacket1);
     BuildAlphaStatePacket(2, &g_alphaStatePacket2);
 }
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Takes a cleared 0x10C0-byte record from the world's pool for the object (plus a 0x580-byte extra
 // record when its mode is 2) and links it into the object's member list; 0 when a pool is empty.
@@ -217,8 +219,6 @@ void AssignAnimRecord(WorldListedObject* self, s32 x)
     RebuildAnimRecordEntries(self);
 }
 
-struct PooledContact;
-
 // Rebuilds the object's texture register write list from its flag record's texture table: the entry
 // count is rounded up to a power of two (below 0x20) and stored in regCount, and each entry becomes
 // a write of register 6 with that texture's bits, entries being duplicated up to that count (the
@@ -257,8 +257,6 @@ void RebuildAnimRecordEntries(WorldListedObject* self)
         e++;
     }
 }
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The part of the record from +0x120 that ApplyLookSourceToListedObject reads through one pointer.
 struct LookSourceTail {
@@ -417,16 +415,6 @@ s32 FilterParticleVerticesVu0(const f32* m, u128 scaleBits, Vec4* pos, Vec4* ext
     Vu0::ParticleFilter::Bounds(*(u128*)boundA, *(u128*)boundB);
     return dropped;
 }
-
-// One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
-#include "spr_block.h"
-
-#include "dma_channel.h"
-
-// Block n of the current scratchpad transfer.
-
-struct EffectSpinRecord;
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 // The object's filter mode (0x618), read into the caller's variable.
 static inline void GetParticleMode(const WorldListedObject* self, s32* mode)
@@ -611,10 +599,7 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
     *(sptr*)&g_activeListFrames = fr.prev;
 }
 
-struct DeferredRadiusRequest { void (*fn)(void* self); s32 zero; s32 count; u8 pad0[0x50 - 0x0C]; f32 radius; u8 pad1[0x60 - 0x54]; void* owner; u8 pad2[0x80 - 0x64]; };
 struct ScaledBlockSource { u8 pad[0x40]; f32 scale; };
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Slot 37 of the world-listed object: queues a deferred draw request (the particle packet writer,
 // radius from the source or 1.0) for it.
@@ -634,22 +619,15 @@ void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* camera, Scaled
     QueueDeferredRequest((DeferredRequest*)&blk);
 }
 
-extern s32 g_alphaStatePacket1;
-extern s32 g_alphaStatePacket2;
-
-// An object of a spawner's list as WriteListedObjectParticlePacket draws it: the record whose 0x7C gives the frame.
+// A matrix copied as four quadwords.
 struct Mat4x4Copy { u128 r[4]; };
+// An object of a spawner's list as WriteListedObjectParticlePacket draws it: the record whose 0x7C gives the frame.
 struct ViewedPartRecord { u8 pad0[0x7C]; PlacedObject* frame; };
 struct ViewedPart : PlacedObject { ViewedPartRecord* rec; };
 // A mesh of a listed object's own list: two banks of vertex data, the bank in use and the count.
 struct ListedMesh { u8 bank[2][0x840]; s32 current; s32 count; };
 // A matrix the object is drawn at and its fade (0x50 bytes, AllocateBackMemory).
 struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
-
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
-extern u8 g_listedParticleProgram0[];
-extern u8 g_listedParticleProgram1[];
-extern u8 g_listedParticleProgram2[];
 
 // A walk of a list on g_activeListFrames, popped when it ends.
 struct ViewListWalk {

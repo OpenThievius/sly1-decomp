@@ -43,24 +43,16 @@
 #include "functions/pose_source.h"
 #include "functions/world.h"
 
-// Two floats (CopyVec2).
-struct SoundLevelEntry;
 // A free slot of a world pool (FreeListPool): its first word links the next.
 struct FreeSlot { FreeSlot* next; };
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct EffectEndHook;
-struct World;
-struct AgentNotification;
-struct Agent;
-// A class descriptor of two words: the parent's and the class id (config/us/classes.tsv, kind head).
-// A class descriptor of two words, the parent's and the class id (classes.tsv, kind head).
-extern const ClassHead g_stateWalkerMethods;
-extern u8 g_aimSwitchPoseSourceMethods[];
-extern f32 g_defaultLookPoint[8];
 
-// A Shift-JIS code and the character it stands for (MapCharToCode).
 // A Shift-JIS code and the character it stands for (MapCharToCode reads the tables).
 struct SjisCharEntry { u16 code; u16 id; };
+
+extern const ClassHead g_stateWalkerMethods;
+extern u8 g_aimSwitchPoseSourceMethods[];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The file's .data, in retail's order.
 s32 g_stripOrderEven[4] = { 0, 1, 2, 0 };
@@ -98,8 +90,6 @@ void CopyVec2(Point2* dst, Point2* src)
     dst->y = src->y;
 }
 
-struct RampProfile;
-struct PartDrawRequest;
 // Drops the first entry of a three-entry window: the other two move down.
 template <class T>
 static inline void DropFirst(T* window)
@@ -1036,8 +1026,6 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     }
     return 1;
 }
-
-struct ObjectGatherer;
 
 // Whether the beam can reach its target (slot 0x16C of class 0x09): not while select is
 // held or the agent is busy; the target must be near enough (or inside the agent's volume), the

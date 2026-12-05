@@ -25,12 +25,6 @@
 #include "functions/warp_menu.h"
 #include "functions/world_listed_object.h"
 #include "functions/game_progress.h"
-// The GS TEST and ALPHA register values, from their fields (public GS documentation).
-#define GS_TEST_REG(ate, atst, aref, afail, date, datm, zte, ztst) \
-    ((u64)(ate) | ((u64)(atst) << 1) | ((u64)(aref) << 4) | ((u64)(afail) << 12) | ((u64)(date) << 14) | \
-     ((u64)(datm) << 15) | ((u64)(zte) << 16) | ((u64)(ztst) << 17))
-#define GS_ALPHA_REG(a, b, c, d, fix) \
-    ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | ((u64)(d) << 6) | ((u64)(fix) << 32))
 #include "script_value.h"
 #include "switched_collider.h"
 #include "collider.h"
@@ -41,49 +35,39 @@
 #include "asm_func.h"
 #include "color_quad.h"
 
-extern u8* g_bufferedBlockData;
+// The GS TEST and ALPHA register values, from their fields (public GS documentation).
+#define GS_TEST_REG(ate, atst, aref, afail, date, datm, zte, ztst) \
+    ((u64)(ate) | ((u64)(atst) << 1) | ((u64)(aref) << 4) | ((u64)(afail) << 12) | ((u64)(date) << 14) | \
+     ((u64)(datm) << 15) | ((u64)(zte) << 16) | ((u64)(ztst) << 17))
+#define GS_ALPHA_REG(a, b, c, d, fix) \
+    ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | ((u64)(d) << 6) | ((u64)(fix) << 32))
+
 // A GIF register word, built from a zeroed doubleword.
 struct GifWord {
     u64 bits;
 };
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern s32 g_imageRecordCountB;
-extern s32 g_imageSlotsB;
-extern s32 g_imageRecordCountA;
-extern s32 g_imageSlotsA;
-extern s32 g_activeImageMask;
-extern s32 g_fieldOffsetMode;
-// EXACT (us)
 
-extern s32 g_animRecordCount;
-extern s32 g_cursorAnimatorCount;
-extern CursorAnimator** g_cursorAnimators;
-extern void* g_maskImageUploads[];
-extern void* g_maskedImagesPacket;
-void* AllocateOrThrow(u32 size);
-// A font of the level's table (g_fontRecords), built with the font's table in place.
-struct LoadedFont : Font {
-    LoadedFont() { vt = (const FontVt*)g_fontMethods; }
-    void* operator new[](__SIZE_TYPE__ size) { return AllocateOrThrow(size); }
-};
-extern s32 g_fontCount;
-extern Font* g_defaultFont;
-extern AnimCursor* g_lastPendingCursor;
-extern AnimCursor* g_pendingCursors;
 struct FacingXY { f32 x; f32 y; };
 struct PartFacingSource { u8 pad0[0x34]; s32 cameraFacing; };
+
 // A queued draw whose function is DrawModelPart, as its facing is read: PartDrawRequest's layout
 // (placed_object_model.cpp), its matrix's first row at 0x10 and its part at 0x78.
 struct DrawnPart {
     void* vt; u8 pad0[0xC]; FacingXY vec; u8 pad1[0x60];
     PartFacingSource* part; // 0x78: PartDrawRequest::part, the model part drawn
 };
-struct PartDrawRequest;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
+
+// Other files' data.
+extern u8* g_bufferedBlockData;
+extern s32 g_fieldOffsetMode;
+extern s32 g_fontCount;
+extern Font* g_defaultFont;
+extern Font* g_fonts[5];
+
+// The animators' method tables.
 extern const Fn_Table g_frameRunAnimatorMethods[];
 extern const Fn_Table g_framePingPongAnimatorMethods[];
 extern const Fn_Table g_randomJumpAnimatorMethods[];
@@ -92,6 +76,19 @@ extern u8 g_crossfadeAnimatorMethods[];
 extern const Fn_Table g_scrollAnimatorMethods[];
 extern const Fn_Table g_circleAnimatorMethods[];
 extern const Fn_Table g_triangleAnimatorMethods[];
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 FloatRemainder(f32 x, f32 y);
+extern "C" f32 RoundDown(f32 x);
+void* AllocateOrThrow(u32 size);
+void ConvertRgbToHsv(ColorQuad* p, f32* dst);
+
+// A font of the level's table (g_fontRecords), built with the font's table in place.
+struct LoadedFont : Font {
+    LoadedFont() { vt = (const FontVt*)g_fontMethods; }
+    void* operator new[](__SIZE_TYPE__ size) { return AllocateOrThrow(size); }
+};
 
 // The file's .data, in retail's order.
 s32 g_animRecordCount = 0;
@@ -638,7 +635,6 @@ void BuildAnimRecordGifPackets(s32 mask)
     }
 }
 
-extern Font* g_fonts[5];
 // Clears the level's screen resources: its record tables, fonts, animators and image masks.
 void ResetScreenResources(void)
 {
@@ -665,8 +661,6 @@ void ResetScreenResources(void)
 LINKER_REMNANT(func_001B4180);
 
 ASM_FUNC(func_001B4188);
-
-extern "C" f32 RoundDown(f32 x);
 
 // A value clamped to [lo, hi], as an inline function of its own: each clamp of ConvertHsvToRgb
 // sets its 0 and 1 again.
@@ -740,8 +734,6 @@ void ConvertHsv255ToRgb255(ColorQuad* src, f32* dst)
     dst[1] = dst[1] * 255.0f;
     dst[2] = dst[2] * 255.0f;
 }
-
-void ConvertRgbToHsv(ColorQuad* p, f32* dst);
 
 // Converts a colour from red, green, blue (0 to 255) to hue, saturation, value with the last two
 // scaled to 0 to 255.

@@ -58,37 +58,15 @@
 #include "functions/main_loop.h"
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
-struct NodeAttachment;
-struct Oscillator;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct AnimationPlayer;
-struct PauseMenu;
-
-void RegroupQueuedObjects(World* self);
-void UpdateGroupsNearCamera(World* self);
-
-void DissolveObjectLinkList(World* self, PlacedObject* owner);
+#include "placed_model_parts.h"
 
 struct VisitClass { u8 pad0[8]; s32 flags; u8 pad1[0x54]; void (*visit)(void* self, void* arg); };
 struct VisitNode { VisitClass* cls; u8 pad0[0x18]; VisitNode* next; u8 pad1[0x14]; VisitNode* child; };
-
-void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
-
-void MergeObjectGroupMembers(World* self, FoundList* group);
 
 struct CountedArray
 {
     s32 count;
 };
-
-void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
-
-void MergeObjectGroupMembers(World* self, FoundList* group);
-
-struct PlayingSound;
-
-void RegisterObjectGroup(World* self, FoundList* group);
 
 struct LinkListWalk {
     ObjectList* list;
@@ -97,44 +75,11 @@ struct LinkListWalk {
     LinkListWalk* prev;
 };
 
-void QueueObjectForRegroup(World* owner, PlacedObject* obj);
-
-struct BeginLinkListWalk {
-    static void Of(LinkListWalk* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = (LinkListWalk*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)it;
-    }
-};
-
-struct NextInLinkList {
-    static PlacedObject* Of(LinkListWalk* it)
-    {
-        PlacedObject* obj = *(PlacedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 struct RefCounted
 {
     u8 pad[4];
     s32 refs;
 };
-
-s32 ComputeCompletedGoals(void);
-
-extern s32 g_previousEpisodeIndex;
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-
-void ResetLivesAndCharms(void);
-struct FlagTable;
-void ResetGameSession(void);
-
-#include "placed_model_parts.h"
 
 struct Counter
 {
@@ -142,26 +87,10 @@ struct Counter
     s32 count;
 };
 
-void FlushVertexBatch(VertexBatch* batch);
-
 struct ColoredVertexBatch {
     u8 pad0[0xF8];
     u8* mode;
 };
-
-void FlushVertexBatch(VertexBatch* batch);
-void SetVertexColor(VertexBatch* batch, void* src);
-
-extern U32P D_00269984;
-extern s32 g_previousEpisodeIndex;
-
-void ResetGameProgress(void* self);
-void ClearTwoWords(void* self);
-void ResetLivesAndCharms(void);
-
-void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
-
-void ResetGameSessionAndFade();
 
 typedef void* (*MemoryFillFn)(void*,s32,s32);
 
@@ -170,135 +99,10 @@ struct KeyedEdge { s16 k0; s16 k1; u8 pad[4]; KeyedEdge* next; };
 struct EdgeHolder { u8 pad0[0x14]; KeyedEdge* head; };
 struct ContactHit { EdgeHolder* holder; u8 pad[8]; };
 
-struct PlaneTreeNode;
-struct PlaneTreeOutput;
-
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-
-// the key keeps the file's comparison (IdentityKey has no method of its own: the forms differ per file)
-struct SessionKey : IdentityKey {
-    // static: a key can be null, which a method on this must not be called with
-    static s32 Same(SessionKey* k, SessionKey* o)
-    {
-        if (k == o) {
-            return 1;
-        }
-        if (k == 0) {
-            return 0;
-        }
-        if (o == 0) {
-            return 0;
-        }
-        return ((k->signedWords[2] ^ k->signedWords[6]) ^ (o->signedWords[2] ^ o->signedWords[6])) == 0;
-    }
-};
-
-struct PlayerListWalk;
-
-struct AnimationPlayerList {
-    void* head;
-    s32 pad4;
-    s32 next_off;
-};
-
-struct PlayerListWalk {
-    void* list;
-    void* cursor;
-    s32 next_off;
-    PlayerListWalk* prev;
-    PlayerListWalk(AnimationPlayerList* l)
-    {
-        list = l;
-        cursor = l;
-        next_off = l->next_off;
-        prev = (PlayerListWalk*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~PlayerListWalk() { g_activeListFrames = (ListFrame*)prev; }
-    void* Next()
-    {
-        void* n = *(void**)cursor;
-        cursor = (u8*)n + next_off;
-        return n;
-    }
-};
-
-extern s32 g_screenFadeMode;
-
-void ClearTwoWords(void* p);
-struct ElementStack;
-
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-
-struct AssistController;
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-
-extern u8 g_hideoutLevelKey[];
-
-void ResetGameSession(void);
-
-// An entry of a table of functions defined at the end of this file.
+// An entry of a table of functions (g_gifPacketMethods, defined below).
 typedef void (*Fn_Table)();
-extern const Fn_Table g_gifPacketMethods[];
-
-void UnlockGoalRewards(s32 mode);
-
-// EXACT: self->block store ahead of self->f20 store.
-
-// Built at startup: the compiler's initialiser and constructor for this file are ConstructDefaultRgbaColor
-// and ConstructDefaultRgbaColorAtStartup (config/us/generated.tsv).
-
-// The file's .data, in retail's order. It begins with the game progress pointers
-// (game_progress.h), which this file's functions read and render_frame.cpp's do not.
-GameProgress* g_saveData = &g_saveDataBlock;
-EpisodeRecord* g_currentEpisode = D_0027C230;
-LevelRecord* g_currentLevel = D_0027C230[0].levels;
-s32 g_previousEpisodeIndex = -1;
-char g_missingLevelName[8] = "<none>";
-u8 D_002623D8[4] = { 0 };
-s32 g_timerRateExponent = 0;
-extern u8 g_morphTargetBlendProgram[];
-extern u8 g_morphTargetTailProgram[];
-extern u8 g_morphTargetEndProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers);
-void AddGifRegisterWrite(PacketWriter* self, s32 reg, u64 data);
-void CloseGifTag(PacketWriter* writer, s32 endPacket);
-void AddGifXyzfEntry(PacketWriter* self, s32 x, s32 y, s32 z, s32 fog);
-
-struct PercentClampS32 {
-    static s32 Of(s32 v, s32 lo, s32 hi)
-    {
-        if (v < lo) return lo;
-        if (v > hi) return hi;
-        return v;
-    }
-};
-
-// Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
 
 struct FlushedVertexBatch { u8 pad0[0xF8]; u8* mode; u8 pad1[0x28]; s32 vertexCount; };
-
-extern u8 g_flushBatchProgram[];
-
-void ResetVertexBatch(VertexBatch* batch);
-void BuildUnlitVertexPacket(VertexBatch* batch);
-void BuildLitVertexPacket(VertexBatch* batch);
 
 struct AppendVertexBatch {
     u8 pad0[0xF8];
@@ -308,10 +112,8 @@ struct AppendVertexBatch {
     BatchVertexWords recs[1];
 };
 
-void FlushVertexBatch(VertexBatch* batch);
-void SetVertexBatchMode(VertexBatch* batch, u8* value);
-
 struct DrawMesh;
+
 // A point and a fourth word, as the vertex packets write them.
 struct VifPoint { Vec3 v; f32 w; };
 struct UnlitVertex { Vec3 v; u8 pad[0xC]; u8 rgba[4]; f32 texU; f32 texV; s32 flag; };
@@ -325,12 +127,6 @@ struct UnlitVertexBatch {
     UnlitVertex e[1];
 };
 struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 frameOffsets[4]; u16 arrayCount; u8 pad3[6]; };
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitBatchFinishProgram[];
-
-// A run of bytes, for the fill and copy calls.
 
 struct LitUnpackHeader { u16 arrayOffset; u16 f2; u8 pad4[4]; u16 frameOffsets[3]; u16 fE; u16 arrayCount; u8 pad12[6]; };
 struct LitVertex
@@ -369,57 +165,27 @@ struct LitVertexBatch
     LitVertex verts[1];
 };
 
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern U32P D_00269984;
+extern s32 g_screenFadeMode;
+extern u8 g_hideoutLevelKey[];
+extern u8 g_flushBatchProgram[];
+extern u8 g_unlitBatchProgram[];
+extern u8 g_unlitBatchFinishProgram[];
 extern u8 g_litBatchProgram[];
 extern u8 g_litBatchSecondProgram[];
 extern u8 g_litBatchThirdProgram[];
 extern u8 g_litBatchFinishProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// A vertex's indices into the position, normal and uv arrays, and its flags.
-
-// A weight's two index lists: the positions it moves, then the normals.
-
-extern u8 g_unlitBatchFinishProgram[];
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitKind4BatchFinishProgram[];
-extern u8 g_unlitKind4BatchProgram[];
-extern u8 g_nodeLinkProgram[];
-extern u8 g_skinWeightProgram[];
-extern u8 g_positionDeltaProgram[];
-extern u8 g_extraStreamFirstProgram[];
-extern u8 g_unlitExtraStreamSecondProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// Four quadwords: a matrix as the attachment code copies it.
-
-struct TargetFrames { Quad16 a; u8 pad0[0x30]; Quad16 b; u8 pad1[0x30]; QuadMatrix m; };
-
-extern u8 g_litBatchFinishProgram[];
-extern u8 g_litBatchSecondFinishProgram[];
-
+void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+void ResetGameProgress(void* self);
+void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
+void AddGifRegisterWrite(PacketWriter* self, s32 reg, u64 data);
+void AddGifXyzfEntry(PacketWriter* self, s32 x, s32 y, s32 z, s32 fog);
 void CollectNonNullRefs(AttachmentCopy* o);
 
-// Index written (i << 4) * 9: a plain &items[i] gives a mult that loop.c does not strength-reduce (no s4 offset giv).
-
-QuadMatrix MultiplyMatrices(QuadMatrix a, void* q);
-
-// The lit strip builder's packets: 0x24-byte slots, written two apart.
-
-extern u8 g_litBatchProgram[];
-extern u8 g_litBatchThirdProgram[];
-extern u8 g_skinWeightProgram[];
-extern u8 g_litSkinWeightProgram[];
-extern u8 g_positionDeltaProgram[];
-extern u8 g_normalDeltaProgram[];
-extern u8 g_normalDeltaFinishProgram[];
-extern u8 g_nodeLinkProgram[];
-extern u8 g_extraStreamFirstProgram[];
-extern u8 g_litExtraStreamSecondProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
+// This file's functions.
 void QueueObjectForRegroup(World* owner, PlacedObject* obj);
 void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
 void DissolveObjectLinkList(World* self, PlacedObject* owner);
@@ -499,6 +265,91 @@ void SetVertexColor(VertexBatch* batch, void* src);
 void SetVertexTexCoord(VertexBatch* dst, U64P* src);
 void AddVertex(VertexBatch* batch, s32 value);
 void CollectNonNullRefs(RefOwner* owner);
+
+struct BeginLinkListWalk {
+    static void Of(LinkListWalk* it, ObjectList* list)
+    {
+        it->list = list;
+        it->link = (u8*)list;
+        it->offset = list->offset;
+        it->prev = (LinkListWalk*)g_activeListFrames;
+        g_activeListFrames = (ListFrame*)it;
+    }
+};
+
+struct NextInLinkList {
+    static PlacedObject* Of(LinkListWalk* it)
+    {
+        PlacedObject* obj = *(PlacedObject**)it->link;
+        it->link = (u8*)obj + it->offset;
+        return obj;
+    }
+};
+
+// the key keeps the file's comparison (IdentityKey has no method of its own: the forms differ per file)
+struct SessionKey : IdentityKey {
+    // static: a key can be null, which a method on this must not be called with
+    static s32 Same(SessionKey* k, SessionKey* o)
+    {
+        if (k == o) {
+            return 1;
+        }
+        if (k == 0) {
+            return 0;
+        }
+        if (o == 0) {
+            return 0;
+        }
+        return ((k->signedWords[2] ^ k->signedWords[6]) ^ (o->signedWords[2] ^ o->signedWords[6])) == 0;
+    }
+};
+
+struct AnimationPlayerList {
+    void* head;
+    s32 pad4;
+    s32 next_off;
+};
+
+struct PlayerListWalk {
+    void* list;
+    void* cursor;
+    s32 next_off;
+    PlayerListWalk* prev;
+    PlayerListWalk(AnimationPlayerList* l)
+    {
+        list = l;
+        cursor = l;
+        next_off = l->next_off;
+        prev = (PlayerListWalk*)g_activeListFrames;
+        g_activeListFrames = (ListFrame*)this;
+    }
+    ~PlayerListWalk() { g_activeListFrames = (ListFrame*)prev; }
+    void* Next()
+    {
+        void* n = *(void**)cursor;
+        cursor = (u8*)n + next_off;
+        return n;
+    }
+};
+
+struct PercentClampS32 {
+    static s32 Of(s32 v, s32 lo, s32 hi)
+    {
+        if (v < lo) return lo;
+        if (v > hi) return hi;
+        return v;
+    }
+};
+
+// The file's .data, in retail's order. It begins with the game progress pointers
+// (game_progress.h), which this file's functions read and render_frame.cpp's do not.
+GameProgress* g_saveData = &g_saveDataBlock;
+EpisodeRecord* g_currentEpisode = D_0027C230;
+LevelRecord* g_currentLevel = D_0027C230[0].levels;
+s32 g_previousEpisodeIndex = -1;
+char g_missingLevelName[8] = "<none>";
+u8 D_002623D8[4] = { 0 };
+s32 g_timerRateExponent = 0;
 
 // The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
 extern const char g_levelNameSplash[8] = "Splash";
@@ -1385,9 +1236,6 @@ void ClearRecordBody(CollisionMesh* self)
     self->edges = 0;
 }
 
-// A face of a collision mesh (CollisionMesh::faces, 0x20 bytes): its normal, the plane's offset (as bits)
-// and the index of one of its vertices.
-
 // Copies a mesh (vertices, faces, face points and words) into front memory, sharing its edge list,
 // and when a matrix is given transforms the copied vertices (and the face data) by it.
 void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
@@ -1755,7 +1603,6 @@ void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
 // The lights a batch is lit by: CollectLightsForSphere (main_loop.cpp) takes the world, the
 // sphere's centre in a1 and its radius in $f12, which this function passes on untouched (the
 // caller, trail_ribbon.cpp's builder, sets both), then a mask, a maximum and the three outputs.
-struct LightObject;
 struct LightedVertexBatch {
     u8 pad0[0x94];
     s32 f94;

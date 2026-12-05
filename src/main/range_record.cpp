@@ -30,12 +30,31 @@
 #include "functions/world.h"
 #include "functions/zone_collider.h"
 #include "functions/warp_menu.h"
-struct Mat3;
-struct Vec4;
+
+struct RangeSlot {
+    u8 pad00[0x18];
+    f32 stamp;
+    s32 count;
+    RangeRecord* owners[4];
+};
+struct RangePartState { s32 mask; RangeSlot* slots; u8 pad08[0x28 - 8]; };
+struct RangeFacePair { s32 part; s32 slot; };
+
+// What the range record's first unpack holds: a matrix, the sizes of the record's colour bytes
+// halved, and the near and far planes of the range with the clip below the near one.
+struct RangeUniforms {
+    u8 pad00[0x40];
+    s32 sizes[4];
+    f32 nearZ;
+    f32 farZ;
+    u8 pad58[4];
+    f32 clipZ;
+};
+
+extern s32 g_meshQueueCount;
+extern u8 g_rangeRecordProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern s32 g_meshQueueCount;
-struct BufferedStream;
 extern "C" f32 Tangent(f32 x);
 
 // The file's .data, in retail's order.
@@ -251,16 +270,6 @@ s32 IsRangeRecordBodyCandidate(void* context, Collider* collider)
     return r;
 }
 
-struct RangeSlot {
-    u8 pad00[0x18];
-    f32 stamp;
-    s32 count;
-    RangeRecord* owners[4];
-};
-struct RangePartState { s32 mask; RangeSlot* slots; u8 pad08[0x28 - 8]; };
-struct RangeFacePair { s32 part; s32 slot; };
-typedef s32 (*RangeBodyFilter)(void*, Collider*);
-
 // Each frame gathers the colliders within halfLength of the record's centre and, for each one hit
 // by the segment from the inner to the outer distance along the record's direction, registers the
 // record as an owner (up to four per slot) in the slots of that face's draw parts whose kinds
@@ -307,19 +316,6 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
 done:
     PopBackMemoryMark();
 }
-
-// What the range record's first unpack holds: a matrix, the sizes of the record's colour bytes
-// halved, and the near and far planes of the range with the clip below the near one.
-struct RangeUniforms {
-    u8 pad00[0x40];
-    s32 sizes[4];
-    f32 nearZ;
-    f32 farZ;
-    u8 pad58[4];
-    f32 clipZ;
-};
-extern u8 g_rangeRecordProgram[];
-extern f32 g_rangeRecordClipMargin;
 
 // When the linked object is visible to the camera, builds the draw packet of a range record: the
 // animation entry's draw plus a uniform block with the view-projection matrix of the record's slab

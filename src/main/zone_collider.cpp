@@ -45,8 +45,26 @@
 #include "functions/object_properties.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
-struct BufferedStream;
-struct Quad16;
+#include "memory_reader.h"
+#include "flagged_object.h"
+#include "object_gatherer.h"
+
+// An entry of TriggerZoneRecord::targetEntries (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
+// list of them): an object's id, a key it answers to (-1 any), and the states to set it to.
+struct ZoneTargetEntry {
+    s32 id;                 // 0x00
+    s32 key;                // 0x04: -1 matches any
+    s32 onState;            // 0x08: when the flag is set
+    s32 offState;           // 0x0C: otherwise
+};
+
+typedef void (*Hook_CE40)(void* self);
+
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+extern "C" f32 Arccosine(f32 x);
+s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 
 // The file's .data, in retail's order: two boxes (the corners 0 and the size -1e8 or 1e8) and
 // the records that point at them, which QueryPlaneTreePoint reads, then the disc code's sector check
@@ -56,8 +74,6 @@ f32 g_planeTreeAboveBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 100000000.0f, 0.0f, 0.
 f32* g_planeTreeEmptyBelow[4] = { g_planeTreeBelowBounds, 0, 0, 0 };
 f32* g_planeTreeEmptyAbove[3] = { g_planeTreeAboveBounds, 0, 0 };
 s32 g_discSectorCheckState = 0;
-
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
 // Initialises a masked collider: scale range 0.8 to 1.2, tint of 16 in each channel, a new
 // flag-table index and no receiver.
@@ -105,28 +121,6 @@ void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
         self->soundParams = CopyToFrontMemory(0x24, other->soundParams);
 }
 
-// SPDX-License-Identifier: CC0-1.0
-#include "common.h"
-#include "list_iter.h"
-#include "timed_state_object.h"
-#include "trigger_zone.h"
-#include "masked_collider.h"
-#include "child_group_object.h"
-#include "switched_collider.h"
-#include "memory_reader.h"
-#include "object_message.h"
-struct BaseObject;
-struct Vec4;
-
-struct BaseObject;
-
-struct BaseObject;
-struct Vec4;
-
-struct Mat3;
-
-typedef void (*Hook_CE40)(void* self);
-
 // Starts the placed object and queues AttachMaskedColliderChildren for it.
 void StartMaskedCollider(MaskedCollider* self)
 {
@@ -137,7 +131,6 @@ void StartMaskedCollider(MaskedCollider* self)
 // A list walk's frame (ListFrame's words) with one more word after it, the flag
 // GetClueBottleFound reads for each child.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 found; };
-struct ClueBottle;
 
 // Registers the children of a masked collider in its slot table: skips the kinds that are not its
 // business (0x75, 0x7A, 0x53), for a busy collider only the clue bottles not yet found,
@@ -214,8 +207,6 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
     }
 }
 
-struct PathFollower;
-
 // The masked collider's reaction to an event from another object: ignored while it holds something
 // or if the source is not one of its kinds or accepted (IsObjectAccepted), and taken without effect
 // when absorbed (OBJECT_EVENT_FLAG_ABSORB). On a knock it applies an
@@ -278,8 +269,6 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 
 // The larger of two floats, b first in max.s (retail's operand order, as pair_controller.cpp's).
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
-struct AssistController;
-struct PlayingSound;
 
 // The sound a released zone plays (the block at 0x6B4, GetMaskedColliderSoundParams).
 struct ZoneSound {
@@ -673,8 +662,6 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
     }
 }
 
-struct HitRequest;
-
 // Updates the masked collider and, if a switched collider was latched, sends it the owner
 // message when it is still the active one, then forgets it.
 void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
@@ -706,8 +693,6 @@ struct TreeWalkEntry {
     TreeNode03* solid;      // 0x08: the node behind whose face the part lies (0: in front)
     TreeFace* face;         // 0x0C: the face crossed at start
 };
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The spans of the segment segStart-segEnd behind the faces of the tree at root, at most max of them, into
 // spans: each run of the segment behind one solid node (of the group groups gives it, when given),
@@ -1034,7 +1019,6 @@ void DeferZoneRecordActivation(void* selfp, s32 mode)
     }
 }
 
-struct ZoneTargetEntry;
 // Sets a zone target entry (a flag, then id, key and state) in the zone's table of 8.
 void SetZoneEntry(TriggerZoneRecord* self, s32 flag, s32 id, s32 key, s32 state)
 {
@@ -1071,15 +1055,6 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
         DeactivateZoneRecord(self, 0);
     }
 }
-
-// An entry of TriggerZoneRecord::targetEntries (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
-// list of them): an object's id, a key it answers to (-1 any), and the states to set it to.
-struct ZoneTargetEntry {
-    s32 id;                 // 0x00
-    s32 key;                // 0x04: -1 matches any
-    s32 onState;            // 0x08: when the flag is set
-    s32 offState;           // 0x0C: otherwise
-};
 
 // Sets the on-state (flag set) or off-state of the entry with the id and the key (or any key),
 // adding the entry if there is room (capacity); 0 when the table is full.
@@ -1146,8 +1121,6 @@ void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* entries, void*
         } while (count < n);
     }
 }
-
-struct StepSequence;
 
 // An object queued in a zone (RunZoneRecordEntries): the id of the object it goes to and a flag.
 struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 flag44; };
@@ -1490,8 +1463,6 @@ extern const Vec4 D_00249DD0 = { 3.4028235e+38f, 0.0f, 0.0f, 0.0f };
 
 ASM_FUNC(func_0013F8A0);
 
-extern "C" f32 Arccosine(f32 x);
-
 // Gives the index of the zone's rotation entry closest to the zone's own rotation (the largest
 // rotation cosine of the product), and through out that angle with Arccosine; 0 when there are
 // none.
@@ -1548,8 +1519,6 @@ void StepTriggerZone(TriggerZone* self, f32 dt)
     }
 }
 
-struct PooledContact;
-
 // Frees the trigger zone's pooled contacts and makes new ones for the zone's walls: two planes,
 // from the stored points (state 0) or the rotation planes, each tested against the zone's own
 // position; a wall the position is past (by more than 0.0001) gets one contact of kind 10 with no
@@ -1605,8 +1574,6 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
         }
     }
 }
-
-s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 
 // The trigger zone's per-frame update: after the collider's, sets the zone mode by its state. Mode
 // 2 times out to mode 4, and mode 4 settles to mode 0 or 1. In modes 0 and 1, states 2 to 4 test
@@ -1857,18 +1824,6 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     SetZoneColliderMode(self, hit);
 }
 
-// SPDX-License-Identifier: CC0-1.0
-#include "common.h"
-#include "list_iter.h"
-#include "trigger_zone.h"
-#include "zone_collider.h"
-#include "flagged_object.h"
-#include "object_gatherer.h"
-#include "world.h"
-#include "game_clock.h"
-#include "object_event.h"
-struct ScriptListBuilder;
-
 // Appends each of the collider's listed inside entries to the script list; 0 as soon as one is
 // refused, else 1.
 s32 TestListedEntriesAccepted(ZoneCollider* self, void* builder)
@@ -1932,8 +1887,6 @@ void AddIncludedKind(TriggerZone* self, s32 value)
     self->kindsIn[n] = value;
     self->countKindsIn = n + 1;
 }
-
-struct Camera;
 
 // Adds a kind to the zone's list of kinds that do not count.
 void AddExcludedKind(TriggerZone* self, s32 value)

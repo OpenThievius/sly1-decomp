@@ -94,6 +94,21 @@ typedef struct PadInfoRequest {
     s32 result;
 } PadInfoRequest;
 
+/* Other files' functions. */
+s32 PrintFormatted(const char* fmt, ...);
+void* CopyBytes(void* dst, const void* src, s32 size);
+void* FillMemory(void* p, s32 value, s32 size);
+s32 GetIopDmaStatus(s32 id);
+s32 StartIopDma(PadDmaTransfer* transfers, s32 n);
+s32 DisableInterrupts(void);
+s32 EnableInterrupts(void);
+void InvalidateDataCacheRange(u32 start, u32 end);
+
+/* This file's functions, called before their definitions. */
+s32 ResetPadModule(s32 mode);
+s32 GetPadModuleVersion(void);
+void RefreshPadFrames(void* start, void* end);
+
 char g_padLibraryVersion[16] = "PsIIlibpad  2410";
 s32 g_padLibraryInitialised = 0;
 s32 g_padDiagnosticsEnabled = 1;
@@ -102,19 +117,6 @@ static RemoteCallClient g_padClients[2] __attribute__((aligned(64)));
 static PadSlot g_padSlots[2][4];
 static u32 g_padDmaBuffers[2][4][8] __attribute__((aligned(64)));
 static u8 g_padRequest[0x80] __attribute__((aligned(64)));
-
-s32 PrintFormatted(const char* fmt, ...);
-void* CopyBytes(void* dst, const void* src, s32 size);
-void* FillMemory(void* p, s32 value, s32 size);
-s32 SendPadDma(s32 port, s32 slot);
-s32 ResetPadModule(s32 mode);
-s32 SetPadRequestMode(s32 port, s32 slot, s32 mode);
-s32 GetPadButtonMask(s32 port, s32 slot);
-s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask);
-s32 GetPadModuleVersion(void);
-void RefreshPadFrames(void* start, void* end);
-s32 GetIopDmaStatus(s32 id);
-s32 StartIopDma(PadDmaTransfer* transfers, s32 n);
 
 /* Sends a slot's DMA words to the IOP, into the half of its IOP buffer the new count selects.
  * The record table holds sixteen transfers, of which one is sent: retail's frame has 0x100
@@ -313,6 +315,7 @@ u32 GetPadRequestMode(s32 port, s32 slot)
 }
 
 LINKER_REMNANT(func_002046C8);
+
 /* For an open slot whose reply is valid (+0x72 is 1, +0x64 at least 2), returns the count at
  * +0x6A when the index is -1 and 0 when the index is at or past it, else byte kind-1 (kind 1 to
  * 4) of the four-byte entry at index of the table at +0x30; the pad connection code (case 2)
@@ -346,7 +349,9 @@ s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
     }
     return 0;
 }
+
 LINKER_REMNANT(func_002047F0);
+
 /* For an open slot whose reply is valid (+0x72 is 1) and not in mode 2, returns by kind 1 to 4
  * the high nibble of the byte at +0x65 (0 for 0xF3), the list entry at position +0x69, that
  * position, or the entry at an index of the list at +0x50 (index -1 gives the count at +0x68);
@@ -527,9 +532,6 @@ s32 GetPadModuleVersion(void)
 }
 
 ASM_FUNC(func_00204E20);
-s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
-void InvalidateDataCacheRange(u32 start, u32 end);
 
 /* The data cache written back over a range, its ends rounded down to whole lines, with
  * interrupts disabled around it when they are enabled. */
@@ -543,6 +545,7 @@ void RefreshPadFrames(void* start, void* end)
     if (enabled)
         EnableInterrupts();
 }
+
 LINKER_REMNANT(func_00204F48);
 
 /* The names of a slot's states and of a command's results, which no function left in retail

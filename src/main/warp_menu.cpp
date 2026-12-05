@@ -98,69 +98,85 @@
 #include "functions/random.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
-struct BufferedStream;
-struct WorldObjectNode;
+#include "functions/warp_menu.h"
+#include "double_bits.h"
 
-struct BaseObject;
-struct ContactTracker;
-struct Mat3;
-struct ObjectSubGroup;
-struct ContactTrackerRecord;
-
-struct Mat3;
-
-// Types other files define, named by the parameters of their functions declared here.
-struct PadPatternPlayer;
-struct ScaledTransform;
-
-void InitElementStack(ElementStack* self);
-struct StateGraph;
-void CopyPlayerAttachBlock(MzRubyDodgeCollider* self);
-struct SwitchedCollider;
-void SetElementStackState(ElementStack* self, s32 state);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-s32 IsInsideRange(ValueRange* span, f32 x);
-f32 WrapModulo(f32 x, f32 y);
-PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
-typedef void* (*TargetObjectFn)(void* self);
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-struct FlagTable;
-s32 AreMenusAndFadeClear(void);
-extern s32 g_displayMode;
-extern s32 g_mzRubyPendingMusicSection;
-void PopStackElement(ElementStack* g);
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
-f32 WrapAngle(f32 a);
-f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
-s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
 // An object Mz. Ruby finds by id at its start (StartMzRubyBoss copies g_mzRubyBossObjectRefs to
 // 0xC9C and fills each obj), and the scale of the ring drawn around it (a RingAnchor of
 // DrawAngleSortedRing).
 struct TempoObjectRef { s32 id; f32 ringScale; BaseObject* obj; };
-void ApplyStackTimeScale(ElementStack* a, f32 f);
+
+// What ComputeSinCos writes for ComputePolarOffset.
+struct SinCos { f32 sine; f32 cosine; };
+
+// The message (kind 11) HandleAttachedSetNotification sends the object it detaches.
+struct DetachMsg { AttachedSet* self; Collider* obj; };
+
+// The message (kind 0x16) SetStateAndNotify sends with a state change: the old and new states.
+struct StateChangeMsg {
+    void* self;
+    s32 old;
+    s32 cur;
+};
+
+// A FadeRequest moved as a 16-byte unaligned block and its last word.
+struct FadeRequestBlock {
+    QuadP pair;
+    s32 mid;
+};
+
+// The sounds MoveWarpCursor plays: the cursor moved, or it could not.
+enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
+
+// A point of the fan DrawColoredCircle draws: its colour and, at 0x10, its position.
+struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
+
+// Descriptor slots called by their index.
+typedef void* (*TargetObjectFn)(void* self);
+typedef void (*AttachNotifyFn)(void* self, void* arg);
+
+// Other files' data.
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern s32 g_displayMode;
 extern s32 D_002701B8;
-extern void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-extern void PushStackElement(ElementStack* o, ScreenElement* g);
-extern void ApplyStackTimeScale(ElementStack* o, f32 v);
-extern void SetElementStackState(ElementStack* o, s32 mode);
-typedef s32 (*MzRubyDodgeColliderSlotFn)(MzRubyDodgeCollider* self, void* arg);
-typedef void (*PlayerSlotFn)(Player* g, void* arg);
-struct PlayingSound;
-void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self);
-void EndMzRubyBossTimeline(MzRubyBoss* o);
-extern s32 g_memoryChecksumFailed;
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
 extern u8 g_memoryChecksumEnd[];
 extern u32 g_crc32Table[];
+extern s32 g_worldLoadRequest;
+extern void* g_stateResetGroupMethods[6];
+extern ColoredTriangleSet* g_coloredTriangleSet;
+extern u8 g_packetWriterVtable[];
+extern u8 g_mzRubySpareTimelineEntry[];
+extern s32 g_previousEpisodeIndex;
+extern f32 g_ringSevenPoints[14];
+
+// This file's data its C does not define (INCLUDE_DATA).
+extern s32 g_mzRubyPendingMusicSection;
+extern f32 g_warpLabelFontScale[];  // three floats; the first sizes the warp map's level labels
+
+// The data from g_mzRubyMusicSyncState on is defined after DrawMzRubyBossHurtRing, whose static's
+// guard (D_00275DB4) retail's .data has before it: the compiler writes a guard out with its
+// function. Declared here for the functions above that.
+extern s32 g_mzRubyMusicSyncState;
+
+extern "C" f32 FloatRemainder(f32 x, f32 y);
+extern "C" f32 Logarithm(f32 x);
+extern "C" double AddDoubles(double a, double b);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 Arccosine(f32 x);
+extern "C" f32 Sine(f32 x);
+extern "C" f32 Cosine(f32 x);
+extern "C" f32 Tangent(f32 x);
+PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
+void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+void UpdateColliderBounds(Collider* self);
+
 struct Crc32 {
     static u32 Step(u32 h, u8 b) { return g_crc32Table[(h ^ b) & 0xFF] ^ (h >> 8); }
 };
-f32 RandomFloatInRange(f32 lo, f32 hi);
-extern "C" f32 Logarithm(f32 x);
-#include "double_bits.h"
-extern "C" double AddDoubles(double a, double b);
+
 // An object of the world's lists at 0x78, 0x1B70 and 0x1C30 as UpdateWorldStepLists walks them: the
 // slot at 0x7C of the first list's objects is called with the frame time.
 struct ListedObject;
@@ -169,6 +185,7 @@ struct ListedObjectVt {
     void (*update)(ListedObject*, s32, f32);
 };
 struct ListedObject { ListedObjectVt* vtbl; };
+
 struct BeginNodeWalk {
     static void Of(ListFrame* it, ObjectList* list)
     {
@@ -180,6 +197,7 @@ struct BeginNodeWalk {
         it->prev = prev;
     }
 };
+
 struct NextNode {
     static ListedObject* Of(ListFrame* it)
     {
@@ -188,9 +206,11 @@ struct NextNode {
         return obj;
     }
 };
+
 struct EndNodeWalk {
     static void Of(ListFrame* it) { g_activeListFrames = it->prev; }
 };
+
 struct BeginByteWalk {
     static void Of(ListFrame* it, ObjectList* list)
     {
@@ -201,6 +221,7 @@ struct BeginByteWalk {
         g_activeListFrames = it;
     }
 };
+
 struct NextByte {
     static u8* Of(ListFrame* it)
     {
@@ -209,13 +230,14 @@ struct NextByte {
         return obj;
     }
 };
+
 struct EndByteWalk {
     static void Of(ListFrame* it)
     {
         g_activeListFrames = it->prev;
     }
 };
-void StepMemoryChecksum(void);
+
 struct NextActor {
     static UpdatedObject* Of(ListFrame* it)
     {
@@ -224,6 +246,7 @@ struct NextActor {
         return obj;
     }
 };
+
 struct BeginActorWalk {
     static void Of(ListFrame* it, UpdatedObjectList* list)
     {
@@ -234,70 +257,14 @@ struct BeginActorWalk {
         g_activeListFrames = it;
     }
 };
-void UpdateWorldStepLists(World* self, f32 t);
-void UpdateWorldDeltaLists(World* self, f32 t);
-void UpdateUnflaggedParts(World* self);
-void StepWorldValueTowardTarget(World* self, f32 t);
-void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* msg);
-TimelineEntry* AppendMzRubyTimelineEntry(MzRubyTimeline* self, s32 kind, s32 bar, f32 beat);
-// What ComputeSinCos writes for ComputePolarOffset.
-struct SinCos { f32 sine; f32 cosine; };
-void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut);
-s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec);
-s32 WriteVifUnpackHeader(PacketWriter* self, s32 format, s32 count, s32 address);
-struct ContactTrackerRecord;
-struct HitRequest;
-void SetStateAndNotify(void* self, s32 b);
-struct ZoneTargetEntry;
-void EndMzRubyTimeline(void* p);
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
-void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out);
-typedef void (*AttachNotifyFn)(void* self, void* arg);
-void PadPacketToQuadSlot(void* s, s32 target);
-s32 WriteVifUnpackHeader(PacketWriter* self, s32 format, s32 count, s32 address);
-struct BufferedStream;
-struct BufferedStream;
-struct LinkedItem;
-// The message (kind 11) HandleAttachedSetNotification sends the object it detaches.
-struct DetachMsg { AttachedSet* self; Collider* obj; };
-void RebuildAttachedSet(AttachedSet* self);
-extern s32 g_worldLoadRequest;
-s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode);
-void SetScreenFadeMode(ScreenFade* self, s32 state);
-typedef void (*TempoCallFn)(void);
-void RestartMzRubyTimeline(MzRubyTimeline* sub);
-void RunDueMzRubyTimelineEntries(MzRubyTimeline* sub);
-void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self);
-extern void* g_stateResetGroupMethods[6];
-void ReserveVifUnpack(PacketWriter* s, s32 format, s32 size, s32 address, s32* outSize, u8** outCursor);
-struct ColoredTriangleSet;
-extern ColoredTriangleSet* g_coloredTriangleSet;
-void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
-extern u8 g_packetWriterVtable[];
+
 // The ListFrame of StartAttachedSet's walk of its children, opened and closed by its lifetime.
 struct ChildWalkFrame {
     s32* a; s32* b; s32 c; ChildWalkFrame* prev;
     ChildWalkFrame(s32* p) : a(p), b(p), c(p[2]), prev((ChildWalkFrame*)g_activeListFrames) {}
     ~ChildWalkFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
-// The message (kind 0x16) SetStateAndNotify sends with a state change: the old and new states.
-struct StateChangeMsg {
-    void* self;
-    s32 old;
-    s32 cur;
-};
-struct ZoneTargetEntry;
-void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e);
-extern u8 g_mzRubySpareTimelineEntry[];
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// The dead "li v0,2" after the AddMzRubyBossSyncedPlayer call is the compare constant of an
-// "if (n == 2)" whose two arms compile identically: jump2 cross-jumps the arms after
-// reload, deletes the branch and leaves the constant load.
-struct FlaggedObject;
-struct AssistController;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* e);
+
 // An array-move helper: its parameter copies give retail its (i * 4 + self) base shared by both pointers.
 // Moves n bytes of the item list down over a removed item.
 struct MoveItemsDown {
@@ -306,6 +273,7 @@ struct MoveItemsDown {
         MoveMemory(dst, src, n);
     }
 };
+
 struct SameAsFixedKey {
     static s32 Of(IdentityKey* t)
     {
@@ -320,24 +288,7 @@ struct SameAsFixedKey {
         return ((p->signedWords[2] ^ p->signedWords[6]) ^ (t->signedWords[2] ^ t->signedWords[6])) == 0;
     }
 };
-// A FadeRequest moved as a 16-byte unaligned block and its last word.
-struct FadeRequestBlock {
-    QuadP pair;
-    s32 mid;
-};
-void SetWarpPageSelectedEntry(void* self, s32 value);
-extern s32 g_pendingWarpEntryAtEnd;
-void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
-void SetWarpPageMode(WarpPage* self, u32 next);
-// The pad (PadRecord, include/pad_record.h): its buttons at +0xAA, its direction timers at +0x30 .. 0x3C.
-s32 IsWarpEntryAvailable(WarpPage* o, s32 n, s32* a, s32* b);
-void MoveWarpCursor(WarpPage* o, s32 n);
-s32 GetCurrentWarpEntry(void);
-void PopStackElement(ElementStack* q);
-void StartLevelFade(IdentityKey* v, s32 m, s32 n);
-s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB);
-void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
-void BeginWarpPageClose(void* self);
+
 struct SameKeys {
     static s32 Of(IdentityKey* t, IdentityKey* o)
     {
@@ -350,17 +301,7 @@ struct SameKeys {
         return ((o->signedWords[2] ^ o->signedWords[6]) ^ (t->signedWords[2] ^ t->signedWords[6])) == 0;
     }
 };
-extern s32 g_previousEpisodeIndex;
-struct WorldLoadRequest;
-struct WorldKeyBlock;
-struct LevelInfo;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern f32 g_warpInnerCircleScale;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 IsWarpEntryReachable(void* self, s32 code);
-void SelectWarpPageEntry(WarpPage* o, s32 n);
-void AnnouncePendingWarpEntry(WarpPage* o);
-void SetWarpPageSelectedEntry(WarpPage* o, s32 n);
+
 struct NextPageNode {
     static BaseObject* Of(ListFrame* it)
     {
@@ -369,6 +310,7 @@ struct NextPageNode {
         return obj;
     }
 };
+
 struct BeginPageWalk {
     static void Of(ListFrame* it, ObjectList* list)
     {
@@ -379,24 +321,6 @@ struct BeginPageWalk {
         g_activeListFrames = it;
     }
 };
-extern s32 (*g_warpCursorTables[6])[4];
-// The sounds MoveWarpCursor plays: the cursor moved, or it could not.
-enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
-// A point of the fan DrawColoredCircle draws: its colour and, at 0x10, its position.
-struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
-void InitElementStack(ElementStack* self);
-void PushStackElement(ElementStack* self, ScreenElement* node);
-void SetElementStackState(ElementStack* self, s32 state);
-void ApplyStackTimeScale(ElementStack* stack, f32 x);
-void AddMzRubyBossSyncedPlayer(MzRubyBoss* self, AnimationPlayer* a, s32 b);
-void RestartMzRubyTimeline(MzRubyTimeline* self);
-void EndMzRubyTimeline(MzRubyTimeline* self);
-void RunDueMzRubyTimelineEntries(MzRubyTimeline* self);
-void SetStateAndNotify(StateResetObject* self, s32 state);
-s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode);
-void SetWarpPageMode(WarpPage* self, u32 next);
-void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
-void SetWarpPageSelectedEntry(WarpPage* self, s32 idx);
 
 ObjectLink g_raleighBossLinks[8] = {
     { 3, 0x2D5, 0xC50 }, { 3, 0x2E7, 0xC60 }, { 7, 0x2E1, 0xC64 }, { 7, 0x2E2, 0xC68 },
@@ -436,41 +360,6 @@ TempoObjectRef g_mzRubyBossObjectRefs[9] = {
     { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }, { 0x52, 80.0f, 0 }, { 0x53, 80.0f, 0 },
     { 0x54, 80.0f, 0 }
 };
-// The data from g_mzRubyMusicSyncState on is defined after DrawMzRubyBossHurtRing, whose static's
-// guard (D_00275DB4) retail's .data has before it: the compiler writes a guard out with its
-// function. Declared here for the functions above that.
-extern s32 g_mzRubyMusicSyncState;
-extern s32 g_unpackBytesPerElement[16];
-extern s32 g_stateResetObjectLinks[92];
-extern f32 g_scaleTargetSmall;
-extern s32 g_warpSlotKindMasks[6];
-extern ObjectLink g_warpPageLinks[52];
-extern s32 g_pendingWarpEntry;
-extern f32 g_warpPointRamp[4];
-extern f32 g_warpDimRamp[4];
-extern f32 g_warpLevelRampKind2[4];
-extern f32 g_warpLevelRamp[4];
-extern s32 g_warpCursorTable1[11][4];
-extern s32 g_warpCursorTable2[11][4];
-extern s32 g_warpCursorTable3[11][4];
-extern s32 g_warpCursorTable4[11][4];
-extern s32 g_warpCursorTable5[11][4];
-extern s32 (*g_warpCursorTables[6])[4];
-#ifndef VERSION_EU
-extern BuiltFrameStyle g_warpTextStyle;
-#endif
-#ifdef VERSION_EU
-extern f32 D_eu_0027FDAC;
-extern f32 D_eu_0027FDB0;
-#else
-extern f32 g_warpCircleScale;
-extern f32 g_warpInnerCircleScale;
-#endif
-extern s32 g_pendingWarpEntryAtEnd;
-extern f32 g_warpLabelFontScale[];
-extern char D_00276658[8];
-extern char D_00276660[16];
-extern char D_00276670[12];
 
 // Slot 0 of Sir Raleigh: a cone guard that sees all around (a full turn as the near angle) as far
 // as the arena reaches, starting in RALEIGH_PHASE_1.
@@ -2143,8 +2032,6 @@ s32 CanMzRubyBossSeeTarget(void)
     return 1;
 }
 
-extern f32 g_ringSevenPoints[14];
-
 // k times the quadword at p, into dst (the quadword helpers' product).
 static inline void StoreScaledQuadword(void* dst, f32 k, void* p)
 {
@@ -2333,7 +2220,6 @@ f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
 #endif
 s32 g_pendingWarpEntryAtEnd = 0;
-extern f32 g_warpLabelFontScale[];
 char D_00276658[8] = "jojo";
 char D_00276660[16] = "08/24/02 22:06";
 char D_00276670[12] = "0824.2206";
@@ -2351,9 +2237,6 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, void* cam, void* xf)
     }
     ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)out);
 }
-
-#include "deferred_request.h"
-void DrawMzRubyBossHurtRing(DeferredRequest* self);
 
 // Slot 37 of Mz. Ruby: draws the agent, and in state 16 also queues a deferred request (group
 // 0xD, sorted by its distance along the camera's view) that draws the boss's ring.
@@ -2472,6 +2355,8 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 a, Animation* b)
             if (r[2] >= MZ_RUBY_STAGE_INTRO) n = 2;
         }
         AddMzRubyBossSyncedPlayer(self, ((AnimationPlayer*)self->statePlayer), n);
+        // Both arms compile identically: jump2 cross-jumps them after reload, deletes the branch
+        // and leaves its compare constant, the dead "li v0,2" retail has after the call.
         if (n == 2) ((AnimationPlayer*)self->statePlayer)->time = ((AnimationPlayer*)self->statePlayer)->anim->length * (self->barPosition / (f32)n);
         else ((AnimationPlayer*)self->statePlayer)->time = ((AnimationPlayer*)self->statePlayer)->anim->length * (self->barPosition / (f32)n);
         break;
@@ -2509,16 +2394,11 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
     AppendMzRubyExpectedPress(self->dodgeCollider, (const U64P*)&entry);
 }
 
-void RemoveMzRubyBossSyncedPlayer(MzRubyBoss* self, AnimationPlayer* key);
-
 struct TempoNoticeRec {
     void* object;           // 0x00
     u8 pad04[4];
     s32 id;                 // 0x08
 };
-
-struct AgentNotification;
-struct Agent;
 
 // Handles Mz. Ruby's notifications: 0x13 with id 0x1A5 from its state player launches
 // the next note of the current direction's line from the frame point toward the player's press
@@ -3021,9 +2901,6 @@ void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
 
 LINKER_REMNANT(func_001ED900);
 
-void ComputeUnitPerpendicular(Vec4* v, Vec4* out);
-extern "C" f32 Arccosine(f32 x);
-
 // Gives the angle between a and b in radians (0 and the x axis in axis if either is almost zero),
 // and the unit axis of the turn from a to b in axis (a perpendicular if they are parallel); axis
 // may be null.
@@ -3082,8 +2959,6 @@ void FindSegmentClosestParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32
     Vu0::StoreX(*dist, Vu0::Dot(n.q, u));
     Vu0::Q(*normal) = n.q;
 }
-
-void FindSegmentClosestParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* dist, Vec4* normal);
 
 // v clamped to [0, 1].
 static inline f32 ClampUnit(f32 v)
@@ -3152,10 +3027,6 @@ void RotateVectorByTwoAngles(Vec3* in, Vec3* b, Vec3* out)
     out->y = t[1] * t[2] * b->x + t[3] * b->y;
     out->z = -t[0] * b->x + b->z;
 }
-
-extern "C" f32 Sine(f32 x);
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Tangent(f32 x);
 
 // The launch velocity from from to to under the gravity at 0x358 of rec (the world's when null),
 // its angle above the straight line by angle's sine of the way to vertical. The speed's product
@@ -3646,8 +3517,6 @@ void StartAttachedSet(AttachedSet* self)
     }
 }
 
-struct Oscillator;
-
 // Gives the position (outA) and velocity (outB) that a point in (given in world space) of the
 // attached set has, by taking it into the set's frame and moving it with the set's state up the
 // frames to the ancestor (and, if the set has an oscillator, adding the oscillator's displacement
@@ -3709,8 +3578,6 @@ void ReconcileColliderAttachments(void* owner, ColliderAttachment** head)
     }
     ReleaseAttachRecords((World*)owner, removed);
 }
-
-f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
 
 // Per-frame update of an attached set (a collider others ride on): after the base update it clears
 // the old attach records and takes a new one for each collider in contact with its root that pushes
@@ -3941,8 +3808,6 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
     }
     return spans[0].time[1] - spans[0].time[0];
 }
-
-void UpdateColliderBounds(Collider* self);
 
 // Grows the box and both radii by the oscillator's largest swing.
 void UpdateAttachedSetBounds(AttachedSet* self)
@@ -5170,19 +5035,6 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
                       (u32)(s32)((loc.y * 0.454545468f + 1936.0f) * 16.0f), 0, 0);
     }
 }
-
-void DrawTriangleGroups(ColoredTriangleSet* self, f32 a, f32 b, f32 c, f32 d);
-extern "C" f32 Sine(f32 x);
-u32 GetLevelFlags(s32 id);
-void PushFontScale(Font* font, f32 x, f32 y);
-struct Font;
-struct PacketWriter;
-struct TextBoxLayout;
-struct Vec4U;
-void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-void PopFontScale(Font* font);
-extern f32 g_warpCircleScale;
-// Three floats; the first sizes the warp map's level labels.
 
 // A colour of the warp map, one byte per channel, passed to DrawColoredCircle.
 struct WarpColor {

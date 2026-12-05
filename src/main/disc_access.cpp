@@ -11,12 +11,6 @@
 // (24 bytes) to 8, so a .data that started at 0x2613EC would put them at 0x261400.
 extern s32 g_discSectorCheckState;
 
-// The file's .data, in retail's order: the drive's state, the last result of a read request
-// and the read errors.
-s32 g_discStatus = -1;
-s32 g_lastDiscReadResult = 0;
-s32 g_discReadErrors[6] = { 0, 0, 0, 0, 0, 0 };
-
 // In another stretch of .rodata (global_tables.cpp defines them): the read mode, the checked sector
 // and its CRC-32.
 extern const u32 g_discCheckReadMode;
@@ -33,9 +27,15 @@ extern "C" u32 SendDiscSCommand22(u32 value);
 extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, ReadMode* mode);
 extern "C" s32 SyncDiscNCommand(s32 mode);
 extern "C" s32 GetDiscError();
-s32 RefreshDiscStatus(void);
+extern "C" s32 GetDiscStatus();
 s32 TestDiscReadDone(s32 value);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+
+// The file's .data, in retail's order: the drive's state, the last result of a read request
+// and the read errors.
+s32 g_discStatus = -1;
+s32 g_lastDiscReadResult = 0;
+s32 g_discReadErrors[6] = { 0, 0, 0, 0, 0, 0 };
 
 // Restarts the disc sector check from its first state (waiting for a disc change).
 void ResetDiscSectorCheck(void)
@@ -114,8 +114,6 @@ s32 NormalizeDiscPath(s8* path)
     }
     return count;
 }
-
-extern "C" s32 GetDiscStatus();
 
 // Takes the drive's status into g_discStatus and says whether it is 0x14. The store is
 // repeated until the word reads back as the status: a back edge made by hand, so no loop notes

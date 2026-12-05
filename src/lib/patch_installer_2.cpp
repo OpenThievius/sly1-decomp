@@ -10,6 +10,16 @@
 #include "common.h"
 #include "asm_func.h"
 
+struct ConfigWord { u32 value; };
+struct SyscallPatchSlot { s32 key; s32 value; };
+
+void ReadSystemConfig(ConfigWord* w);
+void WriteSystemConfig(ConfigWord* w);
+void SetSystemCallHandlerSecondPatch(s32 a, s32 b);
+void CopyKernelWordsSyscallSecondPatch(s32 a, void* b, s32 c);
+extern "C" void SyncDataCache(s32 a);
+s32 RunSyscall5BSecondPatch(s32 key);
+
 ASM_FUNC(func_001F9EE8);
 
 ASM_FUNC(func_001F9EF8);
@@ -30,11 +40,6 @@ s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
 }
 
 ASM_FUNC(func_001F9F40);
-
-struct ConfigWord { u32 value; };
-
-void ReadSystemConfig(ConfigWord* w);
-void WriteSystemConfig(ConfigWord* w);
 
 // Writes the system configuration word back with bits 13 to 15 set to 1 (WriteSystemConfig), reads
 // it again (ReadSystemConfig), restores the original and returns whether the field came back 0
@@ -116,13 +121,7 @@ u32 g_secondInstallerCode[490] = {
     0xFFFFC402, 0x80074498
 };
 
-struct SyscallPatchSlot { s32 key; s32 value; };
 SyscallPatchSlot g_secondKernelPatchHandlers[3] = { { 0x5A, (s32)CopyKernelWordsSecondPatch }, { 0x5B, 0x80074000 }, { (s32)0xFFFFC402, 0 } };
-s32 IsSecondKernelPatchNeeded(void);
-void SetSystemCallHandlerSecondPatch(s32 a, s32 b);
-void CopyKernelWordsSyscallSecondPatch(s32 a, void* b, s32 c);
-extern "C" void SyncDataCache(s32 a);
-s32 RunSyscall5BSecondPatch(s32 key);
 
 // When IsSecondKernelPatchNeeded passes, copies g_secondInstallerCode to 0x80074000 and sets the
 // system calls g_secondKernelPatchHandlers lists (InitKernelLibrary calls it).

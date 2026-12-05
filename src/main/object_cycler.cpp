@@ -55,14 +55,26 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
-struct Vec4;
+// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
+// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
+#include "delayed_message_body.h"
+#include "object_event.h"
+#include "object_message.h"
+#include "cycler_draw_params.h"
 
-struct Mat3;
-struct Vec4;
+struct GroundProbe {
+    Vec4 below;
+    s32 count;
+    Collider** list;
+};
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
+struct GroundFilterContext { u8 pad[0x50]; s32 root; };
+struct GroundCandidate { u8 pad0[0x50]; s32 root; u8 pad1[0x278]; u32 flagsHigh; u8 pad2[0x268]; u64 flags; };
 
+typedef s32 (*ObjectFilterFn)(void* context, void* candidate);
+typedef void (*ItemPointFn)(BaseObject* self, Vec4* in, s32 a, Vec4* out, s32 b, s32 c, s32 d);
+
+// The file's .data, defined at its end.
 extern PackedFloatPair g_cyclerTargetRadiusRange;
 extern PackedFloatPair g_cyclerTargetHeightRange;
 extern PackedFloatPair g_cyclerTangentRadiusRange;
@@ -72,43 +84,11 @@ extern PackedFloatPair g_cyclerHoldExtraRange;
 extern PackedFloatPair g_cyclerAdvanceDelayRange;
 extern PackedFloatPair g_cyclerWrapDelayRange;
 extern PackedFloatPair g_cyclerMessageIntervalRange;
-
-// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
-// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
-#include "delayed_message_body.h"
-
-#include "object_event.h"
-#include "object_message.h"
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-struct BufferedStream;
-
-#include "cycler_draw_params.h"
+extern f32 g_cyclerRotationRamp[6];
+extern f32 g_cyclerFallPositionSteer[4];
+extern f32 g_cyclerFallRotationSteer[4];
 extern f32 g_cyclerShrinkCurve[4];
 extern f32 g_cyclerGrowCurve[4];
-
-struct GroundProbe {
-    Vec4 below;
-    s32 count;
-    Collider** list;
-};
-
-typedef s32 (*ObjectFilterFn)(void* context, void* candidate);
-
-struct GroundCandidate;
-struct GroundFilterContext;
-
-struct GroundFilterContext { u8 pad[0x50]; s32 root; };
-struct GroundCandidate { u8 pad0[0x50]; s32 root; u8 pad1[0x278]; u32 flagsHigh; u8 pad2[0x268]; u64 flags; };
 
 // Initialises the collider part, sets the state to -1, points the cycler's random ranges (target
 // and tangent radii and heights, check delay, hold, advance, wrap and message intervals) at their
@@ -217,12 +197,6 @@ void StartObjectCycler(ObjectCycler* self)
     StartPlacedObject(self);
     self->searchRadius = self->sphereRadius + self->sphereRadius;
 }
-
-extern f32 g_cyclerRotationRamp[6];
-extern f32 g_cyclerFallPositionSteer[4];
-extern f32 g_cyclerFallRotationSteer[4];
-struct RampProfile;
-struct Mat3;
 
 // spin, the ramp's output, is read and written at its own address (*(u128*)&spin): through Vu0::Q
 // its address stays in a saved register, where retail forms it again for each call.
@@ -446,10 +420,6 @@ s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev)
     return 1;
 }
 
-struct AssistController;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
 // Leaves the old state (stopping its flag, calling method 2, or for 6 clearing anchors and
 // scheduling the next message) and enters the new one. States 0, 3 and 5 pick a random target and
 // tangent and end after a whole number of 1/60 s ticks found from the curve limits; 1 plays sound
@@ -572,12 +542,10 @@ struct ListedFrameItem {
     BaseObject* item;       // 0x34
     ListedFrameItem* next;  // 0x38
 };
-typedef void (*ItemPointFn)(BaseObject* self, Vec4* in, s32 a, Vec4* out, s32 b, s32 c, s32 d);
 
 // nearest is read at its own address (*(u128*)&nearest): through Vu0::Q the address stays in
 // a pseudo that CSE keeps in a saved register across the walk, where retail forms it again.
 // Left with an integer: the collider list is an s32 that GatherCollidersInSphere fills.
-
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
 {
     ListFrame frame;

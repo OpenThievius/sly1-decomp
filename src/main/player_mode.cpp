@@ -28,14 +28,20 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/collider.h"
-struct MemberObject;
-struct PlacedObject;
-struct World;
 
-struct Mat3;
+typedef u64 Qword128 __attribute__((mode(TI)));
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
+extern f32 g_stepScale;
+extern f32 g_frameStep;
+
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
+void SetStunActive(Player* self, s32 active);
+void SelectPowerUp(s32 powerUp);
+s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Qword128 position, Mat3* rotation);
 
 // The vault rewards that make each power-up usable (any of them), and its label under Triangle.
 s32 g_powerUpRewards[8] = {
@@ -59,23 +65,6 @@ struct CountedTouchMessage {
     void* self;
     void* toucher;
 };
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-
-struct PooledContact;
-
-extern f32 g_stepScale;
-
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
-void SetStunActive(Player* self, s32 active);
-
-void SelectPowerUp(s32 powerUp);
-s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
-s32 HandleCountedColliderEvent(CountedCollider* a0, ObjectEvent* ev);
-void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
 
 // Selects a power-up (POWER_UP_NONE for none) and shows its label under Triangle. First it ends what
 // the old one was doing: a roll stops, a thrown hat fades out, a touched object is let go, the game's
@@ -121,11 +110,6 @@ tail:
         g_saveData->lastPowerUp = powerUp;
     }
 }
-
-extern f32 g_frameStep;
-void SelectPowerUp(s32 powerUp);
-struct RampProfile;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The power-ups each frame: drops the selection when the world no longer allows it, lets L2 and R2
 // step to the next usable one unless the current one is busy (a roll, a dive, a decoy, the stun
@@ -422,8 +406,6 @@ s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev)
 struct FrameDescHolder;
 struct FrameSourceDesc { u8 pad00[0x1C]; void (*getFrame)(FrameDescHolder* self, Mat3* out); };
 struct FrameDescHolder { FrameSourceDesc* desc; };
-typedef u64 Qword128 __attribute__((mode(TI)));
-void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Qword128 position, Mat3* rotation);
 
 // Slot 19 of the counted collider: with a matrix attachment, rotates the attached frame by its own
 // and transforms its mesh into world space; without one, the plain collider frame.

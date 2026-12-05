@@ -24,6 +24,8 @@
 // of 0x52) and ApplyLinkConstraint, a two-bone IK solver on VU0. Its .rodata is
 // InitHookSpot's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 
+extern "C" f32 Arccosine(f32 x);
+
 // Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
 void InitHookSpot(void* object)
@@ -42,8 +44,6 @@ void InitHookSpot(void* object)
 extern const f32 D_0024A7E0 = -3.40282347e+38f;
 extern const f32 D_0024A7E4 = -3.40282347e+38f;
 
-struct TransformObject;
-
 void LoadHookSpot(TransformObject* self, void* stream)
 {
     ReadTransformObject(self, stream);
@@ -60,8 +60,6 @@ void DrawC52Object(C52* self, void* camera, void* quads)
 {
     DrawPlacedObject(self, camera, quads);
 }
-
-extern "C" f32 Arccosine(f32 x);
 
 // vec made unit length, or fallback when shorter than 0.0001.
 static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
