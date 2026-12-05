@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The constructor list D_0027B130 that RunConstructorsOnce walks: its count (0x12), the static
+// The constructor list g_constructorList that RunConstructorsOnce walks: its count (0x12), the static
 // initialisers of the files that have one (their _GLOBAL_$I$ functions), then a zero; after it,
 // in the same run of words, the destructor list (its count, 3, the three exit functions, a zero)
-// and the count of the frame information list (6), whose six objects D_0027B198 lists, ending in
+// and the count of the frame information list (6), whose six objects g_frameInfoList lists, ending in
 // a zero, to the end of .data. D_0027B184, the destructor list's first function, is a label inside
-// D_0027B130 (tlb.cpp takes its address): only an object starting there would be aligned to 8,
+// g_constructorList (tlb.cpp takes its address): only an object starting there would be aligned to 8,
 // which 0x27B184 is not. Its name is ours, after that role (it was the window file 001F8000.cpp).
 #include "common.h"
 #include "functions/arc_element.h"

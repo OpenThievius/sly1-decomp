@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library's state record and the pointer to it (g_libraryState, D_0027696C), which the
+/* The C library's state record and the pointer to it (g_libraryState), which the
  * library's functions read: the error number (errno.c), the random seed (random.cpp), the signal
  * table (signal.c). A file with no code (an empty range in config/us/files.tsv), its .data from
  * 0x276680 and its .rodata, the string "C" the record points to at +0x34, at 0x24E980. That

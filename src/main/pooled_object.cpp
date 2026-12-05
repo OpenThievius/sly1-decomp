@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // 0x14EE40 to 0x1533A8 (its .rodata from 0x249FE0, its .data from 0x261CC8 to 0x261F28): the
 // methods of classes 0x46, 0x23, 0x65 and 0x61, the threshold tables of AssistController and the
-// display-list writer (PacketWriter, with its base vtable D_0024A0E0). Its .rodata ends with
+// display-list writer (PacketWriter, with its base vtable g_packetWriterVtable). Its .rodata ends with
 // that vtable at 0x24A100: GCC 2.95 writes a file's vtables after all of its functions' literals
 // and jump tables, so PivotActiveSet's jump table after it starts the next file
 // (active_set_solver.cpp, which says why its start in the code is a choice). Its .data ends with
-// the fifth DMA channel word: DrawPlacedObjectParts' matrix D_00261F30, which MultiplyMatrices
+// the fifth DMA channel word: DrawPlacedObjectParts' matrix g_unitSquareToClipMatrix, which MultiplyMatrices
 // reads with lqc2, is 16-aligned and this file's .data starts at 8 mod 16, so the matrix starts
 // the next file's .data. One file between two edges otherwise; it could be several. Its name is
 // ours, after its first and largest family, the pooled objects and their holder; the step
@@ -110,7 +110,7 @@ extern ObjectLink g_pooledObjectLinks[1];
 
 extern ChickenHuntManager* g_chickenHuntManager;
 
-// Slot 2 of the held record's table, as func_0014FC38 calls it.
+// Slot 2 of the held record's table, as ReleasePooledHolder calls it.
 typedef void (*Held23Slot2Fn)(void* self, s32 arg);
 
 struct ClipPoint;
@@ -164,7 +164,7 @@ extern const ChickenHuntParams g_defaultChickenHuntParams;
 
 void ReadSequenceSteps(void* unused, BufferedStream* rd, s32* outCount, SequenceStep** outArr);
 
-// The caption box as func_00150790 clears its child (CaptionBox::child, +0x324): an unaligned
+// The caption box as SetStepSequenceState clears its child (CaptionBox::child, +0x324): an unaligned
 // store (swl/swr), so a packed view.
 struct __attribute__((packed)) CaptionBoxPacked { u8 pad0[0x324]; void* child; };
 
@@ -215,7 +215,7 @@ void ClearList(ObjectList* node);
 extern s32 g_worldLoadFlags;
 void SetAssistLevel(void*, f32);
 
-// An entry of a GCC 2.95 vtable as this file defines D_0024A0E0 (packet_writer.h).
+// An entry of a GCC 2.95 vtable as this file defines g_packetWriterVtable (packet_writer.h).
 #include "vtable_entry.h"
 void SkipDisplayListWriterSlot();
 void ClearPacketBuffer(PacketWriter* p);
@@ -407,7 +407,7 @@ extern f32 g_launchLiftSpeed;
 
 // The owner-message callback of a pooled object's launch: gives the other object, through its
 // slot 36, the pooled object's horizontal direction (its velocity with z cleared, unit length,
-// or X when it has none) times D_00261CD4 plus D_00261CD8 upward; a kind-7 object is put in
+// or X when it has none) times g_launchHorizontalSpeed plus g_launchLiftSpeed upward; a kind-7 object is put in
 // state 0x2B.
 // As ApplyChildGroupKnockback: the unit vector is stored through a pointer as a structure and
 // the weights are read as the floats themselves, so the first weight's load does not wait for
@@ -432,7 +432,7 @@ struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-// What a group member's slot 0x7C is told when a held object lands (func_0014F270).
+// What a group member's slot 0x7C is told when a held object lands (UpdateHeldPooledObject).
 struct HeldLandEvent {
     s32 kind;               // 0x00: 4
     u8 pad04[0x20 - 0x04];
@@ -1240,7 +1240,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 //  1, 2: look up up to two caption speaker objects by id (type 0x104, -1 means none; searched
 //     under the sequence's root or itself), send the first speaker's state walker to state 0x34C,
 //     and set the speaker as the target and the second as the special object of the left (1,
-//     arc D_002708E0, stored in leftSpeaker, wait 0x02) or right (2, arc D_00271558, rightSpeaker, wait 0x04) arc.
+//     arc g_leftArcElement, stored in leftSpeaker, wait 0x02) or right (2, arc g_rightArcElement, rightSpeaker, wait 0x04) arc.
 //  3: a caption step. Picks which stored speaker the id in the message names and fades that
 //     speaker's arc in and the other out; finds an animation (type 2 by id, wait 0x10, or else
 //     type 1 id 0x54A of the speaker) and starts it on the speaker as a player (player2F8) with a
@@ -2334,7 +2334,7 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* a2)
 }
 
 // The file's .data, 0x261CC8 to 0x261F28, in retail's order: the globals its functions read
-// (D_00261EF0 and the DMA channel words are read by many files, which keep them extern).
+// (g_assistController and the DMA channel words are read by many files, which keep them extern).
 ObjectLink g_pooledObjectLinks[1] = { { 2, 0x2BC, 0x574 } };
 f32 g_launchHorizontalSpeed = 500.0f;
 f32 g_launchLiftSpeed = 800.0f;
@@ -2352,13 +2352,13 @@ AssistTuning g_assistTuningNormal[2] = {
 };
 AssistTuning g_assistTuningKeyFound = { 0, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 };
 AssistTuning g_assistTuningNoCarryOver = { 0, 1.0f, 0.0f, 0.0f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 };
-// size: func_00151A68 clears 0x24 bytes of it
+// size: ClearAssistController clears 0x24 bytes of it
 AssistController g_assistController = {};
-// size: semaphore id from func_002027A0 (lw/sw), 4-byte label
+// size: semaphore id from GetDmaChannel (lw/sw), 4-byte label
 DmaChannel* g_vif0Channel = 0;
 DmaChannel* g_vif1Channel = 0;
 DmaChannel* g_gifChannel = 0;
 DmaChannel* g_fromSprChannel = 0;
 // The file's last .data: the 8 zero bytes after it are the linker's padding before
-// active_set_solver.cpp's 16-aligned .data (D_00261F30).
+// active_set_solver.cpp's 16-aligned .data (g_unitSquareToClipMatrix).
 DmaChannel* g_toSprChannel = 0;

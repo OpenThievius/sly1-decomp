@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's third patch installer, its own object from 0x1FA890 to 0x1FA9B0, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
-// (func_001FA890, func_001FA8D8, func_001FA8E8, original assembly: config/us/original_asm.tsv),
-// which only func_001FA8F8 calls; the word copy func_001FA8A0 that the table D_00277D30 hands
-// the kernel; and the installer func_001FA8F8, which copies the code D_002779C0 to 0x80075000
-// and sets the handlers D_00277D30 lists. Its .data is the code and the table.
+// (CopyKernelWordsSyscallThirdPatch, RunSyscall5BThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: config/us/original_asm.tsv),
+// which only InstallThirdKernelPatch calls; the word copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands
+// the kernel; and the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to 0x80075000
+// and sets the handlers g_thirdKernelPatchHandlers lists. Its .data is the code and the table.
 #include "common.h"
 #include "asm_func.h"
 

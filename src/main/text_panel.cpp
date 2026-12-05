@@ -184,7 +184,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 extern u8 func_00135E20[];
 extern u8 func_00135E40[];
 
-// The bit of the current level GetEpisodeBlueprintsReward (func_00160D30) gives back.
+// The bit of the current level GetEpisodeBlueprintsReward gives back.
 struct LevelBit { s32 v; };
 void CollectPanelEntriesOfClass(CaptionBox* self, s32 a1, void* a2, void* a3, s32 a4, BaseObject* a5, f32 f);
 
@@ -223,7 +223,7 @@ extern "C" f32 Cosine(f32 x);
 // evaluates its float arguments there, and only their place in the list decides that.
 
 // The file's .data, in retail's order from 0x261090. The colours and the two frame styles are
-// built by the static initialiser (func_00136FE8); their bytes are zero until then.
+// built by the static initialiser (ConstructTextPanelStatics); their bytes are zero until then.
 s32 g_hintLabelOffset[4] = { 75, 0, 0, 0 };
 f32 g_panelEdgeCurvePointsA[4] = { 80.0f, -288.0f, 288.0f, 0.0f };
 f32 g_panelEdgeCurvePointsB[4] = { 280.800018f, 376.0f, -376.0f, 0.0f };
@@ -239,7 +239,7 @@ PanelColor g_panelPalette0ActiveColorB(0xFF, 0xFF, 0xFF, 0x80);
 PanelColor g_panelPalette0ActiveColorA(0xE6, 0xE6, 0xE6, 0x80);
 PanelColor D_00261118(0x2F, 0x72, 0x3E, 0x80);
 s32 g_panelBankReleaseMasks[2] = { -268435456, -268435456 };
-// The eight compass points, read by func_00131198 and func_001316E8.
+// The eight compass points, read by SetupTextPanel and DrawCompassStrip.
 const char* g_compassDirectionNames[8] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
 BuiltFrameStyle g_panelFrameStyle(FRAME_LINE_SINGLE, 2, 0.3f);
 BuiltFrameStyle g_objectLabelStyle(FRAME_LINE_SINGLE, 32, 16, 0.3f);

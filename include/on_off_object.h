@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x63 (descriptor D_002188A0, 0x470 bytes), a placed object (under 0x02) that is either
-// on or off (a state at 0x394, set by func_001E2778) and draws a shape from a stream-loaded
+// Class 0x63 (descriptor g_onOffObjectClass, 0x470 bytes), a placed object (under 0x02) that is either
+// on or off (a state at 0x394, set by SetOnOffObjectState) and draws a shape from a stream-loaded
 // record. Written for this project from what retail's code does (config/us/classes.tsv).
 //
 // Its methods also use class 0x02's fields (include/placed_object.h): the flags word at 0x2C8, and the
@@ -11,7 +11,7 @@
 #include "placed_object.h"
 #include "path_curve.h"
 
-// The 0x90 bytes at 0x2F0, copied from the table at D_00275980 at construction.
+// The 0x90 bytes at 0x2F0, copied from the table at g_onOffObjectBlockDefaults at construction.
 struct __attribute__((aligned(16))) OnOffCameraBlock {
     u8 d0[0x10];
     f32 orbitPoly[12];      // 0x10: the orbit's polynomial rows, one of four floats per coordinate
@@ -43,7 +43,7 @@ struct OnOffObject : PlacedObject {
     void* meshPoints;       // 0x2D8  the points (MeshPoint, on_off_object.cpp),
     s32 meshLinkCount;      // 0x2DC  and the links' count; the links are faceTree
     void* faceTree;         // 0x2E0: the face tree the active collider is tested against
-    PathCurve* curve;       // 0x2E4: the rail curve the stream names (func_0014D9A8), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
+    PathCurve* curve;       // 0x2E4: the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
     u8 pad2E8[0x2F0 - 0x2E8];
     OnOffCameraBlock block2F0;       // 0x2F0
     s32 usesCylindricalFrame; // 0x380: nonzero: the camera frame is tracked as an angle
@@ -58,7 +58,7 @@ struct OnOffObject : PlacedObject {
     f32 stateChangeTime;    // 0x39C: the game time of the last state change
     union {
         s32 angleBits;      // 0x3A0: the same, cleared as an integer (ResetPlayerOnOffObject)
-        f32 angle3A0;       // 0x3A0: the angle round the object the camera is at (func_001E30E8)
+        f32 angle3A0;       // 0x3A0: the angle round the object the camera is at (ComputeOnOffCameraHeading)
     };
     u8 pad3A4[0x3B0 - 0x3A4];
     Mat3 rot3B0;           // 0x3B0: the fixed camera frame a stream without a list gives

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x5E (ChainLink) and class 0x14 (TintBlendCollider), from 0x1DDCE0 to 0x1DFD48. Its .data opens
-// with the vector func_001DDCE0 reads (0x275730), just after the zeroed globals that close the
+// with the vector InitChainLink reads (0x275730), just after the zeroed globals that close the
 // previous file's, and ends at 0x2758D0, where aim_spot.cpp's starts; its .rodata is the one
-// float func_001DFBE0 reads (0x24DCA8).
+// float SetTintBlendColliderState reads (0x24DCA8).
 #include "common.h"
 #include "render_frame.h"
 #include "game_clock.h"
@@ -53,7 +53,7 @@ struct Vec4;
 struct ObjectLink;
 struct ScaledTransform;
 
-// The links func_001DE808 resolves (ResolveObjectLinks: flags, id, offset), and the word after
+// The links StartTintBlendCollider resolves (ResolveObjectLinks: flags, id, offset), and the word after
 // them that aligns the next table.
 struct ColliderLink { s32 flags, id, offset; };
 struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
@@ -360,7 +360,7 @@ void InitTintBlendCollider(TintBlendCollider* self)
     (*(Quad16*)&self->headingWeightCurve) = g_tintBlendHeadingWeightCurve;
 }
 
-// EXACT: literal 1 stores (no `one` local), `||` condition, D_00262E10 compared as a pointer
+// EXACT: literal 1 stores (no `one` local), `||` condition, g_player compared as a pointer
 
 struct AttachedEffect { void** vtbl; };
 typedef void (*LinkTargetFn)(void* self, void* a1, s32 a2);
@@ -514,7 +514,7 @@ static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
 
 // Slot 0x134: the collider under the pad. It follows the state walker's keys, turns to the
 // stick's heading through the camera, leans and reaches by the stick's deflection (the tuning
-// curves at D_002757E0 to D_00275864), sets its orientation and its effect's body rotation,
+// curves at g_reachCurve to g_tintStickInfluenceGain), sets its orientation and its effect's body rotation,
 // and blends the body's velocity towards the stick.
 void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
 {
@@ -575,7 +575,7 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
     rot = m;
     // The second curve's amount, computed and never used: the call below takes the first
-    // one's. Retail's data has the curve (D_00275820, the same shape as D_00275800) between
+    // one's. Retail's data has the curve (D_00275820, the same shape as g_tintLeanCurve) between
     // the two scales and no code reads it; the statement leaves no instruction, but its
     // clamp's test ends the block here, which holds the call's arguments back behind the
     // stores, and its sums are scheduled among the rows' loads (docs/toolchain/sched1.md,
@@ -659,7 +659,7 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
 }
 
 // The pending impulse of a tint-blend collider: its frame vector, taken into the attached
-// effect's frame and scaled by D_00275890, comes off the effect's velocity; then the collider's
+// effect's frame and scaled by g_tintEffectImpulseScale, comes off the effect's velocity; then the collider's
 // own step, with the flag passed through.
 void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
 {

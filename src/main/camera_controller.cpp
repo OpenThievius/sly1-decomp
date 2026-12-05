@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera's controllers, 0x149398 to 0x14ABD0 (its .rodata from 0x249EA0, its .data from
 // 0x261BF0): the base controller and its value stack, and the target, frame and value
-// controllers (their method tables D_00217398 to D_002173E0). Its .rodata (func_00149760's
+// controllers (their method tables g_cameraControllerMethods to g_valueCameraControllerMethods). Its .rodata (UpdateTargetCameraController's
 // constants and two jump tables, 0x249EA0 to 0x249EE4) is followed by 12 bytes of zeros and
-// func_0014B6A8's FLT_MAX on 16 at 0x249EF0, the .rodata of chicken_hunt.cpp, so a file ends
-// between func_00149760 and func_0014B6A8. Any function start from 0x14A7B8 to 0x14B6A8 links to
+// UpdateChickenFleeGoal's FLT_MAX on 16 at 0x249EF0, the .rodata of chicken_hunt.cpp, so a file ends
+// between UpdateTargetCameraController and UpdateChickenFleeGoal. Any function start from 0x14A7B8 to 0x14B6A8 links to
 // the same bytes: the functions between read no .rodata or .data of either file, their code is
-// on 8 as every file's is, and the one .bss they use, D_0027C008, can be a file's whole .bss (a
+// on 8 as every file's is, and the one .bss they use, g_chickenCounter, can be a file's whole .bss (a
 // file of words aligns its .bss to 4). Built whole, the cuts at 0x14A7B8, 0x14A888, 0x14ABD0,
 // 0x14B608 and 0x14B6A8 all printed MATCH (docs/AGENT_WORKFLOW.md, "Finding and proving a
 // file"). The functions between are now three files cut by role only (item_column.cpp,
@@ -96,7 +96,7 @@ f32 D_00261BF0 = 0.0f;
 f32 g_cameraPlacementEase = 0.300000012f;
 f32 g_cameraTargetHeight = 7e+01f;
 f32 g_cameraPitchMin = -1.0f;
-// The upper bound of the tilt, a float of its own: func_00149760 reads it as a scalar (the alias
+// The upper bound of the tilt, a float of its own: UpdateTargetCameraController reads it as a scalar (the alias
 // rule, docs/TOOLCHAIN.md). The 16-aligned offsets after it pad it to 0x261C10.
 f32 g_cameraPitchMax = 1.0f;
 Vec4 g_cameraEyeOffset = { -150.0f, 0.0f, 0.0f, 0.0f };

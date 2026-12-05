@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: calls func_0018C178(g, 1) before func_0018C568 and handles a third button (0x10) when D_eu_002636EC >= 2
+// PAL: calls SetMemoryCardDisplayMode(g, 1) before ApplyMemoryCardImage and handles a third button (0x10) when D_eu_002636EC >= 2
 extern s32 D_eu_002636EC;
 extern void SetMemoryCardDisplayMode(MemoryCard* g, s32 a);
 

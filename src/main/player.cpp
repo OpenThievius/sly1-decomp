@@ -133,7 +133,7 @@ struct ScaledTransform;
 struct ThreeBlendRecord;
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
-// (func_001727B0); the two ids are those of the spin's links (0x16F, 0x170).
+// (UpdatePlayerSpin); the two ids are those of the spin's links (0x16F, 0x170).
 struct SpinRampParams { f32 maxSpeed; f32 endSpeed; f32 rampTime; f32 maxAccel; s32 f10; s32 f14; };
 
 // size: pointer, word accesses only
@@ -409,7 +409,7 @@ f32 g_soundEffect50Pitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
 f32 g_knockedTurnCurve[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
 f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
-// read as a scalar (func_00175170), so a word, and the word after it
+// read as a scalar (SetPlayerState), so a word, and the word after it
 s32 g_freezeShockedAnimation = 0;
 s32 D_002639BC = 0;
 f32 g_targetArcEndOffset[4] = { 0.0f, 0.0f, 75.0f, 0.0f };
@@ -618,7 +618,7 @@ static inline f32 TiltRotation(Mat3* out, Mat3* turn, const Mat3& m, const Vec4&
 }
 
 // The player's upright torque: the ramp profile blended by the ground speed and scaled by 0x634
-// (D_00263740 alone off the ground), the tilt and the heading to the goal matrix 0x660, the
+// (g_steeringRampProfileSlow alone off the ground), the tilt and the heading to the goal matrix 0x660, the
 // two speeds ApproachValueClampingVelocity gives, the torque that reaches them in one step,
 // and the pull to the pivot. The two speeds are scalars whose addresses are passed, so they
 // live in the frame's last slots (put there after every local); an array of two would be a
@@ -1248,7 +1248,7 @@ s32 AimPlayerAtTarget(Player* self)
     return 1;
 }
 
-// A part of the player's model as func_00171238 poses it: its state (0x10) and the state asked
+// A part of the player's model as PosePlayerTargetPart poses it: its state (0x10) and the state asked
 // for (0x11), its offset and its rotation (BuildEulerRotationMatrix).
 struct PosedPart { u8 pad00[0x10]; s8 state; s8 next; u8 pad12[0x20 - 0x12]; Vec4 offset; u8 pad30[0x40 - 0x30]; Mat3 rotation; };
 
@@ -1430,8 +1430,8 @@ motion:
 }
 
 // The record of a probe the player keeps for each of its two parts (+0x1190, +0x1290):
-// func_001719E8 fills it (the animation it was measured for, whether the segment hit, the probe
-// radius, the part's position, the probe's start and the segment's ends) and func_00171C80 reads
+// MeasurePlayerFootProbe fills it (the animation it was measured for, whether the segment hit, the probe
+// radius, the part's position, the probe's start and the segment's ends) and ProbePlayerFootGround reads
 // it back for the block of the part.
 struct ProbeRecord { Animation* animation; s32 hit; f32 radius; u8 pad0C[4]; Vec4 footPoint; Vec4 probeStart; Vec4 segmentStart; Vec4 segmentEnd; };
 // The node the player's state selects, the holder of the part's body and the body's two extents.
@@ -1814,7 +1814,7 @@ void UpdatePlayerSpin(Player* self)
     }
 }
 
-// EXACT: callee func_001300E8 declared with a third parameter and called with k, which puts k in a2
+// EXACT: callee IsObjectOfKind declared with a third parameter and called with k, which puts k in a2
 
 // Filters the player's contact list after collision: contacts with the held object go back to the
 // pool unless the other side is of kind 0x46, and contacts with the decoy that method 56
@@ -1903,7 +1903,7 @@ void SavePlayerPreviousPosition(Player* self)
     self->boundsPointCount = 0;
 }
 
-// EXACT: declaring D_00261860 as an array (extern f32 D_00261860[], passed as D_00261860[0]) moved the float load into the jal delay slot.
+// EXACT: declaring g_frameDt as an array (extern f32 g_frameDt[], passed as g_frameDt[0]) moved the float load into the jal delay slot.
 
 void SetPlayerBoundsPoints(Player* self)
 {
@@ -3075,7 +3075,7 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
 }
 
 // Picks the animation node for the player's state and makes the turning collider follow its mesh:
-// state 6 by target mode, state 4 by sub-state (falling back along the D_00263930 chain when a node
+// state 6 by target mode, state 4 by sub-state (falling back along the g_stateFallbackChain chain when a node
 // is missing), state 2 sub-states 0xC and 0xD the special node, other states their own node, and
 // node 0 when the choice is empty. State 0xD changes nothing.
 void SelectPlayerStateAnimation(Player* self)
@@ -4946,12 +4946,12 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
 struct TargetHit {
     union {
         Vec4 q0;           // 0x00
-        void* obj;          // 0x00: the object aimed at, none for a point on the ground (func_001788F0)
+        void* obj;          // 0x00: the object aimed at, none for a point on the ground (ScoreTargetCandidate)
     };
     Vec4 q1;               // 0x10
 };
 // The record the player keeps at 0x2514 for a jump at a target: when it lands and the two ends
-// of its arc (func_00178598).
+// of its arc (TossPlayerAtTarget).
 struct TargetLaunch {
     u8 pad0[0x18];
     f32 landTime;           // 0x18: the game time it lands
@@ -4960,7 +4960,7 @@ struct TargetLaunch {
     Vec4 q30;              // 0x30
 };
 
-// func_00178598's locals: the arc's three points, the chosen target and its time.
+// TossPlayerAtTarget's locals: the arc's three points, the chosen target and its time.
 struct TargetArcFrame {
     Vec4 q0;
     Vec4 q1;

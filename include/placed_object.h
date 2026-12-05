@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x02 (descriptor D_00217498, 0x2D0 bytes), the parent of every placed object: what its
+// Class 0x02 (descriptor g_placedObjectClass, 0x2D0 bytes), the parent of every placed object: what its
 // load method 0x1289C0 reads is the common block of docs/DISC.md ("Objects"). Written for this
 // project from what retail's code does (config/us/classes.tsv).
 //
@@ -37,38 +37,38 @@ struct Mat3 {
 // row by row. global_tables.cpp defines it.
 extern const Mat3 g_identityMatrix;
 
-// A link (next, previous) kept as one unaligned doubleword by slot 9 (func_00127048).
+// A link (next, previous) kept as one unaligned doubleword by slot 9 (CopyPlacedObject).
 struct __attribute__((packed)) ObjectListLink {
     u32 next;
     u32 prev;
 };
 
-// An entry of the list at +0x2C4: an object id slot 16 (func_00124A48) resolves and starts.
+// An entry of the list at +0x2C4: an object id slot 16 (StartPlacedObject) resolves and starts.
 struct StartKeyNode {
     s32 key;        // 0x00
     StartKeyNode* next;    // 0x04
 };
 
-// An element of the list at +0x280 (func_00146298, func_0012AA50, func_001B11A0): its kind,
+// An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, SetupBlinkObject): its kind,
 // then the values those readers take of kinds 1 and 6.
 struct PlacedObjectElement {
     u8 pad00[0x08];
-    s32 kind;               // 0x08: func_0012AA50 takes kind 6, func_0012AAE8 kind 5, func_001B11A0 kind 1
+    s32 kind;               // 0x08: SetElementsScrollScale takes kind 6, SetCrossfadeRatioDeep kind 5, SetupBlinkObject kind 1
     u8 pad0C[0x14 - 0x0C];
-    s32 f14;                // 0x14: func_001B11A0 takes the first kind 1 with it set
+    s32 f14;                // 0x14: SetupBlinkObject takes the first kind 1 with it set
     u8 pad18[0x2C - 0x18];
-    f32 x;                  // 0x2C: func_00146298 (kind 6)
+    f32 x;                  // 0x2C: ApplyScaledOffset (kind 6)
     f32 y;                  // 0x30
 };
 
-// The 0x14-byte record at +0x2A0 (func_00129108 makes it): the animation the object starts when
-// it starts (func_00124A48 queues func_00124CC0 while anim or key is set), and from where.
+// The 0x14-byte record at +0x2A0 (EnsureTimerRecord makes it): the animation the object starts when
+// it starts (StartPlacedObject queues StartAnimationFromContext while anim or key is set), and from where.
 struct AnimationStart {
     Animation* anim;        // 0x00: the animation, or 0 to find it by key
     s32 key;                // 0x04: -1 at set-up; the animation's id
     s32 mode;               // 0x08: 0: value is a time, 1: a fraction of the length, 2: the time at the position
     f32 value;              // 0x0C
-    f32 speedScale;         // 0x10: 1.0 at set-up; the player's scale of its speed (func_0012C288)
+    f32 speedScale;         // 0x10: 1.0 at set-up; the player's scale of its speed (CreateAnimationPlayer)
 };
 
 // A node of the world's pool at +0x1C18, in its list at +0x1C30 or +0x1C24 by the owner's
@@ -79,17 +79,17 @@ struct WorldObjectNode {
     f32 rate;               // 0x08
 };
 
-// The 0x40-byte colour record at +0x288 (func_0012B040 makes it from D_00261000[0]); the presets
-// D_00260F00 are records of this shape, given as words.
+// The 0x40-byte colour record at +0x288 (EnsureColorRecord makes it from g_defaultColorRecord[0]); the presets
+// g_colorPresets are records of this shape, given as words.
 struct __attribute__((aligned(16))) ColorRecord {
     union {
         s32 w[16];          // 0x00: the record as its presets give it
         struct {
-            s32 preset;     // 0x00: the preset's index, -1 when none (func_0012B0B0)
+            s32 preset;     // 0x00: the preset's index, -1 when none (SetColorPreset)
             u8 pad04[0x10 - 0x04];
-            Vec4 c10;      // 0x10: a colour (func_0012B140)
-            Vec4 c20;      // 0x20: a second one (func_0012B1A0)
-            f32 factor;     // 0x30: 2.0 in the presets (func_0012B200)
+            Vec4 c10;      // 0x10: a colour (SetColorRecordFirstColor)
+            Vec4 c20;      // 0x20: a second one (SetColorRecordSecondColor)
+            f32 factor;     // 0x30: 2.0 in the presets (SetColorRecordFactor)
         };
     };
 };
@@ -146,14 +146,14 @@ struct PlacedObject : BaseObject {
     f32 fadeDistanceNear;   // 0x84: FLT_MAX at set-up
     s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
     void* f8C;              // 0x8C: no reader that is a placed object (config/unnamed.tsv)
-    s32 save90;             // 0x90: Collider::mode450 kept by func_001BD790
-    s32 save94;             // 0x94: Collider::mode470 kept by func_001BD790
+    s32 save90;             // 0x90: Collider::mode450 kept by SetColliderForcedState
+    s32 save94;             // 0x94: Collider::mode470 kept by SetColliderForcedState
     s32 f98[1];             // 0x98
     u8 pad9C[0xA0 - 0x9C];
     Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, slot 20), given back to
                             // slot 32 when unfrozen
     Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to slot 33
-    u64 savedC0;            // 0xC0: bits 0, 1: Collider::flags538 bits 54, 55 kept by func_001BD790
+    u64 savedC0;            // 0xC0: bits 0, 1: Collider::flags538 bits 54, 55 kept by SetColliderForcedState
     u8 padC8[0xD0 - 0xC8];
     Mat3 rot;              // 0xD0: the placement matrix (the common block), in the parent's frame
     Vec4 pos;              // 0x100: the position (the common block; slot 29), in the parent's frame
@@ -178,9 +178,9 @@ struct PlacedObject : BaseObject {
     Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (slot 5)
     void* matrixAttachment; // 0x1F4
     void** indexedAttachments; // 0x1F8: valueCount entries
-    Attachment* baseAttachment; // 0x1FC: the base attachment (func_001296E0, table D_00219560)
-    AimAttachment* aimAttachment; // 0x200: the aim attachment (func_00129730)
-    TiltValueAttachment* ownValueAttachment; // 0x204: the own-value attachment (func_0012A8D8)
+    Attachment* baseAttachment; // 0x1FC: the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
+    AimAttachment* aimAttachment; // 0x200: the aim attachment (EnsureAimAttachment)
+    TiltValueAttachment* ownValueAttachment; // 0x204: the own-value attachment (SetValueAttachment)
     u8 pad208[0x20C - 0x208];
     u8* positionSpring;     // 0x20C: g_defaultPositionSpring until set (16 bytes); the gains
                             // SteerColliderTowardPosition takes for the position
@@ -192,16 +192,16 @@ struct PlacedObject : BaseObject {
                             // position by (RampProfile)
     u8* rotationRamp;       // 0x220: g_defaultRotationRamp until set; the ramp of the link record's angle
     LinkRecord* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
-    s32 tries;              // 0x228: as UpdatedObject::tries; func_0013DC38 tests it, func_00129DF8 clears the root's
+    s32 tries;              // 0x228: as UpdatedObject::tries; UpdateTimedState tests it, ClearRootTries clears the root's
     union {
         u8 model[0x26C - 0x22C];   // 0x22C: the object's model block: ReadPlacedObjectModel reads it,
                                     // StartAttachments, BindAttachmentTargets, CopyAttachmentBlock and
                                     // UpdateAttachments work on it, each model part's draw request carries it
         struct {
             u8 pad22C[0x238 - 0x22C];
-            s32 drawPartCount;      // 0x238: the parts func_001533A8 draws
+            s32 drawPartCount;      // 0x238: the parts DrawPlacedObjectParts draws
             void* drawParts;        // 0x23C: drawPartCount parts of 0x70 bytes
-            void* partStates;       // 0x240: drawPartCount entries of 0x28 bytes (func_001250C8 clears their +8 to -1)
+            void* partStates;       // 0x240: drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
             u8 pad244[0x264 - 0x244];
             u32 recordFlags;        // 0x264: bit 2 set when a value was stored (SetObjectTreeRecordValue)
             u32 recordValue;        // 0x268: a value stored in the record and in its children's
@@ -220,12 +220,12 @@ struct PlacedObject : BaseObject {
     f32 xyScale;            // 0x28C
     f32 zScale;             // 0x290
     s32 frameStepClock;     // 0x294: in the world's list at 0x78 instead of 0x54
-    WorldObjectNode* rampNode; // 0x298: its node in the world's list (func_00126C58)
+    WorldObjectNode* rampNode; // 0x298: its node in the world's list (EnsureObjectWorldNode)
     union {
         s32 eventTimerWord; // 0x29C: eventTimer's word, cleared as an integer when the object is frozen
                             // (SetPlacedObjectFrozen, slot 20)
-        f32 eventTimer;     // 0x29C: a timer SuppressScriptEvent (func_00183668) drops events by;
-                            // the script builtin func_00117880 sets it
+        f32 eventTimer;     // 0x29C: a timer SuppressScriptEvent drops events by;
+                            // the script builtin SetScriptObjectEventTimer sets it
     };
     AnimationStart* animationStart; // 0x2A0
     f32 f2A4;               // 0x2A4: a radius (MoveEffectsAndBounds sets it with radius3CC, radius3D0 and boundRadius)
@@ -235,7 +235,7 @@ struct PlacedObject : BaseObject {
     u8 pad2B5[0x2B8 - 0x2B5];
     s32 keyedValueCount;    // 0x2B8
     void* keyedValues;      // 0x2BC
-    OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment func_0012B2F8 points at the values of a key of keyedValues
+    OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
     StartKeyNode* keys;            // 0x2C4: slot 16 resolves each and empties the list
     union {
         u64 flags;          // 0x2C8
@@ -261,15 +261,15 @@ struct PlacedObject : BaseObject {
         };
         struct {
             u64 : 42;
-            u64 mark : 4;   // bits 42..45: a level func_00159F48 compares, a mark func_0015A4F0 numbers
+            u64 mark : 4;   // bits 42..45: a level CollectObjectByMode compares, a mark GatherObjectsById numbers
         };
         struct {
             u64 : 35;
-            u64 onSet : 1;  // bit 35: Collider::flags538 bit 60, copied when it changes (func_001EEF90)
+            u64 onSet : 1;  // bit 35: Collider::flags538 bit 60, copied when it changes (UpdateAttachedSet)
         };
         struct {
             u32 flagsLo;    // 0x2C8
-            u32 flagsHi;    // 0x2CC: bits 32 up, read as a word (func_001AFAF8, func_001B0BE0)
+            u32 flagsHi;    // 0x2CC: bits 32 up, read as a word (IsTimedGroupCandidate, IsSequencedObjectCandidate)
         };
     };
 

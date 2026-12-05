@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // 0x1000C8 to 0x112698 (.rodata from 0x248D80, .data from 0x2505D8): the script host functions
 // on objects (each a tag 0x21 function taking its object, the argument count and the arguments)
-// and FillObjectPropertyTable (func_00109488), which fills the property records of D_002505D8,
+// and FillObjectPropertyTable, which fills the property records of g_objectPropertyDescriptors,
 // this file's .data, with them and the property setters. Named after what it holds.
 #include "common.h"
 #include "asm_func.h"
@@ -90,7 +90,7 @@ struct ColorFade;
 // Types other files define, named by the parameters of their functions declared here.
 struct InteractTarget;
 
-// The kinds a property's arguments are read as (func_001C23B0's fourth argument): one word per
+// The kinds a property's arguments are read as (StoreScriptArgumentsVa's fourth argument): one word per
 // argument, copied from the file's .rodata into the frame as one block.
 struct Kinds2 { s32 k[2]; };
 struct Kinds3 { s32 k[3]; };
@@ -179,7 +179,7 @@ extern const s32 g_appendScriptMzRubyTimelineResponseStartArgKinds[2] = { 5, 1 }
 extern const s32 g_setScriptPandaKingBossValuesArgKinds[4] = { 0x2000, 0x2000, 0x2000, 0 };
 extern const s32 g_takeScriptCountedColliderTouchArgKinds[2] = { 0x2000, 0 };
 
-// The file's .data: the property descriptors, filled at startup by func_00109488.
+// The file's .data: the property descriptors, filled at startup by FillObjectPropertyTable.
 PropertyDescriptor g_objectPropertyDescriptors[1179];
 
 // Script function: whether the object is of the given kind (class or one of its parents), as a
@@ -4061,7 +4061,7 @@ ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* o
     return ret;
 }
 
-// FillObjectPropertyTable (func_00109488) fills the 1,179 property descriptors of D_002505D8, one
+// FillObjectPropertyTable fills the 1,179 property descriptors of g_objectPropertyDescriptors, one
 // after another: the kind of value, the flags, then what the flags ask for (a field's offset or a
 // function for reading, the script built-in, the same for writing, the field's offset, the
 // function that finds the object holding the field), and last the default value. An entry
@@ -4069,7 +4069,7 @@ ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* o
 //
 // The entries are plain assignments, field by field in this order, and a descriptor that reads
 // and calls the same function sets both fields in one assignment. That is what retail's code
-// shows (docs/toolchain/long-block-constants.md, "The source form of func_00109488"): each
+// shows (docs/toolchain/long-block-constants.md, "The source form of FillObjectPropertyTable"): each
 // constant is set just before its store, so the instruction counts that place CSE's flushes
 // (every 1,001 insns in a block this long) are those of statements, not of a helper's
 // arguments.

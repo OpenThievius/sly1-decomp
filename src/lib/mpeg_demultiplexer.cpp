@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's program stream demultiplexer, the whole object, 0x20A190-0x20ADA0
-// (config/us/files.tsv): the table of stream ids (D_0027AED0) and the lookup that turns a stream
-// number into its id (func_0020A190), the registration of a callback for a stream
-// (func_0020A538), the walk over a buffer of packs that hands each packet to its stream's callback
-// (func_0020A220, and func_0020A518 over a whole buffer), and the parsers of a pack header
-// (func_0020A630), a system header (func_0020A780) and a packet header (func_0020A7F0). Its
+// (config/us/files.tsv): the table of stream ids (g_streamIds) and the lookup that turns a stream
+// number into its id (GetStreamId), the registration of a callback for a stream
+// (SetStreamCallback), the walk over a buffer of packs that hands each packet to its stream's callback
+// (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers of a pack header
+// (ParsePackHeader), a system header (ParseSystemHeader) and a packet header (ParsePacketHeader). Its
 // .rodata is the packet header's table of field lengths and its one message, its .data the stream
 // table. Written for this project from retail's code.
 #include "common.h"

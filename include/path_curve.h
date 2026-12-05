@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // Path curves (PathCurve): key-frame curves (src/main/path_curve.cpp). A curve is a heap object that
-// func_0014D9A8(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at
-// +0 and the kind at +4; the slot-10 loaders of classes 0x50 (func_00154F98, EffectSpawnerRecord+0x20), 0x79
-// (func_00158B30, EffectSpawnerRecord+0x20), 0x6E (func_001B2840, PathCurveObject+0x34) and 0x63
-// (func_001E2648, OnOffObject+0x2E4) keep it and read it from the level stream with slot 0.
+// CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at
+// +0 and the kind at +4; the slot-10 loaders of classes 0x50 (LoadEffectSpawner, EffectSpawnerRecord+0x20), 0x79
+// (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E (LoadPathCurveObject, PathCurveObject+0x34) and 0x63
+// (LoadOnOffObject, OnOffObject+0x2E4) keep it and read it from the level stream with slot 0.
 //
-// Kind 0 is the base (table D_002176D0, a time-sorted list of 16-byte points); kind 1
-// (SplinePathCurve, table D_00217708) keeps in and out tangents as well (a Hermite spline) and a
-// cache of the samples of one segment. D_00217568+0x130 is an unreferenced table of the
-// abstract base with slots 5 to 8 only (func_0014DA18, func_0014DA28 and the two shared
+// Kind 0 is the base (table g_pathCurveKind0Methods, a time-sorted list of 16-byte points); kind 1
+// (SplinePathCurve, table g_pathCurveKind1Methods) keeps in and out tangents as well (a Hermite spline) and a
+// cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table of the
+// abstract base with slots 5 to 8 only (GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength and the two shared
 // functions). Written for this project from what retail's code does (docs/DISC.md).
 #ifndef PATH_CURVE_H
 #define PATH_CURVE_H
@@ -36,8 +36,8 @@ struct PathCurveVt {
     void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);            // 0x10: moves the points from one frame to another
     f32 (*lengthAtTime)(PathCurve* self, f32 t);                                 // 0x14: arc length at a time
     f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // 0x18: the time of an arc length
-    f32 (*endTime)(PathCurve* self);                                             // 0x1C: last time (func_0014DB40)
-    f32 (*endLength)(PathCurve* self);                                           // 0x20: last arc length (func_0014DB58)
+    f32 (*endTime)(PathCurve* self);                                             // 0x1C: last time (GetPathCurveEndTime)
+    f32 (*endLength)(PathCurve* self);                                           // 0x20: last arc length (GetPathCurveEndLength)
     f32 (*fillLengths)(PathCurve* self);                                         // 0x24: after loading: fills the arc lengths
     void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x28: the nearest point
     void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x2C: the nearest point, from time t
@@ -46,18 +46,18 @@ struct PathCurveVt {
 };
 
 // Kind 0 (0x1C bytes). The count, times, arc lengths and points are read in this order by
-// func_0014DD28 (wrap first); the arc lengths are filled by slot 9.
+// ReadPathCurve (wrap first); the arc lengths are filled by slot 9.
 struct PathCurve {
     const PathCurveVt* vt;     // 0x00
     s32 kind;               // 0x04: 0 or 1
-    s32 wrap;               // 0x08: nonzero, the times repeat (func_0014D138)
+    s32 wrap;               // 0x08: nonzero, the times repeat (WrapCurveTime)
     s32 count;              // 0x0C: number of keys
     f32* times;             // 0x10: sorted, count entries
     f32* lengths;           // 0x14: the arc length at each key, count entries
     void* points;           // 0x18: count points of 16 bytes
 };
 
-// Kind 1 (0x1D0 bytes, table D_00217708): a spline. func_0014E510 samples one segment (the
+// Kind 1 (0x1D0 bytes, table g_pathCurveKind1Methods): a spline. SampleSplineSegment samples one segment (the
 // one in idx1C0, -1 after loading) into pts30 and its arc lengths into len170.
 struct SplinePathCurve : PathCurve {
     void* inTan;            // 0x1C: count tangents of 16 bytes

@@ -6,8 +6,8 @@
 // (group_marker.cpp's end). Its end is NOT proved by retail: the cut at 0x1A3AE0 follows the change
 // of role only, from the effects to the walker collider (class 0x15) and the unrelated families
 // of pair_controller.cpp, which no function on either side calls across. Retail's data allows it:
-// the last of this file's .rodata (FLT_MAX at 0x24C9BC) and .data (D_0026B770) are read before
-// 0x1A3598, the next file's first (0x24C9C0, D_0026B778) from 0x1A3B20 on, and no gap of
+// the last of this file's .rodata (FLT_MAX at 0x24C9BC) and .data (g_facingEffectFadeRange) are read before
+// 0x1A3598, the next file's first (0x24C9C0, g_walkerColliderLoadLinks) from 0x1A3B20 on, and no gap of
 // padding marks either edge, so the cut could lie at any function start from 0x1A3598 to
 // 0x1A3B20, or the two could be one file. Its name is ours, after its role.
 #include "common.h"
@@ -139,7 +139,7 @@ extern const Fn_Table g_delayedEffectMethods[];
 extern const Fn_Table g_messageEffectMethods[];
 
 // The loop walks an intrusive list with an iterator that registers itself on a global stack
-// (D_0027B314) for its lifetime and unregisters in its destructor.
+// (g_activeListFrames) for its lifetime and unregisters in its destructor.
 
 // The next object of a list walk, and the walk moved past it.
 struct NextEffect {
@@ -174,7 +174,7 @@ struct PlaneTreeOutput;
 
 extern EffectQuad g_unitXQuad;
 
-// A 0x30-byte point func_001A1F40 sorts by its angle about a centre (its position at 0x10, the
+// A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a centre (its position at 0x10, the
 // angle at 0x20).
 struct AngledPoint { u8 pad00[0x20]; f32 angle; };
 
@@ -212,7 +212,7 @@ extern f32 g_spawningEffectSizeCurve[4];
 
 extern f32 g_spawningEffectAlphaCurve[4];
 
-// A quadratic evaluated at t and clamped to a range (func_001A5760).
+// A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
 #include "clamped_quadratic.h"
 
 // The file's .data (0x26B530 to 0x26C3E0), all initialised, in address order.
@@ -735,7 +735,7 @@ s32 IsVelocityNegligible(void* a);
 s32 IsAccelerationNegligible(void* a);
 struct EffectSpinRecord;
 
-// The four rows func_0019F390 builds a turn in and TurnMatrixBySpin fills.
+// The four rows MoveEffect builds a turn in and TurnMatrixBySpin fills.
 struct EffectFrame {
     Vec4 r[4];
 };
@@ -2131,8 +2131,8 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 }
 
 // A tumbling effect's motion over dt: the placement turned about its own second row at a rate
-// from the velocity along its first (D_0026B6D0, clamped to D_0026B6E0), the velocity's part
-// along the motion scaled by D_0026B6E8 towards the speed D_0026B6EC and the rest by the drag at
+// from the velocity along its first (g_tumbleSpinCurve, clamped to g_tumbleSpinRange), the velocity's part
+// along the motion scaled by g_tumbleAlongDrag towards the speed g_tumbleTargetSpeed and the rest by the drag at
 // +0xB0, which is cleared for MoveEffect and put back after. One float scratch holds the spin
 // and then the speed: one pseudo with two deaths, which global-alloc places above the block's
 // locals in both places ($f4).
@@ -2331,7 +2331,7 @@ s32 HandleEffectContactUnlessKind6(Effect* a0, PlacedObject* a1, void* a2, void*
     return HandleEffectContact(a0, a1, a2, a3);
 }
 
-// A spinning effect drawn at its centre moved along D_00248D20 by its radius.
+// A spinning effect drawn at its centre moved along g_unitZVector by its radius.
 void DrawSpinningEffect(Effect* self, void* a1)
 {
     Vec4 pos;
@@ -2451,7 +2451,7 @@ static inline void MulRows(Vec4* out, const Mat3& a, const Mat3& b)
 }
 
 // An effect homing on its object's frame at the end of its life (once started): its position
-// and velocity steered there through func_00130540 over the time left, and its placement the
+// and velocity steered there through EvaluateHermiteVectorSegment over the time left, and its placement the
 // object's rotation then, turned about turnAxis by turnAngle times the share of its life left.
 void MoveDelayedEffect(Effect* self, f32 f)
 {

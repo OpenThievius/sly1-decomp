@@ -22,7 +22,7 @@
 
 // Small overrides of three classes (0x76's set-up and transform read, the slot 0xA4 of 0x35 and
 // of 0x52) and ApplyLinkConstraint, a two-bone IK solver on VU0. Its .rodata is
-// func_0016C470's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
+// InitHookSpot's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 
 // Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
@@ -36,7 +36,7 @@ void InitHookSpot(void* a0)
     self->maxHeightAbove = 3.4028234663852886e+38f;
 }
 
-// Two words no code reads, after func_0016C470's literal: those of functions the linker stripped
+// Two words no code reads, after InitHookSpot's literal: those of functions the linker stripped
 // (func_0016C4D8 is what it left of one). The zeros after them are the linker's padding before
 // target_follower's 16-aligned .rodata.
 extern const f32 D_0024A7E0 = -3.40282347e+38f;

@@ -78,7 +78,7 @@ typedef struct __attribute__((packed)) Unaligned16 {
     u16 v;
 } Unaligned16;
 
-/* A table's elements, as func_001FF0E0 and func_001FFE58 merge them by key. */
+/* A table's elements, as MergeFrameLists and SplitOutOfOrderFrames merge them by key. */
 typedef struct KeyedElem {
     s32 a;
     s32 b;
@@ -93,7 +93,7 @@ typedef struct KeyedArray {
 /* The head of the blocks of frame descriptions. */
 static FrameTable* g_frameTableList;
 /* The lock of the list, in a runtime built for one thread: its functions do nothing. It sits in the
- * word after the list (nothing reads it), and its inline functions keep func_001FF658's check of
+ * word after the list (nothing reads it), and its inline functions keep FindFrameDescription's check of
  * the walk's result where retail has it. */
 static s32 g_frameTableLock;
 
@@ -508,7 +508,7 @@ u8* RunUnwindInstruction(u8* p, UnwindWork* rs, CommonInfo* cie, u32* pc)
     return p;
 }
 
-/* Adds an object's frame information to the runtime's list D_0062A7B8
+/* Adds an object's frame information to the runtime's list g_frameTableList
  * (RegisterProgramFrameInfo calls it at startup). */
 void RegisterFrameInfo(void* begin, FrameTable* ob)
 {
@@ -520,7 +520,7 @@ void RegisterFrameInfo(void* begin, FrameTable* ob)
     ob->sorted = (FrameDesc**)begin;
 }
 
-/* Removes an object's frame information from the runtime's list D_0062A7B8, freeing its sorted
+/* Removes an object's frame information from the runtime's list g_frameTableList, freeing its sorted
  * table, and aborts when it is not there (ReleaseProgramFrameInfo calls it at exit). */
 FrameTable* DeregisterFrameInfo(void* value)
 {

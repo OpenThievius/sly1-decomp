@@ -23,10 +23,10 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct PadPatternPlayer;
 
-// The pad and button-code file: the pad records D_00262C70 and D_00262D38, their connection
+// The pad and button-code file: the pad records g_padRecord and g_blankPadRecord, their connection
 // state machine and input polling, the repeating step readers, and the cheat-code list with its
 // nine slots. Its .rodata is the password message (0x24A848); its .data runs from 0x262A30 to
-// 0x262E10, in retail's order: the stick-response floats func_0016E738 reads, the button masks,
+// 0x262E10, in retail's order: the stick-response floats ReadAnalogStick reads, the button masks,
 // the code sequences with their slots, the flags, the two records, the list head and the timer.
 
 extern const char g_passwordMessageFormat[24] = "The password is: %s";
@@ -75,7 +75,7 @@ s32 g_padRouting = 0;
 // size: s32 flags, word accesses only
 s32 g_padSelectFlags = 0;
 PadRecord g_padRecord = {};
-// size: chosen with D_00262C70 as the same pad pointer (conditional), 0xC4 to the next label
+// size: chosen with g_padRecord as the same pad pointer (conditional), 0xC4 to the next label
 PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = 0;

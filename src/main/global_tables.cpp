@@ -13,8 +13,8 @@
 #include "screen_element.h"
 #include "level_entry.h"
 
-// The sounds' table: each sound's bank and its index in the bank, by id (func_001BE4A8 reads it;
-// func_001C0070 reads it from its second word, D_00245024).
+// The sounds' table: each sound's bank and its index in the bank, by id (EnsureSoundEntryBankLoaded reads it;
+// UpdateSoundEmitters reads it from its second word, D_00245024).
 #include "sound_entry.h"
 #include "attachment.h"
 
@@ -706,11 +706,11 @@ extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
 extern const f32 D_00248D50[4] = { 3.40282347e+38f, 3.40282347e+38f, 3.40282347e+38f, 0.0f };
-// Read only by func_001B8540, which is original assembly (16 bytes, then 16 no code reads).
+// Read only by UpdateColliderBounds, which is original assembly (16 bytes, then 16 no code reads).
 extern const u32 D_00248D60[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, 0x53DE6B03, 0xF1409707, 0x45DE6074, 0xD41837D9 };
 // The file's .data.
 u8 D_00250580[56] = { 0 };
-// The descriptor of class 0x94, the last of D_00247448: two zero words.
+// The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
 ClassHead g_emptyClass = { 0, 0 };
 // The method table warp_menu.cpp's objects take (state_reset_object.h), zero in the image.
 void* g_stateResetGroupMethods[6] = { 0 };

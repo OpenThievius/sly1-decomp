@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// One of the two scratchpad transfer buffers (D_002748F0; D_00274990 picks the current one):
+// One of the two scratchpad transfer buffers (g_sprTransfers; g_sprTransferIndex picks the current one):
 // a chain of up to 8 blocks sent into the scratchpad by DMA and sent back to memory, as the
 // object properties, the point graph and the world's listed objects use it.
 #ifndef SPR_TRANSFER_H

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's code from 0x1FA068 to 0x1FA890, built whole as one file between two exact
 // edges (config/us/files.tsv); it could be several objects (the leftovers of stripped functions
-// between its groups are no evidence either way). It holds the small calls func_001FA068 to
-// func_001FA0E0 (func_001FA078 runs the TLB set-up func_001FA9C0 through func_001FA068, then the
-// system call stub 4, func_001F6920) and the request func_001FA140, then the command channel to
-// the IOP: func_001FA1E8 sets it up once (the flag D_002779B8: the control record D_00629398,
-// the table of 32 handler slots D_006293C0 and the 32 words D_006294C0, the receive buffers
-// D_006292C0 and D_00629340, the interrupt handler func_001FA6B0), func_001FA4A0 and
-// func_001FA4D0 set and clear a command's handler, and func_001FA4F8 (through func_001FA630 and
-// func_001FA670) sends a packet by DMA. func_001FA7D8 is original assembly, and the six
+// between its groups are no evidence either way). It holds the small calls SetUpTlb to
+// SignalProcess (TerminateProgram runs the TLB set-up SetUpTlbForMemory through SetUpTlb, then the
+// system call stub 4, ExitProgramSyscall) and the request PrintToDebugConsole, then the command channel to
+// the IOP: InitCommandChannel sets it up once (the flag g_commandChannelReady: the control record g_commandChannel,
+// the table of 32 handler slots g_commandSystemSlots and the 32 words g_commandChannelWords, the receive buffers
+// g_commandReceiveBuffer and g_commandReceiveBuffer2, the interrupt handler HandleCommandInterrupt), SetCommandHandler and
+// ClearCommandHandler set and clear a command's handler, and SendCommandPacket (through SendCommand and
+// SendCommandFromInterrupt) sends a packet by DMA. WriteBackDataCacheRange is original assembly, and the six
 // leftovers are LINKER_REMNANT (config/us/original_asm.tsv).
 #include "common.h"
 #include "asm_func.h"

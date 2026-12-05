@@ -3,9 +3,9 @@
 // two exact edges, which could be several. It holds the object sets (class 0x2C) and the
 // classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the object
 // gatherer (class 0x41), class 0x7C and class 0x8B with the VU0 helpers only it and
-// func_0019D2A8/func_0019D338 call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
-// func_0019A6A8, func_0019B378 and func_0019C1C0 and the FLT_MAX literal of
-// func_0019AF00; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialised. Its name
+// TrackAimTargetObject/TrackAimTargetPoint call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
+// ControlVaultDials, UpdateObjectGatherer and SetObjectGathererState and the FLT_MAX literal of
+// InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialised. Its name
 // is ours, after its largest family, the object gatherer (class 0x41); none of its families names
 // the whole.
 #include "common.h"
@@ -95,7 +95,7 @@ struct ListWalkFrame {
         *(s32*)&g_activeListFrames = (s32)this;
     }
 };
-// A cell of the grid func_0019D0E0 finds a point in: the indices of its four corners in the
+// A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
 // point table at 0xA8 and the record table at 0xC4.
 struct GridCell { s32 corner[4]; };
 struct LoadStream;
@@ -127,9 +127,9 @@ struct ListWalker {
 };
 struct BlendAnimation;
 
-// The file's .data, in retail's order. D_0026A910 and D_0026A914 are read by the VU0 function
-// func_00198BD8, D_0026A968 by func_00199698, D_0026ABB0 and D_0026ABC0 by func_0019B298 and
-// func_0019B378.
+// The file's .data, in retail's order. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
+// UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle, g_gathererTurnRamp and g_gathererApproachCurve by StepObjectGatherer and
+// UpdateObjectGatherer.
 f32 g_objectSetPushSpeed = 100.0f;
 f32 g_objectSetLiftSpeed = 0.0f;
 ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, 0x2D0 } };
@@ -141,8 +141,8 @@ f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;
 T219C_Params g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
 s32 g_vaultRewardTable[28] = { 2, 4, 8, 16, 65536, 32, 64, 128, 256, 512, 131072, 1024, 2048, 8192, 4096, 16384, 32768, 0, 0, 0, 0, 0, 0, 268435456, 536870912, 1073741824, (-2147483647 - 1), 1 };
-// The links func_0019A1E0 resolves for a Vault, and two words after them that retail's label
-// holds as zeros (the label runs to the next table, D_0026AB90; nothing reads them).
+// The links StartVault resolves for a Vault, and two words after them that retail's label
+// holds as zeros (the label runs to the next table, g_objectGathererLoadLinks; nothing reads them).
 struct VaultLinkTable { ObjectLink e[26]; s32 end[2]; };
 VaultLinkTable g_vaultLinks = { {
     { 0, 0x376, 0x610 }, { 0, 0x37C, 0x618 }, { 4, 0x377, 0x61C }, { 4, 0x378, 0x628 }, { 4, 0x379, 0x634 }, { 6, 0x3A2, 0x768 }, { 6, 0x3A4, 0x76C }, { 6, 0x3A5, 0x770 }, { 6, 0x3A6, 0x774 }, { 6, 0x3A7, 0x77C }, { 6, 0x3A8, 0x780 }, { 6, 0x3A9, 0x784 }, { 6, 0x3AB, 0x788 }, { 6, 0x3AC, 0x78C }, { 6, 0x3AD, 0x790 }, { 6, 0x3AE, 0x794 }, { 6, 0x3AF, 0x798 }, { 6, 0x3B0, 0x79C }, { 6, 0x3B1, 0x7A0 }, { 6, 0x3B2, 0x7A4 }, { 6, 0x3B3, 0x7A8 }, { 6, 0x3B4, 0x7C4 }, { 6, 0x3B5, 0x7C8 }, { 6, 0x3B6, 0x7CC }, { 6, 0x3B7, 0x7D0 }, { 6, 0x3D8, 0x7D4 } }, { 0, 0 } };
@@ -2041,7 +2041,7 @@ void SetAimBlendGridVectorFlagged(AimBlendGrid* self, f32 x, f32 y, f32 z)
     self->blendZ = z;
 }
 
-// What func_0019CE50 reads: an object to place at a time (+0x18) and a point in its frame (+0x40).
+// What PlaceFramePointAtTime reads: an object to place at a time (+0x18) and a point in its frame (+0x40).
 struct FramePoint {
     u8 pad0[0x18];
     void* object;           // 0x18
@@ -2059,13 +2059,13 @@ void PlaceFramePointAtTime(void* self, FramePoint* p, Vec4* out, f32 t)
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(p->point)), Vu0::Q(pos));
 }
 
-// What func_0019CEC0 reads of its first argument: the object whose frame it measures in.
+// What PlaceFramePointInOwnerFrame reads of its first argument: the object whose frame it measures in.
 struct FrameOwnerView {
     u8 pad0[0x3C];
     void* object;           // 0x3C
 };
 
-// The point func_0019CE50 places at time t, in the frame of self's object at that time.
+// The point PlaceFramePointAtTime places at time t, in the frame of self's object at that time.
 void PlaceFramePointInOwnerFrame(void* self, void* p, void* out, f32 t)
 {
     Vec4 pos;
@@ -2121,7 +2121,7 @@ u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* pt)
     }
 }
 
-// Bisects the segment from self's point at 0x90 to *from for the last place func_0019CF68 accepts
+// Bisects the segment from self's point at 0x90 to *from for the last place FindPlaneTreeLeafAtPoint accepts
 // (ten halvings); the point, what it returned there and the distance from *from, into the
 // outputs that are not 0.
 void FindNearestAcceptedPointOnSegment(void* a, void* b, void* c, void* d, void* e)

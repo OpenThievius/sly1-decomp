@@ -269,7 +269,7 @@ void TrackFollowedMeshVertexVelocities(TurningCollider* self)
     }
 }
 
-// A face of a collision mesh as func_001C4D60 reads it: its plane, the normal and the distance.
+// A face of a collision mesh as SetTurningColliderFollowedMesh reads it: its plane, the normal and the distance.
 
 // The point is a Vu0::Vec value: its temporaries are stores in the plane loop when CSE runs,
 // so cse_around_loop keeps the loop's own read of the face count, which GCSE and loop.c turn
@@ -453,7 +453,7 @@ s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* a, s32 id
     return 0;
 }
 
-// Slot 90 (func_001C5248: does a contact hold the body up), called with the contact and end index
+// Slot 90 (IsTurningColliderGroundContact: does a contact hold the body up), called with the contact and end index
 // its caller passes in $a1 and $a2.
 typedef s32 (*ContactTestFn)(void* self, void* contact, s32 end);
 // Sets the contact's friction to a constant and bounce to 0 when the class's method at 0x168

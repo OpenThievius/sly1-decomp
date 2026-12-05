@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the warp map reads its label sizes from PAL's own addresses (D_eu_0027FDAC and D_eu_0027FDB0 are
-// US D_00276648 and D_00276650).
+// US g_warpCircleScale and g_warpInnerCircleScale).
 // PAL's warp menu (PalWarpPageList): its colour and blend 0x310 later than US's, and the page.
 extern f32 D_eu_0027FDA0[];
 extern char D_eu_0024FAF8[];

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Role: the player's aim blend grid: pose records on a grid of points, blended into 24 weights for the aimed point (BlendCellCornerRecords), with a plane tree that limits the aim (FindNearestAcceptedPointOnSegment).
-// Class 0x8B (descriptor D_0021A7B8, 0x3F0 bytes), a child of the root: an object read from a
-// level stream (func_0019C470) that is made of a grid of positions, a list of points on it, and
-// triangles linked to their neighbours; after loading (func_0019C728) it finds its
+// Class 0x8B (descriptor g_aimBlendGridClass, 0x3F0 bytes), a child of the root: an object read from a
+// level stream (LoadAimBlendGrid) that is made of a grid of positions, a list of points on it, and
+// triangles linked to their neighbours; after loading (StartAimBlendGrid) it finds its
 // objects, fills a table of 24 slots, and measures it. Written for this project from what
 // retail's code does (config/us/classes.tsv).
 //
@@ -25,11 +25,11 @@ struct AimPlaneEdge { u8* a; u8* b; };
 struct GridRecord { s32 id; u8 pos[96]; };
 
 // An entry of a BlendAnimationView's table at +0x3C (0x1C bytes each, f38 of them), found by object id
-// (FindEntryByObjectId, func_0012CCE8): the id, an object whose first method moves a body
-// (func_001C8C08), and a record whose flag at 0x18 func_00139B38 sets.
+// (FindEntryByObjectId): the id, an object whose first method moves a body
+// (UpdateAgentGoal), and a record whose flag at 0x18 SetBlendEntryRecordFlag sets.
 struct PoseSource;
 typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, void* out, s32 w);
-// The sequence a mover holds at 0x10 (func_0018AE38): FindCyclicRangeIndex's pairs.
+// The sequence a mover holds at 0x10 (UpdateMuggshotBossState): FindCyclicRangeIndex's pairs.
 struct CyclicRanges {
     u8 pad00[0x04];
     s32 count;              // 0x04
@@ -38,11 +38,11 @@ struct CyclicRanges {
 struct PoseSource {
     PoseSourceFn* vtbl;
     u8 pad04[0x10 - 0x04];
-    CyclicRanges* ranges;   // 0x10: of a clip's mover (func_0018AE38)
+    CyclicRanges* ranges;   // 0x10: of a clip's mover (UpdateMuggshotBossState)
 };
 struct FlaggedSource { u8 pad[0x18]; s32 flag; };
 struct BlendSourceEntry {
-    s32 key;                // 0x00: the object id func_0012CCE8 matches
+    s32 key;                // 0x00: the object id FindEntryByObjectId matches
     PoseSource* mover;         // 0x04
     FlaggedSource* sub;         // 0x08
     u8 pad0C[0x1C - 0x0C];
@@ -107,7 +107,7 @@ struct AimBlendGrid : BaseObject {
     f32 secondBlendY;       // 0x88
     f32 secondBlendZ;       // 0x8C
     Quad16 originPoint;     // 0x90
-    CollisionMesh mesh;            // 0xA0: the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by func_00137FB0
+    CollisionMesh mesh;            // 0xA0: the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
     GridRecord* pointRecords;    // 0xC4: fA4 records of 100 bytes
     s32 cellCount;          // 0xC8
     u8* cells;              // 0xCC: fC8 records of 16 bytes
@@ -124,7 +124,7 @@ struct AimBlendGrid : BaseObject {
 typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];
 
 void InitAimBlendGrid(AimBlendGrid* self);                  // 0x8B slot 0
-// func_0019C470 (slot 10) takes the level stream the source file declares.
+// LoadAimBlendGrid (slot 10) takes the level stream the source file declares.
 void StartAimBlendGrid(AimBlendGrid* self);                  // 0x8B slot 16
 
 #endif

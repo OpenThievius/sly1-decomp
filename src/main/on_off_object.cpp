@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1E2420 to 0x1E5378 (its .rodata from 0x24E5F0, its .data from 0x275970): the
 // on-off object and its camera controller, the mesh tables and face tree test, and the world load
-// request with its static initialiser (func_001E5358, retail's constructor list). Its .data
-// provably starts at 0x275970: the word before it, g_movieDecodeThread (D_00275964), ends at
-// 0x275968, where D_00275970 (a float, aligned to 4) would follow in one file; retail has 8 bytes
+// request with its static initialiser (ConstructWorldLoadRequestGlobalAtStartup, retail's constructor list). Its .data
+// provably starts at 0x275970: the word before it, g_movieDecodeThread, ends at
+// 0x275968, where g_onOffCameraMoveCooldown (a float, aligned to 4) would follow in one file; retail has 8 bytes
 // of zeros and puts it on 16, the linker's padding before a new file's .data. Its start in the
 // code is a choice, any function start from 0x1E1DB8 to 0x1E2420 (text_format.cpp says why); the
 // cut is at 0x1E2420, the first on-off object function. It holds several families; its name is
@@ -73,7 +73,7 @@ extern f32 g_onOffObjectBlockDefaults[];
 extern f32 g_onOffObjectQuad450Default[4];
 extern f32 g_onOffObjectPackDefault[2];
 
-// A point as func_00128018 writes it and func_001E4DC0 tests it.
+// A point as TransformPointBetweenFrames writes it and IsPointInsideFaceTree tests it.
 struct FacePoint {
     s32 v[4];
 };
@@ -89,9 +89,9 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // range is w[0] ^ w[5] and w[1] ^ w[7]; two blocks are the same level when w[2] ^ w[6] agree.
 struct WorldKeyBlock { u32 w[8]; };
 
-// The world load QueueWorldLoad (func_001E4E80) asks for and RunPendingWorldLoad
-// (func_001E4EA8) carries out. Built at startup: its constructor is func_001E4E38; the
-// compiler's initialiser and constructor for this file are func_001E5328 and func_001E5358
+// The world load QueueWorldLoad asks for and RunPendingWorldLoad
+// (RunPendingWorldLoad) carries out. Built at startup: its constructor is ConstructWorldLoadRequest; the
+// compiler's initialiser and constructor for this file are ConstructWorldLoadRequestGlobal and ConstructWorldLoadRequestGlobalAtStartup
 // (config/us/generated.tsv).
 struct WorldLoadRequest {
     s32 state;              // 0x00: 1 while a load is queued

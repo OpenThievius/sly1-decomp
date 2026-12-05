@@ -6,7 +6,7 @@
 // and 0x1C; "%c" is at an address the tools do not pair; and "Move" and "Zoom" are text ids (0x4F,
 // 0x50) read into text readers (0xC0 bytes, func_eu_0015DD18) and drawn with func_eu_0015E7E0, in
 // the player's language.
-extern const char D_eu_0024C520[]; // "%c", US D_00249CE0
+extern const char D_eu_0024C520[]; // "%c", US g_characterFormat
 
 void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);

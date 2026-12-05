@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F84D8 to 0x1F9690, built whole (config/us/files.tsv):
-// the client of the IOP's file service over the command channel. func_001F8A28 opens it once
-// (the flag D_002771B8): the reply handler func_001F85A8 and the command handler func_001F89F8
-// are set for the commands 0x80000011 and 0x80000013, the client D_00628B40 is bound to the
-// service, the table of 32 open handles D_00628940 is cleared and the reply buffer D_00628500 is
-// handed over. func_001F84D8 and func_001F8968 create the two semaphores (D_002771C0 and
-// D_002771C4, D_002771BC) that guard the table and the requests; func_001F89B8 and func_001F89E8
-// take and release the request lock. func_001F8C38, func_001F8DB8, func_001F9028 and func_001F92E8
-// send a request on a handle and wait for its reply; func_001F8538 gives a handle's entry. The
-// reply handler copies the reply out of D_00628500's uncached address and frees the waiter's
+// the client of the IOP's file service over the command channel. OpenFileClient opens it once
+// (the flag g_fileClientOpen): the reply handler HandleFileReply and the command handler RunFileClientCallback
+// are set for the commands 0x80000011 and 0x80000013, the client g_fileClient is bound to the
+// service, the table of 32 open handles g_fileHandleTable is cleared and the reply buffer g_fileReplyBuffer is
+// handed over. CreateFileTableLock and CreateFileRequestLock create the two semaphores (g_fileHandleTableSemaphore and
+// g_fileReplySemaphore, g_fileRequestSemaphore) that guard the table and the requests; LockFileRequests and UnlockFileRequests
+// take and release the request lock. CloseFile, ReadFile, WriteFile and ControlFile
+// send a request on a handle and wait for its reply; FindFileHandle gives a handle's entry. The
+// reply handler copies the reply out of g_fileReplyBuffer's uncached address and frees the waiter's
 // slot in g_semaphoreSlots. Its .data ends with the pointer D_002771C8 to its string "....",
 // which no code reads.
 #include "common.h"
@@ -19,7 +19,7 @@
 
 #define UNCACHED(p) ((void*)((u32)(p) | 0x20000000))
 
-// An open handle of the table D_00628940: the IOP's handle and whether it is in use.
+// An open handle of the table g_fileHandleTable: the IOP's handle and whether it is in use.
 struct FileHandleEntry {
     s32 id;       // 0x00
     s32 used;     // 0x04: 0 when free, else the open flags

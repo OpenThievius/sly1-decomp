@@ -32,12 +32,12 @@ struct ConeVolume : PlacedObject {
     s32 value;              // 0x304: compared by slot 9
     u8 pad308[0x310 - 0x308];
     Quad16 q310;            // 0x310: the direction SetConeVolumeDirection stores; q320 is its negated unit vector
-    Quad16 q320;            // 0x320: D_00248D20 at setup
+    Quad16 q320;            // 0x320: g_unitZVector at setup
     f32 rangeMin;           // 0x330: 200.0 at setup
     f32 rangeMax;           // 0x334: 2000.0 at setup
     f32 outerAngle;         // 0x338: 60.0 at setup
     f32 innerAngle;         // 0x33C
-    Quad16 q340;            // 0x340: D_00248D10 at setup
+    Quad16 q340;            // 0x340: g_unitYVector at setup
     f32 tangentX;           // 0x350
     f32 tangentY;           // 0x354
     f32 innerRatioRoot;     // 0x358
@@ -46,11 +46,11 @@ struct ConeVolume : PlacedObject {
     f32 innerRatioXEnd;     // 0x364: 1.0 at set-up
     f32 innerRatioY;        // 0x368
     f32 innerRatioYEnd;     // 0x36C: 1.0 at set-up
-    Vec4 planes[6];        // 0x370: the four sides (func_001443C8), the far and the near plane, each with its distance in w
+    Vec4 planes[6];        // 0x370: the four sides (BuildFrustumSideNormals), the far and the near plane, each with its distance in w
     s32 mask;               // 0x3D0: the value lists' mask where it is (QueryValueListMask; all 28 bits in mode 0)
     u8 pad3D4[0x3E0 - 0x3D4];
     union {
-        Quad16 axis;        // 0x3E0: the cone's axis, scaled by half the range to its middle (func_00184B58)
+        Quad16 axis;        // 0x3E0: the cone's axis, scaled by half the range to its middle (UpdateConeVolumeBounds)
         Mat3 basis;        // 0x3E0: the frame RefreshConeVolumeShape builds from the direction and the up hint
     };
     ConeVolumeSaved saved;  // 0x410: kept through a copy

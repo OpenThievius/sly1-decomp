@@ -45,7 +45,7 @@ struct BaseObject;
 // The methods of class 0x0C (0xE50 bytes, an agent): its links and clips, the search for the
 // object it acts on, its states and the notifications it answers.
 
-// The objects the gauge agent looks for (D_00264960, copied into fE24): an id, a float and
+// The objects the gauge agent looks for (g_muggshotBossGaugeTargets, copied into fE24): an id, a float and
 // the object found for the id.
 struct GaugeTarget {
     s32 key;                // 0x00
@@ -167,7 +167,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* args, void* arg2)
     }
 }
 
-// A 0x70-byte hit func_00141D00 gives (collider_contact.cpp's MeshHit): its score at 0x40.
+// A 0x70-byte hit TestColliderSegmentHit gives (collider_contact.cpp's MeshHit): its score at 0x40.
 struct __attribute__((aligned(16))) HitCandidate { u8 pad0[0x40]; f32 score; u8 pad1[0x70 - 0x44]; };
 
 // Tests the segment a1..a2 against each of the a3 colliders in the table a4 and gives back the one
@@ -204,7 +204,7 @@ s32 FindNearestHitObject(s32 a0, void* a1, void* a2, s32 a3, s32* a4, void* a5, 
     return best;
 }
 
-// What func_001DC238 hands its filter (IsMuggshotBossBlocker): the object hit at 0x50.
+// What GatherCollidersInBox hands its filter (IsMuggshotBossBlocker): the object hit at 0x50.
 struct BlockerQuery { u8 pad[0x50]; Collider* sub; };
 
 // True when the object in the query would block the boss's line: it is not one of the five excluded
@@ -250,7 +250,7 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* a1, void* a2)
     return r != 0;
 }
 
-// func_0018A9A8's locals: a point and the walker's current key.
+// HasMuggshotBossClearLine's locals: a point and the walker's current key.
 struct LineCheckFrame {
     u8 buf[0x10];
     s32 code;

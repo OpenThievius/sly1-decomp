@@ -39,7 +39,7 @@ struct ObjectEvent {
 
     // Zeroes the whole event. Through `this`, the frame address goes straight into the call's
     // argument register, so GCSE does not take it for an expression shared with the address
-    // DeliverObjectEvent is given later (func_0017E710).
+    // DeliverObjectEvent is given later (SendDiveLandingEvents).
     void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
 };
 

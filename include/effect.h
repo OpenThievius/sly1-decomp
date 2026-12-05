@@ -3,11 +3,11 @@
 // collision shows: a spark, a flash, a ring that follows a body. Written for this project from
 // what retail's code does (config/us/tables.tsv, src/main/class_descriptors.cpp, effect.cpp).
 //
-// func_0019EA78(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records
-// of 0x140 bytes), zeroes it, stores the kind's table (func_0019E908: kind 0 is D_00219C20, kind
-// 2 on D_00219C40 and the next 26 tables, 0x20 bytes apart; no kind 1) at +0, the kind at +4 and
+// CreateEffect(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records
+// of 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is g_basicEffectMethods, kind
+// 2 on g_fallingEffectMethods and the next 26 tables, 0x20 bytes apart; no kind 1) at +0, the kind at +4 and
 // the 1E object at +0xC, links it into the list (link at +0x10) and counts a use (+8).
-// func_0019EBE8 takes it out again and, when the last use goes, func_0019EC30 runs its end
+// RemoveEffect takes it out again and, when the last use goes, ReleaseEffect runs its end
 // hooks and gives it back to the pool.
 //
 // The kinds, by what their own slots do (config/names.tsv names each table g_<kind>EffectMethods):
@@ -39,20 +39,20 @@ struct __attribute__((aligned(16))) EffectQuad {
 };
 
 // The 8 slots of a kind's table. Slot 0 is the kind's set-up (the creator calls it right after
-// func_0019EA78 with the place); 3, 4, 5, 6 and 7 are mostly the shared func_0019F390,
-// func_0019F560, func_0019F858, func_0019ECE0 and func_0019ED58.
+// CreateEffect with the place); 3, 4, 5, 6 and 7 are mostly the shared MoveEffect,
+// UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
 struct EffectKindMethods {
     void (*init)(Effect* self, void* pos, f32 scale, s32 flags);         // 0x00: set-up
     void (*applySpawnerRecord)(Effect* self, void* other);               // 0x04: SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)
     void (*release)(Effect* self);                                       // 0x08: ReleaseEffect calls it when the last use goes (DetachTrailSegment)
-    void (*move)(Effect* self, f32 dt);                                  // 0x0C: moves it (func_0019E220; MoveEffectsAndBounds)
+    void (*move)(Effect* self, f32 dt);                                  // 0x0C: moves it (MoveEffectsAndBounds; MoveEffectsAndBounds)
     void (*update)(Effect* self, f32 dt);                                // 0x10: every frame (UpdateEffectOwner)
     void (*draw)(Effect* self, void* other);                             // 0x14: DrawEffects
-    void (*end)(Effect* self, s32 flag);                                 // 0x18: end (func_0019F560; UpdateEffect)
+    void (*end)(Effect* self, s32 flag);                                 // 0x18: end (UpdateEffect; UpdateEffect)
     s32 (*handleContact)(Effect* self, void* other, void* a2, void* a3); // 0x1C: contact (CollideEffects; HandleEffectContact)
 };
 
-// What a record runs when it ends (+0x118, the list func_0019EC30 walks).
+// What a record runs when it ends (+0x118, the list ReleaseEffect walks).
 struct EffectEndHook {
     void (*fn)(void* payload, s32 kind, Effect* owner);      // 0x00
     void* payload;                                          // 0x04
@@ -60,11 +60,11 @@ struct EffectEndHook {
     EffectEndHook* next;                                        // 0x10
 };
 
-// The parameter block a kind-0x10 record points to (+0x130): D_00261AD0, D_00261B60 and
-// D_0026A970, 0x70 bytes each, const data of the three owners that create such a record
-// (func_00148298, func_00148FF0, func_001999D0). Six rows of floats, then the function the
-// record runs with its owner (+0x134) when it ends (func_001A0F88). The block is 16-aligned:
-// InitCameraSpaceEffect (func_001A0C98) copies its sixth row (+0x50) with one lq. So D_0026A970
+// The parameter block a kind-0x10 record points to (+0x130): g_coinCollectEffectParams, g_extraLifeCollectEffectParams and
+// g_clueBottleEffectParams, 0x70 bytes each, const data of the three owners that create such a record
+// (SetCoinPickupState, SetExtraLifePickupState, CollectClueBottle). Six rows of floats, then the function the
+// record runs with its owner (+0x134) when it ends (RunEffectEndCallback). The block is 16-aligned:
+// InitCameraSpaceEffect copies its sixth row (+0x50) with one lq. So g_clueBottleEffectParams
 // starts object_gatherer.cpp's .data on 16, 8 bytes after swamp_skiff.cpp's ends (the
 // linker's padding).
 struct __attribute__((aligned(16))) T219C_Params {
@@ -76,24 +76,24 @@ struct __attribute__((aligned(16))) T219C_Params {
 struct Effect {
     const EffectKindMethods* vt;       // 0x00
     s32 kind;               // 0x04
-    s32 uses;               // 0x08: func_0019EC20 counts one, func_0019EC30 ends at 0
+    s32 uses;               // 0x08: CountEffectUse counts one, ReleaseEffect ends at 0
     EffectOwner* owner;             // 0x0C: the 0x1E object whose list holds it
     Effect* next;            // 0x10: the link in EffectOwner::list558
     Effect* prev;            // 0x14
-    f32 start;              // 0x18: the time it began (D_0026185C)
-    f32 life;               // 0x1C: how long it lasts (func_0019F560)
+    f32 start;              // 0x18: the time it began (g_gameTime)
+    f32 life;               // 0x1C: how long it lasts (UpdateEffect)
     union {
-        s32 i20;            // 0x20: the same object, stored from the world's keyed objects (D_00275710 + 0x1CEC ..)
+        s32 i20;            // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
         void* object;       // 0x20: the object it shows: drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     };
-    Collider* target;            // 0x24: the body it follows (func_0019F560, func_0019F9D0)
+    Collider* target;            // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 pad28[0x30 - 0x28];  // 0x28
     union {
         EffectQuad q30;       // 0x30
         f32 scaleCurve[3];  // 0x30: its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
     };
     EffectQuad q40;           // 0x40
-    Vec4 rotation[3];      // 0x50: the placement (func_0019F858 reads it with the one at +0x80)
+    Vec4 rotation[3];      // 0x50: the placement (DrawEffect reads it with the one at +0x80)
     EffectQuad pos;           // 0x80: the effect's current point
     EffectQuad prevPos;       // 0x90: the point it was at last frame
     union {
@@ -110,13 +110,13 @@ struct Effect {
         Vec4 acceleration;  // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 3, 7 and 26
     };
     u8 padD0[0x100 - 0xD0]; // 0xD0
-    Vec4 spin;             // 0x100: a spin the effect turns by (func_0019F390)
+    Vec4 spin;             // 0x100: a spin the effect turns by (MoveEffect)
     union {
         s32 i110;           // 0x110
-        f32 spinDrag;       // 0x110: its drag, per second (func_0019F390)
+        f32 spinDrag;       // 0x110: its drag, per second (MoveEffect)
     };
     Oscillator* oscillator; // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
-    EffectEndHook* hooks;       // 0x118: run at its end (func_0019EC30)
+    EffectEndHook* hooks;       // 0x118: run at its end (ReleaseEffect)
     u8 pad11C[0x120 - 0x11C];   // 0x11C
     union {
         f32 radius;         // 0x120: kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)

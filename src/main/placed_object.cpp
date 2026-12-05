@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // 0x1233C0 to 0x130168: the state triggers (classes 0x22 and 0x2F), the placed object's set-up,
-// update and loading (func_00123ED0 to func_001289C0), its range, sound and colour records, the
+// update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and colour records, the
 // code checksum, the animation players and their events, the id filter object, the sector stream
 // reader and three object helpers. Its .rodata runs from 0x2499F0 to 0x249C90, its .data from
 // 0x260E70. Its start is an edge retail proves; its end is a choice, the cut before
@@ -169,7 +169,7 @@ extern const RotationCurveVt g_rotationCurveKind2Methods;
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
 
-// The dispatch tables func_00121160 gives each kind of curve: three functions, or one and a
+// The dispatch tables CreateWeightCurve gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
 extern const WeightCurveVt g_weightCurveKind0Methods;
 extern const WeightCurveVt g_weightCurveKind1Methods;
@@ -362,7 +362,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // (RunAnimationEvent reads it first), then two floats.
 struct EventAttachmentDrive { s32 owner; f32 f4; f32 f8; };
 // The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
-// each time other than the last (func_0012D5D0), the object it plays on, and its ranges.
+// each time other than the last (RunAnimationEvent), the object it plays on, and its ranges.
 struct SoundChoice {
     s16 count;
     s16 ids[6];
@@ -1824,7 +1824,7 @@ void DrawPlacedObject(PlacedObject* self, void* b, void* m)
     self->desc02()->queueModelParts(self, b, src);
 }
 
-// The 0x80-byte request func_00126270 queues for each part it draws (DrawModelPart).
+// The 0x80-byte request QueuePlacedObjectModelParts queues for each part it draws (DrawModelPart).
 struct __attribute__((aligned(16))) ModelPartRequest {
     void* fn;               // 0x00
     f32 dist;               // 0x04
@@ -3454,7 +3454,7 @@ void ClearRootTries(PlacedObject* self)
     if (self->root != 0) self->root->tries = 0;
 }
 
-// Sets the position spring to the default one (D_00260E70) with every component multiplied by
+// Sets the position spring to the default one (g_defaultPositionSpring) with every component multiplied by
 // scale.
 void SetScaledPositionSpring(PlacedObject* self, f32 scale)
 {
@@ -3475,7 +3475,7 @@ void SetPositionSpring(PlacedObject* self, Quad16* value)
     *(Quad16*)self->positionSpring = *value;
 }
 
-// Sets the velocity spring to the default one (D_00260E80) with every component multiplied by
+// Sets the velocity spring to the default one (g_defaultVelocitySpring) with every component multiplied by
 // scale.
 void SetScaledVelocitySpring(PlacedObject* self, f32 scale)
 {
@@ -3495,7 +3495,7 @@ void SetVelocitySpring(PlacedObject* self, Quad16* src)
     *(Quad16*)self->velocitySpring = *src;
 }
 
-// Sets the rotation spring to the default one (D_00260E90) with every component multiplied by
+// Sets the rotation spring to the default one (g_defaultRotationSpring) with every component multiplied by
 // scale.
 void SetScaledRotationSpring(PlacedObject* self, f32 scale)
 {
@@ -3515,7 +3515,7 @@ void SetRotationSpring(PlacedObject* self, Quad16* src)
     *(Quad16*)self->rotationSpring = *src;
 }
 
-// Sets the spin spring to the default one (D_00260EA0) with every component multiplied by scale.
+// Sets the spin spring to the default one (g_defaultSpinSpring) with every component multiplied by scale.
 void SetScaledSpinSpring(PlacedObject* self, f32 scale)
 {
     ScaledSpringFrame f;
@@ -3534,7 +3534,7 @@ void SetSpinSpring(PlacedObject* self, Quad16* src)
     *(Quad16*)self->spinSpring = *src;
 }
 
-// Sets the position ramp to the default one (D_00260EB0) with its first, second and fourth values
+// Sets the position ramp to the default one (g_defaultPositionRamp) with its first, second and fourth values
 // multiplied by scale.
 void SetScaledPositionRamp(PlacedObject* self, f32 scale)
 {
@@ -3564,7 +3564,7 @@ void SetPositionRamp(PlacedObject* self, PackedRampProfile* src)
     *(PackedRampProfile*)self->positionRamp = *src;
 }
 
-// Sets the rotation ramp to the default one (D_00260EC0) with its first, second and fourth values
+// Sets the rotation ramp to the default one (g_defaultRotationRamp) with its first, second and fourth values
 // multiplied by scale.
 void SetScaledRotationRamp(void* self, f32 s)
 {
@@ -4876,7 +4876,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
 
 // The time on an animation's path for the owner nearest the point: the curve of the owner's track
 // sampled from 0 to the length in steps of a tenth of it (at least 0.5), then refined from the best
-// time with func_0012F210. With no track, the owner's position, time 0 and the default direction.
+// time with RefineNearestAnimationPathTime. With no track, the owner's position, time 0 and the default direction.
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir)
 {
@@ -4968,7 +4968,7 @@ BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key)
 }
 
 // A source of an object's pose (BlendSourceEntry's mover and sub): its first method gives the pose at a
-// time and scale, a vector and a second value (func_0012CD78).
+// time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
 // Fills per-depth arrays (position, rotation, velocity, spin; any may be null) of the frame chain
@@ -6680,7 +6680,7 @@ void EnsureKeyedList(BaseObject* self)
     }
 }
 
-// A property getter (func_00109488 installs it): the object's class id.
+// A property getter (FillObjectPropertyTable installs it): the object's class id.
 void GetObjectClassId(BaseObject* self, s32* out)
 {
     *out = self->desc->id;

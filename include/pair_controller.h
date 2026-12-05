@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5F (descriptor D_0021D4E8, 0x660 bytes), a placed object with a blended pose and a
-// small state machine (func_001A4DC0 picks the state, func_001A4C48 acts on it, func_001A4B30
+// Class 0x5F (descriptor g_pairControllerClass, 0x660 bytes), a placed object with a blended pose and a
+// small state machine (ChoosePairControllerState picks the state, UpdatePairController acts on it, BlendPairControllerPose
 // blends two poses). Written for this project from what retail's code does
 // (config/us/classes.tsv).
 //
@@ -15,12 +15,12 @@
 struct PairedObject;
 struct SoundStateObject;
 
-struct ObjectCreator;  // the object at 0x358 (object_creator.h; func_001A4C48 reads its state at 0x550)
+struct ObjectCreator;  // the object at 0x358 (object_creator.h; UpdatePairController reads its state at 0x550)
 struct StepSequence;  // class 0x65 (step_sequence.h)
 
 struct __attribute__((aligned(16))) AlignedQuad { f32 a, b, c, d; };
 
-// A value that moves with a speed and an acceleration (func_001A4B30 steps it by the frame time).
+// A value that moves with a speed and an acceleration (BlendPairControllerPose steps it by the frame time).
 struct BlendMotion {
     f32 pos;  // 0x00
     f32 vel;  // 0x04
@@ -51,8 +51,8 @@ struct TuningBlends {
     BlendedPair turn;  // 0x600: f648
 };
 
-// 0x5F: func_001A4718 sets it up (the lists, the ids, the tuning values and two copies of the
-// pose table); func_001A4B30 blends the pose at 0x3E0 with the one at 0x4A0 into 0x560.
+// 0x5F: InitPairController sets it up (the lists, the ids, the tuning values and two copies of the
+// pose table); BlendPairControllerPose blends the pose at 0x3E0 with the one at 0x4A0 into 0x560.
 struct PairController : PlacedObject {
     s32 id2D0;  // 0x2D0: -1 for none
     s32 id2D4;  // 0x2D4
@@ -77,7 +77,7 @@ struct PairController : PlacedObject {
     ObjectCreator* target;  // 0x358
     union {
         PairedObject* head35C;
-        u8 list35C[0x368 - 0x35C];  // lists (func_00152438 sets their element size)
+        u8 list35C[0x368 - 0x35C];  // lists (SetListLinkOffset sets their element size)
     };
     union {
         PairedObject* head368;
@@ -102,7 +102,7 @@ struct PairController : PlacedObject {
     s32 finishedCount; // 0x3C4
     u8 pad3C8[0x3D0 - 0x3C8];
     union {
-        AlignedQuad q3D0;  // 0x3D0: set from D_00275C50
+        AlignedQuad q3D0;  // 0x3D0: set from g_unitXQuad
         BlendMotion kin;  // 0x3D0: the blend's weight, speed and acceleration
     };
     f32 poseA[48];  // 0x3E0
@@ -122,7 +122,7 @@ struct PairController : PlacedObject {
     f32 nextAttachTime; // 0x640
     f32 blendedSpeed; // 0x644: the speed blended from the two blend values
     f32 blendedTurn; // 0x648: the turn rate blended from the two blend values
-    s32 id64C;  // 0x64C: -1 for none; the state func_001A4B30 compares
+    s32 id64C;  // 0x64C: -1 for none; the state BlendPairControllerPose compares
     s32 state;  // 0x650: -1 for none; the state machine's state
     f32 stateStartTime; // 0x654
     // 0x658: the step sequence state 1, 3 or 5 shows in the typed-text caption box (found by id

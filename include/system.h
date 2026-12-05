@@ -16,7 +16,7 @@
 
 // sync: waits until every earlier load and store has completed. An interrupt handler ends with
 // it before ei (SyncAndEnableInterrupts); alone it follows a write to a device or a system call
-// whose effects the code must see (func_001F6D40's wrappers, func_00202478, func_00210C38).
+// whose effects the code must see (DisableInterruptCause's wrappers, DefineDrawEnvironment, StartBlockChainToScratchpad).
 static __inline__ void Sync(void)
 {
     __asm__ volatile("sync");
@@ -31,7 +31,7 @@ static __inline__ void SyncAndEnableInterrupts(void)
 
 // mfc0 r, $12: the COP0 Status register, read into the register of the value that keeps it
 // (bit 16, EIE, says whether interrupts are enabled: the four wrappers of system_calls.cpp and
-// func_00204EC8 disable them around their call only when it is set).
+// RefreshPadFrames disable them around their call only when it is set).
 static __inline__ u32 ReadCop0Status(void)
 {
     u32 r;
@@ -51,7 +51,7 @@ static __inline__ u64 ReadCop0Count(void)
 }
 
 // mtc0 n, $6; sync.p: sets the TLB's Wired register (COP0 $6), the number of entries a random
-// replacement never overwrites, and waits for the pipeline. Only the TLB set-up func_001FAA00
+// replacement never overwrites, and waits for the pipeline. Only the TLB set-up SetUpTlbEntries
 // uses it, once with 0 and once with the count it wrote; it is one of the two system sequences
 // AGENTS.md lets a helper hold although it occurs in one function only (docs/ASM_CLASSIFICATION.md,
 // "Two kernel-library functions examined").
@@ -62,7 +62,7 @@ static __inline__ void SetTlbWired(u32 n)
 
 // li $3, -0x2F; syscall: the kernel's call for the current thread's id from an interrupt
 // handler (the negative number is the interrupt-context form). Its result is in $v0, which the
-// caller keeps from there (func_001F71D0 copies it with daddu), so the value is bound to $2.
+// caller keeps from there (QueueThreadRequest copies it with daddu), so the value is bound to $2.
 // The other of the two one-function system sequences (see SetTlbWired).
 static __inline__ s32 CurrentThreadIdFromInterrupt(void)
 {

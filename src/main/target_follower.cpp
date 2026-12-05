@@ -41,7 +41,7 @@ struct ObjectLink;
 
 // The target follower (class 0x47), the entry-table object (0x64) and the followable object
 // (0x2A). Its .data runs from 0x2629C8 to 0x262A30: the current follower, the two link tables of
-// class 0x47 and the two floats func_0016D490 reads. Its .rodata, from 0x24A7F0, is the jump
+// class 0x47 and the two floats LaunchPoolItemAtTarget reads. Its .rodata, from 0x24A7F0, is the jump
 // tables and FLT_MAX literals of its VU0 functions.
 
 TargetFollower* g_currentTargetFollower = 0;

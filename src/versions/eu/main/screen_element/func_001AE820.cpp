@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 extern f32 D_eu_0027939C;
 // PAL lays the object out 0x310 bytes later from color on, calls one more setter
-// (func_eu_001374E0), reads a PAL-only float, has a 0xC0 buffer, passes a fourth argument to func_0015DB28 and uses its own func_eu_0015E7E0.
+// (func_eu_001374E0), reads a PAL-only float, has a 0xC0 buffer, passes a fourth argument to InitTextReader and uses its own func_eu_0015E7E0.
 void SetTextLayoutVerticalPlacement(void* out, s32 flag);
 void* InitTextReader(void* out, void* p, void* handle, s32 extra);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);

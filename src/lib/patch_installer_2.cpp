@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's second patch installer, its own object from 0x1F9EE8 to 0x1FA068, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (func_001F9EE8, func_001F9EF8, func_001F9F40, original assembly: config/us/original_asm.tsv),
-// which only func_001F9FB8 calls; the word copy func_001F9F08 that the table D_00277998 hands
-// the kernel; func_001F9F50, which checks a field of a kernel word through the stubs 0x4B and
-// 0x4A; and the installer func_001F9FB8, which, when that check passes, copies the code
-// D_002771F0 to 0x80074000 and sets the handlers D_00277998 lists. Its .data is the code and the
+// (SetSystemCallHandlerSecondPatch, CopyKernelWordsSyscallSecondPatch, RunSyscall5BSecondPatch, original assembly: config/us/original_asm.tsv),
+// which only InstallSecondKernelPatch calls; the word copy CopyKernelWordsSecondPatch that the table g_secondKernelPatchHandlers hands
+// the kernel; IsSecondKernelPatchNeeded, which checks a field of a kernel word through the stubs 0x4B and
+// 0x4A; and the installer InstallSecondKernelPatch, which, when that check passes, copies the code
+// g_secondInstallerCode to 0x80074000 and sets the handlers g_secondKernelPatchHandlers lists. Its .data is the code and the
 // table.
 #include "common.h"
 #include "asm_func.h"

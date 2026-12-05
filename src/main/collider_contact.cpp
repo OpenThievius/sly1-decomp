@@ -23,7 +23,7 @@
 
 // Contacts between colliders: the friction and bounce of a pair of surface kinds, the pooled
 // contact chains, the searches over a collider's edges, and class 0x03's contact method
-// (func_00187F40) with the routines it runs, most of them VU0 assembly.
+// (CollideColliderParts) with the routines it runs, most of them VU0 assembly.
 
 // A surface kind's weight and value; a pair's number is the sum of the values over the sum of
 // the weights.
@@ -88,7 +88,7 @@ f32 GetSurfacePairBounce(SurfacePair* p)
     return r;
 }
 
-// A pooled contact as func_00185D20 fills it: two ends of 0x40 bytes (the body and the part, a
+// A pooled contact as CreatePooledContact fills it: two ends of 0x40 bytes (the body and the part, a
 // surface number, the point and its two transforms), the normal, then the numbers.
 struct PooledEnd {
     Collider* body;         // 0x00
@@ -327,9 +327,9 @@ extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 // An edge of a collision mesh (CollisionMesh::edges): its two vertex indices first.
 
 // A face of a collision mesh (CollisionMesh::faces, 0x20 bytes): its plane, then flags (8 marks a face
-// func_00186BA8 has tried).
+// CreateMeshPairContacts has tried).
 
-// A 0x70-byte hit func_0013DFD8 fills (CollectEdgeContacts, func_00187C28) and GroupEdgesByKey
+// A 0x70-byte hit CollectTreeNodeSpans fills (CollectEdgeContacts, AddSweptPartMeshContact) and GroupEdgesByKey
 // sorts: four quads, two floats, two words, the edge it came from and a link.
 
 typedef char check_MeshHit[sizeof(MeshHit) == 0x70 ? 1 : -1];
@@ -357,7 +357,7 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, u8* ctx, s32 cap, MeshH
     return total;
 }
 
-// A face a sweep may hit, in the list func_00186568 is given (12 bytes each).
+// A face a sweep may hit, in the list CollectMeshEdgeHitsFromFaces is given (12 bytes each).
 struct FaceRef {
     MeshFace* face;         // 0x00
     u8 pad04[0x0C - 4];
@@ -760,7 +760,7 @@ static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 // marks each listed face whose bounding sphere and plane the sphere reaches (0x10), records a
 // face hit where the tree's spans through the sphere along the normal find the face (0x80), then
 // the edge hits of the marked faces not hit whole (0x20), keeping the vertex hits found on the
-// way, and last the vertex hits no edge hit ends at. The list comes from func_0013E430 when no
+// way, and last the vertex hits no edge hit ends at. The list comes from QueryPlaneTreePoint when no
 // cursor is given. The marks are cleared on the way out.
 s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceRef* list, FaceRef* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out)
 {
@@ -1115,7 +1115,7 @@ s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOu
     return 1;
 }
 
-// func_00187E88's locals: the support point, the sphere hit, its distance and the contact's.
+// AddSweptPartSphereContact's locals: the support point, the sphere hit, its distance and the contact's.
 struct SphereHitFrame { s32 a[4]; s32 b[4]; f32 fa; f32 fb; s32 pad[2]; };
 
 // Contact of a part against a sphere: intersects the segment of the part's motion with the

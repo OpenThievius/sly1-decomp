@@ -44,7 +44,7 @@ struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
 // The GS register TEX0 an image or palette record keeps (ImageRecord at 0x18, PaletteRecord
-// at 0x10), as func_00168E78 and func_00168FB0 fill it: the base, width and format, the size
+// at 0x10), as BuildPaletteTexRegister and BuildImageTexRegister fill it: the base, width and format, the size
 // as powers of two, then the palette's base, format and load mode.
 
 void BeginImageTransfer(u32 dbp, u32 dbw, u32 dpsm, u64 rrw, u32 rrh, s32 x, void* ctx);
@@ -65,7 +65,7 @@ extern DmaChannel* g_gifChannel;
 extern s32 g_imageRecordCountA;
 extern s32 g_imageRecordCountB;
 
-// The start of what a queue entry copies: two GIF tags whose words func_001694A0 marks (bit
+// The start of what a queue entry copies: two GIF tags whose words SubmitMeshQueueEntry marks (bit
 // 15) when the entry has a flag.
 
 extern s32 g_imageRecordCountB;

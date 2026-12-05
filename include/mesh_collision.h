@@ -16,23 +16,23 @@ struct MeshEdge {
         };
         s16 v[2];           // 0x00
     };
-    s16 face[2];            // 0x04: the faces on either side (func_00186BA8)
-    MeshEdge* next;         // 0x08: the next edge of a face's list (func_00186568)
+    s16 face[2];            // 0x04: the faces on either side (CreateMeshPairContacts)
+    MeshEdge* next;         // 0x08: the next edge of a face's list (CollectMeshEdgeHitsFromFaces)
     u8 pad0C[0x10 - 0xC];
 };
 
 // A face of a collision mesh (CollisionMesh::faces, 0x20 bytes): its plane, then flags (8 marks a face
-// func_00186BA8 has tried).
+// CreateMeshPairContacts has tried).
 struct MeshFace {
     Vec4 normal;           // 0x00
     f32 dist;               // 0x10
-    MeshEdge* edges;        // 0x14: the edges that bound it, linked by next (func_00186568)
+    MeshEdge* edges;        // 0x14: the edges that bound it, linked by next (CollectMeshEdgeHitsFromFaces)
     u8 pad18[0x1C - 0x18];
-    u16 flags;              // 0x1C: 1 the face may be hit, 2 its edges are collected (func_00186568)
+    u16 flags;              // 0x1C: 1 the face may be hit, 2 its edges are collected (CollectMeshEdgeHitsFromFaces)
     u16 ref;                // 0x1E: the point (of the mesh's points) the plane passes through
 };
 
-// A 0x70-byte hit func_0013DFD8 fills (CollectEdgeContacts, func_00187C28) and GroupEdgesByKey
+// A 0x70-byte hit CollectTreeNodeSpans fills (CollectEdgeContacts, AddSweptPartMeshContact) and GroupEdgesByKey
 // sorts: four quads, two floats, two words, the edge it came from and a link.
 struct MeshHit {
     Vec4 r0;               // 0x00
@@ -44,7 +44,7 @@ struct MeshHit {
     u8 pad48[0x50 - 0x48];
     union {
         s32 i50;            // 0x50
-        MeshFace* face50;   // 0x50: the face crossed at the entry (func_0013DFD8; AddSweptPartMeshContact pushes along its plane); func_00186BA8's faces either side of the hit
+        MeshFace* face50;   // 0x50: the face crossed at the entry (CollectTreeNodeSpans; AddSweptPartMeshContact pushes along its plane); CreateMeshPairContacts's faces either side of the hit
     };
     union {
         s32 i54;            // 0x54

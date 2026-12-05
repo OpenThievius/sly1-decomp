@@ -49,10 +49,10 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
 
-// Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is func_0017ABE8's FLT_MAX literal
+// Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is SetJetpackMode's FLT_MAX literal
 // at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34, in retail's order.
 
-// The float func_0017AF38 reads as zero; the word after it is padding before the link table.
+// The float UpdateClockwerkBoss reads as zero; the word after it is padding before the link table.
 f32 g_clockwerkFourthBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[26] = {
@@ -749,7 +749,7 @@ void StartClockwerkBoss(ClockwerkBoss* self)
 static inline f32 MaxF(f32 a, f32 b) { return a >? b; }
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
-// Mode 0 stores its weights unscaled and then scales them by 1 - D_00263AC0 in place: the
+// Mode 0 stores its weights unscaled and then scales them by 1 - g_clockwerkFourthBlendWeight in place: the
 // stores before the scaling stay until flow2, so the remainder's product takes k's register.
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 {

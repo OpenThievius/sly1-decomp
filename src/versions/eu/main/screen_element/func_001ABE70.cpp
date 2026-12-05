@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's InitGauge (US func_001ABE70) with its fields moved: the font, the grid from the episode,
+// PAL's InitGauge (US InitGauge) with its fields moved: the font, the grid from the episode,
 // the bar and letter places and the cell count. D_eu_002636F0 is PAL's g_saveData and
 // D_eu_0027DB00 .. D_eu_0027DB0C are PAL's gauge bar constants.
 extern GameProgress* D_eu_002636F0;

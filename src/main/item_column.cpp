@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The item column, 0x14ABD0 to 0x14B0C0 (no .rodata, .data or .bss of its own): a screen
-// element (its method table D_00218720) that stacks four items, their set-up, update, slide,
+// element (its method table g_stackedCaptionGroupMethods) that stacks four items, their set-up, update, slide,
 // draw, resize and clear, and PostItemColumnEntry. Its edges are not proved by retail, only by
 // the change of role: the camera's controllers before it (camera_controller.cpp) and the
 // symmetric solve after it (symmetric_solve.cpp). The functions from 0x14A7B8 to 0x14B6A8 read
@@ -34,7 +34,7 @@
 extern f32 g_timeScale;
 
 // Initialiser of the item column: a screen element that owns four items of the item's method
-// table (D_00218330), each initialised.
+// table (g_buttonHintElementMethods), each initialised.
 void InitItemColumn(StackedCaptionGroup* self)
 {
     u32 n;

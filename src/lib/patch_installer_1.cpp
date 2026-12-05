@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's first patch installer, its own object from 0x1F6EE0 to 0x1F7020, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (func_001F6EE0, func_001F6EF0, func_001F6F38, original assembly: config/us/original_asm.tsv),
-// which only func_001F6F48 calls; the word copy func_001F6F00 that the table D_002770E8 hands
-// the kernel; and the installer func_001F6F48, which, unless the hardware word at 0x10001810
-// has bit 8 set, copies the code D_00276980 to 0x80076000 and D_002770C0 to 0x82000 and sets
-// the handlers D_002770E8 lists. Its .data is the two pieces of code and the table.
+// (SetSystemCallHandlerFirstPatch, CopyKernelWordsSyscallFirstPatch, RunSyscall5BFirstPatch, original assembly: config/us/original_asm.tsv),
+// which only InstallFirstKernelPatch calls; the word copy CopyKernelWords that the table g_kernelPatchHandlers hands
+// the kernel; and the installer InstallFirstKernelPatch, which, unless the hardware word at 0x10001810
+// has bit 8 set, copies the code g_firstKernelPatchCode to 0x80076000 and g_secondKernelPatchCode to 0x82000 and sets
+// the handlers g_kernelPatchHandlers lists. Its .data is the two pieces of code and the table.
 #include "common.h"
 #include "asm_func.h"
 

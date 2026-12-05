@@ -85,8 +85,8 @@ extern "C" f32 Cosine(f32 x);
 extern "C" f32 Cosine(f32 x);
 
 // The file's .data, 0x2640B0 to 0x264230, in retail's order. GCC puts an object of eight bytes
-// or more on 8, so the words after D_00264128, D_00264154 and D_00264190 are padding: the three
-// vectors at 0x264160 are on 16 (Vec4; func_00128018 loads D_00264180 with lqc2).
+// or more on 8, so the words after g_walkerButtonPressWindow, g_modeWalkerRotationSpring and g_modeWalkerLaunchApexHeight are padding: the three
+// vectors at 0x264160 are on 16 (Vec4; TransformPointBetweenFrames loads g_modeWalkerLaunchPoint with lqc2).
 ObjectLink g_modeWalkerLinks[10] = {
     { 0, 0x35D, 0xBB8 }, { 4, 0x363, 0xBC0 }, { 4, 0x364, 0xBC4 }, { 4, 0x60, 0xBCC }, { 4, 0x365, 0xBC8 },
     { 2, 0x161, 0x588 }, { 2, 0x162, 0x58C }, { 2, 0x163, 0x590 }, { 4, 0x160, 0x584 }, { 7, 0x366, 0xC08 }
@@ -165,8 +165,8 @@ struct PadStick {
     f32 x;                  // 0x40
     f32 y;                  // 0x44
     u8 pad48[0xA8 - 0x48];
-    u16 held;               // 0xA8: func_00181078 tests 0x80
-    u16 pressed;            // 0xAA: func_00181078 tests and clears 0x40
+    u16 held;               // 0xA8: ControlModeWalker tests 0x80
+    u16 pressed;            // 0xAA: ControlModeWalker tests and clears 0x40
 };
 
 extern AimReticle g_spinningSpriteElement;

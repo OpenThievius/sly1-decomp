@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0 The rest of the MPEG library's decoder, from 0x20DEE8
-// to 0x2115C0, built whole (config/us/files.tsv): the IPU's control (func_0020DEE8), the slice and
-// macroblock layer that drives the IPU's decoding (func_0020DF10 to func_0020EF70), the IPU's
-// commands and its bit reading (func_0020F0C0 to func_0020F5B8), the picture header and its
-// extensions, dispatched through the table D_00250430 (func_0020F708 to func_00210090), the
-// pictures' output and their buffers (func_00210160 to func_00210A80), and the colour conversion by
-// DMA and its interrupt handlers (func_00210C38 to func_00211348). Its start is exact: the
+// to 0x2115C0, built whole (config/us/files.tsv): the IPU's control (SetIpuMpeg1Mode), the slice and
+// macroblock layer that drives the IPU's decoding (WaitIpuDecodeDone to ReadMotionVector), the IPU's
+// commands and its bit reading (SendIpuCommand to ReadIpuBits), the picture header and its
+// extensions, dispatched through the table g_mpegExtensionHandlers (FindNextStartCode to DecodePictureData), the
+// pictures' output and their buffers (OutputPictureIfDecoded to OutputFieldPicturePair), and the colour conversion by
+// DMA and its interrupt handlers (StartBlockChainToScratchpad to ConvertPictureColours). Its start is exact: the
 // hand-written prediction object ends at 0x20DEE8, and this file's .rodata starts at 0x250300 and
 // its .data at 0x27B040, after src/lib/mpeg_macroblock.cpp's. Its end is chosen: the bit reader of
 // src/lib/mpeg_bit_reader.cpp follows, which nothing here calls. Its .rodata is its messages and
-// the extension table, its .data the IPU commands' table D_0027B040 and the table D_0027B068 (which
-// ends at 0x27B0A8, before the padding to the IPU library's .data), its .bss func_00210C38's
+// the extension table, its .data the IPU commands' table g_ipuCommandWindowInvalid and the table D_0027B068 (which
+// ends at 0x27B0A8, before the padding to the IPU library's .data), its .bss StartBlockChainToScratchpad's
 // buffer. One file between those edges, with no evidence of a boundary inside it; it could be
 // several. Written for this project from retail's code.
 #include "common.h"
@@ -30,7 +30,7 @@ void SetIpuMpeg1Mode(u32 value)
     *setting = result;
 }
 
-void WaitIpuCommandDone(MpegDecoder* o); // stays void: retail returns a value, but declared so func_0020DF10 and func_0020F708 differs in registers
+void WaitIpuCommandDone(MpegDecoder* o); // stays void: retail returns a value, but declared so WaitIpuDecodeDone and FindNextStartCode differs in registers
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 
@@ -551,7 +551,7 @@ void ReadMotionVector(MpegDecoder* self, MpegMotionVector* n, s32* out, s32 p3, 
 u32 g_ipuCommandWindowInvalid[10] = { 0x1, 0x1, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1 };
 
 // Writes a command to the IPU's command register 0x10002000 and records what its kind leaves in the
-// bit window (D_0027B040).
+// bit window (g_ipuCommandWindowInvalid).
 void SendIpuCommand(MpegDecoder* obj, u32 value)
 {
     u32 index = value >> 28;
@@ -720,7 +720,7 @@ u32 ReadIpuBits(MpegDecoder* obj, s32 a1)
     return v;
 }
 
-void WaitIpuCommandDone(MpegDecoder* self); // stays void: retail returns a value, but declared so func_0020DF10 and func_0020F708 differs in registers
+void WaitIpuCommandDone(MpegDecoder* self); // stays void: retail returns a value, but declared so WaitIpuDecodeDone and FindNextStartCode differs in registers
 void SkipIpuBits(MpegDecoder* s0, u32 s1);
 s32 PeekIpuBits(MpegDecoder* obj, s32 a1);
 // Aligns the IPU's bit stream to a byte and skips to the next start code prefix 0x000001.
@@ -1329,7 +1329,7 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* node, s64* out1, s64*
     *out4 = ((s64)node->progressiveSequence << 8) | (node->pictureType | ((s64)node->progressiveFrame << 7) | ((s64)node->topFieldFirst << 6) | ((s64)node->repeatFirstField << 5) | ((s64)node->pictureStructure << 3));
 }
 
-// A table of 16 words by a 4-bit code, which func_00210970 reads.
+// A table of 16 words by a 4-bit code, which OutputFramePicture reads.
 u32 D_0027B068[16] = { 0x2, 0x0, 0x2, 0x0, 0x2, 0x3, 0x2, 0x3, 0x0, 0x0, 0x0, 0x0, 0x2, 0x4, 0x0, 0x6 };
 u32 D_0027B0A8[2] = { 0 };
 
@@ -1417,7 +1417,7 @@ void OutputFieldPicturePair(MpegDecoder* c, MpegPicture* a, MpegPicture* b, s32 
 
 }
 
-// The DMA chain func_00210C38 builds, which only it reads.
+// The DMA chain StartBlockChainToScratchpad builds, which only it reads.
 static u8 g_blockChainTags[0x200];
 
 extern "C" s32 DisableInterrupts(void);
@@ -1499,7 +1499,7 @@ void ConvertSmallPictureColours(MpegDecoder* self, u32 a1, u32 a2)
     while (*(volatile s32*)0x10002010 < 0) { }
 }
 
-// The record of a decode's input transfer in chunks of 0x3FF quadwords (func_00211090 fills it).
+// The record of a decode's input transfer in chunks of 0x3FF quadwords (ConvertLargePictureColours fills it).
 struct ColourOutputTransfer {
     volatile s32 done;      // 0x00: the chunks done
     s32 error;              // 0x04: set when the IPU was still busy

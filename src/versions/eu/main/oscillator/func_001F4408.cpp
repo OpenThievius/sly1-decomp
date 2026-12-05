@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL picks the element D_eu_00263710 (32 bytes each) of the table at D_00247AD0 + 0x80 for the first call.
+// PAL picks the element D_eu_00263710 (32 bytes each) of the table at g_hideoutLevelKey + 0x80 for the first call.
 extern s32 D_eu_00263710;
 void BeginLevelExit(s32 flag, s32 fadeStyle)
 {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x34 (descriptor D_0021B2D8, 0x5B0 bytes), a collidable object that only reacts to some
+// Class 0x34 (descriptor g_idFilterObjectClass, 0x5B0 bytes), a collidable object that only reacts to some
 // objects: two lists of ids (object ids, then class ids) say which, and whether the lists are
-// what it accepts or what it leaves out (slot 56, func_0012FA88, answers for an object). At set-up
-// it takes the placement of a child object (func_0012F8C8, slot 16) or finds an object by id,
-// and slot 17 (func_0012F9B8) hands that placement on to an object it keeps at +0x5A0. Written
+// what it accepts or what it leaves out (slot 56, TestIdFilterMatch, answers for an object). At set-up
+// it takes the placement of a child object (StartIdFilterObject, slot 16) or finds an object by id,
+// and slot 17 (UpdateIdFilterObject) hands that placement on to an object it keeps at +0x5A0. Written
 // for this project from what retail's code does (config/us/classes.tsv;
 // src/main/placed_object.cpp).
 //
@@ -16,8 +16,8 @@
 
 struct IdFilterObject : Collider {
     s32 acceptsListed;      // 0x550: 1 when the lists name what it reacts to, 0 when they name what it leaves out
-    ObjectIdList objectIds;        // 0x554: object ids (func_0012FCB0)
-    ObjectIdList classIds;        // 0x568: class ids (func_0012FCD0)
+    ObjectIdList objectIds;        // 0x554: object ids (AddIdFilterObjectId)
+    ObjectIdList classIds;        // 0x568: class ids (AddIdFilterClassId)
     u8 pad57C[0x580 - 0x57C];
     s32 mode;               // 0x580: 1 when f590 holds a position taken from the one child, 2 when it holds the
                             // object that was found by id

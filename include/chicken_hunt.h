@@ -23,7 +23,7 @@ struct ChickenHuntPair {
     }
 };
 
-// One set of 44 words (0xB0 bytes); the constructor copies D_00249F00 into both.
+// One set of 44 words (0xB0 bytes); the constructor copies g_defaultChickenHuntParams into both.
 struct __attribute__((aligned(16))) ChickenHuntParams {
     s32 w[0x11];
     ChickenHuntPair waitFrom;   // 0x44: the low and high wait at an empty fill, and
@@ -44,10 +44,10 @@ struct ChickenHuntTimerState {
     }
 };
 
-// The table at +0x2E0: an object, two things found from it, a key (func_0014CF30 clears the
-// key of a slot whose object goes away; func_0014CBA8 starts an animation player into it).
-// func_0014CBA8 hands a free slot to the pool's chosen agent (Chicken::slot), which
-// clears `taken` when it is done with it (func_0014BD38, func_0014BF88 through BombRooster::slot).
+// The table at +0x2E0: an object, two things found from it, a key (HandleChickenHuntManagerNotification clears the
+// key of a slot whose object goes away; ReleaseChickenAtRandomSpawn starts an animation player into it).
+// ReleaseChickenAtRandomSpawn hands a free slot to the pool's chosen agent (Chicken::slot), which
+// clears `taken` when it is done with it (EnterChickenState, EnterBombRoosterState through BombRooster::slot).
 struct ChickenHuntSpawn {
     union {
         s32 id;             // 0x00: the object's id, until PostLoad finds it
@@ -92,12 +92,12 @@ struct ChickenHuntManager : PlacedObject {
     u8 pad468[0x470 - 0x468];
     union {
         ChickenHuntTimerState timer;      // 0x470
-        f32 poly[3];        // 0x470: coefficients (func_0014C138)
+        f32 poly[3];        // 0x470: coefficients (StartChickenHuntManager)
     };
     u8 pad47C[0x480 - 0x47C];
     ChickenHuntParams params0;       // 0x480
     ChickenHuntParams params1;       // 0x530
-    f32 blend[44];          // 0x5E0: the blend of the two sets (func_0014C138)
+    f32 blend[44];          // 0x5E0: the blend of the two sets (StartChickenHuntManager)
     s32 setIndex;           // 0x690
     u8 pad694[0x6A0 - 0x694];
 };

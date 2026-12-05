@@ -38,7 +38,7 @@ struct TrailRing {
         Vec4 ageAlphaCurve;        // 0x50: the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
     };
     TrailPoint elems[0x40]; // 0x60
-    Vec4 lastPos;          // 0xC60: the position of the last update (func_001C29F8)
+    Vec4 lastPos;          // 0xC60: the position of the last update (AddTrailPoint)
     Mat3 lastRot;          // 0xC70: and its rotation
 };
 typedef char check_TrailRing[sizeof(TrailRing) == 0xCA0 ? 1 : -1];

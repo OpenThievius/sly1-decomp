@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1A7FE8 to 0x1AA268, built whole (config/us/files.tsv): the object pool
-// (class 0x8C, from its init method func_001A7FE8), the agent of class 0x0D, and the set-up,
-// update and drawing of the 37 screen elements (func_001A9C68 ... func_001AA1F0), whose objects
-// it defines. Its .rodata is the FLT_MAX literal of func_001A7FE8 (0x24CBC4); its .data
-// (0x26C3E0 to 0x274398) is the per-element placement table D_0026C3E0, then the 37 screen
-// objects, uninitialised (zero, filled at run time by func_001A9C68), which GCC puts at the end
+// (class 0x8C, from its init method InitObjectPool), the agent of class 0x0D, and the set-up,
+// update and drawing of the 37 screen elements (InstallScreenElements ... InitScreenElement), whose objects
+// it defines. Its .rodata is the FLT_MAX literal of InitObjectPool (0x24CBC4); its .data
+// (0x26C3E0 to 0x274398) is the per-element placement table g_elementPlaces, then the 37 screen
+// objects, uninitialised (zero, filled at run time by InstallScreenElements), which GCC puts at the end
 // of the file's .data in definition order. Its name is ours, after its first and largest family,
 // the object pool.
 #include "common.h"
@@ -239,8 +239,8 @@ ElementPlaceTable g_elementPlaces = {
     0,
 };
 
-// The 37 screen objects, in address order (D_002486B0 lists them in another order). They have
-// no initialiser: func_001A9C68 installs their tables at run time.
+// The 37 screen objects, in address order (g_screenElements lists them in another order). They have
+// no initialiser: InstallScreenElements installs their tables at run time.
 CounterCaption g_livesCaption;
 CounterCaption g_clueBottleCaption;
 CounterCaption g_keyCountCaption;

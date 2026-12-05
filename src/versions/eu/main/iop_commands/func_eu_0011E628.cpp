@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sends the message 0x5B with no data through func_0011D968 (PAL address 0011D9D8).
+// Sends the message 0x5B with no data through SendIopCommandAndWait (PAL address 0011D9D8).
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
 
 void GetIopRingBlockIndex(void)

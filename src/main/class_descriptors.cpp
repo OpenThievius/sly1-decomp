@@ -261,7 +261,7 @@ struct WorldListedObject;
 struct ZeroPair;
 struct ZoneCollider;
 
-// D_00219600: an attachment's table, then the base tables of the four families of animation
+// g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation
 // curves (anim_curve.h), in the order of their factories; nothing refers to those four.
 struct AttachmentAndCurveBases {
     AttachmentMethods attachment;        // 0x00
@@ -879,7 +879,7 @@ extern const ClassDescriptor<72> g_effectOwnerClass = { &g_colliderClass, 0x1E, 
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-// The effect kinds' tables of functions (func_0019E908 returns one per kind); their functions
+// The effect kinds' tables of functions (GetEffectKindTable returns one per kind); their functions
 // are in src/main/effect.cpp.
 extern const Fn_Table g_basicEffectMethods[8] = { (Fn_Table)InitEffect, 0, 0, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
 extern const Fn_Table g_fallingEffectMethods[8] = { (Fn_Table)InitFallingEffect, 0, 0, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffectWithImpact, (Fn_Table)HandleEffectContact };

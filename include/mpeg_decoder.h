@@ -2,7 +2,7 @@
 // The MPEG library's decoder (src/lib/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the
 // game's code calls it by, and the decoder state that handle keeps at +0x40. The fields are the
 // ones the library's functions read; the state's first words are also the table of callbacks
-// (func_0020B168 sets one, func_0020B190 runs one), and its last pointer leads back to the
+// (SetMpegCallback sets one, RunMpegCallback runs one), and its last pointer leads back to the
 // handle. Written for this project from what retail's code does.
 #ifndef MPEG_DECODER_H
 #define MPEG_DECODER_H
@@ -13,7 +13,7 @@ struct MpegHandle;
 struct MpegDecoder;
 struct MpegMessage;
 
-// The IPU and its DMA channels as func_002118A0 saves them (and func_00211988 restores them): the
+// The IPU and its DMA channels as SaveIpuDmaChannels saves them (and RestoreIpuDmaChannels restores them): the
 // input channel's address, tag address, quadword count and control, the output channel's
 // address, count and control, then the IPU's bit position and control registers.
 struct IpuDmaState {
@@ -29,7 +29,7 @@ struct IpuDmaState {
 };
 
 // The ring the decoder allocates its work memory from: the area, how big it is, where the next
-// allocation starts and the mark func_0020B258 sets and func_0020B268 returns to.
+// allocation starts and the mark MarkMpegRing sets and RewindMpegRingToMark returns to.
 struct MpegRing {
     u32 start;              // 0x00
     u32 size;               // 0x04
@@ -37,7 +37,7 @@ struct MpegRing {
     u32 mark;               // 0x0C
 };
 
-// A callback of the decoder's table: func_0020B190 runs the one at an index with its argument.
+// A callback of the decoder's table: RunMpegCallback runs the one at an index with its argument.
 typedef s32 (*MpegCallbackFn)(MpegHandle*, MpegMessage*, s32);
 struct MpegCallback {
     MpegCallbackFn fn;      // 0x00
@@ -96,7 +96,7 @@ struct MpegStreamEntry {
 };
 
 // The two words the decoder keeps for one picture it outputs: its time stamps and the flags of
-// its structure (func_00210160's FillPictureOutputInfo writes them).
+// its structure (OutputPictureIfDecoded's FillPictureOutputInfo writes them).
 struct MpegPictureInfo {
     s64 pts;                // 0x00
     s64 dts;                // 0x08
@@ -108,7 +108,7 @@ struct MpegPictureInfo {
 struct MpegHandle {
     s32 pictureWidth;       // 0x00: the size the picture buffers were laid out for
     s32 pictureHeight;      // 0x04
-    s32 pictureIndex;       // 0x08: the output picture's number, cleared by func_0020B0C0 (the reset)
+    s32 pictureIndex;       // 0x08: the output picture's number, cleared by ResetMpegDecoder (the reset)
     u8 pad0C[0x10 - 0x0C];
     MpegPictureInfo info[2];  // 0x10: the first picture (or field) and the second field
     MpegDecoder* decoder;   // 0x40
@@ -117,7 +117,7 @@ struct MpegHandle {
 // A picture buffer of the decoder, in three views of each of its three frames (the frame, its
 // top field, its bottom field): its address, its size in pixels and in macroblocks, its time
 // stamps, whether it has been decoded, and the sequence's and picture's parameters that were in
-// force when it was (func_002101F0, where SelectPictureBuffer fills them in).
+// force when it was (SelectPictureBuffer, where SelectPictureBuffer fills them in).
 struct MpegPicture {
     u32 address;            // 0x00
     s32 width;              // 0x04
@@ -127,7 +127,7 @@ struct MpegPicture {
     u8 pad14[0x18 - 0x14];
     s64 pts;                // 0x18
     s64 dts;                // 0x20
-    s32 decoded;            // 0x28: cleared when the pictures are released (func_0020B110)
+    s32 decoded;            // 0x28: cleared when the pictures are released (ReleaseMpegPictures)
     s32 pictureType;        // 0x2C
     s32 pictureStructure;   // 0x30
     s32 progressiveSequence;  // 0x34
@@ -189,10 +189,10 @@ struct MpegDecoder {
     s32 ended;              // 0x000: the sequence's end code was read
     s32 pending;            // 0x004: pictures decoded and not yet output
     s32 phase;              // 0x008: 0 before the first picture, 1 once one is decoded, 2 once one is output
-    MpegCallback callbacks[7];  // 0x00C: the table func_0020B168 fills in and func_0020B190 runs
+    MpegCallback callbacks[7];  // 0x00C: the table SetMpegCallback fills in and RunMpegCallback runs
     MpegStreamEntry* streamTable;  // 0x044: the demultiplexer's table (0x40 entries)
     s32 streamCount;        // 0x048
-    IpuDmaState dmaState;   // 0x04C: saved and restored around the IPU's use (func_0020C178, func_0020C188)
+    IpuDmaState dmaState;   // 0x04C: saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
     s32 f70;                // 0x070
     u8 pad74[0x078 - 0x074];
     s64 frameDuration;      // 0x078: a frame's time in time-stamp units [inference]: FillPictureOutputInfo
@@ -205,13 +205,13 @@ struct MpegDecoder {
     s32 pictureLimit[3];    // 0x094: how many frames, top fields and bottom fields to decode (-1: all)
     s32 pictureCount[3];    // 0x0A0: how many of each have been decoded
     s32 firstPictureNumber; // 0x0AC
-    s32 convertColours;     // 0x0B0: set by func_0020B058 before it runs the picture loop
+    s32 convertColours;     // 0x0B0: set by DecodeMpegPicture before it runs the picture loop
     s32 outputCentreHorizontal[3];  // 0x0B4: the output picture's display extension
     s32 outputCentreVertical[3];  // 0x0C0
     s32 outputDisplayWidth; // 0x0CC
     s32 outputDisplayHeight;  // 0x0D0
     s32 firstStructure;     // 0x0D4: the first picture's structure
-    u32 outputBuffer;       // 0x0D8: where the picture is written (func_0020B058 sets it)
+    u32 outputBuffer;       // 0x0D8: where the picture is written (DecodeMpegPicture sets it)
     s32 outputWidth;        // 0x0DC
     s32 outputHeight;       // 0x0E0
     s32 outputMacroblocks;  // 0x0E4
@@ -248,7 +248,7 @@ struct MpegDecoder {
     s32 concealmentMotionVectors;  // 0x180
     s32 repeatFirstField;   // 0x184
     s32 progressiveFrame;   // 0x188
-    s32 centreHorizontal[3];  // 0x18C: the picture display extension's offsets (func_0020FF08)
+    s32 centreHorizontal[3];  // 0x18C: the picture display extension's offsets (ReadPictureDisplayExtension)
     s32 centreVertical[3];  // 0x198
     s32 closedGop;          // 0x1A4
     s32 brokenLink;         // 0x1A8
@@ -260,7 +260,7 @@ struct MpegDecoder {
     MpegMacroblock macroblock[2];  // 0x590
     s32 currentMacroblock;  // 0x810
     s32 f814;               // 0x814
-    u32 windowInvalid;      // 0x818: the IPU's setting, as func_0020F0C0 last wrote it
+    u32 windowInvalid;      // 0x818: the IPU's setting, as SendIpuCommand last wrote it
     u32 scratchDestination; // 0x81C: the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;       // 0x820
     u8 pad824[0x828 - 0x824];

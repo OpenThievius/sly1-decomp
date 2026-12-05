@@ -10,16 +10,16 @@
 #include "functions/buffered_stream.h"
 #include "functions/value_pools.h"
 
-// The five pools values are taken from (func_0011C240): func_0011BF70 sets them up, func_0011C040
+// The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
 // empties them all. Built at startup: the compiler's initialiser, constructor and destructor for this
-// file are func_0011C0A8, func_0011C0E8 and func_0011C108 (config/us/generated.tsv).
+// file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (config/us/generated.tsv).
 EntryPool g_valueNodePool;
 EntryPool g_scopePool;
 EntryPool g_keyedValuePool;
 EntryPool g_payloadPool;
 EntryPool g_propertyRefPool;
 
-// The payloads of tags 0x19 and 0x1A as func_0011B258 copies them (ldl/ldr for the first two
+// The payloads of tags 0x19 and 0x1A as CloneScriptValue copies them (ldl/ldr for the first two
 // words: the pool does not align them).
 struct PairPayload { U64P xy; };
 struct TriplePayload { U64P xy; s32 z; };

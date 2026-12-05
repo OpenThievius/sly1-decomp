@@ -2,9 +2,9 @@
 // The MPEG library's hand-written motion compensation, the whole object, 0x20D138-0x20DEE8
 // (config/us/files.tsv): sixteen routines in the EE's 128-bit multimedia instructions that fetch
 // and average a prediction block, whole or half pixel, for each kind of motion (retail's two
-// tables at D_0027B000 and D_0027B020 point to them, func_0020CAF8 calls through them), and the
-// two that add the prediction to the decoded residual and saturate the result (func_0020DE28,
-// func_0020DE88, with their constant at D_0020DED0 in .text). All of it is original assembly
+// tables at g_lumaBlockFunctions and g_chromaBlockFunctions point to them, PredictMacroblock calls through them), and the
+// two that add the prediction to the decoded residual and saturate the result (AddAndClampMacroblock,
+// ClampMacroblock, with their constant at D_0020DED0 in .text). All of it is original assembly
 // (config/us/original_asm.tsv).
 #include "asm_func.h"
 

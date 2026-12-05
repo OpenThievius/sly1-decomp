@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x53 (descriptor D_0021A320, 0x2F0 bytes, flags 0x101), a group of placed objects: it
+// Class 0x53 (descriptor g_objectGroupClass, 0x2F0 bytes, flags 0x101), a group of placed objects: it
 // holds the cells of the objects it loaded (their class ids and their own data come from the
-// level stream, func_00196410). Written for this project from what retail's code does
+// level stream, LoadObjectGroup). Written for this project from what retail's code does
 // (config/us/classes.tsv, docs/DISC.md "Objects").
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset. The group creates class 0x65 objects (func_0011E580 with their id);
+// field at its retail offset. The group creates class 0x65 objects (CreateTypedRecord with their id);
 // those are another family's and stay untyped here.
 #ifndef OBJECT_GROUP_H
 #define OBJECT_GROUP_H
@@ -16,7 +16,7 @@ struct ObjectGroup;
 
 struct LoadStream;  // the level stream an object is loaded from
 
-// An intrusive list head (func_00152438 sets its element size, func_00152440 empties it):
+// An intrusive list head (SetListLinkOffset sets its element size, ClearList empties it):
 // the first cell, the last, the offset of the link inside a cell.
 struct GroupList {
     u32 first;              // 0x00
@@ -33,14 +33,14 @@ struct GroupCell {
     GroupCell* prev;        // 0x0C
 };
 
-// Two words func_00196810 keeps across the copy of the common fields.
+// Two words CopyObjectGroup keeps across the copy of the common fields.
 struct ObjectGroupKeptWords {
     u32 first;
     u32 second;
 };
 
-// 0x53: a list of cells that point at the loaded objects (func_00196410 fills it; copying
-// (func_00196810) makes new cells that point at the copy's objects).
+// 0x53: a list of cells that point at the loaded objects (LoadObjectGroup fills it; copying
+// (CopyObjectGroup) makes new cells that point at the copy's objects).
 struct ObjectGroup : PlacedObject {
     GroupList cells;           // 0x2D0
     ObjectGroupKeptWords kept;            // 0x2DC: restored after the common copy

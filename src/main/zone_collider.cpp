@@ -49,7 +49,7 @@ struct BufferedStream;
 struct Quad16;
 
 // The file's .data, in retail's order: two boxes (the corners 0 and the size -1e8 or 1e8) and
-// the records that point at them, which func_0013E430 reads, then the disc code's sector check
+// the records that point at them, which QueryPlaneTreePoint reads, then the disc code's sector check
 // state (disc_access.cpp uses it; its own .data must start 8-aligned).
 f32 g_planeTreeBelowBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, -100000000.0f, 0.0f, 0.0f, 0.0f };
 f32 g_planeTreeAboveBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 100000000.0f, 0.0f, 0.0f, 0.0f };
@@ -135,7 +135,7 @@ void StartMaskedCollider(MaskedCollider* self)
 }
 
 // A list walk's frame (ListFrame's words) with one more word after it, the flag
-// func_00199C10 reads for each child.
+// GetClueBottleFound reads for each child.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 out; };
 struct ClueBottle;
 
@@ -281,7 +281,7 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 struct AssistController;
 struct PlayingSound;
 
-// The sound a released zone plays (the block at 0x6B4, func_0013DAF0).
+// The sound a released zone plays (the block at 0x6B4, GetMaskedColliderSoundParams).
 struct ZoneSound {
     s32 sound;              // 0x00
     f32 farRange;           // 0x04
@@ -815,8 +815,8 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* a, Vec4* b, s32* groups, s32 ma
     }
 }
 
-// A node of a plane tree: its plane and the two sides (the boxes D_002613D0 and D_002613E0 are
-// such nodes, with a box for a plane); func_0013E430 appends the nodes of the pieces it cuts.
+// A node of a plane tree: its plane and the two sides (the boxes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove are
+// such nodes, with a box for a plane); QueryPlaneTreePoint appends the nodes of the pieces it cuts.
 struct PlaneTreePlane {
     Vec4 normal;           // 0x00
     f32 offset;             // 0x10
@@ -1072,7 +1072,7 @@ void SetZoneMode(TriggerZoneRecord* self, s32 b)
     }
 }
 
-// An entry of TriggerZoneRecord::table14C (func_0013EC00 adds or updates one, func_0013ECB0 applies a
+// An entry of TriggerZoneRecord::table14C (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
 // list of them): an object's id, a key it answers to (-1 any), and the states to set it to.
 struct ZoneTargetEntry {
     s32 id;                 // 0x00
@@ -1149,7 +1149,7 @@ void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* ent, void* arg
 
 struct StepSequence;
 
-// An object queued in a zone (func_0013ED90): the id of the object it goes to and a flag.
+// An object queued in a zone (RunZoneRecordEntries): the id of the object it goes to and a flag.
 struct ZoneQueuedObject { u8 pad[0x40]; s32 key40; s32 flag44; };
 
 // Runs a zone record's queued objects for a mode: seeks the animation players of each (forward or
@@ -1485,7 +1485,7 @@ s32 PassesTriggerFilters(TriggerZone* self, void* arg)
     return 1;
 }
 
-// The vector func_0013F8A0 loads.
+// The vector FindNearestStoredPoint loads.
 extern const Vec4 D_00249DD0 = { 3.4028235e+38f, 0.0f, 0.0f, 0.0f };
 
 ASM_FUNC(func_0013F8A0);

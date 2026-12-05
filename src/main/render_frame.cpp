@@ -2,10 +2,10 @@
 // The render frames, 0x15E6A8 to 0x15F678 (its .data from 0x262280; no .rodata or .bss of its
 // own): the two render frames and their lists, building, closing and submitting a frame's GS
 // and VIF buffers, the code checksum, the render thread and the blit to the display, ending with
-// the static initialiser that sets up the GS and VIF packet writers, D_00262280 and D_002622A8,
-// this file's first .data. Its end is exact (the constructor list names func_0015F658); its start
+// the static initialiser that sets up the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter,
+// this file's first .data. Its end is exact (the constructor list names ResetPacketWriters); its start
 // is not proved by retail, only by the change of role from the fonts and text (font.cpp): the
-// font's .data ends before D_00262280 and its functions read this file's packet writers only as
+// font's .data ends before g_gsPacketWriter and its functions read this file's packet writers only as
 // globals, so the cut could lie from 0x15E5F0 to 0x15E6A8. The name is ours, after its role.
 #include "common.h"
 #include "asm_functions.h"
@@ -185,7 +185,7 @@ extern s32 g_nextBuildFrameIndex;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
 
-// A frame's colour record, as func_0015E6A8 reads it: 64-byte entries whose quadwords at +0x10
+// A frame's colour record, as PackFrameColors reads it: 64-byte entries whose quadwords at +0x10
 // and +0x20 hold colours as four words, a run of colour quadwords, and where the packed colours go.
 struct FrameColorEntry {
     u8 pad00[0x10];
@@ -601,11 +601,11 @@ Quad4* g_buildFrameData = 0;
 s32 g_drawFrameData = 0;
 // size: pointer (lw/sw), 4 bytes before an 8-aligned next label
 RenderFrame* g_buildFrame = 0;
-// size: 12-byte record copied into Slot r20 by func_0015EC68, 4 bytes pad before 16-aligned next label
+// size: 12-byte record copied into Slot r20 by SubmitRenderFrame, 4 bytes pad before 16-aligned next label
 ObjectList g_deferredReleaseListA = {};
-// size: 12-byte record copied into Slot r2C by func_0015EC68, 4 bytes pad before 16-aligned next label
+// size: 12-byte record copied into Slot r2C by SubmitRenderFrame, 4 bytes pad before 16-aligned next label
 ObjectList g_deferredReleaseListB = {};
-// size: 12-byte record copied into Slot r38 by func_0015EC68
+// size: 12-byte record copied into Slot r38 by SubmitRenderFrame
 ObjectList g_deferredReleaseListC = {};
 void* g_lastDmaRefStart = 0;
 // size: s32 (sw), 4-byte label
@@ -614,7 +614,7 @@ u32 g_renderFrameIndex = 0;
 // size: s32 (lw/sw), 4-byte label
 s32 g_nextBuildFrameIndex = 0;
 void* g_drawingFrame = 0;
-// size: func_0015E810 loops 2 records of stride 0x48 (end = base + 0x90)
+// size: InitRenderFrames loops 2 records of stride 0x48 (end = base + 0x90)
 RenderFrame g_renderFrames[2] = {};
 s32 g_frameReadySemaphore = 0;
 // size: pointer (lw/sw), 4-byte label

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: draws each of the 37 elements of D_eu_0024B2F0 (US D_002486B0) whose mode is set (at 0x560,
+// PAL: draws each of the 37 elements of D_eu_0024B2F0 (US g_screenElements) whose mode is set (at 0x560,
 // US 0x250), then the screen fade and the cycling glyph.
 
 extern PalScreenElement* D_eu_0024B2F0[];

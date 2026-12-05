@@ -4,7 +4,7 @@
 // travel-time table its motion steps through. Its end is base_object.cpp's proved start; its
 // start is not proved by retail, only by the change of role from mode_walker.cpp's mode walker
 // (class 0x1A) and its sprite element: none of these functions reads the other side's .data,
-// which follows the code's order (this file's from D_00264230, its link table), and neither
+// which follows the code's order (this file's from g_pathSpeedColliderLinks, its link table), and neither
 // side has .rodata here, so the cut could lie from 0x1821B0 to 0x182470. The name is ours,
 // after its role.
 #include "common.h"

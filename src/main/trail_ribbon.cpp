@@ -36,7 +36,7 @@ void ResetTrailRing(TrailRing* o)
     o->oldest = 0;
 }
 
-// A point's frame as func_001C29F8 steps it from the last placement to the new one.
+// A point's frame as AddTrailPoint steps it from the last placement to the new one.
 struct TrailFrame { Mat3 rot; Vec4 pos; };
 
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }

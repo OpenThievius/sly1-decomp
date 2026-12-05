@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x7E (descriptor D_002177C0, 0x50 bytes), an object with a point of its own, and the
+// Class 0x7E (descriptor g_pointObjectClass, 0x50 bytes), an object with a point of its own, and the
 // four classes under it: 0x7F (0x80), 0x80 (0x70), 0x81 (0x60) and 0x82 (0x60). Written for
 // this project from what retail's code does (config/us/classes.tsv).
 //
@@ -22,15 +22,15 @@ struct __attribute__((aligned(16))) ObjectPoint { f32 x, y, z, w; };
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PointObjectLink { u64 bits; };
 
-// 0x7E: a point, read from the level stream as three floats (func_00192068 through
-// func_00137E70) and moved into and out of another object's frame (func_001920E0,
-// func_00192128 through func_00128018).
+// 0x7E: a point, read from the level stream as three floats (LoadPointObject through
+// ReadBufferedVector3) and moved into and out of another object's frame (ReparentPointObject,
+// ConvertPointObjectPosition through TransformPointBetweenFrames).
 struct PointObject : BaseObject {
     u8 pad34[0x40 - 0x34];
     ObjectPoint pos;        // 0x40
 };
 
-// 0x7F: registers itself in the table D_002626F8 (slots 6, 7); an object id (-1 for none)
+// 0x7F: registers itself in the table g_targetPointList (slots 6, 7); an object id (-1 for none)
 // resolved after loading (slot 15) into an object whose 0x398 it clears.
 struct TargetPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_targetPointList
@@ -47,13 +47,13 @@ struct TargetPoint : PointObject {
     u8 pad78[0x80 - 0x78];
 };
 
-// 0x80: registers itself in the table D_00264088 (slots 6, 7); an object id resolved after
-// loading (slot 16, func_0015A418 with 0x104).
+// 0x80: registers itself in the table g_pointObjects (slots 6, 7); an object id resolved after
+// loading (slot 16, FindFirstObjectById with 0x104).
 struct TargetFindingPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_pointObjects
     f32 radius;             // 0x58: how close the player's flight must pass for him to leap to it (ControlPlayerInAir)
     s32 targetId;           // 0x5C: -1 for none
-    BaseObject* target;     // 0x60: what func_0015A418 returns for targetId
+    BaseObject* target;     // 0x60: what FindFirstObjectById returns for targetId
     u8 pad64[0x70 - 0x64];
 };
 
@@ -65,15 +65,15 @@ struct ListedPointObject : PointObject {
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
-// 0x82: a string read from the level stream after the point (func_00192150 through
-// func_001384A0, which allocates it).
+// 0x82: a string read from the level stream after the point (LoadTextPointObject through
+// ReadBufferedString, which allocates it).
 struct TextPointObject : PointObject {
     u8* text;               // 0x50
     f32 labelAlpha;         // 0x54: the label's alpha, ramped each frame toward the camera-distance
-                            // alpha (lower for all but the nearest point) by func_00134B48; 0.5 when
-                            // the text panel gathers the object (func_00192190, func_00136238)
+                            // alpha (lower for all but the nearest point) by DrawTextPanelMarkers; 0.5 when
+                            // the text panel gathers the object (ResetTextPointToHalf, SetTextPanelOpen)
     f32 labelScale;         // 0x58: the label's font scale, ramped toward the nearest or the other
-                            // label scale by func_00134B48, which scales the label's width, offsets
+                            // label scale by DrawTextPanelMarkers, which scales the label's width, offsets
                             // and padding by it; 0.5 at the same time as labelAlpha
     u8 pad5C[0x60 - 0x5C];
 };

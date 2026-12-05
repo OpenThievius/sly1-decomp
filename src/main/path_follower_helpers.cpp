@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1D8E40 to 0x1D9AC8: five of class 0x19's helpers (the wheels' particles, the laps, the
 // entry markers and the sound), called from UpdatePathFollower and ControlPathFollower in
-// world.cpp but func_001D9338, which func_001D9488 and func_00195958 call. Built at
+// world.cpp but RecordPathFollowerProgress, which AdvancePathFollowerEntry and ActivatePauseMenuSelection call. Built at
 // -mvu0-use-vf0-vf30 (config/cflags.tsv), a threshold of 94 for loop.c, where the files around
 // it take the default (79).
-// Evidence: func_001D9488 is retail's code only at N = 30 or 31, while func_001D7778 before it
-// matches only up to N = 19 and func_001D9AC8 after it only up to 24, so no one unit at one N
-// holds the three (docs/toolchain/loops.md, "The threshold by function"); func_001D8E40 matches
+// Evidence: AdvancePathFollowerEntry is retail's code only at N = 30 or 31, while StepPathFollower before it
+// matches only up to N = 19 and ProcessPathFollowerContacts after it only up to 24, so no one unit at one N
+// holds the three (docs/toolchain/loops.md, "The threshold by function"); EmitPathFollowerWheelParticles matches
 // at 12 to 31 and the other three at any N.
 // Choice: no boundary signal shows either edge; the cut was decided on 2026-11-12 on the threshold
 // evidence. The edges are where the data cuts with the fewest crossings. This file's .data runs
-// from 0x275500 (func_001D8E40's ranges) to 0x2755FC (func_001D9678's curves) and starts on 16
+// from 0x275500 (EmitPathFollowerWheelParticles's ranges) to 0x2755FC (UpdatePathFollowerSound's curves) and starts on 16
 // because it holds the Vec4 at 0x275530 (retail's eight zero bytes before it show an object on
-// 16 or a new file there; the type is ours). Starting it at 0x275518, past func_001D8E40's ranges,
-// would need D_00275524 to be a 12-byte object no reader shows; starting at 0x275530 would leave
-// D_00275518 and D_00275524 in path_follower.cpp, read only here. As cut, D_002751D8 (also read
-// there) and D_00275240 are path_follower.cpp's, declared extern; world.cpp starts its .data
+// 16 or a new file there; the type is ours). Starting it at 0x275518, past EmitPathFollowerWheelParticles's ranges,
+// would need g_followerSoundSpeedScale to be a 12-byte object no reader shows; starting at 0x275530 would leave
+// g_followerSpeedRamp and g_followerSoundSpeedScale in path_follower.cpp, read only here. As cut, g_nitroBoostTime (also read
+// there) and g_nitroEffectFadeCurve are path_follower.cpp's, declared extern; world.cpp starts its .data
 // at 0x275600. No .rodata, no .bss. Its name is ours, after its role: five of the path follower's
 // helpers.
 #include "common.h"
@@ -48,7 +48,7 @@ struct RampProfile;
 
 struct AssistController;
 
-// A quadratic by its three coefficients (func_001D8E40, func_001D9678).
+// A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"
 
 extern float g_nitroBoostTime;

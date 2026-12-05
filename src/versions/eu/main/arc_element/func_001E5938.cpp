@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption box D_002701F8 keeps its palette at 0x5AC (US 0x320), and the screen is 234.3
+// PAL: the caption box g_typedTextCaptionBox keeps its palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
 
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)

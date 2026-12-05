@@ -4,16 +4,16 @@
 // sampled along a segment and its length, the earliest time within a set of curve limits). Built
 // at -mvu0-use-vf0-vf30 (config/cflags.tsv), a threshold of 94 for loop.c, where placed_object.cpp
 // before it takes the default (79).
-// Evidence: func_00130C58's near miss comes within 6 lines of retail only at N = 29 to 31 (179
-// lines at the default), while func_0012CD78 in placed_object.cpp matches only up to N = 25 and
-// func_00127B20 up to 21 (docs/toolchain/loops.md, "The threshold by function"); the other
+// Evidence: FindEarliestTimeWithinCurveLimits's near miss comes within 6 lines of retail only at N = 29 to 31 (179
+// lines at the default), while SampleAnimationFrameChain in placed_object.cpp matches only up to N = 25 and
+// AccumulateFrameChain up to 21 (docs/toolchain/loops.md, "The threshold by function"); the other
 // functions here match at any N.
 // Choice: no boundary signal shows the edge; the cut was decided on 2026-11-12 on the threshold
 // evidence. By the data it could lie at any function start from 0x12E5D0 to 0x130C58 (.rodata
-// from func_00130C58's FLT_MAX at 0x249C90, on 16 after func_0012E4E0's jump table; no .data,
-// which placed_object.cpp's functions up to func_0012B760 alone read; no .bss), and N allows any
-// start after func_0012CD78. The calls bind nothing to func_00130C58 (its one caller is
-// func_0015B7B8, in another file); it is cut where the role changes, from the object helpers
+// from FindEarliestTimeWithinCurveLimits's FLT_MAX at 0x249C90, on 16 after RunSeekAnimationEvents's jump table; no .data,
+// which placed_object.cpp's functions up to UpdateCodeChecksum alone read; no .bss), and N allows any
+// start after SampleAnimationFrameChain. The calls bind nothing to FindEarliestTimeWithinCurveLimits (its one caller is
+// SetObjectCyclerState, in another file); it is cut where the role changes, from the object helpers
 // to the curves.
 #include "common.h"
 #include "asm_func.h"

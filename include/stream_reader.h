@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// A double-buffered stream reader, set up by InitStreamReader (func_0012FCF0)(rec, buffer): it aligns
-// the buffer address to 64 at 0x14, sets 0x04 to -1, clears the rest and returns rec: func_0012FD30, func_0012FD78, func_0012FDE8, func_0012FE70,
-// func_0012FF10, func_0012FF20 and func_0012FFE8 (placed_object.cpp) work on it, func_0018F198 keeps one
+// A double-buffered stream reader, set up by InitStreamReader(rec, buffer): it aligns
+// the buffer address to 64 at 0x14, sets 0x04 to -1, clears the rest and returns rec: DestroyStreamReader, OpenSectorStreamRange, CloseStreamReader, StartChunkRead,
+// IsReadPending, PollChunkRead and CommitChunk (placed_object.cpp) work on it, PlayMovie keeps one
 // on its stack. Written for this project from what retail's code does (build/swarm/st3/groups.tsv,
 // g1158). No code shows its size: the set-up and the views end at 0x2C.
 #ifndef STREAM_READER_H
@@ -13,11 +13,11 @@ struct StreamReader {
     s32 sourceKind;         // 0x00: 0 reads through a file handle, 1 through a sector stream, -1 closed
     union {
         s32 fileHandle;     // 0x04: the file handle of kind 0; -1 at set-up and when closed
-        void* fileRef;      // 0x04: the same word handed to func_001F8DB8
+        void* fileRef;      // 0x04: the same word handed to ReadFile
     };
     union {
         s32 sector;         // 0x08: the next sector of kind 1, advanced by 1 per 2048 bytes read
-        void* sectorRef;    // 0x08: the same word handed to func_00140CC8
+        void* sectorRef;    // 0x08: the same word handed to StartLowLevelDiscReadUntilAccepted
     };
     s32 pendingLength;      // 0x0C: bytes of the read in flight (at most 0x4000), 0 when none
     sptr pendingDest;       // 0x10: where that read lands: one of the buffer's two 0x4000-byte halves

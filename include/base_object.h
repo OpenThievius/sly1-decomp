@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x01, the root of every object class (descriptor D_00217418, 0x34 bytes), and the
+// Class 0x01, the root of every object class (descriptor g_objectClass, 0x34 bytes), and the
 // class descriptor every object points to. Written for this project from what retail's code
 // does (config/us/classes.tsv, docs/DISC.md "Objects").
 //
@@ -13,7 +13,7 @@
 struct BaseObject;
 struct World;     // the world, class 0x6C (include/world.h): the level every object lives in
 
-// A list (func_00152438 sets the offset, func_00152470 appends, func_00152600 removes): the
+// A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
 // first and the last element, and the offset inside an element of its link, the element's
 // next and previous ones.
 struct ObjectList {
@@ -22,8 +22,8 @@ struct ObjectList {
     s32 offset;     // 0x08
 };
 
-// An entry of an object's callback list (+0x28): slot 23 (func_001832F0) adds one that calls
-// the listener's slot 13 with the listener as context; slot 14 (func_00183350) calls each.
+// An entry of an object's callback list (+0x28): slot 23 (AddObjectListener) adds one that calls
+// the listener's slot 13 with the listener as context; slot 14 (SendObjectNotification) calls each.
 struct ObjectCallback {
     void (*fn)(void* ctx, s32 kind, void* arg);    // 0x00
     void* ctx;                                      // 0x04
@@ -31,7 +31,7 @@ struct ObjectCallback {
     ObjectCallback* next;                               // 0x10
 };
 
-// The record at +0x30: another id the object answers to (func_001833F0, func_00183458).
+// The record at +0x30: another id the object answers to (MatchesObjectId, GetEffectiveObjectId).
 struct ObjectAlias {
     u8 pad00[4];
     s32 id;         // 0x04
@@ -48,7 +48,7 @@ struct BaseObjectDescriptor {
     u32 flags;                              // 0x08: 0x100 a group of objects (class 0x53)
     s32 size;                               // 0x0C
     void (*init)(BaseObject* self);                 // 0x10: slot 0, set up a new object: runs slots 1 and 2 (InitObject; InitPlacedObject and 105 overrides)
-    void (*applyClassDefaults)(BaseObject* self);   // 0x14: slot 1, apply the class's entries of D_00244950 (ApplyObjectClassDefaults, no override)
+    void (*applyClassDefaults)(BaseObject* self);   // 0x14: slot 1, apply the class's entries of g_classPropertyLists (ApplyObjectClassDefaults, no override)
     void (*addToParent)(BaseObject* self);          // 0x18: slot 2, into the parent's list, the world's at the top; runs slot 4 when attached (AddObjectToParentList)
     void (*removeFromParent)(BaseObject* self);     // 0x1C: slot 3, out of the parent's list; runs slot 5 when attached (RemoveObjectFromParentList; class 0x46: AddToWorldQueue)
     void (*attach)(BaseObject* self);               // 0x20: slot 4, entered the live tree: runs slot 6, then slot 14 with kind 1 (AttachObject, AttachPlacedObject)
@@ -81,7 +81,7 @@ struct BaseObjectDescriptor {
 };
 
 // A class descriptor that is only a head (tools/classes.py's `head`): the parent's descriptor
-// and the class id, no size and no methods (classes 0x92 and 0x93; the root, D_00217410, is one
+// and the class id, no size and no methods (classes 0x92 and 0x93; the root, g_classRoot, is one
 // of zeros).
 struct ClassHead {
     const void* parent;                     // 0x00
@@ -90,17 +90,17 @@ struct ClassHead {
 
 struct BaseObject {
     const BaseObjectDescriptor* desc;     // 0x00
-    void* keyedList;        // 0x04: a 4-byte block func_0011BF30 makes (func_00130110); copied through func_0011BEE0 by slot 9
-    s32 id;                 // 0x08: the object's id (func_001833F0)
-    u32 f0C;                // 0x0C: no reader found (func_0012B2E8, HasObjectEventFlags, reads ObjectEvent::eventFlags at 0x0C, not this)
+    void* keyedList;        // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
+    s32 id;                 // 0x08: the object's id (MatchesObjectId)
+    u32 f0C;                // 0x0C: no reader found (HasObjectEventFlags, reads ObjectEvent::eventFlags at 0x0C, not this)
     u8 pad10[0x14 - 0x10];
     World* world;             // 0x14
     BaseObject* parent;            // 0x18
     BaseObject* next;              // 0x1C: the link in the parent's list of children (PlacedObject::children)
     BaseObject* prev;              // 0x20
-    BaseObject* nextById;          // 0x24: the next in its bucket of World::objectsById (func_0015A4F0 walks them)
+    BaseObject* nextById;          // 0x24: the next in its bucket of World::objectsById (GatherObjectsById walks them)
     ObjectCallback* callbacks;  // 0x28: slot 14 calls each
-    void* scriptScope;      // 0x2C: looked up by func_001837E0, copied through func_0011A5B0
+    void* scriptScope;      // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
     ObjectAlias* alias;         // 0x30
 };
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x87 (descriptor D_002191E0, 0x68 bytes), a direct child of 0x01. Written for this
+// Class 0x87 (descriptor g_idLookupObjectClass, 0x68 bytes), a direct child of 0x01. Written for this
 // project from what retail's code does (config/us/classes.tsv). Fields follow the parent's
 // 0x34 bytes; pads keep each at its retail offset.
 #ifndef ID_LOOKUP_OBJECT_H
@@ -9,17 +9,17 @@
 
 struct PlacedObject;
 
-// A growing list of s32 (func_0015FF88 appends to it).
+// A growing list of s32 (ResolveLookupIds appends to it).
 struct FoundList {
     u8 pad0[8];
     s32 count;              // 0x08
     union {
         BaseObject** items; // 0x0C
-        PlacedObject** objects; // (func_0015F7D8, func_0015F8B0, func_0015F9A0)
+        PlacedObject** objects; // (MergeObjectGroupMembers, RegisterObjectGroup, UnregisterObjectGroup)
     };
 };
 
-// 0x87: eight item ids (count at 0x34); func_0015FF88 (slot 16) looks each up in the level
+// 0x87: eight item ids (count at 0x34); ResolveLookupIds (slot 16) looks each up in the level
 // object (+0x14) and keeps the hits in its own list.
 struct IdLookupObject : BaseObject {
     s32 idCount;            // 0x34

@@ -2,12 +2,12 @@
 // The active-set solver, 0x1533A8 to 0x1549C8 (its .rodata from 0x24A100, its .data from
 // 0x261F30 to 0x261F70; no .bss of its own): DrawPlacedObjectParts, then InitActiveSetSolver to
 // SolveActiveSetSystem, the bounded linear solve the contact code runs for its impulses. Its
-// .rodata provably starts a file: the display-list writer's base vtable D_0024A0E0, which
-// pooled_object.cpp's PacketWriter (its one virtual func_00152E18) brings, lies just before
+// .rodata provably starts a file: the display-list writer's base vtable g_packetWriterVtable, which
+// pooled_object.cpp's PacketWriter (its one virtual SkipDisplayListWriterSlot) brings, lies just before
 // PivotActiveSet's jump table at 0x24A100, and GCC 2.95 writes a file's vtables after all of its
 // functions' literals and jump tables (a test unit built whole puts its vtable after the jump
 // table of a function defined after the class's methods), so that vtable ends the previous
-// file's .rodata. Its .data provably starts a file too: D_00261F30, the matrix
+// file's .rodata. Its .data provably starts a file too: g_unitSquareToClipMatrix, the matrix
 // DrawPlacedObjectParts hands MultiplyMatrices, which reads it with lqc2, is 16-aligned (Mat4A),
 // and pooled_object.cpp's .data starts at 0x261CC8, 8 mod 16, so the matrix cannot lie inside
 // it; the 8 zero bytes before it are the linker's padding. Its start in the code is a choice: any
@@ -128,7 +128,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, s1->secondPacketQwc, s1->secondPacket);
 }
 
-// A ListFrame (list_iter.h) as func_00153EC0 builds it, word by word.
+// A ListFrame (list_iter.h) as RunActiveSetSolver builds it, word by word.
 struct ListFrameWords {
     s32 list;
     s32 cursor;

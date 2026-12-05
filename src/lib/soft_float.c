@@ -237,7 +237,7 @@ u64 SubtractDoubles(u64 pa, u64 pb)
 
 u64 MultiplySigned64(s64 u, s64 v);
 /* Multiplies two unpacked doubles (the soft-float multiply core): NaN and infinity/zero cases
- * first (infinity times zero gives the NaN record D_0062A770), then the 64-bit fractions through
+ * first (infinity times zero gives the NaN record g_invalidOperationNan), then the 64-bit fractions through
  * four 32-bit partial products, the exponents added and the result renormalised and rounded to
  * nearest even. */
 static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* tmp)
@@ -347,7 +347,7 @@ u64 MultiplyDoubles(u64 x, u64 y)
 }
 
 /* Divides one unpacked double by another (the soft-float divide core): NaN, infinity and zero
- * cases first (a zero or infinite pair gives the NaN record D_0062A770; a zero divisor gives kind
+ * cases first (a zero or infinite pair gives the NaN record g_invalidOperationNan; a zero divisor gives kind
  * 4, infinity), then a restoring division of the fractions bit by bit with the exponents
  * subtracted, rounded to nearest even. */
 static inline Unpacked* Divide(Unpacked* a, Unpacked* b)

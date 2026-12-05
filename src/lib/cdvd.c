@@ -196,7 +196,7 @@ void DeleteDiscSemaphores(void)
 {
     if (D_00279414) {
         /* A bare do/while(0), allowed for this function alone by the project's decision: retail
-         * stores -1 here before loading D_00279420, and only this keeps the compiler from moving
+         * stores -1 here before loading g_discCallbackSemaphore, and only this keeps the compiler from moving
          * the load first. */
         do { g_discCommandResult = -1; } while (0);
         PostSemaphore(g_discCallbackSemaphore);

@@ -24,7 +24,7 @@ extern const char g_bankLoadFailureMessages[536] = "989snd.c: RPC call has faile
 extern const char g_iopBufferFullMessage[96] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
 extern const char g_iopContinueMessage[56] = "snd_SendIOPCommandNoWait: continueing (%d).\n";
 
-// D_0025C360 and D_0025C378 are arrays of buffer pointers, one per IOP command buffer.
+// g_iopCommandBuffers and g_iopReplyTables are arrays of buffer pointers, one per IOP command buffer.
 extern s32 g_iopCommandBuffer0[1024];
 extern s32 g_iopCommandBuffer1[1024];
 extern s32 g_iopCallbackTable0[1024];
@@ -72,9 +72,9 @@ volatile IopSharedPacket g_iopSharedPacket = { 0 };
 IopRpcResult g_iopChannel2Result = { 0 };
 s32 g_iopChannel2Args[8] = { 0 };
 
-// The RPC clients of the IOP: InitIopCommandChannels binds the two (func_001F80C0) and waits for
-// the client's server word, which the bind fills in once the IOP's server answers; func_001F8480
-// tells whether a call is still in progress and func_001F8290 makes one.
+// The RPC clients of the IOP: InitIopCommandChannels binds the two (BindRemoteService) and waits for
+// the client's server word, which the bind fills in once the IOP's server answers; IsRemoteCallPending
+// tells whether a call is still in progress and CallRemoteService makes one.
 extern RemoteCallClient g_iopCommandRpc;
 extern RemoteCallClient g_iopBankLoadRpc;
 
@@ -825,7 +825,7 @@ s32 CloseDiscStream()
     return 1;
 }
 
-// D_00260DC0 is the RPC packet shared with the IOP, declared volatile above; the volatile
+// g_iopSharedPacket is the RPC packet shared with the IOP, declared volatile above; the volatile
 // access keeps lui+addiu+lw 16(base).
 extern "C" s32 GetDiscError();
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Returns 1 when func_001AAAC8 gives non-zero or a text is pending (0x570), 0 otherwise.
+// Returns 1 when AreScreenElementsTogether gives non-zero or a text is pending (0x570), 0 otherwise.
 s32 AreScreenElementsTogether(PalScreenElement* a, PalScreenElement* b);
 
 s32 AreElementsTogetherOrPending(PalPointerTextCaption* self, PalScreenElement* other)

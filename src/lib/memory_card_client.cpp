@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The memory card library's client, the whole object, 0x2093F0-0x20A190 (config/us/files.tsv):
-// the binding to the IOP's memory card server and its version checks (func_002093F0), the calls
-// that each send one request to the server through the SIF remote call (func_001F8290) and record
-// it as the one in flight (D_0027AEC8), the wait for its end (func_00209B80), and the two
-// completion handlers that copy the server's results out of uncached memory (func_002097E0,
-// func_00209C60). Its .rodata is the binding's three messages and a fourth no code reads (the
+// the binding to the IOP's memory card server and its version checks (InitMemoryCardClient), the calls
+// that each send one request to the server through the SIF remote call (CallRemoteService) and record
+// it as the one in flight (g_cardRequestInFlight), the wait for its end (SyncCardRequest), and the two
+// completion handlers that copy the server's results out of uncached memory (CopyCardDirectoryReply,
+// CopyCardInfoReply). Its .rodata is the binding's three messages and a fourth no code reads (the
 // message of a function the linker stripped); its .data the library's identification string, the
 // request in flight and the semaphore; its .bss the client record, the result pointers, and the
 // 64-byte aligned request, name, transfer and reply buffers. The bytes of the stripped functions'
@@ -27,7 +27,7 @@ s32 g_cardSemaphore = -1;
 
 // The remote call's client record, bound to the server.
 static RemoteCallClient g_cardClient __attribute__((aligned(64)));
-// Where func_00209C60 stores the results of the request func_00209CB8 sent.
+// Where CopyCardInfoReply stores the results of the request GetCardInfo sent.
 static u32* g_cardInfoOutputA;
 static u32* g_cardInfoOutputB;
 static u32* g_cardInfoOutputC;

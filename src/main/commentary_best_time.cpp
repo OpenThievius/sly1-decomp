@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The bonus commentary and the Master Thief Sprint's best time, as the level's screen element
-// shows them. Its .rodata opens with the names the commentary table (D_00248748, read only by
-// func_001DFE80 here) points to; its .data is the style its static initialiser builds and the
+// shows them. Its .rodata opens with the names the commentary table (g_levelEntries, read only by
+// FindLevelEntry here) points to; its .data is the style its static initialiser builds and the
 // buffer the best time is written into.
 #include "common.h"
 #include "game_clock.h"
@@ -85,7 +85,7 @@ void* FindLevelEntry(s32 key)
     return 0;
 }
 
-// The record a level entry keeps at +8 (World::commentaryRecord points to it; func_001E00B0 streams it):
+// The record a level entry keeps at +8 (World::commentaryRecord points to it; UpdateBestTimeState streams it):
 // its two words at +4 and +0x1C differ while there is commentary to play.
 struct CommentaryRecord { u8 pad0[4]; s32 a; u8 pad1[0x1C - 8]; s32 b; static s32 differs(CommentaryRecord* r) { if (r == 0) return 0; return r->a != r->b; } };
 
@@ -367,7 +367,7 @@ void FinishBestTimeRun(void* self)
     SetBestTimeState((SprintCaption*)self, 3);
 }
 
-// The style above is built by the static initialiser GCC writes here (func_001E0848), and its
-// _GLOBAL_$I$ (func_001E08D8) follows the 12 bytes the linker left of a function this file wrote
+// The style above is built by the static initialiser GCC writes here (ConstructBestTimeTextStyle), and its
+// _GLOBAL_$I$ (ConstructBestTimeTextStyleAtStartup) follows the 12 bytes the linker left of a function this file wrote
 // out after it (tools/compile.py moves the block there).
 LINKER_REMNANT_AFTER_INIT(func_001E08C8);

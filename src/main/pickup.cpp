@@ -71,8 +71,8 @@ struct StateMessage {
     void* sender;           // 0x04
 };
 
-// The frame of a pickup's message handler (func_00147EF8, func_00148770, func_00148E40): the
-// message it sends, and the code func_001B6598 gives it at 0x50.
+// The frame of a pickup's message handler (HandleCoinPickupNotification, HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the
+// message it sends, and the code GetStateWalkerCurrentKey gives it at 0x50.
 struct NotifyFrame {
     StateMessage note;      // 0x00
     u8 pad08[0x50 - 0x08];
@@ -80,8 +80,8 @@ struct NotifyFrame {
     u8 pad54[0x60 - 0x54];
 };
 
-// The 0x50-byte message a pickup sends its listener's slot 31 (func_00148298, func_00148888,
-// func_00148FF0): the new state and the sender.
+// The 0x50-byte message a pickup sends its listener's slot 31 (SetCoinPickupState, SetSprintHourglassState,
+// SetExtraLifePickupState): the new state and the sender.
 struct ListenerMessage {
     s32 state;              // 0x00
     void* sender;           // 0x04
@@ -159,7 +159,7 @@ f32 g_pickupOrbitRamps[12] = { 20.0f, 5.0f, 0.150000006f, 120.0f, 800.0f, 50.0f,
 f32 g_pickupTouchRadius = 300.0f;
 f32 g_pickupGlintInterval = 1.0f;
 // The direction UpdatePickup converts out of the object's frame (TransformDirectionBetweenFrames
-// takes a Vec4): aligned to 16, which leaves the 8 bytes of zeros retail has after D_00261A54.
+// takes a Vec4): aligned to 16, which leaves the 8 bytes of zeros retail has after g_pickupGlintInterval.
 Vec4 g_pickupFacingDirection = { 1.0f, 1.0f, 0.0f, 0.0f };
 f32 g_charmPushOffOffset[4] = { -250.0f, 0.0f, 600.0f, 0.0f };
 f32 g_pickupGrowScaleCurve[4] = { 1.0f, -0.300000012f, 0.0f, 0.0f };

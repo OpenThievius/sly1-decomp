@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x4A (descriptor D_002206F8, 0x620 bytes), the flying Clockwerk of the last fight: the
+// Class 0x4A (descriptor g_clockwerkBossClass, 0x620 bytes), the flying Clockwerk of the last fight: the
 // level's script sets its mode (ClockwerkBossMode, boss_stage.h; SetClockwerkBossMode makes it the
 // world's active follower and starts that mode's blend animation), it shows its power meter
 // (ShowClockwerkBossBar), turns its head to the jetpack (its look blend) and plays a hit animation
@@ -15,7 +15,7 @@
 
 struct AnimationPlayer;
 
-// One weight of a group func_00139038 combines: 12 bytes each.
+// One weight of a group BuildCombinedBlendAnimation combines: 12 bytes each.
 struct BlendWeight3 {
     f32 w;                  // 0x00
     u8 pad04[8];
@@ -27,11 +27,11 @@ struct ClockwerkBoss : Collider {
     AnimationPlayer* modePlayer; // 0x558: the player of the mode's animation (ReplaceAnimationPlayer)
     union {
         struct {
-            u8 grpA[0x24];  // 0x55C: the first group of func_00139038 (StartClockwerkBoss)
+            u8 grpA[0x24];  // 0x55C: the first group of BuildCombinedBlendAnimation (StartClockwerkBoss)
             f32 fA;         // 0x580: 1.0
             u8 pad584[0x58C - 0x584];
         };
-        BlendWeight3 wA[4]; // 0x55C: its four weights (func_0017AF38)
+        BlendWeight3 wA[4]; // 0x55C: its four weights (UpdateClockwerkBoss)
     };
     void* flightBlend;      // 0x58C: the blend mode 0 plays
     union {

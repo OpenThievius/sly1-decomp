@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL passes 2 to func_0011CBB8.
+// PAL passes 2 to InitIopCommandChannels.
 void InitIopCommandChannels(s32 a);
 void InitSoundSystem(void)
 {

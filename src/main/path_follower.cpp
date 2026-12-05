@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1D62E0 to 0x1D8E40: classes 0x07 and 0x3F, the output buffer and the first of class
 // 0x19's functions. Its .data runs from 0x275140 to 0x2754FC; its .rodata is the "%s" of
-// func_001D72C8 and the float of func_001D8470 (0x24DC90 to 0x24DC98). Its start is an edge retail
+// FlushOutputBuffer and the float of FindNearestValueOutsideSpans (0x24DC90 to 0x24DC98). Its start is an edge retail
 // proves. Its end is a choice: the cut before path_follower_helpers.cpp, made on loop.c's threshold (that
 // file's head), which no boundary signal shows. Between the two it could still be several files.
 // Its name is ours, after its largest family, the path follower's start and steps (class 0x19),
@@ -99,7 +99,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* out);
 void ComputePathFollowerHeadingTarget(PathFollower* self);
 void SteerPathFollower(PathFollower* self);
 
-// A quadratic by its three coefficients (func_001D8578).
+// A quadratic by its three coefficients (UpdatePathFollowerPace).
 #include "quadratic_curve.h"
 
 extern f32 g_steerAngleGain;

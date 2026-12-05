@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The movie player (D_00269A00): the stream its data comes through, the two sinks a transfer
+// The movie player (g_moviePlayer): the stream its data comes through, the two sinks a transfer
 // goes to (a ring buffer in the IOP, and the IPU's DMA channel) and the player itself.
 // src/main/movie_player.cpp defines the sinks' methods and the player; main_loop.cpp reads
 // whether movies are queued. Written for this project from what retail's code does.
@@ -45,7 +45,7 @@ public:
     s32 Idle();
 };
 
-// The stream the movie's data comes through (StartMovieStream, func_0018E940, opens it): its
+// The stream the movie's data comes through (StartMovieStream, opens it): its
 // first 0x28 bytes come through the header ring, the rest through the data ring, which drains
 // into the IOP's ring. The offsets are US's; PAL's header starts at 0x08, its rings at 0x30 and
 // 0x50, its sink (0x30 bytes) at 0x70 and the saved volumes at 0xA0 and 0xA4.

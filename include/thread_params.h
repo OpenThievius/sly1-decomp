@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The parameters a thread is made from (MakeThread, func_001F6A10): its entry, stack, stack size,
-// global pointer and priority. memory_card.cpp's background job (func_0018B670), movie_player.cpp's
-// decode thread and the render thread (func_001E2398) clear 0x30 bytes of one on the stack and fill
+// The parameters a thread is made from (MakeThread): its entry, stack, stack size,
+// global pointer and priority. memory_card.cpp's background job (StartBackgroundJob), movie_player.cpp's
+// decode thread and the render thread (CreateRenderThread) clear 0x30 bytes of one on the stack and fill
 // these. Written for this project from what retail's code does.
 #ifndef THREAD_PARAMS_H
 #define THREAD_PARAMS_H
@@ -20,8 +20,8 @@ struct ThreadParams {
 
 typedef char check_ThreadParams[sizeof(ThreadParams) == 0x30 ? 1 : -1];
 
-// The ids of the main thread and of the render thread func_001E2398 makes (text_format.cpp
-// defines it; func_0015E810 starts the render thread).
+// The ids of the main thread and of the render thread CreateRenderThread makes (text_format.cpp
+// defines it; InitRenderFrames starts the render thread).
 struct ThreadIds { s32 main; s32 render; };
 extern ThreadIds g_mainAndRenderThreads;
 

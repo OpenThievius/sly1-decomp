@@ -6,7 +6,7 @@
 // start is NOT proved by retail: the cut from effect.cpp at 0x1A3AE0 follows the change of role
 // only (effect.cpp says what range retail's data allows), and these families could themselves
 // be several files. Its .rodata is the FLT_MAX constants of its functions (literals in their code),
-// the jump tables, the triangle func_001A3C40 copies and the pose table func_001A4718 copies; its
+// the jump tables, the triangle ControlWalkerCollider copies and the pose table InitPairController copies; its
 // .data is the globals below. Its name is ours, after its largest family, the pair controller and
 // the paired objects (classes 0x5F and 0x42); none of its families names the whole.
 #include "common.h"
@@ -77,7 +77,7 @@ struct BaseObject;
 // A list walk whose frame pushes itself when it is made and pops itself when it goes out of scope.
 
 // The loop walks an intrusive list with an iterator that registers itself on a global stack
-// (D_0027B314) for its lifetime and unregisters in its destructor.
+// (g_activeListFrames) for its lifetime and unregisters in its destructor.
 
 extern EffectQuad g_unitXQuad;
 
@@ -87,10 +87,10 @@ void SetWalkerColliderState(WalkerCollider* self, s32 n);
 
 void SetWalkerColliderSubState(WalkerCollider* self, s32 state);
 
-// The three floats of ApproachAngleWithRamp's ramp (D_0024C9C0), copied as a doubleword and a word.
+// The three floats of ApproachAngleWithRamp's ramp (g_walkerControlRamp), copied as a doubleword and a word.
 struct RampParams { s64 a __attribute__((packed)); s32 b; };
 
-// What func_001A3C40 turns its object with: the yaw matrix it builds and the ramp it approaches the
+// What ControlWalkerCollider turns its object with: the yaw matrix it builds and the ramp it approaches the
 // heading by.
 struct HeadingFrame {
     Mat3 rot;          // 0x00
@@ -134,7 +134,7 @@ struct PadPattern {
 // left in the step (or before stopping).
 struct PadPatternPlayer {
     u8 pad00[0x04];
-    s32 port;               // 0x04: PadRecord::port (func_001A7B20)
+    s32 port;               // 0x04: PadRecord::port (RequestPadPattern)
     s32 slot;               // 0x08: PadRecord::slot
     s32 state;              // 0x0C
     PadPattern* pattern;    // 0x10
@@ -189,7 +189,7 @@ struct BodyContact;
 struct ContactEnd03;
 struct ImpulseRow;
 
-// A pair controller's pose (0xC0 bytes, twelve quadwords): the table func_001A4718 copies into
+// A pair controller's pose (0xC0 bytes, twelve quadwords): the table InitPairController copies into
 // PairController::poseA and poseB (g_pairControllerPoseTable).
 struct __attribute__((aligned(16))) PairPose {
     AlignedQuad q[12];
@@ -213,7 +213,7 @@ void StopPadPatternOutput(PadPatternPlayer* self);
 
 void SetPadPatternState(PadPatternPlayer* self, s32 state);
 
-// func_001A7CE8 passes no time (whatever $f12 holds): this declaration leaves the float out.
+// StartPadPatternFromTable passes no time (whatever $f12 holds): this declaration leaves the float out.
 void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
 
 extern f32 g_frameStep;
@@ -236,7 +236,7 @@ void RemovePairedObject(PairController* self, PairedObject* obj);
 
 void AttachPairedPartner(void* a0, void* a1);
 
-// A quadratic evaluated at t and clamped to a range (func_001A5760).
+// A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
 #include "clamped_quadratic.h"
 
 ObjectLink g_walkerColliderLoadLinks[2] = { { 0x2, 0x28E, 0x640 }, { 0x2, 0x292, 0x650 } };
@@ -617,7 +617,7 @@ void StepWalkerCollider(WalkerCollider* self, f32 dt)
     TurnColliderTowardRotation(self, g_frameDt, (Mat3*)buf, g_walkerTurnRamp);
 }
 
-// What func_001A4538 moves: a walker's point (+0x630), and a contact record's normal (+0x80)
+// What ResolveWalkerColliderContact moves: a walker's point (+0x630), and a contact record's normal (+0x80)
 // with its entries of 0x40 bytes, each with a point at +0x30.
 struct WalkerPointView {
     u8 pad0[0x630];
@@ -1590,7 +1590,7 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     }
 }
 
-// v made unit length (no test for zero; func_001A6788).
+// v made unit length (no test for zero; SteerPairedObjectWithinArea).
 static inline u128 Normalized(Vec4 v)
 {
     return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));

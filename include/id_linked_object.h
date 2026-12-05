@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x66 (descriptor D_00220F50, 0x340 bytes), a placed object (class 0x02) that follows
+// Class 0x66 (descriptor g_idLinkedObjectClass, 0x340 bytes), a placed object (class 0x02) that follows
 // another object it names by id. Written for this project from what retail's code does
 // (config/us/classes.tsv).
 //
@@ -11,8 +11,8 @@
 #include "placed_object.h"
 #include "shapes.h"
 
-// 0x66: func_001C1030 sets the id: it lets go of the old link (func_001B6438), looks the id
-// up (func_0015A418 with 0x101) and links to what it finds (func_001B6290).
+// 0x66: SetObjectLinkId sets the id: it lets go of the old link (DestroyStateWalker), looks the id
+// up (FindFirstObjectById with 0x101) and links to what it finds (CreateStateWalker).
 struct StateWalker;
 struct IdLinkedObject : PlacedObject {
     union {
@@ -35,8 +35,8 @@ struct IdLinkedObject : PlacedObject {
     f32 closeUpScreenY;     // 0x324: 0.5 at set-up; and up the screen
     f32 closeUpRoll;        // 0x328: the close-up camera's roll about its forward axis
     s32 linkId;             // 0x32C
-    BaseObject* linkTarget; // 0x330: what func_0015A418 returns for linkId
-    StateWalker* link;      // 0x334: what func_001B6290 returns, 0 for none
+    BaseObject* linkTarget; // 0x330: what FindFirstObjectById returns for linkId
+    StateWalker* link;      // 0x334: what CreateStateWalker returns, 0 for none
     u8 pad338[0x340 - 0x338];
 };
 

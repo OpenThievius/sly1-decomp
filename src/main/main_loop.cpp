@@ -55,7 +55,7 @@ struct LoadProgress;
 #include "vu0.h"
 #include "functions/warp_menu.h"
 
-// The objects func_00184D78 orders: by the words at 0x304 and 0x308, then flag bit 38, then
+// The objects CompareObjectsForSort orders: by the words at 0x304 and 0x308, then flag bit 38, then
 // the word at 0x2D0 (a placed object's subclass).
 struct SortKeyedObject : PlacedObject {
     s32 kind;               // 0x2D0
@@ -92,7 +92,7 @@ void RunStartupInitializers(void);
 struct WorldLoadRequest;
 struct ElementStack;
 
-// func_00185B38's locals: the load progress record (load_progress.h) and the four colours
+// RunStartupInitializers's locals: the load progress record (load_progress.h) and the four colours
 // InitLoadProgress takes, in one frame.
 struct ProgressFrame { s32 w[28]; };
 typedef void (*StartupFn)(void);

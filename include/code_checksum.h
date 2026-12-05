@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6B (descriptor D_002213D0, 0x6E0 bytes), an object that checks the game's own code
-// with a CRC-32: func_0012B6B8 builds the table and sets the range to check, func_0012B760
+// Class 0x6B (descriptor g_codeChecksumClass, 0x6E0 bytes), an object that checks the game's own code
+// with a CRC-32: InitCodeChecksum builds the table and sets the range to check, UpdateCodeChecksum
 // folds up to 64 words of the range into the sum each time it runs. Written for this project
 // from what retail's code does (config/us/classes.tsv).
 //
@@ -14,12 +14,12 @@
 struct CodeChecksum : PlacedObject {
     u32 crc;                // 0x2D0: the running sum, 0xFFFFFFFF at the start
     union {
-        s32 start;          // 0x2D4: where the range starts (func_0012B6B8 sets it)
-        u32* cursor;        // 0x2D4: the next word to fold in (func_0012B760)
+        s32 start;          // 0x2D4: where the range starts (InitCodeChecksum sets it)
+        u32* cursor;        // 0x2D4: the next word to fold in (UpdateCodeChecksum)
     };
     union {
-        void* end;          // 0x2D8: the range's end (func_0012B6B8 sets it)
-        s32 remaining;      // 0x2D8: the bytes left (func_0012B760)
+        void* end;          // 0x2D8: the range's end (InitCodeChecksum sets it)
+        s32 remaining;      // 0x2D8: the bytes left (UpdateCodeChecksum)
     };
     u32 table[256];         // 0x2DC: the CRC-32 table (polynomial 0xEDB88320)
     u8 pad6DC[0x6E0 - 0x6DC];

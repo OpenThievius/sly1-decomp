@@ -270,7 +270,7 @@ struct PalCyclingGlyphElement : PalScreenElement {
 
 // US TitleElement.
 struct PalTitleElement : PalScreenElement {
-    void* icon;                 // 0x570: the icon's record (func_001B4688), or 0
+    void* icon;                 // 0x570: the icon's record (FindAnimRecord), or 0
 };
 
 // US PromptElement.

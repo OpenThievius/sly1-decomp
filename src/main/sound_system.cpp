@@ -91,7 +91,7 @@ extern s32 g_stagedBankHandle;
 void RemoveSoundLevelEntry(void* self);
 void RecomputeSoundLevel(SoundLevelEntry* self);
 extern s32 g_streamVoice;
-// How far the listener is from a position (func_001BF2E0 or func_001BF398, as func_001BF578 chooses).
+// How far the listener is from a position (MeasureCameraWeightedDistance or MeasureListenerDistance, as ChooseSoundListenerFunction chooses).
 typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
 f32 MeasureListenerDistance(void* listener, void* position);
 f32 MeasureCameraWeightedDistance(Vec4* a, Vec4* b);
@@ -158,7 +158,7 @@ extern f32 g_defaultVolumeChannelFactors[11][4];
 extern s32 g_iopChannel2Values[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 StepBiasedRandomWalk(void);
-// func_001C0CF0's random walk: six steps for each of seven rows, and the row for each position
+// StepBiasedRandomWalk's random walk: six steps for each of seven rows, and the row for each position
 // from -12 to 12, copied to the stack.
 struct RandomWalkSteps { s32 v[42]; };
 struct RandomWalkRows { s32 v[25]; };

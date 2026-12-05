@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0 The MPEG library's macroblock layer, from 0x20C1A0 to
 // 0x20D138, built whole (config/us/files.tsv): the decoding of a macroblock's modes and motion
-// vectors (func_0020C1A0, func_0020C3F0, func_0020E120's prediction set-up), the prediction that
+// vectors (PrepareMacroblockPrediction, ComputeMotionVectors, ComputeDualPrimeVectors's prediction set-up), the prediction that
 // calls the hand-written routines of src/lib/mpeg_motion_compensation.cpp through the two tables of
-// this file's .data (func_0020CAF8), and the residual's addition (func_0020CF18). Its start is the
-// 16-byte boundary after func_0020C188's padding (two more words of nops than 8-byte alignment
+// this file's .data (PredictMacroblock), and the residual's addition (AddMacroblockResiduals). Its start is the
+// 16-byte boundary after RestoreMpegDmaState's padding (two more words of nops than 8-byte alignment
 // explains), its end the hand-written object. Its .rodata is its messages. Written for this project
 // from retail's code.
 #include "common.h"

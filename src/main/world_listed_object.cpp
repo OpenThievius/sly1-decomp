@@ -54,7 +54,7 @@ struct Mat4A;
 
 struct DeferredRequest;
 
-// The file's .data: the two words func_00139C38 registers with func_00139B70 (4-aligned, so
+// The file's .data: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket (4-aligned, so
 // the .data starts right after text_panel.cpp's; 0x26131C is padding before class 0x3B's).
 s32 g_alphaStatePacket1 = 0;
 s32 g_alphaStatePacket2 = 0;
@@ -260,7 +260,7 @@ void RebuildAnimRecordEntries(WorldListedObject* self)
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// The part of the record from +0x120 that func_0013A128 reads through one pointer.
+// The part of the record from +0x120 that ApplyLookSourceToListedObject reads through one pointer.
 struct LookSourceTail {
     u8 pad00[0x10];
     s32 still;          // 0x130
@@ -282,7 +282,7 @@ struct LookSourceTail {
     f32 f194;           // 0x194
 };
 
-// The record func_0013A128 copies a world-listed object's look from (an effect spawner's
+// The record ApplyLookSourceToListedObject copies a world-listed object's look from (an effect spawner's
 // +0x2D0), as far as it reads it.
 struct LookSource {
     u8 pad00[0xB0];
@@ -637,7 +637,7 @@ void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* unused, Scaled
 extern s32 g_alphaStatePacket1;
 extern s32 g_alphaStatePacket2;
 
-// An object of a spawner's list as func_0013AD80 draws it: the record whose 0x7C gives the frame.
+// An object of a spawner's list as WriteListedObjectParticlePacket draws it: the record whose 0x7C gives the frame.
 struct Mat4x4Copy { u128 r[4]; };
 struct ViewedPartRecord { u8 pad0[0x7C]; PlacedObject* frame; };
 struct ViewedPart : PlacedObject { ViewedPartRecord* rec; };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x7D (descriptor D_002179C0, 0x330 bytes), a placed object that holds the objects it
-// creates from the level stream (func_001F4500 loads them; func_001F4660 starts each one).
+// Class 0x7D (descriptor g_objectSubGroupClass, 0x330 bytes), a placed object that holds the objects it
+// creates from the level stream (LoadObjectSubGroup loads them; StartObjectSubGroup starts each one).
 // Written for this project from what retail's code does (config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
@@ -12,7 +12,7 @@
 struct LevelInfo;
 struct ObjectSubGroup;
 
-// 0x7D: its own fields are read in two places only, the child table and what func_001F4500
+// 0x7D: its own fields are read in two places only, the child table and what LoadObjectSubGroup
 // reads from the stream.
 struct ObjectSubGroup : PlacedObject {
     s32 selected;           // 0x2D0: FindActiveObjectSubGroup returns the first group with it set
@@ -20,7 +20,7 @@ struct ObjectSubGroup : PlacedObject {
                             // while the level's key (LEVEL_FLAG_KEY) is not found, and reaching it ends
                             // a best-time run (StartObjectSubGroup, StartObjectSubGroupFinish) [inference]
     s32 exitsLevel;         // 0x2D8
-    s32 nearCheck;          // 0x2DC: tested before the player counts as near (func_001F4AE0)
+    s32 nearCheck;          // 0x2DC: tested before the player counts as near (UpdateObjectSubGroup)
     s32 finishesTimedRun;   // 0x2E0
     s32 state;              // 0x2E4: cleared by the load
     f32 stateStartTime;     // 0x2E8
@@ -34,10 +34,10 @@ struct ObjectSubGroup : PlacedObject {
     s32 flaggedFadeText;    // 0x308
     s32 flaggedFadeValue;   // 0x30C
     s32 count;              // 0x310: how many children
-    BaseObject** items;            // 0x314: the children, each created by func_0011E580
+    BaseObject** items;            // 0x314: the children, each created by CreateTypedRecord
     s32 exitFadeStyle;      // 0x318: the ScreenFadeStyle of the fade out of the level
     f32 fadeTime;           // 0x31C
-    f32 nearWaitTime;       // 0x320: the time the player must have been in range of f2E8 (func_001F4AE0)
+    f32 nearWaitTime;       // 0x320: the time the player must have been in range of f2E8 (UpdateObjectSubGroup)
     f32 fadeDelay;          // 0x324
     u8 pad328[0x330 - 0x328];
 };

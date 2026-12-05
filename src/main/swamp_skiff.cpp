@@ -161,7 +161,7 @@ f32 g_piranhaAssistAnimSpeedRange[2] = { 0.9f, 1.2f };
 f32 g_piranhaLoseSightDistance = 2000.0f;
 f32 g_piranhaSightDistance = 1100.0f;
 ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, 0x558 }, { 0x0, 0x3E5, 0x554 }, { 0x20, 0x3E6, 0x55C } };
-// The object func_00196938 registers itself as; filled at run time.
+// The object InitSwampSkiff registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = 0;
 
 void InitObjectGroup(ObjectGroup* self);
@@ -984,7 +984,7 @@ s32 ChoosePiranhaState(Piranha* self)
 }
 
 // The agent's next goal by state: 800 on from the active collider, away on the ground (12
-// and 13); a random point of its graph at least D_0026A890 away (4); its own place on the
+// and 13); a random point of its graph at least g_piranhaWanderMinDistance away (4); its own place on the
 // graph (16); the agent's own choice otherwise. States 4 and 16 only when asked.
 void UpdatePiranhaGoal(Piranha* self, s32 pick)
 {

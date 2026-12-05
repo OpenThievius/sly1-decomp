@@ -9,8 +9,8 @@
 #include "base_object.h"
 
 // A sound playing in the world: a 0x90-byte record of the pool at World 0x1BA0, kept on
-// World::soundRecords. func_001BF6B8 takes one, func_001BF920 fills it, func_001BFAF8 starts its
-// voice, func_001C0070 updates each one every frame and func_001BF728 gives it back.
+// World::soundRecords. AllocateSoundRecord takes one, InitSoundRecord fills it, StartSoundRecordVoice starts its
+// voice, UpdateSoundEmitters updates each one every frame and FreeSoundRecord gives it back.
 struct PlayingSound {
     s32 entry;              // 0x00: its row of g_soundEntries, -2 for the stream voice
     s32 serial;             // 0x04: g_nextSoundRecordId when filled, checked by MarkSoundRecordIfIdMatches

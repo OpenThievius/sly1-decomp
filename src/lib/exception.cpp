@@ -21,12 +21,12 @@ struct ExceptionLookupArg;
 typedef void (*TerminateHandler)(void) __attribute__((noreturn));
 typedef void (*UnexpectedHandler)(void) __attribute__((noreturn));
 
-// The unexpected handler, at first func_001FE908 (defined below, after its first use).
+// The unexpected handler, at first DefaultUnexpectedHandler (defined below, after its first use).
 extern s32 g_unexpectedHandler;
 
 void InvokeTerminateHandler(void) __attribute__((noreturn));
 
-// Calls the terminate hook D_00278048 and never returns.
+// Calls the terminate hook g_terminateHandler and never returns.
 void InvokeTerminateHandler(void)
 {
     ((TerminateHandler)g_terminateHandler)();
@@ -34,13 +34,13 @@ void InvokeTerminateHandler(void)
 
 void DefaultUnexpectedHandler(void) __attribute__((noreturn));
 
-// The first value of the unexpected handler D_00278640: calls InvokeTerminateHandler.
+// The first value of the unexpected handler g_unexpectedHandler: calls InvokeTerminateHandler.
 void DefaultUnexpectedHandler(void)
 {
     InvokeTerminateHandler();
 }
 
-// Stores a new terminate hook in D_00278048 and returns the old one.
+// Stores a new terminate hook in g_terminateHandler and returns the old one.
 TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
 {
     TerminateHandler old = (TerminateHandler)g_terminateHandler;
@@ -48,7 +48,7 @@ TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
     return old;
 }
 
-// Stores a new unexpected handler in D_00278640 and returns the old one.
+// Stores a new unexpected handler in g_unexpectedHandler and returns the old one.
 s32 ReplaceUnexpectedHandler(s32 value)
 {
     s32 previous = g_unexpectedHandler;
@@ -58,7 +58,7 @@ s32 ReplaceUnexpectedHandler(s32 value)
 
 void InvokeUnexpectedHandler(void) __attribute__((noreturn));
 
-// Calls the unexpected handler D_00278640 and never returns; CheckExceptionSpecification calls it.
+// Calls the unexpected handler g_unexpectedHandler and never returns; CheckExceptionSpecification calls it.
 void InvokeUnexpectedHandler(void)
 {
     ((UnexpectedHandler)g_unexpectedHandler)();

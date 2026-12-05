@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by func_0014D9A8,
-// with the method tables D_002176D0 and D_00217708), and the segment-length and lookup helpers.
+// Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by CreatePathCurve,
+// with the method tables g_pathCurveKind0Methods and g_pathCurveKind1Methods), and the segment-length and lookup helpers.
 #include "common.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -19,7 +19,7 @@
 struct PackedColor;
 struct ClipPoint;
 
-// What the nearest-time search (func_001EB168) passes its measure: the curve and the two points
+// What the nearest-time search (FindLocalMinimum) passes its measure: the curve and the two points
 // of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime,
 // FindSplinePathNearestTime).
 struct NearestTimeQuery {
@@ -199,7 +199,7 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 n, Vec4* pts, Vec4
 }
 
 // The point at the fraction along the polyline nearest pos, walking from segment idx backwards or
-// forwards (wrapping when wrap is set), and the segment's unit direction. As in func_0014D3A8, the
+// forwards (wrapping when wrap is set), and the segment's unit direction. As in FindNearestPathCurveSegment, the
 // vectors are Vu0::Vec values: the loop is then big enough at the loop pass that loop.c hoists
 // only &d (its life is long enough) and leaves n - 2 and 0.0f in the loop, and the address is
 // set before the loop's NOTE_INSN_LOOP_BEG, so sched2 interleaves it with the saves

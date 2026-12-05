@@ -22,7 +22,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arcsine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// A 4x4 matrix as func_001884C0 writes it: the last word of the first three rows, then the
+// A 4x4 matrix as ResetMatrixHomogeneous writes it: the last word of the first three rows, then the
 // fourth row as one quadword.
 struct HomogeneousMatrix {
     u8 pad0[0xC];  s32 row0W;

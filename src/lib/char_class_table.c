@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's character class table (0x24E878 to 0x24E979): one byte of class bits for the
- * end-of-file value and each of the 256 characters, read from +1 (g_charClassFlags, D_0024E879)
+ * end-of-file value and each of the 256 characters, read from +1 (g_charClassFlags)
  * by the game's text code (UppercaseString, the text formatter, number parsing). A file with no
  * code (an empty range in config/us/files.tsv), its .rodata at 0x24E878: the first of the
  * libraries' data, after oscillator.cpp's jump tables and before library_state.c's string at

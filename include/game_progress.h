@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The saved game: the 0x1A00-byte block at D_0027C220 (.bss) and the records in it. Written for
+// The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it. Written for
 // this project from what retail's code does.
 //
-// The block is what ChecksumGameProgress sums and func_0018CDD8 writes to the memory card (a type,
+// The block is what ChecksumGameProgress sums and ReadMemoryCardSlotFile writes to the memory card (a type,
 // a size, a sum, then the data): after a 0x10-byte head come six episode records of 0x44C bytes
 // (episode 0 is Paris, with the hideout; 1 to 5 are the game's five episodes), then the game's
 // own words at 0x19D8..0x19FC. Each episode record holds nine level records of 0x78 bytes, one per
@@ -64,17 +64,17 @@ enum EpisodeFlag {
 struct LevelRecord {
     union {
         s32 flags;          // 0x00: LevelFlag bits
-        u32 bits;           // 0x00: the same, read unsigned (func_00151300, func_0019A1E0, func_001DFEB8)
+        u32 bits;           // 0x00: the same, read unsigned (TestStepWaitConditions, StartVault, InitCommentaryPromptElement)
     };
     f32 elapsedTime;        // 0x04: seconds played in the level (AddElapsedTime)
     f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetBestTimeState)
     f32 assistLevel;        // 0x0C: the level's assist level, 0 to 1 (assist_controller.h)
     f32 extraLifeMeter;     // 0x10: 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
-    void* f14;              // 0x14: func_001A4EF0
+    void* f14;              // 0x14: SetPairControllerState
     u8 pad18[0x64 - 0x18];
     s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number
-    s32 progressMarkCount;  // 0x70: the bits set in progressMarks (LowerAssistForProgress, func_001D9338)
+    s32 progressMarkCount;  // 0x70: the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress)
     u8 progressMarks[0x78 - 0x74]; // 0x74: one bit per checkpoint reached (a flagged object's ordinal) or a race's lap
 };
 
@@ -88,14 +88,14 @@ struct EpisodeRecord {
     s32 flags;              // 0x448: EpisodeFlag bits; bits 1 to 4 are set too (MarkEpisodeVisited), meaning not shown
 };
 
-// The block. The head's words are func_00160650's and func_0018CDD8's; the words after the
+// The block. The head's words are ChecksumGameProgress's and ReadMemoryCardSlotFile's; the words after the
 // records are read by twenty functions in fourteen files
 // (build/swarm/st3/groups.tsv, g1481).
 struct GameProgress {
-    s32 type;               // 0x00: func_001605E8, func_00160650, func_0018CDD8
+    s32 type;               // 0x00: ResetGameProgress, ChecksumGameProgress, ReadMemoryCardSlotFile
     s32 size;               // 0x04
-    s32 sum;                // 0x08: func_00160650's checksum (func_0018CDD8 keeps a handle there)
-    f32 totalTime;          // 0x0C: func_00160690, func_00160948, func_001935B0
+    s32 sum;                // 0x08: ChecksumGameProgress's checksum (ReadMemoryCardSlotFile keeps a handle there)
+    f32 totalTime;          // 0x0C: EnterLevel, ResumeAtSavedLevel, FormatGameSummary
     EpisodeRecord episodes[6];  // 0x10: Paris and the five episodes
     s32 episodeIndex;       // 0x19D8: the episode being played
     s32 levelIndex;     // 0x19DC: the level being played, its number within the episode
@@ -103,8 +103,8 @@ struct GameProgress {
     s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
     union {
-        s32 optionFlags;    // 0x19EC: func_0016B300, func_00199850, func_001A7E90, func_001A7EE8
-        u32 optionBits;     // 0x19EC: the same, read unsigned (the options page's toggles, func_00195958)
+        s32 optionFlags;    // 0x19EC: SetCurrentObjectChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled
+        u32 optionBits;     // 0x19EC: the same, read unsigned (the options page's toggles, ActivatePauseMenuSelection)
     };
     union {
         s32 vaultRewards;   // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses
@@ -119,9 +119,9 @@ typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
 
-extern GameProgress g_saveDataBlock;      // .bss: the head (label D_0027C220, 0x10) and D_0027C230 (0x19F0)
-extern EpisodeRecord D_0027C230[];  // .bss: D_0027C220.episodes, the label the two record pointers name
-extern GameProgress* g_saveData;     // game_progress.cpp: = D_0027C220
+extern GameProgress g_saveDataBlock;      // .bss: the head (label g_saveDataBlock, 0x10) and D_0027C230 (0x19F0)
+extern EpisodeRecord D_0027C230[];  // .bss: g_saveDataBlock.episodes, the label the two record pointers name
+extern GameProgress* g_saveData;     // game_progress.cpp: = g_saveDataBlock
 extern EpisodeRecord* g_currentEpisode;     // game_progress.cpp: = D_0027C230
 extern LevelRecord* g_currentLevel;     // game_progress.cpp: = D_0027C230
 

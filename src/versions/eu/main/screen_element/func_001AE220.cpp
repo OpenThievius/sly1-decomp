@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's DrawPromptElement (US func_001AE220): the element's fields 0x310 further on for its wide
+// PAL's DrawPromptElement (US DrawPromptElement): the element's fields 0x310 further on for its wide
 // text, the layout linked to the record at +0x408 with the alignments one setter later and the
 // extra func_eu_001374E0 call, and the text drawn through PAL's func_eu_0015DCB8 and
-// func_eu_0015E7E0. D_eu_0027A42C is PAL's D_00272B6C (the blend's upper limit).
+// func_eu_0015E7E0. D_eu_0027A42C is PAL's g_elementBlendLimit (the blend's upper limit).
 extern u8 D_eu_00263590[];
 extern f32 D_eu_0027A42C;
 void SetTextLayoutVerticalPlacement(void* out, s32 v);

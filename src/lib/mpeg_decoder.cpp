@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's decoder front end, from 0x20ADA0 to 0x20C1A0, built whole
-// (config/us/files.tsv): the library's initialisation (func_0020ADA0), the decoder's creation,
-// reset and deletion and the setters the game calls (func_0020AE40 to func_0020B168), its message
-// queue, ring buffer and error reporting, the picture loop (func_0020B2E8 to func_0020B790), the
-// sequence header and the extensions it reads (func_0020B9F0 to func_0020C168), and the IPU's DMA
-// stop and restart around a picture (func_0020C178, func_0020C188). One file between two edges,
+// (config/us/files.tsv): the library's initialisation (InitMpegLibrary), the decoder's creation,
+// reset and deletion and the setters the game calls (CreateMpegDecoder to SetMpegCallback), its message
+// queue, ring buffer and error reporting, the picture loop (RunMpegPictureLoop to OutputPendingPicture), the
+// sequence header and the extensions it reads (ReadSequenceHeader to RejectTemporalScalableExtension), and the IPU's DMA
+// stop and restart around a picture (SaveMpegDmaState, RestoreMpegDmaState). One file between two edges,
 // with no evidence of a boundary inside it; it could be several. Its .rodata is its messages and
-// the jump table of func_0020B2E8, its .data the library's identification string and the default
+// the jump table of RunMpegPictureLoop, its .data the library's identification string and the default
 // quantiser matrices. Written for this project from retail's code.
 #include "common.h"
 #include "asm_func.h"
@@ -50,7 +50,7 @@ void ResetMpegDecoder(MpegHandle* d);
 s32 ReleaseMpegPictures(MpegHandle* device);
 // Copies a ring buffer's allocation position (+8) into its mark (+0xC), which RewindMpegRingToMark
 // returns to; CreateMpegDecoder sets it once the ring is made.
-void MarkMpegRing(MpegRing* r); // stays void: retail returns a value, but declared so func_0020AE40 differs in registers
+void MarkMpegRing(MpegRing* r); // stays void: retail returns a value, but declared so CreateMpegDecoder differs in registers
 void SaveMpegDmaState(MpegHandle* self);
 void RestoreMpegDmaState(MpegHandle* self);
 
@@ -201,7 +201,7 @@ s32 ReleaseMpegPictures(MpegHandle* device)
     return 1;
 }
 
-// Sets the callback of an index (func_0020B190 runs it) and returns the one it replaces. Retail
+// Sets the callback of an index (RunMpegCallback runs it) and returns the one it replaces. Retail
 // addresses the function and its argument from two bases (the table's start, and its start moved
 // by the function's offset), which the words of the table's entries give where one
 // MpegCallback pointer would be a single base: the table is walked as words, as the original did.
@@ -709,7 +709,7 @@ void SetUpPictureBufferAddresses(u32* a0, u32* a1, u32* a2, u32* a3, u32* a4, u3
     *p9 = v2;
 }
 
-void WaitIpuCommandDone(MpegDecoder* self); // stays void: retail returns a value, but declared so func_0020BEA0 differs in registers
+void WaitIpuCommandDone(MpegDecoder* self); // stays void: retail returns a value, but declared so LoadIpuQuantiserMatrix differs in registers
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 

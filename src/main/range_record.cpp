@@ -148,7 +148,7 @@ void StoreRangeRecordFar(RangeRecord* o, f32 v)
 
 // Two floats within 1e-4 of each other, as an inline function of its own: retail sets the
 // tolerance again before each of a vector's three tests, where the constant written at each call
-// is shared by CSE in one saved register (func_001B1DE0, func_001B1EC8).
+// is shared by CSE in one saved register (SetRangeRecordPosition, SetRangeRecordDirection).
 static inline s32 IsNearlyEqual(f32 a, f32 b)
 {
     return AreFloatsNearlyEqual(a, b, 0.0001f);

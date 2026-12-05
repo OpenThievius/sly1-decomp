@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x3A (descriptor D_0021A660, 0x570 bytes), a part with collision that is kept in a list
-// of its own (the one at D_00262708, linked at +0x558). Written for this project from what
+// Class 0x3A (descriptor g_listedCollisionPartClass, 0x570 bytes), a part with collision that is kept in a list
+// of its own (the one at g_partList, linked at +0x558). Written for this project from what
 // retail's code does (config/us/classes.tsv; src/main/target_lists.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
@@ -11,12 +11,12 @@
 #include "collider.h"
 struct BufferedStream;
 
-// 0x3A: slot 6 appends it to the list (func_00152470), slot 7 removes it (func_00152600),
+// 0x3A: slot 6 appends it to the list (AppendToList), slot 7 removes it (RemoveFromList),
 // slot 9 keeps the link across the copy.
 struct ListedCollisionPart : Collider {
     s32 heldByPlayer;       // 0x550: 1 while the player holds it (SetPartHeldByPlayer); slot 28 (StepListedCollisionPart) steers it upright only while 0
     f32 holdTime;           // 0x554: the clock when heldByPlayer last changed
-    ObjectListLink listLink;         // 0x558: the link in the list (func_00152438 gets the offset)
+    ObjectListLink listLink;         // 0x558: the link in the list (SetListLinkOffset gets the offset)
     f32 ringRadius;         // 0x560: the radius of the ring round it the player circles
                             // (ChooseNearbyPlayerTarget; FindRingPointTowardCollider stands 70 out)
     s32 heldLimit;          // 0x564: how many pooled children it holds at most (a thrown one past it makes the earliest let go)

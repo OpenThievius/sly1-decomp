@@ -15,7 +15,7 @@
 #include "shapes.h"   // Quad16
 struct BufferedStream;
 
-// Two floats a random value is taken between (func_001EAAE0), copied as one unaligned doubleword.
+// Two floats a random value is taken between (RandomFloatInRange), copied as one unaligned doubleword.
 struct ParticleRange {
     f32 lo;
     f32 hi;
@@ -23,8 +23,8 @@ struct ParticleRange {
 
 struct RecordMember;   // transform_object.h
 
-// The record the object points to (func_00154F98 makes it, func_00155778 makes it the object's
-// own before a change, func_001550E8 fills it from the ids).
+// The record the object points to (LoadEffectSpawner makes it, GetOwnSpawnRecord makes it the object's
+// own before a change, ResolveEffectSpawnerLinks fills it from the ids).
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 uses;               // 0x00: objects sharing it
     u8 pad04[0x10 - 0x04];
@@ -33,8 +33,8 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     union {
         struct {
             union {
-                PathCurve* curve20;     // 0x20: the key-frame curve found by index (func_00154F98)
-                s32 value20;        // 0x20: a value taken from another object (func_001550E8)
+                PathCurve* curve20;     // 0x20: the key-frame curve found by index (LoadEffectSpawner)
+                s32 value20;        // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
             };
             void* links;            // 0x24: the kind 3 link records
             u8 pad28[0x40 - 0x28];
@@ -66,7 +66,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     ParticleRange range19C;       // 0x19C: the range of a particle's second frame
     s32 randomTurn;         // 0x1A4: set, each particle gets a random turn
     u8 pad1A8[0x1B0 - 0x1A8];
-    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets effectMode (func_00155270); with
+    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets effectMode (StartEffectSpawner); with
                             // effectMode 1, a record member's point events are kind 0x14 for 4 and 0x24 for 2
                             // (BroadcastPointEvent, NotifyPlayerGroundObject)
     u8 pad1B4[0x1C0 - 0x1B4];
@@ -94,7 +94,7 @@ typedef char check_Rec50[sizeof(EffectSpawnerRecord) == 0x200 ? 1 : -1];
 
 struct EffectSpawner : PlacedObject {
     EffectSpawnerRecord* rec;             // 0x2D0
-    s32 mode;               // 0x2D4: -1 at setup; the mode, 0 to 3, chosen when it starts (func_00155270)
+    s32 mode;               // 0x2D4: -1 at setup; the mode, 0 to 3, chosen when it starts (StartEffectSpawner)
     s32 remaining;          // 0x2D8: -1 at setup
     union {
         struct {
@@ -116,14 +116,14 @@ struct EffectSpawner : PlacedObject {
     s32 continuous;         // 0x308: set, the spawner stays active forever
     s32 id30C;              // 0x30C
     s32 sharedId;           // 0x310: -1 at setup
-    u8 list314[0x10];       // 0x314: initialised with func_00152438
+    u8 list314[0x10];       // 0x314: initialised with SetListLinkOffset
     u8 pad324[0x328 - 0x324];
-    f32 rate;               // 0x328: a random delay (func_00155270)
+    f32 rate;               // 0x328: a random delay (StartEffectSpawner)
     f32 rateInterval;       // 0x32C
     f32 nextRateTime;       // 0x330
     f32 rateScale;          // 0x334: the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitPathFollowerWheelParticles)
-    f32 margin;             // 0x338: half the side of the box around the target its points wrap in (func_00155868)
-    f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (func_00155AB0)
+    f32 margin;             // 0x338: half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
+    f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 activeUntil;        // 0x340: -1.0 at setup
     BaseObject* held344;           // 0x344: objects it must let go of when told (slot 13)
     BaseObject* held348;           // 0x348

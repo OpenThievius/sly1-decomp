@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // Kind 0x21E3: cursor animators, objects that move a cursor (a frame index or a pair of
 // coordinates) over a record (src/main/anim_record.cpp and effect_spawner.cpp). Each is read from the
-// level stream by func_001B4A10: a type (1 to 8), an
-// object of func_001B4920(type) bytes on the heap whose table func_001B4980(type) is stored at
-// +0 and the type at +8, then slot 0 with the 0x1C-byte block the stream holds. func_001B3040
-// (anim_record.cpp) keeps the objects in D_00274540 and each owns a record (AnimRecord) it binds
-// with slot 1; func_001B4878 calls slot 2 on them every frame.
+// level stream by ReadAnimator: a type (1 to 8), an
+// object of GetAnimatorSize(type) bytes on the heap whose table GetAnimatorMethods(type) is stored at
+// +0 and the type at +8, then slot 0 with the 0x1C-byte block the stream holds. LoadScreenResources
+// (anim_record.cpp) keeps the objects in g_cursorAnimators and each owns a record (AnimRecord) it binds
+// with slot 1; StepAnimators calls slot 2 on them every frame.
 //
 // The 0x2C-byte base is the same for all eight tables: a frame stamp, the type, the id of the
 // record, and a cursor (the animated position the object drives: a frame index, or a pair of
@@ -20,14 +20,14 @@ struct CursorAnimator;
 struct AnimRecord;
 struct TextureTable;
 
-// The 0x1C bytes slot 0 reads from the stream (func_00137A60(stream, 0x1C, block)).
+// The 0x1C bytes slot 0 reads from the stream (ReadBufferedStreamBytes(stream, 0x1C, block)).
 struct AnimatorParams {
-    s16 recordKey;          // 0x00: the record's key (func_001B4AA0)
+    s16 recordKey;          // 0x00: the record's key (LoadAnimatorBase)
     u16 flag;               // 0x02: nonzero sets bit 2 of the cursor's flags
     f32 f4;                 // 0x04
     union {
         f32 f8;             // 0x08
-        s32 i8;             // 0x08: type 4 (func_001B5060), read as unsigned
+        s32 i8;             // 0x08: type 4 (LoadAngleFrameAnimator), read as unsigned
     };
     f32 fC;                 // 0x0C
     f32 f10;                // 0x10
@@ -40,21 +40,21 @@ struct AnimatorParams {
     f32 vHigh;              // 0x18: type 8: the high v limit, its only reader
 };
 
-// What a cursor writes when it moves (func_001B47C0): value = base + ((index * stride) << 4).
+// What a cursor writes when it moves (FlushCursors): value = base + ((index * stride) << 4).
 struct FrameSource {
     s32 stride;             // 0x00
     s32 base;               // 0x04
 };
-// An entry of the mesh queue (D_0027DC20, 0x4000 of them; texture_upload.cpp): func_001694A0
+// An entry of the mesh queue (g_meshQueueEntries, 0x4000 of them; texture_upload.cpp): SubmitMeshQueueEntry
 // copies count quadwords from value to dst and, with a flag, marks the copy's GIF tags.
 struct FrameTarget {
     s32 count;              // 0x00: the quadwords to copy
     s32 value;              // 0x04: where they come from
     union {
-        struct QueuedGifTags* dst;  // 0x08: where they go (func_001694A0)
-        u8* dstAddr;       // 0x08: func_001696B8 moves the ones inside a range
+        struct QueuedGifTags* dst;  // 0x08: where they go (SubmitMeshQueueEntry)
+        u8* dstAddr;       // 0x08: RemapMeshQueueValues moves the ones inside a range
     };
-    s32 flag;               // 0x0C: or-ed into the first tag (func_001694A0)
+    s32 flag;               // 0x0C: or-ed into the first tag (SubmitMeshQueueEntry)
 };
 // The pool of mesh queue entries (in .bss): QueueMeshStrip and PrepareRangeRecord take the next
 // one, up to 0x4000.
@@ -65,9 +65,9 @@ struct FrameLink {
     FrameLink* next;       // 0x08
 };
 
-// The animated position of an object (0x1C bytes at +0x10). func_001B46E0 (a frame index) and
-// func_001B4750 (a pair of coordinates) change it and link it into the list D_0027451C of the
-// cursors to flush (D_00274544 is the list's first); func_001B47C0 flushes them at the end of
+// The animated position of an object (0x1C bytes at +0x10). SetCursorFrame (a frame index) and
+// SetCursorCoords (a pair of coordinates) change it and link it into the list g_pendingCursors of the
+// cursors to flush (g_lastPendingCursor is the list's first); FlushCursors flushes them at the end of
 // the frame.
 struct AnimCursor {
     s32 flags;              // 0x00: bit 0 frames, bit 1 coordinates, bit 2 set by the stream
@@ -81,29 +81,29 @@ struct AnimCursor {
 
 struct Quad4;           // a quadword (shapes.h)
 
-// An entry of an AnimRecord's list (func_001B3040 allocates them): a count of quadwords per
-// frame and the buffer of them that func_001B3510 sends to the GIF.
+// An entry of an AnimRecord's list (LoadScreenResources allocates them): a count of quadwords per
+// frame and the buffer of them that BuildAnimRecordGifPackets sends to the GIF.
 struct AnimRecordEntry {
     s32 type;               // 0x00
     union {
-        s32 addr;           // 0x04: func_001B3040 stores the allocation
-        Quad4* data;        // 0x04: func_001B3510 reads it
+        s32 addr;           // 0x04: LoadScreenResources stores the allocation
+        Quad4* data;        // 0x04: BuildAnimRecordGifPackets reads it
     };
 };
 
-// A record of D_002744FC (0x28 bytes each, func_001B3040 reads them): func_001B4688 finds one
+// A record of g_animRecords (0x28 bytes each, LoadScreenResources reads them): FindAnimRecord finds one
 // by its key. Its owner is the object that binds it.
 struct AnimRecord {
     u8 kind;                // 0x00
     u8 flags;               // 0x01
     s16 key;                // 0x02
     u8 pad04[0x08 - 0x04];
-    u8 color[4];            // 0x08: halved into the GIF packet of a kind 4 record (func_001B3510)
-    u32 maskC;              // 0x0C: a range record that links it is drawn when it has 0x10000000 or every bit of the camera's mask (func_001B2090)
-    s16 linkKey;            // 0x10: the key of the record a kind 0 record takes its third pass's textures from (func_001B3510)
+    u8 color[4];            // 0x08: halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
+    u32 maskC;              // 0x0C: a range record that links it is drawn when it has 0x10000000 or every bit of the camera's mask (RangeRecordMatchesKinds)
+    s16 linkKey;            // 0x10: the key of the record a kind 0 record takes its third pass's textures from (BuildAnimRecordGifPackets)
     u8 pad12[0x13 - 0x12];
     u8 nelem;               // 0x13: the elements at 0x14
-    TextureTable* elems;    // 0x14: nelem texture tables of 0x14 bytes (func_001B2F00 reads them)
+    TextureTable* elems;    // 0x14: nelem texture tables of 0x14 bytes (ReadTextureTable reads them)
     s32 entCount;           // 0x18: the number of entries at 0x1C
     AnimRecordEntry* ents;  // 0x1C: entCount entries
     s32 count;              // 0x20: frames (the first element's second word)
@@ -112,10 +112,10 @@ struct AnimRecord {
 
 struct CursorAnimatorMethods {
     void (*load)(CursorAnimator* self, const AnimatorParams* src);   // 0x00: set up from the stream's block
-    void (*bind)(CursorAnimator* self);                          // 0x04: bind the record (func_001B4AD0 caches it)
+    void (*bind)(CursorAnimator* self);                          // 0x04: bind the record (BindAnimatorRecord caches it)
     void (*step)(CursorAnimator* self, f32 dt);                  // 0x08: step; called every frame
-    f32 (*getProgress)(CursorAnimator* self);                           // 0x0C: a value in [0, 1] (func_001B4B38: 0)
-    void (*followObject)(CursorAnimator* self, void* unused, void* other);  // 0x10: type 4's (func_001B5160)
+    f32 (*getProgress)(CursorAnimator* self);                           // 0x0C: a value in [0, 1] (GetAnimatorZeroProgress: 0)
+    void (*followObject)(CursorAnimator* self, void* unused, void* other);  // 0x10: type 4's (FollowObjectAngle)
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec);  // 0x14: the cursor of a record, or 0
     void (*getOutputs)(CursorAnimator* self, void** out);              // 0x18: type 8: pointers to its outputs
     void* m07;              // 0x1C: 0 in every animator's table
@@ -133,13 +133,13 @@ typedef void (*AnimOutputs)(CursorAnimator* self, void** out);
 // The base (0x2C bytes).
 struct CursorAnimator {
     const CursorAnimatorMethods* methods;   // 0x00
-    f32 stamp;              // 0x04: D_0026185C when last stepped (func_001B4B08)
+    f32 stamp;              // 0x04: g_gameTime when last stepped (ClaimAnimatorStep)
     s32 type;               // 0x08: 1 to 8, selects the table and the size
     s32 recordKey;          // 0x0C: the key of its record
     AnimCursor cursor;      // 0x10
 };
 
-// Type 1 (table D_0021E358, 0x4C bytes): runs through the frames, then waits.
+// Type 1 (table g_frameRunAnimatorMethods, 0x4C bytes): runs through the frames, then waits.
 struct FrameRunAnimator : CursorAnimator {
     f32 durMin;             // 0x2C: seconds for a run, from (durMin, durMax)
     f32 durMax;             // 0x30
@@ -151,7 +151,7 @@ struct FrameRunAnimator : CursorAnimator {
     f32 wait;               // 0x48: what is left of it
 };
 
-// Type 2 (D_0021E378, 0x4C): the same, forwards and back.
+// Type 2 (g_framePingPongAnimatorMethods, 0x4C): the same, forwards and back.
 struct FramePingPongAnimator : CursorAnimator {
     f32 durMin;             // 0x2C
     f32 durMax;             // 0x30
@@ -163,31 +163,31 @@ struct FramePingPongAnimator : CursorAnimator {
     f32 wait;               // 0x48
 };
 
-// Type 3 (D_0021E398, 0x38): jumps to a random other frame after a random wait.
+// Type 3 (g_randomJumpAnimatorMethods, 0x38): jumps to a random other frame after a random wait.
 struct RandomJumpAnimator : CursorAnimator {
     f32 waitMin;            // 0x2C
     f32 waitMax;            // 0x30
     f32 wait;               // 0x34
 };
 
-// Type 4 (D_0021E3B8, 0x38): the frame follows the angle of another object (slot 4).
+// Type 4 (g_angleFrameAnimatorMethods, 0x38): the frame follows the angle of another object (slot 4).
 struct AngleFrameAnimator : CursorAnimator {
     f32 phase;              // 0x2C: from the stream, or random when it is the largest float
     f32 sector;             // 0x30: 2 pi over the stream's count
     f32 step;               // 0x34: sector over the number of frames
 };
 
-// Type 6 (D_0021E3D8, 0x44): scrolls the coordinates.
+// Type 6 (g_scrollAnimatorMethods, 0x44): scrolls the coordinates.
 struct ScrollAnimator : CursorAnimator {
     f32 velU;               // 0x2C
     f32 velV;               // 0x30
     f32 wrapU;              // 0x34
     f32 wrapV;              // 0x38
-    f32 mulU;               // 0x3C: 1.0 at setup (func_001B5388 sets both)
+    f32 mulU;               // 0x3C: 1.0 at setup (SetScrollScale sets both)
     f32 mulV;               // 0x40
 };
 
-// Type 7 (D_0021E3F8, 0x3C): moves the coordinates on a circle.
+// Type 7 (g_circleAnimatorMethods, 0x3C): moves the coordinates on a circle.
 struct CircleAnimator : CursorAnimator {
     f32 omega;              // 0x2C: radians per second
     f32 radius;             // 0x30
@@ -195,19 +195,19 @@ struct CircleAnimator : CursorAnimator {
     f32 centerV;            // 0x38
 };
 
-// A point of the triangle strip a type 8 animator follows (0x10 bytes; func_001B55C0).
+// A point of the triangle strip a type 8 animator follows (0x10 bytes; UpdateTriangleAnimatorCursor).
 struct StripPoint {
     f32 x, y, z;            // 0x00
     u32 flags;              // 0x0C: 0x8000, no triangle ends at this point
 };
-// The texture coordinates of a point of the strip (0xC bytes; func_001B55C0 reads u and v).
+// The texture coordinates of a point of the strip (0xC bytes; UpdateTriangleAnimatorCursor reads u and v).
 struct StripCoord {
     f32 u, v;               // 0x00
     u8 pad08[0x0C - 0x08];
 };
 
-// Type 8 (D_0021E418, 0x50): the coordinates of the point where a segment between two objects
-// crosses a triangle strip (slot 4, func_001B55C0), offset and clamped.
+// Type 8 (g_triangleAnimatorMethods, 0x50): the coordinates of the point where a segment between two objects
+// crosses a triangle strip (slot 4, UpdateTriangleAnimatorCursor), offset and clamped.
 struct TriangleAnimator : CursorAnimator {
     f32 u0;                 // 0x2C: subtracted from 1 - u
     f32 v0;                 // 0x30
@@ -220,7 +220,7 @@ struct TriangleAnimator : CursorAnimator {
     StripPoint* points;     // 0x4C
 };
 
-// Type 5 (D_0021E438, 0x78): fades between two records (frames in, frames out) with a mode.
+// Type 5 (g_crossfadeAnimatorMethods, 0x78): fades between two records (frames in, frames out) with a mode.
 struct CrossfadeAnimator : CursorAnimator {
     f32 scale;              // 0x2C
     f32 lo;                 // 0x30
@@ -229,8 +229,8 @@ struct CrossfadeAnimator : CursorAnimator {
     s32 recordKey2;         // 0x3C: the key of the second record
     AnimCursor cursor2;     // 0x40
     s32 count;              // 0x5C: the larger of the two records' frames
-    s32 mode;               // 0x60: -1 at binding, 0 to 3 (func_00159770)
-    f32 stamp2;             // 0x64: D_0026185C when the mode last changed
+    s32 mode;               // 0x60: -1 at binding, 0 to 3 (SetCrossfadeMode)
+    f32 stamp2;             // 0x64: g_gameTime when the mode last changed
     f32 level;              // 0x68
     f32 step;               // 0x6C
     f32 pos;                // 0x70

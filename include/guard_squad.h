@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x89 (descriptor D_0021BAD8, 0x190 bytes), the squad: a group of guards that share one
+// Class 0x89 (descriptor g_guardSquadClass, 0x190 bytes), the squad: a group of guards that share one
 // alert (GuardSquadState, agent_state.h). When one of them sees Sly the whole squad is alerted;
 // when none does any more they search where he was last seen, then calm down. Written for this
 // project from what retail's code does (config/us/classes.tsv).
@@ -28,12 +28,12 @@ struct GuardSquad : BaseObject {
     u8 pad34[0x40 - 0x34];
     Vec4 lastSeenTargetPos; // 0x40: where a member last saw the target (DoesAnyGuardSquadMemberSeeTarget)
     s32 state;              // 0x50: its GuardSquadState (ChooseGuardSquadState picks the next)
-    f32 stateSince;         // 0x54: the game time it was set (func_001CBEE8)
+    f32 stateSince;         // 0x54: the game time it was set (SetGuardSquadState)
     GuardGroup members;     // 0x58: its guards (their squad is set to it)
     GuardGroup searchSpots; // 0xE0: objects whose positions and headings are its search spots
-    s32 triggerCount;       // 0x168: the state triggers at 0x16C (func_001CBE20 adds one once)
+    s32 triggerCount;       // 0x168: the state triggers at 0x16C (AddGuardSquadStateTrigger adds one once)
     StateTrigger* triggers[4]; // 0x16C
-    s32 queued;             // 0x17C: an update is queued (func_001CBAA0; func_001CBB20 clears it)
+    s32 queued;             // 0x17C: an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
     s32 selectedId;         // 0x180: -1 from the start
     void* alertSoundLevel;  // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]
     s32 targetSeen;         // 0x188: whether a member sees the target (UpdateGuardSquad)

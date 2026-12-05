@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1C1190 to 0x1C29E8 (its .rodata from 0x24D3C0, its .data from 0x2748F0): the
 // script entries and object properties (their jump tables are its .rodata), and the scratchpad
-// transfers with the static initialiser that builds them (func_001C27B0, its _GLOBAL_$I$
-// func_001C29C8 in retail's constructor list). It ends at an exact edge. Its start is NOT proved
+// transfers with the static initialiser that builds them (ConstructScratchpadTransfers, its _GLOBAL_$I$
+// ConstructScratchpadTransfersAtStartup in retail's constructor list). It ends at an exact edge. Its start is NOT proved
 // by retail: the cut at 0x1C1190 follows the change of role, inside the range retail's .rodata
 // allows (sound_system.cpp says why: from 0x1C10D8 to 0x1C15D8), and its two families could be
 // two files. Its name is ours, after the script entries and object properties, which hold most of
@@ -59,7 +59,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 typedef signed int s32;
 typedef unsigned char u8;
 // An entry of World::scriptEntries: an expression read from the level and the scope it was evaluated in
-// (0 until func_001C13E8 evaluates it).
+// (0 until EvalScriptEntry evaluates it).
 struct ScriptScope;
 struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
 extern u8 g_markStacks[];
@@ -74,21 +74,21 @@ typedef void (*PropertyGetter)(void* obj, void* out);
 typedef void (*PropertySetter)(void* obj, s32 value);
 typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix, object and 0x2000 kinds take the payload's pointer
 ScriptValue* WritePropertyValue(ScriptValue* out, void* base, PropertyDescriptor* d, ScriptValue* val);
-// A DMA tag of a chain (two doublewords; func_001C2430 writes the first).
+// A DMA tag of a chain (two doublewords; StartToSprChain writes the first).
 struct DmaTag { u64 lo; u64 hi; };
 // The tags of the two transfers' chains (8 each, read uncached).
 extern DmaTag g_sprChainTagsA[8];
 extern DmaTag g_sprChainTagsB[8];
 
-// One of the two scratchpad transfer buffers (D_002748F0; D_00274990 picks the current one):
-// func_001C2430 sends up to 8 blocks into the scratchpad by a DMA chain, func_001C25B0 sends
+// One of the two scratchpad transfer buffers (g_sprTransfers; g_sprTransferIndex picks the current one):
+// StartToSprChain sends up to 8 blocks into the scratchpad by a DMA chain, StartFromSprChain sends
 // them back to memory.
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Transfer i's record, cleared, with its tags read uncached (0x20000000) and its first tag's
-// scratchpad address: the static initialiser (func_001C27B0) builds the two in a temporary and
-// copies each into D_002748F0.
+// scratchpad address: the static initialiser (ConstructScratchpadTransfers) builds the two in a temporary and
+// copies each into g_sprTransfers.
 static inline SprTransfer MakeSprTransfer(s32 i)
 {
     SprTransfer t;
@@ -100,7 +100,7 @@ static inline SprTransfer MakeSprTransfer(s32 i)
 #include "dma_channel.h"
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" void StartDmaChainToMemory(DmaChannel* ch);
-// A script list being built (func_001C1530 hands one to a getter; func_001C1A28 appends a value
+// A script list being built (BuildScriptListFromCallback hands one to a getter; AppendPropertyToScriptList appends a value
 // of `type` to it).
 #include "script_list.h"
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -117,9 +117,9 @@ extern u32 g_scriptStreamExtras;
 // SetExtraObjectProperty in base_object.cpp, the original returned a ScriptValue by value, a
 // call GCC 2.95 makes with no value register. Declared ScriptValue*, the call becomes a
 // `call_value` setting v0 and the second scheduling pass swaps `lw a1,0(v0)` and `lw a2,4(v0)`
-// in func_001C13E8 (EvalScriptEntry); world.cpp's caller compiles the same either way.
+// in EvalScriptEntry; world.cpp's caller compiles the same either way.
 void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
-// A type and a list of script values: func_001C1AD8 tells whether a value is among them.
+// A type and a list of script values: ScriptListContainsValue tells whether a value is among them.
 
 // The payloads of script values of kind 10 and 11 (two and three words), copied word by word.
 struct ScriptPair { s32 w[2]; };

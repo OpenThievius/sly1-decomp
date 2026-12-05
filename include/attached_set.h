@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x1F (descriptor D_00218770, 0x6B0 bytes), an attached set: a collision object that keeps
+// Class 0x1F (descriptor g_attachedSetClass, 0x6B0 bytes), an attached set: a collision object that keeps
 // a list of the objects attached to it (+0x550; each link is also in the target's list at
 // Collider::attached), registers itself and their targets with the world as one group
 // (RebuildAttachedSet) and keeps the tracked-node record a contact tracker keeps
@@ -25,7 +25,7 @@ struct AttachedSet : Collider {
     AttachedGroup group;    // 0x554
     u8 pad564[0x570 - 0x564];
     Vec4 baseVelocity;     // 0x570: the velocity GetAttachedSetPointMotion starts from
-    s32 tellsLanding;       // 0x580: nonzero, a body landing on it is told of the point (func_001EEF90)
+    s32 tellsLanding;       // 0x580: nonzero, a body landing on it is told of the point (UpdateAttachedSet)
     s32 splashSoundEnabled; // 0x584: 1 at set-up
     s32 splashBurstEnabled; // 0x588: 1 at set-up
     s32 isWater;            // 0x58C: nonzero, the player it carries is tested against its plane tree and

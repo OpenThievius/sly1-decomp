@@ -23,7 +23,7 @@ struct __attribute__((aligned(16))) Quad16 {
 // compiler puts a CLOBBER of a union member's storage before its non-zero initialiser's store,
 // and the scheduler orders the object's other stores around it (docs/toolchain/large-functions.md,
 // "A brace initialiser's union member is a CLOBBER": a ring's rows, the spawn block's first and
-// last vectors, func_001A1030's two curves). What the union's other member was is not known.
+// last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
         f32 x;              // 0x00
@@ -62,7 +62,7 @@ struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };
 
-// A colour, one byte per channel (D_002623E0, D_002610D8, D_002610E0 and the views of them).
+// A colour, one byte per channel (g_defaultModelColor, g_arcTickColorFrom, g_arcTickColorTo and the views of them).
 struct Rgba4 {
     u8 r;                   // 0x00
     u8 g;                   // 0x01

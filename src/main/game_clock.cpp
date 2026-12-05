@@ -5,7 +5,7 @@
 #include "game_clock.h"
 
 // The file's .data, in retail's order: the two scale factors, the clock, and the tick count
-// func_001430C8 and the assembly func_001430F8 keep.
+// ResetGameClockTick and the assembly ReadCycleCounter keep.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 GameClock g_gameClock = { 0 };

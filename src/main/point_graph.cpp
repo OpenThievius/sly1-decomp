@@ -4,7 +4,7 @@
 // screen owner, the target vectors (class 0x70) and the point objects. It starts at an exact edge
 // (movie_player.cpp's end) and could itself be several files. Its end in the code is a choice:
 // switched_collider.cpp's .data provably starts at 0x269BC0 (that file says why), and this file's
-// last global, g_targetVectors (D_00269BA8, read by UnregisterTargetVector at 0x191FA0), ends
+// last global, g_targetVectors (g_targetVectors, read by UnregisterTargetVector at 0x191FA0), ends
 // before it, so any function start from 0x191FD8 to 0x192380 (CaptureSwitchedColliderPose, the
 // first reader of 0x269BC0) can begin the next file. The cut is at 0x1921A8, where the switched
 // collider's functions begin. Its name is ours, after its largest family, the point graph and its
@@ -66,7 +66,7 @@ struct Agent;
 
 struct ObjectPool;
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 the object
-// pool func_001A8820 looks a request's source up in [inference: a PlayerLinkedCollider, whose
+// pool IsObjectInPool looks a request's source up in [inference: a PlayerLinkedCollider, whose
 // pool is at 0x618].
 typedef void (*ChildFn)(void* self);
 struct SeekPartner {
@@ -84,7 +84,7 @@ s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* p);
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void SyncDataCache(s32 a);
-// func_001EA4B8 takes its float arguments first: the caller then sets $f14 before $a0.
+// ApproachValueWithRamp takes its float arguments first: the caller then sets $f14 before $a0.
 struct RampProfile;
 #include "object_event.h"
 struct BufferedStream;
@@ -683,7 +683,7 @@ s32 ClassifyAgainstUnitRange(f32 value)
     return 2;
 }
 
-// An entry of the tree walk of func_001909F0: a node still to test (0 once a side ends), the
+// An entry of the tree walk of CollectSegmentSpansInPlaneTree: a node still to test (0 once a side ends), the
 // node whose triangle the part reached (0 when it left the tree) and where along the segment the
 // part starts. A part that reached a triangle becomes a span.
 struct SegmentWalkEntry {

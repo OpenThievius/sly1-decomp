@@ -67,11 +67,11 @@ struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
-// The file's .data, in retail's order (0x262480 to 0x2626D0): the word func_001682C0 reads,
-// the display's two records (0x28 bytes each, read by func_00168130; retail puts them on 16
-// after the 4-byte D_00262484) and its two pairs of packets, the frame counter and modes. Then
-// its .bss (0x2BE460 to 0x2BE478), the statics the display code shares with func_001682C0 and
-// func_00168698.
+// The file's .data, in retail's order (0x262480 to 0x2626D0): the word HandleVblankStart reads,
+// the display's two records (0x28 bytes each, read by ApplyFieldDisplayOffset; retail puts them on 16
+// after the 4-byte g_displayFieldCountdown) and its two pairs of packets, the frame counter and modes. Then
+// its .bss (0x2BE460 to 0x2BE478), the statics the display code shares with HandleVblankStart and
+// HandleGsFinish.
 s32 g_displayFieldReload = 0xF;
 s32 g_displayFieldCountdown = 0;
 u8 g_displayRegisters[0x50] __attribute__((aligned(16))) = { 0 };
@@ -179,7 +179,7 @@ void SignalDisplaySync(void)
 // Ends a frame: waits for the display sync, picks the next draw field parity (0 for a few frames
 // after a reset, then opposite to the GS's current field), sets the field draw offset packet of the
 // buffer pair, advances the frame counter and swaps the double buffer, applying the field display
-// offset while D_002626CC is 1 or 2. Ends by waiting for the GS paths.
+// offset while g_fieldOffsetMode is 1 or 2. Ends by waiting for the GS paths.
 void FlipDisplayFrame(void)
 {
     g_displayFlipBusy = 1;
@@ -245,7 +245,7 @@ void ApplyPendingDisplayFlip(void)
 }
 
 // Sends the display reset packet, waits for the sync, resets the GS, and restarts the frame
-// counting: field parity from the GS's current field, countdown and D_002626CC cleared, the field
+// counting: field parity from the GS's current field, countdown and g_fieldOffsetMode cleared, the field
 // draw offset set and the double buffer swapped once.
 void ResetDisplayBuffers(void)
 {
@@ -399,7 +399,7 @@ void SendDisplayResetPacket(void)
 
 // Fades the screen to black over t seconds (about 60 steps per second) by drawing, in each step, a
 // black full-screen sprite whose alpha grows with the square of the step's fraction (up to 255) and
-// flipping the display; it blocks until done. Clears the field-offset mode D_002626CC first.
+// flipping the display; it blocks until done. Clears the field-offset mode g_fieldOffsetMode first.
 void FadeScreenToBlack(f32 t)
 {
     FadePacket f;

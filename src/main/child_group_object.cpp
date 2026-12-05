@@ -54,7 +54,7 @@ f32 g_childGroupKnockbackSpeed = 600.0f;
 f32 g_childGroupKnockbackLift = 800.0f;
 // The two polynomials the knockback evaluates (TimePolynomial), aligned to 16 as the object's own
 // polynomials at 0x5D0 and 0x5F0 are (ChildGroupQuad): retail has the 8 bytes of zeros that alignment
-// leaves after the knockback's upward weight, D_00261364.
+// leaves after the knockback's upward weight, g_childGroupKnockbackLift.
 f32 g_childGroupApproachCurve[4] __attribute__((aligned(16))) = { 1.0f, -1.0f, 0.0f, 0.0f };
 f32 g_childGroupDistanceCurve[4] __attribute__((aligned(16))) = { 2.0f, -1.5f, 0.0f, 0.0f };
 
@@ -238,7 +238,7 @@ void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* a2, void* 
     }
 }
 
-// What func_0013BA70 is given: the two sides of a contact, 0x40 bytes each (the object at +4),
+// What HandleChildGroupObjectContact is given: the two sides of a contact, 0x40 bytes each (the object at +4),
 // and its normal after them (a BodyContact, collider.h).
 struct ContactSide {
     u8 pad0[4];
@@ -388,7 +388,7 @@ struct VectorConstraint;
 
 // The owner-message callback of a group's knockback: pushes the object away from the group
 // (from the group to it, flat and unit length, or along X when they coincide; a kind-0x3D
-// group's own direction at 0x700 instead), by D_00261360 along it and D_00261364 upward,
+// group's own direction at 0x700 instead), by g_childGroupKnockbackSpeed along it and g_childGroupKnockbackLift upward,
 // constrained by the object's parent anchor, through the object's slot 36; a kind-7 object is
 // put in state 0x2B.
 // The unit vector is stored through a pointer as a structure, and the first weight is read as

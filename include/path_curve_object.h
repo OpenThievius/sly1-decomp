@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6E (descriptor D_00217740, 0x38 bytes), a path curve object: an object that keeps a
+// Class 0x6E (descriptor g_pathCurveObjectClass, 0x38 bytes), a path curve object: an object that keeps a
 // key-frame curve (include/path_curve.h) read from the level stream and moves it with its frame,
-// and the four classes under it: 0x6F (0x60), 0x70 (0x70), 0x71 (0x5C) and 0x72 (0x40).
+// and the four classes under it: 0x6F (0x60), 0x70, 0x71 (0x5C) and 0x72 (0x40).
 // Written for this project from what retail's code does (config/us/classes.tsv).
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
@@ -28,7 +28,7 @@ struct PathCurveObject : BaseObject {
     PathCurve* curve;           // 0x34
 };
 
-// 0x6F, a target curve: registers itself in the list D_002626E8 (g_targetCurveList, slots 6
+// 0x6F, a target curve: registers itself in the list g_targetCurveList (g_targetCurveList, slots 6
 // and 7); an object id (-1 for none) resolved after loading (slot 15) into an object whose
 // 0x398 it clears.
 struct TargetCurve : PathCurveObject {
@@ -46,8 +46,8 @@ struct TargetCurve : PathCurveObject {
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
-// 0x70, a target vector (a climbable the player takes hold of with the cane): registers itself in the list D_00269BA8 (g_targetVectors, slots 6
-// and 7); a side axis set from D_00248D00 (the unit X vector), three integers, a float
+// 0x70, a target vector (a climbable the player takes hold of with the cane): registers itself in the list g_targetVectors (g_targetVectors, slots 6
+// and 7); a side axis set from g_unitXVector (the unit X vector), three integers, a float
 // and an object id resolved when it starts.
 struct TargetVector : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_targetVectors

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x86 (descriptor D_00219460, 0x44 bytes), a direct child of 0x01. Written for this
+// Class 0x86 (descriptor g_valueListObjectClass, 0x44 bytes), a direct child of 0x01. Written for this
 // project from what retail's code does (config/us/classes.tsv). Fields follow the parent's
 // 0x34 bytes; pads keep each at its retail offset.
 #ifndef VALUE_LIST_OBJECT_H
@@ -7,10 +7,10 @@
 
 #include "base_object.h"
 
-// 0x86: registers itself in its level (func_001EE900) and loads a list of values
-// (func_001EE930).
+// 0x86: registers itself in its level (InitValueListObject) and loads a list of values
+// (LoadValueList).
 struct ValueListObject : BaseObject {
-    s32 count34;            // 0x34: filled by func_00138398 with f38
+    s32 count34;            // 0x34: filled by ReadLinkedItemArray with f38
     void* data38;           // 0x38
     s32 valueCount;         // 0x3C: number of values
     s32* values;            // 0x40

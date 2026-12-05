@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL uses its own floats at 0x26BB30..3C, keeps the sound at 0x598 and has a case 20 that calls func_eu_001DE018(6) and stores func_001BE980().
+// PAL uses its own floats at 0x26BB30..3C, keeps the sound at 0x598 and has a case 20 that calls func_eu_001DE018(6) and stores HasStreamVoice().
 extern f32 D_eu_0026BB30;
 extern f32 D_eu_0026BB34;
 extern f32 D_eu_0026BB38;

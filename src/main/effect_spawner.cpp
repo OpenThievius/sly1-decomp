@@ -310,7 +310,7 @@ s32 IsClassOfKind(s32 index, s32 value);
 void CollectObjectByMode(PlacedObject* obj, s32 kind, s32 all, s32 zero, PlacedObject* root, s32 max,
                    s32* countOut, PlacedObject** found, s32* minOut);
 
-// An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
+// An entry of a GCC 2.95 vtable as this file defines g_fontMethods (the font table).
 #include "vtable_entry.h"
 struct FloatPair2 { f32 x; f32 y; };
 
@@ -354,7 +354,7 @@ extern Font* g_fonts[];
 
 #include "font_frame.h"
 
-// Matched: for loop over i with D_00262264 + i * 0x88.
+// Matched: for loop over i with g_fontRecords + i * 0x88.
 
 extern s32 g_fontCount;
 
@@ -2369,7 +2369,7 @@ s32 GetOrCreateSoundParams(void* self)
     return o->soundParams;
 }
 
-// The 0x200-byte spawn record (EffectSpawnerRecord) as func_001590A0 changes its copy: the copy is written
+// The 0x200-byte spawn record (EffectSpawnerRecord) as HandleSpawnMessage changes its copy: the copy is written
 // field by field, so each store is a structure member's and the message's flags word is read
 // again after it (docs/TOOLCHAIN.md, "A store to a stack struct's member").
 struct __attribute__((aligned(16))) SpawnRecordView {
@@ -2403,7 +2403,7 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     u8 pad1E4[0x200 - 0x1E4];
 };
 
-// The message func_001590A0 takes (a DelayedMessageBody): its flags say which fields to use.
+// The message HandleSpawnMessage takes (a DelayedMessageBody): its flags say which fields to use.
 struct SpawnMessage {
     s32 flags;              // 0x00
     s32 target;             // 0x04: flag 1
@@ -2417,7 +2417,7 @@ struct SpawnMessage {
     s32 count;              // 0x40: flag 0x80
 };
 
-// The chained world frame func_00158630 writes: a position and the rotation after it.
+// The chained world frame ComputeChainedWorldFrame writes: a position and the rotation after it.
 struct __attribute__((aligned(16))) ChainFrame {
     u8 b[0x60];
     void Clear() { FillMemory(this, 0, sizeof(*this)); }
@@ -3268,7 +3268,7 @@ extern f32 g_cyclerFallRotationSteer[4];
 
 // The file's .data, 0x261F70 to 0x262180, in retail's order. The two packet streams
 // (globals.h), whose labels are shorter than PacketWriter, are included from the disassembly.
-// The spawn record's table, copied whole by InitSpawnRecord (func_001549C8), whose two statics'
+// The spawn record's table, copied whole by InitSpawnRecord, whose two statics'
 // guards (D_00261F70, D_00261F74) the compiler writes out with the function, ahead of it.
 SpawnTable g_spawnRecordDefaults = { {
     { { 0, 0, 0, 0 } },

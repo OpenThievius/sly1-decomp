@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pickups: class 0x55 (descriptor D_0021C6C8, 0x390 bytes), the base of everything Sly
+// The pickups: class 0x55 (descriptor g_pickupClass, 0x390 bytes), the base of everything Sly
 // collects by touching it, and its subclasses: 0x56 a lucky charm, 0x57 an extra life, 0x58 a
 // coin, 0x59 a treasure key, 0x5A the Master Thief Sprint's hourglass, 0x5B a nitro of the Cooper
 // Van races [inference]. 0x57 and 0x58 add a life for dropped ones (0x3A0 bytes). Written for this
@@ -56,13 +56,13 @@ struct Pickup : PlacedObject {
     f32 stateSince;         // 0x2D4: the clock when the state was set
     s32 initialState;       // 0x2D8: the state StartPickup sets
     s32 idleEvent;          // 0x2DC: the walker key state 0 starts, -1 for the default (0x261)
-    f32 walkerTimeOffset;   // 0x2E0: i times D_00261B40 for the i-th scattered (ScatterPickups)
+    f32 walkerTimeOffset;   // 0x2E0: i times g_scatterStagger for the i-th scattered (ScatterPickups)
     void* stateGraph;       // 0x2E4: the graph of its state walker (SetPickupState)
     void* host;             // 0x2E8: its state walker (CreateStateWalker in SetPickupState)
     BaseObject* joinedObject; // 0x2EC: a class 0x75 object enabled only at rest and vanishing (SetPickupState)
-    Vec4 motionPos;        // 0x2F0: pushed clear of what it overlaps (func_00146DB0)
-    Vec4 motionVel;        // 0x300: its motion, split along the push (func_00146DB0)
-    Vec4 motionAccel;      // 0x310: the push (func_001478F0 sets it, func_00146518 adds it to the motion)
+    Vec4 motionPos;        // 0x2F0: pushed clear of what it overlaps (BouncePickupOffSurfaces)
+    Vec4 motionVel;        // 0x300: its motion, split along the push (BouncePickupOffSurfaces)
+    Vec4 motionAccel;      // 0x310: the push (ApplyPickupScale sets it, MovePickup adds it to the motion)
     union {
         f32 glintChance;    // 0x320: the chance of a glint (effect 0x19) as its face turns past the camera [inference: a glint]
         s32 i320;
@@ -84,8 +84,8 @@ struct Pickup : PlacedObject {
     f32 touchRadius;        // 0x350: how close Sly's mesh must come to collect it
     f32 bounceRetention;    // 0x354
     f32 slideRetention;     // 0x358
-    f32 spinAngle;          // 0x35C: an angle about v360, eased to 0 in state 4 (func_00146518)
-    Vec4 spinAxis;         // 0x360: its axis (func_001478F0)
+    f32 spinAngle;          // 0x35C: an angle about v360, eased to 0 in state 4 (MovePickup)
+    Vec4 spinAxis;         // 0x360: its axis (ApplyPickupScale)
     s32 orbitSettled;       // 0x370: set once an orbiting charm has come to rest beside Sly (MovePickup)
     union {
         u8 tail374[8];      // 0x374: copied unaligned by CopyPickup
@@ -93,7 +93,7 @@ struct Pickup : PlacedObject {
     };
     s32 collectedFlagIndex; // 0x37C: its flag-table bit, set once collected for good
     PickupListener* collectListener; // 0x380: told when it is collected
-    PickupListener* countListener; // 0x384: told the whole units f38C counts in state 7 (func_00147428)
+    PickupListener* countListener; // 0x384: told the whole units f38C counts in state 7 (UpdatePickup)
     f32 countRate;          // 0x388
     f32 countAccum;         // 0x38C: f388 per second, added up in state 7
 };

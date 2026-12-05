@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5E (ChainLink) (descriptor D_0021B408, 0x340 bytes), a placed object that is one link of
+// Class 0x5E (ChainLink) (descriptor g_chainLinkClass, 0x340 bytes), a placed object that is one link of
 // a chain: each link's first child of the same class is the next link down. The head (a link whose
 // parent is not one) counts the chain when it starts, keeps one step per link (StartChainLink) and
 // moves the links each frame with gravity, drag and a bend limit (SimulateChain): the player's two
@@ -45,7 +45,7 @@ struct ChainLink : PlacedObject {
                             //        head's rotation in its parent's frame) and a chain of one link is kept; zero, the
                             //        first segment follows the head (steps from 2) [inference]
     u8 pad314[0x320 - 0x314];
-    Quad16 tipOffset;       // 0x320: where the last link's segment ends, in its frame (InitChainLink: D_00275730, 100 along x)
+    Quad16 tipOffset;       // 0x320: where the last link's segment ends, in its frame (InitChainLink: g_chainLinkDefaultTipOffset, 100 along x)
     s32 frameStamp;         // 0x330: the frame count of the last update (SimulateChain)
     u8 pad334[0x340 - 0x334];
 };

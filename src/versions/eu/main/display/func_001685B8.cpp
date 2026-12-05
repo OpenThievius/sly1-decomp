@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: func_00201A18 is called with 3 where US passes 2.
+// PAL: ResetGs is called with 3 where US passes 2.
 
 void ResetDisplayBuffers(void)
 {

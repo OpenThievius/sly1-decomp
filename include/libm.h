@@ -7,7 +7,7 @@
 
 #include "common.h"
 
-/* The record of a domain or range error, given to func_00208FE8: its kind (1 domain, 2 a
+/* The record of a domain or range error, given to HandleMathError: its kind (1 domain, 2 a
  * singularity, 3 an overflow, 4 an underflow), the function's name, both arguments, the result
  * to return, and an error code to store when it is not zero. */
 typedef struct MathError {

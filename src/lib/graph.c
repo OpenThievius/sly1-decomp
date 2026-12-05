@@ -275,7 +275,7 @@ s32 GetGsInterruptMask(void)
 /* The horizontal magnification of a width: how many times it fits in 2560 GS units, rounded
  * up. It is written out at each use, not kept in a local: each use expands its own division
  * and zero trap, cse folds the quotients into one, and the traps left over order the block
- * as retail's is (docs/toolchain/sched1.md, "The zero trap of func_00202140"). */
+ * as retail's is (docs/toolchain/sched1.md, "The zero trap of DefineDisplayEnvironment"). */
 #define MAGH(w) (((w) + 0x9FF) / (w))
 
 /* Fills a display environment for a pixel format and size, printing its message for an

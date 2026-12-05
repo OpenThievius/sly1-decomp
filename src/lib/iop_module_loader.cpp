@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F9690 to 0x1F9AD8, built whole (config/us/files.tsv):
-// a client of an IOP service over the command channel (0x80000006). func_001F9690 binds the
-// client D_00628E00 once (D_002771CC, -1 until then) and keeps the service's version word in
-// D_00628E28; func_001F9790 tells whether that word, the library's own ("2430", the end of
-// D_00276970) and the string "...." D_002771D0 points to differ; func_001F9820 forgets the
-// binding. func_001F9868 sends a request: a name of up to 0xFB characters and up to 0xFC bytes
-// of data in the buffer D_00628C00, and returns the reply's size and its word; func_001F9A90
+// a client of an IOP service over the command channel (0x80000006). BindModuleLoader binds the
+// client g_moduleLoaderClient once (g_moduleLoaderBound, -1 until then) and keeps the service's version word in
+// g_moduleLoaderVersion; IsModuleLoaderMismatched tells whether that word, the library's own ("2430", the end of
+// D_00276970) and the string "...." D_002771D0 points to differ; ForgetModuleLoader forgets the
+// binding. SendModuleLoadRequest sends a request: a name of up to 0xFB characters and up to 0xFC bytes
+// of data in the buffer g_moduleLoaderBuffer, and returns the reply's size and its word; LoadIopModuleFile
 // sends one with the command 0.
 #include "common.h"
 #include "asm_functions.h"

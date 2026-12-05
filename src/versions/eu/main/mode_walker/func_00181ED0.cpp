@@ -2,7 +2,7 @@
 // PAL: the aim's fields at 0x570 to 0x590 (US 0x260 to 0x280; PAL's ScreenElement is 0x310
 // bytes longer).
 
-// D_00270650 as PAL lays it out, for the aim's fields.
+// g_spinningSpriteElement as PAL lays it out, for the aim's fields.
 struct PalAimReticle {
     u8 pad000[0x570];
     f32 rateX;                  // 0x570

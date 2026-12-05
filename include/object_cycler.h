@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x40 (descriptor D_0021C598, 0x6A0 bytes), a part with collision that moves between
+// Class 0x40 (descriptor g_objectCyclerClass, 0x6A0 bytes), a part with collision that moves between
 // states (slot 20 and 45 set one, slot 17 steps it) and shows one of up to sixteen objects (or one
 // of eight, in mode 1) at a time. Written for this project from what retail's code does
 // (config/us/classes.tsv; src/main/object_cycler.cpp).
@@ -12,8 +12,8 @@
 #include "transform_object.h"
 #include "collider.h"
 
-// Two floats the level data keeps as one doubleword (a range, a pair of times): func_0015AAE0
-// sets them from tables of doublewords, func_0015B128 and func_0015AEB0 read each float.
+// Two floats the level data keeps as one doubleword (a range, a pair of times): InitObjectCycler
+// sets them from tables of doublewords, UpdateObjectCycler and StartObjectCycler read each float.
 struct __attribute__((packed)) PackedFloatPair {
     u64 v;
 };
@@ -25,9 +25,9 @@ union FloatRange {
     };
 };
 
-// 0x40: mode 0 shows one object and keeps a handle at 0x5E4 (func_001BFCD8 makes it), mode 1
+// 0x40: mode 0 shows one object and keeps a handle at 0x5E4 (StartSoundEffect makes it), mode 1
 // steps through its objects with the timers below. State -1 at set-up; 0, 1, 3, 5 and 6 are
-// the ones func_0015B128 and func_0015B4D0 distinguish.
+// the ones UpdateObjectCycler and DrawObjectCycler distinguish.
 struct ObjectCycler : Collider {
     s32 mode;               // 0x550: 0 or 1
     s32 state;              // 0x554: -1 at set-up
@@ -36,17 +36,17 @@ struct ObjectCycler : Collider {
     s32 startState;               // 0x560: the state slot 16 starts in
     s32 count;              // 0x564: how many objects in objs
     s32 index;              // 0x568: the one shown
-    PlacedObject* objs[16];          // 0x56C: found by kind 0x23C + i (func_0015AC08)
+    PlacedObject* objs[16];          // 0x56C: found by kind 0x23C + i (LoadObjectCycler)
     s32 altCount;           // 0x5AC: how many in altObjects
     PlacedObject* altObjects[8];        // 0x5B0: mode 1 only: found by kind 0x24D + i
     PlacedObject* obj5D0;            // 0x5D0
-    MemberObject* group;             // 0x5D4: a 0x77 or 0x78 found by func_00159478 (kept by slot 10)
+    MemberObject* group;             // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by slot 10)
     PlacedObject* obj5D8;   // 0x5D8: an object whose visibility mask it sets
     PackedFloatPair f5DC;              // 0x5DC: kept across the copy by slot 9
-    void* handle;           // 0x5E4: made by func_001BFCD8 in mode 0, given back with func_001BF788
+    void* handle;           // 0x5E4: made by StartSoundEffect in mode 0, given back with StopSoundRecord
     u8 pad5E8[0x5F0 - 0x5E8];
-    Vec4 targetPos;        // 0x5F0: where states 0, 3 and 5 send it: the end of its Hermite move (func_0015B7B8)
-    Vec4 targetVelocity;   // 0x600: and its velocity there (func_0015B7B8)
+    Vec4 targetPos;        // 0x5F0: where states 0, 3 and 5 send it: the end of its Hermite move (SetObjectCyclerState)
+    Vec4 targetVelocity;   // 0x600: and its velocity there (SetObjectCyclerState)
     FloatRange targetRadiusRange;   // 0x610: g_cyclerTargetRadiusRange at set-up: the radius of targetPos about initialPos
     FloatRange targetHeightRange;   // 0x618: g_cyclerTargetHeightRange: its height
     FloatRange tangentRadiusRange;  // 0x620: g_cyclerTangentRadiusRange: the radius of targetVelocity
@@ -54,7 +54,7 @@ struct ObjectCycler : Collider {
     s32 swapKind;               // 0x630: the kind (or -1) whose object the shown one is swapped for near the end of a state (mode 1)
     s32 swapIndex;               // 0x634: the index of that object in objs
     f32 swapTail;               // 0x638: the last fraction of a state in which the swapped object is shown
-    FloatRange checkDelay;            // 0x63C: D_002621A0; the range func_001EAAE0 picks the delay between checks from
+    FloatRange checkDelay;            // 0x63C: g_cyclerCheckDelayRange; the range RandomFloatInRange picks the delay between checks from
     f32 stepInterval;               // 0x644: seconds between steps of the index (mode 1)
     f32 nextStepTime;               // 0x648: the clock value at which the index steps next
     f32 searchRadius;       // 0x64C: twice radius3CC
@@ -62,13 +62,13 @@ struct ObjectCycler : Collider {
     FloatRange advanceDelayRange;   // 0x658: g_cyclerAdvanceDelayRange: the delay to the next advance in state 6
     FloatRange wrapDelayRange;      // 0x660: g_cyclerWrapDelayRange: the same when the index wrapped to 0
     f32 nextAdvanceTime;               // 0x668: state 6: the clock value at which the index advances next
-    f32 lastLookTime;       // 0x66C: the clock when func_0015C0A0 last looked
+    f32 lastLookTime;       // 0x66C: the clock when IsObjectCyclerUnsupported last looked
     FloatRange messageIntervalRange; // 0x670: g_cyclerMessageIntervalRange: the interval to the next message
     BaseObject* receiver678; // 0x678: told (message 6) when the clock passes nextMessageTime
     BaseObject* source67C;  // 0x67C: whose point the message gives, when set
     f32 nextMessageTime;    // 0x680: the clock when receiver678 is told next
-    f32 triggerDistance;    // 0x684: a distance (func_0015BFC0 compares the active collider's point with it)
-    f32 nextCheckTime;               // 0x688: mode 1: the clock value of the next func_0015BD48 check
+    f32 triggerDistance;    // 0x684: a distance (IsActiveColliderNearObjectCycler compares the active collider's point with it)
+    f32 nextCheckTime;               // 0x688: mode 1: the clock value of the next FindObjectCyclerGroundPoint check
     s32 indexStep;               // 0x68C: 1 at set-up, then 1 or -1: how far each step moves the index
     s32 coinDropCount;      // 0x690: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x694: set, its drop does not advance the assist controller's countdowns
@@ -78,7 +78,7 @@ struct ObjectCycler : Collider {
 typedef char check_ObjectCycler[sizeof(ObjectCycler) == 0x6A0 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
-// (Slot 45, func_0015B720, takes a message record only that file knows.)
+// (Slot 45, HandleObjectCyclerObjectEvent, takes a message record only that file knows.)
 void InitObjectCycler(ObjectCycler* self);                       // 0x40 slot 0
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src);                       // 0x40 slot 9
 void LoadObjectCycler(ObjectCycler* self, void* stream);         // 0x40 slot 10

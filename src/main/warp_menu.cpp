@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1E88D0 to 0x1F2758, built whole (config/us/files.tsv): it starts where
-// arc_element.cpp's _GLOBAL_$I$ ends and ends with its own (func_001F2738, in retail's constructor
-// list D_0027B130). Its .rodata runs 0x24E600-0x24E840 and its .data 0x275B60-0x276680, which ends
+// arc_element.cpp's _GLOBAL_$I$ ends and ends with its own (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor
+// list g_constructorList). Its .rodata runs 0x24E600-0x24E840 and its .data 0x275B60-0x276680, which ends
 // with a build stamp no code reads; the C library's state record after it is
 // src/lib/library_state.c's (that file says why). Its name is ours, after its largest family, the
 // warp page and menu, whose text styles its static initialiser builds. That is about a fifth of
@@ -133,7 +133,7 @@ f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 f32 WrapAngle(f32 a);
 f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
-// An object Mz. Ruby finds by id at its start (func_001EBFB0 copies D_00275D48 to
+// An object Mz. Ruby finds by id at its start (StartMzRubyBoss copies g_mzRubyBossObjectRefs to
 // 0xC9C and fills each obj).
 struct TempoObjectRef { s32 id; f32 f04; BaseObject* obj; };
 void ApplyStackTimeScale(ElementStack* a, f32 f);
@@ -160,7 +160,7 @@ f32 RandomFloatInRange(f32 lo, f32 hi);
 extern "C" f32 Logarithm(f32 x);
 #include "double_bits.h"
 extern "C" double AddDoubles(double a, double b);
-// An object of the world's lists at 0x78, 0x1B70 and 0x1C30 as func_001E9EE8 walks them: the
+// An object of the world's lists at 0x78, 0x1B70 and 0x1C30 as UpdateWorldStepLists walks them: the
 // slot at 0x7C of the first list's objects is called with the frame time.
 struct ListedObject;
 struct ListedObjectVt {
@@ -239,7 +239,7 @@ void UpdateUnflaggedParts(World* self);
 void StepWorldValueTowardTarget(World* self, f32 t);
 void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* msg);
 TimelineEntry* AppendMzRubyTimelineEntry(MzRubyTimeline* self, s32 a, s32 b, f32 c);
-// What ComputeSinCos writes for func_001ED650.
+// What ComputeSinCos writes for ComputePolarOffset.
 struct SinCos { f32 sine; f32 cosine; };
 void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut);
 s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec);
@@ -258,7 +258,7 @@ s32 WriteVifUnpackHeader(PacketWriter* self, s32 a, s32 b, s32 c);
 struct BufferedStream;
 struct BufferedStream;
 struct LinkedItem;
-// The message (kind 11) func_001EF3D8 sends the object it detaches.
+// The message (kind 11) HandleAttachedSetNotification sends the object it detaches.
 struct DetachMsg { AttachedSet* self; Collider* obj; };
 void RebuildAttachedSet(AttachedSet* self);
 extern s32 g_worldLoadRequest;
@@ -274,13 +274,13 @@ struct ColoredTriangleSet;
 extern ColoredTriangleSet* g_coloredTriangleSet;
 void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
 extern u8 g_packetWriterVtable[];
-// The ListFrame of func_001EECE0's walk of its children, opened and closed by its lifetime.
+// The ListFrame of StartAttachedSet's walk of its children, opened and closed by its lifetime.
 struct ChildWalkFrame {
     s32* a; s32* b; s32 c; ChildWalkFrame* prev;
     ChildWalkFrame(s32* p) : a(p), b(p), c(p[2]), prev((ChildWalkFrame*)g_activeListFrames) {}
     ~ChildWalkFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
-// The message (kind 0x16) func_001EF900 sends with a state change: the old and new states.
+// The message (kind 0x16) SetStateAndNotify sends with a state change: the old and new states.
 struct StateChangeMsg {
     void* self;
     s32 old;
@@ -290,7 +290,7 @@ struct ZoneTargetEntry;
 void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e);
 extern u8 D_00625760[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// The dead "li v0,2" after the func_001ED090 call is the compare constant of an
+// The dead "li v0,2" after the AddMzRubyBossSyncedPlayer call is the compare constant of an
 // "if (n == 2)" whose two arms compile identically: jump2 cross-jumps the arms after
 // reload, deletes the branch and leaves the constant load.
 struct FlaggedObject;
@@ -381,7 +381,7 @@ struct BeginPageWalk {
 extern s32 (*g_warpCursorTables[6])[4];
 // The sounds MoveWarpCursor plays: the cursor moved, or it could not.
 enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
-// A point of the fan func_001F1E38 draws: its colour and, at 0x10, its position.
+// A point of the fan DrawColoredCircle draws: its colour and, at 0x10, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 void InitElementStack(ElementStack* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
@@ -405,12 +405,12 @@ ObjectLink g_raleighBossLinks[8] = {
 // state, the elements, their count and the resume state that the readers name by field.
 ElementStack g_elementStack = {0};
 // Unread and unexplained: a zero word and the table {3, 10, 6, 63, 3, 11, 5, 31} follow it up to
-// D_00275C18, which nothing reads; their bytes come from the disassembly.
+// g_worldValueFallRamp, which nothing reads; their bytes come from the disassembly.
 INCLUDE_DATA(D_00275BF4);
 f32 g_worldValueFallRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
 f32 g_worldValueRiseRamp[3] = { 1.0f, 0.0f, 0.1f };
 s32 g_memoryChecksumFailed = 0;
-// size: func_0012A610/func_0012A6E0 copy it as a 16-byte vector
+// size: GetAimYawCurve/GetAimPitchCurve copy it as a 16-byte vector
 Quad16 g_zeroQuad = {0};
 f32 g_unitXQuad[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
 ValueRange g_unitRange = { 0.0f, 1.0f };
@@ -435,7 +435,7 @@ TempoObjectRef g_mzRubyBossObjectRefs[9] = {
     { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }, { 0x52, 80.0f, 0 }, { 0x53, 80.0f, 0 },
     { 0x54, 80.0f, 0 }
 };
-// The data from D_00275DB8 on is defined after DrawMzRubyBossHurtRing (func_001EC190), whose static's
+// The data from g_mzRubyMusicSyncState on is defined after DrawMzRubyBossHurtRing, whose static's
 // guard (D_00275DB4) retail's .data has before it: the compiler writes a guard out with its
 // function. Declared here for the functions above that.
 extern s32 g_mzRubyMusicSyncState;
@@ -485,7 +485,7 @@ void InitRaleighBoss(RaleighBoss* self)
     self->nearAngle = 6.2831855f;
 }
 
-// The file's first read-only data, for func_001E89F0.
+// The file's first read-only data, for FindNearestRaleighPlatform.
 extern const f32 D_0024E600[4] = {3.40282347e+38f, 0.0f, 0.0f, 0.0f};
 
 // Slot 16 of Sir Raleigh: resolves his links, makes himself the world's active follower, creates
@@ -2318,8 +2318,8 @@ s32 g_warpCursorTable5[11][4] = {
 };
 s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4])g_warpCursorTable2, (s32(*)[4])g_warpCursorTable3, (s32(*)[4])g_warpCursorTable4, (s32(*)[4])g_warpCursorTable5 };
 #ifndef VERSION_EU
-// PAL has no style here (its func_001F1960 draws without one): its static initialiser only
-// sets D_00276650.
+// PAL has no style here (its InitWarpMenu draws without one): its static initialiser only
+// sets g_warpInnerCircleScale.
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
 INCLUDE_DATA(D_0027663C);
@@ -4405,7 +4405,7 @@ s32 GetCurrentWarpEntry(void)
 
 // True when warp entry kind (0 to 8 are the page's entries, 9 and 10 special ones) is available on
 // this page: the save's entry flag (bit 0) for the page's slot and entry, with kind 9 using the
-// slot's mask in D_00275FC8 and kind 10 always counting. Slot 5 excludes kinds 1 and 7. The slot
+// slot's mask in g_warpSlotKindMasks and kind 10 always counting. Slot 5 excludes kinds 1 and 7. The slot
 // and entry index it looked at go to outA and outB when given.
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
 {
@@ -5293,7 +5293,7 @@ void DrawWarpMenu(WarpPageList* self)
     g_camera->zoomGoal = keep2;
 }
 
-// The style above (D_00276620) and D_00276650 are built by the static initialiser GCC writes
-// here (func_001F2688), and its _GLOBAL_$I$ (func_001F2738) follows the 12 bytes the linker left
+// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initialiser GCC writes
+// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left
 // of a function this file wrote out after it (tools/compile.py moves the block there).
 LINKER_REMNANT_AFTER_INIT(func_001F2728);

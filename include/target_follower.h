@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x47 (descriptor D_0021F188, 0x5E0 bytes): a collision object that keeps a path of
+// Class 0x47 (descriptor g_targetFollowerClass, 0x5E0 bytes): a collision object that keeps a path of
 // records it loads at +0x550, a list of the class 0x2A objects (include/zone_collider.h) at +0x55C, and a
 // few tuning values (+0x5B0). Written for this project from what retail's code does
 // (config/us/classes.tsv).
@@ -13,7 +13,7 @@ struct ObjectPool;      // object_pool.h
 
 struct FollowableObject;
 
-// The 0x14-byte entries of the records at +0x550 (func_0016CE80 looks for the one whose two
+// The 0x14-byte entries of the records at +0x550 (LoadTargetFollowerRecords looks for the one whose two
 // ends have the ids 0x2EF and 0x2F0 and reads a float at +0x34 of the object its first word
 // points to).
 struct LeadTimeRef {
@@ -49,30 +49,30 @@ struct FollowerTuning {
 };
 
 struct TargetFollower : Collider {
-    FollowerStateGraph* list550;        // 0x550: loaded (table D_002629D0, id 0x2EE)
-    void* stateWalker;      // 0x554: func_001B6290(list550, self, -1, 1)
-    FollowableObject* followedObject;    // 0x558: the class 0x2A object it follows (func_0016D3F0)
-    ObjectList list55C;         // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, func_0016DFE0)
+    FollowerStateGraph* list550;        // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
+    void* stateWalker;      // 0x554: CreateStateWalker(list550, self, -1, 1)
+    FollowableObject* followedObject;    // 0x558: the class 0x2A object it follows (SetFollowedObject)
+    ObjectList list55C;         // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
     void* heightObject;     // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of f568
     ObjectPool* launchPool;      // 0x570: the object pool (class 0x8C) it launches from (slot 16)
-    f32 nextLaunchTime;     // 0x574: a time (func_0016DAC0, mode 1)
+    f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
     s32 f57C;               // 0x57C: loaded (id 0x2F8)
     s32 f580;               // 0x580: loaded (id 0x2F9)
     s32 f584;               // 0x584: loaded (id 0x2FA)
     s32 f588;               // 0x588: loaded (id 0x2FB)
     s32 f58C;               // 0x58C: loaded (id 0x2FC)
-    void* lookTarget;       // 0x590: the object it looks at (func_0016DAC0, mode 3)
-    void* trailObject;      // 0x594: func_0011E580(0x73, ...)
+    void* lookTarget;       // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
+    void* trailObject;      // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: -1 at set-up
-    f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (func_0016DAC0)
-    f32 heading;            // 0x5A0: read by slot 28 (func_00188850)
+    f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode)
+    f32 heading;            // 0x5A0: read by slot 28 (BuildAxisAngleMatrix)
     f32 leadTime;           // 0x5A4: slot 10 reads it from f550's entry
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0
     f32 arrivalTime;        // 0x5AC
     union {
-        u8 sub5B0[0x28];    // 0x5B0: handed whole to func_001B9D10 by slot 28
+        u8 sub5B0[0x28];    // 0x5B0: handed whole to TurnColliderTowardRotation by slot 28
         struct {
             FollowerTuning tune5B0; // 0x5B0
             SoundLevelEntry* soundLevel; // 0x5BC

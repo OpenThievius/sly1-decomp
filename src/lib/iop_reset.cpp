@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library from 0x1F9AD8 to 0x1F9EE8, built whole (config/us/files.tsv) as one file
-// between two exact edges; it could be several objects. func_001F9AD8 sends the IOP a reset
-// command (0x80000003) with its argument in the packet D_00628E40 and waits for the IOP to come
-// back; func_001F9C18 tells whether it has; func_001F9C50 resets it with "rom0:UDNL " followed by
-// an argument of up to 69 characters. The original assembly func_001F9D60 and func_001F9DA8
-// disable and enable the interrupts. func_001F9DC0 creates two semaphores (D_002771E4,
-// D_002771E8); func_001F9E50 installs func_001F9E08, which finds a word in the kernel's memory,
-// as the system call D_002771D8 names (0x83), through the file-local system call stubs
-// func_001F9E90 (0x74) and func_001F9E40 (0x83); func_001F9EA8 runs the library's set-ups. Its
+// between two exact edges; it could be several objects. SendIopReset sends the IOP a reset
+// command (0x80000003) with its argument in the packet g_iopResetPacket and waits for the IOP to come
+// back; IsIopResetDone tells whether it has; ResetIop resets it with "rom0:UDNL " followed by
+// an argument of up to 69 characters. The original assembly DisableInterrupts and EnableInterrupts
+// disable and enable the interrupts. CreateLibrarySemaphores creates two semaphores (g_librarySemaphore0,
+// g_librarySemaphore1); InstallKernelWordSearch installs FindKernelWord, which finds a word in the kernel's memory,
+// as the system call g_kernelWordSearchCall names (0x83), through the file-local system call stubs
+// SetSystemCallHandlerForWordSearch (0x74) and RunKernelWordSearchSyscall (0x83); InitKernelLibrary runs the library's set-ups. Its
 // .rodata holds four "TTY:" messages no code reads.
 #include "common.h"
 #include "asm_func.h"

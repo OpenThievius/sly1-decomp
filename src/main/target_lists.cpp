@@ -155,7 +155,7 @@ struct HoldMatrices {
     u8 e[0x10];
 };
 
-// The start of what a queue entry copies: two GIF tags whose words func_001694A0 marks (bit
+// The start of what a queue entry copies: two GIF tags whose words SubmitMeshQueueEntry marks (bit
 // 15) when the entry has a flag.
 
 extern "C" s32 GetGsInterruptMask(void);

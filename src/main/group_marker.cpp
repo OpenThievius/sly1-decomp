@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x19D410 to 0x19E040, built whole (config/us/files.tsv): the deferred
-// requests (func_0019D410 queues one in D_005E4700, func_0019D4B0 sorts them by group), the VIF
-// set-up each group's marker runs (func_0019DA30 ... func_0019DBB0), a GS sprite writer
-// (func_0019DDA0) and the init function of the game's table D_002647C0 that fills the 18 group
-// markers (func_0019DF48). No .rodata. Its .data (0x26ABF0 to 0x26B530) is the two projection
+// requests (QueueDeferredRequest queues one in g_deferredRequests, BucketDeferredRequests sorts them by group), the VIF
+// set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup), a GS sprite writer
+// (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group
+// markers (InitGroupMarkers). No .rodata. Its .data (0x26ABF0 to 0x26B530) is the two projection
 // vectors below, then three uninitialised globals, which GCC writes at the end of the file's
-// .data in the order they are first declared (group_marker.h): D_0026AC10, D_0026AC20 and the
-// group markers D_0026AC30, after which it is named.
+// .data in the order they are first declared (group_marker.h): g_nextDeferredRequest, g_projectionExtraConstants and the
+// group markers g_groupMarkers, after which it is named.
 #include "common.h"
 #include "world.h"
 #include "list_iter.h"
@@ -27,12 +27,12 @@
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 
-// The scale and offset the projection constants upload (func_0019D860); func_001DD3E0 reads
+// The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
 // them too.
 f32 g_projectionScale[4] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
 f32 g_projectionOffset[4] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f };
 
-// The next free entry of D_005E4700, a GIF tag and the group markers: no initialiser.
+// The next free entry of g_deferredRequests, a GIF tag and the group markers: no initialiser.
 u8 g_nextDeferredRequest[16];
 s32 g_projectionExtraConstants[4];
 GroupMarker g_groupMarkers[18];
@@ -62,7 +62,7 @@ extern u32 g_cameraUploadedThisFrame;
 extern u8 g_alternateMicroprogram[];
 extern u8 g_alternateMicroprogramEnd[];
 
-// D_0026AC10 points at the next free 128-byte entry of D_005E4700 (1024 of them).
+// g_nextDeferredRequest points at the next free 128-byte entry of g_deferredRequests (1024 of them).
 void QueueDeferredRequest(DeferredRequest* src)
 {
     DeferredRequest* cur = *(DeferredRequest**)g_nextDeferredRequest;
@@ -287,8 +287,8 @@ void PrepareStandardGroup(void)
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
 }
 
-// The same preparation as PrepareStandardGroup but with the other microprogram block (D_00215C60
-// to D_00217348).
+// The same preparation as PrepareStandardGroup but with the other microprogram block (g_alternateMicroprogram
+// to g_alternateMicroprogramEnd).
 void PrepareAlternateBlockGroup(void)
 {
     UploadProjectionConstants();
@@ -329,7 +329,7 @@ void PrepareUnzoomedGroup(void)
 extern s32 D_00262474;
 
 // The caller passes the camera too, unused here; the world goes on to UploadLightVolumes. The
-// four words at D_00604780 are cleared in address order.
+// four words at g_groupConstantsUploaded are cleared in address order.
 void SubmitDeferredRequests(World* world, void* camera)
 {
     DeferredRequest* list[0x412];

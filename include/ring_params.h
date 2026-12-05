@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The parameter block of a ring drawn around a set of anchors by DrawAngleSortedRing
-// (func_001D5678, player_request.cpp), and the anchors it is given. Written for this project
+// (DrawAngleSortedRing, player_request.cpp), and the anchors it is given. Written for this project
 // from what retail's code does: the reader's offsets give the layout, and the functions that
-// build a block (func_001D5FA8, func_001D60B0, func_001D61C8, func_0018A510, func_001EC190)
+// build a block (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing, DrawMuggshotBossMarkerRing, DrawMzRubyBossHurtRing)
 // give the form of its members, since each builds it once as a function-local static with a
 // brace initialiser (docs/toolchain/large-functions.md, "A brace initialiser's union member is
 // a CLOBBER"):
@@ -61,7 +61,7 @@ typedef char check_RingParams[sizeof(RingParams) == 0x80 ? 1 : -1];
 
 // Point2 (point2.h) is a point of the ring's outline around an anchor, before the anchor's scale.
 
-// func_001D5678 (player_request.cpp). Its callers pass the request they draw for, which it
+// DrawAngleSortedRing (player_request.cpp). Its callers pass the request they draw for, which it
 // does not read.
 void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
 

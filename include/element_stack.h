@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The element stack, one object at D_00275BC0 to D_00275BF4 (g_elementStack): the menus push and pop
+// The element stack, one object at g_elementStack to D_00275BF4 (g_elementStack): the menus push and pop
 // screen elements on it, and the world load reads its resume state. Split out of screen_element.h so
 // that the files that only set or test its state need not take the whole element header.
 #ifndef ELEMENT_STACK_H
@@ -9,7 +9,7 @@
 
 struct ScreenElement;
 
-// The stack of screen elements the menus push and pop (g_elementStack, D_00275BC0): its state
+// The stack of screen elements the menus push and pop (g_elementStack): its state
 // (SetElementStackState), and the elements, whose top gets the pad each frame
 // (UpdateElementStack, warp_menu.cpp).
 struct ElementStack {
@@ -21,7 +21,7 @@ struct ElementStack {
     s32 resumeState;        // 0x30: the state that state 3 stands for, -1 for 3 itself
 };
 
-// The one stack, D_00275BC0 to D_00275BF4, defined whole in warp_menu.cpp.
+// The one stack, g_elementStack to D_00275BF4, defined whole in warp_menu.cpp.
 extern ElementStack g_elementStack;
 
 #endif

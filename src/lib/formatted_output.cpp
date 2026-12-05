@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's formatted output, its own object from 0x1F7270 to 0x1F7BE8, built whole
-// (config/us/files.tsv): the serial port's character output func_001F7270 (it waits on the
-// status word at 0x1000F130 and writes to 0x1000F180), func_001F72A8, which gathers characters
-// in the line D_00625F80 and hands each full line to func_001FA140, func_001F7358, which writes
-// a newline as a carriage return and a line feed, the output hook D_00277130 (func_001F7358 by
-// default), func_001F7390 and func_001F7420, which write a double in the form 0.ddddddde+n,
-// the formatter func_001F7588, and the two entries func_001F7B50 (through the hook) and
-// func_001F7B88 (through func_001F72A8 for the call). Its .rodata is the three formats, the
-// constants of func_001F7420 and the formatter's jump table, its .data the line's length
-// D_0027712C and the hook, its .bss the line.
+// (config/us/files.tsv): the serial port's character output WriteSerialChar (it waits on the
+// status word at 0x1000F130 and writes to 0x1000F180), BufferOutputChar, which gathers characters
+// in the line g_outputLine and hands each full line to PrintToDebugConsole, WriteConsoleChar, which writes
+// a newline as a carriage return and a line feed, the output hook g_outputHook (WriteConsoleChar by
+// default), RoundDoubleToInteger and FormatExponent, which write a double in the form 0.ddddddde+n,
+// the formatter FormatOutput, and the two entries PrintToOutputHook (through the hook) and
+// PrintBuffered (through BufferOutputChar for the call). Its .rodata is the three formats, the
+// constants of FormatExponent and the formatter's jump table, its .data the line's length
+// g_outputLineLength and the hook, its .bss the line.
 #include "common.h"
 #include "asm_func.h"
 #include "functions/command_channel.h"

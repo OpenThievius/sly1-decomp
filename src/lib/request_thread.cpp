@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's request thread, its own object from 0x1F7020 to 0x1F7270, built whole
-// (config/us/files.tsv): the thread func_001F7020, which waits on the semaphore D_00625B70 and
-// carries out the requests of the ring D_00625B78 (the system calls 0x33, 0x2B and 0x37 on
-// their argument, a message for any other kind); the set-up func_001F70F8, which creates the
-// semaphore and the thread on the stack D_00625770 and starts it once; and func_001F71D0
+// (config/us/files.tsv): the thread RunRequestThread, which waits on the semaphore g_requestSemaphore and
+// carries out the requests of the ring g_requestRing (the system calls 0x33, 0x2B and 0x37 on
+// their argument, a message for any other kind); the set-up StartRequestThread, which creates the
+// semaphore and the thread on the stack g_requestThreadStack and starts it once; and QueueThreadRequest
 // (C with the kernel's interrupt-time thread-id call: docs/ASM_CLASSIFICATION.md), which
 // queues a request and signals the semaphore, with the word the linker left after it. Its
-// .rodata is the message, its .data the thread id D_00277128 and its .bss the stack, the
+// .rodata is the message, its .data the thread id g_requestThreadId and its .bss the stack, the
 // semaphore id and the ring, 0x625770 to 0x625F80.
 #include "common.h"
 #include "asm_functions.h"

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The assist controller, the 0x24-byte record at D_00261EF0 (g_assistController; pooled_object.cpp
+// The assist controller, the 0x24-byte record at g_assistController (g_assistController; pooled_object.cpp
 // defines it as zeros), and its tunings. Each level keeps in the save an assist level (0 to 1,
 // LevelRecord::assistLevel): failures raise it (RaiseAssistForFailure: a life lost, a race or a
 // minigame lost), each checkpoint reached for the first time lowers it (LowerAssistForProgress),

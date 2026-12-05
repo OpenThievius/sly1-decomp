@@ -54,7 +54,7 @@ struct BaseObject;
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetHit;
 
-// From 0x17D248 to colored_triangle_set: player helpers in VU0 code, the probe test func_0017DE88, and the
+// From 0x17D248 to colored_triangle_set: player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
 // point-object list of class 0x80. Its .data runs from 0x263E50 to 0x264094 (tuning floats the
 // VU0 functions read, vectors, the probe segments and the list head g_pointObjects); its
 // .rodata from 0x24B060 to 0x24B164 is the jump tables of its VU0 functions.
@@ -78,7 +78,7 @@ f32 g_jumpKind4SpeedBase = 800.0f;
 f32 g_launchedVelocityGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
 f32 g_diveCollectionVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
 f32 g_doubleJumpLeapDelay[4] = { 0.400000006f, 0.0f, 0.0f, 0.0f };
-// The 22 segment ends func_0017DE88 transforms; func_00188700 loads each whole (lqc2).
+// The 22 segment ends TestProbeSegmentsAgainstColliders transforms; TransformByMatrixWithW loads each whole (lqc2).
 Vec4 g_probeSegmentEndpoints[22] = {
     { 50.0f, 0.0f, 75.0f, 0.0f },
     { 50.0f, 0.0f, -150.0f, 0.0f },

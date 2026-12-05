@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x11E560 to 0x1233C0: the stream reader func_0011E680 (its three jump tables open the file's
-// .rodata at 0x249870), the keyed curves (method tables D_00219668 to D_00219728) and the
-// attachments that give a placed object its position and orientation (method tables D_00219560
-// to D_00219600 and D_002197C0), with the object methods func_00122550 and func_001225D0 that
+// 0x11E560 to 0x1233C0: the stream reader ApplyPropertyRecord (its three jump tables open the file's
+// .rodata at 0x249870), the keyed curves (method tables g_weightCurveKind0Methods to g_scaleCurveKind1Methods) and the
+// attachments that give a placed object its position and orientation (method tables g_ownerPoseSourceMethods
+// to g_aimPoseSourceBases and g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and GetPlacedObjectRotationAt that
 // read them. The state trigger code at 0x1233C0 starts the next file.
 #include "common.h"
 #include "asm_functions.h"
@@ -51,14 +51,14 @@
 // The owner's slot 40 (PlacedObjectDescriptor::adjustAttachedPosition) is told what was asked.
 typedef void (*VectorCurveToldFn)(PlacedObject* self, f32* a, f32* b);
 
-// What FindCurveSegment (func_0011EE70) gives back: the segment's length and the time into it,
+// What FindCurveSegment gives back: the segment's length and the time into it,
 // and the segment's first key.
 struct CurveSegment { f32 diff; f32 delta; u8* ptr; };
 
 // The owner's slot 41 (PlacedObjectDescriptor::applyFrameOffsetToPose) is told what was asked.
 typedef void (*AxisRotationToldFn)(PlacedObject* self, void* a, void* b);
 
-// The angles and their rates EvaluateAxisCurves gives an axis rotation curve (func_0011FF08).
+// The angles and their rates EvaluateAxisCurves gives an axis rotation curve (EvaluateAxisRotationCurve).
 struct AngleSample { s32 a[4]; s32 b[4]; };
 
 struct AxisCurveClosure {
@@ -87,7 +87,7 @@ union PropertyValues { ScriptValue buf[32]; f32 f[8]; s32 i[2]; };
 
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
-// The angles and their rates EvaluateVectorKeyCurve gives a keyed rotation curve (func_00120130).
+// The angles and their rates EvaluateVectorKeyCurve gives a keyed rotation curve (EvaluateKeyedRotationCurve).
 struct KeyedAngleSample { u8 bytes[0x20]; };
 typedef void (*KeyedRotationToldFn)(PlacedObject* self, void* output, void* state);
 
@@ -132,7 +132,7 @@ extern const ScaleCurveVt g_scaleCurveKind1Methods;
 
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 
-// The dispatch tables func_00121160 gives each kind of curve: three functions, or one and a
+// The dispatch tables CreateWeightCurve gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
 extern const WeightCurveVt g_weightCurveKind0Methods;
 extern const WeightCurveVt g_weightCurveKind1Methods;

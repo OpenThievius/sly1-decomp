@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the D_00270650 aim at 0x580 (US 0x270; PAL's ScreenElement is 0x310 bytes longer).
+// PAL: the g_spinningSpriteElement aim at 0x580 (US 0x270; PAL's ScreenElement is 0x310 bytes longer).
 
 void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1E08F8 to 0x1E2420 (its .rodata from 0x24E1C0, its .data from 0x275940): the
-// text formatter (ParseFormatSpec to FormatToStringBounded, its digits D_00275940, its jump
+// text formatter (ParseFormatSpec to FormatToStringBounded, its digits g_hexDigits, its jump
 // tables and strings), the string functions, the recursive lock and the render thread. It starts
 // at an exact edge (commentary_best_time.cpp's end) and could itself be several files. Its end in
 // the code is a choice: on_off_object.cpp's .data provably starts at 0x275970 (that file says why);
@@ -79,9 +79,9 @@ extern "C" s64 RemainderUnsigned64(u64 num, u64 den);
 extern "C" s32 GetCurrentThreadId(void);
 extern "C" s32 AwaitSemaphore(s32 sema);
 
-// A conversion of the formatter (func_001E1DB8): func_001E0978 parses it from a '%' on, and
-// func_001E1A08 hands it to the writer of its kind (func_001E0CD0 strings, func_001E1028
-// integers, func_001E17A8 floats).
+// A conversion of the formatter (FormatToOutputBuffer): ParseFormatSpec parses it from a '%' on, and
+// FormatConversionArg hands it to the writer of its kind (FormatStringArg strings, FormatIntegerArg
+// integers, FormatFloatArg floats).
 struct FormatSpec {
     s32 left;       // 0x00: '-'
     s32 plus;       // 0x04: '+'
@@ -99,7 +99,7 @@ struct FormatSpec {
     s32 upper;      // 0x30: the letter was upper case
 };
 
-// func_001E1DB8's frame: the conversion it parses, then the argument pointer.
+// FormatToOutputBuffer's frame: the conversion it parses, then the argument pointer.
 struct FormatFrame {
     FormatSpec spec;    // the conversion spec, at sp + 0
     u8 pad34[0x40 - 0x34];

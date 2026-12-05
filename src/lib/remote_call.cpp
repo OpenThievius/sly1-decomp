@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F7BE8 to 0x1F84D8, built whole (config/us/files.tsv):
-// a client of the command channel to the IOP. func_001F7BE8 sets it up once (the flag
-// D_00277134, cleared again by func_001F7D88): the record D_00627800 with its three pools of
+// a client of the command channel to the IOP. InitRemoteCalls sets it up once (the flag
+// g_remoteCallsReady, cleared again by ShutDownRemoteCalls): the record g_remoteCallState with its three pools of
 // 0x40-byte packets in .bss (D_00626000, D_00626800, D_00627000, used through their uncached
-// addresses) and the handlers of the commands 0x80000008 to 0x8000000C. func_001F7DB0 takes a
-// free packet of the first pool and func_001F7E58 frees it; func_001F7E78 takes the next packet of
-// the reply ring; func_001F7EA8, func_001F7F60, func_001F8010 and func_001F8200 are the command
-// handlers; func_001F80C0 and func_001F8290 open a client and send its request; func_001F8480
+// addresses) and the handlers of the commands 0x80000008 to 0x8000000C. TakeRequestPacket takes a
+// free packet of the first pool and FreeRequestPacket frees it; NextReplyPacket takes the next packet of
+// the reply ring; HandleRemoteCallReply, AnswerIopCall, AnswerServiceLookup and QueueServerRequest are the command
+// handlers; BindRemoteService and CallRemoteService open a client and send its request; IsRemoteCallPending
 // checks that a client's packet is still its own. The leftover func_001F84C0 ends the object.
 #include "common.h"
 #include "remote_call_client.h"
@@ -349,7 +349,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     return -2;
 }
 
-// A queued request of the server (func_001F8200): the packet's words, and at 0x40 the list it is
+// A queued request of the server (QueueServerRequest): the packet's words, and at 0x40 the list it is
 // queued on (its first and last entries at 0x0C and 0x10, the thread to wake at 0x00).
 struct ServerRequestEntry {
     s32 threadId;
@@ -371,7 +371,7 @@ struct ServerRequestEntry {
     ServerRequestEntry* list;
 };
 
-// The request packet func_001F8200 handles: RemoteCallPacket's layout, with the entry it was
+// The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the entry it was
 // assigned at 0x34.
 struct ServerRequestPacket {
     u32 head[4];            // 0x00: the channel's header

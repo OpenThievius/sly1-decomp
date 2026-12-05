@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x73 (descriptor D_002178C0, 0x80 bytes), an object with a place of its own, and the
+// Class 0x73 (descriptor g_transformObjectClass, 0x80 bytes), an object with a place of its own, and the
 // classes under it that form groups: 0x77 (a member, 0x90), 0x78 (a group of up to eight
 // members, 0xC0), 0x79 (a member with a shared record, 0xA0) and 0x7A (0xD0). Written for this
 // project from what retail's code does (config/us/classes.tsv).
@@ -16,8 +16,8 @@
 #include "shapes.h"
 struct MemberGroup;
 
-// 0x73: position and orientation; func_001F39F8 sets the orientation to identity
-// (D_002483D0), func_001F3A90/func_001F3AF0 move both into and out of the parent's frame.
+// 0x73: position and orientation; InitTransformObject sets the orientation to identity
+// (g_identityMatrix), ReparentObjectKeepingTransform/TransformObjectIntoFrame move both into and out of the parent's frame.
 struct TransformObject : BaseObject {
     u8 pad34[0x40 - 0x34];
     Vec4 pos;               // 0x40
@@ -25,7 +25,7 @@ struct TransformObject : BaseObject {
 };
 
 // 0x7B (0x90 bytes): a placed transform with a mesh of points and links read from the level
-// stream (func_00141108, ReadMeshTables).
+// stream (ReadObjectTransformAndTables, ReadMeshTables).
 struct MeshObject : TransformObject {
     s32 pointCount;         // 0x80
     void* points;           // 0x84
@@ -33,9 +33,9 @@ struct MeshObject : TransformObject {
     void* links;            // 0x8C
 };
 
-// 0x74 (0x100 bytes): a set of objects of its own. Loading (slot 10, func_001F3D80) makes each
+// 0x74 (0x100 bytes): a set of objects of its own. Loading (slot 10, LoadArrivalPoint) makes each
 // object from the stream and has it load itself, then reads a list of ids; copying (slot 9,
-// func_001F3EE0) copies the objects; starting (slot 16, func_001F3F80) gives each its parent
+// CopyArrivalPoint) copies the objects; starting (slot 16, StartArrivalPoint) gives each its parent
 // and starts it.
 struct TransformSet : TransformObject {
     Vec4 arrivalVelocity;  // 0x80: the velocity the arriving object is given
@@ -53,21 +53,21 @@ struct TransformSet : TransformObject {
 
 struct MemberGroup;
 
-// 0x77: a member of a group (class 0x78, func_001587C8 and func_00159478 fill it).
+// 0x77: a member of a group (class 0x78, LoadGroupMembers and FindOrBuildMemberGroup fill it).
 struct MemberObject : TransformObject {
     MemberGroup* group;             // 0x80
     u8 pad84[0x90 - 0x84];
 };
 
-// 0x78: a group of up to eight members; copying it copies them (func_00158980), messages
-// go to every member (func_00158A80).
+// 0x78: a group of up to eight members; copying it copies them (CopyGroupMembers), messages
+// go to every member (BroadcastMessageToMembers).
 struct MemberGroup : MemberObject {
     s32 count;              // 0x90
     MemberObject* members[8];        // 0x94
     u8 padB4[0xC0 - 0xB4];
 };
 
-// The list of ids a spawn record holds at 0x130, read from the stream with a capacity (func_00154EE0).
+// The list of ids a spawn record holds at 0x130, read from the stream with a capacity (ReadCappedWordList).
 struct CappedWordList {
     u8 pad0[0x4C];
     s32 cap;  // 0x4C

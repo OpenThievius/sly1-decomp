@@ -3,8 +3,8 @@
 // 0x2623E0): ReadPlacedObjectModel reads a model from the level stream, the strip-mesh and
 // morph-target packet builders, the attachments (start, bind, copy, update, their DMA chain),
 // UpdateLinkConstraint and DrawModelPart, ending with the static initialiser that builds the
-// default colour D_002623E0 (config/us/generated.tsv). Its .rodata provably starts a file:
-// game_progress.cpp's range holds the GIF writer's GCC vtable D_0024A6F8 (its one virtual is
+// default colour g_defaultModelColor (config/us/generated.tsv). Its .rodata provably starts a file:
+// game_progress.cpp's range holds the GIF writer's GCC vtable g_gifPacketMethods (its one virtual is
 // CloseGifTag), and after it ReadPlacedObjectModel's FLT_MAX at 0x24A710 and the jump tables of
 // BuildStripMeshPacket and DrawModelPart; GCC 2.95 writes a file's vtables after all of its
 // functions' literals and jump tables (docs/AGENT_WORKFLOW.md, "Finding and proving a file"),
@@ -80,8 +80,8 @@ extern u8 g_morphTargetMode1Program[];
 
 // EXACT: self->block store ahead of self->f20 store.
 
-// Built at startup: the compiler's initialiser and constructor for this file are func_00167D20
-// and func_00167D48 (config/us/generated.tsv).
+// Built at startup: the compiler's initialiser and constructor for this file are ConstructDefaultRgbaColor
+// and ConstructDefaultRgbaColorAtStartup (config/us/generated.tsv).
 
 extern u8 g_morphTargetBlendProgram[];
 extern u8 g_morphTargetTailProgram[];
@@ -188,7 +188,7 @@ struct ModelPacket {
     u8 pad10[0x24 - 0x10];
 };
 
-// A placed object's model, read from the level stream (func_00162890); its parts, their strips,
+// A placed object's model, read from the level stream (ReadPlacedObjectModel); its parts, their strips,
 // morph targets and link records are model_part.h's.
 struct ModelRecord;
 
@@ -1579,7 +1579,7 @@ void FlipVifBaseOffset(void)
     WriteVifBaseOffset(&g_vifPacketWriter, v, 0);
 }
 
-// The part drawer func_001533A8 runs for each 0x70-byte part of a placed object (ModelPart): it
+// The part drawer DrawPlacedObjectParts runs for each 0x70-byte part of a placed object (ModelPart): it
 // writes the part's header block, its bone matrices and weights and the DMA references of its
 // strips and morph targets.
 struct ModelBone { u8 pad0[0x50]; Mat4 m; };
@@ -1745,7 +1745,7 @@ static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
 //     and microprogram starts with the lit-batch programs); kinds 1, 6-10 send the data only;
 //     kinds 4 and 5 are sent and then skip the range records.
 //  6. Morph targets (skipped when the skin hides the part or the alpha is <= 0): each opens a
-//     packet with its bones and skin, the colour (the skin's, or the default colour D_002623E0)
+//     packet with its bones and skin, the colour (the skin's, or the default colour g_defaultModelColor)
 //     scaled by the request's alpha, and refs the target's packet.
 // Packet data is either called (shared in front memory when part->link) or sent by reference.
 void DrawModelPart(PartDrawRequest* self)

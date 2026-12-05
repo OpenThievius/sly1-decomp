@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The IPU library's transfers, from 0x2117D0 to 0x211B40, built whole (config/us/files.tsv): the
-// start of a transfer from the IPU (func_002117D0, DMA channel 3) and to it (func_00211838,
+// start of a transfer from the IPU (StartIpuOutputTransfer, DMA channel 3) and to it (StartIpuInputTransfer,
 // channel 4), each with the DMA suspended while its control register is written, the saving of
-// both channels' state (func_002118A0) and its restoring (func_00211988), which the MPEG library
-// calls around a picture, and the wait for the IPU (func_00211AD8). No data. Its end is chosen:
-// src/lib/ipu_reset.cpp has its own copy of func_00211838, so the boundary is at 0x211AD8 or
+// both channels' state (SaveIpuDmaChannels) and its restoring (RestoreIpuDmaChannels), which the MPEG library
+// calls around a picture, and the wait for the IPU (SyncIpu). No data. Its end is chosen:
+// src/lib/ipu_reset.cpp has its own copy of StartIpuInputTransfer, so the boundary is at 0x211AD8 or
 // 0x211B40; this file ends at the second, with each file's helpers first. Its start is chosen
-// too: the MPEG library's bit reader before it (func_002115C0 to func_002117A0) is called only
+// too: the MPEG library's bit reader before it (InitBitReader to GetPositionAhead) is called only
 // by the MPEG library and uses no IPU register, so its own file ends here; the data can't
 // decide. Written for this project from retail's code.
 #include "common.h"

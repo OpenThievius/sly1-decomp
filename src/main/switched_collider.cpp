@@ -2,9 +2,9 @@
 // The file from 0x1921A8 to 0x193210 (its .data from 0x269BC0, its .bss from 0x604700): the
 // switched collider (class 0x05), the list of up to 16 of
 // them and the active one, the typed caption box and step skipping it drives, and the static
-// initialiser (func_001930B8, its _GLOBAL_$I$ func_001931F0 in retail's constructor list). Its
-// .data provably starts at 0x269BC0: the global before it, g_targetVectors (D_00269BA8), is a
-// list head of 0xC bytes like every other (include/globals.h), so D_00269BC0 (f32[3], aligned to
+// initialiser (ConstructSwitchedColliderDefaults, its _GLOBAL_$I$ ConstructSwitchedColliderDefaultsAtStartup in retail's constructor list). Its
+// .data provably starts at 0x269BC0: the global before it, g_targetVectors, is a
+// list head of 0xC bytes like every other (include/globals.h), so g_followZRamp (f32[3], aligned to
 // 8) would follow it at 0x269BB8 in one file; retail has 8 more bytes of zeros and puts it on 16,
 // the linker's padding before a new file's .data (aligned to 16 by EffectSpawnData's vectors). Its start in
 // the code is a choice: any function start from 0x191FD8 to 0x192380 (point_graph.cpp says why);
@@ -62,7 +62,7 @@ struct InteractFlags {
     s32 a;
     s32 b;
 };
-// Descriptor slot 72 as func_00192880 calls it, with the collider switched from or to.
+// Descriptor slot 72 as ActivateSwitchedColliderIndex calls it, with the collider switched from or to.
 typedef void (*ActivationHook)(void* self, s32 mode, void* other);
 // A record whose 16-bit flags sit at 0xAA.
 
@@ -70,7 +70,7 @@ void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
 void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 mode);
 void* GetActiveSwitchedCollider(void);
 void ActivateSwitchedCollider(void* value);
-// func_001EA4B8 takes its float arguments first: the caller then sets $f14 before $a0.
+// ApproachValueWithRamp takes its float arguments first: the caller then sets $f14 before $a0.
 struct RampProfile;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
@@ -98,7 +98,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
 EffectSpawnParams g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, 0, 0, 0, 1, 0, 0 };
-// Built by the file's static initialiser (func_001930B8, which the compiler makes from these two
+// Built by the file's static initialiser (ConstructSwitchedColliderDefaults, which the compiler makes from these two
 // brace initialisers): a vector member copied from a global makes an initialiser run at run
 // time, into a temporary that is then copied whole. Both stay where retail has them: the static
 // in .bss, the global with the uninitialised ones at the end of .data.
@@ -578,5 +578,5 @@ void* GetSwitchedColliderTarget(SwitchedCollider* p)
     return p;
 }
 
-// The file's static initialiser (func_001930B8) and its _GLOBAL_$I$ (func_001931F0) follow: the
-// compiler makes them from D_00604700's and D_00269C10's initialisers (config/us/generated.tsv).
+// The file's static initialiser (ConstructSwitchedColliderDefaults) and its _GLOBAL_$I$ (ConstructSwitchedColliderDefaultsAtStartup) follow: the
+// compiler makes them from g_defaultSwitchedColliderData's and g_switchedEffectBlock's initialisers (config/us/generated.tsv).

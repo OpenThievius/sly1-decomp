@@ -149,7 +149,7 @@ s32 IsBackgroundJobRunning(BackgroundJob* p)
 }
 
 // A directory entry as the card returns it (0x40 bytes): two times, the size, the attributes
-// and the name at 0x20 (func_0018C888 reads 0x480 bytes of them).
+// and the name at 0x20 (ListMemoryCardDirectory reads 0x480 bytes of them).
 struct CardDirEntry {
     u8 pad0[1];
     u8 b1;
@@ -579,7 +579,7 @@ s32 RunMemoryCardFormatJob(MemoryCard* self)
     return r;
 }
 
-// The 16 bytes func_0018C1E8 hands func_001407A0: a KeyId and two words it leaves alone.
+// The 16 bytes GetKeyedDataSize hands GetKeyIdSecond: a KeyId and two words it leaves alone.
 struct KeyIdSlot { KeyId id; s32 w8; s32 wC; };
 
 // Unmasks a key record's two words into a key id and gives back its second part when the key is
@@ -1049,7 +1049,7 @@ s32 ReadMemoryCardSlotFile(void* a0, void* a1, GameProgress* out, void* i)
     return r;
 }
 
-// The first words of a save image (a GameProgress) as func_0018CFC0 stamps it.
+// The first words of a save image (a GameProgress) as WriteMemoryCardSlotFile stamps it.
 struct ProgressHeader { s32 type; s32 size; s32 handle; };
 
 // Marks the progress block as type 18, size 0x1A00, stores its checksum and creates the card file

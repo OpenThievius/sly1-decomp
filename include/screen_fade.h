@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x40-byte record at D_00275F80 (.data) and the 0x14-byte request it holds twice.
+// The 0x40-byte record at g_screenFade (.data) and the 0x14-byte request it holds twice.
 // Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g3602
 // and g3641).
 //
-// D_00275F80 is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
-// (g_screenFadeMode, its mode) runs to D_00275FC0, and every reader stays inside those 0x40
+// g_screenFade is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
+// (g_screenFadeMode, its mode) runs to g_scaleTargetSmall, and every reader stays inside those 0x40
 // bytes. warp_menu.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
 // UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
 // SetScreenFadeMode.

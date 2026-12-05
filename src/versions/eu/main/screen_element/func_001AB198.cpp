@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: fields moved (+0x310), the 16-bit text at +8 and its line record at +0x408, the pause
-// menu's mode and fade at 0x560/0x594, PAL-only callees, a pointer argument to func_00137260 and
+// menu's mode and fade at 0x560/0x594, PAL-only callees, a pointer argument to SetTextLayoutHorizontalAlign and
 // a 0xC0-byte reader.
 void SetTextLayoutVerticalPlacement(PalTextBoxLayout* out, s32 flag);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free

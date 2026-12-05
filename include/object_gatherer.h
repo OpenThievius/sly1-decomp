@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x41 (descriptor D_0021D3B8, 0x670 bytes), an object with collision that gathers the
-// objects of ids 0x269..0x287 around it when it is loaded (func_0019B0A0) and keeps a record
-// for one of them (func_00159478) at 0x5F8. Written for this project from what retail's code
+// Class 0x41 (descriptor g_objectGathererClass, 0x670 bytes), an object with collision that gathers the
+// objects of ids 0x269..0x287 around it when it is loaded (LoadObjectGatherer) and keeps a record
+// for one of them (FindOrBuildMemberGroup) at 0x5F8. Written for this project from what retail's code
 // does (config/us/classes.tsv; src/main/object_gatherer.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
@@ -11,29 +11,29 @@
 
 #include "collider.h"
 
-// The eight bytes func_0019B250 (slot 9) keeps across the copy, read as one unaligned
+// The eight bytes CopyObjectGatherer (slot 9) keeps across the copy, read as one unaligned
 // doubleword.
 struct __attribute__((packed)) PackedS64 {
     s64 v;
 };
 
 struct ObjectGatherer : Collider {
-    s32 state;            // 0x550: -1 at set-up (func_0019B188, slot 16); func_0019BE08 (slot 45) tests it for 3
-    f32 modeStartTime;      // 0x554: g_gameClock[1] when the mode last changed (func_0019C1C0)
+    s32 state;            // 0x550: -1 at set-up (StartObjectGatherer, slot 16); HandleObjectGathererObjectEvent (slot 45) tests it for 3
+    f32 modeStartTime;      // 0x554: g_gameClock[1] when the mode last changed (SetObjectGathererState)
     f32 modeEndTime;        // 0x558: when the mode next changes
-    f32 nextSoundTime;      // 0x55C: slot 0 (func_0019B038) stores func_001EAB48 of the clock
-    s32 ring;               // 0x560: which of the found objects the ring is on (func_0019BC40)
-    s32 lowCount;               // 0x564: how many of lowObjects are filled (slot 10, func_0019B0A0)
+    f32 nextSoundTime;      // 0x55C: slot 0 (InitObjectGatherer) stores RandomGaussian of the clock
+    s32 ring;               // 0x560: which of the found objects the ring is on (ApplyObjectGathererLodObject)
+    s32 lowCount;               // 0x564: how many of lowObjects are filled (slot 10, LoadObjectGatherer)
     void* lowObjects[16];         // 0x568: the found objects of ids 0x269..0x278
     s32 highCount;               // 0x5A8: how many of highObjects are filled
     void* highObjects[16];         // 0x5AC: those of ids 0x279..0x287
     void* base5EC;          // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
     f32 near5F0;            // 0x5F0: how far the point moves before the ring advances in state 1
     f32 near5F4;            // 0x5F4: the same in state 2
-    void* group;             // 0x5F8: the record func_00159478 sets up (slot 10); its first word is the
-                            //        object func_0019BE08 sends a message to
+    void* group;             // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
+                            //        object HandleObjectGathererObjectEvent sends a message to
     void* companionObject;  // 0x5FC: the object turned on and off with the gatherer
-    PackedS64 q600;            // 0x600: kept by slot 9 (func_0019B250)
+    PackedS64 q600;            // 0x600: kept by slot 9 (CopyObjectGatherer)
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
     f32 idleTimeMax;        // 0x60C: 1.0 at set-up
     f32 wanderRadius;       // 0x610: the radius mode 1 picks its point within

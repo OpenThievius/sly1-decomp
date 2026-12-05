@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the D_00270650 aim's speeds at 0x570 and the aim at 0x580 (US 0x260 and 0x270; PAL's
-// ScreenElement is 0x310 bytes longer, as func_0017A700's PAL definition shows).
+// PAL: the g_spinningSpriteElement aim's speeds at 0x570 and the aim at 0x580 (US 0x260 and 0x270; PAL's
+// ScreenElement is 0x310 bytes longer, as HandleJetpackActivation's PAL definition shows).
 
-// D_00270650 as PAL lays it out, for the aim's speeds and the aim.
+// g_spinningSpriteElement as PAL lays it out, for the aim's speeds and the aim.
 struct PalAimReticleRates {
     u8 pad000[0x570];
     Vec4 rates;                // 0x570

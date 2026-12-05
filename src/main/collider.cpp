@@ -5,7 +5,7 @@
 // that other files call. It starts at an exact edge (state_walker.cpp's end). Its end is NOT
 // proved by retail: the cut at 0x1BE1E8 follows the change of role only, from the collider to the
 // sound system of sound_system.cpp. Retail's data allows it (this file's last .rodata, 0x24D2A0,
-// is read by 0x1BB290 and its last .data, D_002746E0, by 0x1BB028; the next file's first,
+// is read by 0x1BB290 and its last .data, g_anchorPresets, by 0x1BB028; the next file's first,
 // 0x24D2A8 and 0x274720, from 0x1BE1E8 on, with no gap of padding at either), so the cut could
 // lie at any function start from 0x1BB378 to 0x1BE1E8 (0x1BE068 would give the sort to the next
 // file), or the two could be one file. Its name is ours, after its class.
@@ -80,37 +80,37 @@ struct ScriptValueFilter;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct ScriptScope;
-// A quadword passed by value in one register (func_001B8820's position).
+// A quadword passed by value in one register (TransformMeshToWorld's position).
 typedef u64 Qword128 __attribute__((mode(TI)));
 void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
-// An anchor preset (func_001BB028): a direction and a mode.
+// An anchor preset (GetAnchorPreset): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
 extern AnchorPreset g_anchorPresets[8];
 // Matched by indexing the end as (u32)e + (i << 6).
 
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-// What class 0x03's slot 69 (func_001B9F30) writes of a collider.
+// What class 0x03's slot 69 (CaptureColliderPose) writes of a collider.
 extern "C" void SyncDataCache(s32 a);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 typedef signed int s32;
 typedef unsigned char u8;
-// The comparison func_001BE0A8's heap sort orders its records by.
+// The comparison HeapSortRecords's heap sort orders its records by.
 typedef s32 (*SortCompareFn)(void* a, void* b);
-// The counts func_001BD678 fills for func_001BDD00 (its two lists of connected colliders).
+// The counts CollectConnectedColliders fills for ProcessColliderGroups (its two lists of connected colliders).
 struct ConnectedCounts { s32 pad; s32 n1; s32 n2; };
-// What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (func_001BDD00).
+// What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
 typedef void (*ColliderStepFn)(Collider* self, s32 a, f32 dt);
 // The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
 struct PooledContact;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// A script list being built (func_001C1530 hands one to a getter; func_001C1A28 appends a value
+// A script list being built (BuildScriptListFromCallback hands one to a getter; AppendPropertyToScriptList appends a value
 // of `type` to it).
 #include "script_list.h"
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// A type and a list of script values: func_001C1AD8 tells whether a value is among them.
+// A type and a list of script values: ScriptListContainsValue tells whether a value is among them.
 
 // The file's .data, in retail's order.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
@@ -455,7 +455,7 @@ f32 ComputeSegmentParameter(const Vec4* a, const Vec4* b, const Vec4* p)
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ap), Vu0::Q(ab))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
 }
 
-// What Collider::hook points at for a mesh that blends per-vertex vectors (func_001B8B90): a
+// What Collider::hook points at for a mesh that blends per-vertex vectors (AddContactVertexBlendVelocity): a
 // vector for each vertex, and the three vertex indices of each face.
 struct VertexBlend03 {
     Vec4* vectors;         // 0x00: one per vertex of the mesh copy, none to skip

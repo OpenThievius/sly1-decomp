@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the D_00270650 aim at 0x580 (US 0x270; PAL's ScreenElement is 0x310 bytes longer).
+// PAL: the g_spinningSpriteElement aim at 0x580 (US 0x270; PAL's ScreenElement is 0x310 bytes longer).
 
-// D_00270650 as PAL lays it out, for the aim.
+// g_spinningSpriteElement as PAL lays it out, for the aim.
 struct PalAimReticleAim {
     u8 pad000[0x580];
     Vec4 aim;                  // 0x580

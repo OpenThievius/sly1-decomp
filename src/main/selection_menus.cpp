@@ -52,10 +52,10 @@
 
 extern s32 g_previousEpisodeIndex;
 extern s32 g_currentPlacedObject;
-// The state-walker keys of each choice (D_00262860): the one walked to, the one targeted.
+// The state-walker keys of each choice (g_choiceKeys): the one walked to, the one targeted.
 struct ChoiceKeys { s32 walkerKey; s32 targetKey; };
 extern ChoiceKeys g_choiceKeys[6];
-// A sound request of a choice (D_00262890 by choice, D_00262950), 0x20 bytes.
+// A sound request of a choice (g_choiceSounds by choice, g_defaultChoiceSound), 0x20 bytes.
 extern f32 g_choiceSoundGap;
 extern s32 g_streamVoiceActive;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -748,9 +748,9 @@ void DrawMovieSelector(MovieSelector* self)
 }
 
 // The file's .data, in retail's order from 0x262718. The two styles are built by the static
-// initialiser GCC writes for them (func_0016C360); their bytes are zero until then.
-// The rodata from 0x24A7A0 is func_0016AF80's strings ("" to the mission prompt) and
-// func_0016BEA0's "???", all literals.
+// initialiser GCC writes for them (ConstructBoxStyles); their bytes are zero until then.
+// The rodata from 0x24A7A0 is ShowCurrentObjectCaptions's strings ("" to the mission prompt) and
+// DrawMovieSelector's "???", all literals.
 
 PartHolderLinks g_partHolderLinks = {
     { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
@@ -778,7 +778,7 @@ KeyRecord g_choiceSounds[6] = {
     { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 }
 };
 KeyRecord g_defaultChoiceSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
-// Six words of floats; the code reads only the first (func_0016B300, func_0016B4A0).
+// Six words of floats; the code reads only the first (SetCurrentObjectChoice, InitSelectionCaption).
 f32 g_choiceSoundGap = 20.0f;
 f32 D_00262974 = 0.5f;
 f32 D_00262978 = 2.0f;
@@ -787,8 +787,8 @@ f32 D_00262980 = 0.1f;
 f32 D_00262984 = 0.0f;
 BuiltFrameStyle g_selectionCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 f32 D_002629A4 = 0.5f;
-BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // D_002629C0, which func_0016BEA0 reads, is its colour
+BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // D_002629C0, which DrawMovieSelector reads, is its colour
 
-// The static initialiser above (func_0016C360) is followed in retail by 12 bytes the linker left
-// of a setter this file wrote out, then the file's _GLOBAL_$I$ (func_0016C450).
+// The static initialiser above (ConstructBoxStyles) is followed in retail by 12 bytes the linker left
+// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).
 LINKER_REMNANT_AFTER_INIT(func_0016C440);

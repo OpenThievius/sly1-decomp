@@ -10,7 +10,7 @@
 typedef void (*Fn_Table)();
 
 // The file's .rodata, in retail's order: the vtable of the reader's base (its one virtual,
-// func_0013CCE8, returns 0; nothing builds that class) and the memory reader's (D_00249D98).
+// ReadNothing, returns 0; nothing builds that class) and the memory reader's (g_memoryReaderMethods).
 extern const Fn_Table g_baseReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadNothing, 0, 0 };
 extern const Fn_Table g_memoryReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadMemoryReader, 0, 0 };
 

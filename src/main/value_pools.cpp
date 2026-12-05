@@ -404,7 +404,7 @@ s32 AddRefTriplePayload(void* payload)
     return v;
 }
 
-// A slot pool's head: the slot size, then the first slot's address (func_0011CA20 indexes by it).
+// A slot pool's head: the slot size, then the first slot's address (ReleaseTriplePayload indexes by it).
 struct SlotPool {
     s32 slotSize;           // 0x00
     u8* origin;             // 0x04

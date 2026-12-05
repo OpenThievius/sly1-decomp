@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x83 (descriptor D_00219738, 0xB0 bytes), an animation, and class 0x84 (0xD0) under it.
+// Class 0x83 (descriptor g_animationClass, 0xB0 bytes), an animation, and class 0x84 (0xD0) under it.
 // Written for this project from what retail's code does (config/us/classes.tsv, docs/DISC.md
 // "Animations").
 //
@@ -12,9 +12,9 @@
 #include "base_object.h"
 #include "anim_curve.h"
 
-struct Stream83;  // the level stream an animation is read from (func_00137D10 and friends)
+struct Stream83;  // the level stream an animation is read from (ReadBufferedS16 and friends)
 
-// A track (28 bytes, func_0012B8C8): the target and one curve for each property the flags
+// A track (28 bytes, LoadAnimation): the target and one curve for each property the flags
 // select (position 0x1, rotation 0x2, scale 0x4, weight 0x8), and the morph channels (0x10).
 // The curves are kind t2196 (anim_curve.h); slot 1 (slot 2 of the rotation curves) reads each from
 // the stream.
@@ -28,15 +28,15 @@ struct AnimationTrack {
     WeightCurve** morph;   // 0x18
 };
 
-// A value that moves with a speed and an acceleration (func_0012C160 steps it by the frame time).
+// A value that moves with a speed and an acceleration (StartClampedKinematicValue steps it by the frame time).
 struct MotionState {
     f32 pos;                // 0x00
     f32 vel;                // 0x04
     f32 acc;                // 0x08
 };
 
-// An event of an animation's three lists (func_0012BC38 reads them): its time, its kind, and two
-// words whose meaning the kind gives (func_0012D5D0 runs it).
+// An event of an animation's three lists (ReadAnimationEvents reads them): its time, its kind, and two
+// words whose meaning the kind gives (RunAnimationEvent runs it).
 struct AnimEvent {
     union {
         f32 f;              // 0x00: the time, in seconds
@@ -62,7 +62,7 @@ struct AnimEvent {
     } aC;                   // 0x0C
 };
 
-// 0x83: an animation. func_0012B8C8 reads it: the object id, the length in seconds, the target
+// 0x83: an animation. LoadAnimation reads it: the object id, the length in seconds, the target
 // ids, the tracks and the three event lists (counts and records at 0x54..0x68).
 struct Animation : BaseObject {
     f32 length;             // 0x34: seconds (the stream's 1/60 s count times 1/60)
@@ -70,7 +70,7 @@ struct Animation : BaseObject {
     AnimationTrack* tracks;        // 0x3C
     s32 id;                 // 0x40
     s32 endMode;            // 0x44
-    s32 enabled;            // 0x48: func_0012C160 queues its callback while set
+    s32 enabled;            // 0x48: StartClampedKinematicValue queues its callback while set
     s32 padSelect;          // 0x4C
     s32 listedInWorld;      // 0x50
     s32 startCount;         // 0x54: the list that runs when it starts
@@ -79,7 +79,7 @@ struct Animation : BaseObject {
     AnimEvent* timedList;   // 0x60
     s32 endCount;           // 0x64: the list that runs when it ends
     AnimEvent* endList;     // 0x68
-    u8 props6C[0x78 - 0x6C]; // 0x6C: the property list (func_00152438 sets its element size 0x3C)
+    u8 props6C[0x78 - 0x6C]; // 0x6C: the property list (SetListLinkOffset sets its element size 0x3C)
     s32 key;                // 0x78: the key a player's track attachments are given (CreateAnimationPlayer)
     f32 speedScale;         // 0x7C: handed to the player as its speed scale
     MotionState kin;              // 0x80
@@ -87,7 +87,7 @@ struct Animation : BaseObject {
     f32 lo;                 // 0x90
     f32 hi;                 // 0x94
     f32 out;                // 0x98
-    AnimationTrack* movedTrack;    // 0x9C: the track func_0012D2A8 moved to the end (func_0012D398 tests it)
+    AnimationTrack* movedTrack;    // 0x9C: the track MoveAnimationTrackToEnd moved to the end (MoveObjectAnimationTrackToEnd tests it)
     s32 targetCount;        // 0xA0
     s32* targets;           // 0xA4
     u8 padA8[0xB0 - 0xA8];

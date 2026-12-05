@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// An entry of the link tables ResolveObjectLinks (func_00124DF8)(self, count, table) walks when an object is set up:
-// for each entry it finds the object id `id` names (func_0015A418, kind 1, or 5 with flag 1,
+// An entry of the link tables ResolveObjectLinks(self, count, table) walks when an object is set up:
+// for each entry it finds the object id `id` names (FindFirstObjectById, kind 1, or 5 with flag 1,
 // | 0x100 with flag 0x20) and, unless flag 8, stores it at self + offset; unless flag 4 it calls
-// func_00182ED8 on it, and with flag 0x10 func_001832F0(found, self). Written for this project
+// ResolveAndStartObject on it, and with flag 0x10 AddObjectListener(found, self). Written for this project
 // from what retail's code does. The tables are data: no function fills them, so the type is
 // named by the one that reads them: each entry links the object to another object found by id.
 //
-// 55 tables are passed to func_00124DF8 (every `func_00124DF8(..., D_X)` in src/, and
-// D_00263558, which func_0016F810's assembly passes with 27). They are declared here without a
+// 55 tables are passed to ResolveObjectLinks (every `ResolveObjectLinks(..., D_X)` in src/, and
+// g_playerObjectLinks, which StartPlayer's assembly passes with 27). They are declared here without a
 // length: their definitions (in C, in the proved files and global_tables.cpp) keep
-// theirs. A few labels end with one more word after the entries (D_00262718: nine entries and a
-// word; D_00262E40: 151 and a word; D_00275750: nine and a word; D_00275B28: three and a word): the
-// next table's alignment on 8, so player.cpp defines D_00262E40 with its 151 entries and
-// arc_element.cpp D_00275B28 with its three. D_0026AA50 ends with two zero words
+// theirs. A few labels end with one more word after the entries (g_partHolderLinks: nine entries and a
+// word; g_playerCharacterLinks: 151 and a word; g_tintBlendColliderLinks: nine and a word; g_playerLinkedColliderLinks: three and a word): the
+// next table's alignment on 8, so player.cpp defines g_playerCharacterLinks with its 151 entries and
+// arc_element.cpp g_playerLinkedColliderLinks with its three. g_vaultLinks ends with two zero words
 // that are not alignment (its 26 entries end on 8); object_gatherer.cpp defines it over its whole
 // label, as a struct, so it is not declared here.
 #ifndef OBJECT_LINK_H

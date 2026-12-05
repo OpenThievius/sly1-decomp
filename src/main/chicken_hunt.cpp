@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x14B6A8 to 0x14D0A8 (its .rodata from 0x249EF0, its .data from 0x261C90, its
-// .bss from 0x27C00C): the rest of the chickens (class 0x11, from func_0014B6A8), the bomb roosters
-// (class 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Its .rodata provably starts here: func_0014B6A8's FLT_MAX lies on 16 at
-// 0x249EF0, after 12 bytes of zeros that follow func_00149760's last jump table, the linker's
+// .bss from 0x27C00C): the rest of the chickens (class 0x11, from UpdateChickenFleeGoal), the bomb roosters
+// (class 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Its .rodata provably starts here: UpdateChickenFleeGoal's FLT_MAX lies on 16 at
+// 0x249EF0, after 12 bytes of zeros that follow UpdateTargetCameraController's last jump table, the linker's
 // padding before a new file's .rodata. Its start in the code is a choice: any function start
 // from 0x14A7B8 to 0x14B6A8 links to the same bytes, and the functions between them could belong
 // to camera_controller.cpp, to this file or to a third (camera_controller.cpp says why; they
 // are now item_column.cpp, symmetric_solve.cpp and agent_registration.cpp, cut by role only). Classes 0x11, 0x12
-// and 0x68 share it, since all three read the static D_0027C00C. Its name is ours, after its
+// and 0x68 share it, since all three read the static g_chickenHuntManager. Its name is ours, after its
 // largest family, the chicken hunt manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
@@ -66,7 +66,7 @@ struct Mat3;
 struct Vec4;
 
 // An agent of the world's list at +0x1CCC (linked at +0xC10), seen as its table of slots:
-// slot 0x50 takes a hit request (func_0014BDC8, func_0014BEF8).
+// slot 0x50 takes a hit request (ChooseBombRoosterState, HandleBombRoosterObjectEvent).
 typedef void (*AgentMessageFn)(void* self, void* arg);
 
 struct ListedAgentView {
@@ -75,7 +75,7 @@ struct ListedAgentView {
     ListedAgentView* next;
 };
 
-// The 32-byte block func_0014BDC8 builds its hit request in (InitHitRequest fills the
+// The 32-byte block ChooseBombRoosterState builds its hit request in (InitHitRequest fills the
 // first 16 bytes; the frame has room for 32).
 struct HitRequestBuffer {
     s32 words[8];
@@ -91,7 +91,7 @@ void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
-// The active collider seen as its table of slots: slot 81 (func_0014C6E0, func_0014CDC8).
+// The active collider seen as its table of slots: slot 81 (UpdateChickenHuntManager, CountWhackedChicken).
 typedef void (*ColliderSlotFn)(void* self);
 
 struct ColliderSlots { ColliderSlotFn* vtbl; };
@@ -116,7 +116,7 @@ struct Quadratic {
     f32 c;
 };
 
-// The helpers func_0014C2F0 maps the count's fraction with: a quadratic, a clamp, a blend.
+// The helpers ComputeChickenHuntRates maps the count's fraction with: a quadratic, a clamp, a blend.
 struct ChickenHuntCurve {
     static f32 Eval(Quadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
     static f32 Limit(f32 g, f32 lo, f32 hi)
@@ -128,7 +128,7 @@ struct ChickenHuntCurve {
     static f32 Lerp(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
 };
 
-// ChickenHuntManager::blend, the blend of the two parameter sets, as func_0014C2F0 reads it: pairs of
+// ChickenHuntManager::blend, the blend of the two parameter sets, as ComputeChickenHuntRates reads it: pairs of
 // limits and the quadratics that pick between them.
 struct BlendedChickenHuntParams {
     f32 agentCountFrom;
@@ -162,7 +162,7 @@ struct BlendedChickenHuntParams {
 };
 
 // The file's statics (.bss from 0x27C00C).
-static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (func_0014C018)
+static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)
 
 s32 g_chickenGoalPeriod = 4;
 f32 g_chickenNearRadius = 900.0f;

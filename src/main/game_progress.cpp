@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x15F678 to 0x162890 (its .rodata from 0x24A2D0, its .data from 0x2623C0): the
 // level names, the game progress pointers and the code around them, the GIF packet writer with
-// its GCC vtable D_0024A6F8, and the vertex batch. Its .rodata ends with that vtable at 0x24A710:
+// its GCC vtable g_gifPacketMethods, and the vertex batch. Its .rodata ends with that vtable at 0x24A710:
 // GCC 2.95 writes a file's vtables after all of its functions' literals and jump tables, so the
 // FLT_MAX after it starts the next file (placed_object_model.cpp, which says why its start in
 // the code is a choice). One file between two edges otherwise; it could be several. Its name is
@@ -259,8 +259,8 @@ void UnlockGoalRewards(s32 mode);
 
 // EXACT: self->block store ahead of self->f20 store.
 
-// Built at startup: the compiler's initialiser and constructor for this file are func_00167D20
-// and func_00167D48 (config/us/generated.tsv).
+// Built at startup: the compiler's initialiser and constructor for this file are ConstructDefaultRgbaColor
+// and ConstructDefaultRgbaColorAtStartup (config/us/generated.tsv).
 
 // The file's .data, in retail's order. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Clears D_eu_00263710, passes the result of func_eu_0020A810 to func_eu_00160568 and then calls func_00160918.
+// Clears D_eu_00263710, passes the result of func_eu_0020A810 to func_eu_00160568 and then calls ResetGameSessionAndFade.
 extern s32 D_eu_00263710;
 u32 GetSystemLanguage(void);
 void SelectLanguageFromSystem(s32 key);

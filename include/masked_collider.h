@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x20 (descriptor D_00218970, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
+// Class 0x20 (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
 // 0x24) and 0x25 (0x26). A collision object with a queue of commands (+0x550), a mask of the
 // objects it reacts to (+0x63C, with the lists it names) and a flag it sets while it is busy
 // (+0x678). Written for this project from what retail's code does (config/us/classes.tsv); one
@@ -9,7 +9,7 @@
 
 #include "collider.h"
 
-struct StateWalker;     // a handle func_001B6290 makes (state_walker.h)
+struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
 // The aim attachment (AimAttachment, attachment.h) of the part PooledHolder keeps at 0x734, as the
 // holder reads it: its target flag at 0x1C and its hold flag at 0x4C.
@@ -26,8 +26,8 @@ struct StateTrigger;
 struct SwitchedCollider;
 struct PooledObject;
 
-// An entry of the queue at 0x554 (func_0013D868 and its siblings append {kind, value}; the
-// callback func_0013CE80 fills `node` with the object it found for `key`).
+// An entry of the queue at 0x554 (AddMaskedColliderKeyKind0 and its siblings append {kind, value}; the
+// callback AttachMaskedColliderChildren fills `node` with the object it found for `key`).
 struct MaskedQueueEntry {
     s32 kind;               // 0x00: 0 to 4
     s32 key;                // 0x04
@@ -42,9 +42,9 @@ struct MaskedColliderDescriptor : ColliderDescriptor {
 
 struct MaskedCollider : Collider {
     s32 count550;           // 0x550: entries of slots
-    MaskedQueueEntry slots[16];       // 0x554: func_0013D868, 0013D8B0, 0013D900, 0013D950 append (kind 0, 1, 2, 3)
-    s32 receiverKey;        // 0x614: a key for func_0015A418, -1 at set-up
-    BaseObject* receiver;   // 0x618: the object it found (slot 10, func_00159478 when f614 is -1)
+    MaskedQueueEntry slots[16];       // 0x554: AddMaskedColliderKeyKind0, 0013D8B0, 0013D900, 0013D950 append (kind 0, 1, 2, 3)
+    s32 receiverKey;        // 0x614: a key for FindFirstObjectById, -1 at set-up
+    BaseObject* receiver;   // 0x618: the object it found (slot 10, FindOrBuildMemberGroup when f614 is -1)
     s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 radius3CC or f2A4, 1 radius3D0 or boundRadius)
     f32 f620;               // 0x620: sent to f618 with the radius (slot 72)
     f32 impulseScale;       // 0x624: 1.0 at set-up
@@ -52,19 +52,19 @@ struct MaskedCollider : Collider {
     f32 scaleMax;           // 0x62C: 1.2 at set-up
     f32 spread;             // 0x630: the random speed slot 72 gives each released object
     f32 spin;               // 0x634: the random spin it gives them
-    s32 key638;             // 0x638: the id key slot 72 checks each with (func_001833F0)
-    s32 mask;               // 0x63C: which objects func_0013DB28 accepts: 0 any, bit 0 the player, bit 1 those in the lists, bit 2 those flagged 0x20
+    s32 key638;             // 0x638: the id key slot 72 checks each with (MatchesObjectId)
+    s32 mask;               // 0x63C: which objects IsObjectAccepted accepts: 0 any, bit 0 the player, bit 1 those in the lists, bit 2 those flagged 0x20
     s32 count640;           // 0x640
-    s32 list644[4];         // 0x644: object ids; func_0013DA48 appends (sets bit 1 of mask)
+    s32 list644[4];         // 0x644: object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
     s32 count654;           // 0x654
-    s32 list658[4];         // 0x658: the accepted object kinds (func_0013DA80 appends)
+    s32 list658[4];         // 0x658: the accepted object kinds (AddAcceptedKind appends)
     s32 count668;           // 0x668
-    void* list66C[3];       // 0x66C: func_0013DAB8 appends
+    void* list66C[3];       // 0x66C: AddMaskedColliderListEntry appends
     s32 busy;               // 0x678: busy; slot 17 clears it and calls slot 72
     s32 keep;               // 0x67C: set, slot 72 leaves it in its parent's list
-    s32 hold;               // 0x680: func_0013D820 (an id of the table at D_00261420 is kept at 0x688)
+    s32 hold;               // 0x680: SetObjectHold (an id of the table at g_flagTable is kept at 0x688)
     s32 quiet;              // 0x684: set, slot 72 only marks it done
-    s32 id688;              // 0x688: func_00140FF8 at set-up; slot 9 keeps it
+    s32 id688;              // 0x688: TakeFlagTableIndex at set-up; slot 9 keeps it
     s32 hitLimit;           // 0x68C: 1 at set-up
     s32 hitCount;           // 0x690: the hits that reached the script (slot 48 counts it up against f68C)
     u8 pad694[0x698 - 0x694];
@@ -72,7 +72,7 @@ struct MaskedCollider : Collider {
     u8 pad69C[0x6A0 - 0x69C];
     Vec4 point6A0;         // 0x6A0: where slot 72 scatters, in its own frame
     s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
-    void* soundParams;      // 0x6B4: a block of 0x24 bytes (slot 9 copies it; func_0013DAF0 makes it)
+    void* soundParams;      // 0x6B4: a block of 0x24 bytes (slot 9 copies it; GetMaskedColliderSoundParams makes it)
     u8 pad6B8[0x6C0 - 0x6B8];
 
     const MaskedColliderDescriptor* desc20() const { return (const MaskedColliderDescriptor*)desc; }
@@ -87,7 +87,7 @@ struct PlayerFlaggedCollider : MaskedCollider {
 typedef char check_PlayerFlaggedCollider[sizeof(PlayerFlaggedCollider) == 0x6C0 ? 1 : -1];
 
 struct CountedObject : PlayerFlaggedCollider {
-    StateTrigger* counter;           // 0x6C0: told when the object is done (func_00123B18)
+    StateTrigger* counter;           // 0x6C0: told when the object is done (CountStateTriggerDone)
     u8 pad6C4[0x6D0 - 0x6C4];
 };
 
@@ -97,10 +97,10 @@ struct PooledHolder : PlayerFlaggedCollider {
     s32 templateId;         // 0x6C0: -1 at set-up; the kind of object slot 16 looks up
     s32 cnt;                // 0x6C4
     BaseObject* heldObject;        // 0x6C8: slot 72 lets go of it
-    PooledObject* reservedObject;    // 0x6CC: the object of class 0x46 it holds while its state is 5 (func_0014FEC0)
-    f32 acquireDelay;       // 0x6D0: how long before func_0014FEC0 is tried again
+    PooledObject* reservedObject;    // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
+    f32 acquireDelay;       // 0x6D0: how long before AcquirePooledObject is tried again
     f32 defaultThrowSpeed;  // 0x6D4: the speed a thrown object has when it has no target (ThrowHeldPooledObject)
-    f32 acquireTime;        // 0x6D8: the clock when func_0014FEC0 took the object
+    f32 acquireTime;        // 0x6D8: the clock when AcquirePooledObject took the object
     s32 throwTarget;        // 0x6DC
     PooledObject* targetObject;      // 0x6E0
     u8 pad6E4[0x6F0 - 0x6E4];
@@ -129,18 +129,18 @@ struct PathSpeedCurveTable {
 };
 
 struct PathSpeedCollider : PlayerFlaggedCollider {
-    void* path;             // 0x6C0: the path object it follows (func_00182748)
-    void* stateGraph;       // 0x6C4: loaded (D_00264230)
-    StateWalker* walker;        // 0x6C8: a handle func_001B6290 makes for x6C4
+    void* path;             // 0x6C0: the path object it follows (MovePathSpeedCollider)
+    void* stateGraph;       // 0x6C4: loaded (g_pathSpeedColliderLinks)
+    StateWalker* walker;        // 0x6C8: a handle CreateStateWalker makes for x6C4
     f32 rampMaxSpeed;       // 0x6CC: with the next three, the RampProfile toward the path's end (BuildPathSpeedProfile): 1000 at set-up
     s32 rampEndSpeed;       // 0x6D0: 0 at set-up
     f32 rampTime;           // 0x6D4: 0.5 at set-up
     f32 rampMaxAccel;       // 0x6D8: 3000 at set-up; also the acceleration a node's speed is limited by, sqrt(rampMaxAccel / chord) (BuildPathSpeedProfile)
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
-    f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (func_00182548)
+    f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)
     PathSpeedCurveTable* curveTable;    // 0x6E8
-    void* x6EC;             // 0x6EC: loaded (D_00264230)
+    void* x6EC;             // 0x6EC: loaded (g_pathSpeedColliderLinks)
 };
 
 typedef char check_PathSpeedCollider[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1];

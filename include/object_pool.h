@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8C, the object pool (descriptor D_0021E2B8, 0x170 bytes), a direct child of the root class 0x01, and
+// Class 0x8C, the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root class 0x01, and
 // no class under it. Written for this project from what retail's code does
-// (config/us/classes.tsv). Its own methods are func_001A7FE8 (slot 0), func_001A80E0 (7),
-// func_001A84C8 (9), func_001A8590 (16) and func_001A86F8 (20); the functions
-// func_001B4AA0..func_001B4B48 that the table lists after slot 27 take other objects (records
+// (config/us/classes.tsv). Its own methods are InitObjectPool (slot 0), UnregisterObjectPool (7),
+// CopyObjectPool (9), StartObjectPool (16) and ClearObjectPoolChoiceIfFlag (20); the functions
+// LoadAnimatorBase..FindAnimatorCursor that the table lists after slot 27 take other objects (records
 // and nodes of other classes) and are not this class's.
 //
 // Fields follow the root's and end at the descriptor's size; pads keep each at its retail offset.
@@ -43,19 +43,19 @@ struct ObjectPoolShare {
     s32 role;               // 0x08: 0 none, 1 the original (sharers lists the copies), 2 a copy (sharers is the original)
     union {
         s32 fC;             // 0xC
-        Quad16* savedPoses; // 0x0C: two quadwords per entry, allocated by func_001A8208
+        Quad16* savedPoses; // 0x0C: two quadwords per entry, allocated by SpawnObjectPoolCopies
     };
     s32 chosenPose;         // 0x10: the saved poses of the chosen object
     void* sharers;          // 0x14: the copies, or the original
 };
 
-// One entry of an object pool: an object found by id and the copies of it func_001A8208 makes.
+// One entry of an object pool: an object found by id and the copies of it SpawnObjectPoolCopies makes.
 struct ObjectPoolEntry {
-    s32 id;                 // 0x00: the id of the object (func_001A8150, func_001A8208)
-    s32 count;              // 0x04: the objects in use; func_001A87E0 caps it at total
+    s32 id;                 // 0x00: the id of the object (AddObjectPoolEntry, SpawnObjectPoolCopies)
+    s32 count;              // 0x04: the objects in use; SetObjectPoolEntryCount caps it at total
     void** objects;         // 0x08: the object and its copies
-    s32 total;              // 0x0C: the objects func_001A8208 made
-    s32 flags;              // 0x10: 1 keeps a chosen object in the list (func_001A8AF8), 2 enables the entry
+    s32 total;              // 0x0C: the objects SpawnObjectPoolCopies made
+    s32 flags;              // 0x10: 1 keeps a chosen object in the list (ChooseObjectPoolItem), 2 enables the entry
 };
 
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];
@@ -125,7 +125,7 @@ struct ObjectPool : BaseObject {
     ObjectPoolShare* share; // 0x3C: GetObjectPoolShare
     s32 holdsEntry;         // 0x40: 0 moves to the next enabled entry for each choice [inference: else it stays on entryIndex]
     s32 entryIndex;         // 0x44: the entry the last choice came from
-    PlacedObject* chosenObject; // 0x48: the object chosen (func_001A8AF8); func_001A8C50 tests it, func_001A93C8 clears it
+    PlacedObject* chosenObject; // 0x48: the object chosen (ChooseObjectPoolItem); HasObjectPoolChoice tests it, ClearObjectPoolChoice clears it
     s32 launchSourceId;     // 0x4C: object ids from level data, -1 for none (InitObjectPool):
     s32 targetId;           // 0x50  StartObjectPool files each found object into its record
     s32 headingSourceId;    // 0x54

@@ -50,7 +50,7 @@ struct PairController;
 
 void DrawLoadProgressBar(LoadProgress*);
 
-// The DISPLAY register pair at D_00262490 (0x18 and 0x40), read as func_00193EE8 reads them.
+// The DISPLAY register pair at g_displayRegisters (0x18 and 0x40), read as ChangePauseMenuPage reads them.
 struct DisplayRegRead {
     u8 pad[0x18];
     union {
@@ -77,7 +77,7 @@ void SetPauseMenuPage(void* self, s32 v);
 void ChangePauseMenuPage(void* self, s32 a, s32 b);
 void SetPauseMenuPage(void* self, s32 v);
 
-// The two DISPLAY registers at D_00262490 (the screen's position: 12 bits of x, 11 of y).
+// The two DISPLAY registers at g_displayRegisters (the screen's position: 12 bits of x, 11 of y).
 // The register at +0x18 is described with 32-bit bit-fields, the one at +0x40 with 64-bit ones;
 // the mixed types are what give retail's copy of the masked value.
 struct DisplayReg64 { u64 lo : 12; u64 mid : 11; u64 rest : 41; };
@@ -119,7 +119,7 @@ struct GlyphMark {
 extern CardSlot* g_cardSlotInAction;
 extern s32 D_00264A4C;
 extern f32 g_screenAdjustRateX;
-// The speeds the screen-position page moves the screen at (x is D_0026A22C).
+// The speeds the screen-position page moves the screen at (x is g_screenAdjustRateX).
 struct ScreenAdjustRate { f32 verticalRate; f32 f4; };
 extern ScreenAdjustRate g_screenAdjustRateY;
 extern f32 g_screenAdjustX;
@@ -141,7 +141,7 @@ enum PadSelectBits {
 
 void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
 
-// func_0015DB28 builds a text buffer and returns it (a constructor's `this`).
+// InitTextReader builds a text buffer and returns it (a constructor's `this`).
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -201,7 +201,7 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The file's .data, in retail's order from 0x269CD8, and the strings of its menus, which open
-// its .rodata. The style (func_00196330, the static initialiser, builds it) and the buffers the
+// its .rodata. The style (ConstructMenuBoxStyle, the static initialiser, builds it) and the buffers the
 // menus' labels are written into at run time are zeros until then.
 // A choice's labels, one per state (g_menuChoiceStates).
 struct ChoiceLabels { s32 count; char** labels; };
@@ -1699,7 +1699,7 @@ void CancelPauseMenuPage(PauseMenu* self)
     }
 }
 
-// The style above is built by the static initialiser GCC writes here (func_00196330), and its
-// _GLOBAL_$I$ (func_001963B8) follows the 16 bytes the linker left of two layout setters this
+// The style above is built by the static initialiser GCC writes here (ConstructMenuBoxStyle), and its
+// _GLOBAL_$I$ (ConstructMenuBoxStyleAtStartup) follows the 16 bytes the linker left of two layout setters this
 // file wrote out after it (tools/compile.py moves the block there).
 LINKER_REMNANT_AFTER_INIT(func_001963A8);

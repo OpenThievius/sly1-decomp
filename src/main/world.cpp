@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1D9AC8 to 0x1DDCE0: the rest of class 0x19 (contacts, update, control, screen elements),
 // the world (class 0x6C) and its script functions. Its .data runs from 0x275600 to the zeroed
-// globals D_00275710 (g_currentWorld) to D_00275728 that close it; its .rodata is the pairs of
-// func_001DCD28 (0x24DC98 to 0x24DCA8). Its end is an edge retail proves. Its start is a choice:
+// globals g_currentWorld to g_bufferedBlockStart that close it; its .rodata is the pairs of
+// SpawnListedObjectCopies (0x24DC98 to 0x24DCA8). Its end is an edge retail proves. Its start is a choice:
 // the cut after path_follower_helpers.cpp (that file's head), which no boundary signal shows. It reads
-// D_002751D4 and D_002751DC, which path_follower.cpp defines. Its name is ours, after its largest
+// D_002751D4 and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
 #include "common.h"
 #include "render_frame.h"
@@ -141,7 +141,7 @@ void ProcessPathFollowerContacts(PathFollower* self);
 
 struct AssistController;
 
-// A quadratic by its three coefficients (func_001DB290).
+// A quadratic by its three coefficients (ResetPathFollower).
 #include "quadratic_curve.h"
 
 void SetIopChannel2Setting(World* self, s32 a, s32 b);
@@ -236,7 +236,7 @@ extern SegmentEnd g_projectionOffset;
 
 s32 ClipSegmentToPlanes(ClipPoint* out);
 
-// How many copies func_001DCD28 makes of the first object of a class.
+// How many copies SpawnListedObjectCopies makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
 
 struct ClipPlane { f32 x, y, z, w; };

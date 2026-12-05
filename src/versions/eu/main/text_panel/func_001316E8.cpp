@@ -14,7 +14,7 @@ void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 // the layout's address again (addiu a0, sp, 0x240) for each of these six calls, as integration
 // does with an inline function's unchanged pointer parameter, and passes the buffer from a spilled
 // register, as it does with a pointer an inline function returns (docs/TOOLCHAIN.md, "Integration:
-// an inline function's parameters and results (func_001316E8)").
+// an inline function's parameters and results (DrawCompassStrip)").
 struct CompassStripLayout {
     static s32* Words(Quad4& q)
     {

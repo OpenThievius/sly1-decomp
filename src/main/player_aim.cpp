@@ -34,7 +34,7 @@ struct BaseObject;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The pose source that adds up the offsets of the attachments after it (D_0021A9A8): the number
+// The pose source that adds up the offsets of the attachments after it (g_childSumPoseSourceMethods): the number
 // of them to take.
 struct ChildPoseSource : Attachment {
     u8 pad18[0x1C - 0x18];  // 0x18
@@ -550,7 +550,7 @@ struct NearestAhead {
     f32 dir[4];
     AimSpot* found;
 };
-// Two entries of a blend record, 0xC bytes apart, whose weights func_001399F8 takes.
+// Two entries of a blend record, 0xC bytes apart, whose weights SetBlendItemWeights takes.
 struct TwoBlendWeights { f32 a; u8 pad[0xC - 4]; f32 b; };
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);

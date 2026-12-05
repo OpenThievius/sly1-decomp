@@ -3,11 +3,11 @@
 // table of functions each. Written for this project from what retail's code does
 // (config/us/tables.tsv, docs/DISC.md "Animations").
 //
-// Four factories make them, each by the curve's kind (stored at +4): func_00120FB0 the
-// position curves (tables D_002196B8, D_002196C8, D_002196D8), func_00121050 the rotation
-// curves (D_002196E8, D_002196F8, D_00219708), func_001210F0 the scale curves (D_00219718,
-// D_00219728) and func_00121160 the weight curves (D_00219668 ... D_002196A8). AnimationTrack holds
-// them (func_0012B8C8). Each family has its own base table (D_00219600's words 10..25: four
+// Four factories make them, each by the curve's kind (stored at +4): CreatePositionCurve the
+// position curves (tables g_positionCurveKind0Methods, g_positionCurveKind1Methods, g_positionCurveKind2Methods), CreateRotationCurve the rotation
+// curves (g_rotationCurveKind0Methods, g_rotationCurveKind1Methods, g_rotationCurveKind2Methods), CreateScaleCurve the scale curves (g_scaleCurveKind0Methods,
+// g_scaleCurveKind1Methods) and CreateWeightCurve the weight curves (g_weightCurveKind0Methods ... g_weightCurveKind4Methods). AnimationTrack holds
+// them (LoadAnimation). Each family has its own base table (g_aimPoseSourceBases's words 10..25: four
 // tables of four slots nothing refers to), so the families are four classes of their own, with
 // no common type but the prefix every curve begins with, {table, kind}: AnimCurve.
 //
@@ -17,7 +17,7 @@
 
 #include "placed_object.h"
 
-struct Stream83;     // the level stream a curve is read from (func_00137D10 and friends)
+struct Stream83;     // the level stream a curve is read from (ReadBufferedS16 and friends)
 struct Animation;
 struct PositionCurve;
 struct RotationCurve;
@@ -31,12 +31,12 @@ struct AnimCurve {
 };
 
 // ---------------------------------------------------------------------------------------------
-// The weight curves: one float over time. func_00121160 makes them, by kind 0..4.
+// The weight curves: one float over time. CreateWeightCurve makes them, by kind 0..4.
 
 // Slot 0 evaluates at `key` (the value and its slope, either may be 0), slot 1 reads the
 // curve from the stream (0 for the blends), slot 2 gives the key times (a count and a new
 // array, which may be 0). The floats come right after the owner: retail's callers set $f12
-// and $f13 before $a2 (func_0011F6B0).
+// and $f13 before $a2 (EvaluateAxisCurves).
 typedef void (*WeightCurveEval)(WeightCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope);
 typedef void (*WeightCurveRead)(WeightCurve* self, Stream83* stream);
 typedef void (*WeightCurveTimes)(WeightCurve* self, s32* outCount, f32** outTimes);
@@ -52,8 +52,8 @@ struct WeightCurve {
     s32 kind;                   // 0x04: 0..4
 };
 
-// A key of a kind 0 curve (D_00219668): a value with a kind (5: a constant to the next key)
-// and its tangents (func_0011EFC8 reads, func_0011F0C8 evaluates).
+// A key of a kind 0 curve (g_weightCurveKind0Methods): a value with a kind (5: a constant to the next key)
+// and its tangents (ReadTangentWeightCurve reads, EvaluateTangentWeightCurve evaluates).
 struct TangentWeightKey {
     f32 time;               // 0x00: seconds (the stream's 1/60 s count times 1/60)
     f32 value;              // 0x04
@@ -63,7 +63,7 @@ struct TangentWeightKey {
     f32 f;                  // 0x14
 };
 
-// A key of a kind 1 curve (D_00219678), with the tangents on both sides (func_0011F210).
+// A key of a kind 1 curve (g_weightCurveKind1Methods), with the tangents on both sides (ReadControlPointWeightCurve).
 struct ControlPointWeightKey {
     f32 time;               // 0x00
     f32 value;              // 0x04
@@ -75,7 +75,7 @@ struct ControlPointWeightKey {
     f32 h;                  // 0x1C
 };
 
-// A key of a kind 2 curve (D_00219688): linear (func_0011F568, func_0011F478).
+// A key of a kind 2 curve (g_weightCurveKind2Methods): linear (ReadLinearWeightCurve, EvaluateLinearWeightCurve).
 struct LinearWeightKey {
     f32 time;               // 0x00
     f32 value;              // 0x04
@@ -124,7 +124,7 @@ struct BlendSequence {
 };
 
 // Kinds 3 and 4: a weighted mix of other weight curves, one for each record of the config
-// (func_00120AA8 mixes angles, func_00120D58 sums values).
+// (EvaluateAngleBlendCurve mixes angles, EvaluateValueBlendCurve sums values).
 struct AngleBlendWeightCurve : WeightCurve {
     BlendConfig* cfg;      // 0x08
     BlendSequence* seq;      // 0x0C
@@ -135,13 +135,13 @@ struct ValueBlendWeightCurve : AngleBlendWeightCurve {
 };
 
 // ---------------------------------------------------------------------------------------------
-// The position curves: a vector over time. func_00120FB0 makes them, by kind 0..2.
+// The position curves: a vector over time. CreatePositionCurve makes them, by kind 0..2.
 
 // Slot 0 evaluates (owner, key, scale, mode, out value, out slope), then tells the owner
 // (its slot 44); slot 1 reads the curve; slot 2 gives the key times. The order is the weight
-// curves' (WeightCurveEval): retail's callers set $f12 and $f13 before $a3 (func_0011FC90),
-// and $f12 or $f13 before the mode's $a2 where nothing else orders them (func_0012F210,
-// func_001C9DE0; docs/TOOLCHAIN.md, "A prototype's parameter order").
+// curves' (WeightCurveEval): retail's callers set $f12 and $f13 before $a3 (ReadAxisPositionCurve),
+// and $f12 or $f13 before the mode's $a2 where nothing else orders them (RefineNearestAnimationPathTime,
+// HandleAgentNotification; docs/TOOLCHAIN.md, "A prototype's parameter order").
 typedef void (*PositionCurveEval)(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope);
 typedef void (*PositionCurveRead)(PositionCurve* self, Stream83* stream);
 typedef void (*PositionCurveTimes)(PositionCurve* self, s32* outCount, f32** outTimes);
@@ -157,7 +157,7 @@ struct PositionCurve {
     s32 kind;                   // 0x04: 0..2
 };
 
-// A key of a kind 1 curve: a time and three vectors (func_0011FA88 reads it, func_0011F9F8
+// A key of a kind 1 curve: a time and three vectors (ReadVectorKeys reads it, EvaluateVectorKeyCurve
 // evaluates it).
 struct __attribute__((aligned(16))) VectorKey {
     f32 time;               // 0x00
@@ -167,8 +167,8 @@ struct __attribute__((aligned(16))) VectorKey {
     Vec4 v2;               // 0x30
 };
 
-// Kind 0 (D_002196B8, 0x30 bytes): a base vector and a weight curve for each axis (func_0011F798
-// reads them, func_0011F850 gathers their key times).
+// Kind 0 (g_positionCurveKind0Methods, 0x30 bytes): a base vector and a weight curve for each axis (ReadAxisCurves
+// reads them, GatherAxisCurveTimes gathers their key times).
 struct AxisPositionCurve : PositionCurve {
     s32 closed;                 // 0x08: the first and last values are under 1.0 apart (or there are none)
     u8 pad0C[0x10 - 0x0C]; // 0x0C
@@ -177,28 +177,28 @@ struct AxisPositionCurve : PositionCurve {
     u8 pad2C[0x30 - 0x2C]; // 0x2C
 };
 
-// Kind 1 (D_002196C8, 0x14 bytes).
+// Kind 1 (g_positionCurveKind1Methods, 0x14 bytes).
 struct VectorKeyPositionCurve : PositionCurve {
     s32 closed;                 // 0x08: the last key is within 1.0 of the first (squared) or there is one key
     s32 count;                  // 0x0C
     VectorKey* keys;          // 0x10
 };
 
-// Kind 2 (D_002196D8, 0x18 bytes): nothing read yet.
+// Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): nothing read yet.
 struct PositionCurveKind2 : PositionCurve {
     s32 closed;             // 0x8
-    BlendConfig* cfg;       // 0xC: the records it mixes (func_00120470)
+    BlendConfig* cfg;       // 0xC: the records it mixes (EvaluateBlendedPositionCurve)
     BlendSequence* seq;     // 0x10: the time map, or 0
     PositionCurve** targets; // 0x14: one for each record of cfg
 };
 
 // ---------------------------------------------------------------------------------------------
-// The rotation curves: an orientation over time. func_00121050 makes them, by kind 0..2.
+// The rotation curves: an orientation over time. CreateRotationCurve makes them, by kind 0..2.
 // Slot 0 evaluates the matrix (slot 1 of kind 0 gives the orientation), slot 3 gives the key
 // times (kind 0 and 1), and slot 2 reads the curve from the stream.
 typedef void (*RotationCurveEval)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outRot, void* outVec, f32 key, f32 scale);
 // Slot 1 gives the angles (and the state vector) of the same evaluation, without the matrix:
-// the kind 2 blend (func_00120700) mixes its targets' angles by it.
+// the kind 2 blend (EvaluateBlendedRotationCurve) mixes its targets' angles by it.
 typedef void (*RotationCurveGet)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outAngles, void* outVec, f32 key, f32 scale);
 typedef void (*RotationCurveRead)(RotationCurve* self, Stream83* stream);
 typedef void (*RotationCurveTimes)(RotationCurve* self, s32* outCount, f32** outTimes);
@@ -214,8 +214,8 @@ struct RotationCurve {
     s32 kind;                   // 0x04: 0..2
 };
 
-// Kind 0 (D_002196E8, 0x30 bytes): as the position curves' kind 0, and a flag set when the
-// curve ends where it began (func_0011FFD8).
+// Kind 0 (g_rotationCurveKind0Methods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
+// curve ends where it began (ReadAxisRotationCurve).
 struct AxisRotationCurve : RotationCurve {
     s32 closed;                 // 0x08
     u8 pad0C[0x10 - 0x0C]; // 0x0C
@@ -224,14 +224,14 @@ struct AxisRotationCurve : RotationCurve {
     u8 pad2C[0x30 - 0x2C]; // 0x2C
 };
 
-// Kind 1 (D_002196F8, 0x14 bytes): keys as the position curves' kind 1.
+// Kind 1 (g_rotationCurveKind1Methods, 0x14 bytes): keys as the position curves' kind 1.
 struct KeyedRotationCurve : RotationCurve {
-    s32 closed;                 // 0x08: set by func_001201F0 as func_0011FFD8 does
+    s32 closed;                 // 0x08: set by ReadKeyedRotationCurve as ReadAxisRotationCurve does
     s32 count;                  // 0x0C
     VectorKey* keys;          // 0x10
 };
 
-// Kind 2 (D_00219708, 0x1C bytes): a blend, as the position curves' kind 2 (func_00120700).
+// Kind 2 (g_rotationCurveKind2Methods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
 struct RotationCurveKind2 : RotationCurve {
     s32 closed;             // 0x08
     BlendConfig* cfg;       // 0x0C: the records it mixes
@@ -241,7 +241,7 @@ struct RotationCurveKind2 : RotationCurve {
 };
 
 // ---------------------------------------------------------------------------------------------
-// The scale curves: func_001210F0 makes them, by kind 0..1.
+// The scale curves: CreateScaleCurve makes them, by kind 0..1.
 typedef void (*ScaleCurveEval)(ScaleCurve* self, PlacedObject* owner, void* mode, void* out, f32 factor);
 typedef void (*ScaleCurveRead)(ScaleCurve* self, Stream83* stream);
 typedef void (*ScaleCurveTimes)(ScaleCurve* self, s32* outCount, f32** outTimes);
@@ -257,7 +257,7 @@ struct ScaleCurve {
     s32 kind;                   // 0x04: 0..1
 };
 
-// Kind 0 (D_00219718, 0x30 bytes): as the position curves' kind 0.
+// Kind 0 (g_scaleCurveKind0Methods, 0x30 bytes): as the position curves' kind 0.
 struct AxisScaleCurve : ScaleCurve {
     u8 pad08[0x10 - 0x08]; // 0x08
     Vec4 base;                 // 0x10
@@ -265,7 +265,7 @@ struct AxisScaleCurve : ScaleCurve {
     u8 pad2C[0x30 - 0x2C]; // 0x2C
 };
 
-// Kind 1 (D_00219728, 0x10 bytes): keys as the position curves' kind 1.
+// Kind 1 (g_scaleCurveKind1Methods, 0x10 bytes): keys as the position curves' kind 1.
 struct KeyedScaleCurve : ScaleCurve {
     s32 count;                  // 0x08
     VectorKey* keys;          // 0x0C

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL returns 0 early when a PAL-only flag is set, before the final func_001E1F10 call.
+// PAL returns 0 early when a PAL-only flag is set, before the final PrintFormatted call.
 extern s32 D_eu_0025D6B8;
 
 s32 IsIopReplyReady(void)

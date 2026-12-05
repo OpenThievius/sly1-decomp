@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x67 (descriptor D_00221020, 0x570 bytes), a placed object: a warp page, a screen of
+// Class 0x67 (descriptor g_warpPageClass, 0x570 bytes), a placed object: a warp page, a screen of
 // eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens,
 // shows and closes it (SetWarpPageMode). Written for this project from what retail's code does
 // (config/us/classes.tsv).
@@ -17,7 +17,7 @@ struct AnimationPlayer;
 // speed at random from a range.
 struct WarpEntry {
     Animation* animation;   // 0x00: the animation SetWarpPageMode plays when the page opens on it
-    void* availableObject;  // 0x04: an object func_001F1050 starts with weight f08
+    void* availableObject;  // 0x04: an object SetWarpPageMode starts with weight f08
     f32 availableLevel;     // 0x08
     void* cursorObject;     // 0x0C: another, with weight f10
     f32 cursorLevel;        // 0x10
@@ -40,9 +40,9 @@ struct WarpPage : PlacedObject {
     s32 cursor;             // 0x2DC: the entry under the cursor
     s32 openKind;           // 0x2E0
     Animation* openAnimation; // 0x2E4: the animation of the page opening (SetWarpPageMode)
-    Animation* closeAnimation; // 0x2E8: the one of it closing; its start events of kind 10 name objects func_001F0908 restarts
+    Animation* closeAnimation; // 0x2E8: the one of it closing; its start events of kind 10 name objects AnnouncePendingWarpEntry restarts
     AnimationPlayer* closePlayer; // 0x2EC: the player ReplaceAnimationPlayer starts
-    void* entryPlayer;      // 0x2F0: its address goes to func_0012C918 (func_001F1050)
+    void* entryPlayer;      // 0x2F0: its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
     s32 slot;               // 0x2F4: 1..5 by id, else the value in the global block at +0x19D8
     WarpEntry entries[11];  // 0x2F8
     s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)

@@ -36,17 +36,17 @@ struct HomogeneousMatrix;
 
 struct BaseObject;
 
-// The script machine's built-in functions (the table D_00259958, which func_00119BB0 calls through,
-// lists them from func_00112698 on), their helpers and the collector's mark stacks: one source
+// The script machine's built-in functions (the table g_scriptBuiltins, which EvalScriptCall calls through,
+// lists them from AddScriptValues on), their helpers and the collector's mark stacks: one source
 // file, 0x112698 to 0x11AE78 (.rodata from 0x248FE0, .data from 0x259938 to 0x25C250, no .bss).
-// A built-in has ScriptBuiltinFn's signature (script_builtin.h); the evaluator (func_0011A080) and the
+// A built-in has ScriptBuiltinFn's signature (script_builtin.h); the evaluator (EvalScriptExpression) and the
 // handlers it dispatches to take the result's place, an expression (a chain of ScriptValueNode) and
 // the scope.
 
-// The mark stacks of the collector (func_0011A850 walks them; value.cpp's functions run it through
-// func_0011AB58). Its constructor (func_0011A678) and destructor (func_0011A680) are defined below at
+// The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
+// CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are defined below at
 // their places; the compiler's initialiser, constructor and destructor for this file are
-// func_0011ADF8, func_0011AE38 and func_0011AE58 (config/us/generated.tsv).
+// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and DestroyScriptMachineStaticsAtExit (config/us/generated.tsv).
 // A pooled entry the collector marks: a scope (a count and that many values from 0x04, its
 // chain of keyed values at 0x14) or a value node (a tag, a payload, the next node at 0x08).
 struct MarkEntry {
@@ -67,7 +67,7 @@ struct MarkRecord {
     MarkEntry* thirdEntry;  // 0x10
 };
 
-// D_00259F38: the collector's roots and its three mark stacks. Each is a count followed by its
+// g_markStacks: the collector's roots and its three mark stacks. Each is a count followed by its
 // items; ResetMarkRoots clears the two root counts, CollectScriptPools the three stack counts.
 struct MarkStacks {
     s32 rootCount;              // 0x0000: AddUniqueMarkRoot
@@ -85,8 +85,8 @@ struct MarkStacks {
     ~MarkStacks();
 };
 
-// The table of one-float math functions func_00115CA0 calls by index (src/libm, and
-// func_001EA408).
+// The table of one-float math functions CallScriptMathFunction calls by index (src/libm, and
+// WrapAngle).
 typedef f32 (*ScriptMathFn)(f32 x);
 
 // The pools (value.cpp).
@@ -104,7 +104,7 @@ struct ValueRange;
 struct PlayingSound;
 
 // The table's records (script_builtin.h): D_00259DE8 is the count word of the last record of the first
-// label (func_00117668's, 0x259DE4), the one word func_00117668 reads.
+// label (ScheduleScriptCall's, 0x259DE4), the one word ScheduleScriptCall reads.
 extern ScriptBuiltin g_scriptBuiltins[];
 extern s32 D_00259DE8;
 
@@ -225,7 +225,7 @@ ScriptValue* SendScriptPointEventToWorldListener(ScriptValue* ret, s32 count, Sc
 u128* CopyQuadword(u128* out, void* src);
 u128* StoreQuadword(u128* out, u128 v);
 
-// The evaluator (func_0011A080) and the handlers it dispatches to by the expression's kind.
+// The evaluator (EvalScriptExpression) and the handlers it dispatches to by the expression's kind.
 ScriptValue* EvalScriptVariable(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue* EvalScriptAssign(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
@@ -269,7 +269,7 @@ void MarkPoolLiveEnds(MarkStacks* stacks);
 void DrainMarkStacks(MarkStacks* self);
 void CollectScriptPools(MarkStacks* self);
 
-// Tables of functions this file's code reads: the math functions of func_00115CA0.
+// Tables of functions this file's code reads: the math functions of CallScriptMathFunction.
 extern "C" f32 Arctangent(f32 x);
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Sine(f32 x);
@@ -590,7 +590,7 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
     return ret;
 }
 
-// The payloads of the vector and matrix tags (func_001159B8 reads them too): a 16-byte vector
+// The payloads of the vector and matrix tags (GetScriptVectorElement reads them too): a 16-byte vector
 // (tags 0x16, 0x18) and the four rows of the 0x40-byte block (tag 0x17), 16-aligned (a row is
 // copied with lq/sq). A matrix is copy-constructed with CopyBytes (the scaled matrix
 // ScaledMatrix returns: CopyBytes(&c, &r, 0x40) in MultiplyScriptValues and
@@ -600,7 +600,7 @@ struct __attribute__((aligned(16))) ScriptVectorRow {
 };
 // Declared void here: retail's calls leave v0 free for the copy that follows (a value the call
 // set would end in v0, and the next lq would take v1).
-extern "C" void CopyBytes(void* dst, void* src, s32 n); // stays void (see above): retail returns a value, but func_00113240 differs in registers if declared
+extern "C" void CopyBytes(void* dst, void* src, s32 n); // stays void (see above): retail returns a value, but DivideScriptValues differs in registers if declared
 struct ScriptMatrixPayload {
     ScriptVectorRow row[4];      // 0x00
     ScriptMatrixPayload() {}
@@ -1616,16 +1616,16 @@ ScriptValue* ReturnScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args
     return ret;
 }
 
-// KEPT (build/swarm/v2/NOTES.md): func_00114BB0, func_00118198 and func_00119218 give their
+// KEPT (build/swarm/v2/NOTES.md): AppendScriptLists, SearchScriptObjectHits and EvalScriptAnd give their
 // value back as a class (the result's place is GCC's hidden first argument), and their early
 // return keeps its own copy and destruction only so: written with the plain value and explicit
-// calls, GCC cross-jumps that return into the last one. func_00117AF0 gives its list back the same
-// way. The table D_00259958 holds func_00114BB0 as a built-in, and the evaluator calls
-// func_00119218 with its own temporary as the result's place.
+// calls, GCC cross-jumps that return into the last one. MakeScriptRefList gives its list back the same
+// way. The table g_scriptBuiltins holds AppendScriptLists as a built-in, and the evaluator calls
+// EvalScriptAnd with its own temporary as the result's place.
 // The convention the functions returning RetValue rely on (MIPS, GCC 2.95): a function that gives
 // back a class with a constructor and destructor gets the place of the result as a hidden first
 // argument (a0), so its declared parameters sit one register later, and it returns that same
-// address in v0. Retail's callers and the built-in table D_00259958 call these functions as
+// address in v0. Retail's callers and the built-in table g_scriptBuiltins call these functions as
 // plain functions of (result, declared parameters...): the evaluator casts EvalScriptAnd to
 // ScriptValue* (*)(ScriptValue*, ScriptValueNode*, ScriptScope*) and gives its own temporary as the
 // place. The casts are therefore exact for this target and are kept; the place is a 32-bit
@@ -1909,7 +1909,7 @@ ScriptValue* MakeScriptVector(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     return ret;
 }
 
-// A row of the 0x40-byte block of tag 0x17 (func_0011C618), 16-aligned: copied with lq/sq.
+// A row of the 0x40-byte block of tag 0x17 (AcquireMatrixPayload), 16-aligned: copied with lq/sq.
 struct __attribute__((aligned(16))) MatrixRow {
     f32 f[4];               // 0x00
 };
@@ -2264,7 +2264,7 @@ ScriptValue* GetScriptVectorLength(ScriptValue* ret, s32 count, ScriptValue* arg
 }
 
 // The script's distance built-in: the length of args[0] minus the optional second vector in
-// args[1], which defaults to the zero vector (D_00248D30), so with one argument it is the vector's
+// args[1], which defaults to the zero vector (g_zeroVector), so with one argument it is the vector's
 // distance from the origin.
 ScriptValue* GetScriptDistance(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
@@ -2300,7 +2300,7 @@ ScriptValue* GetScriptDistanceSquared(ScriptValue* ret, s32 count, ScriptValue* 
 }
 
 // The script's normalise built-in: args[0] divided by its length. When the length is under 0.0001
-// it gives back the fallback instead: the optional second argument, or the zero vector (D_00248D30)
+// it gives back the fallback instead: the optional second argument, or the zero vector (g_zeroVector)
 // when there is none.
 ScriptValue* NormalizeScriptVector(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
@@ -2561,7 +2561,7 @@ ScriptValue* MakeScriptDirectionMatrix(ScriptValue* ret, s32 count, ScriptValue*
     return ret;
 }
 
-// What func_00189378 fills in for func_00188B08: 0x30 bytes.
+// What RotateMatrixUpright fills in for BuildMatrixFromRotationAndTranslation: 0x30 bytes.
 struct UprightBasis {
     u8 bytes[0x30];         // 0x00
 };
@@ -3422,7 +3422,7 @@ ScriptValue* SendScriptPointEventToWorldListener(ScriptValue* ret, s32 count, Sc
     return ret;
 }
 
-// A sample's 16-aligned quadword and 0x30-byte rotation, as func_0012CD78 fills them in the
+// A sample's 16-aligned quadword and 0x30-byte rotation, as SampleAnimationFrameChain fills them in the
 // untyped back-memory buffers SampleScriptAnimation allocates.
 struct __attribute__((aligned(16))) ScriptSampleQuad {
     f32 f[4];
@@ -3614,7 +3614,7 @@ ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptSco
     return ret;
 }
 
-// The message func_00118F48 prints, kept as retail's bytes: retail places it on 16 bytes, 8 past
+// The message EvalScriptAssert prints, kept as retail's bytes: retail places it on 16 bytes, 8 past
 // where GCC puts the literal (the 8 zero bytes before it are not explained yet).
 extern const char g_assertFailedMessage[];
 INCLUDE_RODATA(D_00249200);

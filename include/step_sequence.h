@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x65 (descriptor D_0021A490, 0x340 bytes), a placed object (under 0x02) that runs a
-// list of steps (docs/DISC.md, "Events"): func_00150528 loads the common block, then the step
-// list (func_00150570 reads the count and the steps into 0x2DC and 0x2E0). A small state
-// machine (func_00150AE8, every frame) moves it between idle, waiting, playing and finished.
+// Class 0x65 (descriptor g_stepSequenceClass, 0x340 bytes), a placed object (under 0x02) that runs a
+// list of steps (docs/DISC.md, "Events"): LoadStepSequence loads the common block, then the step
+// list (ReadSequenceSteps reads the count and the steps into 0x2DC and 0x2E0). A small state
+// machine (UpdateStepSequence, every frame) moves it between idle, waiting, playing and finished.
 // Written for this project from what retail's code does (config/us/classes.tsv).
 //
 // Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h): the id at
@@ -16,18 +16,18 @@ struct StepSequence;
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct IdLinkedObject;   // id_linked_object.h
 
-// The entry func_001925F0 returns; its slot at 0x154 gives the state of the controls.
+// The entry GetActiveSwitchedCollider returns; its slot at 0x154 gives the state of the controls.
 struct StepSequenceHost;
 struct VtEnt65 {
     u8 pad[0x154];
     void (*getInteractFlags)(void* o, StepSequence* self, s32* q); // 0x154: slot 81 of the switched collider's descriptor (SwitchedColliderDescriptor::getInteractFlags): the two flags of the controls (UpdateStepSequence)
-    void (*receiveNode)(StepSequenceHost* o, void* value);    // 0x158: slot 82 (SwitchedColliderDescriptor::receiveNode): shows a step's text (func_00151860)
+    void (*receiveNode)(StepSequenceHost* o, void* value);    // 0x158: slot 82 (SwitchedColliderDescriptor::receiveNode): shows a step's text (ShowStepSequenceText)
 };
 struct StepSequenceHost { VtEnt65* vt; };
 
-// A step (0x28 bytes): func_00150570 reads `type` and then, by type, the words after it
+// A step (0x28 bytes): ReadSequenceSteps reads `type` and then, by type, the words after it
 // (0 and 7: an optional block at +4; 1, 2: two shorts; 3: two floats, two bytes, a string at
-// +0x14 and four shorts; 4: a short). func_001516C0 plays them; func_00151300 looks ahead.
+// +0x14 and four shorts; 4: a short). SkipRemainingSteps plays them; TestStepWaitConditions looks ahead.
 struct SequenceStep {
     s32 type;               // 0x00
     s32 w4;                 // 0x04
@@ -44,18 +44,18 @@ struct SequenceStep {
 typedef char check_SequenceStep[sizeof(SequenceStep) == 0x28 ? 1 : -1];
 
 struct StepSequence : PlacedObject {
-    s32 mode2D0;            // 0x2D0: 1 and 2 are set by func_00150750 and func_00150760
+    s32 mode2D0;            // 0x2D0: 1 and 2 are set by SetStepSequenceModeOne and SetStepSequenceCameraMode
     s32 state2D4;           // 0x2D4: the state machine's state (0 to 6)
     f32 time2D8;            // 0x2D8: when the state was entered
-    s32 count2DC;           // 0x2DC: number of steps (written by func_00150570)
-    void* steps2E0;         // 0x2E0: the steps (written by func_00150570)
+    s32 count2DC;           // 0x2DC: number of steps (written by ReadSequenceSteps)
+    void* steps2E0;         // 0x2E0: the steps (written by ReadSequenceSteps)
     s32 step2E4;            // 0x2E4: the step being played
     s32 waitFlags;          // 0x2E8: the conditions a step still waits for
     s32 waitKey;            // 0x2EC: which button or condition the key wait is for
-    IdLinkedObject* leftSpeaker;  // 0x2F0: the caption speaker of the left arc (D_002708E0's target; a type 1 message)
-    IdLinkedObject* rightSpeaker; // 0x2F4: that of the right arc (D_00271558's; a type 2 message)
-    AnimationPlayer* player2F8;  // 0x2F8: the player func_0012E760 ends (func_00150DC0 reads its animation);
-                            // cleared when message 6 brings it back (func_001512A8)
+    IdLinkedObject* leftSpeaker;  // 0x2F0: the caption speaker of the left arc (g_leftArcElement's target; a type 1 message)
+    IdLinkedObject* rightSpeaker; // 0x2F4: that of the right arc (g_rightArcElement's; a type 2 message)
+    AnimationPlayer* player2F8;  // 0x2F8: the player StopAnimationPlayer ends (HandleStepSequenceMessage reads its animation);
+                            // cleared when message 6 brings it back (HandleStepSequenceNotification)
     f32 waitDeadline;       // 0x2FC: the time the timer wait ends
     s32 second300;          // 0x300: -1 at load
     void* target304;        // 0x304: object found for id 30C, else the default at 0x308
@@ -72,9 +72,9 @@ struct StepSequence : PlacedObject {
 
 typedef char check_StepSequence[sizeof(StepSequence) == 0x340 ? 1 : -1];
 
-// An object of class 0x65 or none: func_001516C0 and func_00192A70 read its fields.
+// An object of class 0x65 or none: SkipRemainingSteps and HandleStepSequenceSkipButtons read its fields.
 extern StepSequence* g_activeStepSequence;
-// The step sequence a button press moves to state 1, or none (func_00173888, func_00192A70);
+// The step sequence a button press moves to state 1, or none (ControlPlayer, HandleStepSequenceSkipButtons);
 // no C defines it.
 extern StepSequence* g_playerStepSequence;
 

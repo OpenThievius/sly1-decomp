@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys
 // are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
-// func_001600A0 runs over D_00247AF0 and that func_0018F198, func_001F00F0 and
+// FindLevelInfoByKey runs over g_levelInfos and that PlayMovie, StartFadeSkip and
 // SessionKey::Same inline. Written for this project from what retail's code does
 // (build/swarm/st3/groups.tsv, g2307 and g4680).
 //
-// func_0018E410, func_0018F0E8 and func_0018F198 (movie_player.cpp) take one as a parameter;
-// D_00248490 is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
-// readers stop at the seventh word), and every entry of D_00247AF0 begins with one (level_info.h).
+// FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
+// g_watchedMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
+// readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
 // The same-key test stays with its views: their forms differ (SessionKey also tests this).
 #ifndef IDENTITY_KEY_H
 #define IDENTITY_KEY_H
@@ -16,8 +16,8 @@
 
 struct IdentityKey {
     union {
-        u32 words[8];           // 0x00: func_0018F198, D_00247AF0's entries (u32)
-        s32 signedWords[8];           // 0x00: func_0018E410, func_001F00F0, SessionKey, func_001600A0 (s32 words 2 and 6)
+        u32 words[8];           // 0x00: PlayMovie, g_levelInfos's entries (u32)
+        s32 signedWords[8];           // 0x00: FindKeyIndex, StartFadeSkip, SessionKey, FindLevelInfoByKey (s32 words 2 and 6)
     };
 };
 

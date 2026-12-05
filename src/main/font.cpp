@@ -46,7 +46,7 @@ struct BumpAllocator;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
+// An entry of a GCC 2.95 vtable as this file defines g_fontMethods (the font table).
 #include "vtable_entry.h"
 extern const VtableEntry g_fontMethods[22];
 void CopyFont(Font*, Font*);
@@ -83,7 +83,7 @@ s32 WrapFontString(Font* self, u8* s, f32 w);
 
 #include "font_frame.h"
 
-// Matched: for loop over i with D_00262264 + i * 0x88.
+// Matched: for loop over i with g_fontRecords + i * 0x88.
 
 extern s32 g_fontCount;
 
@@ -1104,9 +1104,9 @@ s32 g_glyphUOffset = -8;
 s32 g_glyphVOffset = -8;
 // size: s32 (lw/sw), 4-byte label
 s32 g_fontCount = 0;
-// size: pointer to array allocated by new Ent[D_00262260] (lw/sw), 4-byte label
+// size: pointer to array allocated by new Ent[g_fontCount] (lw/sw), 4-byte label
 Font* g_fontRecords = 0;
-// size: loop bound 5, stride 4 in func_0015C200
+// size: loop bound 5, stride 4 in FindFontByKeyChar
 Font* g_fonts[5] = {0};
 // size: s32 (lw/sw), 4-byte label
 Font* g_defaultFont = 0;

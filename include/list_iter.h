@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The game's list walk, as every file that walks a list shares it. Written for this project.
 // A walk keeps a frame on the stack: the list, the slot holding the next element, the offset of
-// the link inside an element, and the frame of the walk it interrupts. D_0027B314 points to the
+// the link inside an element, and the frame of the walk it interrupts. g_activeListFrames points to the
 // innermost frame; a walk pushes its frame there and pops it when done.
 #ifndef LIST_ITER_H
 #define LIST_ITER_H

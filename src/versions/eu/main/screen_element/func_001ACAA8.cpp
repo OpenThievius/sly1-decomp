@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's DrawSlidingGlyphElement (US func_001ACAA8): the fields moved (+0x310) for a 16-bit text at
+// PAL's DrawSlidingGlyphElement (US DrawSlidingGlyphElement): the fields moved (+0x310) for a 16-bit text at
 // +8, its length by func_eu_001E3018, and the extra func_eu_001374E0 call on the frame's layout.
 void DrawScreenElementText(PalScreenElement* self);
 s32 GetWideStringLength(u16* text);

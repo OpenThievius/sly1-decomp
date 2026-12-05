@@ -5,7 +5,7 @@
  * C, built by the Linux cc1 with -fexceptions (config/cflags.tsv): the stub that returns into the
  * handler and the prologue that saves every register are __builtin_unwind_init's and
  * __builtin_eh_return's, which only GCC's C front end has, and without -fexceptions the stub
- * moves (func_001FE4C8) or cc1 fails (func_001FE6A8). Written for this project from retail's
+ * moves (RethrowActiveException) or cc1 fails (ThrowException). Written for this project from retail's
  * code. */
 #include "common.h"
 
@@ -68,20 +68,20 @@ void InstallExceptionContextGetter(void);
 void (*g_terminateHandler)(void) = AbortOnTerminate;
 EhContext* (*g_exceptionContextGetter)(void) = (EhContext* (*)(void))InstallExceptionContextGetter;
 
-/* The default terminate hook D_00278048: calls AbortProgram. */
+/* The default terminate hook g_terminateHandler: calls AbortProgram. */
 void AbortOnTerminate(void)
 {
     AbortProgram();
 }
 
-/* Calls the function the terminate hook D_00278048 holds (the exception runtime and
+/* Calls the function the terminate hook g_terminateHandler holds (the exception runtime and
  * HandleAbstractCall call it). */
 void RunTerminateHook(void)
 {
     (*g_terminateHandler)();
 }
 
-/* Compares a type's name with a given one through CompareStrings (CompareStrings): returns its
+/* Compares a type's name with a given one through CompareStrings: returns its
  * third argument when they are equal, 0 otherwise; it sits in the exception runtime's unwind
  * table with no direct caller. */
 s32 SelectArgumentIfTypeNamesEqual(void* self, s32 v, s32 fallback)

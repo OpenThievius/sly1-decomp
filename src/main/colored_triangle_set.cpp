@@ -23,8 +23,8 @@
 #include "functions/anim_record.h"
 #include "functions/switched_collider.h"
 
-// Built at startup: the compiler's initialiser and constructor for this file are func_00180E38
-// and func_00180E90 (config/us/generated.tsv).
+// Built at startup: the compiler's initialiser and constructor for this file are ConstructTriangleGroupColors
+// and ConstructTriangleGroupColorsAtStartup (config/us/generated.tsv).
 // The colour of a group of triangles, made by the file's static initialiser.
 struct TriangleGroupColor {
     u8 r, g, b, a;

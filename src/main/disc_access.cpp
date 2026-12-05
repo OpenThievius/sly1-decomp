@@ -43,7 +43,7 @@ void ResetDiscSectorCheck(void)
     g_discSectorCheckState = 3;
 }
 
-// The second word of a key (GetKeyedDataSize, func_0018C1E8, hands it one).
+// The second word of a key (GetKeyedDataSize, hands it one).
 s32 GetKeyIdSecond(KeyId* key)
 {
     return key->second;
@@ -195,7 +195,7 @@ void StepDiscSectorCheck(void)
     }
 }
 
-// The path pieces func_00140B60 formats with, after func_001407A8's ";1" in .rodata.
+// The path pieces FormatDiscPath formats with, after NormalizeDiscPath's ";1" in .rodata.
 extern const u16 g_discPathRootPrefix[4] = { 0x5C, 0, 0, 0 };
 extern const char g_discPathFormat[8] = "%s\\%s";
 extern const char g_discDevicePrefix[8] = "cdrom0:";

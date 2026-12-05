@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The aim spots (AimSpot, class 0x75) and the list they register in: func_001DFD48 sets the list
-// up, func_001DFD70 empties it, and the class's methods add and remove themselves.
+// The aim spots (AimSpot, class 0x75) and the list they register in: InitAimSpotList sets the list
+// up, ClearAimSpotList empties it, and the class's methods add and remove themselves.
 #include "common.h"
 #include "attack_kind.h"
 #include "switched_collider.h"

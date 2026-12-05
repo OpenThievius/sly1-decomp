@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x60-byte record func_00159CA0 and func_00159D00 (effect_spawner.cpp) take as the first
-// parameter (func_00152600 takes it out of its list): an object at +0, three colours and the
+// The 0x60-byte record DrawScreenFill and UpdateColorFade (effect_spawner.cpp) take as the first
+// parameter (RemoveFromList takes it out of its list): an object at +0, three colours and the
 // times to go from the first to the second, hold the second and go to the third, then the
 // start time. Written for this project from what retail's code does (build/swarm/st3/groups.tsv,
 // g1786). The views end at 0x60; no code shows the size.
@@ -10,17 +10,17 @@
 #include "shapes.h"
 
 struct ColorFade {
-    void* obj;              // 0x00: an object (func_0019D6C0 calls its table)
+    void* obj;              // 0x00: an object (RunWorldFrameLists calls its table)
     u8 pad04[0x3C - 0x04];
-    Rgba4 startColor;       // 0x3C: func_00159D00
+    Rgba4 startColor;       // 0x3C: UpdateColorFade
     Rgba4 holdColor;        // 0x40
     Rgba4 endColor;         // 0x44
     f32 fadeInTime;         // 0x48: startColor to holdColor
     f32 holdTime;           // 0x4C
     f32 fadeOutTime;        // 0x50: holdColor to endColor
-    f32 startTime;          // 0x54: func_00159D00 subtracts it from the clock; func_00159ED0 sets it
+    f32 startTime;          // 0x54: UpdateColorFade subtracts it from the clock; StartColorFade sets it
     s32 mode;               // 0x58: 0 or 1; picks the request's mode (1 or 0x10)
-    s32 running;            // 0x5C: func_00159ED0 sets 1, func_00159D00 clears it at the end
+    s32 running;            // 0x5C: StartColorFade sets 1, UpdateColorFade clears it at the end
 };
 
 #endif

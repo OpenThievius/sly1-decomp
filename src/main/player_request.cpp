@@ -926,7 +926,7 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 
 // The ring around a set of anchors: the points projected into camera space, the lowest first,
 // sorted by angle about it, the hull (a Graham scan against the z axis), the points where the
-// hull crosses the centre's x, the angles about the centre, the gaps filled every D_0027506C
+// hull crosses the centre's x, the angles about the centre, the gaps filled every g_hullAngleStep
 // radians, then the strip drawn once per texture with two rows of the three.
 // `n - 1` is written at each use and never kept in a variable: the first sort's count and the
 // gap loop's start are then two redundant occurrences of one expression, PRE gives them one

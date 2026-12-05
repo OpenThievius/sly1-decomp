@@ -52,8 +52,8 @@ struct TransformSet;
 
 // The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
 // and the script commands that add entries. Its .rodata (0x24B000-0x24B054) is the jump tables
-// of func_0017BCD0 and func_0017C428; its .data (0x263E34-0x263E48) the five floats its VU0
-// functions read; its .bss the spare entry D_002BE478.
+// of StartNextQueueEntry and CheckQueueEntryDone; its .data (0x263E34-0x263E48) the five floats its VU0
+// functions read; its .bss the spare entry g_queueOverflowEntry.
 
 f32 D_00263E34 = -200.0f;
 f32 g_queueGoalReachDistance = 25.0f;

@@ -146,7 +146,7 @@ void PlaceAtArrivalPoint(TransformSet* self);
 
 extern u8 g_hideoutLevelKey[];
 
-// What StartLevelFade (func_001F0428) fades: the entry LookupLevelInfo gives for a level.
+// What StartLevelFade fades: the entry LookupLevelInfo gives for a level.
 struct LevelFadeEntry { s32 unused; };
 void StartObjectSubGroupFinish(ObjectSubGroup* self);
 
@@ -239,7 +239,7 @@ struct OscOut { f32 f[4]; };
 struct OscVertexData { Vec4* verts; u8 pad04[0x24 - 0x04]; OscOut* outs[1]; };
 struct OscBlock { u8 pad00[0x1C]; OscVertexRange* range; OscVertexData* data; u8 pad24[0x50 - 0x24]; };
 struct OscMesh { u8 pad00[0x58]; s32 blockCount; OscBlock* blocks; u8 pad60[0x68 - 0x60]; void* matrix; };
-// An oscillator entry as func_001F2840 reads it (0xD0 bytes from +0x50).
+// An oscillator entry as RefreshOscillatorFrames reads it (0xD0 bytes from +0x50).
 struct OscEntry { s32 mode; s32 out; u8 pad08[0x10 - 0x08]; Vec4 axis; u8 pad20[0x60 - 0x20]; s32 index; f32 rate; u8 pad68[0xD0 - 0x68]; };
 struct Mat4R { Vec4 r[4]; };
 
@@ -904,7 +904,7 @@ void StartArrivalPoint(TransformSet* self)
     }
 }
 
-// The player-like object func_001F4008 hands the arrival point's pose to (class 0x16's slots 34
+// The player-like object PlaceAtArrivalPoint hands the arrival point's pose to (class 0x16's slots 34
 // to 37 take a direction, a velocity, a position and a spin).
 struct ArrivingObject {
     struct Vt {

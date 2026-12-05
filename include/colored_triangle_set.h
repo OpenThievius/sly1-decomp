@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8E (descriptor D_00218650, 0xA0 bytes), a direct child of 0x01: a single object
-// (setup stores it in D_002640A4) that loads a list of points, two ranges and five lists of
-// index triples with a colour each (func_0017FEC0). Written for this project from what
+// Class 0x8E (descriptor g_coloredTriangleSetClass, 0xA0 bytes), a direct child of 0x01: a single object
+// (setup stores it in g_coloredTriangleSet) that loads a list of points, two ranges and five lists of
+// index triples with a colour each (LoadColoredTriangles). Written for this project from what
 // retail's code does (config/us/classes.tsv).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
@@ -11,7 +11,7 @@
 
 #include "base_object.h"
 
-struct Stream8E;  // the level stream (func_00137BE0, func_00137DF8)
+struct Stream8E;  // the level stream (ReadBufferedU16, ReadBufferedFloat)
 
 // A point: x and the negated y from the stream, w 1.
 struct TrianglePoint { f32 x; f32 y; f32 z; f32 w; };
@@ -21,7 +21,7 @@ struct TriangleIndices { s32 a; s32 b; s32 c; };
 
 struct TriangleColor { u8 c[4]; };
 
-// One list: its colour (from func_001B4688, halved, or grey), the count and the triples.
+// One list: its colour (from FindAnimRecord, halved, or grey), the count and the triples.
 struct TriangleList {
     TriangleColor col;      // 0x00
     s32 count;              // 0x04

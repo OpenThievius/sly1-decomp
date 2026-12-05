@@ -30,8 +30,8 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 
-// Built at startup: the compiler's initialiser and constructor for this file are func_001460B8
-// and func_001460E0 (config/us/generated.tsv).
+// Built at startup: the compiler's initialiser and constructor for this file are ConstructCameraStaticColor
+// and ConstructCameraStaticColorAtStartup (config/us/generated.tsv).
 struct PackedRgba
 {
     union {
@@ -70,7 +70,7 @@ void SetCameraPlacement(Camera* self, Quad16* a, Quad16* b);
 
 // EXACT: float constants and .data floats as locals, 1.0f stores in source order 1C0,1C4,1C8
 
-// What func_00143648 copies whole: the four settings at 0x1D0 (from D_002618B8), the fog
+// What InitCamera copies whole: the four settings at 0x1D0 (from g_cameraDefaultRamp), the fog
 // colour at 0x204 and the three rows of the identity frame at 0x80.
 struct __attribute__((packed)) ParamBlock16 {
     u64 a;
@@ -269,7 +269,7 @@ void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* plac
     Vu0::Q(self->lookVelocity) = Vu0::Zero();
 }
 
-// dt is the caller's $f12 (func_001E2E68 passes 0.0f), passed on to the target's slot 73 as
+// dt is the caller's $f12 (ActivateOnOffCameraController passes 0.0f), passed on to the target's slot 73 as
 // the other callers of that slot do; the time step's register is never mentioned because it
 // is still in $f12 at the call.
 void GetCameraTargetPlacement(Camera* self, void* o, CameraPlacement* out, f32 dt)
@@ -536,7 +536,7 @@ done:
     return r;
 }
 
-// A part's state as func_00143BE0 writes it (0x28 bytes, PlacedObject::partStates): the time
+// A part's state as FadeCameraObstructingParts writes it (0x28 bytes, PlacedObject::partStates): the time
 // until which the part is faded.
 struct PartFade {
     u8 pad00[0x14];
@@ -764,7 +764,7 @@ void BuildFrustumSideNormals(Mat3* m, Vec4* out, f32 x, f32 y)
 
 extern "C" f32 Sine(f32 x);
 
-// For D_002618C8 seconds after self->f218 the view swings by a sine of the time since then,
+// For g_cameraSwingDuration seconds after self->f218 the view swings by a sine of the time since then,
 // scaled by a curve of that time. The weight is written at each use: each
 // Vu0::Scalar(swing) stores its slot again, and the repeat (dir's before the call, tilt's
 // after the product) is what holds the first store ahead of the other stores and leaves no

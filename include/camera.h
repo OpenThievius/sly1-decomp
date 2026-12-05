@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6D (descriptor D_00221520, 0x590 bytes), a direct child of 0x01. Written for this
+// Class 0x6D (descriptor g_cameraClass, 0x590 bytes), a direct child of 0x01. Written for this
 // project from what retail's code does (config/us/classes.tsv).
 #ifndef CAMERA_H
 #define CAMERA_H
@@ -20,33 +20,33 @@ struct CameraPlacement {
     Vec4 trackedPosition;   // 0x40: pose.position plus the camera's tracking offset
 };
 
-// func_00143648 (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
+// InitCamera (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
 // then five sub-objects at 0x454, 0x460, 0x4C0, 0x510 and 0x520.
 //
 // The controllers are the kind t2173 (include/camera_controller.h). The camera keeps the ones in action in
-// a stack ordered by key: func_00145088 pushes, func_001451F0 removes, func_00143E40 runs the
+// a stack ordered by key: PushCameraController pushes, RemoveCameraControllers removes, UpdateCamera runs the
 // first. The stack's size is the span up to the first controller (no code checks a limit).
 struct Camera : BaseObject {
     u8 pad34[0x40 - 0x34];
     s32 position[4];        // 0x40: the camera's position
     f32 planes[3][4];       // 0x50: the rows of a 3x4 matrix whose columns are the normals of
-                            //       four planes through f40 (func_00146038)
+                            //       four planes through f40 (IsSphereInCameraView)
     union {
         struct {
             union {
                 s32 rotation[4];    // 0x80: the camera's rotation rows
-                f32 g80[4];         // 0x80: func_00144FF8 reads the first two as floats
+                f32 g80[4];         // 0x80: ComputeCameraRelativeStickHeading reads the first two as floats
             };
             s32 rotationRow1[4];    // 0x90: the camera's second rotation row
             s32 rotationRow2[4];    // 0xA0: the camera's third rotation row
         };
         Mat3 rot80;        // 0x80: the three rows as a matrix
     };
-    f32 rangeScale;         // 0xB0: scales a spawner's range (func_00155AB0)
+    f32 rangeScale;         // 0xB0: scales a spawner's range (UpdateEffectSpawner)
     u8 padB4[0xC0 - 0xB4];
     Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
                             //       m[1][1], its x and y scales, go to VU1 with a listed object's
-                            //       draw (func_0013AD80)
+                            //       draw (WriteListedObjectParticlePacket)
     union {
         struct {
             Vec4 f100; // 0x100
@@ -72,7 +72,7 @@ struct Camera : BaseObject {
     };
     f32 zoomProfile;        // 0x1D0: the ramp profile of the zoom approach
     u8 pad1D4[0x1E0 - 0x1D4];
-    f32 aspectScale;        // 0x1E0: scales the yaw offset with f1C4 (func_00144BE8)
+    f32 aspectScale;        // 0x1E0: scales the yaw offset with f1C4 (UpdateOrbitCameraPlacement)
     f32 nearDistance;       // 0x1E4: the near clip distance
     f32 farDistance;        // 0x1E8: the far clip distance
     f32 nearClearance; // 0x1EC: the radius the near plane's corners need
@@ -81,7 +81,7 @@ struct Camera : BaseObject {
     f32 fogNear;            // 0x1F8: the distance fog starts
     f32 fogFar;             // 0x1FC: the distance the fog is full
     f32 fogStrength;        // 0x200: how strong the fog is at fogFar
-    u32 fogColor;           // 0x204: the word func_001B3510 writes to GIF register 0x3D (FOGCOL)
+    u32 fogColor;           // 0x204: the word BuildAnimRecordGifPackets writes to GIF register 0x3D (FOGCOL)
     f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength 1
 
     f32 swingStartTime;     // 0x218: the game time the view swing started
@@ -122,11 +122,11 @@ struct Camera : BaseObject {
     Mat3 rot3A0;           // 0x3A0: a rotation DrawPhasedEffect turns each piece of its strip by
     s32 stackCount;         // 0x3D0: how many entries are in use
     CameraControllerEntry stack[8];    // 0x3D4: the first is in action
-    CameraController ctl454;           // 0x454: D_00217398
-    TargetCameraController ctl460;       // 0x460: D_002173B0
-    FrameCameraController ctl4C0;       // 0x4C0: D_002173C8
-    ValueCameraController ctl510;       // 0x510: D_002173E0
-    OnOffCameraController ctl520;       // 0x520: D_002173F8
+    CameraController ctl454;           // 0x454: g_cameraControllerMethods
+    TargetCameraController ctl460;       // 0x460: g_targetCameraControllerMethods
+    FrameCameraController ctl4C0;       // 0x4C0: g_frameCameraControllerMethods
+    ValueCameraController ctl510;       // 0x510: g_valueCameraControllerMethods
+    OnOffCameraController ctl520;       // 0x520: g_onOffCameraControllerMethods
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];

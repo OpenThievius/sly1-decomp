@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x30 (descriptor D_0021AC38, 0x5D0 bytes), a collidable object with a small state machine
+// Class 0x30 (descriptor g_timedObjectClass, 0x5D0 bytes), a collidable object with a small state machine
 // (a state at +0x558, the time it was entered at +0x55C, a descriptor hook that picks the next
-// state), and the three classes under it: 0x31 (D_0021AD80, 0xB10 bytes: a group of child
-// objects), 0x32 (D_0021AEC8, 0x5F0 bytes) and 0x33 (D_0021B010, 0x620 bytes: three frame
+// state), and the three classes under it: 0x31 (g_timedGroupClass, 0xB10 bytes: a group of child
+// objects), 0x32 (g_sequencedObjectClass, 0x5F0 bytes) and 0x33 (g_blinkObjectClass, 0x620 bytes: three frame
 // ranges and a blink). Written for this project from what retail's code does
 // (config/us/classes.tsv; src/main/timed_object.cpp).
 //
@@ -35,7 +35,7 @@ struct TimedObjectDescriptor : ColliderDescriptor {
     void (*setMode)(TimedObject* self, s32 flag);            // 0x134: slot 73 (SetTimedGroupMode, SetSequencedObjectMode, SetBlinkObjectMode)
     void (*requestEnd)(TimedObject* self);                   // 0x138: slot 74, go to the states that time out into the end (RequestTimedGroupEnd, ...)
     void (*finish)(TimedObject* self);                       // 0x13C: slot 75, move on to the closing state (FinishTimedGroup, ...)
-    void (*setTrigger)(TimedObject* self, StateTrigger* trigger);  // 0x140: slot 76, keep the trigger at +0x550 (SetTimedObjectTarget; func_001236C8)
+    void (*setTrigger)(TimedObject* self, StateTrigger* trigger);  // 0x140: slot 76, keep the trigger at +0x550 (SetTimedObjectTarget; ResolveStateTriggerObjects)
     void (*enterState)(TimedObject* self, s32 state);        // 0x144: slot 77, enter a state (EnterTimedObjectState and its subclasses')
 };
 
@@ -45,15 +45,15 @@ struct TimedObject : Collider {
     s32 state;              // 0x558: -1 at set-up
     f32 stateStartTime;     // 0x55C: the time the state was entered
     s32 initialState;       // 0x560: the state slot 77 is called with when the object is set up
-    ObjectIdList ids564;           // 0x564: object ids (func_001AF000)
-    ObjectIdList ids578;           // 0x578: object ids (func_001AF028)
-    ObjectIdList ids58C;           // 0x58C: class ids (func_001AF050)
-    ObjectIdList ids5A0;           // 0x5A0: class ids (func_001AF078)
-    s32 acceptsAll;         // 0x5B4: when set, every object is accepted (func_001AED78)
+    ObjectIdList ids564;           // 0x564: object ids (AddTimedObjectAcceptedObjectId)
+    ObjectIdList ids578;           // 0x578: object ids (AddTimedObjectExcludedObjectId)
+    ObjectIdList ids58C;           // 0x58C: class ids (AddTimedObjectAcceptedClassId)
+    ObjectIdList ids5A0;           // 0x5A0: class ids (AddTimedObjectExcludedClassId)
+    s32 acceptsAll;         // 0x5B4: when set, every object is accepted (IsObjectInAcceptLists)
     f32 beginDuration;      // 0x5B8
     f32 endDuration;        // 0x5BC
     s32 triggerHeld;        // 0x5C0
-    void* sound;            // 0x5C4: a sound (func_001BFCD8 starts it, func_001BF788 stops it)
+    void* sound;            // 0x5C4: a sound (StartSoundEffect starts it, StopSoundRecord stops it)
     TrackPlayer* heldTrack;      // 0x5C8
     f32 heldValue;          // 0x5CC: the value kept out of f5C8's record
 
@@ -68,7 +68,7 @@ struct TimedGroupEntry {
 
 struct TimedGroupChild {
     BaseObject* child;             // 0x00
-    f32 riseScale;          // 0x04: the scale of the group's ramp (func_001B0360)
+    f32 riseScale;          // 0x04: the scale of the group's ramp (ComputeTimedGroupRamp)
     f32 fallScale;          // 0x08: the same in the falling states 3 and 7
     union {
         s32 fC; // 0xC
@@ -80,7 +80,7 @@ struct TimedGroupChild {
     TimedGroupEntry items[5];       // 0x28
 };
 
-// 0x31: slot 9 (func_001AF3B8) clones the first group's entries into every other group; the
+// 0x31: slot 9 (CloneTimedGroupEntries) clones the first group's entries into every other group; the
 // objects are kept in the world's list at +0x1CA8 (link at 0xAF0).
 struct TimedGroup : TimedObject {
     s32 sensesPlayer; // 0x5D0: loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (ChooseTimedGroupState)
@@ -101,8 +101,8 @@ struct TimedGroup : TimedObject {
     u8 padB0C[0xB10 - 0xB0C];
 };
 
-// 0x32: two object ids it resolves at load (D_002744D8: +0x5D0 and +0x5D4), a state of its own
-// at +0x5D8 (func_001B1070) and three times.
+// 0x32: two object ids it resolves at load (g_sequencedObjectLinks: +0x5D0 and +0x5D4), a state of its own
+// at +0x5D8 (EnterSequencedSubstate) and three times.
 struct SequencedObject : TimedObject {
     Collider* phaseObject;       // 0x5D0
     PlacedObject* beamObject; // 0x5D4: the object the beam to the player is drawn with (DrawBeamBetweenPoints); the world's keyed object 11 by default
@@ -114,7 +114,7 @@ struct SequencedObject : TimedObject {
     u8 pad5EC[0x5F0 - 0x5EC];
 };
 
-// A range of frames (func_001B1898): the first and the last, the time it takes, and how it
+// A range of frames (SetBlinkObjectFrame): the first and the last, the time it takes, and how it
 // loops (0 around, 1 back and forth).
 struct FrameRange {
     s32 first;              // 0x00: -1 at set-up
@@ -131,7 +131,7 @@ struct BlinkObject : TimedObject {
     f32 blinkRate;          // 0x604
     f32 blinkDuration;      // 0x608
     f32 restartDelay;       // 0x60C
-    PlacedObjectElement* blinkElem;      // 0x610: an entry of PlacedObject's list at 0x280 (a frame target for func_001B1898)
+    PlacedObjectElement* blinkElem;      // 0x610: an entry of PlacedObject's list at 0x280 (a frame target for SetBlinkObjectFrame)
     f32 savedStartTime;     // 0x614
     s32 resuming;           // 0x618
     u8 pad61C[0x620 - 0x61C];

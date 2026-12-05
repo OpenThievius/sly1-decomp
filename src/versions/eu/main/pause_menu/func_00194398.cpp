@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the text is element D_eu_00263710 (32 bytes each) of the table at D_00247AB0
+// PAL: the text is element D_eu_00263710 (32 bytes each) of the table at g_titleLevelKey
 extern s32 D_eu_00263710;
 void StartPauseMenuExitFade(void)
 {

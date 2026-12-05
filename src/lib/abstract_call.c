@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* One call into the exception runtime (func_001FD930), its own object in retail between the
+/* One call into the exception runtime (RunTerminateHook), its own object in retail between the
  * division files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 void func_001FD930(void);

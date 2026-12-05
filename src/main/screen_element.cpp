@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1AA268 to 0x1AECB0, built whole (config/us/files.tsv): the screen
-// elements' shared methods (func_001AA268 sets one up) and those of the screen elements built
-// on them, up to the static initialiser that builds this file's text styles (func_001AEA70)
-// and its _GLOBAL_$I$ (func_001AEC90). Its .rodata (0x24CBD0 to 0x24CFBB) is the
+// elements' shared methods (SetupScreenElementText sets one up) and those of the screen elements built
+// on them, up to the static initialiser that builds this file's text styles (ConstructScreenTextStyles)
+// and its _GLOBAL_$I$ (ConstructScreenTextStylesAtStartup). Its .rodata (0x24CBD0 to 0x24CFBB) is the
 // strings, FLT_MAX literals and jump tables of its functions; its .data (0x2743A0 to 0x2744B8)
 // is the globals below, each defined before the first function that reads it, so that the
 // strings of the name tables land between their neighbours' as in retail. Named after the
@@ -147,7 +147,7 @@ extern s32 D_00262C84;
 extern PromptFlagSource* D_00269988;
 
 extern f32 g_cyclingGlyphElementScale;
-// The letter func_001AEA08 picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
+// The letter GetCyclingGlyph picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
 #ifdef VERSION_EU
 typedef u8 GlyphChar;
 #else
@@ -156,7 +156,7 @@ typedef s8 GlyphChar;
 GlyphChar GetCyclingGlyph(void);
 
 extern f32 g_promptFontScaleX;
-// The vertical scale of the clone func_001ADF28 makes of its font (D_0027446C is the
+// The vertical scale of the clone InitPromptElement makes of its font (g_promptFontScaleX is the
 // horizontal one); the label runs on over a word nothing reads.
 extern f32 g_promptFontScaleY[2];
 extern FrameStyle g_promptStyle;
@@ -183,7 +183,7 @@ extern "C" f32 Cosine(f32 x);
 extern const char* g_promptTexts[];
 extern const char* g_noControllerText;
 
-// A colour and a text reader, one frame slot (func_001ADFF0).
+// A colour and a text reader, one frame slot (RebuildPromptText).
 struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
 extern const char* g_episodeTitles[];
@@ -265,7 +265,7 @@ void SetupScreenElementText(ScreenElement* self)
 
 // The slide's easing, 2p - p * p: a quadratic's coefficients, constant first, as Quadratic16
 // (include/shapes.h) holds them. Its alignment to 16 starts the file's .data on 16, 8 bytes after
-// object_pool.cpp's last screen element (D_00274118, 0x280 bytes) ends: the linker's padding.
+// object_pool.cpp's last screen element (g_completionPercentCaption, 0x280 bytes) ends: the linker's padding.
 Quadratic16 g_slideEaseOutCoefficients = { { 0.0f }, 2.0f, -1.0f, 0.0f };
 
 // Per-frame slide of a screen element between its hidden and shown positions. Mode 1 slides in
@@ -2103,7 +2103,7 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
     PopFontScale(self->font);
 }
 
-// The curve func_001AE5E0 keeps in memory: where it starts, a floor stored as the word 0, and a rate.
+// The curve DrawLetterGlyphElement keeps in memory: where it starts, a floor stored as the word 0, and a rate.
 struct PopCurve {
     f32 start;
     union {

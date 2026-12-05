@@ -22,7 +22,7 @@
 #include "functions/world.h"
 #include "functions/collider_contact.h"
 
-// The file's .data, in retail's order. D_00274F0C holds two floats (0.3, 10) under one label, which
+// The file's .data, in retail's order. g_pathFlipDirectionLimit holds two floats (0.3, 10) under one label, which
 // GCC would align to 8 as one object: it stays included, and ControlPlayerOnPath reads its first.
 float g_pathFinishMargin = 35.0f;
 float g_pathStartMargin = 100.0f;
