@@ -17,6 +17,7 @@
 #include "placed_object.h"
 #include "shapes.h"   // Quad16
 #include "value_range.h"
+struct PlayingSound;    // playing_sound.h
 
 struct Animation;     // an animation (animation.h)
 struct AnimEvent;     // an animation event (animation.h)
@@ -112,7 +113,7 @@ struct LinkRecord {
             s32 linkParent;     // 0x80: the parent of chainEnd (flag 0x20)
             BaseObject* chainEnd; // 0x84: flag 0x20: the lower segment of the two-segment chain
                                   // ApplyLinkConstraint poses, under linkParent
-            void* chainTop;     // 0x88: the ancestor the owner shares with linkParent, above the chain
+            PlacedObject* chainTop; // 0x88: the ancestor the owner shares with linkParent, above the chain
             f32 initialAngle;   // 0x8C: the angle the link started at
             f32 angle;          // 0x90: EvaluateAngleBlendCurve
             f32 angleSlope;     // 0x94: copied with angle (CopyPlacedObjectFrame)
@@ -135,7 +136,7 @@ struct AnimationPlayer {
     const void* vt;         // 0x00: g_animationPlayerMethods
     u8 pad04[0x08 - 0x04];  // 0x04
     Animation* anim;        // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
-    void* object;           // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its slot 14, BaseObjectDescriptor::sendNotification)
+    BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its slot 14, BaseObjectDescriptor::sendNotification)
     f32 delay;              // 0x10: the time left before the player runs
     f32 time;               // 0x14
     f32 speed;              // 0x18
@@ -153,7 +154,7 @@ struct AnimationPlayer {
     ObjectList followers;   // 0x44: the attachments that follow it (offset 0x20)
     union {
         s32 soundHandle;    // 0x50: its address goes to ClearSoundRecordHandle (StopAnimationPlayer)
-        void* sound;        // 0x50: the PlayingSound its sound effect plays as (RunAnimationEvent starts it
+        PlayingSound* sound; // 0x50: the PlayingSound its sound effect plays as (RunAnimationEvent starts it
                             // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord)
     };
     u8 rootGroup[8];        // 0x54: the head of a FoundList whose count and objects are rootCount and
@@ -252,7 +253,7 @@ struct AimAttachment : Attachment {
     u8 pad18[0x1C - 0x18];  // 0x18
     s32 hasTarget;          // 0x1C
     s32 targetId;           // 0x20: -1
-    void* target;           // 0x24
+    BaseObject* target;     // 0x24
     u8 pad28[0x30 - 0x28];  // 0x28
     Vec4 point;             // 0x30
     f32 aimRange;           // 0x40: 800.0; the aim range, the distance that picks nearKey or farKey (SwitchAimByTargetDistance)

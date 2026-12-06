@@ -271,7 +271,7 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
 {
     if (src->keyedList != 0) {
         KeyedScriptValueList* keyedCopy = NewKeyedList();
-        CopyKeyedList((KeyedScriptValueList*)src->keyedList, keyedCopy);
+        CopyKeyedList(src->keyedList, keyedCopy);
         self->keyedList = keyedCopy;
         AddMarkRootList((MarkStacks*)g_markStacks, keyedCopy);
     }
@@ -287,7 +287,7 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
         u8* stacks = g_markStacks;
         MarkPoolLiveEnds((MarkStacks*)stacks);
         ScriptScope* scopeCopy = NewScriptScope();
-        CopyScriptScope((ScriptScope*)src->scriptScope, scopeCopy);
+        CopyScriptScope(src->scriptScope, scopeCopy);
         self->scriptScope = scopeCopy;
         AddUniqueMarkRoot((MarkStacks*)stacks, (MarkEntry*)scopeCopy);
     }
@@ -421,7 +421,7 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     ScriptValue selfValue;
     ScriptValue result;
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
-    if (LookupScriptVariable((ScriptScope*)self->scriptScope, key, 1, &handler) == 0) {
+    if (LookupScriptVariable(self->scriptScope, key, 1, &handler) == 0) {
         return;
     }
     // A fresh scope under the one the handler was made in, with the handler's self name bound to
@@ -518,7 +518,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 flag, void* args)
     ScriptValue handler;
     s32 listWord;
 
-    if (self->scriptScope == 0 || LookupScriptVariable((ScriptScope*)self->scriptScope, event, 1, &handler) == 0) {
+    if (self->scriptScope == 0 || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
@@ -969,7 +969,7 @@ void UpdateConeVolumeBounds(ConeVolume* self)
         self->mask = CONE_ALL_LEAVES_MASK;
         break;
     case CONE_MODE_POINT:
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->rangeMax, (u128*)&self->worldPos, &self->mask);
+        QueryValueListMask(self->world->valueListObject, self->rangeMax, (u128*)&self->worldPos, &self->mask);
         break;
     case CONE_MODE_SPOT_SQUARE:
     case CONE_MODE_SPOT_ROUND: {
@@ -984,7 +984,7 @@ void UpdateConeVolumeBounds(ConeVolume* self)
         f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
         Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->rangeMax * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, radius, (u128*)&center, &self->mask);
+        QueryValueListMask(self->world->valueListObject, radius, (u128*)&center, &self->mask);
         break;
     }
     }

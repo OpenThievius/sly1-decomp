@@ -10,7 +10,7 @@ void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 open)
         return;
     }
     if (open != 0) {
-        SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, CHOICE_KEY_WALK);
+        SetCurrentObjectChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {

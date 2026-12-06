@@ -167,7 +167,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
         if (rest < PART_BLOCK_COUNT) {
             nextCount = rest;
         }
-        StartToSprChain(nextCount * sizeof(ModelPart), (ModelPart*)self->drawParts + nextStart,
+        StartToSprChain(nextCount * sizeof(ModelPart), self->drawParts + nextStart,
                         nextCount * sizeof(ModelPartState), (ModelPartState*)self->partStates + nextStart, 0, 0);
         ModelPart* parts = (ModelPart*)SprBlock::Of(0);
         ModelPartState* states = (ModelPartState*)SprBlock::Of(1);
@@ -204,7 +204,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                 target = 0.5f;
             }
             if (target != state->fade) {
-                ModelPartState* home = (ModelPartState*)self->partStates + (j + blockStart);
+                ModelPartState* home = self->partStates + (j + blockStart);
                 f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, (RampProfile*)g_pointFadeRamp, 0);
                 state->fade = fade;
                 home->fade = fade;
@@ -213,7 +213,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             if (request.fade <= 0.0f) {
                 continue;
             }
-            request.part = (ModelPart*)self->drawParts + (j + blockStart);
+            request.part = self->drawParts + (j + blockStart);
             request.partState = (ModelPartState*)self->partStates + (j + blockStart);
             request.at = part->pos;
             if (part->dist != PART_DIST_FROM_CAMERA) {
@@ -245,7 +245,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                 }
             }
             if (part->matrix != 0) {
-                request.m = MultiplyMatrices(request.m, *(Mat4A*)part->matrix);
+                request.m = MultiplyMatrices(request.m, *part->matrix);
             }
             if (part->cameraFacing != 0) {
                 BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.at, &request.m);
@@ -483,7 +483,7 @@ s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request)
     self->requestInPool = 0;
     self->requestKind = request->kind;
     if (request->kind == HIT_KIND_KNOCKBACK && request->source != 0) {
-        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->pool, (BaseObject*)request->source)) {
+        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->pool, request->source)) {
             self->requestInPool = 1;
         }
     }

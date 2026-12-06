@@ -12,7 +12,7 @@ static inline void ShowPalPairSequence(PairController* self, s32 sequenceId)
     void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, 0);
     self->link = (StepSequence*)sequence;
     if (sequence) {
-        ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = sequence;
+        ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = (StepSequence*)sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }
@@ -76,7 +76,7 @@ void SetPairControllerState(PairController* self, s32 state)
         SetPauseMenuLayerPage((PauseMenu*)&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
         break;
     case PAIR_STATE_DONE:
-        SetWalkerColliderState((WalkerCollider*)self->watchedObject, WALKER_STATE_EXITING);
+        SetWalkerColliderState(self->watchedObject, WALKER_STATE_EXITING);
         g_buttonHintElement.vt->hide(&g_buttonHintElement);
         break;
     }

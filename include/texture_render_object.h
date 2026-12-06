@@ -10,7 +10,7 @@
 #include "placed_object.h"
 
 struct TextureRenderObject : PlacedObject {
-    void* drawRange;        // 0x2D0: the range record BuildTexturePackets builds for; QueuePlacedObjectDraw tests it before drawing
+    RangeRecord* drawRange; // 0x2D0: the range record BuildTexturePackets builds for; QueuePlacedObjectDraw tests it before drawing
     s32 firstPacketQwc;     // 0x2D4: the size in quadwords of firstPacket
     void* firstPacket;      // 0x2D8: the first DMA packet BuildTexturePackets builds (DrawPlacedObjectParts sends it)
     s32 secondPacketQwc;    // 0x2DC: the size in quadwords of secondPacket

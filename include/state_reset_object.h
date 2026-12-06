@@ -9,6 +9,7 @@
 #define STATE_RESET_OBJECT_H
 
 #include "placed_object.h"
+struct StateResetGroup; // state_reset_object.h
 
 // 0x62: InitStateResetObject sets state and groupId to -1 (none); HandleStateResetNotification resets the
 // object when a player of its animation reaches its end.
@@ -23,7 +24,7 @@ struct StateResetObject : PlacedObject {
     s32 targetCount;        // 0x2E4
     u8 targets[1];          // 0x2E8: the table of up to four keyed walker targets
     u8 pad2E9[0x328 - 0x2E9];
-    void* group;            // 0x328: the record of the ones sharing groupId (GroupAnimationEventObjects), whose timeouts an agent schedules
+    StateResetGroup* group; // 0x328: the record of the ones sharing groupId (GroupAnimationEventObjects), whose timeouts an agent schedules
     u8 pad32C[0x330 - 0x32C];
 };
 

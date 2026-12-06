@@ -350,7 +350,7 @@ void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
 {
     if (forced == 0) {
         HitNotice notice;
-        notice.source = toucher;
+        notice.source = (PlacedObject*)toucher;
         notice.receiver = self;
         self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
         self->touchesLeft = self->touchesLeft - 1;
@@ -358,7 +358,7 @@ void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
             return;
         }
     }
-    SendEmptyMessage((MemberObject*)self->target);
+    SendEmptyMessage(self->target);
     StartSoundEffect(COUNTED_SOUND_SPENT, 0, 0, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     self->desc->removeFromParent(self);

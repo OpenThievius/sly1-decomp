@@ -477,10 +477,10 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         CyclicRanges* ranges;
         mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartA))->mover;
         ranges = mover->ranges;
-        s32 offFirst = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, (BlendTimeScale*)ranges->pairs, 0) == 0;
+        s32 offFirst = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, ranges->pairs, 0) == 0;
         mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartB))->mover;
         ranges = mover->ranges;
-        s32 offSecond = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, (BlendTimeScale*)ranges->pairs, 0) == 0;
+        s32 offSecond = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, ranges->pairs, 0) == 0;
         if (offFirst && self->firstInRange == 0) {
             PlayMuggshotShotSound();
         }

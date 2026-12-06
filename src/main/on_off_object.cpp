@@ -311,7 +311,7 @@ void UpdateOnOffObjectState(OnOffObject* self, s32 ignoredA, s32 ignoredB)
     }
     if (collider != self->switchedCollider) {
         SetOnOffObjectState(self, ON_OFF_STATE_OFF);
-        self->switchedCollider = collider;
+        self->switchedCollider = (SwitchedCollider*)collider;
     }
     s32 state;
     if (self->forcedState == ON_OFF_NOT_FORCED) {
@@ -1027,7 +1027,7 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
     u32 i;
     OnOffCameraController* controller = (OnOffCameraController*)self;
     Camera* cam = (Camera*)self->owner;
-    Collider* target = (Collider*)cam->stack[0].target;
+    Collider* target = cam->stack[0].target;
     if (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) {
         controller->lastMoveTime = g_gameTime;
         return;
@@ -1098,7 +1098,7 @@ void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, 
     f32 wantedDistance;
     f32 wantedHeight;
     Camera* cam = (Camera*)self->owner;
-    Collider* target = (Collider*)cam->stack[0].target;
+    Collider* target = cam->stack[0].target;
     PushBackMemoryMark();
     Vu0::Q(lo) = Vu0::Min(Vu0::Q(*from), Vu0::Min(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
     Vu0::Q(hi) = Vu0::Max(Vu0::Q(*from), Vu0::Max(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));

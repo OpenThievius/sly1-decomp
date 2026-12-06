@@ -188,7 +188,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                     f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
                     keyEffect->life = life;
                     keyEffect->acceleration = g_currentWorld->gravity;
-                    keyEffect->source = host->keyTarget;
+                    keyEffect->source = (BaseObject*)host->keyTarget;
                     keyEffect->start = g_gameClock.time + (timeLeft - life);
                 }
             }

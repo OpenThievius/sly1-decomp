@@ -1404,7 +1404,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
                 marker->vt->init(marker, &candidate->position, 1.0f, 0);
                 marker->object = markerObject;
                 marker->points = readPoints;
-                marker->source = candidate->target;
+                marker->source = (BaseObject*)candidate->target;
                 SetEffectPhase(marker, EFFECT_PHASE_FADE_IN);
                 self->lastMarkerTime = g_gameClock.time;
                 self->markers[self->markerCount].target = candidate->target;
@@ -1444,10 +1444,10 @@ void ReleaseBinocucomMarkers(BinocucomScreen* self, s32 markersOn, s32 removeNow
     if (markersOn == self->markersOn) return;
     for (s32 i = 0; i < self->markerCount; i++) {
         if (removeNow != 0) {
-            RemoveEffect((Effect*)self->markers[i].effect);
+            RemoveEffect(self->markers[i].effect);
             FillMemory(self->arrowGlow, 0, sizeof(self->arrowGlow));
         } else {
-            SetEffectPhase((Effect*)self->markers[i].effect, EFFECT_PHASE_FADE_OUT);
+            SetEffectPhase(self->markers[i].effect, EFFECT_PHASE_FADE_OUT);
         }
     }
     self->markerCount = 0;
@@ -1549,7 +1549,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     void* textPoints[MAX_TEXT_POINTS];
     s32 count;
     if ((open != 0) != (self->open == 0)) return;
-    if (self->sequence != 0 && ((StepSequence*)self->sequence)->state == SEQUENCE_STATE_RUNNING) {
+    if (self->sequence != 0 && self->sequence->state == SEQUENCE_STATE_RUNNING) {
         if (open != 0) ResumeStreamVoice();
         else PauseStreamVoice();
     }
@@ -1582,7 +1582,7 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 {
     ResetScreenElement(self);
     if (self->sequence != 0) {
-        SetStepSequenceState((StepSequence*)self->sequence, SEQUENCE_STATE_STOPPED);
+        SetStepSequenceState(self->sequence, SEQUENCE_STATE_STOPPED);
     }
 }
 
@@ -1916,7 +1916,7 @@ enum {
 void StartBinocucomScreen(BinocucomScreen* self)
 {
     if (self->sequence != 0) {
-        switch (((StepSequence*)self->sequence)->mode) {
+        switch (self->sequence->mode) {
         case SEQUENCE_MODE_CONVERSATION:
             SetBinocucomState(self, BINOCUCOM_STATE_CONVERSATION);
             break;
@@ -1927,7 +1927,7 @@ void StartBinocucomScreen(BinocucomScreen* self)
             SetBinocucomState(self, BINOCUCOM_STATE_CUTSCENE_CAPTION);
             break;
         }
-        SetStepSequenceState((StepSequence*)self->sequence, SEQUENCE_STATE_RUNNING);
+        SetStepSequenceState(self->sequence, SEQUENCE_STATE_RUNNING);
     } else {
         SetBinocucomState(self, BINOCUCOM_STATE_LOOK);
     }
@@ -1938,7 +1938,7 @@ void StartBinocucomScreen(BinocucomScreen* self)
 void EndBinocucomScreen(BinocucomScreen* self)
 {
     if (self->sequence != 0) {
-        SetStepSequenceState((StepSequence*)self->sequence, SEQUENCE_STATE_CLOSING);
+        SetStepSequenceState(self->sequence, SEQUENCE_STATE_CLOSING);
     } else {
         SetBinocucomState(self, BINOCUCOM_STATE_OFF);
     }

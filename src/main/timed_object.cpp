@@ -307,7 +307,7 @@ void PostLoadTimedGroup(TimedGroup* self)
                     }
                     self->widestCurveCount = widest;
                     for (s32 i = 0; i < curve->count; i++) {
-                        TransformPointBetweenFrames(self, 0, &((Vec4*)curve->points)[i], &point);
+                        TransformPointBetweenFrames(self, 0, &curve->points[i], &point);
                         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(point))));
                         if (self->boundRadius < distance) {
                             self->boundRadius = distance;
@@ -327,7 +327,7 @@ void PostLoadTimedGroup(TimedGroup* self)
     // The wider reach changes the visibility mask, here and up through the parents (those whose
     // mask is not asked for every frame: visibilityMaskMode 2)
     if (self->visibilityMaskMode != 2) {
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
+        QueryValueListMask(self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
     }
     PlacedObject* object = self;
     if (object->parent != 0) {
@@ -339,7 +339,7 @@ void PostLoadTimedGroup(TimedGroup* self)
             }
             parent->boundRadius = reach;
             if (parent->visibilityMaskMode != 2) {
-                QueryValueListMask((ValueListObject*)parent->world->valueListObject, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
+                QueryValueListMask(parent->world->valueListObject, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
             }
             object = (PlacedObject*)object->parent;
         } while (object->parent != 0);
@@ -772,7 +772,7 @@ void EnterTimedGroupState(TimedGroup* self, s32 state)
         f32 endDuration;
         if (self->repeating == 0) endDuration = self->endDuration; else endDuration = self->repeatEndDuration;
         // in milliseconds, from whole seconds
-        StopSoundRecord((PlayingSound*)self->sound, (s32)endDuration * 1000);
+        StopSoundRecord(self->sound, (s32)endDuration * 1000);
         self->desc->removeFromParent(self);
         g_groupStaggerDirty = 1;
         break;
@@ -1190,7 +1190,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 substate)
     case SEQUENCED_SUBSTATE_SHRINK:
         break;
     case SEQUENCED_SUBSTATE_BEAM:
-        StopSoundRecord((PlayingSound*)self->sound, 0);
+        StopSoundRecord(self->sound, 0);
         break;
     case SEQUENCED_SUBSTATE_GROW:
         break;
@@ -1420,7 +1420,7 @@ void EnterBlinkObjectState(BlinkObject* self, s32 state)
     switch (self->state) {
     case TIMED_STATE_ARMED:
     case TIMED_STATE_REPEAT_ARMED:
-        StopSoundRecord((PlayingSound*)self->sound, 0);
+        StopSoundRecord(self->sound, 0);
         self->savedStartTime = self->stateStartTime;
         break;
     case TIMED_STATE_OFF:

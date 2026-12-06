@@ -79,7 +79,7 @@ struct TimedObject : Collider {
     f32 beginDuration;      // 0x5B8
     f32 endDuration;        // 0x5BC
     s32 triggerHeld;        // 0x5C0
-    void* sound;            // 0x5C4: a sound (StartSoundEffect starts it, StopSoundRecord stops it)
+    PlayingSound* sound;    // 0x5C4: a sound (StartSoundEffect starts it, StopSoundRecord stops it)
     TrackPlayer* heldTrack; // 0x5C8
     f32 heldValue;          // 0x5CC: the value kept out of f5C8's record
 

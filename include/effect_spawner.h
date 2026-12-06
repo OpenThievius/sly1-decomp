@@ -13,6 +13,8 @@
 #include "path_curve.h"
 #include "transform_object.h"
 #include "shapes.h"   // Quad16
+
+struct SpawnFrame;      // effect_spawner.cpp
 struct BufferedStream;
 
 // Two floats a random value is taken between (RandomFloatInRange), copied as one unaligned doubleword.
@@ -43,8 +45,8 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         f32 box20[8];       // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
     };
     u8 pad40[0x78 - 0x40];
-    void* frame;            // 0x78: a frame the record's points are placed in (GenerateSpawnSetupPair)
-    void* target;           // 0x7C
+    SpawnFrame* frame;      // 0x78: a frame the record's points are placed in (GenerateSpawnSetupPair)
+    BaseObject* target;     // 0x7C
     s32 secondVelocityMode; // 0x80: how the second end of a setup pair takes its velocity (1, 2 or 3)
     u8 pad84[0x110 - 0x84];
     Quad16 effectAlphaCurve; // 0x110: copied into the alpha curve of each effect it makes (SpawnRecordEffects)
@@ -72,7 +74,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 pad1B4[0x1C0 - 0x1B4];
     f32 poly1C0[3];         // 0x1C0: a quadratic (AimEffectAtNearestObject)
     u8 pad1CC[0x1D8 - 0x1CC];
-    void* found[3];         // 0x1D8: objects named by the ids
+    BaseObject* found[3];   // 0x1D8: objects named by the ids
     u8 pad1E4[0x1E8 - 0x1E4];
     f32 boundsMargin;       // 0x1E8
     u8 pad1EC[0x1F0 - 0x1EC];

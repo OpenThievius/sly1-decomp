@@ -15,6 +15,8 @@
 
 #include "class_id.h"
 #include "placed_object.h"
+
+struct StateGraph;      // state_graph.h
 struct Camera;
 struct Pickup;
 
@@ -47,7 +49,7 @@ struct Pickup : PlacedObject {
     s32 initialState;       // 0x2D8: the state StartPickup sets
     s32 idleEvent;          // 0x2DC: the walker key state 0 starts, -1 for the default (0x261)
     f32 walkerTimeOffset;   // 0x2E0: i times g_scatterStagger for the i-th scattered (ScatterPickups)
-    void* stateGraph;       // 0x2E4: the graph of its state walker (SetPickupState)
+    StateGraph* stateGraph; // 0x2E4: the graph of its state walker (SetPickupState)
     void* host;             // 0x2E8: its state walker (CreateStateWalker in SetPickupState)
     BaseObject* joinedObject; // 0x2EC: a class 0x75 object enabled only at rest and vanishing (SetPickupState)
     Vec4 motionPos;         // 0x2F0: pushed clear of what it overlaps (BouncePickupOffSurfaces)

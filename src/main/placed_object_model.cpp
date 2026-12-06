@@ -272,7 +272,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
             s32 sourceIndex = ReadBufferedS16(stream);
             *part = self->parts[sourceIndex];
             *pose = self->poses[sourceIndex];
-            part->matrix = AllocateFrontMemory(sizeof(Mat4));
+            part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4));
             ReadBufferedMatrix4(stream, part->matrix);
         } else {
             part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
@@ -1078,7 +1078,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
         node = part->animator->methods->findCursor(part->animator, (const AnimRecord*)mesh);
     }
     if (node == 0 && mesh->hook != 0) {
-        node = ((CursorHook*)mesh->hook)->vt[5]((CursorHook*)mesh->hook, mesh);
+        node = mesh->hook->vt[5](mesh->hook, mesh);
     }
     if (node != 0 && (node->flags & 2)) {
         ReserveVifUnpack((PacketWriter*)&pkt[2], 4, 1, 0x16, &nodeLinkSize, &nodeLinkCursor);
@@ -1367,7 +1367,7 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime)
         }
     }
     for (step = self->firstStep; step != 0; step = step->nextStep) {
-        EvaluateOscillator((Oscillator*)step->oscillator);
+        EvaluateOscillator(step->oscillator);
     }
 }
 

@@ -106,6 +106,7 @@
 #include "functions/world.h"
 #include "color_quad.h"
 #include "math_constants.h"
+#include "state_graph.h"
 
 // The states of a state trigger (StateTrigger::state; -1 before its first).
 enum StateTriggerState {
@@ -411,13 +412,13 @@ void StartStateTrigger(StateTrigger* self)
     while ((child = ListWalkNextBase::Of(&it)) != 0) {
         if (IsObjectOfKind(child, CLASS_STATE_GRAPH) != 0) {
             if (self->stateGraph == 0) {
-                self->stateGraph = child;
+                self->stateGraph = (StateGraph*)child;
             }
         }
     }
     if (self->stateGraph != 0) {
-        self->walker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
-        ResolveAndStartObject((BaseObject*)self->stateGraph);
+        self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 1);
+        ResolveAndStartObject(self->stateGraph);
     }
     g_activeListFrames = it.prev;
 }
@@ -992,9 +993,9 @@ void StartPlacedObject(PlacedObject* self)
             StoreRangeRecordFar(self->rangeRecord, self->boundRadius * 0.5f);
         }
         if ((self->rangeRecord)->textureObjectId != -1) {
-            (self->rangeRecord)->textureObject = FindFirstObjectByIdMode4(self->world, (self->rangeRecord)->textureObjectId, self);
+            (self->rangeRecord)->textureObject = (TextureRenderObject*)FindFirstObjectByIdMode4(self->world, (self->rangeRecord)->textureObjectId, self);
             if ((self->rangeRecord)->textureObject != 0) {
-                BuildTexturePackets((TextureRenderObject*)((self->rangeRecord)->textureObject), self->rangeRecord);
+                BuildTexturePackets(self->rangeRecord->textureObject, self->rangeRecord);
             }
         }
         PrepareRangeRecord(self->rangeRecord);
@@ -1225,7 +1226,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     u32 maskMode = self->visibilityMaskMode;
     if (maskMode == 2) {
         if (self->world->valueListObject != 0) {
-            QueryValueListMask((ValueListObject*)self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
+            QueryValueListMask(self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
         } else {
             self->visibilityMask = ALL_VISIBILITY_BITS;
         }
@@ -1547,7 +1548,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         if (rec != 0 && (rec->flags & LINK_OWN_DRAW_QUADS) && rec->unscaleByParent != 0) {
             PlacedObject* parent = (PlacedObject*)self->parent;
             if (parent != 0) {
-                Attachment* attachment = (Attachment*)parent->matrixAttachment;
+                Attachment* attachment = parent->matrixAttachment;
                 if (attachment != 0 && parent->linkRecord != 0 && (parent->linkRecord->flags & LINK_OWN_DRAW_QUADS)) {
                     Mat3 m;
                     Mat3 rot;
@@ -1563,7 +1564,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             }
         }
     }
-    Attachment* attachment = (Attachment*)self->matrixAttachment;
+    Attachment* attachment = self->matrixAttachment;
     if (attachment != 0) {
         Mat3 m;
         Mat4A attached;
@@ -1776,7 +1777,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
         if (part->matrix != 0 || part->cameraFacing != 0) {
             Mat4A saved = *(Mat4A*)&request.block;
             if (part->matrix != 0) {
-                *(Mat4A*)&request.block = MultiplyMatrices(*(Mat4A*)&request.block, *(Mat4A*)part->matrix);
+                *(Mat4A*)&request.block = MultiplyMatrices(*(Mat4A*)&request.block, *part->matrix);
             }
             if (part->cameraFacing != 0) {
                 BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, (Mat4A*)&request.block);
@@ -2822,7 +2823,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
         link->chainEnd = chainEnd;
         s32 chainParent = (s32)chainEnd->parent;
         link->linkParent = chainParent;
-        link->chainTop = FindCommonAncestor(self, (BaseObject*)chainParent);
+        link->chainTop = (PlacedObject*)FindCommonAncestor(self, (BaseObject*)chainParent);
     }
     if (link->flags & LINK_PAIR) {
         link->followed = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)link->followed, self);
@@ -3297,7 +3298,7 @@ s32 IsObjectTreeAtRest(UpdatedObject* self)
     UpdatedObject* child;
     if (IsVelocityNegligible(&((PlacedObject*)self)->velocity) == 0) return 0;
     if (IsSpinNegligible(&((PlacedObject*)self)->angularVelocity) == 0) return 0;
-    for (child = (UpdatedObject*)self->firstChild; child != 0; child = (UpdatedObject*)child->nextSibling) {
+    for (child = self->firstChild; child != 0; child = child->nextSibling) {
         if ((child->vtable->classFlags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             if (IsObjectTreeAtRest(child) == 0) return 0;
         }
@@ -3745,7 +3746,7 @@ void SetSoundRecordId(PlacedObject* self, s32 soundId)
 void RestartSoundWithId(PlacedObject* self, s32 soundId)
 {
     EnsureSoundRecord(self);
-    StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
+    StopSoundRecord(self->soundRecord->sound, 0);
     self->soundRecord->soundId = soundId;
     SoundRecord* record = self->soundRecord;
     StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, 0, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, 0);
@@ -3814,7 +3815,7 @@ void GetSoundStartParam(PlacedObject* self, f32* out)
 void SetPlayingSoundVolume(PlacedObject* self, f32 volume)
 {
     if (self->soundRecord != 0 && self->soundRecord->sound != 0) {
-        SetSoundRecordVolume((PlayingSound*)self->soundRecord->sound, volume);
+        SetSoundRecordVolume(self->soundRecord->sound, volume);
     }
 }
 
@@ -3835,7 +3836,7 @@ void SetSoundStartPitch(PlacedObject* self, f32 pitch)
 void SetPlayingSoundPitch(PlacedObject* self, f32 pitch)
 {
     if (self->soundRecord != 0 && self->soundRecord->sound != 0) {
-        SetSoundRecordPitch((PlayingSound*)self->soundRecord->sound, pitch);
+        SetSoundRecordPitch(self->soundRecord->sound, pitch);
     }
 }
 
@@ -3868,7 +3869,7 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, U64P* pair, f32 outer
     self->soundRecord->innerRange = innerRange;
     self->soundRecord->baseVolume = volume;
     self->soundRecord->interval = *pair;
-    StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
+    StopSoundRecord(self->soundRecord->sound, 0);
     SoundRecord* record = self->soundRecord;
     StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, 0, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, 0);
 }
@@ -3877,7 +3878,7 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, U64P* pair, f32 outer
 void StopPlayingSound(PlacedObject* self)
 {
     SoundRecord* record = self->soundRecord;
-    if (record != 0) StopSoundRecord((PlayingSound*)record->sound, 0);
+    if (record != 0) StopSoundRecord(record->sound, 0);
 }
 
 // Gives the object a color record, copied from the default record with no preset, if it has none.
@@ -4578,7 +4579,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         s32 j;
         for (j = 0; j < bindingCount; j++) {
             if (key == bindings[j].key) {
-                target = (PlacedObject*)bindings[j].object;
+                target = bindings[j].object;
                 goto found;
             }
         }
@@ -5185,7 +5186,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_STOP_SOUND:
         if (self->sound != 0) {
-            StopSoundRecord((PlayingSound*)self->sound, 0);
+            StopSoundRecord(self->sound, 0);
         }
         break;
     case ANIM_EVENT_RESTORE_VOLUME_CHANNEL_2:
@@ -6191,7 +6192,7 @@ void SetAttachmentSortKeys(AnimationPlayer* self, s32 sortKey)
 // player.
 void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg)
 {
-    BaseObject* object = (BaseObject*)self->object;
+    BaseObject* object = self->object;
     if (object != 0) {
         object->desc->sendNotification(object, kind, msg);
     }
@@ -6578,7 +6579,7 @@ void EnsureKeyedList(BaseObject* self)
 {
     if (self->keyedList == 0) {
         void* list = NewKeyedList();
-        self->keyedList = list;
+        self->keyedList = (KeyedScriptValueList*)list;
         AddMarkRootList((MarkStacks*)g_markStacks, (KeyedScriptValueList*)list);
     }
 }

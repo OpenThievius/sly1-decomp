@@ -93,15 +93,6 @@ struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 // What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
 typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
 
-// The collider's hook as InitColliderMeshMotion builds it: two vectors per vertex, and the three
-// vertex indices of each face. AdvanceColliderMeshMotion moves the vertices by them, and
-// AddContactVertexBlendVelocity blends a contact's vertices' velocities (none to skip).
-struct MeshMotion {
-    Vec4* velocity;
-    Vec4* accel;
-    struct Tri { s32 i[3]; } *tris;
-};
-
 // A row of what ComputeColliderImpulseResponse writes, one per part (Collider::index): the
 // change of velocity and of spin.
 struct ImpulseRow {
@@ -159,8 +150,8 @@ void InitCollider(Collider* self)
     self->solverIndex = -1;
     self->index = -1;
     if (self->scriptScope != 0) {
-        defined = LookupScriptVariable((ScriptScope*)self->scriptScope, 6, 1, &found);
-        defined |= LookupScriptVariable((ScriptScope*)self->scriptScope, 7, 1, &found);
+        defined = LookupScriptVariable(self->scriptScope, 6, 1, &found);
+        defined |= LookupScriptVariable(self->scriptScope, 7, 1, &found);
         if (defined != 0) {
             self->colliderFlags |= COLLIDER_FLAG_TRACKS_TOUCHING;
         }
@@ -495,7 +486,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         case 8:
             cornerCount = 3;
             // The face's index picks its row of vertex indices.
-            CopyMemory(corners, ((MeshMotion*)self->hook)->tris[(MeshFace*)contact->featureEnd1 - (MeshFace*)self->meshCopy.faces].i, sizeof(corners));
+            CopyMemory(corners, self->hook->tris[(MeshFace*)contact->featureEnd1 - self->meshCopy.faces].i, sizeof(corners));
             break;
         }
     }
@@ -507,14 +498,14 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         weights[0] = 1.0f;
         break;
     case 2: {
-        Vec4* verts = (Vec4*)self->meshCopy.verts;
+        Vec4* verts = self->meshCopy.verts;
         f32 along = ClampFloat(ComputeSegmentParameter(&verts[corners[0]], &verts[corners[1]], &end->point), 0.0f, 1.0f);
         weights[1] = along;
         weights[0] = 1.0f - along;
         break;
     }
     case 3: {
-        Vec4* verts = (Vec4*)self->meshCopy.verts;
+        Vec4* verts = self->meshCopy.verts;
         // Each of the first two weights is the point's height above one edge, as a fraction of the
         // opposite corner's height; the third is what remains. Clamped to the face.
         for (s32 i = 0; i < 2; i++) {
@@ -537,12 +528,12 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
     }
     }
     // Blend the per-vertex vectors by the weights and add the sum, in world terms, to the end.
-    if (((MeshMotion*)self->hook)->velocity == 0) {
+    if (self->hook->velocity == 0) {
         return;
     }
     Vu0::Q(sum) = Vec::Zero().q;
     for (s32 n = 0; n < cornerCount; n++) {
-        Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(((MeshMotion*)self->hook)->velocity[corners[n]]), Vu0::ScalarAt(weights[n]));
+        Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(self->hook->velocity[corners[n]]), Vu0::ScalarAt(weights[n]));
     }
     TransformDirectionBetweenFrames(self, 0, &sum, &sum);
     Vu0::Q(end->velocity) = Vu0::Add(Vec::Of(end->velocity), Vec::Of(sum)).q;
@@ -1781,7 +1772,7 @@ void InitColliderMeshMotion(Collider* self)
     s32 f;
     // Gather each face's three corners from the edges that bound it.
     for (s32 i = 0; i < self->meshCopy.edgeCount; i++) {
-        MeshEdge* edge = &((MeshEdge*)self->meshCopy.edges)[i];
+        MeshEdge* edge = &self->meshCopy.edges[i];
         for (s32 side = 0; side < 2; side++) {
             f = edge->face[side];
             tri = &motion->tris[f];
@@ -1823,9 +1814,9 @@ void InitColliderMeshMotion(Collider* self)
 void AdvanceColliderMeshMotion(Collider* self, f32 dt)
 {
     Vec4 edge1, edge2;
-    Vec4* verts = (Vec4*)self->mesh.verts;
-    Vec4* vel = ((MeshMotion*)self->hook)->velocity;
-    Vec4* acc = ((MeshMotion*)self->hook)->accel;
+    Vec4* verts = self->mesh.verts;
+    Vec4* vel = self->hook->velocity;
+    Vec4* acc = self->hook->accel;
     f32 farthestSq = 0.0f;
     // Advance each vertex and keep the farthest from the center for the radius.
     for (s32 i = 0; i < self->mesh.vertCount; i++) {
@@ -1846,8 +1837,8 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
     }
     self->sphereRadius = Fpu::Sqrt(farthestSq);
     // Each face's unit normal from its corners, and its plane's distance through its reference vertex.
-    MeshFace* faces = (MeshFace*)self->mesh.faces;
-    MeshMotion::Tri* tri = ((MeshMotion*)self->hook)->tris;
+    MeshFace* faces = self->mesh.faces;
+    MeshMotion::Tri* tri = self->hook->tris;
     for (s32 i = 0; i < self->mesh.faceCount; i++) {
         MeshFace* face = &faces[i];
         Vu0::Q(edge1) = Vu0::Sub(Vu0::Q(verts[tri[i].i[1]]), Vu0::Q(verts[tri[i].i[0]]));
@@ -1946,7 +1937,7 @@ void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
     BuildMatrixFromRotationAndTranslation(&src->pos, &src->rot, (Mat4A*)frame);
     f32 farthestSq = 0.0f;
     for (s32 i = 0; i < src->mesh.vertCount; i++) {
-        Vec4* vert = &((Vec4*)src->mesh.verts)[i];
+        Vec4* vert = &src->mesh.verts[i];
         f32 distSq = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*vert), Vu0::Q(*vert)));
         if (farthestSq < distSq) {
             farthestSq = distSq;

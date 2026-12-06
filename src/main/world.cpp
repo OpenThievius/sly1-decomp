@@ -680,7 +680,7 @@ void UpdatePathFollowerBounds(PathFollower* self)
 void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
     if (self->partner != 0) {
-        SetAgentMainClip((Agent*)self->partner, 0);
+        SetAgentMainClip(self->partner, 0);
         FollowerEffectTarget* partner = (FollowerEffectTarget*)self->partner;
         partner->vtbl[82](partner, mode, other);
     } else {
@@ -922,8 +922,8 @@ void InitWorldPools(World* self)
     InitObject(self);
     SetIopChannel2Setting(self, 0, 0);
     // Buffers, contact tables and the slot pools, each by its slot size and count
-    self->sweepAxes = (void*)AllocateFrontMemory(0x4800);
-    self->tablePairFlags = AllocateZeroedFrontMemory(0x10000);
+    self->sweepAxes = (u8*)AllocateFrontMemory(0x4800);
+    self->tablePairFlags = (u8*)AllocateZeroedFrontMemory(0x10000);
     InitContactTables(self);
     InitSlotPool(&self->contactRowPool, 0x10, 0x400);
     InitSlotPool(&self->contactPool, 0xE0, 0x100);
@@ -1244,7 +1244,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
     ScriptValue calls;
     ScriptValue lastResult;
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
-    LookupScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, 0, &calls);
+    LookupScriptVariable(self->scriptScope, self->scopeVariableId, 0, &calls);
     if (calls.tag != SCRIPT_TAG_LIST) {
         return;
     }
@@ -1256,7 +1256,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
         f32 remaining = timeLeft->value.f - elapsed;
         if (remaining <= 0.0f) {
             anyDue = 1;
-            lastResult = EvalScriptExpression(timeLeft->next, (ScriptScope*)self->scriptScope);
+            lastResult = EvalScriptExpression(timeLeft->next, self->scriptScope);
             SetScriptValueTag(&node->value, SCRIPT_TAG_EMPTY_LIST);
         } else {
             SetScriptValueFloat(&timeLeft->value, remaining);
@@ -1266,7 +1266,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
         return;
     }
     // Drop the blanked entries and store the list back
-    LookupScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, 0, &calls);
+    LookupScriptVariable(self->scriptScope, self->scopeVariableId, 0, &calls);
     ScriptValueNode* head = calls.node;
     ScriptValueNode* prev = 0;
     for (node = calls.node; node; node = node->next) {
@@ -1284,7 +1284,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
         } else {
             SetScriptValueTag(&calls, SCRIPT_TAG_EMPTY_LIST);
         }
-        AssignScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, &calls);
+        AssignScriptVariable(self->scriptScope, self->scopeVariableId, &calls);
     }
 }
 
@@ -1548,7 +1548,7 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
     if (used != 0) {
         do {
             s32 usedIndex = used - world->tables;
-            u8* pairFlags = (u8*)world->tablePairFlags;
+            u8* pairFlags = world->tablePairFlags;
             u8* tableRow = &pairFlags[tableIndex * WORLD_CONTACT_TABLE_COUNT];
             u8* usedRow = &pairFlags[usedIndex * WORLD_CONTACT_TABLE_COUNT];
             usedRow[tableIndex] = 0;

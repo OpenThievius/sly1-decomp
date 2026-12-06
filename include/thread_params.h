@@ -11,9 +11,9 @@
 struct ThreadParams {
     s32 f00;                // 0x00
     void (*entry)();        // 0x04: the thread's function
-    void* stack;            // 0x08: its stack
+    u8* stack;              // 0x08: its stack
     s32 stackSize;          // 0x0C
-    void* gp;               // 0x10: the global pointer it runs with
+    u8* gp;                 // 0x10: the global pointer it runs with
     s32 priority;           // 0x14
     u8 pad18[0x18];         // 0x18
 };

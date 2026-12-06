@@ -426,7 +426,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vu0::Q(reticlePos) = Vu0::FromFloats(targetInAim.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames(self->aimFrame, 0, &reticlePos, &reticlePos);
-        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
+        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &self->aimMarker->rot.r[2]);
         ProjectPointToCamera(g_camera, &reticlePos, g_spinningSpriteElement.aim);
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
@@ -747,15 +747,15 @@ void StartClockwerkBoss(ClockwerkBoss* self)
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightWeights, 0, 0, 0, (RuntimeAnimation**)&self->flightBlend);
     self->flightWeights[3].w = 1.0f;
-    SetBlendItemWeights((RuntimeAnimation*)self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightWeights);
+    SetBlendItemWeights(self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightWeights);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, (u8*)self->hoverWeights, 0, 0, 0, (RuntimeAnimation**)&self->hoverBlend);
     self->hoverWeights[0].w = 1.0f;
-    SetBlendItemWeights((RuntimeAnimation*)self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverWeights);
+    SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverWeights);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, (u8*)self->lookWeights, 0, 0, 0, (RuntimeAnimation**)&self->lookBlend);
     self->lookWeights[0].w = 1.0f;
-    SetBlendItemWeights((RuntimeAnimation*)self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookWeights);
+    SetBlendItemWeights(self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookWeights);
 
     SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
     SetClockwerkBossLookEnabled(self, 1);
@@ -798,7 +798,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
                 self->flightWeights[0].w *= flyScale;
                 self->flightWeights[2].w *= flyScale;
                 self->flightWeights[1].w *= flyScale;
-                SetBlendItemWeights((RuntimeAnimation*)self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightWeights);
+                SetBlendItemWeights(self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightWeights);
             } else {
                 // Hovering: the forward clip by the speed ahead along x, the side clips by that along y,
                 // together at most the weight left by the fourth.
@@ -812,7 +812,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
                 self->hoverWeights[2].w = ClampBetween(sideWeight, 0.0f, 1.0f);
                 self->hoverWeights[3].w = ClampBetween(-sideWeight, 0.0f, 1.0f);
                 self->hoverWeights[0].w = 1.0f - forwardWeight - __builtin_fabsf(sideWeight);
-                SetBlendItemWeights((RuntimeAnimation*)self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverWeights);
+                SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverWeights);
             }
         }
     }
@@ -833,7 +833,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         self->lookWeights[4].w = lookPitchNeg;
         self->lookWeights[2].w = lookYawNeg;
         self->lookWeights[0].w = 1.0f - lookYawPos - lookYawNeg - lookPitchPos - lookPitchNeg;
-        SetBlendItemWeights((RuntimeAnimation*)self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookWeights);
+        SetBlendItemWeights(self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookWeights);
     }
     // A hit clip that has run out stops.
     AnimationPlayer* hitPlayer = self->hitPlayer;
@@ -934,14 +934,14 @@ void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 id)
     if (id == -1) {
         self->hitAnimation = 0;
     } else {
-        self->hitAnimation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, id, self);
+        self->hitAnimation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, id, self);
     }
 }
 
 // Plays his hit animation on himself (hitPlayer).
 void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 {
-    ReplaceAnimationPlayer((Animation*)self->hitAnimation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(self->hitAnimation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
 }
 
 // Hits it takes to beat Clockwerk's head: its power meter's 4 segments of 4 cells.

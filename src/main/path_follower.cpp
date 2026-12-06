@@ -567,7 +567,7 @@ void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* message)
 
 // Clears the 16 bytes of the request and fills in its kind and source (the source is also the
 // callback's context).
-void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, sizeof(*self)); self->source = source; self->kind = kind; self->context = source; }
+void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, sizeof(*self)); self->source = (PlacedObject*)source; self->kind = kind; self->context = source; }
 
 LINKER_REMNANT(func_001D70E8);
 
@@ -744,7 +744,7 @@ void StartPathFollower(PathFollower* self)
         void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, 7, self);
         if (partner != 0) {
             self->data.pickupReachRadius = 200.0f;
-            self->partner = partner;
+            self->partner = (Agent*)partner;
             self->data.pickupReachObject = (PlacedObject*)partner;
         }
     }

@@ -211,7 +211,7 @@ void SetObjectCyclerHandle(ObjectCycler* self, s32 stop)
 {
     if (self->mode == OBJECT_CYCLER_MODE_LOOP) {
         if (stop != 0) {
-            StopSoundRecord((PlayingSound*)self->handle, 0);
+            StopSoundRecord(self->handle, 0);
         } else {
             StartObjectCyclerLoopSound(self);
         }

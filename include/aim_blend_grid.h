@@ -38,7 +38,7 @@ typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, voi
 struct CyclicRanges {
     u8 pad00[0x04];
     s32 count;              // 0x04
-    void* pairs;            // 0x08
+    BlendTimeScale* pairs;  // 0x08
 };
 struct PoseSource {
     PoseSourceFn* vtbl;
@@ -76,8 +76,8 @@ struct GridBlendSlot {
 struct AimBlendGrid : BaseObject {
     s32 rootObjectId;       // 0x34: -1 at construction
     s32 sampledObjectId;    // 0x38: -1 at construction
-    void* rootObject;       // 0x3C
-    void* sampledObject;    // 0x40
+    Collider* rootObject;   // 0x3C
+    PlacedObject* sampledObject; // 0x40
     u8 pad44[0x48 - 0x44];
     s32 resolution;         // 0x48: grid size, read from the stream
     u8 pad4C[0x50 - 0x4C];

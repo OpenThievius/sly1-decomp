@@ -15,7 +15,7 @@ struct PairedObject : Collider {
     s32 state;      // 0x550: -1 at set-up (InitPairedObject); SetPairedState sets it
     f32 stateTime;  // 0x554: the time of the last state change (SetPairedState)
     PairController* controller; // 0x558: the pair controller it belongs to; SetPairedState hands it to the state's functions
-    void* partner;  // 0x55C: an object (HandlePairedHit tells its slot 31 when it is hit)
+    BaseObject* partner; // 0x55C: an object (HandlePairedHit tells its slot 31 when it is hit)
     SoundStateObject* attachment; // 0x560
     f32 maxSpeed;   // 0x564: the fastest it steers (SteerPairedObjectWithinArea)
     f32 maxTurn;    // 0x568: the fastest it turns, in radians a second (SteerPairedObjectWithinArea)
@@ -24,17 +24,17 @@ struct PairedObject : Collider {
     f32 nextOffsetTime; // 0x580: the clock time after which state 2 moves the offset on (UpdatePairedObject)
     f32 offsetWaitMin; // 0x584: 1.0 at set-up
     f32 offsetWaitMax; // 0x588: 2.5 at set-up
-    void* roamAnimation; // 0x58C: handles SetPairedState starts by state (f58C..f5A4)
-    void* pairedAnimation; // 0x590
-    void* attachAnimation; // 0x594
-    void* removeAnimation; // 0x598
-    void* activeHandle; // 0x59C: the one started last (stopped on the next change)
+    Animation* roamAnimation; // 0x58C: the animations SetPairedState starts by state (f58C..f598)
+    Animation* pairedAnimation; // 0x590
+    Animation* attachAnimation; // 0x594
+    Animation* removeAnimation; // 0x598
+    AnimationPlayer* activeHandle; // 0x59C: the one started last (stopped on the next change)
     union {
-        void* graphState7;       // 0x5A0
+        StateGraph* graphState7; // 0x5A0: the state graph SetPairedState runs in state 7
         PairedObject* nextFree;  // 0x5A0: the link of the controller's free and paired lists
     };
-    void* graphState8;  // 0x5A4
-    void* soundHandle;  // 0x5A8: the sound (CreateStateWalker) started by states 7 and 8
+    StateGraph* graphState8; // 0x5A4: the one it runs in state 8
+    StateWalker* graphWalker; // 0x5A8: the walker running graphState7 or graphState8 (CreateStateWalker)
     void* notifyRecord; // 0x5AC: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
                             //        is the object HandlePairedHit sends a message to
     union {

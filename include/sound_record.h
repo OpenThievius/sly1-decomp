@@ -9,6 +9,7 @@
 
 #include "common.h"
 #include "shapes.h"   // U64P
+struct PlayingSound;    // playing_sound.h
 
 struct SoundRecord {
     union {
@@ -30,7 +31,7 @@ struct SoundRecord {
     };
     union {
         s32 soundWord;      // 0x1C: HandlePlacedObjectNotification
-        void* sound;        // 0x1C: SetPlacedObjectFrozen
+        PlayingSound* sound; // 0x1C: SetPlacedObjectFrozen
     };
     f32 startParam;         // 0x20
 };

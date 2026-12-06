@@ -35,7 +35,7 @@ struct GuardSquad : BaseObject {
     StateTrigger* triggers[4]; // 0x16C
     s32 queued;             // 0x17C: an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
     s32 selectedId;         // 0x180: -1 from the start
-    void* alertSoundLevel;  // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]
+    SoundLevelEntry* alertSoundLevel; // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]
     s32 targetSeen;         // 0x188: whether a member sees the target (UpdateGuardSquad)
     u8 pad18C[0x190 - 0x18C];
 };

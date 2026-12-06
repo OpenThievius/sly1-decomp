@@ -270,26 +270,26 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         PlacedObject* obj = g_cameraLookAtObject;
         if (obj == 0 && s != 0) {
-            obj = (PlacedObject*)s->special;
+            obj = s->special;
         }
         if (s == 0 || s->target == 0 || obj == 0) {
             return;
         }
         Vec4 pos = obj->worldPos;
         // The arc's target is a caption speaker (pooled_object.cpp's CaptionSpeaker)
-        f32 sy = ((IdLinkedObject*)s->target)->closeUpScreenY * 2.0f - 1.0f;
-        f32 sx = ((IdLinkedObject*)s->target)->closeUpScreenX * 2.0f - 1.0f;
-        f32 reach = ((IdLinkedObject*)s->target)->closeUpDistance * 0.22222222f;
+        f32 sy = s->target->closeUpScreenY * 2.0f - 1.0f;
+        f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
+        f32 reach = s->target->closeUpDistance * 0.22222222f;
         Vec4 dir;
         if (self->anchorObject != 0) {
-            ConvertPositionToWorld((BaseObject*)self->anchorObject, &target);
+            ConvertPositionToWorld(self->anchorObject, &target);
             Vu0::Q(dir) = Normalized(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
         } else {
             Vu0::Vec fwd = Vu0::Vec::Of(obj->worldRot.r[0]);
             Vu0::Vec k = Vu0::Vec::Scalar(sx);
             Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
         }
-        IdLinkedObject* speaker = (IdLinkedObject*)s->target;
+        IdLinkedObject* speaker = s->target;
         Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
@@ -307,7 +307,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         Mat3 rollMatrix;
         BuildAxisAngleMatrix(&g_unitZVector, yawAngle, &yawMatrix);
         BuildAxisAngleMatrix(&g_unitYVector, -pitchAngle, &pitchMatrix);
-        BuildAxisAngleMatrix(&g_unitXVector, ((IdLinkedObject*)s->target)->closeUpRoll, &rollMatrix);
+        BuildAxisAngleMatrix(&g_unitXVector, s->target->closeUpRoll, &rollMatrix);
         Mat3 rot;
         Mat3 yawPitch;
         MulRotationThenCopy(&yawPitch, yawMatrix, pitchMatrix);

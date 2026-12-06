@@ -743,7 +743,7 @@ void SetMemoryCardState(MemoryCard* self, s32 state)
         for (s32 i = 0; i < 3; i++) {
             CardSlot* slot = &self->slots[i];
             if (slot->totalTime != 0.0f) {
-                if (CompareMemoryCardEntryTimes(((CardSlot*)self->newestSlot)->info, slot->info) < 0) self->newestSlot = slot;
+                if (CompareMemoryCardEntryTimes(self->newestSlot->info, slot->info) < 0) self->newestSlot = slot;
             } else {
                 ResetGameProgress(&slot->data);
             }
@@ -907,7 +907,7 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
 s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
 {
     CardFileName slotPath;
-    CardSlot* picked = (CardSlot*)self->pickedSlot;
+    CardSlot* picked = self->pickedSlot;
 
     if (picked == 0) {
         return MEMORY_CARD_NO_SLOT;
@@ -915,7 +915,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
     s32 slotNumber = picked - self->slots + 1;
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
     // The slot is read from the object again.
-    CardSlot* slot = (CardSlot*)self->pickedSlot;
+    CardSlot* slot = self->pickedSlot;
     return WriteMemoryCardSlot(self, &slotPath, slot, slot->info);
 }
 

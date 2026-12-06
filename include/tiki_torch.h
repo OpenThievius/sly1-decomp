@@ -16,7 +16,7 @@ struct TikiTorch : Collider {
     PointObject* aimPoint;  // 0x554: linked (id 0x3E5): the point the flamethrower aims at, in its
                             //       parent's frame (FindUnlitTorchAhead, ControlSwampSkiff)
     BaseObject* flame;      // 0x558: linked (id 0x3E4): put into its parent's list (slot 2) when it is lit
-    void* flameMember;      // 0x55C: linked (id 0x3E6): the flamethrower record's member while the skiff
+    RecordMember* flameMember; // 0x55C: linked (id 0x3E6): the flamethrower record's member while the skiff
                             //       aims at it (ControlSwampSkiff)
 };
 

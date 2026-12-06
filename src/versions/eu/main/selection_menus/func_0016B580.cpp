@@ -9,7 +9,7 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
     if (self->node == 0) {
         return;
     }
-    if (((CurrentPlacedObject*)self->node)->walkers[0].walker == 0) {
+    if (self->node->walkers[0].walker == 0) {
         return;
     }
     // Keep the voice stream fed while it plays.
@@ -26,7 +26,7 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    CurrentPlacedObject* hideout = (CurrentPlacedObject*)self->node;
+    CurrentPlacedObject* hideout = self->node;
     StateWalker* walker = hideout->walkers[0].walker;
     if (hideout->pendingSequence != 0) {
         if (hideout->pendingSequence == hideout->sequences[0]) {

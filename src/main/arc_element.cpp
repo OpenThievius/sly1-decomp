@@ -47,6 +47,8 @@
 #include "gs_registers.h"
 #include "agent_state.h"
 #include "screen_to_gs.h"
+#include "cone_volume.h"
+#include "id_linked_object.h"
 
 // The arc: 57 points down a half circle of radius 62.7.
 #define ARC_POINT_COUNT 57
@@ -300,7 +302,7 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* on)
         g_camera->targetController.zoomDivisor = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
-        g_camera->targetController.anchorObject = (void*)self->cameraAnchor;
+        g_camera->targetController.anchorObject = (BaseObject*)self->cameraAnchor;
         if (self->useOwnRotation != 0) {
             g_camera->rotationMatrix = self->worldRot;
         }
@@ -571,17 +573,17 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
 void CreateArcSprite(HeldItemSparkle* self)
 {
     SetupScreenElementText(self);
-    self->sprite = CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
-    SetConeVolumeMode((ConeVolume*)self->sprite, 1);
-    SetConeVolumeColor((ConeVolume*)self->sprite, (Quad16*)g_coneVolumeColor);
-    SetConeVolumeFirstAngle((ConeVolume*)self->sprite, g_coneVolumeFirstAngle);
-    SetConeVolumeSecondLevel((ConeVolume*)self->sprite, g_coneVolumeSecondLevel);
-    SetConeVolumeSecondAngle((ConeVolume*)self->sprite, g_coneVolumeSecondAngle);
-    SetConeVolumeThirdLevel((ConeVolume*)self->sprite, g_coneVolumeThirdLevel);
-    SetConeVolumeThirdAngle((ConeVolume*)self->sprite, g_coneVolumeThirdAngle);
-    SetConeVolumeRange((ConeVolume*)self->sprite, (U64P*)g_arcSpriteRange);
-    SetConeVolumeValue((ConeVolume*)self->sprite, 1);
-    ((BaseObject*)self->sprite)->desc->removeFromParent((BaseObject*)self->sprite);
+    self->sprite = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
+    SetConeVolumeMode(self->sprite, 1);
+    SetConeVolumeColor(self->sprite, (Quad16*)g_coneVolumeColor);
+    SetConeVolumeFirstAngle(self->sprite, g_coneVolumeFirstAngle);
+    SetConeVolumeSecondLevel(self->sprite, g_coneVolumeSecondLevel);
+    SetConeVolumeSecondAngle(self->sprite, g_coneVolumeSecondAngle);
+    SetConeVolumeThirdLevel(self->sprite, g_coneVolumeThirdLevel);
+    SetConeVolumeThirdAngle(self->sprite, g_coneVolumeThirdAngle);
+    SetConeVolumeRange(self->sprite, (U64P*)g_arcSpriteRange);
+    SetConeVolumeValue(self->sprite, 1);
+    self->sprite->desc->removeFromParent(self->sprite);
 }
 
 // The first and one-past-last of the arc's points that are shown: the middle `size` (0 to 1) of
@@ -837,20 +839,20 @@ void SetArcFade(HeldItemSparkle* self, s32 fade)
 // the arc as its tree records' value (not in a cutscene caption) and the arc's flag.
 void ApplyArcTarget(HeldItemSparkle* self)
 {
-    PlacedObject* held = (PlacedObject*)self->current;
-    if ((PlacedObject*)self->target == held) {
+    PlacedObject* held = self->current;
+    if (self->target == held) {
         return;
     }
     if (held != 0) {
-        if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && held == (PlacedObject*)self->special)) {
+        if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && held == self->special)) {
             held->desc->removeFromParent(held);
         }
     }
     self->current = self->target;
     if (self->current != 0) {
-        ((PlacedObject*)self->current)->desc->addToParent((PlacedObject*)self->current);
+        self->current->desc->addToParent(self->current);
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-            SetObjectTreeRecordsValue((PlacedObject*)self->current, self);
+            SetObjectTreeRecordsValue(self->current, self);
         }
         ((PlacedObject*)self->current)->flags |= PLACED_FLAG_HIDDEN;
     }
@@ -1123,11 +1125,11 @@ void QueueArcDraw(HeldItemSparkle* self)
             // Its sprite at the aim point plus the held object's offset turned into the camera's frame
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(((ArcHeld*)self->current)->offset)));
-            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
+            self->sprite->desc02()->setPosition(self->sprite, &pos);
             break;
         }
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
-            PlacedObject* special = (PlacedObject*)self->special;
+            PlacedObject* special = self->special;
             Vec4 pos;
             // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
             // still goes back)
@@ -1135,8 +1137,8 @@ void QueueArcDraw(HeldItemSparkle* self)
                 goto done;
             }
             BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
-            TransformPointBetweenFrames((PlacedObject*)self->special, 0, &((ArcHeld*)self->current)->point, &pos);
-            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
+            TransformPointBetweenFrames(self->special, 0, &((ArcHeld*)self->current)->point, &pos);
+            self->sprite->desc02()->setPosition(self->sprite, &pos);
             break;
         }
         }
@@ -1296,7 +1298,7 @@ void SetArcTarget(HeldItemSparkle* self, void* target)
     if (self->target == 0) {
         g_binocucomScreen.vt->setText(&g_binocucomScreen, 0);
     }
-    self->target = target;
+    self->target = (IdLinkedObject*)target;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
         if (self->target != 0) {
@@ -1322,11 +1324,11 @@ void SetArcTarget(HeldItemSparkle* self, void* target)
 // moving the arc's flag from the old one to the new one.
 void SetArcSpecialObject(HeldItemSparkle* self, void* special)
 {
-    PlacedObject* old = (PlacedObject*)self->special;
+    PlacedObject* old = self->special;
     if (old != 0) {
         old->flags &= ~PLACED_FLAG_HIDDEN;
     }
-    self->special = special;
+    self->special = (PlacedObject*)special;
     if (special != 0) {
         ((PlacedObject*)special)->flags |= PLACED_FLAG_HIDDEN;
     }

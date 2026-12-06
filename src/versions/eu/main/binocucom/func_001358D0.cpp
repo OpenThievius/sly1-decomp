@@ -86,7 +86,7 @@ void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPosi
                 marker->vt->init(marker, &candidate->position, 1.0f, 0);
                 marker->object = markerObject;
                 marker->points = readPoints;
-                marker->source = candidate->target;
+                marker->source = (BaseObject*)candidate->target;
                 SetEffectPhase(marker, EFFECT_PHASE_FADE_IN);
                 self->lastMarkerTime = g_gameClock.time;
                 self->markers[self->markerCount].target = candidate->target;

@@ -12,6 +12,9 @@
 #include "trail_ring.h"
 #include "value_range.h"
 
+struct Effect;          // effect.h
+struct StateWalkerGroup; // state_walker_group.h
+
 struct PointGraphObject;
 struct RuntimeAnimation;
 struct SwitchedCollider;
@@ -130,7 +133,7 @@ struct SwitchedColliderData {
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for a tint-blend collider)
             PlacedObject* pickupReachObject; // 0x18 (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
             PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_pointGraphLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-            void* effects[9]; // 0x2C (0x5AC): effectCount of them (slot 78 makes the first; slot 13 forgets one)
+            Effect* effects[9]; // 0x2C (0x5AC): effectCount of them (slot 78 makes the first; slot 13 forgets one)
             s32 effectCount; // 0x50 (0x5D0): how many entries effects holds
             u8 pad54[0x60 - 0x54];
             Vec4 keyTrailPoint; // 0x60 (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
@@ -145,7 +148,7 @@ typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1
 // to), the id groups at 0x7E8, the entries at 0xA7C.
 struct IdObjectSlot {
     s32 id;                 // 0x00
-    void* obj;              // 0x04
+    BaseObject* obj;        // 0x04
 };
 
 struct AgentClipGroup {
@@ -608,7 +611,7 @@ struct Player : TurningCollider {
     f32 pulseStartTime;     // 0x26C8: the time the pulse began
     f32 pulseFadeStart;     // 0x26CC: the time the pulse's fade began
     f32 pulseFadeDuration;  // 0x26D0: how long the fade lasts
-    void* walkerHost;       // 0x26D4: the object that sent the player to state 9 (RunPlayerQueuedActivations)
+    PlacedObject* walkerHost; // 0x26D4: the object that sent the player to state 9 (RunPlayerQueuedActivations)
     HitStamp hitStamps[8];  // 0x26D8: the objects NotifyPlayerGroundObject hit and when
 
     s32 padSelectMode;      // 0x2718: -1, or a mode that holds the pad-select flag (SetPlayerPadSelectMode)
@@ -620,7 +623,7 @@ struct Player : TurningCollider {
     s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer)
     f32 buttonPressTime;    // 0x2734: the time state 4 last took the pad's 0x40 press (ControlPlayer)
     s32 pressArmed;         // 0x2738: set, ControlPlayer runs the player's callback within g_playerCallbackWindow of it
-    void* savedHook;        // 0x273C: the hook (+0x3C8) put aside on entering state 13, given back on leaving it (SetPlayerState)
+    MeshMotion* savedHook;  // 0x273C: the hook (+0x3C8) put aside on entering state 13, given back on leaving it (SetPlayerState)
     EntryQueue* entryQueue; // 0x2740: the entry queue that drives it (BindEntryQueueToObject, UnbindEntryQueue)
     s32 slowDownHeld;       // 0x2744: mode 2's slow-down held (UpdatePowerUps)
     f32 speedUpAmount;      // 0x2748: mode 4's speed-up, 1 while held, eased back to 0 (UpdatePowerUps)
@@ -647,10 +650,10 @@ struct Player : TurningCollider {
     void* pendingCaption;   // 0x2BD0: the caption element waiting to be shown
     s32 f2BD4;              // 0x2BD4: ControlPlayer's step-sequence skip reads it with the pad's 0xC bits
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
-    void* penalizedTarget;  // 0x2BDC: AddRepeatTargetPenalty adds a cost to this candidate
-    void* walkerActivation; // 0x2BE0: QueuePlayerWalkerActivation, taken by RunPlayerQueuedActivations
-    void* firstActivation;  // 0x2BE4: QueuePlayerFirstActivation
-    void* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
+    BaseObject* penalizedTarget; // 0x2BDC: AddRepeatTargetPenalty adds a cost to this candidate
+    StateWalkerGroup* walkerActivation; // 0x2BE0: QueuePlayerWalkerActivation, taken by RunPlayerQueuedActivations
+    PlacedObject* firstActivation; // 0x2BE4: QueuePlayerFirstActivation
+    PlacedObject* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
     u8 pad2BEC[0x2BF0 - 0x2BEC];
 };
 
@@ -741,7 +744,7 @@ struct Agent : TurningCollider {
     s32 repicksSecondaryTarget; // 0xB44
     PlacedObject* secondaryTarget; // 0xB48
     s32 secondaryTargetKey; // 0xB4C: the id of the objects PickAgentSecondaryTarget picks from
-    void* decoyTarget;      // 0xB50: the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
+    BaseObject* decoyTarget; // 0xB50: the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
     BaseObject* target;     // 0xB54
     s32 coinDropCount;      // 0xB58: the coins it drops when defeated (CoinDropCount), COIN_DROP_ASSISTED at set-up, 0 none
     s32 fB5C;               // 0xB5C
@@ -793,7 +796,7 @@ struct FlashlightGuard : Agent {
     f32 closeHeight;        // 0xC24: the height difference that counts as close
     s32 closeZoneId;        // 0xC28: the id of the zone that counts as close
     ObjectGatherer* closeZone; // 0xC2C: the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
-    void* lookTarget;       // 0xC30: the object the beam looks at while the squad is not alerted
+    BaseObject* lookTarget; // 0xC30: the object the beam looks at while the squad is not alerted
     AimAttachment* beamAim; // 0xC34: the attachment that aims the beam (AimFlashlightBeam)
     IdObjectSlot lookEntries[17]; // 0xC38: ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
     SoundLevelEntry* soundLevel; // 0xCC0: a sound level (-0x14) pushed while the target is within closeRadius
@@ -1111,7 +1114,7 @@ struct SwampSkiff : SwitchedCollider {
     u8 pad648[0x64C - 0x648];
     BaseObject* groundProbes[4]; // 0x64C: the four objects whose floor UpdateSwampSkiff samples
     PlacedObject* poseObject; // 0x65C
-    void* restTarget;       // 0x660: the pose source's target when nothing is carried
+    BaseObject* restTarget; // 0x660: the pose source's target when nothing is carried
     AimAttachment* poseSource; // 0x664
     EffectSpawner* carrier; // 0x668: the flamethrower, an effect spawner [inference: its record's member
                             //       (+0x2D0, +0x18C) is pointed at the torch it aims at (ControlSwampSkiff)]
@@ -1229,7 +1232,7 @@ struct PathFollower : SwitchedCollider {
     s32 pushedCount;        // 0xB50: the objects in pushed (ProcessPathFollowerContacts)
     Collider* pushed[8];    // 0xB54: the objects its contacts pushed, each once (ProcessPathFollowerContacts)
     BodyContact* contacts;  // 0xB74: the contacts to process, given back to the world's pool (ProcessPathFollowerContacts)
-    void* partner;          // 0xB78: the class 0x104 object it hands effects to
+    Agent* partner;         // 0xB78: the class 0x104 object it hands effects to
     u8 slideSound[0x4];     // 0xB7C
     u8 engineSoundB[0x4];   // 0xB80
     u8 engineSoundA[0x4];   // 0xB84
@@ -1271,7 +1274,7 @@ struct Jetpack : SwitchedCollider {
     AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's animation (a speed of 0 ends a charm hit at once)
     f32 heading;            // 0x61C: the angle about z of the matrix at 0x620 outside modes 2 to 4 (ControlJetpack)
     Mat3 targetRot;         // 0x620: the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
-    void* aimMarker;        // 0x650: an object put in aimFrame's frame at start, whose third row ControlJetpack sets to the aimed point there
+    PlacedObject* aimMarker; // 0x650: an object put in aimFrame's frame at start, whose third row ControlJetpack sets to the aimed point there
     StateGraph* stateGraph; // 0x654: the graph of the walker
     StateWalker* stateWalker; // 0x658: the state walker
     u8 pad65C[0x660 - 0x65C];

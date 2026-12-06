@@ -103,11 +103,11 @@ void QueueArcDraw(PalHeldItemSparkle* self)
             // Its sprite at the aim point plus the held object's offset turned into the camera's frame
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(((ArcHeld*)self->current)->offset)));
-            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
+            self->sprite->desc02()->setPosition(self->sprite, &pos);
             break;
         }
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
-            PlacedObject* special = (PlacedObject*)self->special;
+            PlacedObject* special = self->special;
             Vec4 pos;
             // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
             // still goes back)
@@ -115,8 +115,8 @@ void QueueArcDraw(PalHeldItemSparkle* self)
                 goto done;
             }
             BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
-            TransformPointBetweenFrames((PlacedObject*)self->special, 0, &((ArcHeld*)self->current)->point, &pos);
-            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
+            TransformPointBetweenFrames(self->special, 0, &((ArcHeld*)self->current)->point, &pos);
+            self->sprite->desc02()->setPosition(self->sprite, &pos);
             break;
         }
         }

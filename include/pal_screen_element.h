@@ -95,7 +95,7 @@ struct PalCounterCaption : PalScreenElement {
     f32 rate;                   // 0x57C
     f32 fraction;               // 0x580
     void (*onDone)(void* arg);  // 0x584
-    void* doneArg;              // 0x588
+    World* doneArg;             // 0x588
     s32 own;                    // 0x58C
 };
 
@@ -155,10 +155,10 @@ struct PalHeldItemSparkle : PalScreenElement {
     f32 fadeSince;              // 0x574
     s32 phase;                  // 0x578
     f32 phaseSince;             // 0x57C
-    void* target;               // 0x580
-    void* current;              // 0x584
-    void* special;              // 0x588
-    void* sprite;               // 0x58C
+    IdLinkedObject* target;     // 0x580
+    PlacedObject* current;      // 0x584
+    PlacedObject* special;      // 0x588
+    ConeVolume* sprite;         // 0x58C
     SparklePoint pts[69];       // 0x590
     f32 edgeFrom;               // 0x116C
     f32 edgeTo;                 // 0x1170
@@ -203,7 +203,7 @@ struct PalBinocucomScreen : PalScreenElement {
     s32 lensMaskQwc;            // 0x5A4
     void* lensMaskPacket;       // 0x5A8
     s32 reticlePalette;         // 0x5AC
-    void* sequence;             // 0x5B0
+    StepSequence* sequence;     // 0x5B0
     s32 markersOn;              // 0x5B4
     s32 savedMarkersOn;         // 0x5B8
     s32 arrowWanted[4];         // 0x5BC
@@ -239,7 +239,7 @@ struct PalWarpPageList : PalScreenElement {
 
 // US ObjectScreenCaption.
 struct PalObjectScreenCaption : PalScreenElement {
-    void* node;                 // 0x570
+    CurrentPlacedObject* node;  // 0x570
     s32 sound;                  // 0x574
     f32 lastAt;                 // 0x578
 };
@@ -279,7 +279,7 @@ struct PalCyclingGlyphElement : PalScreenElement {
 
 // US TitleElement.
 struct PalTitleElement : PalScreenElement {
-    void* icon;                 // 0x570: the icon's record (FindAnimRecord), or 0
+    AnimRecord* icon;           // 0x570: the icon's record (FindAnimRecord), or 0
 };
 
 // US AimReticle (g_spinningSpriteElement).
@@ -288,8 +288,8 @@ struct PalAimReticleElement : PalScreenElement {
     f32 rateY;                  // 0x574
     u8 pad578[0x580 - 0x578];
     f32 aim[4];                 // 0x580: US AimReticle::aim
-    void* target;               // 0x590
-    void* icon;                 // 0x594
+    AimSpot* target;            // 0x590
+    AnimRecord* icon;           // 0x594
     f32 alphaScale;             // 0x598
 };
 

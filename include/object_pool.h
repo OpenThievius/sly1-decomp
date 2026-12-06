@@ -156,7 +156,7 @@ struct ObjectPool : BaseObject {
     s32 targetId;           // 0x50  StartObjectPool files each found object into its record
     s32 headingSourceId;    // 0x54
     s32 frameId;            // 0x58
-    void* launchFrame;      // 0x5C: the frame the whole launch is in, and the shot's
+    BaseObject* launchFrame; // 0x5C: the frame the whole launch is in, and the shot's
     ObjectPoolLaunch launch; // 0x60
     ObjectPoolTarget target; // 0xE0
     ObjectPoolHeading heading; // 0x150

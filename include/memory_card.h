@@ -65,19 +65,19 @@ struct MemoryCard {
         GameProgress* image; // 0x4F44: the save slot's image, which ApplyMemoryCardImage loads
         u8* saveSlotBytes;  // 0x4F44: the save slot, which SaveGameToMemoryCardSlot fills from the save
                             // data and writes (its number from its place in slots)
-        void* saveSlot;     // 0x4F44: the slot the game in play is saved to: set by the pause menu
+        CardSlot* saveSlot; // 0x4F44: the slot the game in play is saved to: set by the pause menu
                             // when a slot is loaded or a new game started in it (UpdatePauseMenu,
                             // ActivatePauseMenuSelection); a save happens only while it is set
         s32 saveSlotBits;   // 0x4F44: UpdateMemoryCard, SetMemoryCardDisplayMode, StartMemoryCardSave, UpdateElementStack
     };
     union {
-        void* newestSlot;   // 0x4F48: the used slot with the latest time, picked by SetMemoryCardState
+        CardSlot* newestSlot; // 0x4F48: the used slot with the latest time, picked by SetMemoryCardState
                             // in state 5 and cleared on leaving it; UpdateElementStack loads it as the
                             // save slot
         s32 newestSlotBits; // 0x4F48: UpdateElementStack
     };
     union {
-        void* pickedSlot;   // 0x4F4C: the slot picked on the pause menu's save page (ActivatePauseMenuSelection),
+        CardSlot* pickedSlot; // 0x4F4C: the slot picked on the pause menu's save page (ActivatePauseMenuSelection),
                             // made the save slot once an overwrite is confirmed; the erase job
                             // writes it (WriteSelectedMemoryCardSlot)
         s32 pickedSlotBits; // 0x4F4C: WriteSelectedMemoryCardSlot

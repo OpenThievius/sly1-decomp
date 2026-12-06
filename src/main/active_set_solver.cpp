@@ -137,7 +137,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     frame.object = object;
     frame.record = object->model;
     // The product goes straight into the frame.
-    ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(frame.product, &g_unitSquareToClipMatrix, &((RangeRecord*)object->drawRange)->viewProjection);
+    ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(frame.product, &g_unitSquareToClipMatrix, &object->drawRange->viewProjection);
     frame.matrix[0] = frame.product[0];
     frame.matrix[1] = frame.product[1];
     frame.matrix[2] = frame.product[2];

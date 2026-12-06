@@ -1495,7 +1495,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             }
         } else {
             for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
-                MeshEdge* edge = (MeshEdge*)player->meshCopy.edges + i;
+                MeshEdge* edge = player->meshCopy.edges + i;
                 Quad16* verts = (Quad16*)player->meshCopy.verts;
                 if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], 0, 1, (ColliderSpan*)hit.span) == 0) {
                     return;
@@ -1635,8 +1635,8 @@ void RemoveTrackedNode(ContactTrackerRecord* self, s32 object)
         }
     }
     if (i < (s32)self->found) {
-        void** slot = &self->nodes[i];
-        CopyMemory(slot, slot + 1, ((s32)self->found - i - 1) * sizeof(void*));
+        BaseObject** slot = &self->nodes[i];
+        CopyMemory(slot, slot + 1, ((s32)self->found - i - 1) * sizeof(BaseObject*));
         self->found = (s32)self->found - 1;
     }
 }

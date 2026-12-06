@@ -129,7 +129,7 @@ struct Camera : BaseObject {
     BaseObject* f2EC;       // 0x2EC
     CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in the list at f344
-    void* objects[8];       // 0x344: up to eight objects the camera keeps in view
+    PlacedObject* objects[8]; // 0x344: up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
     u8 pad368[0x370 - 0x368];
     Mat3 groundFrame;       // 0x370: the forward axis flattened to the ground, the side axis and

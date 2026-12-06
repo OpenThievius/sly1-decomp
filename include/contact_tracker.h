@@ -29,7 +29,7 @@ struct ContactTrackerRecord {
     s32 count;              // 0x10: the ids in keys
     s32 keys[32];           // 0x14: object ids (AddTrackedKey)
     u32 found;              // 0x94: the objects in nodes
-    void* nodes[32];        // 0x98
+    BaseObject* nodes[32];  // 0x98
     u8 pad118[0x120 - 0x118];
 };
 

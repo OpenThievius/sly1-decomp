@@ -11,6 +11,9 @@
 
 #include "base_object.h"
 
+struct ModelPartState;  // model_part.h
+struct ModelPart;       // model_part.h
+
 struct PlacedObject;
 struct Attachment;          // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
 struct LinkRecord;          // the 0xC0-byte record at +0x224 (attachment.h)
@@ -185,7 +188,7 @@ struct PlacedObject : BaseObject {
     ObjectList attachments; // 0x1E0: the attachments (Attachment records), linked at Attachment::link (offset 8)
     Attachment* positionAttachment; // 0x1EC: the attachment that gives the position (slot 4)
     Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (slot 5)
-    void* matrixAttachment; // 0x1F4
+    Attachment* matrixAttachment; // 0x1F4
     void** indexedAttachments; // 0x1F8: valueCount entries
     Attachment* baseAttachment; // 0x1FC: the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
     AimAttachment* aimAttachment; // 0x200: the aim attachment (EnsureAimAttachment)
@@ -209,8 +212,8 @@ struct PlacedObject : BaseObject {
         struct {
             u8 pad22C[0x238 - 0x22C];
             s32 drawPartCount;      // 0x238: the parts DrawPlacedObjectParts draws
-            void* drawParts;        // 0x23C: drawPartCount parts of 0x70 bytes
-            void* partStates;       // 0x240: drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
+            ModelPart* drawParts;   // 0x23C: drawPartCount parts of 0x70 bytes
+            ModelPartState* partStates; // 0x240: drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
             u8 pad244[0x264 - 0x244];
             u32 recordFlags;        // 0x264: bit 2 set when a value was stored (SetObjectTreeRecordValue)
             u32 recordValue;        // 0x268: a value stored in the record and in its children's

@@ -7,6 +7,7 @@
 #define STATE_TRIGGER_H
 
 #include "collider.h"
+struct StateGraph;      // state_graph.h
 
 struct TimedObject;     // class 0x30 (timed_object.h)
 struct PlayingSound;
@@ -16,7 +17,7 @@ struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 struct StateTrigger : Collider {
     s32 state;              // 0x550: SetStateTriggerState (-1 at set-up)
     f32 stateTime;          // 0x554: the clock when the state changed (g_gameTime)
-    void* stateGraph;       // 0x558: the first child of kind 0x88 (StartStateTrigger)
+    StateGraph* stateGraph; // 0x558: the first child of kind 0x88 (StartStateTrigger)
     StateWalker* walker;    // 0x55C: a handle CreateStateWalker makes for stateGraph
     f32 timeout;            // 0x560: in state 2, how long before the state falls to 0
     s32 countedIdCount;     // 0x564: the ids at countedIds whose objects (kind 0x22) it keeps

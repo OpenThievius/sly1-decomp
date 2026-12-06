@@ -10,6 +10,8 @@
 #include "collider.h"
 #include "time_polynomial.h"
 #include "value_range.h"
+
+struct AnimationPlayer; // attachment.h
 struct ContactPair;
 struct BufferedStream;
 
@@ -27,7 +29,7 @@ struct ChildHitRecord {
     Vec4 point;             // 0x00: where the move entered the spot's sphere
     Vec4 normal;            // 0x10: the sphere's normal there
     f32 depth;              // 0x20: point . normal, the contact's depth
-    void* key;              // 0x24: the spot's owner object
+    PlacedObject* key;      // 0x24: the spot's owner object
     u8 pad28[8];
 };
 
@@ -78,7 +80,7 @@ struct ContactListObject : ChildGroupObject {
     u8 pad698[0x6A0 - 0x698];
     Vec4 anchorOffset;      // 0x6A0
     Animation* animation;   // 0x6B0: the animation slot 0x130 starts into f6B4
-    void* animationPlayer;  // 0x6B4: given back by slot 7 (StopAnimationPlayer)
+    AnimationPlayer* animationPlayer; // 0x6B4: given back by slot 7 (StopAnimationPlayer)
     s32 ready;              // 0x6B8: 1 at set-up (slot 0); slot 27 tests it
     s32 acceptedIdCount;    // 0x6BC: the objects of acceptedIds
     s32 acceptedIds[4];     // 0x6C0: their ids

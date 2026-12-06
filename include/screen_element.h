@@ -18,6 +18,15 @@
 #define SCREEN_ELEMENT_H
 
 #include "common.h"
+struct World;           // world.h
+
+struct AimSpot;         // transform_object.h
+struct AnimRecord;      // cursor_animator.h
+struct ConeVolume;      // cone_volume.h
+struct CurrentPlacedObject; // current_placed_object.h
+struct Effect;          // effect.h
+struct IdLinkedObject;  // id_linked_object.h
+struct PlacedObject;    // placed_object.h
 struct BaseObject;
 
 struct Font;        // the font (include/font.h): a game object with a GCC vtable at +0x4C
@@ -201,7 +210,7 @@ struct CounterCaption : ScreenElement {
     f32 rate;                   // 0x26C: counts per second (6000.0 at the start)
     f32 fraction;               // 0x270: the part of a count not yet taken
     void (*onDone)(void* arg);  // 0x274: called once when it reaches the counter
-    void* doneArg;              // 0x278
+    World* doneArg;             // 0x278
     s32 own;                    // 0x27C: g_completionPercentCaption only: a count of its own that `target` points at (UpdatePauseMenu)
 };
 
@@ -297,7 +306,7 @@ struct HintGlyphElement : ScreenElement {
 
 // g_titleElementMethods: an element with an icon table.
 struct TitleElement : ScreenElement {
-    void* icon;                 // 0x260: the icon's record (FindAnimRecord), or 0
+    AnimRecord* icon;           // 0x260: the icon's record (FindAnimRecord), or 0
 };
 
 // g_promptElementMethods.
@@ -343,10 +352,10 @@ struct HeldItemSparkle : ScreenElement {
     f32 fadeSince;              // 0x264: the clock when `fade` was set
     s32 phase;                  // 0x268: 0 growing, 1 full, 2 shrinking, 3 gone (SetArcPhase, UpdateArc)
     f32 phaseSince;             // 0x26C
-    void* target;               // 0x270: the object it follows (SetArcTarget sets it; 0 for none)
-    void* current;              // 0x274: the one it has taken hold of (ApplyArcTarget)
-    void* special;              // 0x278: the one whose flag 0x100000000 it set (SetArcSpecialObject)
-    void* sprite;               // 0x27C: the effect CreateArcSprite creates (CreateTypedRecord)
+    IdLinkedObject* target;     // 0x270: the object it follows (SetArcTarget sets it; 0 for none)
+    PlacedObject* current;      // 0x274: the one it has taken hold of (ApplyArcTarget)
+    PlacedObject* special;      // 0x278: the one whose flag 0x100000000 it set (SetArcSpecialObject)
+    ConeVolume* sprite;         // 0x27C: the effect CreateArcSprite creates (CreateTypedRecord)
     SparklePoint pts[57];       // 0x280
     f32 edgeFrom;               // 0xC4C
     f32 edgeTo;                 // 0xC50
@@ -364,7 +373,7 @@ struct HeldItemSparkle : ScreenElement {
 // and the effect (kind 0x12) drawn at it.
 struct BinocucomMarker {
     void* target;               // 0x00: the clue bottle or breakable the marker shows
-    void* effect;               // 0x04: its Effect
+    Effect* effect;             // 0x04: its Effect
 };
 
 // What the Binocucom screen shows (BinocucomScreen::state). States 1 and 2 are the Binocucom's
@@ -410,7 +419,7 @@ struct BinocucomScreen : ScreenElement {
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
     void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
     s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (ChoosePlayerLinkedColliderTarget, by what the sight aims at)
-    void* sequence;             // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
+    StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
     s32 arrowWanted[4];         // 0x330: 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
@@ -447,7 +456,7 @@ struct WarpPageList : ScreenElement {
 
 // g_selectionCaptionMethods (g_selectionCaption): a caption that opens an object's screen.
 struct ObjectScreenCaption : ScreenElement {
-    void* node;                 // 0x260: the object it shows (its mode at +0x2D0)
+    CurrentPlacedObject* node;  // 0x260: the object it shows (its mode at +0x2D0)
     s32 sound;                  // 0x264: the sound handle HasStreamVoice gave, 0 for none
     f32 lastAt;                 // 0x268: the clock of the last time it spoke; -g_choiceSoundGap at the start, so the first test passes
 };
@@ -482,8 +491,8 @@ struct AimReticle : ScreenElement {
     f32 rateY;                  // 0x264
     u8 pad268[0x270 - 0x268];
     f32 aim[4];                 // 0x270: the aim, x and y in -1..1, and the zoom (SteerWalkerAimAtNearestTarget); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
-    void* target;               // 0x280: the class 0x75 object the aim chose last (SteerWalkerAimAtNearestTarget)
-    void* icon;                 // 0x284: FindAnimRecord(0x36A) (StartModeWalkerObject)
+    AimSpot* target;            // 0x280: the class 0x75 object the aim chose last (SteerWalkerAimAtNearestTarget)
+    AnimRecord* icon;           // 0x284: FindAnimRecord(0x36A) (StartModeWalkerObject)
     f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (StartJetpack, StartModeWalkerObject)
 };
 

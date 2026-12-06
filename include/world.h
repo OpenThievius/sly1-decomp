@@ -13,6 +13,9 @@
 #include "placed_object.h"
 #include "shapes.h"      // U64P
 
+struct WorldScriptEntry; // object_properties.cpp
+struct ValueListObject; // value_list_object.h
+
 struct Vault;
 struct KeyRecord;
 struct EffectOwner;
@@ -34,9 +37,9 @@ struct ActorVtbl6C {
 struct UpdatedObject {
     ActorVtbl6C* vtable;    // 0x00
     u8 pad4[0x1C - 0x4];
-    void* nextSibling;      // 0x1C: the next object of the same parent
+    UpdatedObject* nextSibling; // 0x1C: the next object of the same parent
     u8 pad20[0x34 - 0x20];
-    void* firstChild;       // 0x34: the first child
+    UpdatedObject* firstChild; // 0x34: the first child
     u8 pad38[0x228 - 0x38];
     s32 tries;              // 0x228: how often IsObjectTreeAtRest failed it
     u8 pad22C[0x30C];
@@ -58,8 +61,11 @@ enum ContactPairFlag {
     CONTACT_PAIR_LINKED = 0x80,         // its contact rows are in both tables
 };
 
+// A free slot of a FreeListPool: its first word links the next.
+struct FreeSlot { FreeSlot* next; };
+
 // A pool of free records of one size (PopFreeSlot takes the first, PopZeroedFreeSlot clears it).
-struct FreeListPool { s32 size; void* base; void* head; };
+struct FreeListPool { s32 size; u8* base; FreeSlot* head; };
 
 // A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
 // A sound of the level (20 bytes; AddWorldSoundEntry appends one, StartWorldSoundEntries starts them all):
@@ -91,9 +97,9 @@ struct World : BaseObject {
     UpdatedObjectList updatedObjects; // 0x6C: the objects updated every frame
     ObjectList steppedRootObjects; // 0x78: the placed objects without a parent that are on the frame step clock (+0x294 set)
     ObjectList hashLists[0x200]; // 0x84: the 0x200 hash lists (link offset 0xC, InitWorldHashLists)
-    void* objectsById[0x95]; // 0x1884: the objects by id, chained at BaseObject::nextById (GatherObjectsById)
-    void* sweepAxes;        // 0x1AD8: 0x4800 bytes, the three sweep axes (world_contacts.cpp)
-    void* tablePairFlags;   // 0x1ADC: 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
+    BaseObject* objectsById[0x95]; // 0x1884: the objects by id, chained at BaseObject::nextById (GatherObjectsById)
+    u8* sweepAxes;          // 0x1AD8: 0x4800 bytes, the three sweep axes (world_contacts.cpp)
+    u8* tablePairFlags;     // 0x1ADC: 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
     BodyContactTable* tables; // 0x1AE0: the bodies' contact tables (ReleaseContactTable numbers one by its place)
     BodyContactTable* freeTables; // 0x1AE4: the tables not in use (TakeContactTable takes the first)
     BodyContactTable* usedTables; // 0x1AE8: the tables in use
@@ -162,7 +168,7 @@ struct World : BaseObject {
     f32 volumeChannel1Factor; // 0x1D7C
     s32 soundCount;         // 0x1D80: the number of soundEntries (AddWorldSoundEntry)
     WorldSoundEntry soundEntries[16]; // 0x1D84: the level's sounds, started by StartWorldSoundEntries
-    void* valueListObject;  // 0x1EC4: the class 0x86 object (InitValueListObject)
+    ValueListObject* valueListObject; // 0x1EC4: the class 0x86 object (InitValueListObject)
     QueuedCall* queuedCallHead; // 0x1EC8: the callback list's first entry (AppendQueuedCall appends, RunQueuedCalls runs them)
     QueuedCall* queuedCallTail; // 0x1ECC: its last
     s32 regroupCount;       // 0x1ED0: objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
@@ -170,7 +176,7 @@ struct World : BaseObject {
     u8 pad1ED8[0x1EE0 - 0x1ED8];
     Vec4 gravity;           // 0x1EE0: every 0x03 object's at set-up (InitCollider)
     s32 scriptEntryCount;   // 0x1EF0: the number of f1EF4 entries
-    void* scriptEntries;    // 0x1EF4: 8-byte entries, a key and a value (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
+    WorldScriptEntry* scriptEntries; // 0x1EF4: 8-byte entries, a key and a value (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
     s32 scopeVariableId;    // 0x1EF8
     s32 cloneBatchCount;    // 0x1EFC
     CloneBatch cloneBatches[8]; // 0x1F00: the batches of clones PushCloneBatch makes, popped by PopSpawnedClone

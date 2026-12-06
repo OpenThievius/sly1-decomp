@@ -14,8 +14,8 @@
 struct BufferedStream;
 
 struct StateWalkerObject : PlacedObject {
-    void* stateGraph;       // 0x2D0: what its state walker is made from (StartStateWalkerGroup)
-    void* walker;           // 0x2D4: its state walker (StartStateWalkerGroup)
+    StateGraph* stateGraph; // 0x2D0: what its state walker is made from (StartStateWalkerGroup)
+    StateWalker* walker;    // 0x2D4: its state walker (StartStateWalkerGroup)
     u8 pad2D8[0x2E0 - 0x2D8];
 };
 

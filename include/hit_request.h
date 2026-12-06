@@ -9,11 +9,14 @@
 
 #include "common.h"
 
+struct Collider;        // collider.h
+struct PlacedObject;    // placed_object.h
+
 struct Player;
 
 struct HitRequest {
     s32 kind;               // 0x00: the HitKind (hit_kind.h)
-    void* source;           // 0x04: the sender
+    PlacedObject* source;   // 0x04: the sender
     void* context;          // 0x08: what the callback is called with: the sender, or the record of the object that took the hit over
     union {
         void (*callback)(void);                             // 0x0C: stored through a cast
@@ -26,8 +29,8 @@ struct HitRequest {
 // What a receiver tells its listeners (notification 0x17) when a hit counts: itself and the hit's
 // source. Guards answer with their taunt (HandleAgentNotification).
 struct HitNotice {
-    void* receiver;         // 0x00
-    void* source;           // 0x04
+    Collider* receiver;     // 0x00
+    PlacedObject* source;   // 0x04
 };
 
 // One stack slot a receiver uses for both: the hit it hands on, then its notice

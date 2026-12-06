@@ -83,7 +83,7 @@ void StartPathSpeedCollider(PathSpeedCollider* self)
 {
     StartMaskedCollider(self);
     ResolveObjectLinks(self, 2, g_pathSpeedColliderLinks);
-    self->walker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, PATH_SPEED_KEY_START, 0);
+    self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, PATH_SPEED_KEY_START, 0);
     TangentWeightCurve* curve = (TangentWeightCurve*)CreateWeightCurve(0);
     self->curveTable = curve;
     curve->count = 0;
@@ -132,7 +132,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         if (done) {
             InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, &hit);
-            SendEmptyMessage((MemberObject*)self->messageTarget);
+            SendEmptyMessage(self->messageTarget);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
             return;

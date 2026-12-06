@@ -865,7 +865,7 @@ void ResetElementStack(ElementStack* self)
     PadRecord* pad = &g_padRecord;
     self->count = baseCount;
     self->items[0] = 0;
-    SetPadPatternState((PadPatternPlayer*)pad->patternPlayer, 3);
+    SetPadPatternState(pad->patternPlayer, 3);
     ResetScreenElements();
 }
 
@@ -4491,7 +4491,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             self->closePlayer = 0;
         }
         if (self->entryPlayer != 0) {
-            StopAnimationPlayer((AnimationPlayer*)self->entryPlayer);
+            StopAnimationPlayer(self->entryPlayer);
             self->entryPlayer = 0;
         }
         if (self->closePlayer == 0 && self->entryPlayer == 0) {
@@ -4560,8 +4560,8 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             WarpEntry* entry = &self->entries[i];
             entry->dim = ApproachValueWithRamp(entry->dim, entry->dimTarget, g_gameClock.step, (RampProfile*)g_warpDimRamp, 0);
             entry->phase = WrapAngle(entry->phase + entry->speed * g_gameClock.step);
-            PlacedObject* availableMark = (PlacedObject*)entry->availableObject;
-            PlacedObject* cursorMark = (PlacedObject*)entry->cursorObject;
+            PlacedObject* availableMark = entry->availableObject;
+            PlacedObject* cursorMark = entry->cursorObject;
             if (availableMark != 0) {
                 availableMark->rampNode->level = ApproachValueWithRamp(availableMark->rampNode->level, entry->availableLevel, dt,
                                                        (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpLevelRampKind2 : g_warpLevelRamp), 0);
@@ -4633,7 +4633,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     switch (current) {
     case WARP_PAGE_OPENING:
     case WARP_PAGE_CLOSING:
-        StopSoundRecord((PlayingSound*)self->sound, 0);
+        StopSoundRecord(self->sound, 0);
         break;
     case WARP_PAGE_BROWSING:
         if (self->warpChosen == 0) {
@@ -4669,8 +4669,8 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         self->entries[WARP_ENTRY_BOSS].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
         for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
             WarpEntry* entry = &self->entries[n];
-            PlacedObject* availableMark = (PlacedObject*)entry->availableObject;
-            PlacedObject* cursorMark = (PlacedObject*)entry->cursorObject;
+            PlacedObject* availableMark = entry->availableObject;
+            PlacedObject* cursorMark = entry->cursorObject;
             if (availableMark) {
                 availableMark->desc->addToParent(availableMark);
                 EnsureObjectWorldNode(availableMark);
@@ -4768,8 +4768,8 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     // CLOSED: take the entries' marks off the page.
     case WARP_PAGE_CLOSED:
         for (i = 0; i < WARP_ENTRY_COUNT; i++) {
-            PlacedObject* availableMark = (PlacedObject*)self->entries[i].availableObject;
-            PlacedObject* cursorMark = (PlacedObject*)self->entries[i].cursorObject;
+            PlacedObject* availableMark = self->entries[i].availableObject;
+            PlacedObject* cursorMark = self->entries[i].cursorObject;
             if (availableMark) {
                 if (availableMark->rampNode) {
                     RemoveObjectNodeFromWorld(availableMark->rampNode);

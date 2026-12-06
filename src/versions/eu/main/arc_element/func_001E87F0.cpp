@@ -6,11 +6,11 @@
 // moving the arc's flag from the old one to the new one.
 void SetArcSpecialObject(PalHeldItemSparkle* self, void* special)
 {
-    PlacedObject* old = (PlacedObject*)self->special;
+    PlacedObject* old = self->special;
     if (old != 0) {
         old->flags &= ~PLACED_FLAG_HIDDEN;
     }
-    self->special = special;
+    self->special = (PlacedObject*)special;
     if (special != 0) {
         ((PlacedObject*)special)->flags |= PLACED_FLAG_HIDDEN;
     }

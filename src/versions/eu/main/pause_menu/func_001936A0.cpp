@@ -131,7 +131,7 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
         if (g_memoryCard.saveSlot != 0) {
-            self->cursor = (CardSlot*)g_memoryCard.saveSlot - g_memoryCard.slots;
+            self->cursor = g_memoryCard.saveSlot - g_memoryCard.slots;
         }
         break;
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:

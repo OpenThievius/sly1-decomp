@@ -9,6 +9,10 @@
 
 #include "collider.h"
 #include "ramp_profile.h"
+struct ZoneSound;       // zone_collider.cpp
+
+struct StateGraph;      // state_graph.h
+struct MemberObject;    // transform_object.h
 
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
@@ -63,7 +67,7 @@ struct MaskedCollider : Collider {
     u8 pad69C[0x6A0 - 0x69C];
     Vec4 scatterPoint;      // 0x6A0: where slot 72 scatters, in its own frame
     s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
-    void* soundParams;      // 0x6B4: a block of 0x24 bytes (slot 9 copies it; GetMaskedColliderSoundParams makes it)
+    ZoneSound* soundParams; // 0x6B4: a block of 0x24 bytes (slot 9 copies it; GetMaskedColliderSoundParams makes it)
     u8 pad6B8[0x6C0 - 0x6B8];
 
     const MaskedColliderDescriptor* desc20() const { return (const MaskedColliderDescriptor*)desc; }
@@ -100,14 +104,14 @@ struct PooledHolder : PlayerFlaggedCollider {
     BaseObject* savedParent; // 0x730
     PlacedObject* aimPart;  // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandlePooledHolderNotification)
     PlacedObject* aimPartMount; // 0x738: linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
-    void* stateGraph;       // 0x73C
-    void* walker;           // 0x740
+    StateGraph* stateGraph; // 0x73C
+    StateWalker* walker;    // 0x740
     s32 itemIdCount;        // 0x744
     s32 itemIds[8];         // 0x748: object ids
     s32 itemCount;          // 0x768
     void* items[8];         // 0x76C
     s32 collectedCount;     // 0x78C
-    void* collected[8];     // 0x790
+    PooledObject* collected[8]; // 0x790
     s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdatePooledHolder)
     u8 pad7B4[0x7C0 - 0x7B4];
 };
@@ -119,14 +123,14 @@ struct TangentWeightCurve;
 
 struct PathSpeedCollider : PlayerFlaggedCollider {
     PathCurveObject* path;  // 0x6C0: the path object it follows (MovePathSpeedCollider)
-    void* stateGraph;       // 0x6C4: loaded (g_pathSpeedColliderLinks)
+    StateGraph* stateGraph; // 0x6C4: loaded (g_pathSpeedColliderLinks)
     StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for x6C4
     RampProfile ramp;       // 0x6CC: the speed ramp toward the path's end (BuildPathSpeedProfile); its maxAccel is also the acceleration a node's speed is limited by, sqrt(maxAccel / chord)
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
     f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)
     TangentWeightCurve* curveTable; // 0x6E8: the path distance over the level, keys at the path's nodes (BuildPathSpeedProfile)
-    void* messageTarget;    // 0x6EC: loaded (g_pathSpeedColliderLinks)
+    MemberObject* messageTarget; // 0x6EC: loaded (g_pathSpeedColliderLinks)
 };
 
 typedef char check_PathSpeedCollider[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1];

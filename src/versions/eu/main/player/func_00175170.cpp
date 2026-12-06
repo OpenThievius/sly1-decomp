@@ -508,7 +508,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_KEY_SCENE: {
             Vec4 toFocus;
             if (self->walkerHost != 0) {
-                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->walkerHost)->worldPos), Vu0::Q(g_player->worldPos));
+                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->walkerHost->worldPos), Vu0::Q(g_player->worldPos));
             } else {
                 Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
             }
@@ -1060,7 +1060,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(5, 1, 0.6f);
             StartCameraSounds(&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
-            ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = self->pendingCaption;
+            ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = (StepSequence*)self->pendingCaption;
             self->pendingCaption = 0;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;

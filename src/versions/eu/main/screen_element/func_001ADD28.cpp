@@ -8,7 +8,7 @@ void DrawTitleElement(PalTitleElement* self)
 {
     Quad4 color;
     if (self->icon != 0) {
-        TextureTable* textures = ((AnimRecord*)self->icon)->elems;
+        TextureTable* textures = self->icon->elems;
         ImageRecord* image = (ImageRecord*)textures->entries[0];
         u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
         PacketWriter* gs = &g_gsPacketWriter;

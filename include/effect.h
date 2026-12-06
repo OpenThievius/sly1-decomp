@@ -79,7 +79,7 @@ struct Effect {
     f32 life;               // 0x1C: how long it lasts (UpdateEffect)
     union {
         s32 objectBits;     // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
-        void* object;       // 0x20: the object it shows: drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
+        BaseObject* object; // 0x20: the object it shows: drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     };
     Collider* target;       // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 pad28[0x30 - 0x28];  // 0x28
@@ -113,7 +113,7 @@ struct Effect {
         f32 cameraPoint;    // 0x120: kind 16: its point in the camera's frame, four floats to 0x12C (InitCameraSpaceEffect, MoveCameraSpaceEffect)
         f32 turnAxis;       // 0x120: kind 26: the axis it turns about, four floats to 0x12C, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
         s32 mode;           // 0x120
-        void* host;         // 0x120: the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
+        PlacedObject* host; // 0x120: the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
     };
     union {
         f32 bounce;         // 0x124: kind 24's bounce at a contact (HandleEffectContact; 0.7 for the others)
@@ -137,7 +137,7 @@ struct Effect {
         f32 turnAngle;      // 0x130: kind 26: the angle it turns by over its life, about turnAxis (TakeDelayedEffectSourcePose)
     };
     union {
-        void* source;       // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
+        BaseObject* source; // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
         s32 sourceBits;     // 0x134
     };
     u8 pad138[0x140 - 0x138];   // 0x138

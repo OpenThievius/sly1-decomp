@@ -70,7 +70,7 @@ struct PairController : PlacedObject {
     f32 offsetRadius;       // 0x348
     f32 yScale;             // 0x34C
     f32 spawnHeight;        // 0x350
-    void* watchedObject;    // 0x354
+    WalkerCollider* watchedObject; // 0x354
     ObjectCreator* target;  // 0x358
     union {
         PairedObject* pairedFirstsHead;

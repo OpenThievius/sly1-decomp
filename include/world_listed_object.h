@@ -11,6 +11,7 @@
 
 #include "placed_object.h"
 #include "shapes.h"
+struct EffectSpawner;   // effect_spawner.h
 
 struct AnimRecord;      // cursor_animator.h
 
@@ -31,7 +32,7 @@ struct OffsetList {
 };
 
 struct WorldListedObject : PlacedObject {
-    void* source;                // 0x2D0: the object a copy was taken from (CopyWorldListedObject)
+    EffectSpawner* source;       // 0x2D0: the object a copy was taken from (CopyWorldListedObject)
     u8 pad2D4[0x2E0 - 0x2D4];
     u8 curve2E0[0x10];      // 0x2E0: remapped from the source's +0x140 (ApplyLookSourceToListedObject)
     u8 curve2F0[0x10];      // 0x2F0: remapped from the source's +0x110

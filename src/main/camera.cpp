@@ -458,7 +458,7 @@ void AddCameraObject(Camera* self, void* object)
 {
     u32 count = self->objectCount;
     if (count < CAMERA_MAX_OBJECTS) {
-        self->objects[count] = object;
+        self->objects[count] = (PlacedObject*)object;
         self->objectCount = count + 1;
     }
 }
@@ -506,7 +506,7 @@ void FadeCameraObstructingParts(Camera* self)
     // The box spanning the camera and every flagged object.
     boxMin = boxMax = self->position;
     for (s32 i = 0; i < self->objectCount; i++) {
-        PlacedObject* object = (PlacedObject*)self->objects[i];
+        PlacedObject* object = self->objects[i];
         if (object->flags & CAMERA_OBJECT_FADES_OBSTACLES) {
             Vu0::Q(boxMin) = Vu0::Min(Vu0::Q(boxMin), Vu0::Q(object->worldPos));
             Vu0::Q(boxMax) = Vu0::Max(Vu0::Q(boxMax), Vu0::Q(object->worldPos));
@@ -517,7 +517,7 @@ void FadeCameraObstructingParts(Camera* self)
     for (s32 j = 0; j < colliderCount; j++) {
         Collider* collider = colliders[j];
         for (s32 k = 0; k < self->objectCount; k++) {
-            PlacedObject* object = (PlacedObject*)self->objects[k];
+            PlacedObject* object = self->objects[k];
             if (!(object->flags & CAMERA_OBJECT_FADES_OBSTACLES)) {
                 continue;
             }
@@ -992,7 +992,7 @@ void PushCameraController(Camera* self, s32 key, CameraController* controller, v
     MoveEntriesUp::Of(&self->stack[i + 1], &self->stack[i], (self->stackCount - i) * sizeof(CameraControllerEntry));
     self->stack[i].key = key;
     self->stack[i].ctl = controller;
-    self->stack[i].target = target;
+    self->stack[i].target = (Collider*)target;
     self->stack[i].arg = argument;
     self->stackCount++;
     // Tell the new controller; if it is now on top, the old top is deactivated and it activated.

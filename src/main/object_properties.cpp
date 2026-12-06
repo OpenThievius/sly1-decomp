@@ -143,11 +143,11 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     // Each entry's expression chain; a stream with extras carries three more blocks per entry,
     // and blocks for the variables and the extra blocks after them, all skipped
     self->scriptEntryCount = ReadBufferedU32(stream);
-    self->scriptEntries = AllocateFrontMemory(self->scriptEntryCount << 3);
+    self->scriptEntries = (WorldScriptEntry*)AllocateFrontMemory(self->scriptEntryCount << 3);
     s32 variableCount = ReadBufferedU32(stream);
     s32 extraBlockCount = ReadBufferedU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
-        WorldScriptEntry* entry = (WorldScriptEntry*)self->scriptEntries + i;
+        WorldScriptEntry* entry = self->scriptEntries + i;
         entry->expr = ReadScriptValueChain(stream);
         entry->scope = 0;
         if (g_scriptStreamExtras) {
@@ -173,7 +173,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)scope);
     self->scopeVariableId = variableCount;
     SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
-    DefineScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, &emptyList);
+    DefineScriptVariable(self->scriptScope, self->scopeVariableId, &emptyList);
     // Evaluate every entry once
     if (self->scriptEntryCount > 0) {
         do {
@@ -647,7 +647,7 @@ ScriptValue GetObjectProperty(BaseObject* object, s32 id)
         return ReadPropertyValue(object, desc);
     }
     ScriptValue value;
-    FindKeyedValue((KeyedScriptValueList*)object->keyedList, id, &value);
+    FindKeyedValue(object->keyedList, id, &value);
     return value;
 }
 
@@ -659,24 +659,24 @@ ScriptValue UpdateObjectProperty(BaseObject* object, s32 key, ScriptValue* value
         PropertyDescriptor* desc = FindPropertyDescriptor(object, key);
         return WritePropertyValue(object, desc, value);
     }
-    return UpdateKeyedValue((KeyedScriptValueList*)object->keyedList, key, value);
+    return UpdateKeyedValue(object->keyedList, key, value);
 }
 
 // Adds a keyed (extra) property to the object, creating the list first if needed.
 ScriptValue AddObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 {
     EnsureKeyedList(object);
-    return AddKeyedValue((KeyedScriptValueList*)object->keyedList, key, value);
+    return AddKeyedValue(object->keyedList, key, value);
 }
 
 // Sets an extra (keyed) property of the object, adding it when the key is not there yet.
 ScriptValue SetExtraObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 {
     EnsureKeyedList(object);
-    if (FindKeyedValue((KeyedScriptValueList*)object->keyedList, key, 0)) {
-        return UpdateKeyedValue((KeyedScriptValueList*)object->keyedList, key, value);
+    if (FindKeyedValue(object->keyedList, key, 0)) {
+        return UpdateKeyedValue(object->keyedList, key, value);
     }
-    return AddKeyedValue((KeyedScriptValueList*)object->keyedList, key, value);
+    return AddKeyedValue(object->keyedList, key, value);
 }
 
 // Collects count variadic arguments (8 bytes each) from the register-saved list and stores them as

@@ -257,9 +257,9 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             void* scope = GetScriptEntryScope(scopeId, self->world);
             if (target->scriptScope != 0)
             {
-                AddScriptScopeParent((ScriptScope*)scope, (ScriptScope*)target->scriptScope);
+                AddScriptScopeParent((ScriptScope*)scope, target->scriptScope);
             }
-            target->scriptScope = scope;
+            target->scriptScope = (ScriptScope*)scope;
         }
         s32 visibilityMask = ReadBufferedU32((BufferedStream*)rd);
         if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT)
@@ -691,7 +691,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
                 self->heading = ArctangentOfRatio(toAim.y, toAim.x);
                 self->poseSource->target = self->targetTorch->aimPoint->parent;
                 self->poseSource->point = self->targetTorch->aimPoint->pos;
-                self->carrier->rec->member = (RecordMember*)self->targetTorch->flameMember;
+                self->carrier->rec->member = self->targetTorch->flameMember;
             }
         }
     } else {

@@ -9,6 +9,7 @@
 
 #include "common.h"
 #include "cursor_animator.h"
+struct CursorHook;      // placed_model_parts.h
 
 // The node, parameter 5, is a cursor animator's cursor (AnimCursor): QueueMeshStrip tests its
 // flag 1, multiplies the strip's stride by its frame and links a FrameLink to its list,
@@ -27,7 +28,7 @@ struct StripMesh {
     s32 nstrips;            // 0x18: BuildStripMeshPacket, BuildLitStripMeshPacket
     FrameSource* strips;    // 0x1C
     s32 frameCount;         // 0x20: the frames of a strip; its end is base + frameCount * stride quadwords
-    void* hook;             // 0x24: an object whose first slot gives the node (CursorHook, placed_object_model.cpp)
+    CursorHook* hook;       // 0x24: an object whose first slot gives the node (CursorHook, placed_object_model.cpp)
 };
 
 #endif

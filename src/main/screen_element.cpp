@@ -1873,7 +1873,7 @@ void InitTitleElement(TitleElement* self)
 void DrawTitleElement(TitleElement* self)
 {
     if (self->icon != 0) {
-        TextureTable* textures = ((AnimRecord*)self->icon)->elems;
+        TextureTable* textures = self->icon->elems;
         ImageRecord* image = (ImageRecord*)textures->entries[0];
         u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
         Quad4 color;

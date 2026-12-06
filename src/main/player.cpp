@@ -1226,7 +1226,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                     f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
                     keyEffect->life = life;
                     keyEffect->acceleration = g_currentWorld->gravity;
-                    keyEffect->source = host->keyTarget;
+                    keyEffect->source = (BaseObject*)host->keyTarget;
                     keyEffect->start = g_gameClock.time + (timeLeft - life);
                 }
             }
@@ -2561,13 +2561,13 @@ held:
     // close the Binocucom.
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
         PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
-        StepSequence* seq = (StepSequence*)g_binocucomScreen.sequence;
+        StepSequence* seq = g_binocucomScreen.sequence;
         if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 skipStep = 1;
             }
-            SkipRemainingSteps((StepSequence*)g_binocucomScreen.sequence);
+            SkipRemainingSteps(g_binocucomScreen.sequence);
             ClearPadPressedBits(routedPad, PAD_BUTTON_L1 | PAD_BUTTON_R1);
         } else if (self->f2BD4 != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
@@ -2818,7 +2818,7 @@ held:
                 }
             } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
                 BinocucomScreen* box = &g_binocucomScreen;
-                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != 0 && ((StepSequence*)box->sequence)->state == 4)) {
+                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != 0 && box->sequence->state == 4)) {
                     sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     break;
                 }
@@ -3907,7 +3907,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_KEY_SCENE: {
             Vec4 toFocus;
             if (self->walkerHost != 0) {
-                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->walkerHost)->worldPos), Vu0::Q(g_player->worldPos));
+                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->walkerHost->worldPos), Vu0::Q(g_player->worldPos));
             } else {
                 Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
             }
@@ -4459,7 +4459,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(5, 1, 0.6f);
             StartCameraSounds(&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
-            g_binocucomScreen.sequence = self->pendingCaption;
+            g_binocucomScreen.sequence = (StepSequence*)self->pendingCaption;
             self->pendingCaption = 0;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;
@@ -4911,7 +4911,7 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
     if (node->mode == 1 || node->mode == 2) {
-        g_binocucomScreen.sequence = node;
+        g_binocucomScreen.sequence = (StepSequence*)node;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         return;
     }
@@ -4953,11 +4953,11 @@ void RunPlayerQueuedActivations(Player* self)
         return;
     }
     // Start a queued activation object.
-    PlacedObject* activation = (PlacedObject*)self->firstActivation;
+    PlacedObject* activation = self->firstActivation;
     if (activation != 0) {
         self->firstActivation = 0;
     } else {
-        activation = (PlacedObject*)self->secondActivation;
+        activation = self->secondActivation;
         if (activation == 0) {
             goto walker;
         }
@@ -4987,7 +4987,7 @@ walker:
             return;
         }
         if (g_currentEpisode->keysFound > 0) {
-            g_player->walkerHost = host;
+            g_player->walkerHost = (PlacedObject*)host;
             SetPlayerState(g_player, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_UNLOCK);
             return;
         }
@@ -5007,8 +5007,8 @@ void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
     s32 current;
     s32 target;
     if (self->state != PLAYER_STATE_KEY_SCENE) {
-        GetStateWalkerCurrentKey((StateWalker*)other->walker, &current);
-        GetStateWalkerTargetKey((StateWalker*)other->walker, &target);
+        GetStateWalkerCurrentKey(other->walker, &current);
+        GetStateWalkerTargetKey(other->walker, &target);
         if (current == KEY_WALKER_LOCKED && (target == current || target == -1)) {
             self->walkerActivation = other;
         }
@@ -5020,7 +5020,7 @@ void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
 void QueuePlayerFirstActivation(Player* self, InteractTarget* target)
 {
     if (self->state != PLAYER_STATE_KEY_SCENE && target->mode == 0) {
-        self->firstActivation = target;
+        self->firstActivation = (PlacedObject*)target;
     }
 }
 
@@ -5029,7 +5029,7 @@ void QueuePlayerFirstActivation(Player* self, InteractTarget* target)
 void QueuePlayerSecondActivation(Player* self, InteractTarget* target)
 {
     if (self->state != PLAYER_STATE_KEY_SCENE && target->mode == 0) {
-        self->secondActivation = target;
+        self->secondActivation = (PlacedObject*)target;
     }
 }
 
@@ -5239,7 +5239,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         TurningCollider* object = objects[j];
         Vec4 at;
         if (object->mesh.verts != 0) {
-            f32 drop = -object->probeDepth - ((Vec4*)object->mesh.verts)[object->probeIndex].z;
+            f32 drop = -object->probeDepth - object->mesh.verts[object->probeIndex].z;
             Vu0::Q(at) = Vu0::MulAddX(Vec::Of(hit.point), Vec::Of(g_unitZVector), Vec::Scalar(drop)).q;
         } else {
             at = hit.point;

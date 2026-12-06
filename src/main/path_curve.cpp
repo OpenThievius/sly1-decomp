@@ -436,10 +436,10 @@ void ReadPathCurve(PathCurve* self, BufferedStream* src)
     self->count = count;
     self->times = (f32*)AllocateFrontMemory(count * sizeof(f32));
     self->lengths = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
-    self->points = AllocateFrontMemory(self->count * sizeof(Vec4));
+    self->points = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     for (s32 i = 0; i < self->count; i++) {
         self->times[i] = ReadBufferedFloat(src);
-        ReadBufferedVector3(src, &((Vec4*)self->points)[i]);
+        ReadBufferedVector3(src, &self->points[i]);
     }
     if (self->vt->fillLengths) self->vt->fillLengths(self);
 }
@@ -447,13 +447,13 @@ void ReadPathCurve(PathCurve* self, BufferedStream* src)
 // The position and tangent of the curve at the time given (interpolated between the keys).
 void SamplePathCurveAtTime(PathCurve* self, f32 time, Vec4* pos, Vec4* tan)
 {
-    InterpolatePathCurvePoint(time, self->count, (Vec4*)self->points, self->times, self->wrap, pos, tan);
+    InterpolatePathCurvePoint(time, self->count, self->points, self->times, self->wrap, pos, tan);
 }
 
 // The position and tangent of the curve at the arc length given.
 void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan)
 {
-    InterpolatePathCurvePoint(length, self->count, (Vec4*)self->points, self->lengths, self->wrap, pos, tan);
+    InterpolatePathCurvePoint(length, self->count, self->points, self->lengths, self->wrap, pos, tan);
 }
 
 // Draws one segment of the path curve (slot 3) as a line from point idx to the next one (the
@@ -515,7 +515,7 @@ f32 FillPathCurveLengths(PathCurve* self)
 void FindPathCurveNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     SegmentFraction nearest;
-    FindNearestPathCurveSegment(pos, anchor, self->count, (Vec4*)self->points, outPos, outDir, &nearest.idx, &nearest.t);
+    FindNearestPathCurveSegment(pos, anchor, self->count, self->points, outPos, outDir, &nearest.idx, &nearest.t);
     if (outLength) {
         *outLength = INTERPOLATE_KEYS(self->lengths, nearest.idx, nearest.t);
     }
@@ -532,7 +532,7 @@ void ProjectOntoPathCurveNearTime(PathCurve* self, f32 time, Vec4* pos, VectorCo
     s32 start = FindPathCurveSegment(time, self->count, self->times, self->wrap, 0, 0);
     s32 segment;
     f32 fraction;
-    WalkToNearestPathCurveSegment(pos, anchor, self->count, (Vec4*)self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
+    WalkToNearestPathCurveSegment(pos, anchor, self->count, self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
     if (outLength) *outLength = INTERPOLATE_KEYS(self->lengths, segment, fraction);
     if (outTime) *outTime = INTERPOLATE_KEYS(self->times, segment, fraction);
 }
@@ -544,7 +544,7 @@ void ProjectOntoPathCurveNearLength(PathCurve* self, f32 length, Vec4* pos, Vect
     s32 start = FindPathCurveSegment(length, self->count, self->lengths, self->wrap, 0, 0);
     s32 segment;
     f32 fraction;
-    WalkToNearestPathCurveSegment(pos, anchor, self->count, (Vec4*)self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
+    WalkToNearestPathCurveSegment(pos, anchor, self->count, self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
     if (outLength) *outLength = INTERPOLATE_KEYS(self->lengths, segment, fraction);
     if (outTime) *outTime = INTERPOLATE_KEYS(self->times, segment, fraction);
 }
@@ -559,14 +559,14 @@ void ReadSplinePathCurve(SplinePathCurve* self, BufferedStream* src)
     self->count = count;
     self->times = (f32*)AllocateFrontMemory(count * sizeof(f32));
     self->lengths = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
-    self->points = AllocateFrontMemory(self->count * sizeof(Vec4));
-    self->inTan = AllocateFrontMemory(self->count * sizeof(Vec4));
-    self->outTan = AllocateFrontMemory(self->count * sizeof(Vec4));
+    self->points = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
+    self->inTan = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
+    self->outTan = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     for (s32 i = 0; i < self->count; i++) {
         self->times[i] = ReadBufferedFloat(src);
-        ReadBufferedVector3(src, &((Vec4*)self->points)[i]);
-        ReadBufferedVector3(src, &((Vec4*)self->inTan)[i]);
-        ReadBufferedVector3(src, &((Vec4*)self->outTan)[i]);
+        ReadBufferedVector3(src, &self->points[i]);
+        ReadBufferedVector3(src, &self->inTan[i]);
+        ReadBufferedVector3(src, &self->outTan[i]);
     }
     if (self->vt->fillLengths) self->vt->fillLengths(self);
     ResetSplineSegmentCache(self);
@@ -627,10 +627,10 @@ void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* c
     if (idx != self->count - 1) {
         s32 next = idx + 1;
         f32 duration = self->times[next] - self->times[idx];
-        Vu0::Q(from) = Vu0::Transform(*matrix, Vu0::Q(((Vec4*)self->points)[idx]), 1.0f);
-        Vu0::Q(to) = Vu0::Transform(*matrix, Vu0::Q(((Vec4*)self->points)[idx + 1]), 1.0f);
-        Vu0::Q(outTangent) = Vu0::Rotate(*matrix, Vu0::Q(((Vec4*)self->outTan)[idx]));
-        Vu0::Q(inTangent) = Vu0::Rotate(*matrix, Vu0::Q(((Vec4*)self->inTan)[idx + 1]));
+        Vu0::Q(from) = Vu0::Transform(*matrix, Vu0::Q(self->points[idx]), 1.0f);
+        Vu0::Q(to) = Vu0::Transform(*matrix, Vu0::Q(self->points[idx + 1]), 1.0f);
+        Vu0::Q(outTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->outTan[idx]));
+        Vu0::Q(inTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->inTan[idx + 1]));
         U32P color = *(U32P*)colorPtr;
         DrawProjectedCurve(&from, &outTangent, &to, &inTangent, &color, camera, 1, duration);
     }
@@ -645,10 +645,10 @@ void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
     TransformMatrixByObject(to, from, (Quad16*)matrix);
     Mat3* rotation = (Mat3*)matrix;
     for (i = 0; i < self->count; i++) {
-        Vec4* point = &((Vec4*)self->points)[i];
+        Vec4* point = &self->points[i];
         TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
-        Vu0::Q(((Vec4*)self->inTan)[i]) = Vu0::Rotate(*rotation, Vu0::Q(((Vec4*)self->inTan)[i]));
-        Vu0::Q(((Vec4*)self->outTan)[i]) = Vu0::Rotate(*rotation, Vu0::Q(((Vec4*)self->outTan)[i]));
+        Vu0::Q(self->inTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->inTan[i]));
+        Vu0::Q(self->outTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->outTan[i]));
     }
     ResetSplineSegmentCache(self);
 }
@@ -707,11 +707,11 @@ void FindSplinePathNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstrai
     while (--i >= 0) {
         f32 dist;
         if (anchor != 0) {
-            Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(((Vec4*)self->points)[i]));
+            Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
             ConstrainVectorByAnchor(anchor, &diff, &diff, 0);
             dist = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
         } else {
-            u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(((Vec4*)self->points)[i]));
+            u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
             dist = Vu0::ToFloatMoved(Vu0::Dot(diffQ, diffQ));
         }
         if (dist < bestDist) {

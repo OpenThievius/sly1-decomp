@@ -197,7 +197,7 @@ OwnedRecord* AcquireOwnedRecord(WorldListedObject* owner)
         record->owner = owner;
     } else {
         void* extra = PopFreeSlot(&owner->world->renderSlotPool);
-        record->extraRecord = extra;
+        record->extraRecord = (VecPair*)extra;
         if (extra) {
             FillMemory(extra, 0, OWNED_RECORD_EXTRA_SIZE);
             record->owner = owner;
@@ -214,7 +214,7 @@ OwnedRecord* AcquireOwnedRecord(WorldListedObject* owner)
 // Takes a record out of its owner's member list and puts it on the deferred release list.
 void DetachOwnedRecord(OwnedRecord* record)
 {
-    RemoveFromList((ObjectList*)(&((WorldListedObject*)record->owner)->members), record);
+    RemoveFromList((ObjectList*)(&record->owner->members), record);
     AppendToList(&g_deferredReleaseListB, record);
 }
 
@@ -620,9 +620,9 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
             }
             case LISTED_MODE_CURVED: {
                 end -= g_gameClock.time;
-                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &((VecPair*)node->extraRecord)[j].a, &((VecPair*)node->extraRecord)[j].b, newPos, newVel, 0);
+                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &node->extraRecord[j].a, &node->extraRecord[j].b, newPos, newVel, 0);
                 if (kept != j) {
-                    ((VecPair*)node->extraRecord)[kept] = ((VecPair*)node->extraRecord)[j];
+                    node->extraRecord[kept] = node->extraRecord[j];
                 }
                 break;
             }
@@ -700,10 +700,10 @@ void WriteListedObjectParticlePacket(void* self)
     WorldListedObject* owner = (WorldListedObject*)request->owner;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
-    if (owner->source != 0 && IsListEmpty(&((EffectSpawner*)owner->source)->feeders) == 0) {
+    if (owner->source != 0 && IsListEmpty(&owner->source->feeders) == 0) {
         count = 0;
-        ViewListWalk walk(&((EffectSpawner*)owner->source)->feeders);
-        frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&((EffectSpawner*)owner->source)->feeders) * sizeof(ViewedFrame));
+        ViewListWalk walk(&owner->source->feeders);
+        frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&owner->source->feeders) * sizeof(ViewedFrame));
         ViewedFrame* out = frames;
         ViewedPart* part;
         while ((part = (ViewedPart*)walk.Next()) != 0) {

@@ -404,7 +404,7 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             SetColliderAnchors(self, 3, 0, 3, 0);
             SetPooledObjectState(self, POOLED_STATE_LANDED);
             if (self->landingClip != 0) {
-                CreateAnimationPlayerWithoutPresetTargets((Animation*)self->landingClip, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->landingPlayer);
+                CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->landingPlayer);
                 if (self->landingPlayer != 0) {
                     SetPooledObjectState(self, POOLED_STATE_SETTLING);
                 }
@@ -500,7 +500,7 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
             GetStateWalkerTargetKey((StateWalker*)msg, &arrivedKey);
             if (arrivedKey == HOLDER_KEY_IDLE) {
                 if (self->hold != 0) {
-                    DestroyStateWalker((StateWalker*)self->walker);
+                    DestroyStateWalker(self->walker);
                     self->walker = 0;
                 } else {
                     self->aimPart->aimAttachment->hold = 1;
@@ -558,7 +558,7 @@ void StartPooledHolder(PooledHolder* self)
     original->desc->reparent(original, 0);
     original->desc->removeFromParent(original);
     AppendQueuedCall(self->world, (void*)SyncPooledHolderWithPlayer, self, 0, 0);
-    self->walker = CreateStateWalker((StateGraph*)self->stateGraph, self, HOLDER_KEY_IDLE, 1);
+    self->walker = CreateStateWalker(self->stateGraph, self, HOLDER_KEY_IDLE, 1);
 }
 
 // Class 0x23 slot 17, every frame: while it is not on hold and knows Sly, and its walker rests at
@@ -569,8 +569,8 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
     s32 keys[2]; // the walker's current key, then the one to go to
     UpdateMaskedCollider(self, dt);
     if (self->hold == 0 && self->throwTarget != 0 && self->walker != 0) {
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &keys[0]);
-        GetStateWalkerTargetKey((StateWalker*)self->walker, &keys[1]);
+        GetStateWalkerCurrentKey(self->walker, &keys[0]);
+        GetStateWalkerTargetKey(self->walker, &keys[1]);
         if (keys[1] == -1) keys[1] = keys[0];
         if (keys[0] == keys[1]) {
             switch (keys[0]) {
@@ -628,10 +628,10 @@ void ReleasePooledHolder(PooledHolder* self)
         self->heldObject->desc->removeFromParent(self->heldObject);
     }
     if (self->walker != 0) {
-        TeleportStateWalker((StateWalker*)self->walker, HOLDER_KEY_IDLE);
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &currentKey);
+        TeleportStateWalker(self->walker, HOLDER_KEY_IDLE);
+        GetStateWalkerCurrentKey(self->walker, &currentKey);
         if (currentKey == HOLDER_KEY_IDLE) {
-            DestroyStateWalker((StateWalker*)self->walker);
+            DestroyStateWalker(self->walker);
             self->walker = 0;
         }
     }
@@ -647,9 +647,9 @@ void SetPooledHolderWalkerState(PooledHolder* self, s32 key)
 {
     s32 current;
 
-    GetStateWalkerTargetKey((StateWalker*)self->walker, &current);
+    GetStateWalkerTargetKey(self->walker, &current);
     if (current == -1) {
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &current);
+        GetStateWalkerCurrentKey(self->walker, &current);
     }
     if (key == current) {
         return;
@@ -666,7 +666,7 @@ void SetPooledHolderWalkerState(PooledHolder* self, s32 key)
             }
         }
     }
-    SetStateWalkerTarget((StateWalker*)self->walker, key);
+    SetStateWalkerTarget(self->walker, key);
 }
 
 // UpdatePooledHolder's step while aiming (*key is the key to go to). At Sly it aims through the
@@ -816,7 +816,7 @@ void SelectEarliestPooledObject(PooledHolder* self)
 PooledObject* FindFirstAttachedPooledObject(PooledHolder* self)
 {
     for (s32 i = 0; i < self->collectedCount; ++i) {
-        PooledObject* candidate = (PooledObject*)self->collected[i];
+        PooledObject* candidate = self->collected[i];
         if (IsObjectAttached(candidate) == 0) continue;
         if (candidate->state == POOLED_STATE_SETTLING) continue;
         if (candidate->state == POOLED_STATE_LANDED) continue;
@@ -862,7 +862,7 @@ void RecordCollectedItem(PooledHolder* self, void* object)
     if (found) {
         u32 count = self->collectedCount;
         if (count < HOLDER_MAX_ITEMS) {
-            self->collected[count] = object;
+            self->collected[count] = (PooledObject*)object;
             self->collectedCount = count + 1;
         }
     }

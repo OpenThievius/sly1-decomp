@@ -30,7 +30,6 @@
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 
-typedef void (*DrawHook)(ColorFade* self, void* camera, s32 transform);
 typedef s32 (*SortCompareFn)(void* a, void* b);
 
 extern s32 g_projectionConstantsUploaded;
@@ -172,7 +171,7 @@ void RunWorldFrameLists(World* self, void* camera)
     s32 node = startHead;
     while (node != 0) {
         ColorFade* object = (ColorFade*)node;
-        ((DrawHook*)object->obj)[DRAW_HOOK_SLOT](object, camera, 0);
+        object->methods[DRAW_HOOK_SLOT](object, camera, 0);
         s32 next = *(s32*)startFrame.link;
         startFrame.link = (u8*)(next + startFrame.offset);
         node = next;
@@ -191,7 +190,7 @@ void RunWorldFrameLists(World* self, void* camera)
     node = stepHead;
     while (node != 0) {
         ColorFade* object = (ColorFade*)node;
-        ((DrawHook*)object->obj)[DRAW_HOOK_SLOT](object, camera, 0);
+        object->methods[DRAW_HOOK_SLOT](object, camera, 0);
         s32 next = *(s32*)stepFrame.link;
         stepFrame.link = (u8*)(next + stepFrame.offset);
         node = next;

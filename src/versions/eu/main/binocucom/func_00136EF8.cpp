@@ -6,7 +6,7 @@ void SetBinocucomState(PalBinocucomScreen* self, s32 mode);
 void StartBinocucomScreen(PalBinocucomScreen* self)
 {
     if (self->sequence != 0) {
-        switch (((StepSequence*)self->sequence)->mode) {
+        switch (self->sequence->mode) {
         case SEQUENCE_MODE_CONVERSATION:
             SetBinocucomState(self, BINOCUCOM_STATE_CONVERSATION);
             break;
@@ -17,7 +17,7 @@ void StartBinocucomScreen(PalBinocucomScreen* self)
             SetBinocucomState(self, BINOCUCOM_STATE_CUTSCENE_CAPTION);
             break;
         }
-        SetStepSequenceState((StepSequence*)self->sequence, SEQUENCE_STATE_RUNNING);
+        SetStepSequenceState(self->sequence, SEQUENCE_STATE_RUNNING);
     } else {
         SetBinocucomState(self, BINOCUCOM_STATE_LOOK);
     }

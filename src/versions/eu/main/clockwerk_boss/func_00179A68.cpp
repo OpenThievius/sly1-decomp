@@ -79,7 +79,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vu0::Q(reticlePos) = Vu0::FromFloats(targetInAim.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames(self->aimFrame, 0, &reticlePos, &reticlePos);
-        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
+        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &self->aimMarker->rot.r[2]);
         ProjectPointToCamera(g_camera, &reticlePos, ((PalAimReticleElement*)&g_spinningSpriteElement)->aim);
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {

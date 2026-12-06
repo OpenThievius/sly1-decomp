@@ -230,7 +230,7 @@ void InitPadRecord(PadRecord* self, s32 port, s32 slot)
     u8* buffer = (u8*)(((sptr)ReservePermanentMemory(PAD_BUFFER_SIZE + PAD_BUFFER_ALIGN) + (PAD_BUFFER_ALIGN - 1)) & -PAD_BUFFER_ALIGN);
     self->buffer = buffer;
     OpenPadPort(self->port, self->slot, buffer);
-    self->patternPlayer = ReservePermanentMemory(PAD_PATTERN_PLAYER_SIZE);
+    self->patternPlayer = (PadPatternPlayer*)ReservePermanentMemory(PAD_PATTERN_PLAYER_SIZE);
     self->patternsEnabled = 1;
 }
 
@@ -368,7 +368,7 @@ void UpdatePadConnection(PadRecord* self)
     case PAD_MODE_READY:
         if (PollPadInput(self) != 0) {
             if (self->patternsEnabled != 0 && self->connectionStep >= PAD_STEP_VIBRATION) {
-                UpdatePadPattern((PadPatternPlayer*)self->patternPlayer);
+                UpdatePadPattern(self->patternPlayer);
             }
         } else {
             mode = PAD_MODE_SEARCHING;
@@ -396,7 +396,7 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
         newMode = PAD_MODE_SEARCHING;
     }
     if (self->connectionStep < PAD_STEP_VIBRATION && step >= PAD_STEP_VIBRATION) {
-        RequestPadPattern((PadPatternPlayer*)self->patternPlayer, self->port, self->slot);
+        RequestPadPattern(self->patternPlayer, self->port, self->slot);
     }
     if (newMode == PAD_MODE_READY) {
         self->lastReadTimeBits = 0;
@@ -568,7 +568,7 @@ void StartPadRecordPattern(PadRecord* self, s32 pattern, f32 duration)
     if (self->patternsEnabledPtr == 0) return;
     if (self->connectionStep < PAD_STEP_VIBRATION) return;
     if (self->connectionMode != PAD_MODE_READY) return;
-    StartPadPatternFromTable((PadPatternPlayer*)self->patternPlayer, pattern, duration);
+    StartPadPatternFromTable(self->patternPlayer, pattern, duration);
 }
 
 LINKER_REMNANT(func_0016EC80);

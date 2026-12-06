@@ -14,6 +14,17 @@
 #include "placed_object.h"
 #include "shapes.h"
 
+// The collider's hook as InitColliderMeshMotion builds it: two vectors per vertex, and the three
+// vertex indices of each face. AdvanceColliderMeshMotion moves the vertices by them, and
+// AddContactVertexBlendVelocity blends a contact's vertices' velocities (none to skip).
+struct MeshMotion {
+    Vec4* velocity;
+    Vec4* accel;
+    struct Tri { s32 i[3]; } *tris;
+};
+
+struct MeshEdge;        // mesh_collision.h
+
 struct Collider;
 struct ActiveSetItem;   // active_set_solver.h
 struct BodyContact;
@@ -38,13 +49,13 @@ struct VectorConstraint {
 struct CollisionMesh {
     f32 radius;             // 0x00
     s32 vertCount;          // 0x04
-    void* verts;            // 0x08
+    Vec4* verts;            // 0x08
     s32 faceCount;          // 0x0C
-    void* faces;            // 0x10
+    MeshFace* faces;        // 0x10
     s32 edgeCount;          // 0x14: CollectEdgeContacts
-    void* edges;            // 0x18: edgeCount of them, 0x10 bytes each (two vertex indices first)
-    void* points;           // 0x1C: faceCount 16-byte points (CopyMeshTransformed)
-    void* words;            // 0x20: faceCount words (CopyMeshTransformed)
+    MeshEdge* edges;        // 0x18: edgeCount of them, 0x10 bytes each (two vertex indices first)
+    Vec4* points;           // 0x1C: faceCount 16-byte points (CopyMeshTransformed)
+    f32* words;             // 0x20: faceCount words (CopyMeshTransformed)
 };
 
 // A node of a mesh's BSP tree (ReadFaceTree): its face, whose plane splits space, then its back
@@ -97,7 +108,7 @@ struct ColliderSpan {
     s32 group;              // 0x4C: the collider's group the span is in, negative for none (FadeCameraObstructingParts)
     union {
         struct {
-            void* entryFace;   // 0x50: the face crossed at the entry (CollectTreeNodeSpans)
+            MeshFace* entryFace; // 0x50: the face crossed at the entry (CollectTreeNodeSpans)
             void* exitFace;    // 0x54: and at the exit, which a following span must share to extend it
         };
         f32 param[2];       // 0x50: the entry and exit along the second segment of a span between two (IntersectSegmentWithCapsule)
@@ -249,7 +260,7 @@ struct Collider : PlacedObject {
                             // the segment a part moved along this frame (collider_contact.cpp)
     CollisionMesh mesh;     // 0x380: the collision mesh as loaded
     CollisionMesh meshCopy; // 0x3A4: the object's own (the same, or a copy of mesh)
-    void* hook;             // 0x3C8: slot 27 calls AdvanceColliderMeshMotion while it is set
+    MeshMotion* hook;       // 0x3C8: slot 27 calls AdvanceColliderMeshMotion while it is set
     f32 sphereRadius;       // 0x3CC: mesh.radius at load
     f32 outerRadius;        // 0x3D0: mesh.radius at load
     f32 boundsRadius;       // 0x3D4: grown with outerRadius by an attached set's swing (UpdateAttachedSetBounds)

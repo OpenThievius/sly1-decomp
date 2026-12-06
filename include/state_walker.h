@@ -23,7 +23,7 @@ struct StateWalker {
     StateWalker* worldNext; // 0x10: in World::walkerHandles (offset 0x10; FindObjectHandle walks it)
     u8 pad14[0x18 - 0x14];
     StateGraph* owner;      // 0x18: CreateStateWalker's first argument; GetStateWalkerTargetKey, TeleportStateWalker
-    void* object;           // 0x1C: the second: the object it drives, its key in the graph's list
+    BaseObject* object;     // 0x1C: the second: the object it drives, its key in the graph's list
     s32 playerFlags;        // 0x20: the fourth
     AnimationPlayer* player; // 0x24: what plays the current edge's animation (StartNextStateWalkerEdge); a
                              // message from it names it as its source (HandleModeWalkerNotification)

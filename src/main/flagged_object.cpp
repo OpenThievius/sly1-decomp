@@ -210,12 +210,12 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
     if (node != 0) {
         do {
             if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE_OBJECT)) {
-                self->objsB[self->countB++] = node;
+                self->objsB[self->countB++] = (BaseObject*)node;
             } else {
                 if (!IsObjectOfKind((BaseObject*)node, CLASS_ANIMATION)) {
                     goto nextChild;
                 }
-                self->objsA[self->countA++] = node;
+                self->objsA[self->countA++] = (BaseObject*)node;
             }
             ResolveAndStartObject((BaseObject*)node);
 nextChild:
@@ -235,13 +235,13 @@ void ResolveListIds(FlaggedObject* self)
     for (i = 0; i < self->nIdsA; i++) {
         void* found = FindFirstObjectByIdMode4(self->world, self->idsA[i], self);
         if (found != 0) {
-            self->objsA[self->countA++] = found;
+            self->objsA[self->countA++] = (BaseObject*)found;
         }
     }
     for (i = 0; i < self->nIdsB; i++) {
         void* found = FindFirstObjectByIdMode4(self->world, self->idsB[i], self);
         if (found != 0) {
-            self->objsB[self->countB++] = found;
+            self->objsB[self->countB++] = (BaseObject*)found;
         }
     }
 }
@@ -253,9 +253,9 @@ void StartFlaggedObject(FlaggedObject* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->countA; i++)
-        ResolveAndStartObject((BaseObject*)self->objsA[i]);
+        ResolveAndStartObject(self->objsA[i]);
     for (s32 i = 0; i < self->countB; i++)
-        ResolveAndStartObject((BaseObject*)self->objsB[i]);
+        ResolveAndStartObject(self->objsB[i]);
     // Without a child id, the child is the last child of kind 0x74, known by its alias id or its
     // own id
     if (self->childId == -1) {
@@ -267,7 +267,7 @@ void StartFlaggedObject(FlaggedObject* self)
                 self->childId = GetAliasId((BaseObject*)obj);
                 if (self->childId == -1)
                     self->childId = ((BaseObject*)obj)->id;
-                self->child = obj;
+                self->child = (BaseObject*)obj;
             }
         }
         g_activeListFrames = (ListFrame*)it.prev;
@@ -276,7 +276,7 @@ void StartFlaggedObject(FlaggedObject* self)
     }
     // The state walker starts unraised, or goes straight to already raised when the flag is set
     if (self->stateGraph != 0) {
-        self->handle = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, FLAGGED_STATE_UNRAISED, 0);
+        self->handle = (StateWalker*)CreateStateWalker(self->stateGraph, self, FLAGGED_STATE_UNRAISED, 0);
 
         if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) != 0)
             SetStateWalkerTarget(self->handle, FLAGGED_STATE_ALREADY_RAISED);
@@ -293,10 +293,10 @@ void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
     self->flagIndex = ownFlagIndex;
     self->ordinal = ownOrdinal;
     for (s32 i = 0; i < self->countA; i++) {
-        self->objsA[i] = CreateObjectCopy((BaseObject*)self->objsA[i], self->world, self);
+        self->objsA[i] = CreateObjectCopy(self->objsA[i], self->world, self);
     }
     for (s32 j = 0; j < self->countB; j++) {
-        self->objsB[j] = CreateObjectCopy((BaseObject*)self->objsB[j], self->world, self);
+        self->objsB[j] = CreateObjectCopy(self->objsB[j], self->world, self);
     }
 }
 
@@ -369,7 +369,7 @@ void RaiseObjectFlag(FlaggedObject* self)
     // The snapshot names the outermost alias of the object's tree when its child is inside it
     s32 aliasId = -1;
     SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
-    if (IsObjectDescendantOf((BaseObject*)self->child, self)) {
+    if (IsObjectDescendantOf(self->child, self)) {
         for (BaseObject* node = self; node != 0; node = node->parent) {
             ObjectAlias* alias = node->alias;
             if (alias != 0) {

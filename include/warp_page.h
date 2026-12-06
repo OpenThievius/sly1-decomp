@@ -11,6 +11,8 @@
 
 #include "placed_object.h"
 #include "shapes.h"
+
+struct PlayingSound;    // playing_sound.h
 struct AnimationPlayer;
 struct Camera;
 
@@ -42,9 +44,9 @@ enum WarpPageOpenKind {
 // speed at random from a range.
 struct WarpEntry {
     Animation* animation;   // 0x00: the animation SetWarpPageMode plays when the page opens on it
-    void* availableObject;  // 0x04: an object SetWarpPageMode starts with weight f08
+    PlacedObject* availableObject; // 0x04: an object SetWarpPageMode starts with weight f08
     f32 availableLevel;     // 0x08
-    void* cursorObject;     // 0x0C: another, with weight f10
+    PlacedObject* cursorObject; // 0x0C: another, with weight f10
     f32 cursorLevel;        // 0x10
     s32 firstAnchor;        // 0x14: the anchor object used when flag is 0
     s32 secondAnchor;       // 0x18: the anchor object used when flag is nonzero
@@ -67,7 +69,7 @@ struct WarpPage : PlacedObject {
     Animation* openAnimation; // 0x2E4: the animation of the page opening (SetWarpPageMode)
     Animation* closeAnimation; // 0x2E8: the one of it closing; its start events of kind 10 name objects AnnouncePendingWarpEntry restarts
     AnimationPlayer* closePlayer; // 0x2EC: the player ReplaceAnimationPlayer starts
-    void* entryPlayer;      // 0x2F0: its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
+    AnimationPlayer* entryPlayer; // 0x2F0: its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
     s32 slot;               // 0x2F4: 1..5 by id, else the value in the global block at +0x19D8
     WarpEntry entries[WARP_ENTRY_COUNT]; // 0x2F8
     s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)
@@ -75,7 +77,7 @@ struct WarpPage : PlacedObject {
     Vec4 smoothPoint;       // 0x540: the marker's point, eased towards targetPoint
     Vec4 targetPoint;       // 0x550: the selected entry's first anchor in the page's frame
     s32 warpChosen;         // 0x560: set once the player has confirmed a warp
-    void* sound;            // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
+    PlayingSound* sound;    // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
     u8 pad568[0x570 - 0x568];
 };
 

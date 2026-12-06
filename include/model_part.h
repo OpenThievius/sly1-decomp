@@ -98,7 +98,7 @@ struct ModelPart {
     ModelStrip* strips;     // 0x5C
     s32 nmorphs;            // 0x60
     ModelMorph* morphs;     // 0x64
-    void* matrix;           // 0x68: a matrix the transform is multiplied by
+    Mat4A* matrix;          // 0x68: a matrix the transform is multiplied by
     HeldItemSparkle* sparkle; // 0x6C: the sparkle that has taken hold of its object (SetObjectTreeRecordsValue); its sprite lights the part
 };
 // A part's state (partStates, 0x28 bytes each).

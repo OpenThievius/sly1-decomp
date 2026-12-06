@@ -66,8 +66,8 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
     // The pair's flag byte, at both orders in the table
     s32 indexA = a - w->tables;
     s32 indexB = b - w->tables;
-    u8* flagsAB = (u8*)w->tablePairFlags + (indexA << 8) + indexB;
-    u8* flagsBA = (u8*)w->tablePairFlags + (indexB << 8) + indexA;
+    u8* flagsAB = w->tablePairFlags + (indexA << 8) + indexB;
+    u8* flagsBA = w->tablePairFlags + (indexB << 8) + indexA;
     u8 pairFlags = (set | *flagsAB) & ~clr;
     *flagsBA = pairFlags;
     *flagsAB = pairFlags;
@@ -163,7 +163,7 @@ void AddColliderToSweepAxes(World* self, void* collider)
     s32 axesLeft = SWEEP_AXIS_COUNT - 1;
     do {
         axesLeft--;
-        SweepEntry* entry = (SweepEntry*)((u8*)self->sweepAxes + axisOffset + self->bodyCount * bodyEntriesSize);
+        SweepEntry* entry = (SweepEntry*)(self->sweepAxes + axisOffset + self->bodyCount * bodyEntriesSize);
         axisOffset += SWEEP_AXIS_ENTRIES * sizeof(SweepEntry);
         entry->bound = minBound;
         entry->end = 0;
@@ -189,7 +189,7 @@ void RemoveColliderFromSweepAxes(World* self, void* owner)
     SweepEntry* start;
 
     for (axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
-        entries = (SweepEntry*)((u8*)self->sweepAxes + axis * (SWEEP_AXIS_ENTRIES * sizeof(SweepEntry)));
+        entries = (SweepEntry*)(self->sweepAxes + axis * (SWEEP_AXIS_ENTRIES * sizeof(SweepEntry)));
         cur = entries;
         for (;;) {
             if (cur->body != owner) {
@@ -229,7 +229,7 @@ void SortSweepAxes(World* self)
     s32 axis = 0;
     u8 overlapBit = CONTACT_PAIR_OVERLAP_AXIS0;
     for (; axis < SWEEP_AXIS_COUNT; axis++) {
-        SweepEntry* entries = (SweepEntry*)((u8*)self->sweepAxes + axis * axisSize);
+        SweepEntry* entries = (SweepEntry*)(self->sweepAxes + axis * axisSize);
         SweepEntry* entry = entries;
         f32 highest = *entry->bound;
         entry++;

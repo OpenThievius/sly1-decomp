@@ -942,7 +942,7 @@ void SetPickupState(Pickup* self, s32 state)
     if (event != -1) {
         void* walker = self->host;
         if (walker == 0) {
-            void* made = CreateStateWalker((StateGraph*)(self->stateGraph), self, event, 0);
+            void* made = CreateStateWalker(self->stateGraph, self, event, 0);
             self->host = made;
             if (0.0f < self->walkerTimeOffset) {
                 AdvanceStateWalkerTime((StateWalker*)made, self->walkerTimeOffset);
@@ -1045,7 +1045,7 @@ void AwardLuckyCharm(World* world)
         charm->desc02()->setSpin(charm, &g_zeroVector);
         charm->desc02()->setState(charm, PICKUP_STATE_ORBITING);
         charm->motionVel = g_awardedCharmVelocity;
-        QueryValueListMask((ValueListObject*)world->valueListObject, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
+        QueryValueListMask(world->valueListObject, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
     }
 }
 
@@ -1368,7 +1368,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         f32 lift = RandomFloatInRange(g_scatterLiftRange[0], g_scatterLiftRange[1]);
         ComputePolarOffset(motionVel, angle, speed, lift);
         angle += angleStep;
-        QueryValueListMask((ValueListObject*)self->valueListObject, pickup->boundRadius, (u128*)&pickup->worldPos, &pickup->visibilityMask);
+        QueryValueListMask(self->valueListObject, pickup->boundRadius, (u128*)&pickup->worldPos, &pickup->visibilityMask);
     }
     PopBackMemoryMark();
     return count;

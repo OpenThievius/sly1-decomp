@@ -670,7 +670,7 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
         Vec4 deepest;
         Vu0::Q(deepest) = Vu0::Q(g_zeroVector);
         f32 deepestDot = F32_MAX;
-        for (Vec4* v = (Vec4*)shape->mesh.verts; v < end; v++) {
+        for (Vec4* v = shape->mesh.verts; v < end; v++) {
             Vu0::Q(vertex) = Vu0::Q(*v);
             f32 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(localNormal), Vu0::Vec::Of(vertex)));
             if (dot < deepestDot) {
@@ -1547,7 +1547,7 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
         Vec4 pos;
         u128 offset = Vu0::Rotate(turned, Vu0::Q(self->pos));
         Vu0::Set(pos, offset);
-        Vu0::Set(pos, Vu0::Add(offset, Vu0::Q(((PlacedObject*)self->host)->worldPos)));
+        Vu0::Set(pos, Vu0::Add(offset, Vu0::Q(self->host->worldPos)));
         Effect* flashEffect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, 0);
         if (flashEffect != 0) {
             flashEffect->vt->init(flashEffect, &pos, 1.0f, 0);
@@ -1570,7 +1570,7 @@ void DrawEmitterEffect(Effect* self, void* camera)
     Vec4 pos;
     Mat3 rot;
     Vu0::Q(pos) = Vu0::Rotate(self->rotation, Vu0::Q(self->pos));
-    Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(((PlacedObject*)self->host)->worldPos));
+    Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->host->worldPos));
     rot = g_identityMatrix;
     DrawEffectAt(self, (Camera*)camera, &pos, (f32 (*)[4])&rot);
 }
@@ -1923,7 +1923,7 @@ s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
 // its host and the record's kind flag (facesCamera).
 void CopyEffectSourceIds(Effect* self, EffectSpawnerRecord* src)
 {
-    self->host = src->found[1];
+    self->host = (PlacedObject*)src->found[1];
     self->facesCamera = src->kindFlag;
 }
 
@@ -1973,7 +1973,7 @@ void AttachHitMarkEffect(Effect* self, s32 markObject, void* other, Vec4* point,
             mark->objectBits = markObject;
             mark->life = 5.0f;
             mark->scaleCurve[2] = -size;
-            mark->host = other;
+            mark->host = (PlacedObject*)other;
             // Lie flat on the surface, at a random roll.
             basis.r[2] = *normal;
             BuildPerpendicularPair(normal, basis.r, &g_unitXVector, &g_unitZVector);
@@ -2035,7 +2035,7 @@ s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* nor
 void UpdateEffectUntilDetached(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
-    BaseObject* host = (BaseObject*)self->host;
+    BaseObject* host = self->host;
     if (host != 0) {
         if (IsObjectAttached(host) == 0) {
             RemoveEffect(self);
@@ -2052,8 +2052,8 @@ void DrawHitMarkEffect(Effect* self, void* camera)
         Mat3 rot;
     } world;
 
-    TransformPointBetweenFrames((PlacedObject*)self->host, 0, &self->pos, &world.pos);
-    TransformRotationBetweenFrames((PlacedObject*)self->host, 0, (Mat3*)self->rotation, &world.rot);
+    TransformPointBetweenFrames(self->host, 0, &self->pos, &world.pos);
+    TransformRotationBetweenFrames(self->host, 0, (Mat3*)self->rotation, &world.rot);
     DrawEffectAt(self, (Camera*)camera, &world.pos, (f32 (*)[4])&world.rot);
 }
 
@@ -2352,7 +2352,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
     EffectDraw draw;
     PlacedObject* model = (PlacedObject*)self->object;
     if (model != 0) {
-        TransformPointBetweenFrames((PlacedObject*)self->host, 0, &self->pos, &pos);
+        TransformPointBetweenFrames(self->host, 0, &self->pos, &pos);
         // Gone once its bounding sphere is outside one of the view's side planes.
         u128 radius = Vu0::ScalarAt(model->boundRadius);
         u128 ones = Vu0::Ones();
@@ -2421,7 +2421,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
     } else {
         self->turnAngle = self->turnAngle - TWO_PI;
     }
-    ((BaseObject*)self->source)->desc->removeFromParent((BaseObject*)self->source);
+    self->source->desc->removeFromParent((BaseObject*)self->source);
     self->source = 0;
 }
 
@@ -2490,7 +2490,7 @@ void UpdateDelayedEffect(Effect* self)
     }
     f32 age = g_gameClock.time - self->start;
     if (self->life < age) {
-        BaseObject* object = (BaseObject*)self->object;
+        BaseObject* object = self->object;
         object->desc->addToParent(object);
         RemoveEffect(self);
     }
@@ -2510,7 +2510,7 @@ void DrawDelayedEffect(Effect* self, void* camera)
 void ResolveEffectTarget(Effect* self, void* record)
 {
     EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
-    self->host = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->target);
+    self->host = (PlacedObject*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->target);
     self->messageRate = src->messageRate;
 }
 

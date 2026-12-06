@@ -11,6 +11,7 @@
 
 #include "common.h"
 #include "value_range.h"
+struct PadPatternPlayer; // pair_controller.cpp
 
 // The bits of a pad's button words (PadRecord::buttons, and flags and released for the buttons just
 // pressed and let go), as PollPadInput builds them: the first button byte of the pad's report in
@@ -119,7 +120,7 @@ struct PadRecord {
     u16 released;           // 0xAC: PollPadInput
     u8 pressure[0xBA - 0xAE]; // 0xAE: PollPadInput, GetPadButtonAnalog
     u8 padBA[0xBC - 0xBA];
-    void* patternPlayer;    // 0xBC: InitPadRecord, UpdatePadConnection, StartPadRecordPattern
+    PadPatternPlayer* patternPlayer; // 0xBC: InitPadRecord, UpdatePadConnection, StartPadRecordPattern
     union {
         s32 patternsEnabled; // 0xC0: InitPadRecord, UpdatePadConnection
         void* patternsEnabledPtr; // 0xC0: the same, tested as a pointer (StartPadRecordPattern)

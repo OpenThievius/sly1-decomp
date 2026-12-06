@@ -343,10 +343,10 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
             s32 popCaption = 1;
             Animation* animation;
             UnlockEpisodeMovie(choice);
-            animation = (Animation*)self->choiceAnimations[self->choice];
+            animation = self->choiceAnimations[self->choice];
             if (animation != 0) {
                 CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, 0);
-                animation = (Animation*)self->choiceAnimations[self->choice];
+                animation = self->choiceAnimations[self->choice];
             }
             // An animation with a scripted event leads on by itself; otherwise fade to the
             // episode's first level (level 0) when its entry has a key [inference: a key's words 1
@@ -470,7 +470,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
     if (self->node == 0) {
         return;
     }
-    if (((CurrentPlacedObject*)self->node)->walkers[0].walker == 0) {
+    if (self->node->walkers[0].walker == 0) {
         return;
     }
     // Keep the voice stream fed while it plays.
@@ -487,7 +487,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    CurrentPlacedObject* hideout = (CurrentPlacedObject*)self->node;
+    CurrentPlacedObject* hideout = self->node;
     StateWalker* walker = hideout->walkers[0].walker;
     if (hideout->pendingSequence != 0) {
         if (hideout->pendingSequence == hideout->sequences[0]) {
@@ -545,7 +545,7 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open)
         return;
     }
     if (open != 0) {
-        SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, CHOICE_KEY_WALK);
+        SetCurrentObjectChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {

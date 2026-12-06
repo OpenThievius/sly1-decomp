@@ -178,7 +178,7 @@ void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
     CopyCollider(self, other);
     self->flagIndex = ownFlagIndex;
     if (other->soundParams)
-        self->soundParams = CopyToFrontMemory(MASKED_SOUND_PARAMS_SIZE, other->soundParams);
+        self->soundParams = (ZoneSound*)CopyToFrontMemory(MASKED_SOUND_PARAMS_SIZE, other->soundParams);
 }
 
 // Slot 16: starts the placed object and queues AttachMaskedColliderChildren, so the children are
@@ -463,7 +463,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             }
             TransformPointBetweenFrames(self, 0, &self->scatterPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
-            ZoneSound* sound = (ZoneSound*)self->soundParams;
+            ZoneSound* sound = self->soundParams;
             if (sound != 0) {
                 StartSoundEffect(sound->sound, 0, 0, &self->worldPos, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
             } else {

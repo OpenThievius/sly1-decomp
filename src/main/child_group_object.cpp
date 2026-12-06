@@ -214,7 +214,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
 
     // Forget the objects of last frame.
     for (s32 i = 0; i < self->entryCount; i++) {
-        PlacedObject* hitObject = (PlacedObject*)self->entries[i].key;
+        PlacedObject* hitObject = self->entries[i].key;
         if (hitObject->root != 0) {
             SetContactPairFlags(self->world, self->contacts, ((Collider*)hitObject->root)->contacts, 0, CONTACT_PAIR_FORCED);
         }

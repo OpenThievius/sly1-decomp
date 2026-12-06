@@ -51,10 +51,10 @@ struct FollowerTuning {
 
 struct TargetFollower : Collider {
     FollowerStateGraph* stateGraph; // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
-    void* stateWalker;      // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
+    StateWalker* stateWalker; // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
     FollowableObject* followedObject; // 0x558: the class 0x2A object it follows (SetFollowedObject)
     ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
-    void* heightObject;     // 0x568: loaded (id 0x2F7)
+    BaseObject* heightObject; // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of f568
     ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (slot 16)
     f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
@@ -64,8 +64,8 @@ struct TargetFollower : Collider {
     s32 f584;               // 0x584: loaded (id 0x2FA)
     s32 f588;               // 0x588: loaded (id 0x2FB)
     s32 f58C;               // 0x58C: loaded (id 0x2FC)
-    void* lookTarget;       // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
-    void* trailObject;      // 0x594: CreateTypedRecord(0x73, ...)
+    BaseObject* lookTarget; // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
+    TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: -1 at set-up
     f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode)
     f32 heading;            // 0x5A0: read by slot 28 (BuildAxisAngleMatrix)

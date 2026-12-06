@@ -34,15 +34,15 @@ struct ObjectGatherer : Collider {
     f32 nextSoundTime;      // 0x55C: slot 0 (InitObjectGatherer) stores RandomGaussian of the clock
     s32 ring;               // 0x560: which of the found objects the ring is on (ApplyObjectGathererLodObject)
     s32 lowCount;           // 0x564: how many of lowObjects are filled (slot 10, LoadObjectGatherer)
-    void* lowObjects[16];   // 0x568: the found objects of ids 0x269..0x278
+    PlacedObject* lowObjects[16]; // 0x568: the found objects of ids 0x269..0x278
     s32 highCount;          // 0x5A8: how many of highObjects are filled
-    void* highObjects[16];  // 0x5AC: those of ids 0x279..0x287
-    void* lodObject;        // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
+    PlacedObject* highObjects[16]; // 0x5AC: those of ids 0x279..0x287
+    PlacedObject* lodObject; // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
     f32 ringStepInStateOne; // 0x5F0: how far the point moves before the ring advances in state 1
     f32 ringStepInStateTwo; // 0x5F4: the same in state 2
     void* group;            // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
                             //        object HandleObjectGathererObjectEvent sends a message to
-    void* companionObject;  // 0x5FC: the object turned on and off with the gatherer
+    PlacedObject* companionObject; // 0x5FC: the object turned on and off with the gatherer
     PackedS64 gathererLink; // 0x600: its link in the world's list of gatherers (World::objectGatherers' link offset)
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
     f32 idleTimeMax;        // 0x60C: 1.0 at set-up

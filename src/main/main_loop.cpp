@@ -390,7 +390,7 @@ void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
         self->target = 0;
         self->point = g_zeroVector;
     } else {
-        self->target = obj;
+        self->target = (BaseObject*)obj;
         self->hasTarget = 1;
         self->point = *src;
     }

@@ -6,10 +6,10 @@ void ReleaseBinocucomMarkers(PalBinocucomScreen* self, s32 markersOn, s32 remove
     if (markersOn == self->markersOn) return;
     for (s32 i = 0; i < self->markerCount; i++) {
         if (removeNow != 0) {
-            RemoveEffect((Effect*)self->markers[i].effect);
+            RemoveEffect(self->markers[i].effect);
             FillMemory(self->arrowGlow, 0, sizeof(self->arrowGlow));
         } else {
-            SetEffectPhase((Effect*)self->markers[i].effect, EFFECT_PHASE_FADE_OUT);
+            SetEffectPhase(self->markers[i].effect, EFFECT_PHASE_FADE_OUT);
         }
     }
     self->markerCount = 0;

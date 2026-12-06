@@ -6,7 +6,7 @@ void SetBinocucomState(PalBinocucomScreen* self, s32 mode);
 void EndBinocucomScreen(PalBinocucomScreen* self)
 {
     if (self->sequence != 0) {
-        SetStepSequenceState((StepSequence*)self->sequence, SEQUENCE_STATE_CLOSING);
+        SetStepSequenceState(self->sequence, SEQUENCE_STATE_CLOSING);
     } else {
         SetBinocucomState(self, BINOCUCOM_STATE_OFF);
     }

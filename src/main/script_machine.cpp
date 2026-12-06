@@ -2549,12 +2549,12 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
         }
     }
     // Push it on the world's list of scheduled calls
-    LookupScriptVariable((ScriptScope*)g_currentWorld->scriptScope, g_currentWorld->scopeVariableId, 0, &scheduled);
+    LookupScriptVariable(g_currentWorld->scriptScope, g_currentWorld->scopeVariableId, 0, &scheduled);
     if (scheduled.tag == SCRIPT_TAG_LIST) {
         entry->next = scheduled.node;
     }
     SetScriptValueChain(&scheduled, entry);
-    AssignScriptVariable((ScriptScope*)g_currentWorld->scriptScope, g_currentWorld->scopeVariableId, &scheduled);
+    AssignScriptVariable(g_currentWorld->scriptScope, g_currentWorld->scopeVariableId, &scheduled);
     return result;
 }
 

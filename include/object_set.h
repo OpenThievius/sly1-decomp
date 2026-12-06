@@ -19,7 +19,7 @@ struct ObjectSet : Collider {
     s32 keyCount;           // 0x55C: how many ids follow; AddObjectSetKey appends at keys[keyCount++]
     s32 keys[4];            // 0x560: the ids PostLoadObjectSet (slot 15) looks up in the world
     s32 foundCount;         // 0x570: how many objects were found
-    void* found[4];         // 0x574: the found objects (slots 15, 16, 73, 13: HandleObjectSetNotification compares
+    BaseObject* found[4];   // 0x574: the found objects (slots 15, 16, 73, 13: HandleObjectSetNotification compares
                             //        a message's key with each)
     void* memberGroup;      // 0x584: the fifth found object (slot 74 sends it a message); its
                             //        address is the record LoadObjectSet loads (FindOrBuildMemberGroup)

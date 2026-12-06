@@ -45,9 +45,6 @@
 #include "functions/pose_source.h"
 #include "functions/world.h"
 
-// A free slot of a world pool (FreeListPool): its first word links the next.
-struct FreeSlot { FreeSlot* next; };
-
 // A Shift-JIS code and the character it stands for (MapCharToCode reads the tables).
 struct SjisCharEntry { u16 code; u16 id; };
 
@@ -312,7 +309,7 @@ void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count)
     pool->head = slot;
     for (s32 i = 1; i < count; i++) {
         FreeSlot* prev = slot;
-        slot = (FreeSlot*)((u8*)pool->base + i * pool->size);
+        slot = (FreeSlot*)(pool->base + i * pool->size);
         prev->next = slot;
     }
     slot->next = 0;
@@ -322,7 +319,7 @@ void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count)
 void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
     s32 stride = (size + 7) & ~7;
-    pool->base = AllocateFrontMemory(stride * count);
+    pool->base = (u8*)AllocateFrontMemory(stride * count);
     BuildFreeList(pool, stride, count);
 }
 
@@ -331,7 +328,7 @@ void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
 void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
     s32 addr = (s32)AllocateFrontMemory(size * count + 0x30);
-    pool->base = (void*)((addr + 0x3F) & -0x40);
+    pool->base = (u8*)((addr + 0x3F) & -0x40);
     BuildFreeList(pool, size, count);
 }
 
@@ -340,7 +337,7 @@ LINKER_REMNANT(func_001B5E98);
 // Takes the first slot off the pool's free list, or gives back 0 when it is empty.
 void* PopFreeSlot(FreeListPool* pool)
 {
-    FreeSlot* slot = (FreeSlot*)pool->head;
+    FreeSlot* slot = pool->head;
     if (slot != 0) {
         pool->head = slot->next;
     }
@@ -365,8 +362,8 @@ void* PopZeroedFreeSlot(FreeListPool* pool)
 void PushFreeSlot(FreeListPool* pool, void* slot)
 {
     if (slot) {
-        ((FreeSlot*)slot)->next = (FreeSlot*)pool->head;
-        pool->head = slot;
+        ((FreeSlot*)slot)->next = pool->head;
+        pool->head = (FreeSlot*)slot;
     }
 }
 
@@ -454,7 +451,7 @@ void SpawnInitialStateWalker(StateGraph* self)
 StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playerFlags)
 {
     StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
-    walker->object = object;
+    walker->object = (BaseObject*)object;
     walker->vt = (void*)&g_stateWalkerMethods;
     walker->playerFlags = playerFlags;
     walker->speed = 1.0f;
@@ -799,7 +796,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
             self->player = 0;
             if (chosen->anim != 0)
             {
-                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, (BaseObject*)self->object, startTime, rate, self->playerFlags, &self->player);
+                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playerFlags, &self->player);
                 if (self->player != 0)
                 {
                     AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
@@ -865,7 +862,7 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 // Sends a message (kind, payload) to the walker's object and to each queued call on the walker's list.
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 {
-    BaseObject* object = (BaseObject*)self->object;
+    BaseObject* object = self->object;
     if (object != 0) {
         object->desc->sendNotification(object, kind, payload);
     }
@@ -1018,7 +1015,7 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
         return 0;
     }
     for (s32 i = 0; i < self->excludedCount; i++) {
-        if (IsObjectDescendantOf(ent, (BaseObject*)self->excludedObjects[i].obj) != 0) {
+        if (IsObjectDescendantOf(ent, self->excludedObjects[i].obj) != 0) {
             return 0;
         }
     }
@@ -1165,7 +1162,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
         } else {
             void* target = self->desc08()->selectTarget(self);
             if (target != 0) {
-                aim->target = target;
+                aim->target = (BaseObject*)target;
                 aim->point = g_zeroVector;
             } else {
                 aim->target = self;

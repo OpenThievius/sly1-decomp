@@ -42,7 +42,7 @@ struct CurrentPlacedObject : PlacedObject {
     ChoiceSequence* pendingSequence; // 0x308: chosen at set-up, run once by HandleSelectionCaptionInput
     u8 pad30C[0x310 - 0x30C];
     StateTrigger* levelObjects[5]; // 0x310: slot 2 of each open level's is called (SetupCurrentObjectChoices)
-    void* choiceAnimations[6]; // 0x324: by choice, played when it is confirmed (ConfirmCurrentObjectChoice)
+    Animation* choiceAnimations[6]; // 0x324: by choice, played when it is confirmed (ConfirmCurrentObjectChoice)
     ChoiceSequence* sequences[4]; // 0x33C: the candidates for pendingSequence
     u8 pad34C[0x350 - 0x34C];
 };

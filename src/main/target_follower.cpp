@@ -143,14 +143,14 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     ResolveObjectLinks(self, 2, (ObjectLink*)g_targetFollowerResolveLinks);
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_OBJECT_POOL, self);
-    ConvertPositionToWorld((BaseObject*)self->heightObject, &heightObjectPos);
+    ConvertPositionToWorld(self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
     if (self->followedObjectId != -1)
     {
         FollowObjectById(self, self->followedObjectId);
     }
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-    self->trailObject = CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, 0, 0x302, -1);
+    self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, 0, 0x302, -1);
 }
 
 // Remembers the id, finds that object and, if it exists, follows it and puts the follower on it,
@@ -240,7 +240,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
                 }
             } else {
                 Vec4 anchorPos;
-                ConvertPositionToWorld((BaseObject*)newest->anchor, &anchorPos);
+                ConvertPositionToWorld(newest->anchor, &anchorPos);
                 u128 toAnchor = Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos));
                 f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toAnchor, toAnchor)));
                 if (distance < 5.0f) {
@@ -272,7 +272,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
             if (self->launchPool != 0 && HasObjectPoolChoice(self->launchPool) != 0) {
                 void* target = ChooseEntryTableObject(self->followedObject->tuneObject);
                 if (target != 0) {
-                    self->lookTarget = target;
+                    self->lookTarget = (BaseObject*)target;
                     mode = FOLLOWER_MODE_LAUNCH;
                     break;
                 }
@@ -344,7 +344,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     Vec4 launchPos;
     Mat3 launchRot;
     // The look target, and where and how the chosen item leaves the pool.
-    GetObjectWorldPosition((BaseObject*)self->lookTarget, &targetPos);
+    GetObjectWorldPosition(self->lookTarget, &targetPos);
     ObjectPool* pool = self->launchPool;
     ContactListGlider* item = (ContactListGlider*)pool->chosenObject;
     ObjectPoolLaunch* launch = &pool->launch;
@@ -420,7 +420,7 @@ void PlaceTargetFollowerOnFollowed(TargetFollower* self)
     SetColliderAnchors(self, 3, 0, 3, 0);
     self->desc02()->setVelocity(self, &g_zeroVector);
     self->desc02()->setSpin(self, &g_zeroVector);
-    ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, (Vec4*)&anchorPos);
+    ConvertPositionToWorld(self->followedObject->anchor, (Vec4*)&anchorPos);
     anchorPos.z = anchorPos.z + self->heightOffset;
     self->desc02()->setPosition(self, (Vec4*)&anchorPos);
 }
@@ -433,7 +433,7 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     Vec4 target;
     Vec4 velocity;
     Vec4 toTarget;
-    ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, &target);
+    ConvertPositionToWorld(self->followedObject->anchor, &target);
     target.z = target.z + self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
     SetColliderAnchors(self, 0, 0, 3, 0);
@@ -524,7 +524,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         Vec4 anchorPos;
         Vec4 toAnchor;
         key = FOLLOWER_KEY_TURN;
-        ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, &anchorPos);
+        ConvertPositionToWorld(self->followedObject->anchor, &anchorPos);
         Vu0::Q(toAnchor) = Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(toAnchor.y, toAnchor.x);
         self->arrivalTime = F32_MAX;
@@ -542,13 +542,13 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
             self->lookTarget = self->trailObject;
             TransformObject* trail = (TransformObject*)self->trailObject;
             trail->pos = g_player->worldPos;
-            trail = (TransformObject*)self->trailObject;
+            trail = self->trailObject;
             trail->rot.r[0] = g_identityMatrix.r[0];
             trail->rot.r[1] = g_identityMatrix.r[1];
             trail->rot.r[2] = g_identityMatrix.r[2];
             self->trailCountdown = RandomIntInRange(1, 3);
         } else {
-            self->lookTarget = ChooseEntryTableObject(tune);
+            self->lookTarget = (BaseObject*)ChooseEntryTableObject(tune);
             self->trailCountdown--;
         }
         switch (tune->followerMode) {
@@ -562,7 +562,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
             key = FOLLOWER_KEY_LAUNCH_0;
             break;
         }
-        GetObjectWorldPosition((BaseObject*)self->lookTarget, &targetPos);
+        GetObjectWorldPosition(self->lookTarget, &targetPos);
         Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(toTarget.y, toTarget.x);
         break;
@@ -595,7 +595,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         key = FOLLOWER_KEY_IDLE;
         break;
     }
-    SetStateWalkerTarget((StateWalker*)self->stateWalker, key);
+    SetStateWalkerTarget(self->stateWalker, key);
 }
 
 // Makes follower the current target follower (a global).
@@ -690,9 +690,9 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
 {
     PostLoadPlacedObject(self);
     if (self->anchorId != -1) {
-        self->anchor = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
+        self->anchor = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
     } else {
-        self->anchor = (void*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
+        self->anchor = (BaseObject*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
     self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->tuneObjectId, self);
 }

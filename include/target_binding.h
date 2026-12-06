@@ -9,7 +9,7 @@
 
 struct TargetBinding {
     s32 key;                // 0x00
-    void* object;           // 0x04: the object a track with that key acts on, an object (CreateAnimationPlayer's, the caller's self in StartAnimationFromContext)
+    PlacedObject* object;   // 0x04: the object a track with that key acts on, an object (CreateAnimationPlayer's, the caller's self in StartAnimationFromContext)
 };
 
 #endif

@@ -5,7 +5,7 @@
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
     if (node->mode == 1 || node->mode == 2) {
-        ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = node;
+        ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = (StepSequence*)node;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         return;
     }

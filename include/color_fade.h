@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x60-byte record DrawScreenFill and UpdateColorFade (effect_spawner.cpp) take as the first
-// parameter (RemoveFromList takes it out of its list): an object at +0, three colors and the
+// parameter (RemoveFromList takes it out of its list): a method table at +0, three colors and the
 // times to go from the first to the second, hold the second and go to the third, then the
 // start time. Written for this project from what retail's code does (build/swarm/st3/groups.tsv,
 // g1786). The views end at 0x60; no code shows the size.
@@ -9,8 +9,11 @@
 
 #include "shapes.h"
 
+struct ColorFade;
+typedef void (*DrawHook)(ColorFade* self, void* camera, s32 transform);
+
 struct ColorFade {
-    void* obj;              // 0x00: an object (RunWorldFrameLists calls its table)
+    DrawHook* methods;      // 0x00: its method table (RunWorldFrameLists calls slot DRAW_HOOK_SLOT to draw it)
     u8 pad04[0x3C - 0x04];
     Rgba4 startColor;       // 0x3C: UpdateColorFade
     Rgba4 holdColor;        // 0x40

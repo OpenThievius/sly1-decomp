@@ -302,7 +302,7 @@ void UnregisterContactListObject(ContactListObject* self)
 {
     UnregisterCollider(self);
     if (self->animationPlayer != 0) {
-        StopAnimationPlayer((AnimationPlayer*)self->animationPlayer);
+        StopAnimationPlayer(self->animationPlayer);
         self->animationPlayer = 0;
     }
 }

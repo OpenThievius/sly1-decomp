@@ -567,7 +567,7 @@ void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src)
 // Calls slot 15 with the record's target, which looks like making the spawner a child of it.
 void ReparentEffectSpawnerToSource(EffectSpawner* self)
 {
-    self->desc->reparent(self, (BaseObject*)self->rec->target);
+    self->desc->reparent(self, self->rec->target);
 }
 
 // Post-load (slot 15): finds the objects the spawner names by id (its target, the two ends, a
@@ -584,7 +584,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         if (self->linkIds[0] != -1) {
             SpawnerLinkedObject* target = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkIds[0], self);
-            own->target = target;
+            own->target = (BaseObject*)target;
             if (target != 0) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
         }
         if (self->linkIds[1] != -1) {
@@ -595,12 +595,12 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         }
         if (self->id300 != -1) {
             SpawnerLinkedObject* kind3 = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->id300, self);
-            if (IsObjectOfKind((BaseObject*)kind3, CLASS_COLLIDER) != 0) own->found[2] = kind3;
+            if (IsObjectOfKind((BaseObject*)kind3, CLASS_COLLIDER) != 0) own->found[2] = (BaseObject*)kind3;
         }
         if (self->id30C != -1) {
             SpawnerLinkedObject* source = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->id30C, self);
             own->linkCount = source->value;
-            own->target = source->target;
+            own->target = (BaseObject*)source->target;
         }
     }
     ResolveSpawnRecordTargets((SpawnTargetRecord*)self->rec, (SpawnTargetOwner*)self);
@@ -951,7 +951,7 @@ spawn:
             self->rec->target = self;
         }
         SpawnEffectsFromRecord(n, self->rec, &slot);
-        self->rec->target = prev;
+        self->rec->target = (BaseObject*)prev;
     }
     // Draw a new rate at its interval.
     if (self->nextRateTime <= g_gameClock.time) {
@@ -1728,7 +1728,7 @@ void GenerateSpawnArrays(s32 count, void* record, sptr* out)
         ChooseSpawnPosition(&rec->shape, i, count, (Vec4*)out[0] + i, &axis);
         ChooseSpawnDirectionAndLifetime(&rec->placement, &ring, (s32)&rec->shape, i, (Vec4*)out[0] + i, &axis,
                       (Vec4*)out[1] + i, (f32*)out[2] + i, (f32*)out[3] + i);
-        SpawnFrame* frame = (SpawnFrame*)((EffectSpawnerRecord*)record)->frame;
+        SpawnFrame* frame = ((EffectSpawnerRecord*)record)->frame;
         if (frame != 0) {
             // The point turned and moved with the frame; its velocity turned, plus the frame's
             // velocity and the spin's sweep at the point.
@@ -1811,7 +1811,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
         Vu0::Set(rotated, neg.q);
         Vu0::Q(*(Vec4*)(i * 16 + second->out[1])) = negated;
     }
-    member->rec->target = saved;
+    member->rec->target = (BaseObject*)saved;
 }
 
 // Generates the arrays for a spawn of count effects from rec, then spawns them as individual
@@ -2199,7 +2199,7 @@ void ResolveRecordMemberTargets(RecordMember* self)
     if (self->memberTargetId != -1) {
         MemberTargetObject* memberTarget = (MemberTargetObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->memberTargetId, self);
         owned->linkCount = memberTarget->value;
-        owned->target = memberTarget->target;
+        owned->target = (BaseObject*)memberTarget->target;
     }
 
 reload:
@@ -2260,7 +2260,7 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     if (self->idB4 != -1) {
         third = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idB4, self);
         if (IsObjectOfKind((BaseObject*)third, CLASS_COLLIDER) != 0) {
-            owned->found[2] = third;
+            owned->found[2] = (BaseObject*)third;
         }
     }
 }

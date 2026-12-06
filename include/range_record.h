@@ -10,6 +10,8 @@
 #define RANGE_RECORD_H
 
 #include "placed_object.h"
+
+struct TextureRenderObject; // texture_render_object.h
 struct AnimRecord;
 struct FrameTarget;
 
@@ -31,7 +33,7 @@ struct RangeRecord {
     u8 pad64[0x70 - 0x64];
     u8 viewProjection[0x40]; // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet
     s32 textureObjectId;    // 0xB0: -1 at set-up; StartPlacedObject, SetRangeRecordCode
-    void* textureObject;    // 0xB4: StartPlacedObject
+    TextureRenderObject* textureObject; // 0xB4: StartPlacedObject
     RangeRecord* next;      // 0xB8: in World::rangeRecords (CollectRangeRecordsInReach walks it)
     u8 padBC[0xC0 - 0xBC];
     s32 packetQuads;        // 0xC0: the quadwords of the built packet (BuildRangeRecordPacket); 0 when it must be

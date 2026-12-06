@@ -44,7 +44,7 @@ struct CameraController {
     union {
         s32 value;          // 0x08: SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
         f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw
-        void* ptr;          // 0x08: g_onOffCameraControllerMethods's target (DeactivateOnOffCameraController clears it)
+        PlacedObject* ptr;  // 0x08: g_onOffCameraControllerMethods's target (DeactivateOnOffCameraController clears it)
     };
 };
 
@@ -81,7 +81,7 @@ struct TargetCameraController : CameraController {
     };
     f32 distanceFactor;     // 0x54: 0.5
     f32 sizeOverride;       // 0x58: -1.0
-    void* anchorObject;     // 0x5C: the object whose place GetCameraControllerTargetPoint reads, or 0
+    BaseObject* anchorObject; // 0x5C: the object whose place GetCameraControllerTargetPoint reads, or 0
 };
 typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
 
@@ -127,7 +127,7 @@ struct OnOffCameraController : CameraController {
 struct CameraControllerEntry {
     s32 key;                // 0x00: the entries are ordered by it (PushCameraController)
     CameraController* ctl;  // 0x04: the controller
-    void* target;           // 0x08: an object it works on (UpdateCamera calls its slot 73)
+    Collider* target;       // 0x08: an object it works on (UpdateCamera calls its slot 73)
     void* arg;              // 0x0C: passed to the controller's slots
 };
 

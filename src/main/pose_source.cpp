@@ -177,7 +177,7 @@ BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s
     object->scriptScope = GetScriptEntryScope(scriptId, (World*)world);
     AppendToList(GetHashedSlot(object->world, object->id), object);
     // Push it on the front of its class's chain.
-    object->nextById = (BaseObject*)object->world->objectsById[classIndex];
+    object->nextById = object->world->objectsById[classIndex];
     object->world->objectsById[classIndex] = object;
     object->desc->init(object);
     return object;

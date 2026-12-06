@@ -83,8 +83,8 @@ struct MoviePlayer {
     u8* picture;                // 0x5C: where a picture is decoded to
     RingBuffer videoRing;       // 0x60: the video data on its way to the IPU
     MovieStream stream;         // 0x80
-    void* uploadPacket;         // 0x114: the GS packet that uploads a picture (UploadMovieFrame)
-    void* drawPacket;           // 0x118: the GS packet that draws it (DrawMovieFrame)
+    u8* uploadPacket;           // 0x114: the GS packet that uploads a picture (UploadMovieFrame)
+    u8* drawPacket;             // 0x118: the GS packet that draws it (DrawMovieFrame)
     u8 pad11C[0x14];
     s32 frameSemaphore;         // 0x130: posted for each picture, which the decode thread sends
     volatile s32 threadStep;    // 0x134: the decode thread's step (0, 1, 2); FinishMovie waits for 0

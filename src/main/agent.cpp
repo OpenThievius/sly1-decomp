@@ -1135,7 +1135,7 @@ void UpdateAgentState(Agent* self)
             ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &heading, self->usesPitch ? &pitch : 0, &speed);
             SetAgentFacingAngles(self, heading, pitch);
         }
-        ScheduleItemTimeouts((StateResetGroup*)self->stateObject->group);
+        ScheduleItemTimeouts(self->stateObject->group);
         break;
     case AGENT_STATE_RETURN:
     case AGENT_STATE_GO_TO_SEARCH:
@@ -1313,7 +1313,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             GatherAnimationEventObjects(self->mainClip, self, &count, &list);
             while (i < count) {
                 BaseObject* object = list[i++];
-                RemoveFromSmallList((StateResetGroup*)((StateResetObject*)object)->group, (StateResetObject*)object);
+                RemoveFromSmallList(((StateResetObject*)object)->group, (StateResetObject*)object);
             }
             PopBackMemoryMark();
         }
@@ -1515,7 +1515,7 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
 
     if (self->desc05()->isImmuneToHit(self, req->kind) != 0) return 0;
     FillMemory(&event, 0, sizeof(event));
-    event.source = (PlacedObject*)req->source;
+    event.source = req->source;
     event.target = self;
     // A sink passes through; otherwise a child group object (class 0x3B and its subclasses)
     // hits as a projectile, anything else as a cane.
@@ -1952,7 +1952,7 @@ void SetAgentStateClip(Agent* self, s32 index, s32 value)
         if (value == -1) {
             slot->obj = 0;
         } else {
-            slot->obj = ResolveAgentClip(self, value);
+            slot->obj = (BaseObject*)ResolveAgentClip(self, value);
         }
     }
 }
@@ -1998,7 +1998,7 @@ void ResolveAgentClips(Agent* self)
     IdObjectSlot* slot = self->stateClips;
     for (s32 left = AGENT_CLIP_SLOT_COUNT - 1; left >= 0; left--, slot++) {
         if (slot->id != -1) {
-            slot->obj = ResolveAgentClip(self, slot->id);
+            slot->obj = (BaseObject*)ResolveAgentClip(self, slot->id);
             slot->id = -1;
         }
     }
@@ -2040,7 +2040,7 @@ void ResolveAgentSecondaryClips(Agent* self)
         IdObjectSlot* slot = &self->secondaryClips[i];
         if (slot->id != -1) {
             void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, slot->id, self);
-            slot->obj = clip;
+            slot->obj = (BaseObject*)clip;
             if (clip != 0) ResolveAndStartObject((BaseObject*)clip);
         }
     }
@@ -2167,7 +2167,7 @@ void PickAgentSecondaryTarget(Agent* self)
 // Script built-in: sets the decoy target, the first choice of SelectAgentTarget.
 void SetAgentDecoyTarget(Agent* self, void* value)
 {
-    self->decoyTarget = value;
+    self->decoyTarget = (BaseObject*)value;
 }
 
 // Slot 0x100 of the agent: the friction and bounce of a contact: fixed constants while contacts are
@@ -2620,9 +2620,9 @@ void GroupAnimationEventObjects(GuardSquad* self)
         for (j = 0; j < own->count; j++) {
             StateResetObject* node = own->items[j];
             if (node->group == 0) {
-                node->group = CreateStateResetGroup();
+                node->group = (StateResetGroup*)CreateStateResetGroup();
                 ((ItemTimeoutGroup*)node->group)->keeper = self;
-                AppendToSmallList((StateResetGroup*)node->group, node);
+                AppendToSmallList(node->group, node);
                 if (node->groupId != -1) {
                     for (k = i + 1; k < self->members.count; k++) {
                         GatheredStateResetObjects* later = &gathered[k];
@@ -2630,7 +2630,7 @@ void GroupAnimationEventObjects(GuardSquad* self)
                             StateResetObject* item = later->items[m];
                             if (item->groupId == node->groupId) {
                                 item->group = node->group;
-                                AppendToSmallList((StateResetGroup*)node->group, item);
+                                AppendToSmallList(node->group, item);
                             }
                         }
                     }
@@ -2794,7 +2794,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     // the target; leaving the search a random time before it gives the search up.
     switch (self->state) {
     case AGENT_SQUAD_STATE_ALERTED:
-        RemoveSoundLevelAndRecompute((SoundLevelEntry*)self->alertSoundLevel);
+        RemoveSoundLevelAndRecompute(self->alertSoundLevel);
         self->alertSoundLevel = 0;
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];

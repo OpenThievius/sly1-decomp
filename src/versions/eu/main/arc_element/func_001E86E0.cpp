@@ -13,7 +13,7 @@ void SetArcTarget(PalHeldItemSparkle* self, void* target)
     if (self->target == 0) {
         SetScreenElementByteText(&g_binocucomScreen, 0);
     }
-    self->target = target;
+    self->target = (IdLinkedObject*)target;
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
         if (self->target != 0) {

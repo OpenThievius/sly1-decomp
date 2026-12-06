@@ -321,8 +321,8 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, FaceTreeNode* tree, s32
     i--;
     s32 total = 0;
     s32 filled = 0;
-    MeshEdge* table = (MeshEdge*)self->meshCopy.edges;
-    Vec4* verts = (Vec4*)self->meshCopy.verts;
+    MeshEdge* table = self->meshCopy.edges;
+    Vec4* verts = self->meshCopy.verts;
 
     while (i >= 0) {
         MeshEdge* edge = &table[i];
@@ -347,14 +347,14 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTre
     MeshFace* face;
     s32 total = 0;
     s32 filled = 0;
-    Vec4* verts = (Vec4*)other->meshCopy.verts;
-    MeshFace* faces = (MeshFace*)other->meshCopy.faces;
+    Vec4* verts = other->meshCopy.verts;
+    MeshFace* faces = other->meshCopy.faces;
     // Mark the faces whose bounding sphere reaches the collider
     for (i = n; --i >= 0; ) {
         face = list[i].face;
         s32 index = face - faces;
-        f32 reach = self->sphereRadius + ((f32*)other->meshCopy.words)[index];
-        u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((Vec4*)other->meshCopy.points)[index]));
+        f32 reach = self->sphereRadius + other->meshCopy.words[index];
+        u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(other->meshCopy.points[index]));
         if (!(reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(offset, offset)))) {
             face->flags |= MESH_FACE_NEAR;
         }
@@ -586,7 +586,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
         for (j = 0; j < groupCounts[i]; j++) {
             MeshHit* group = groups[i][j];
             s32 key = keys[i][j];
-            Vec4* verts = (Vec4*)objs[0]->meshCopy.verts;
+            Vec4* verts = objs[0]->meshCopy.verts;
             Vec4* keyPoint = &verts[key];
             f32 best = -F32_MAX;
             MeshFace* bestFace = 0;
@@ -620,7 +620,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             for (c = group; c != 0; c = c->next) {
                 c->exitFace->flags &= ~MESH_FACE_SEEN;
             }
-            CreatePooledContact(objs[0], objs[1], keyPoint, &bestFace->normal, bestDot - bestFace->dist, CONTACT_KIND_VERTEX_FACE, &((Vec4*)objs[0]->meshCopy.verts)[key], bestFace, list);
+            CreatePooledContact(objs[0], objs[1], keyPoint, &bestFace->normal, bestDot - bestFace->dist, CONTACT_KIND_VERTEX_FACE, &objs[0]->meshCopy.verts[key], bestFace, list);
             for (h = group; h != 0; h = h->next) {
                 if (h->exitFace == bestFace) {
                     continue;
@@ -675,7 +675,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             MeshEdge* edge = hit->edge;
             for (s32 k = 0; k < counts[1]; k++) {
                 MeshHit* h = &hits[1][k];
-                MeshFace* faces = (MeshFace*)self->meshCopy.faces;
+                MeshFace* faces = self->meshCopy.faces;
                 if (h->entryFace == &faces[edge->face[0]] || h->entryFace == &faces[edge->face[1]] ||
                     h->exitFace == &faces[edge->face[0]] || h->exitFace == &faces[edge->face[1]]) {
                     goto next;
@@ -775,17 +775,17 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
     // Mark the faces (0x10) whose bounding sphere and plane the sphere reaches
     for (i = count; --i >= 0;) {
         face = list[i].face;
-        s32 index = face - (MeshFace*)mesh->faces;
-        f32* radii = (f32*)mesh->words;
+        s32 index = face - mesh->faces;
+        f32* radii = mesh->words;
         f32 reach = radius + radii[index];
-        f32 distSq = DistanceSquared(*center, ((Vec4*)mesh->points)[index]);
+        f32 distSq = DistanceSquared(*center, mesh->points[index]);
         if (reach * reach <= distSq) {
             continue;
         }
         f32 planeDist = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal))) - face->dist;
         Vu0::Vec s = Vu0::Vec::Scalar(-planeDist);
         Vu0::Vec p = Vu0::MulAddX(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal), s);
-        f32 edgeDist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(p, Vu0::Vec::Of(((Vec4*)mesh->points)[index])))) - radii[index];
+        f32 edgeDist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(p, Vu0::Vec::Of(mesh->points[index])))) - radii[index];
         edgeDist = edgeDist >? 0.0f;
         if (radius * radius < edgeDist * edgeDist + planeDist * planeDist) {
             continue;
@@ -1012,7 +1012,7 @@ void FindPartSupportPoint(Collider* part, Vec4* dir, Vec4* out, f32* outDot, f32
 {
     f32 best = Vu0::ToFloat(Vu0::Dot(Vu0::Q(part->worldPos), Vu0::Q(*dir)));
     if (part->meshCopy.vertCount > 0) {
-        Vec4* verts = (Vec4*)part->meshCopy.verts;
+        Vec4* verts = part->meshCopy.verts;
         Vu0::Q(*out) = Vu0::Q(part->worldPos);
         s32 i = part->meshCopy.vertCount; i--; for (; i >= 0; i--) {
             u128 p = Vu0::Q(verts[i]);

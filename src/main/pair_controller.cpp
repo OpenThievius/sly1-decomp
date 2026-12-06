@@ -503,7 +503,7 @@ void SetWalkerColliderState(WalkerCollider* self, s32 state)
 {
     s32 old = self->state;
     if (old == state) return;
-    void* animation = 0;
+    Animation* animation = 0;
     self->state = state;
     s32 walkerKey = -1;
     s32 stopSpawners = 0;
@@ -536,7 +536,7 @@ void SetWalkerColliderState(WalkerCollider* self, s32 state)
         else SetStateWalkerTarget(self->stateWalker, walkerKey);
     }
     if (animation) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, self, 0.0f, 1.0f, 1, (AnimationPlayer**)&self->stateAnimPlayer);
+        CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 1, (AnimationPlayer**)&self->stateAnimPlayer);
     }
     // Keep the loop sound when it is already the one playing, otherwise replace it
     if (self->stateSound) {
@@ -812,7 +812,7 @@ void ResolvePairControllerLinks(PairController* self)
         // The watched walker collider, the two paired-object templates and the optional
         // target, each told its controller
         void* watched = FindFirstObjectByIdMode4(g_currentWorld, self->watchedObjectId, self);
-        self->watchedObject = watched;
+        self->watchedObject = (WalkerCollider*)watched;
         ((WalkerCollider*)watched)->controller = self;
         PairedObject* firstTemplate = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->firstTemplateId, self);
         firstTemplate->controller = self;
@@ -964,7 +964,7 @@ s32 ChoosePairControllerState(PairController* self)
     u32 next = self->state;
     switch (next) {
     case PAIR_STATE_WAIT_WALKER:
-        if ((u32)((WalkerCollider*)self->watchedObject)->state <= WALKER_STATE_MOVING) next = PAIR_STATE_INTRO;
+        if ((u32)(self->watchedObject)->state <= WALKER_STATE_MOVING) next = PAIR_STATE_INTRO;
         break;
     case PAIR_STATE_INTRO:
         if (!self->link || self->link->state != STEP_SEQUENCE_PLAYING) next = PAIR_STATE_PLAYING;
@@ -997,7 +997,7 @@ static inline void ShowPairSequence(PairController* self, s32 sequenceId)
     void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, 0);
     self->link = (StepSequence*)sequence;
     if (sequence) {
-        g_binocucomScreen.sequence = sequence;
+        g_binocucomScreen.sequence = (StepSequence*)sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }
@@ -1063,7 +1063,7 @@ void SetPairControllerState(PairController* self, s32 state)
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
         break;
     case PAIR_STATE_DONE:
-        SetWalkerColliderState((WalkerCollider*)self->watchedObject, WALKER_STATE_EXITING);
+        SetWalkerColliderState(self->watchedObject, WALKER_STATE_EXITING);
         g_buttonHintElement.vt->hide(&g_buttonHintElement);
         break;
     }
@@ -1765,8 +1765,8 @@ s32 ChoosePairedObjectState(PairedObject* self)
         break;
     }
     case PAIRED_GRABBING: {
-        AnimationPlayer* grab = (AnimationPlayer*)self->activeHandle;
-        if (grab != 0 && grab->time < ((Animation*)self->attachAnimation)->length) {
+        AnimationPlayer* grab = self->activeHandle;
+        if (grab != 0 && grab->time < self->attachAnimation->length) {
             next = PAIRED_GRABBING;
             break;
         }
@@ -1809,17 +1809,17 @@ void SetPairedState(PairedObject* self, s32 mode)
 {
     TargetBinding buf[2];
     TargetBinding* binding;
-    void* animation;
-    void* stateGraph;
+    Animation* animation;
+    StateGraph* stateGraph;
 
     if (self->state == mode) return;
     if (self->activeHandle) {
-        StopAnimationPlayer((AnimationPlayer*)self->activeHandle);
+        StopAnimationPlayer(self->activeHandle);
         self->activeHandle = 0;
     }
-    if (self->soundHandle) {
-        DestroyStateWalker((StateWalker*)self->soundHandle);
-        self->soundHandle = 0;
+    if (self->graphWalker) {
+        DestroyStateWalker(self->graphWalker);
+        self->graphWalker = 0;
     }
     switch (self->state) {
     case PAIRED_LEAVING:
@@ -1850,11 +1850,11 @@ void SetPairedState(PairedObject* self, s32 mode)
         break;
     case PAIRED_GRABBING:
         AttachPairedPartner(self->controller, self);
-        binding->key = BINDING_KEY_PARTNER; binding->object = self->partner; binding++;
+        binding->key = BINDING_KEY_PARTNER; binding->object = (PlacedObject*)self->partner; binding++;
         animation = self->attachAnimation;
         break;
     case PAIRED_RETURNING: case PAIRED_DOCKING:
-        binding->key = BINDING_KEY_PARTNER; binding->object = self->partner; binding++;
+        binding->key = BINDING_KEY_PARTNER; binding->object = (PlacedObject*)self->partner; binding++;
         animation = self->pairedAnimation;
         break;
     case PAIRED_GRAPH_UNPAIRED:
@@ -1867,8 +1867,8 @@ void SetPairedState(PairedObject* self, s32 mode)
         animation = self->removeAnimation;
         break;
     }
-    if (animation) CreateAnimationPlayer((Animation*)animation, self, binding - buf, buf, 1, (AnimationPlayer**)&self->activeHandle, 0.0f, 1.0f);
-    if (stateGraph) self->soundHandle = CreateStateWalker((StateGraph*)stateGraph, self, -1, 1);
+    if (animation) CreateAnimationPlayer(animation, self, binding - buf, buf, 1, (AnimationPlayer**)&self->activeHandle, 0.0f, 1.0f);
+    if (stateGraph) self->graphWalker = CreateStateWalker(stateGraph, self, -1, 1);
 }
 
 // Handles an event on a paired object: damage knocks it into PAIRED_HIT from any active state (while
@@ -1963,8 +1963,8 @@ void StartHitTarget(HitTarget* self)
     if (self->scaledObject != 0) {
         self->spawnerInterval = self->scaledObject->delay;
     }
-    if (self->soundId != 0) {
-        self->soundHandle = (void*)CreateStateWalker((StateGraph*)self->soundId, self, -1, 0);
+    if (self->soundGraph != 0) {
+        self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 0);
     }
     SetHitTargetState(self, HIT_TARGET_UNTOUCHED);
     self->desc->removeFromParent(self);
@@ -2095,13 +2095,13 @@ void SetHitTargetState(HitTarget* self, s32 value)
     }
     self->state = value;
     self->stateTime = g_gameClock.time;
-    void* walker = self->soundHandle;
+    StateWalker* walker = self->soundWalker;
     if (walker != 0) {
         s32 stateKey = g_hitTargetStateIds[value];
         if (old == -1) {
-            TeleportStateWalker((StateWalker*)walker, stateKey);
+            TeleportStateWalker(walker, stateKey);
         } else {
-            SetStateWalkerTarget((StateWalker*)walker, stateKey);
+            SetStateWalkerTarget(walker, stateKey);
         }
     }
 }
@@ -2138,8 +2138,8 @@ void StartSoundStateObject(SoundStateObject* self)
 {
     ListFrame frame;
     StartPlacedObject(self);
-    if (self->soundId != 0) {
-        self->soundHandle = (void*)CreateStateWalker((StateGraph*)self->soundId, self, -1, 1);
+    if (self->soundGraph != 0) {
+        self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 1);
     }
     BaseObject* child = (BaseObject*)self->children.head;
     while (child != 0) {
@@ -2172,12 +2172,12 @@ void SetSoundStateObjectState(SoundStateObject* self, s32 state)
     s32 old = self->state;
     if (old == state) return;
     self->state = state;
-    void* walker = self->soundHandle;
+    StateWalker* walker = self->soundWalker;
     self->stateTime = g_gameClock.time;
     if (walker == 0) return;
     s32 sound = g_soundStateSoundIds[state];
-    if (old == -1) TeleportStateWalker((StateWalker*)walker, sound);
-    else SetStateWalkerTarget((StateWalker*)walker, sound);
+    if (old == -1) TeleportStateWalker(walker, sound);
+    else SetStateWalkerTarget(walker, sound);
 }
 
 // Slot 0 of the object creator: collider set-up, no state yet (-1), pinned in place.
@@ -2236,7 +2236,7 @@ void UpdateObjectCreator(ObjectCreator* self, f32 dt)
     }
     if (v == CREATOR_FLYING) {
         PairController* controller = self->controller;
-        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(((PlacedObject*)controller->watchedObject)->worldPos), Vu0::Q(self->created->worldPos)), g_unitXVector);
+        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->watchedObject->worldPos), Vu0::Q(self->created->worldPos)), g_unitXVector);
         f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->created->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_frameDt, &ramp, 0);
@@ -2255,11 +2255,11 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
 {
     if (self->state != idx) {
         if (self->activeHandle != 0) {
-            StopAnimationPlayer((AnimationPlayer*)self->activeHandle);
+            StopAnimationPlayer(self->activeHandle);
             self->activeHandle = 0;
         }
         self->state = idx;
-        void* animation = 0;
+        Animation* animation = 0;
         self->stateTime = g_gameClock.time;
         switch (idx) {
         case CREATOR_OPENING: {
@@ -2280,7 +2280,7 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
             break;
         }
         }
-        if (animation != 0) CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
+        if (animation != 0) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
     }
 }
 
@@ -2294,7 +2294,7 @@ s32 ChooseObjectCreatorState(ObjectCreator* self)
     case CREATOR_WAITING:
         break;
     case CREATOR_OPENING: {
-        AnimationPlayer* opening = (AnimationPlayer*)self->activeHandle;
+        AnimationPlayer* opening = self->activeHandle;
         if (opening == 0 || opening->anim->length <= opening->time) {
             next = CREATOR_FLYING;
         }

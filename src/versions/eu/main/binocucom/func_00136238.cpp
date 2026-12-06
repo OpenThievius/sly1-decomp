@@ -17,7 +17,7 @@ void SetBinocucomScreenOpen(PalBinocucomScreen* self, s32 open)
     void* textPoints[MAX_TEXT_POINTS];
     s32 count;
     if ((open != 0) != (self->open == 0)) return;
-    if (self->sequence != 0 && ((StepSequence*)self->sequence)->state == SEQUENCE_STATE_RUNNING) {
+    if (self->sequence != 0 && self->sequence->state == SEQUENCE_STATE_RUNNING) {
         if (open != 0) ResumeStreamVoice();
         else PauseStreamVoice();
     }

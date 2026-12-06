@@ -275,9 +275,9 @@ void TrackFollowedMeshVertexVelocities(TurningCollider* self)
 {
     Collider* other = self->followedMesh;
     if (other != 0) {
-        Vec4* src = (Vec4*)other->mesh.verts;
-        Vec4* cur = (Vec4*)self->mesh.verts;
-        Vec4* dst = *(Vec4**)self->hook;
+        Vec4* src = other->mesh.verts;
+        Vec4* cur = self->mesh.verts;
+        Vec4* dst = self->hook->velocity;
         for (s32 i = other->mesh.vertCount; --i >= 0; ) {
             Vec4 world;
             Vu0::Q(world) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*src)));
@@ -307,15 +307,15 @@ void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 
     } else {
         // Copy each vertex's world position (within 1 of every face plane unless all), zeroing its
         // speed
-        Vec4* vel = *(Vec4**)self->hook;
-        Vec4* out = (Vec4*)self->mesh.verts;
-        Vec4* in = (Vec4*)other->mesh.verts;
+        Vec4* vel = self->hook->velocity;
+        Vec4* out = self->mesh.verts;
+        Vec4* in = other->mesh.verts;
         changed = 0;
         for (s32 i = 0; i < other->mesh.vertCount; i++) {
             Vu0::Vec point = Vu0::Add(Vu0::Vec::Of(other->pos), Vu0::Rotate(other->rot, Vu0::Vec::Of(in[i])));
             if (all == 0) {
                 for (s32 j = 0; j < other->mesh.faceCount; j++) {
-                    MeshFace* face = &((MeshFace*)self->mesh.faces)[j];
+                    MeshFace* face = &self->mesh.faces[j];
                     if (Vu0::ToFloat(Vu0::Dot(point, Vu0::Vec::Of(face->normal))) - face->dist > 1.0f) {
                         goto nextVertex;
                     }
@@ -381,19 +381,19 @@ void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s3
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)&world);
     f32 lowZ = F32_MAX;
     for (; i < self->mesh.vertCount; i++) {
-        Vec4* vert = (Vec4*)self->mesh.verts + i;
+        Vec4* vert = self->mesh.verts + i;
         if (i == self->mesh.vertCount - 1) {
-            Vu0::Vec low = Vu0::Vec::Of(((Vec4*)self->mesh.verts)[lowest]);
+            Vu0::Vec low = Vu0::Vec::Of(self->mesh.verts[lowest]);
             Vu0::Q(depth) = Vu0::FromFloat(-self->probeDepth);
             Vu0::Q(*vert) = Vu0::MulAddX(low, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::Of(depth)).q;
             self->probeIndex = i;
-            Vec4* worldVert = (Vec4*)self->meshCopy.verts + i;
+            Vec4* worldVert = self->meshCopy.verts + i;
             self->probeVertex = worldVert;
             TransformByMatrixWithW((const Quad16*)&world, vert, 1.0f, worldVert);
         } else if (vert->z < lowZ) {
             lowZ = vert->z;
             lowest = i;
-            self->lowestVertex = ((Vec4*)self->meshCopy.verts + i);
+            self->lowestVertex = (self->meshCopy.verts + i);
         }
     }
 }
@@ -569,7 +569,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
         f32 depth = contact->depth;
         u128 endPoint = Vu0::Q(contact->end[side].point);
         f32 reach = (depth + 1.0f) / weight;
-        f32 ground = ((Vec4*)self->mesh.verts)[self->probeIndex].z + 10.0f;
+        f32 ground = self->mesh.verts[self->probeIndex].z + 10.0f;
         f32 lift = ground >? reach;
         Vu0::Q(contact->end[side].point) = Vu0::MulAddX(endPoint, Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-lift));
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(contact->end[0].point), Vu0::Q(contact->end[1].point));

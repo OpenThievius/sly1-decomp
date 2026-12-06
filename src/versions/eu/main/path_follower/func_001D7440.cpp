@@ -55,7 +55,7 @@ void StartPathFollower(PathFollower* self)
         void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, 7, self);
         if (partner != 0) {
             self->data.pickupReachRadius = 200.0f;
-            self->partner = partner;
+            self->partner = (Agent*)partner;
             self->data.pickupReachObject = (PlacedObject*)partner;
         }
     }

@@ -440,7 +440,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
 s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec4* offset)
 {
     CollisionMesh* mesh = &collider->meshCopy;
-    MeshFace* faces = (MeshFace*)mesh->faces;
+    MeshFace* faces = mesh->faces;
     MeshFace* faceA = &faces[edge->face[0]];
     MeshFace* faceB = &faces[edge->face[1]];
     MeshFace* flat;
@@ -451,7 +451,7 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec
     } else {
         return 0;
     }
-    Vec4* verts = (Vec4*)mesh->verts;
+    Vec4* verts = mesh->verts;
     Vec4 edgeDir;
     Vec4 normal;
     u128 endB = Vu0::Q(verts[edge->y]);
@@ -535,7 +535,7 @@ typedef char check_LedgeScratch[sizeof(LedgeScratch) == 0x100 ? 1 : -1];
 static inline void AddFaceEdgeOffset(Collider* self, Collider* part, MeshEdge* edge, LedgeScratch& scratch, u128& sum, s32& found)
 {
     if (ComputeLedgeEdgeOffset(self, part, edge, &scratch.edgeOffset) != 0) {
-        Vec4* verts = (Vec4*)part->meshCopy.verts;
+        Vec4* verts = part->meshCopy.verts;
         if (CollectTreeNodeSpans(self->tree.nodes, verts + edge->x, verts + edge->y, 0, 2, &scratch.span) > 0) {
             found = 1;
             sum = Vu0::Add(sum, Vu0::Q(scratch.edgeOffset));
@@ -557,7 +557,7 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         CollisionMesh* mesh = &part->meshCopy;
         u128 sum = Vu0::Q(g_zeroVector);
         s32 found = 0;
-        s32 vertex = (Vec4*)feature - (Vec4*)mesh->verts;
+        s32 vertex = (Vec4*)feature - mesh->verts;
         s32 edgeCount = CollectEntriesForKey(mesh, &part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, scratch.vertexEdges);
         for (s32 i = 0; i < edgeCount; i++) {
             if (ComputeLedgeEdgeOffset(self, part, scratch.vertexEdges[i], &edgeOffset) != 0) {
@@ -834,7 +834,7 @@ void SendDiveLandingEvents(Player* self)
         ev.source = self;
         ev.target = collider;
         if (collider->meshCopy.vertCount > 0) {
-            ev.pos = ((Vec4*)collider->meshCopy.verts)[RandomIntInRange(0, collider->meshCopy.vertCount - 1)];
+            ev.pos = collider->meshCopy.verts[RandomIntInRange(0, collider->meshCopy.vertCount - 1)];
         } else {
             ev.pos = collider->worldPos;
         }

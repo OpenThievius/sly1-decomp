@@ -19,8 +19,8 @@ struct SoundStateObject : Collider {
     s32 state;      // 0x550: -1 at set-up (InitSoundStateObject)
     f32 stateTime;  // 0x554: the time of the last state change (SetSoundStateObjectState)
     PairController* controller; // 0x558: the pair controller that keeps it in its lists (ResolvePairControllerLinks); no reader
-    void* soundId;  // 0x55C: the sound's id (slot 16 starts it)
-    void* soundHandle; // 0x560: the sound's handle (CreateStateWalker)
+    StateGraph* soundGraph; // 0x55C: the graph of its sound states (slot 16 starts a walker on it)
+    StateWalker* soundWalker; // 0x560: that walker (CreateStateWalker); SetSoundStateObjectState moves it to each state's sound
     BaseObject* anchorChild; // 0x564: the first child of kind 0x7E (slot 16)
     union {
         PackedWord8 keptBytes;  // 0x568: kept across slot 9 (CopySoundStateObject)

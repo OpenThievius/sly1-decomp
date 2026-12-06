@@ -256,7 +256,7 @@ void PostLoadObjectSet(ObjectSet* self)
     for (i = 0; i < self->keyCount; i++) {
         void* member = FindFirstObjectByIdMode4(self->world, self->keys[i], self);
         if (member != 0) {
-            self->found[self->foundCount++] = member;
+            self->found[self->foundCount++] = (BaseObject*)member;
         }
     }
 }
@@ -474,19 +474,19 @@ void StartStateWalkerGroup(StateWalkerGroup* self)
         if (object != 0) {
             u32 count = self->objectCount;
             if (count < STATE_WALKER_GROUP_MAX) {
-                self->objects[count] = (void*)object;
+                self->objects[count] = (StateWalkerObject*)object;
                 self->objectCount = count + 1;
             }
         }
     }
     s32 startKey = (g_currentEpisode->flags & self->flagMask) ? STATE_WALKER_GROUP_KEY_SET : STATE_WALKER_GROUP_KEY_UNSET;
     for (i = 0; i < self->objectCount; i++) {
-        object = (StateWalkerObject*)self->objects[i];
-        object->walker = CreateStateWalker((StateGraph*)object->stateGraph, object, -1, 0);
-        SetStateWalkerTarget((StateWalker*)object->walker, startKey);
+        object = self->objects[i];
+        object->walker = CreateStateWalker(object->stateGraph, object, -1, 0);
+        SetStateWalkerTarget(object->walker, startKey);
     }
-    self->walker = CreateStateWalker((StateGraph*)self->graph, self, -1, 0);
-    SetStateWalkerTarget((StateWalker*)self->walker, startKey);
+    self->walker = CreateStateWalker(self->graph, self, -1, 0);
+    SetStateWalkerTarget(self->walker, startKey);
 }
 
 // Sets the episode flag the group follows: bit number bit + 1.
@@ -1400,9 +1400,9 @@ void LoadObjectGatherer(ObjectGatherer* self, BufferedStream* stream)
         if (ringObject != 0) {
             ResolveAndStartObject((BaseObject*)ringObject);
             if (id < GATHERER_HIGH_RING_FIRST_ID) {
-                self->lowObjects[self->lowCount++] = ringObject;
+                self->lowObjects[self->lowCount++] = (PlacedObject*)ringObject;
             } else {
-                self->highObjects[self->highCount++] = ringObject;
+                self->highObjects[self->highCount++] = (PlacedObject*)ringObject;
             }
         }
     }
@@ -1695,7 +1695,7 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
     BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)transform);
     switch (self->state) {
     case GATHERER_STATE_IDLE:
-        obj = (PlacedObject*)self->lodObject;
+        obj = self->lodObject;
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     case GATHERER_STATE_WANDER: {
@@ -1706,7 +1706,7 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
             self->ring = (self->ring + 1) % self->lowCount;
             Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
         }
-        obj = (PlacedObject*)self->lowObjects[self->ring];
+        obj = self->lowObjects[self->ring];
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
@@ -1718,7 +1718,7 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
             self->ring = (self->ring + 1) % self->highCount;
             Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
         }
-        obj = (PlacedObject*)self->highObjects[self->ring];
+        obj = self->highObjects[self->ring];
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
@@ -1795,11 +1795,11 @@ void SetObjectGathererSuspended(ObjectGatherer* self, s32 suspend)
 {
     if (suspend != 0) {
         RemoveFromList(&self->world->objectGatherers, self);
-        ((BaseObject*)self->companionObject)->desc->removeFromParent((BaseObject*)self->companionObject);
+        self->companionObject->desc->removeFromParent(self->companionObject);
     } else {
         Quad4 hidingPoint;
         AppendToList(&self->world->objectGatherers, self);
-        ((BaseObject*)self->companionObject)->desc->addToParent((BaseObject*)self->companionObject);
+        self->companionObject->desc->addToParent(self->companionObject);
         GetGathererHidingPoint(self, (Vec4*)&hidingPoint);
         PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&hidingPoint, (Vec4*)&g_unitZVector);
     }
@@ -1829,7 +1829,7 @@ void SetObjectGathererState(ObjectGatherer* self, s32 state)
         SetObjectGathererSuspended(self, 0);
         self->candidate = 0;
     }
-    ((PlacedObject*)self->companionObject)->visibilityMask = 14;
+    self->companionObject->visibilityMask = 14;
     self->modeEndTime = g_gameClock.time;
     switch (state) {
     case GATHERER_STATE_IDLE:
@@ -1959,9 +1959,9 @@ void StartAimBlendGrid(AimBlendGrid* self)
 {
     s32 i;
     StartObject(self);
-    self->rootObject = FindFirstObjectByIdMode4(self->world, self->rootObjectId, self);
+    self->rootObject = (Collider*)FindFirstObjectByIdMode4(self->world, self->rootObjectId, self);
     if (self->rootObject == 0) return;
-    self->sampledObject = FindFirstObjectByIdMode1(self->world, self->sampledObjectId, self->rootObject);
+    self->sampledObject = (PlacedObject*)FindFirstObjectByIdMode1(self->world, self->sampledObjectId, self->rootObject);
     if (self->sampledObject == 0) return;
     // Combine the 24 slot animations into one blend.
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
@@ -1971,7 +1971,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         if (slotObject != 0) slotObject->vtbl[7](slotObject);
     }
     ComputeWrappedDeltas(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, timePairs), 2, g_aimBlendGridMarkers);
-    BuildCombinedBlendAnimation((Collider*)self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridPairOffsets, g_aimBlendGridPairCounts, (RuntimeAnimation**)&self->blendAnimation);
+    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridPairOffsets, g_aimBlendGridPairCounts, (RuntimeAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* flaggedObject = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
     if (flaggedObject != 0) SetBlendEntryRecordFlag(self->blendAnimation, flaggedObject);
@@ -1982,7 +1982,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
     f32* weight = weights;
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
     SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
-    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
+    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, self->sampledObject, self->rootObject, 1,
                   (Vec4*)&self->blendPoint, 0, 0, 0);
     self->sampleTime = self->blendAnimation->sequences->pairs[1].a;
     if (self->hasSecondVector != 0) {
@@ -1991,7 +1991,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         weight = weights;
         for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
         SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
-        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, (PlacedObject*)self->sampledObject, (PlacedObject*)self->rootObject, 1,
+        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, self->sampledObject, self->rootObject, 1,
                       (Vec4*)&self->originPoint, 0, 0, 0);
     } else {
         self->originPoint = self->blendPoint;
@@ -2019,7 +2019,7 @@ void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
         for (j = 0; j < 3; j++) {
             face[j] = cell->corner[(i + j + 1) % 4];
         }
-        Vec4* gridPoints = (Vec4*)self->mesh.verts;
+        Vec4* gridPoints = self->mesh.verts;
         Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[face[1]]), Vu0::Q(gridPoints[face[0]]));
         Vu0::Q(side2) = Vu0::Sub(Vu0::Q(gridPoints[face[2]]), Vu0::Q(gridPoints[face[0]]));
         Vu0::Q(normal) = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
@@ -2161,7 +2161,7 @@ void PlaceFramePointInOwnerFrame(AimBlendGrid* self, FramePoint* target, Vec4* o
     Vec4 point;
     Mat3 rootRot;
     PlaceFramePointAtTime(self, target, &point, t);
-    ComputeObjectFrameAtTime((PlacedObject*)self->rootObject, 0, t, &rootPos, &rootRot, 0, 0);
+    ComputeObjectFrameAtTime(self->rootObject, 0, t, &rootPos, &rootRot, 0, 0);
     Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(rootPos));
     Vu0::Q(*out) = Vu0::RotateTransposed(rootRot, Vu0::Q(point));
 }

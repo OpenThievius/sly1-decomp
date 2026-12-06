@@ -9,6 +9,7 @@
 #include "common.h"
 #include "placed_object.h"
 #include "model_part.h"
+struct Oscillator;      // oscillator.h
 
 struct MeshBuildState {
     u8 pad00[0x40];
@@ -28,7 +29,7 @@ typedef void (*AnimatorStepFn)(void* self, f32 f);
 struct AnimatorStep {
     AnimatorStepFn* vtbl;
     u8 pad4[0x8];
-    void* oscillator;
+    Oscillator* oscillator;
     u8 pad10[0x70];
     AnimatorStep* nextStep;
 };

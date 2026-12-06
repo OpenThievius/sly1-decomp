@@ -10,6 +10,7 @@
 
 #include "placed_object.h"
 #include "path_curve.h"
+struct SwitchedCollider; // switched_collider.h
 
 // The 0x90 bytes at 0x2F0, copied from the table at g_onOffObjectBlockDefaults at construction:
 // the camera parameters the on/off camera controller (on_off_object.cpp) reads.
@@ -51,7 +52,7 @@ struct __attribute__((packed)) OnOffPackedPair {
 };
 
 struct OnOffObject : PlacedObject {
-    void* switchedCollider; // 0x2D0: the switched collider the object last saw active
+    SwitchedCollider* switchedCollider; // 0x2D0: the switched collider the object last saw active
     s32 meshPointCount;     // 0x2D4: the mesh tables ReadMeshTables reads at load: the points' count,
     void* meshPoints;       // 0x2D8  the points (MeshPoint, on_off_object.cpp),
     s32 meshLinkCount;      // 0x2DC  and the links' count; the links are faceTree

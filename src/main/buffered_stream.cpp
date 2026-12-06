@@ -653,9 +653,9 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     mesh->radius = ReadBufferedFloat(in);
     s32 vertCount = ReadBufferedU16(in);
     mesh->vertCount = vertCount;
-    mesh->verts = AllocateFrontMemory(vertCount * sizeof(Vec4));
+    mesh->verts = (Vec4*)AllocateFrontMemory(vertCount * sizeof(Vec4));
     while (vert < mesh->vertCount) {
-        ReadBufferedVector3(in, (Vec4*)mesh->verts + vert);
+        ReadBufferedVector3(in, mesh->verts + vert);
         vert++;
     }
     // The faces: three vertex indices give each its plane; then its float, point and edges, each
@@ -663,16 +663,16 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     s32 face = 0;
     s32 faceCount = ReadBufferedU16(in);
     mesh->faceCount = faceCount;
-    mesh->faces = AllocateZeroedFrontMemory(faceCount * sizeof(MeshFace));
-    mesh->points = AllocateFrontMemory(mesh->faceCount * sizeof(Vec4));
-    mesh->words = AllocateFrontMemory(mesh->faceCount * sizeof(f32));
+    mesh->faces = (MeshFace*)AllocateZeroedFrontMemory(faceCount * sizeof(MeshFace));
+    mesh->points = (Vec4*)AllocateFrontMemory(mesh->faceCount * sizeof(Vec4));
+    mesh->words = (f32*)AllocateFrontMemory(mesh->faceCount * sizeof(f32));
     s32 edgeCount = ReadBufferedU16(in);
     mesh->edgeCount = edgeCount;
     void* edges = AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
-    mesh->edges = edges;
+    mesh->edges = (MeshEdge*)edges;
     MeshEdge* nextEdge = (MeshEdge*)edges;
     while (face < mesh->faceCount) {
-        MeshFace* thisFace = (MeshFace*)mesh->faces + face;
+        MeshFace* thisFace = mesh->faces + face;
         s32 edge = 0;
         s32 corner[3];
         corner[0] = ReadBufferedU16(in);
@@ -681,15 +681,15 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
         // The plane: the unit normal of the two sides from the first corner, and its distance.
         Vec4 side1;
         Vec4 side2;
-        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(((Vec4*)mesh->verts)[corner[1]]), Vu0::Q(((Vec4*)mesh->verts)[corner[0]]));
-        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(((Vec4*)mesh->verts)[corner[2]]), Vu0::Q(((Vec4*)mesh->verts)[corner[0]]));
+        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(mesh->verts[corner[1]]), Vu0::Q(mesh->verts[corner[0]]));
+        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(mesh->verts[corner[2]]), Vu0::Q(mesh->verts[corner[0]]));
         u128 normal = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
         u128 unit = Vu0::DivX(normal, Vu0::Length(normal));
         Vu0::Q(thisFace->normal) = unit;
         thisFace->ref = corner[0];
-        Vu0::StoreX(thisFace->dist, Vu0::Dot(unit, Vu0::Q(((Vec4*)mesh->verts)[thisFace->ref])));
-        ((f32*)mesh->words)[face] = ReadBufferedFloat(in);
-        ReadBufferedVector3(in, (Vec4*)mesh->points + face);
+        Vu0::StoreX(thisFace->dist, Vu0::Dot(unit, Vu0::Q(mesh->verts[thisFace->ref])));
+        mesh->words[face] = ReadBufferedFloat(in);
+        ReadBufferedVector3(in, mesh->points + face);
         s32 faceEdges = ReadBufferedU8(in);
         while (edge < faceEdges) {
             MeshEdge* e = nextEdge;
@@ -703,7 +703,7 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
             } else {
                 e[-1].next = e;
             }
-            MeshFace* across = (MeshFace*)mesh->faces + e->face[1];
+            MeshFace* across = mesh->faces + e->face[1];
             edge++;
             e->link = across->acrossEdges;
             across->acrossEdges = e;
@@ -725,7 +725,7 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out)
     for (s32 i = 0; i < out->count; i++) {
         FaceTreeNode* node = out->nodes + i;
         s32 face = ReadBufferedU16(self);
-        node->face = (MeshFace*)mesh->faces + face;
+        node->face = mesh->faces + face;
         s32 back = ReadBufferedU16(self);
         if ((back & 0xFFFF) != FACE_TREE_NO_CHILD) {
             node->back = out->nodes + back;

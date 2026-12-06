@@ -554,7 +554,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->frozenAngularVelocity = self->angularVelocity;
         self->eventTimerWord = 0;
         if (self->soundRecord != 0) {
-            StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
+            StopSoundRecord(self->soundRecord->sound, 0);
         }
         self->desc02()->setVelocity(self, &g_zeroVector);
         self->desc02()->setSpin(self, &g_zeroVector);
@@ -1219,26 +1219,26 @@ void ClearRecordBody(CollisionMesh* self)
 void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
 {
     dst->vertCount = src->vertCount;
-    dst->verts = CopyToFrontMemory(src->vertCount * sizeof(Vec4), src->verts);
+    dst->verts = (Vec4*)CopyToFrontMemory(src->vertCount * sizeof(Vec4), src->verts);
     dst->faceCount = src->faceCount;
-    dst->faces = CopyToFrontMemory(src->faceCount * sizeof(MeshFace), src->faces);
-    dst->points = CopyToFrontMemory(src->faceCount * sizeof(Vec4), src->points);
-    dst->words = CopyToFrontMemory(src->faceCount * sizeof(u32), src->words);
+    dst->faces = (MeshFace*)CopyToFrontMemory(src->faceCount * sizeof(MeshFace), src->faces);
+    dst->points = (Vec4*)CopyToFrontMemory(src->faceCount * sizeof(Vec4), src->points);
+    dst->words = (f32*)CopyToFrontMemory(src->faceCount * sizeof(u32), src->words);
     dst->edgeCount = src->edgeCount;
     dst->edges = src->edges;
     if (matrix != 0) {
         // Vertices and face points move as points (w 1), face normals as directions (w 0); each
         // face's distance is recomputed from its first vertex.
         for (s32 i = 0; i < dst->vertCount; i++) {
-            Vec4* vertex = &((Vec4*)dst->verts)[i];
+            Vec4* vertex = &dst->verts[i];
             TransformByMatrixWithW((const Quad16*)matrix, vertex, 1.0f, vertex);
         }
         for (s32 i = 0; i < dst->faceCount; i++) {
-            MeshFace* face = &((MeshFace*)dst->faces)[i];
+            MeshFace* face = &dst->faces[i];
             TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
             Vec4* vertex = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
             *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex)));
-            Vec4* point = &((Vec4*)dst->points)[i];
+            Vec4* point = &dst->points[i];
             TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
         }
     }
@@ -1255,7 +1255,7 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
     PushBackMemoryMark();
     FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->count2 * sizeof(FaceTreeNode));
     hitsEnd = hits;
-    if (QueryPlaneTreePoint(tree->nodes, &((Vec4*)mesh->verts)[key], 1.0f, &hitsEnd) != 2) {
+    if (QueryPlaneTreePoint(tree->nodes, &mesh->verts[key], 1.0f, &hitsEnd) != 2) {
         PopBackMemoryMark();
         return 0;
     }

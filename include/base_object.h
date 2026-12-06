@@ -9,6 +9,8 @@
 #define BASE_OBJECT_H
 
 #include "common.h"
+struct KeyedScriptValueList; // script_value.h
+struct ScriptScope;     // script_builtin.h
 
 struct BaseObject;
 struct World;     // the world, class 0x6C (include/world.h): the level every object lives in
@@ -90,7 +92,7 @@ struct ClassHead {
 
 struct BaseObject {
     const BaseObjectDescriptor* desc; // 0x00
-    void* keyedList;        // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
+    KeyedScriptValueList* keyedList; // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
     s32 id;                 // 0x08: the object's id (MatchesObjectId)
     u32 f0C;                // 0x0C: no reader found (HasObjectEventFlags, reads ObjectEvent::eventFlags at 0x0C, not this)
     u8 pad10[0x14 - 0x10];
@@ -100,7 +102,7 @@ struct BaseObject {
     BaseObject* prev;       // 0x20
     BaseObject* nextById;   // 0x24: the next in its bucket of World::objectsById (GatherObjectsById walks them)
     ObjectCallback* callbacks; // 0x28: slot 14 calls each
-    void* scriptScope;      // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
+    ScriptScope* scriptScope; // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
     ObjectAlias* alias;     // 0x30
 };
 

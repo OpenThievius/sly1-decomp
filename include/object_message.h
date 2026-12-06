@@ -16,7 +16,7 @@ struct ObjectMessage {
         s32 kind;           // 0x00: HandleChildGroupNotification, HandleTimedStateNotification, HandleCountedColliderNotification
         void* p0;           // 0x00: HandleStandInNotification
     };
-    void* target;           // 0x04: an object (ChildGroupObject in HandleChildGroupNotification, TimedStateObject in HandleTimedStateNotification, StandIn in HandleStandInNotification)
+    Collider* target;       // 0x04: an object (ChildGroupObject in HandleChildGroupNotification, TimedStateObject in HandleTimedStateNotification, StandIn in HandleStandInNotification)
     s32 key;                // 0x08: HandleObjectSetNotification
 };
 
@@ -28,7 +28,7 @@ struct SlotMessage {
         s32 kind;           // 0x00
         s32 flags;          // 0x00: what RunAnimationEvent fills (1 owner, 4 vb, 8|0x10 scale, 0x20 linkedObject)
     };
-    void* owner;            // 0x04
+    BaseObject* owner;      // 0x04
     u8 pad08[0x10 - 0x08];
     Vec4 va;                // 0x10: as floats (kind 6: HandlePairedHit, ApplyHitTargetHit)
     Vec4 vb;                // 0x20
@@ -36,7 +36,7 @@ struct SlotMessage {
                             // takes it as its effects' scale (SpawnMessage::scale); a zone's releaseScale (kind 9,
                             // HandleMaskedColliderActivation)
     f32 radius;             // 0x34: the zone's radius (kind 9, HandleMaskedColliderActivation)
-    void* linkedObject;     // 0x38: an object found by id (flag 0x20, RunAnimationEvent's event 48), which an
+    Collider* linkedObject; // 0x38: an object found by id (flag 0x20, RunAnimationEvent's event 48), which an
                             // effect spawner keeps as its record's found2 (SpawnMessage)
     u8 pad3C[0x50 - 0x3C];
 };

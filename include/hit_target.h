@@ -17,9 +17,9 @@ struct HitTarget : Collider {
     s32 state;      // 0x550: -1 at set-up (InitHitTarget); SetHitTargetState sets it
     f32 stateTime;  // 0x554: the time of the last state change
     PairController* controller; // 0x558: told when the state leaves 9 (SetHitTargetState)
-    void* partner;  // 0x55C
-    void* soundId;  // 0x560: the sound's id (slot 16 starts it with CreateStateWalker)
-    void* soundHandle; // 0x564: its handle; SetHitTargetState changes the sound by state
+    Collider* partner; // 0x55C
+    StateGraph* soundGraph; // 0x560: the graph of its sound states (slot 16 starts a walker on it with CreateStateWalker)
+    StateWalker* soundWalker; // 0x564: that walker; SetHitTargetState moves it to the sound of each state
     s32 hitLimit;   // 0x568: 8 at set-up: the hits the object takes (ApplyHitTargetHit)
     f32 recoverDelay; // 0x56C: 1.0 at set-up (ChooseHitTargetState)
     f32 hitInterval; // 0x570: 0.2 at set-up (the time between two hits)
