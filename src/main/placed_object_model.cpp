@@ -1555,7 +1555,7 @@ struct PartLightCache {
     void* refs[2];          // 0x20
 };
 struct PartOwnerClass { u8 pad0[8]; u32 flags; };
-struct PartOwner { PartOwnerClass* cls; u8 pad4[0x410 - 4]; s32 f410; };
+struct PartOwner { PartOwnerClass* cls; u8 pad4[0x410 - 4]; s32 usesLightCache; };
 struct PartDrawRequest {
     u8 pad0[0x10];
     Mat4A m;                // 0x10
@@ -1765,7 +1765,7 @@ void DrawModelPart(PartDrawRequest* self)
     }
 
     // 3. The range records in reach, unless the object caches them per strip.
-    useCache = cache != 0 && (owner->cls->flags & 2) && owner->f410 != 0;
+    useCache = cache != 0 && (owner->cls->flags & 2) && owner->usesLightCache != 0;
     rangeRecordCount = 0;
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);

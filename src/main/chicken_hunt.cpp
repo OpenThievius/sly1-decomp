@@ -91,13 +91,13 @@ struct BlendedChickenHuntParams {
     f32 agentCountFrom;
     f32 agentCountTo;
     u8 pad08[8];
-    Quadratic q10;
+    Quadratic agentCountCurve; // 0x10: the weight between agentCountFrom and agentCountTo, by the hunt's progress
     u8 pad1C[4];
     f32 delayMinFrom;
     f32 delayMaxFrom;
     f32 delayMinTo;
     f32 delayMaxTo;
-    Quadratic q30;
+    Quadratic delayCurve;   // 0x30: the same for the chicken delays
     u8 pad3C[4];
     f32 triggerFraction;
     f32 waitMinFrom;
@@ -105,17 +105,17 @@ struct BlendedChickenHuntParams {
     f32 waitMinTo;
     f32 waitMaxTo;
     u8 pad54[0xC];
-    Quadratic q60;
+    Quadratic waitCurve;    // 0x60: the same for the rooster waits
     u8 pad6C[4];
     f32 clipSpeedFrom;
     f32 clipSpeedTo;
     u8 pad78[8];
-    Quadratic q80;
+    Quadratic clipSpeedCurve; // 0x80: the same for the clip speed
     u8 pad8C[4];
     f32 speedFrom;
     f32 speedTo;
     u8 pad98[8];
-    Quadratic qA0;
+    Quadratic speedCurve;   // 0xA0: the same for the chickens' run speed
 };
 
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
@@ -496,19 +496,19 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     BlendedChickenHuntParams* params = (BlendedChickenHuntParams*)self->blend;
     f32 weight;
 
-    weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->q30, progress), g_unitRange.lo, g_unitRange.hi);
+    weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
     self->chickenDelayMin = ChickenHuntCurve::Lerp(weight, params->delayMinFrom, params->delayMinTo);
     self->chickenDelayMax = ChickenHuntCurve::Lerp(weight, params->delayMaxFrom, params->delayMaxTo);
 
-    weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->q60, progress), g_unitRange.lo, g_unitRange.hi);
+    weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
     self->roosterWaitMin = ChickenHuntCurve::Lerp(weight, params->waitMinFrom, params->waitMinTo);
     self->roosterWaitMax = ChickenHuntCurve::Lerp(weight, params->waitMaxFrom, params->waitMaxTo);
 
-    self->clipSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->q80, progress), g_unitRange.lo, g_unitRange.hi), params->clipSpeedFrom, params->clipSpeedTo);
+    self->clipSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->clipSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->clipSpeedFrom, params->clipSpeedTo);
 
-    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->qA0, progress), g_unitRange.lo, g_unitRange.hi), params->speedFrom, params->speedTo);
+    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->speedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->speedFrom, params->speedTo);
 
-    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->q10, progress), g_unitRange.lo, g_unitRange.hi), params->agentCountFrom, params->agentCountTo);
+    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->agentCountCurve, progress), g_unitRange.lo, g_unitRange.hi), params->agentCountFrom, params->agentCountTo);
 
     // Past the trigger fraction, the first roosters come at once
     if (params->triggerFraction < progress && self->roostersStarted == 0) {

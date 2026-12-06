@@ -58,14 +58,17 @@ D_0062A7C0	role not shown	a .bss word nothing writes (always 0), tested only wit
 D_0062AD80	no reader	defined or declared, never read in C)
 D_BC23D70A	no reader	defined or declared, never read in C)
 D_eu_00263624	no reader	PAL only: set to 1 by PAL's ActivatePauseMenuSelection on its page 34; no PAL code reads it)
+type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
+type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)
+type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes (four words moved as one quadword)
+type Quadratic16	kept: the number is a size or standard	keep: 16 is the size in bytes (four 16-aligned floats, a quadratic's coefficients)
+type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in bits of the unaligned halfword access (src/lib/unwind.c)
+type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/lib/unwind.c)
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	float read last from the stream)
+include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in pooled_object.cpp)
 include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
 include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (config/us/classes.tsv) and never called
 include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (config/us/classes.tsv) and never called
-include/buffered_stream.h:BufferedStream.f38	no reader	cleared at open)
-include/buffered_stream.h:BufferedStream.f44	no reader	cleared at open)
-include/buffered_stream.h:BufferedStream.f50	no reader	cleared at open)
-include/buffered_stream.h:BufferedStream.f54	no reader	cleared at open)
 include/camera.h:Camera.f100	no reader	union member, never accessed by name)
 include/camera.h:Camera.f140	no reader	union member, never accessed by name)
 include/camera.h:Camera.f150	no reader	union member, never accessed by name; ->f150 belongs to another struct)
@@ -77,13 +80,14 @@ include/camera_controller.h:CameraControllerVt.m05	no reader	slot 5: 0 in all fi
 include/collider.h:BodyContact.fD4	no reader	a 12-byte tail copied with the rest of the record)
 include/collider.h:ColliderDescriptor.m42	no reader	slot 66: 0 in every class's descriptor (config/us/classes.tsv) and never called
 include/contact_tracker.h:ContactTrackerRecord.f08	no reader	150.0 at set-up)
-include/cursor_animator.h:CursorAnimatorMethods.m07	no reader	slot 7: 0 in every animator's table (class_descriptors.cpp), never called
 include/cursor_animator.h:AnimatorParams.f10	role not shown	a block word each animator type reads differently in its Load function)
 include/cursor_animator.h:AnimatorParams.f4	role not shown	a block word each animator type reads differently in its Load function)
 include/cursor_animator.h:AnimatorParams.f8	role not shown	a block word each animator type reads differently in its Load function)
 include/cursor_animator.h:AnimatorParams.fC	role not shown	a block word each animator type reads differently in its Load function)
+include/cursor_animator.h:CursorAnimatorMethods.m07	no reader	slot 7: 0 in every animator's table (class_descriptors.cpp), never called
 include/flag_table.h:FlagTable.f000	no reader	no use found)
 include/font.h:Font.f00	no reader	the header's fifth byte, stored by LoadFont and copied by CopyFontMetrics, never read
+include/font.h:FontBase.f00	role not shown	byte 4 of a font's header, copied in when the font is read and with a copied font (font.cpp); nothing reads it otherwise
 include/group_marker.h:GroupMarker.f04	no reader	no C reads or writes it
 include/group_marker.h:GroupMarker.f08	no reader	only set to -1 at start; never read in C
 include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (config/us/classes.tsv), never called through this type
@@ -94,23 +98,26 @@ include/model_part.h:ModelLink.f2C	no reader	read from the stream when the bone 
 include/model_part.h:ModelLink.f30	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/mpeg_decoder.h:MpegDecoder.f814	no reader	cleared only)
 include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
-include/object_set.h:ObjectSet.f558	role not shown	set when a found object has animation event kind 19; no reader found)
+include/pal_screen_element.h:PalSprintCaption.f270	no reader	PAL's SprintCaption.f270: only cleared (func_001DFEB8)
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (config/us/tables.tsv) and never called
+include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService)
 include/remote_call_client.h:RemoteCallClient.f18	no reader	word of the bind reply, never read)
 include/remote_call_client.h:RemoteCallClient.fC	no reader	
 include/scaled_transform.h:ScaledTransform.f48	no reader	never accessed by name
 include/scaled_transform.h:ScaledTransform.f4c	no reader	never accessed by name
-include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in pooled_object.cpp)
-include/pal_screen_element.h:PalSprintCaption.f270	no reader	PAL's SprintCaption.f270: only cleared (func_001DFEB8)
 include/screen_element.h:ScreenElementMethods.m19	no reader	slot 19: 0 in every screen element's table (class_descriptors.cpp), never called
 include/screen_element.h:SprintCaption.f270	no reader	only cleared)
 include/screen_fade.h:ScreenFade.f00	no reader	only asm-named callers; no C reads it
 include/sound_record.h:SoundRecord.p00	no reader	a pointer view of soundId, not accessed by name
-include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
 include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ or include/
 include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (config/us/classes.tsv) and never called
-include/switched_collider.h:PathFollower.fB98	no reader	set to the same random pitch offset as the three engine and slide sounds' at start (StartPathFollower), never read
+include/switched_collider.h:EffectSpawnData.q60	role not shown	set only by the two brace initializers and copied with the block
+include/switched_collider.h:EffectSpawnData.v00	role not shown	set only by the two brace initializers and copied with the block
+include/switched_collider.h:EffectSpawnData.v10	role not shown	set only by the two brace initializers and copied with the block
+include/switched_collider.h:EffectSpawnData.v20	role not shown	set only by the two brace initializers and copied with the block
+include/switched_collider.h:EffectSpawnData.v50	role not shown	set only by the two brace initializers and copied with the block
+include/switched_collider.h:EffectSpawnData.v70	role not shown	set only by the two brace initializers and copied with the block
 include/switched_collider.h:Player.f23DC	no reader	only set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState)
 include/switched_collider.h:Player.f249C	no reader	only set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState)
 include/switched_collider.h:Player.f2BD4	role not shown	ControlPlayer's step-sequence skip reads it with the pad's 0xC bits; no writer by name
@@ -122,15 +129,10 @@ include/target_follower.h:TargetFollower.f584	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f588	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only)
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read)
-include/timed_state_object.h:TimedStateFilterObject.f694	role not shown	tested by func_0013DD08)
 include/vertex_batch.h:VertexBatch.f98	no reader	set to 1 in one place)
 include/world_listed_object.h:WorldListedObject.f61C	role not shown	copied from the source's +0x194 and uploaded as a VU1 word)
 src/lib/command_channel.cpp:CommandChannel.f20	no reader	
 src/lib/command_channel.cpp:CommandChannel.f24	no reader	
-src/lib/exception.cpp:ThrownException.f04	value only	always 4, never read
-src/lib/exception.cpp:ThrownException.f06	value only	always 1, never read)
-src/lib/graph.c:GsDBuff.f38	no reader	written with half the page count, never read)
-src/lib/graph.c:GsDBuff.f60	no reader	written with half the page count, never read)
 src/lib/iop_file_client.cpp:FileControlRequest.f414	no reader	only cleared)
 src/lib/iop_file_client.cpp:FileControlRequest.f418	no reader	only cleared)
 src/lib/iop_file_client.cpp:FileReadRequest.f18	no reader	
@@ -140,8 +142,6 @@ src/lib/memory_card_client.cpp:CardInfoRequest.f18	no reader
 src/lib/pad.c:PadFrame.f67	no reader	only cleared)
 src/lib/pad.c:PadSlot.f14	no reader	only cleared)
 src/lib/pad.c:PadSlot.f18	no reader	only cleared)
-src/lib/remote_call.cpp:IopCallPacket.f24	role not shown	two roles (the call data address and count in AnswerIopCall, lookup result words in AnswerServiceLookup)
-src/lib/remote_call.cpp:IopCallPacket.f28	role not shown	two roles (the call data address and count in AnswerIopCall, lookup result words in AnswerServiceLookup)
 src/lib/remote_call.cpp:IopCallPacket.f2C	role not shown	lookup result word the client never reads)
 src/lib/remote_call.cpp:IopCallPacket.f30	no reader	
 src/lib/remote_call.cpp:IopCallPacket.f34	no reader	
@@ -169,32 +169,22 @@ src/lib/remote_call.cpp:ServiceRecord.f14	no reader
 src/lib/remote_call.cpp:ServiceRecord.f18	no reader	
 src/lib/remote_call.cpp:ServiceRecord.f4	no reader	
 src/lib/remote_call.cpp:ServiceRecord.fC	no reader	
-src/lib/throw.c:ExceptionBlock.f10	no reader	block zeroed, field never used)
-src/lib/throw.c:ExceptionBlock.f14	no reader	block zeroed, field never used)
-src/main/arc_element.cpp:ArcQueueRequest.f04	no reader	
-src/main/effect_spawner.cpp:*	role not shown	SplashTail, SpawnSoundParams, SpawnRecordView fA0/fA4 (scaled by the message's scale ratio), MemberTargetObject.f20: brace-initialized or positional values whose meaning the code does not show)
-src/main/effect_spawner.cpp:*	role not shown	remaining SplashTail fields; SpawnSoundParams was named from the sound call)
-src/main/oscillator.cpp:TrackerHit.f80	role not shown	tested after the span call; looks like part of the collision span result
-src/main/oscillator.cpp:TrackerHit.f84	role not shown	same as f80
-src/main/path_curve.cpp:f13,f14 (4 hits)	value only	the hits are locals and parameters named like registers, not fields)
+src/main/collider.cpp:ColliderMoveNote.q20	no reader	not written by SetColliderPosition; listeners read only the first two fields (MoveNotice)
+src/main/effect_spawner.cpp:BroadcastMessage.f34	no reader	no C function reads it
+src/main/effect_spawner.cpp:MemberTargetObject.f20	no reader	no C function reads it
+src/main/effect_spawner.cpp:ParticleChunk.f1080	no reader	no C function reads it
+src/main/effect_spawner.cpp:ParticleChunk.f108C	no reader	no C function reads it
+src/main/effect_spawner.cpp:SplashTail.f08	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/main/effect_spawner.cpp:SplashTail.f0C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/main/effect_spawner.cpp:SplashTail.f1C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/main/effect_spawner.cpp:SplashTail.f38	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/main/effect_spawner.cpp:SplashTail.f3C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
 src/main/path_follower.cpp:HitMessage.f30	role not shown	a float in the hit message)
-src/main/placed_object_model.cpp:ModelPacket.f08	no reader	never accessed by name
 src/main/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
 src/main/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
 src/main/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
-src/main/placed_object_model.cpp:PartLightCache.f18	role not shown	nonzero allows the cached path of DrawModelPart; no writer by name
-src/main/placed_object_model.cpp:PartOwner.f410	role not shown	nonzero (with the class flag 2) lets DrawModelPart use the part's light cache
 src/main/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
 src/main/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
 src/main/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
-src/main/player_request.cpp:PlayerBlendCurve.f10	no reader	only written)
 src/main/script_machine.cpp:MarkEntry.f10	no reader	
-src/main/target_follower.cpp:ChaseObject.f6F0	role not shown	end speed for class 0x3D, flight time for class 0x3E)
-src/main/target_follower.cpp:FollowTune.f334	role not shown	negated into a vector along Z of a class 0x3E item; velocity or acceleration unclear)
 src/main/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)
-type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
-type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)
-type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes (four words moved as one quadword)
-type Quadratic16	kept: the number is a size or standard	keep: 16 is the size in bytes (four 16-aligned floats, a quadratic's coefficients)
-type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in bits of the unaligned halfword access (src/lib/unwind.c)
-type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/lib/unwind.c)

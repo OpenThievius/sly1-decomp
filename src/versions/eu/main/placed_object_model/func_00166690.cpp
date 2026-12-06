@@ -75,7 +75,7 @@ void DrawModelPart(PartDrawRequest* self)
     }
 
     // 3. The range records in reach, unless the object caches them per strip.
-    useCache = cache != 0 && (owner->cls->flags & 2) && owner->f410 != 0;
+    useCache = cache != 0 && (owner->cls->flags & 2) && owner->usesLightCache != 0;
     rangeRecordCount = 0;
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);

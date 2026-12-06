@@ -2319,7 +2319,7 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     s32 kind;               // 0x10: where the sound plays (the switch below)
     u8 pad14[0x20 - 0x14];
     union {
-        Quad16 q20;         // 0x20: a point (kind 0), the first end (kind 1)
+        Quad16 pointQuad;   // 0x20: point as a quadword, as the message's point is copied in
         Vec4 point;         // 0x20: kind 0's point, kind 1's first corner of its box (EffectSpawnerRecord::box20), where the sound plays
         u8* object;         // 0x20: an object whose point at +0x18 is used (kind 2)
     };
@@ -2336,7 +2336,7 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     u8 padA8[0x120 - 0xA8];
     s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode: 0 scales the spawn by the message's scale, 1 takes it as each effect's scale
     u8 pad124[0x140 - 0x124];
-    Quad16 q140;            // 0x140: a quadword scaled by the message's scale, at least 0.5 [inference: a size]
+    Quad16 size;            // 0x140: a quadword scaled by the message's scale, at least 0.5 [inference: a size]
     u8 pad150[0x1D0 - 0x150];
     f32 scaleMin;           // 0x1D0: the range each effect's scale is drawn from (SpawnEffectParams), both set to the message's scale
     f32 scaleMax;           // 0x1D4
@@ -2420,7 +2420,7 @@ void HandleSpawnMessage(void* self, void* body)
     // own world frame.
     if (message->flags & SPAWN_MESSAGE_POINT) {
         rec.kind = SHAPE_POINT;
-        rec.q20 = message->point;
+        rec.pointQuad = message->point;
     } else if (message->flags & SPAWN_MESSAGE_FRAME) {
         rec.frame = message->frame;
         rec.target = (s32)member->parent;
@@ -2447,7 +2447,7 @@ void HandleSpawnMessage(void* self, void* body)
             rec.distanceMax = rec.distanceMax * ratio;
             f32 smallest = 0.5f;
             scale = smallest >? scale;
-            Quad16* size = &rec.q140;
+            Quad16* size = &rec.size;
             StoreFloatAsQuadword(&scaleQuad, scale);
             u128 scaleBits = scaleQuad;
             CopyQuadword(&original, size);
