@@ -337,4 +337,12 @@ enum PlacedGroupMode {
 #define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
 #define PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE (2ULL << 28)
 
+// What an object tells its listeners when its position is set (OBJECT_NOTIFY_MOVED): the object
+// and its position before (a collider sends a longer record with the same two fields).
+struct MoveNotice {
+    PlacedObject* object;   // 0x00
+    u8 pad04[0x10 - 0x04];
+    Vec4 before;            // 0x10
+};
+
 #endif

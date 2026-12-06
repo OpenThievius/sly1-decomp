@@ -1301,7 +1301,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
 
     if (self->text[0] != 0) {
         fadedColor = self->colorWord;
-        ((u8*)&fadedColor)[3] = (u8)((f32)((u8*)&fadedColor)[3] * self->blend);
+        ColorAlpha(&fadedColor) = (u8)((f32)ColorAlpha(&fadedColor) * self->blend);
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedBits = fadedColor.v;
@@ -1315,7 +1315,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             colorWord = *(S32P*)&frame->color;
-            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = colorWord;
         }
@@ -1677,7 +1677,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     }
     // the element's color with its alpha scaled by the fade
     textColor = self->colorWord;
-    ((u8*)&textColor)[3] = (u8)(s32)((f32)((u8*)&textColor)[3] * fade);
+    ColorAlpha(&textColor) = (u8)(s32)((f32)ColorAlpha(&textColor) * fade);
     colorBits = textColor.v;
     width = self->w;
     height = self->h;
@@ -1699,7 +1699,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         ((u8*)&color)[0] = 0;
         ((u8*)&color)[1] = 0;
         ((u8*)&color)[2] = 0;
-        ((u8*)&color)[3] = (u8)(s32)(barFade * 64.0f);
+        ColorAlpha(&color) = (u8)(s32)(barFade * 64.0f);
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
         AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
@@ -2002,7 +2002,7 @@ void DrawPromptElement(PromptElement* self)
 
     f32 pulse = Sine(g_elapsedTime * 3.0f);
     pulsingColor = self->colorWord;
-    ((u8*)&pulsingColor)[3] = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
+    ColorAlpha(&pulsingColor) = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
     f32 shown = g_elementBlendLimit <? self->blend;
     f32 hidden = 1.0f - shown;
     f32 width = self->w;

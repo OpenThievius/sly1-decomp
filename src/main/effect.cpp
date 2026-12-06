@@ -1338,8 +1338,8 @@ void OnTrailAnchorEnded(void* self, s32 notice, void* record)
         SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, 0);
         break;
     case OBJECT_NOTIFY_MOVED:
-        // the position at +0x10 of the notice's record, not an object
-        SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, (u8*)record + 16);
+        // the position the notice's record gives, not an object
+        SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, &((MoveNotice*)record)->before);
         break;
     }
 }

@@ -32,7 +32,7 @@ void DrawElementWithFadedFrame(PalScreenElement* self)
     if (self->text[0] != 0) {
         PalTextLines* lines = &self->lines;
         fadedColor = self->colorWord;
-        ((u8*)&fadedColor)[3] = (u8)((f32)((u8*)&fadedColor)[3] * self->blend);
+        ColorAlpha(&fadedColor) = (u8)((f32)ColorAlpha(&fadedColor) * self->blend);
         f32 width = self->w;
         f32 height = self->h;
         s32 held = fadedColor.v;
@@ -50,7 +50,7 @@ void DrawElementWithFadedFrame(PalScreenElement* self)
         f32 scale;
         if (frame != 0) {
             S32P saved = *(S32P*)&frame->color;
-            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             PalFrameStyleDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = saved;
         }

@@ -42,7 +42,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     }
     // the element's color with its alpha scaled by the fade
     textColor = self->colorWord;
-    ((u8*)&textColor)[3] = (u8)((f32)((u8*)&textColor)[3] * fade);
+    ColorAlpha(&textColor) = (u8)((f32)ColorAlpha(&textColor) * fade);
     f32 width = self->w;
     f32 height = self->h;
     s32 colorBits = textColor.v;
@@ -65,7 +65,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
         ((u8*)&color)[0] = 0;
         ((u8*)&color)[1] = 0;
         ((u8*)&color)[2] = 0;
-        ((u8*)&color)[3] = (u8)(barFade * 64.0f);
+        ColorAlpha(&color) = (u8)(barFade * 64.0f);
         f32 barTop = dropY + PAL_SCREEN_HEIGHT - PAL_LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));

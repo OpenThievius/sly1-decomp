@@ -16,7 +16,7 @@ void DrawPromptElement(PalPromptElement* self)
 
     f32 pulse = Sine(g_elapsedTime * 3.0f);
     pulsingColor = self->colorWord;
-    ((u8*)&pulsingColor)[3] = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
+    ColorAlpha(&pulsingColor) = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
     f32 shown = g_elementBlendLimit <? self->blend;
     f32 hidden = 1.0f - shown;
     f32 width = self->w;

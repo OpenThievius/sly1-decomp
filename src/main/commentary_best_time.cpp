@@ -348,7 +348,7 @@ struct FrameFont {
 // Scales the alpha (the top byte) of an A B G R color by blend.
 static inline void FadeAlpha(void* color, f32 blend)
 {
-    u8* alpha = (u8*)color + 3;
+    u8* alpha = &ColorAlpha(color);
     *alpha = (u8)((f32)*alpha * blend);
 }
 

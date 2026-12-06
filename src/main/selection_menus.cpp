@@ -109,7 +109,7 @@ void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 // Fades a color by a blend: scales its alpha, byte 3 of its RGBA bytes.
 inline void FadeColorAlpha(void* rgba, f32 blend)
 {
-    ((u8*)rgba)[3] = (u8)((f32)((u8*)rgba)[3] * blend);
+    ColorAlpha(rgba) = (u8)((f32)ColorAlpha(rgba) * blend);
 }
 
 // Draws a frame style's box through its font, when it has a font.
@@ -587,7 +587,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             color = *(S32P*)&frame->color;
-            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = color;
         }
@@ -755,7 +755,7 @@ void DrawMovieSelector(MovieSelector* self)
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             slot = *(S32P*)&frame->color;
-            ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
+            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }

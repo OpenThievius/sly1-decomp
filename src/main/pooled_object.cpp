@@ -2078,7 +2078,7 @@ static inline void OpenCountTag(PacketWriter* self)
     self->openHeader = (s32*)tag;
     self->cur = tag + 16;
     *(u64*)tag = DMA_TAG_CNT;
-    *(u64*)((u8*)self->openHeader + 8) = 0;
+    ((u64*)self->openHeader)[1] = 0;
 }
 
 // Closes any open tag and opens a new count tag at the cursor.

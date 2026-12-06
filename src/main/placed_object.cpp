@@ -227,13 +227,6 @@ struct SetupStores {
     static void Copy(Mat3* dst, const Mat3* src) { *dst = *src; }
 };
 
-// What slot 29 tells the object's listeners (kind 3): the position before, and the object.
-struct MoveNotice {
-    void* self;
-    u8 pad[0xC];
-    Vec4 q;
-};
-
 // A value kept within [lo, hi].
 struct ClampRange {
     static f32 Of(f32 x, f32 lo, f32 hi)
@@ -2084,8 +2077,8 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
 void SetPlacedObjectPosition(PlacedObject* self, const Vec4* src)
 {
     MoveNotice f;
-    f.q = self->worldPos;
-    f.self = self;
+    f.before = self->worldPos;
+    f.object = self;
     self->pos = *src;
     if (self->desc->recomputeFrame != 0) {
         self->desc->recomputeFrame(self);

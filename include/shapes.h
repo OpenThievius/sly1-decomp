@@ -70,6 +70,9 @@ struct Rgba4 {
     u8 a;                   // 0x03
 };
 
+// The alpha (byte 3, the top byte of the word) of a color held as a word or as four bytes.
+inline u8& ColorAlpha(void* color) { return ((Rgba4*)color)->a; }
+
 // A color as its four channels or as one word (r | g << 8 | b << 16 | a << 24), built from the
 // word.
 struct ColorWord {

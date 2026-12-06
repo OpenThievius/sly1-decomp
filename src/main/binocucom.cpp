@@ -1103,11 +1103,11 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         FrameStyle style(g_binocucomPointLabelStyle);
         Font* frameFont = GetFontById(2);
         style.font = frameFont;
-        ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
+        ColorAlpha(&style.color) = (s32)(alpha * (f32)ColorAlpha(&style.color));
         style.paddingX *= point->labelScale;
         style.paddingY *= point->labelScale;
         LabelFrameDrawer::Draw(&style, &layout, gs);
-        ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
+        ColorAlpha(&layout.color) = (s32)(alpha * (f32)ColorAlpha(&layout.color));
         DrawFontString(self->font, text, &layout, 0, gs);
         // The leader line, in the text frame's color.
         BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
