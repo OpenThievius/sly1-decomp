@@ -429,7 +429,7 @@ void StartTintBlendCollider(TintBlendCollider* self)
     AddMatrixAttachment(self->secondaryPart, 5, (Attachment**)&self->secondaryPartAttachment);
     self->secondaryPartAttachment->rotationMode = 1;
     self->secondaryPart->desc02()->chooseActiveAttachments(self->secondaryPart);
-    self->walker = (StateWalker*)CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 1);
+    self->walker = (StateWalker*)CreateStateWalker(self->walkerGraph, self, -1, 1);
     if (self->parkable == 0 || g_player == 0) {
         state = TINT_BLEND_STATE_STEERED;
     } else {
@@ -778,8 +778,8 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
         SetTintBlendColliderState(self, TINT_BLEND_STATE_HIT);
     } else {
         g_player->desc->addToParent(g_player);
-        g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
-        ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
+        g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
+        self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         ActivateSwitchedCollider(g_player);
         SetTintBlendColliderState(self, TINT_BLEND_STATE_THROWN);
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);

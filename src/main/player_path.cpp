@@ -85,12 +85,12 @@ void CreatePlayerTwoEntryBlend(Player* self)
     f32 velocity[4];
     PlayerBlendEntry* entry = self->pathBlendEntries;
     for (s32 i = 0; i < PATH_BLEND_CLIP_COUNT; i++, entry++) {
-        SampleAnimationFrameChain((Animation*)entry->anim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)velocity, 0);
+        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)velocity, 0);
         entry->speed = velocity[2];
     }
     BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, 0, 0, (RuntimeAnimation**)&self->pathBlendItem);
-    SampleAnimationFrameChain((Animation*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
-    SampleAnimationFrameChain((Animation*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
     f32 midX = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
     self->climbFootPoint.y = 0.0f;
     self->climbHandPoint.y = 0.0f;
@@ -461,7 +461,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         amount = ClampBetween(amount, 0.0f, 1.0f);
         self->pathBlendEntries[1].weight = amount;
         self->pathBlendEntries[0].weight = 1.0f - amount;
-        SetBlendItemWeights((RuntimeAnimation*)self->pathBlendItem, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, self->pathBlendEntries);
+        SetBlendItemWeights(self->pathBlendItem, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, self->pathBlendEntries);
     }
     SetPlayerState(self, PLAYER_STATE_CLIMB, subState);
 }

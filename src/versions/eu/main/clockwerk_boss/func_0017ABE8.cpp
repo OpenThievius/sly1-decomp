@@ -14,7 +14,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         self->pulseFadeStart = g_gameClock.time;
         break;
     }
-    void* clip = 0;
+    Animation* clip = 0;
     switch (mode) {
     case JETPACK_MODE_FLY: {
         Vu0::Q(((PalAimReticleElement*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
@@ -33,10 +33,10 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     case JETPACK_MODE_FALL:
         clip = self->fallAnim;
         self->pulseFadeStart = F32_MAX;
-        SetFollowObjects((PlacedObject*)self->follower, self, self);
+        SetFollowObjects(self->follower, self, self);
         break;
     }
     self->mode = mode;
     self->modeStartTime = g_gameClock.time;
-    ReplaceAnimationPlayer((Animation*)clip, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(clip, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }

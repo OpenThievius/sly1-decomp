@@ -180,7 +180,7 @@ void StartModeWalkerObject(ModeWalker* self)
 {
     StartPathFollower(self);
     ResolveObjectLinks(self, 0xA, g_modeWalkerLinks);
-    self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
+    self->stateWalker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 0);
     AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
     self->followAttachment->positionMode = 9;
     self->followAttachment->rotationMode = 9;
@@ -462,8 +462,8 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
     } else {
         // Without one the player falls off the walker and is knocked back, launched from its frame
         g_player->desc->addToParent(g_player);
-        g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
-        ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
+        g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
+        self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
         SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         ActivateSwitchedCollider((void*)g_player);

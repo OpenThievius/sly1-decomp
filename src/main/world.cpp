@@ -363,7 +363,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
             case PATH_FOLLOWER_KIND_TALLY:
                 // Its walker's Square state; it may push every body again
                 if (self->walkerGraph != 0) {
-                    SetStateWalkerTarget((StateWalker*)self->walker, PATH_FOLLOWER_WALKER_KEY_SQUARE);
+                    SetStateWalkerTarget(self->walker, PATH_FOLLOWER_WALKER_KEY_SQUARE);
                     self->pushedCount = 0;
                 }
                 break;
@@ -546,12 +546,12 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             }
         }
     // Anything else meets the follower's contact mesh: a sphere against it, or mesh against mesh
-    } else if (self->contactMesh != 0 && IsObjectAttached((Collider*)self->contactMesh) != 0) {
+    } else if (self->contactMesh != 0 && IsObjectAttached(self->contactMesh) != 0) {
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            Collider* mesh = (Collider*)self->contactMesh;
+            Collider* mesh = self->contactMesh;
             AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, mesh->tree.nodes, 0, &self->contacts);
         } else if (faceList != 0) {
-            CreateMeshPairContacts((Collider*)self->contactMesh, other, faceCount, faceList, cursor, &self->contacts);
+            CreateMeshPairContacts(self->contactMesh, other, faceCount, faceList, cursor, &self->contacts);
         }
     }
 }
@@ -652,10 +652,10 @@ void DrawPathFollower(PathFollower* self, void* viewer, DrawScale* scale)
             TransformPointBetweenFrames(self, 0, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
         if (self->frontBeam != 0) {
-            DrawBeamBetweenPoints((PlacedObject*)self->frontBeam, (PlacedObject*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != 0 ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->frontBeam, (PlacedObject*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != 0 ? scale->outerFade : 1.0f);
         }
         if (self->rearBeam != 0) {
-            DrawBeamBetweenPoints((PlacedObject*)self->rearBeam, (PlacedObject*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != 0 ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->rearBeam, (PlacedObject*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != 0 ? scale->outerFade : 1.0f);
         }
     }
 }

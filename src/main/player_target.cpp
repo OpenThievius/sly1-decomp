@@ -669,7 +669,7 @@ static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 // The attachment that holds where and when the player's current leap lands.
 static inline OwnerSnapshotAttachment* LandingPose(Player* self)
 {
-    return (OwnerSnapshotAttachment*)self->selfPoseSource;
+    return self->selfPoseSource;
 }
 
 static inline f32 Distance(const Vec4& a, const Vec4& b)

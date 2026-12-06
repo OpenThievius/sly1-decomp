@@ -59,8 +59,10 @@ What is still open, on 2026-12-06 (the README's table and `tools/progress.py` ha
    - types still defined locally rather than shared in `include/`: 527 in game code and 25 PAL
      per-function copies (`src/versions/eu/`), among them views of a class kept for a stated
      reason;
-   - 434 fields of `include/` still typed `void*` (and casts to byte pointers in the sources) where
-     the pointee's type is not yet shared, 155 of them in `include/switched_collider.h`.
+   - 308 fields of `include/` still typed `void*` (and casts to byte pointers in the sources) where
+     the pointee's type is not yet shared. `include/switched_collider.h`'s fields are typed where
+     the code shows one class (29 left: those holding objects of several classes, those reached
+     only through a local view type, and those whose readers show no class).
 3. **The disc's data**, each format from the code that reads it ([DISC.md](DISC.md)). How the
    game finds its data is described, and a level's textures, objects, geometry, collision,
    animations and events, PAL's data, and since 2026-11-14 (#150) every level field's role

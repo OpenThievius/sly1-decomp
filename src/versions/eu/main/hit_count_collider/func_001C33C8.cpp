@@ -16,11 +16,11 @@ void StartHitCountCollider(HitCountCollider* self)
     StartPlacedObject(self);
     self->baseRadius = self->sphereRadius;
     ResolveObjectLinks(self, sizeof(g_hitCountColliderLinks) / sizeof(g_hitCountColliderLinks[0]) / 3, (ObjectLink*)g_hitCountColliderLinks);
-    self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
+    self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->arcBoxU;
+    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&self->drivenObject->arcBoxU;
     u8* collectedCaption = (u8*)&g_hitCountCaptionA;
     ((UnalignedPointer*)(collectedCaption + PAL_COUNTER_CAPTION_TARGET))->p = &self->collectedCount;
     u8* hitsCaption = (u8*)&g_hitCountCaptionB;

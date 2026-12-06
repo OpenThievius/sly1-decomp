@@ -197,7 +197,7 @@ void CopyAgent(Agent* self, void* src)
     CopySwitchedCollider(self, (SwitchedCollider*)src);
     self->defeatedFlagIndex = ownFlagIndex;
     self->squad = ownSquad;
-    self->copySource = src;
+    self->copySource = (Agent*)src;
 }
 
 // Slot 15 of the agent: after loading, looks up the path graph, the secondary target and the member
@@ -243,7 +243,7 @@ void StartAgent(Agent* self)
     ResolveAgentClips(self);
     // The first secondary clip given is the default and shapes the followed mesh.
     for (s32 i = 0; i < 17; i++) {
-        void* item = self->secondaryClips[i].obj;
+        Collider* item = (Collider*)self->secondaryClips[i].obj;
         if (item != 0) {
             self->followedMesh = item;
             self->defaultSecondaryClip = item;
@@ -259,7 +259,7 @@ void StartAgent(Agent* self)
         key->obj = part;
         if (part != 0) {
             part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-            ((Collider*)key->obj)->desc->removeFromParent((Collider*)key->obj);
+            key->obj->desc->removeFromParent(key->obj);
         }
     }
     // The projectile pool: by its id, or the first object pool gathered.
@@ -1198,7 +1198,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
     self->stateLocked = 0;
     self->loopBackArmed = 0;
     for (i = 0; i < self->attackPartCount; i++) {
-        ((BaseObject*)self->attackParts[i].obj)->desc->removeFromParent((BaseObject*)self->attackParts[i].obj);
+        self->attackParts[i].obj->desc->removeFromParent(self->attackParts[i].obj);
     }
     switch (self->state) {
     case AGENT_STATE_PATROL:
@@ -1252,7 +1252,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
 void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
 {
     Animation* clip;
-    Animation* secondaryClip;
+    Collider* secondaryClip;
 
     // The state's clip (or the one given) and its secondary clip, which the agent's mesh follows.
     if (clipOverride != 0) {
@@ -1260,11 +1260,11 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
     } else {
         clip = (Animation*)self->stateClips[self->state].obj;
     }
-    secondaryClip = (Animation*)self->secondaryClips[self->state].obj;
+    secondaryClip = (Collider*)self->secondaryClips[self->state].obj;
     if (secondaryClip == 0) {
-        secondaryClip = ((Animation*)self->defaultSecondaryClip);
+        secondaryClip = self->defaultSecondaryClip;
     }
-    SetTurningColliderFollowedMesh(self, (Collider*)secondaryClip, 0);
+    SetTurningColliderFollowedMesh(self, secondaryClip, 0);
     self->desc08()->updateGoal(self, 1);
 
     switch (self->state) {
@@ -1318,8 +1318,8 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             PopBackMemoryMark();
         }
         SetFlagTableBit(&g_flagTable, self->defeatedFlagIndex);
-        if (((BaseObject*)self->target) != 0) {
-            ((BaseObject*)self->target)->desc->removeListener(((BaseObject*)self->target), self);
+        if (self->target != 0) {
+            self->target->desc->removeListener(self->target, self);
             self->target = 0;
         }
         if (self->fadesOut != 0) {
@@ -2096,17 +2096,17 @@ void* SelectAgentTarget(Agent* self)
             chosen = 0;
         }
     }
-    void* current = self->target;
+    BaseObject* current = self->target;
     if (chosen == current) {
         return chosen;
     }
     if (current != 0) {
-        ((BaseObject*)current)->desc->removeListener((BaseObject*)current, self);
+        current->desc->removeListener(current, self);
     }
     if (chosen != 0) {
         ((BaseObject*)chosen)->desc->addListener((BaseObject*)chosen, self);
     }
-    self->target = chosen;
+    self->target = (BaseObject*)chosen;
     return chosen;
 }
 
@@ -2119,7 +2119,7 @@ void StoreAgentTarget(Agent* self, s32* out)
 // Script built-in: sets the secondary target, which SelectAgentTarget uses when there is no decoy.
 void SetAgentSecondaryTarget(Agent* self, void* value)
 {
-    self->secondaryTarget = value;
+    self->secondaryTarget = (PlacedObject*)value;
     self->hasSecondaryTarget = 1;
 }
 
@@ -2248,15 +2248,15 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
     }
     for (s32 i = 0; i < self->attackPartCount; i++) {
         AgentMeshKey* attackPart = &self->attackParts[i];
-        if (IsObjectAttached((Collider*)attackPart->obj) != 0) {
+        if (IsObjectAttached(attackPart->obj) != 0) {
             // A sphere collider (flag bit 40) against the part's whole face tree, else the
             // faces the broad phase found.
             if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
-                Collider* part = (Collider*)attackPart->obj;
+                Collider* part = attackPart->obj;
                 AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count,
                               part->tree.nodes, 0, &self->attackContacts);
             } else if (faces != 0) {
-                CreateMeshPairContacts((Collider*)attackPart->obj, other, faceCount, faces, tree, &self->attackContacts);
+                CreateMeshPairContacts(attackPart->obj, other, faceCount, faces, tree, &self->attackContacts);
             }
         }
     }
@@ -2343,7 +2343,7 @@ void DeliverAgentAttackHits(Agent* self)
             AgentMeshKey* attackPart;
             for (i = 0; i < self->attackPartCount; i++) {
                 attackPart = &self->attackParts[i];
-                if (attackPart->obj == contact->end[mySide].part && IsObjectAttached((Collider*)attackPart->obj) != 0) {
+                if (attackPart->obj == contact->end[mySide].part && IsObjectAttached(attackPart->obj) != 0) {
                     break;
                 }
             }
@@ -2382,7 +2382,7 @@ void DeliverAgentAttackHits(Agent* self)
                     DeliverObjectEvent(&ev, 0, 0);
                 }
                 for (i = 0; i < self->attackPartCount; i++) {
-                    ((BaseObject*)self->attackParts[i].obj)->desc->removeFromParent((BaseObject*)self->attackParts[i].obj);
+                    self->attackParts[i].obj->desc->removeFromParent(self->attackParts[i].obj);
                 }
                 break;
             }

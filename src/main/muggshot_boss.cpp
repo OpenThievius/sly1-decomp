@@ -119,7 +119,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     ResolveObjectLinks(self, 3, g_muggshotBossStartLinks);
     CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
-    self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, 0, MUGGSHOT_STAGE_START, 0);
+    self->walker = CreateStateWalker(self->walkerGraph, 0, MUGGSHOT_STAGE_START, 0);
     for (phase = 0; phase < MUGGSHOT_PHASES; phase++)
         self->phaseClips[phase] = ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
     self->keyedCount = MUGGSHOT_RING_ANCHOR_COUNT;
@@ -408,7 +408,7 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
     case AGENT_STATE_RETURN:
         if (self->heldObject != 0) {
             Vec4 pos;
-            GetObjectWorldPosition((BaseObject*)self->heldObject, &pos);
+            GetObjectWorldPosition(self->heldObject, &pos);
             SetAgentGoalPoint(self, &pos);
         } else {
             s32 stage;
@@ -475,10 +475,10 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         // A shot each time either gun's clip leaves its cycle
         PoseSource* mover;
         CyclicRanges* ranges;
-        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, (BaseObject*)self->linkPartA))->mover;
+        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartA))->mover;
         ranges = mover->ranges;
         s32 offFirst = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, (BlendTimeScale*)ranges->pairs, 0) == 0;
-        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, (BaseObject*)self->linkPartB))->mover;
+        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartB))->mover;
         ranges = mover->ranges;
         s32 offSecond = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, (BlendTimeScale*)ranges->pairs, 0) == 0;
         if (offFirst && self->firstInRange == 0) {

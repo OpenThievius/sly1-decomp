@@ -243,7 +243,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
             if (effect != 0) {
                 effect->vt->init(effect, &other->worldPos, 1.0f, 0);
                 AddEffectListener(effect, self);
-                effect->life = GetAnimationMarkerTime((Animation*)self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
+                effect->life = GetAnimationMarkerTime(self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
                 effect->objectBits = (s32)self->data.trailSources[0];
                 effect->acceleration = other->world->gravity;
                 effect->source = other;

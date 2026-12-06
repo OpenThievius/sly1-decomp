@@ -49,6 +49,7 @@
 #include "world.h"
 #include "tiki_torch.h"
 #include "point_object.h"
+#include "object_gatherer.h"
 #include "effect_spawner.h"
 #include "object_link.h"
 #include "attachment.h"
@@ -389,20 +390,20 @@ void StartSwampSkiff(SwampSkiff* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0xD, g_swampSkiffStartLinks);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    self->carryWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->carryGraph, self, -1, 1);
+    self->carryWalker = (StateWalker*)CreateStateWalker(self->carryGraph, self, -1, 1);
 
     // The flamethrower's aim: a pose source on the pose object, aimed at the rest target
-    self->poseSource = CreatePoseSource(self->world, (PlacedObject*)self->poseObject, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
-    ((Attachment*)self->poseSource)->rotationMode = 2;
-    InsertAttachment((PlacedObject*)self->poseObject, (Attachment*)self->poseSource);
-    ((AimAttachment*)self->poseSource)->hasTarget = 1;
-    ((AimAttachment*)self->poseSource)->target = self->restTarget;
-    ((AimAttachment*)self->poseSource)->point = g_zeroVector;
+    self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
+    self->poseSource->rotationMode = 2;
+    InsertAttachment(self->poseObject, self->poseSource);
+    self->poseSource->hasTarget = 1;
+    self->poseSource->target = self->restTarget;
+    self->poseSource->point = g_zeroVector;
     // Count the piranhas, then gather them into an array of that size
     s32 piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_TRUE_COUNT,
                                          CLASS_PIRANHA_AGENT, 0, 0, 0);
     self->piranhaCount = piranhaCount;
-    void* piranhas = AllocateFrontMemory(piranhaCount * sizeof(Piranha*));
+    Piranha** piranhas = (Piranha**)AllocateFrontMemory(piranhaCount * sizeof(Piranha*));
     self->piranhas = piranhas;
     self->piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_PIRANHA_AGENT, 0,
                                            self->piranhaCount, piranhas);
@@ -411,8 +412,8 @@ void StartSwampSkiff(SwampSkiff* self)
     for (s32 i = 0; i < nodeCount; i++) {
         AppendToList(&self->freeSpawnNodes, (void*)spawnNodes[i]);
     }
-    self->stageWalker = CreateStateWalker((StateGraph*)self->stageGraph, 0, -1, 0);
-    AddStateWalkerListener((StateWalker*)self->stageWalker, (PlacedObject**)self);
+    self->stageWalker = CreateStateWalker(self->stageGraph, 0, -1, 0);
+    AddStateWalkerListener(self->stageWalker, (PlacedObject**)self);
 }
 
 // Physics step of the swamp skiff: turns it toward the heading rotation tilted to the ground
@@ -512,7 +513,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     sum = g_zeroVector;
     for (i = 0; i < 4; i++) {
         // The colliders in a vertical box around the probe, and the nearest surface in it
-        ConvertPositionToWorld((BaseObject*)self->groundProbes[i], &probePos);
+        ConvertPositionToWorld(self->groundProbes[i], &probePos);
         boxTop = probePos;
         boxBottom = probePos;
         boxTop.z = boxTop.z + g_swampSkiffProbeTop;
@@ -610,10 +611,10 @@ void EndSwampSkiffOnTimeout(s32 timer, s32 reason)
     s32 keys[4];
     if (reason == 1) {
         if (g_swampSkiff->stageWalker != 0) {
-            GetStateWalkerTargetKey((StateWalker*)g_swampSkiff->stageWalker, &keys[0]);
-            GetStateWalkerCurrentKey((StateWalker*)g_swampSkiff->stageWalker, &keys[1]);
+            GetStateWalkerTargetKey(g_swampSkiff->stageWalker, &keys[0]);
+            GetStateWalkerCurrentKey(g_swampSkiff->stageWalker, &keys[1]);
             if (keys[0] != SWAMP_SKIFF_STAGE_WON && keys[1] != SWAMP_SKIFF_STAGE_WON) {
-                SetStateWalkerTarget((StateWalker*)g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
+                SetStateWalkerTarget(g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
                 RaiseAssistForSwampSkiffResult(g_swampSkiff);
             }
         }
@@ -652,7 +653,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         if (carryKey == SWAMP_SKIFF_CARRY_AT_REST && carryTarget == carryKey) {
             if (self->fuelShots > 0) {
                 self->targetTorch = 0;
-                self->carrier->rec->member = (RecordMember*)self->freeFlameMember;
+                self->carrier->rec->member = self->freeFlameMember;
                 SetStateWalkerTarget(self->carryWalker, SWAMP_SKIFF_CARRY_FIRING);
                 self->fuelShots--;
                 self->fireTime = g_gameClock.time;
@@ -669,10 +670,10 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         carrier->desc->removeFromParent(carrier);
         self->litTorchCount++;
         if (self->litTorchCount >= self->torchCount && self->stageWalker != 0) {
-            GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &stageKey);
-            GetStateWalkerTargetKey((StateWalker*)self->stageWalker, &stageTarget);
+            GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
+            GetStateWalkerTargetKey(self->stageWalker, &stageTarget);
             if (stageKey != SWAMP_SKIFF_STAGE_TIMED_OUT && stageTarget != SWAMP_SKIFF_STAGE_TIMED_OUT) {
-                SetStateWalkerTarget((StateWalker*)self->stageWalker, SWAMP_SKIFF_STAGE_WON);
+                SetStateWalkerTarget(self->stageWalker, SWAMP_SKIFF_STAGE_WON);
             }
             StopTimer(&g_timerElement);
         }
@@ -688,16 +689,16 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
                 ConvertPositionToWorld(torch->aimPoint, &aimPos);
                 Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPos), Vu0::Q(self->worldPos));
                 self->heading = ArctangentOfRatio(toAim.y, toAim.x);
-                ((AimAttachment*)self->poseSource)->target = self->targetTorch->aimPoint->parent;
-                ((AimAttachment*)self->poseSource)->point = self->targetTorch->aimPoint->pos;
+                self->poseSource->target = self->targetTorch->aimPoint->parent;
+                self->poseSource->point = self->targetTorch->aimPoint->pos;
                 self->carrier->rec->member = (RecordMember*)self->targetTorch->flameMember;
             }
         }
     } else {
-        ((AimAttachment*)self->poseSource)->target = self->restTarget;
-        ((AimAttachment*)self->poseSource)->point = g_zeroVector;
+        self->poseSource->target = self->restTarget;
+        self->poseSource->point = g_zeroVector;
     }
-    GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &stageNow);
+    GetStateWalkerCurrentKey(self->stageWalker, &stageNow);
     if (stageNow == SWAMP_SKIFF_STAGE_PLAYING) {
         SpawnPiranhaAtRandomNode(self);
     }
@@ -708,7 +709,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
 void ShowSwampSkiffDisplays(SwampSkiff* self)
 {
     s32 stageKey;
-    GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &stageKey);
+    GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
     s32 shown = 0;
     if (stageKey == SWAMP_SKIFF_STAGE_PLAYING) shown = AreMenusAndFadeClear();
     if (shown != 0) {
@@ -733,13 +734,13 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     // The first piranha not in play
     s32 i = 0;
     for (; i < self->piranhaCount; i++) {
-        if (IsObjectAttached(((Piranha**)self->piranhas)[i]) == 0) break;
+        if (IsObjectAttached(self->piranhas[i]) == 0) break;
     }
     if (i >= self->piranhaCount) {
         self->nextPiranhaSpawnTime = F32_MAX;
         return;
     }
-    Piranha* piranha = ((Piranha**)self->piranhas)[i];
+    Piranha* piranha = self->piranhas[i];
     // A random free node, moved to the used list
     s32 skip = RandomIntInRange(0, CountListItems(&self->freeSpawnNodes) - 1);
     SoundStateObject* node = (SoundStateObject*)self->freeSpawnNodes.head;
@@ -1090,8 +1091,8 @@ void UpdatePiranha(Piranha* self, f32 dt)
     SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
 
     if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) != 0 && skiff->dropZone != 0
-        && IsObjectAttached((BaseObject*)skiff->dropZone) != 0
-        && TestPointAgainstObjectShape((ObjectGatherer*)skiff->dropZone, &self->worldPos) != 0) {
+        && IsObjectAttached(skiff->dropZone) != 0
+        && TestPointAgainstObjectShape(skiff->dropZone, &self->worldPos) != 0) {
         ObjectEvent ev;
         ev.source = self;
         ev.attackMask = ATTACK_KIND_CANE;

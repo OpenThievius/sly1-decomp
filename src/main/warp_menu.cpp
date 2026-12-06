@@ -404,7 +404,7 @@ void StartRaleighBoss(RaleighBoss* self)
     ResolveObjectLinks(self, sizeof(g_raleighBossLinks) / sizeof(g_raleighBossLinks[0]), g_raleighBossLinks);
     SetWorldActiveFollower(self->world, self);
     if (self->stateGraph != 0) {
-        self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, 0, RALEIGH_PHASE_INTRO, 0);
+        self->stateWalker = CreateStateWalker(self->stateGraph, 0, RALEIGH_PHASE_INTRO, 0);
     }
     self->phasesLeft = RALEIGH_HIT_COUNT;
     for (u32 i = 0; i < RALEIGH_HIT_COUNT; i++) {
@@ -428,7 +428,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
     switch (self->state) {
     case AGENT_STATE_PATROL:
         if (self->stateWalker != 0) {
-            SetStateWalkerTarget((StateWalker*)self->stateWalker, self->phase);
+            SetStateWalkerTarget(self->stateWalker, self->phase);
             // Raise or sink the six platforms for the phase; where they sink, the one nearest
             // Sly stays up.
             PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
@@ -505,7 +505,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
     case AGENT_STATE_DEFEATED:
         // Every platform rises, the meter empties and the beaten boss is saved.
         if (self->stateWalker != 0) {
-            SetStateWalkerTarget((StateWalker*)self->stateWalker, RALEIGH_PHASE_DEFEATED);
+            SetStateWalkerTarget(self->stateWalker, RALEIGH_PHASE_DEFEATED);
         }
         for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
             void* walker = FindObjectHandle(self->platforms[i], -1);
@@ -605,7 +605,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
         if (self->disabled != 0) {
             SetAgentGoalPoint(self, &self->initialPos);
         } else {
-            GetObjectWorldPosition((BaseObject*)self->goalObject, (Vec4*)&goal);
+            GetObjectWorldPosition(self->goalObject, (Vec4*)&goal);
             SetAgentGoalPoint(self, (Vec4*)&goal);
         }
         break;
@@ -1748,7 +1748,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 4, g_mzRubyDodgeColliderStartLinks);
-    self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, MZ_RUBY_DODGE_STATE_IDLE, 1);
+    self->walker = CreateStateWalker(self->walkerGraph, self, MZ_RUBY_DODGE_STATE_IDLE, 1);
     AppendQueuedCall(self->world, (void*)CopyPlayerAttachBlock, self, 0, 0);
 }
 
@@ -1759,11 +1759,11 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active
     HandleSwitchedColliderActivation(self, active);
     MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
     if (active != 0) {
-        SetStateWalkerTarget((StateWalker*)self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
+        SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
         boss->dodgeCollider = self;
         self->boss = boss;
     } else {
-        SetStateWalkerTarget((StateWalker*)self->walker, MZ_RUBY_DODGE_STATE_IDLE);
+        SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_IDLE);
         g_player->pulseFadeDuration = 2.0f;
     }
 }
@@ -1840,7 +1840,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         f32 beatNow = (f32)boss->bar * MZ_RUBY_BEATS_PER_BAR + boss->barPosition;
         f32 window = self->timingWindowBeats;
         if (self->pressedNote == expected->note && __builtin_fabsf(expected->beat - self->pressBeat) < window * 0.5f) {
-            SetStateWalkerTarget((StateWalker*)self->walker, g_mzRubyDodgeStates[self->pressedNote]);
+            SetStateWalkerTarget(self->walker, g_mzRubyDodgeStates[self->pressedNote]);
             StartSoundEffect(g_mzRubyDodgeSounds[self->pressedNote], 0, 0, 0, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0, 0);
         } else {
             if (!(beatNow - expected->beat > window * 0.5f)) {
@@ -2011,9 +2011,9 @@ void StartMzRubyBoss(MzRubyBoss* self)
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
     ResolveObjectLinks(self, sizeof(g_mzRubyBossStartLinks) / sizeof(g_mzRubyBossStartLinks[0]), g_mzRubyBossStartLinks);
-    void* walker = CreateStateWalker((StateGraph*)self->walkerGraph, 0, -1, 0);
+    StateWalker* walker = CreateStateWalker(self->walkerGraph, 0, -1, 0);
     self->walker = walker;
-    AddStateWalkerListener((StateWalker*)walker, (PlacedObject**)self);
+    AddStateWalkerListener(walker, (PlacedObject**)self);
     self->keyedCount = sizeof(g_mzRubyBossObjectRefs) / sizeof(g_mzRubyBossObjectRefs[0]);
     self->keyedObjects = CopyToFrontMemory(sizeof(g_mzRubyBossObjectRefs), g_mzRubyBossObjectRefs);
     for (s32 i = 0; i < self->keyedCount; i++) {
@@ -2041,7 +2041,7 @@ void RegisterMzRubyBoss(MzRubyBoss* self)
 s32 CanMzRubyBossAttackTarget(MzRubyBoss* self)
 {
     s32 stage[4];
-    GetStateWalkerCurrentKey((StateWalker*)self->walker, stage);
+    GetStateWalkerCurrentKey(self->walker, stage);
     switch (stage[0]) {
     case MZ_RUBY_STAGE_CAST_1:
     case MZ_RUBY_STAGE_CAST_2:
@@ -2304,7 +2304,7 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 mode)
             return;
         }
         self->slamGate = MZ_RUBY_SLAM_GATE_CLOSED;
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &stage);
+        GetStateWalkerCurrentKey(self->walker, &stage);
         switch (stage) {
         case MZ_RUBY_STAGE_SLAM_1:
             nextStage = MZ_RUBY_STAGE_AFTER_HIT_1;
@@ -2316,7 +2316,7 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 mode)
             nextStage = MZ_RUBY_STAGE_AFTER_HIT_3;
             break;
         }
-        SetStateWalkerTarget((StateWalker*)self->walker, nextStage);
+        SetStateWalkerTarget(self->walker, nextStage);
     } else {
         self->slamGate = MZ_RUBY_SLAM_GATE_CLOSED;
     }
@@ -2342,7 +2342,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip)
     s32 loopStage;
     switch (self->state) {
     case AGENT_STATE_ATTACK:
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &castStage);
+        GetStateWalkerCurrentKey(self->walker, &castStage);
         switch (castStage) {
         case MZ_RUBY_STAGE_CAST_1:
         case MZ_RUBY_STAGE_CAST_2:
@@ -2366,7 +2366,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip)
     switch (self->state) {
     case AGENT_STATE_ATTACK: {
         // A slam's clip spans the slam's beats: two in the first round, a bar in the others.
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &slamStage);
+        GetStateWalkerCurrentKey(self->walker, &slamStage);
         f32 startTime;
         switch (slamStage) {
         case MZ_RUBY_STAGE_SLAM_1:
@@ -2390,7 +2390,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip)
         // The idle clip loops once a bar, every two beats in the intro and the cast stages, and
         // starts at her place in the bar.
         s32 beatsPerLoop = 4;
-        GetStateWalkerCurrentKey((StateWalker*)self->walker, &loopStage);
+        GetStateWalkerCurrentKey(self->walker, &loopStage);
         if (loopStage < MZ_RUBY_STAGE_AFTER_HIT_1) {
             if (loopStage >= MZ_RUBY_STAGE_INTRO) beatsPerLoop = 2;
         }
@@ -2573,7 +2573,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
             }
         }
         if (self->slamGate == MZ_RUBY_SLAM_GATE_WAITING) {
-            GetStateWalkerCurrentKey((StateWalker*)self->walker, &stage);
+            GetStateWalkerCurrentKey(self->walker, &stage);
             // In a slam stage.
             if (stage == MZ_RUBY_STAGE_SLAM_2 || (stage < MZ_RUBY_STAGE_AFTER_HIT_2 ? stage == MZ_RUBY_STAGE_SLAM_1 : (stage == MZ_RUBY_STAGE_SLAM_3 || stage == MZ_RUBY_STAGE_SLAM_4))) self->slamGate = MZ_RUBY_SLAM_GATE_OPEN;
         }
@@ -2594,7 +2594,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
 void ShowMzRubyBossGauge(MzRubyBoss* self)
 {
     s32 stage;
-    GetStateWalkerCurrentKey((StateWalker*)self->walker, &stage);
+    GetStateWalkerCurrentKey(self->walker, &stage);
     s32 shown = 0;
     // In a slam stage.
     if (stage == MZ_RUBY_STAGE_SLAM_2 || (stage < MZ_RUBY_STAGE_AFTER_HIT_2 ? stage == MZ_RUBY_STAGE_SLAM_1 : (stage == MZ_RUBY_STAGE_SLAM_3 || stage == MZ_RUBY_STAGE_SLAM_4))) {
@@ -2637,7 +2637,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     SwitchedCollider* collider;
     f32 dirY;
     f32 dirX;
-    GetStateWalkerCurrentKey((StateWalker*)self->walker, &stage);
+    GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
     case MZ_RUBY_STAGE_CAST_1:
     case MZ_RUBY_STAGE_CAST_2:

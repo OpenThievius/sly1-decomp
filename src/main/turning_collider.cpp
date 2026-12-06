@@ -273,7 +273,7 @@ void PlayPhaseCrossingSound(Player* self, f32* settings, f32 phase)
 // the ramp over this frame, as a speed.
 void TrackFollowedMeshVertexVelocities(TurningCollider* self)
 {
-    Collider* other = (Collider*)self->followedMesh;
+    Collider* other = self->followedMesh;
     if (other != 0) {
         Vec4* src = (Vec4*)other->mesh.verts;
         Vec4* cur = (Vec4*)self->mesh.verts;

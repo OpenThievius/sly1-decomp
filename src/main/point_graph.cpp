@@ -275,7 +275,7 @@ void StartSeekingAgent(SeekingAgent* self)
 {
     StartAgent(self);
     ResolveObjectLinks(self, 2, g_pointGraphLinks);
-    self->data.keyAnimation = ResolveAgentClip(self, 0xEF);
+    self->data.keyAnimation = (Animation*)ResolveAgentClip(self, 0xEF);
     self->removeClip = (Animation*)ResolveAgentClip(self, 0x16C);
     self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
     self->removeClipAlt = (Animation*)ResolveAgentClip(self, 0x16A);
@@ -351,11 +351,11 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     case AGENT_STATE_NOTICE:
         if (flag != 0) {
             s32 i;
-            void** slot;
+            Agent** slot;
             for (i = 0, slot = self->objects; i < self->objectCount; slot++, i++) {
-                void* object = *slot;
-                if (IsObjectAttached((BaseObject*)object) != 0) {
-                    SetAgentGoalPoint(self, &((PlacedObject*)object)->worldPos);
+                Agent* object = *slot;
+                if (IsObjectAttached(object) != 0) {
+                    SetAgentGoalPoint(self, &object->worldPos);
                     break;
                 }
             }
@@ -365,7 +365,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     case AGENT_STATE_RETURN:
         if (self->mainClip == 0) {
             if (self->walkTarget != 0) {
-                GetObjectWorldPosition((BaseObject*)self->walkTarget, &goal);
+                GetObjectWorldPosition(self->walkTarget, &goal);
                 SetAgentGoalPoint(self, &goal);
             } else {
                 SetAgentGoalPoint(self, &self->worldPos);
@@ -378,7 +378,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
         if (self->stateTarget != 0) {
-            GetObjectWorldPosition((BaseObject*)self->stateTarget, &goal);
+            GetObjectWorldPosition(self->stateTarget, &goal);
             SetAgentGoalPoint(self, &goal);
         }
         break;
@@ -408,7 +408,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
             break;
         }
         if (self->walkTarget != 0) {
-            GetObjectWorldRotation((BaseObject*)self->walkTarget, &facing);
+            GetObjectWorldRotation(self->walkTarget, &facing);
             angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         } else {
@@ -426,7 +426,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (self->stateTarget == 0) {
             break;
         }
-        GetObjectWorldRotation((BaseObject*)self->stateTarget, &facing);
+        GetObjectWorldRotation(self->stateTarget, &facing);
         angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
         SetAgentFacingAngles(self, angle, 0.0f);
         break;
@@ -517,7 +517,7 @@ s32 HasAttachedSeekingTarget(SeekingAgent* self)
     s32 i;
     if (self->stateTarget != 0) {
         for (i = 0; i < self->objectCount; i++) {
-            Agent* object = (Agent*)self->objects[i];
+            Agent* object = self->objects[i];
             if (IsObjectOfKind(object, CLASS_AGENT) != 0) {
                 s32 objectState = object->state;
                 if (objectState == AGENT_STATE_DEFEATED) {
@@ -565,13 +565,13 @@ s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
 // Stores the agent's state target.
 void SetSeekingAgentStateTarget(SeekingAgent* self, void* value)
 {
-    self->stateTarget = value;
+    self->stateTarget = (BaseObject*)value;
 }
 
 // Stores the agent's walk target.
 void SetSeekingAgentTarget(SeekingAgent* self, void* value)
 {
-    self->walkTarget = value;
+    self->walkTarget = (BaseObject*)value;
 }
 
 // Starts the switched collider's effect; with flag 0 also changes the agent to state 8 (clip keyAnimation).

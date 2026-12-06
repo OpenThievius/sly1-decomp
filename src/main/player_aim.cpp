@@ -213,7 +213,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     case PLAYER_CANE_MODE_RECOIL_A:
     case PLAYER_CANE_MODE_RECOIL_B:
         if (self->state == PLAYER_STATE_STAND) {
-            TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_STAND);
+            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STAND);
         }
         break;
     case PLAYER_CANE_MODE_NONE:
@@ -323,8 +323,8 @@ void SetPlayerCaneMode(Player* self, s32 state)
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
         anim = (void*)self->attackAnimAStanding;
-        if (FindStateEntryIndex((StateGraph*)self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
-            TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
+        if (FindStateEntryIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
+            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
         }
         self->caneModeEndTime = g_gameClock.time + g_attackADuration;
         break;
@@ -335,8 +335,8 @@ void SetPlayerCaneMode(Player* self, s32 state)
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
         anim = (void*)self->attackAnimBStanding;
-        if (FindStateEntryIndex((StateGraph*)self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
-            TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
+        if (FindStateEntryIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
+            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
         }
         self->caneModeEndTime = g_gameClock.time + g_attackBDuration;
         break;

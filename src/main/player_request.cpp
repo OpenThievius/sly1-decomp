@@ -150,10 +150,10 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeA
             (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &endPos, 0);
             Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration)).q;
             Vec4 firstKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartA)->mover;
+            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->linkPartA)->mover;
             (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
             Vec4 secondKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartB)->mover;
+            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->linkPartB)->mover;
             (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
@@ -403,7 +403,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnima
             case 2:
             case 4:
             case 6: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, (BaseObject*)self->linkPartA)->mover;
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->linkPartA)->mover;
                 (*mover->vtbl)((PoseSource*)mover, self->linkPartA, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
@@ -411,7 +411,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnima
             case 3:
             case 5:
             case 7: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, (BaseObject*)self->linkPartB)->mover;
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->linkPartB)->mover;
                 (*mover->vtbl)((PoseSource*)mover, self->linkPartB, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
@@ -548,9 +548,9 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, RuntimeA
 void ResolvePlayerTableObjects(Player* self)
 {
     self->ringCount = PLAYER_RING_ANCHOR_COUNT;
-    self->ringAnchors = CopyToFrontMemory(PLAYER_RING_ANCHOR_COUNT * sizeof(RingAnchor), g_playerRingAnchors);
+    self->ringAnchors = (RingAnchor*)CopyToFrontMemory(PLAYER_RING_ANCHOR_COUNT * sizeof(RingAnchor), g_playerRingAnchors);
     for (s32 i = 0; i < self->ringCount; i++) {
-        RingAnchor* anchor = (RingAnchor*)self->ringAnchors + i;
+        RingAnchor* anchor = self->ringAnchors + i;
         anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, anchor->objectId, self);
     }
 }
@@ -618,12 +618,12 @@ void UpdatePlayerHurt(Player* self)
     // Continue when the arc's time is up; just before it, a landing target touched takes Sly;
     // otherwise keep the arc aimed at the target
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
-        if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time) {
+        if (self->selfPoseSource->time < g_gameClock.time) {
             RunPlayerCallback(self);
         } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
-                   (IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_VECTOR) ||
-                    IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_RAIL) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_LISTED_POINT_OBJECT) ||
-                    IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_POINT))) {
+                   (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_VECTOR) ||
+                    IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_LISTED_POINT_OBJECT) ||
+                    IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
             if (self->pendingCallback != 0) {
                 RunPlayerCallback(self);
             } else {
@@ -633,7 +633,7 @@ void UpdatePlayerHurt(Player* self)
                 SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetArcSource*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, 0, &((OwnerSnapshotAttachment*)self->selfPoseSource)->pos, 0);
+            ComputeTargetArc(self, (TargetArcSource*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, 0, &self->selfPoseSource->pos, 0);
         }
         break;
     }
@@ -815,9 +815,9 @@ void ContinueAfterPlayerKnockback(Player* self)
 {
     // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
     if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != 0 &&
-        (IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_VECTOR) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_RAIL) ||
-         IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_CURVE) ||
-         IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_HOOK_SPOT))) {
+        (IsObjectOfKind(self->touchedObject, CLASS_TARGET_VECTOR) || IsObjectOfKind(self->touchedObject, CLASS_RAIL) ||
+         IsObjectOfKind(self->touchedObject, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
+         IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT))) {
         if (HasLuckyCharm()) {
             FinishSwitchedCollider(self);
             void* touched = self->touchedObject;
@@ -1176,7 +1176,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = 0;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, (RingAnchor*)player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
 // The burn ring: the fire texture in both strips, its u from the angle's distance to upright,
@@ -1195,7 +1195,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, (RingAnchor*)player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
 // The electric ring of a Roll: the electric texture around the player alone (one anchor reaching

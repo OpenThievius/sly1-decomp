@@ -39,7 +39,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
             case PATH_FOLLOWER_KIND_TALLY:
                 // Its walker's Square state; it may push every body again
                 if (self->walkerGraph != 0) {
-                    SetStateWalkerTarget((StateWalker*)self->walker, PATH_FOLLOWER_WALKER_KEY_SQUARE);
+                    SetStateWalkerTarget(self->walker, PATH_FOLLOWER_WALKER_KEY_SQUARE);
                     self->pushedCount = 0;
                 }
                 break;

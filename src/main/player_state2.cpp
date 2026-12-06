@@ -162,8 +162,8 @@ void StepPlayerInAir(Player* self)
         break;
     // Dive collection: float against gravity until the lift marker, stop until the rest marker.
     case PLAYER_SUBSTATE_DIVE_COLLECTION: {
-        f32 restUntil = GetAnimationMarkerTime((Animation*)self->markerAnim, DIVE_MARKER_REST);
-        f32 liftUntil = GetAnimationMarkerTime((Animation*)self->markerAnim, DIVE_MARKER_LIFT);
+        f32 restUntil = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_REST);
+        f32 liftUntil = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
         if (((AnimationPlayer*)self->stateAnimPlayer)->time < liftUntil) {
             Vu0::Q(work) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
             AddColliderForce(self, &work);
@@ -252,11 +252,11 @@ void StepPlayerInAir(Player* self)
 // velocity on landing.
 static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& aim, const Vec4& land)
 {
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->time = g_gameTime + flightTime;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->pos = aim;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->pos.z += LEAP_AIM_RAISE;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->vec = land;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->vec.z = player->velocity.z + flightTime * player->gravity.z;
+    player->selfPoseSource->time = g_gameTime + flightTime;
+    player->selfPoseSource->pos = aim;
+    player->selfPoseSource->pos.z += LEAP_AIM_RAISE;
+    player->selfPoseSource->vec = land;
+    player->selfPoseSource->vec.z = player->velocity.z + flightTime * player->gravity.z;
 }
 
 // The square of the distance from from to to on the ground plane.
@@ -951,10 +951,10 @@ s32 IsPlayerStuckInAir(Player* self)
 // StartPlayerLeap does, with its velocity and the fall gained by the time it lands.
 static inline void RetargetPlayerLeap(Player* player, const Vec4& targetPos, const Vec4& targetVel)
 {
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->pos = targetPos;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->pos.z += LEAP_AIM_RAISE;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->vec = targetVel;
-    ((OwnerSnapshotAttachment*)player->selfPoseSource)->vec.z = player->velocity.z + (((OwnerSnapshotAttachment*)player->selfPoseSource)->time - g_gameClock.time) * player->gravity.z;
+    player->selfPoseSource->pos = targetPos;
+    player->selfPoseSource->pos.z += LEAP_AIM_RAISE;
+    player->selfPoseSource->vec = targetVel;
+    player->selfPoseSource->vec.z = player->velocity.z + (player->selfPoseSource->time - g_gameClock.time) * player->gravity.z;
 }
 
 // The update of PLAYER_STATE_AIR: the facing, the stick's tap-or-hold phases that decide whether
@@ -1018,9 +1018,9 @@ void UpdatePlayerInAir(Player* self)
     BodyContact* hit = FindPlayerLedgeContact(self, &end, &ledgeOffset);
     if (hit != 0) {
         ContactEnd* hitEnd = &hit->end[1 - end];
-        void* part = hitEnd->part;
+        Collider* part = hitEnd->part;
         self->ledgeCollider = part;
-        TransformPointBetweenFrames(0, (PlacedObject*)part, &hitEnd->point, (Vec4*)self->ledgeLocalPoint);
+        TransformPointBetweenFrames(0, part, &hitEnd->point, (Vec4*)self->ledgeLocalPoint);
         self->ledgeKind = hit->kind;
         void* feature;
         if (end == 0) {
@@ -1076,7 +1076,7 @@ void UpdatePlayerInAir(Player* self)
     // Leap into a barrel.
     case PLAYER_SUBSTATE_LEAP_INTO_BARREL: {
         const GameClock* clock = &g_gameClock;
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < clock->time) {
             self->contextMode = PLAYER_CONTEXT_MODE_BARREL;
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1094,7 +1094,7 @@ void UpdatePlayerInAir(Player* self)
     // Dive collection: on landing, the shock wave, then skip the clip to its landing marker.
     case PLAYER_SUBSTATE_DIVE_COLLECTION:
         if (self->groundContact != 0 && g_diveLandingDelay < g_gameTime - self->subStateStartTime) {
-            f32 markerTime = GetAnimationMarkerTime((Animation*)self->markerAnim, DIVE_MARKER_LIFT);
+            f32 markerTime = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
             if (((AnimationPlayer*)self->stateAnimPlayer)->time < markerTime) {
                 SendDiveLandingEvents(self);
                 SeekAnimationPlayer((AnimationPlayer*)self->stateAnimPlayer, 0, markerTime, ((AnimationPlayer*)self->stateAnimPlayer)->speed);
@@ -1104,7 +1104,7 @@ void UpdatePlayerInAir(Player* self)
     // Leap to a point object.
     case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
         const GameClock* clock = &g_gameClock;
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < clock->time) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
@@ -1118,7 +1118,7 @@ void UpdatePlayerInAir(Player* self)
     // Leap to a spire.
     case PLAYER_SUBSTATE_LEAP_TO_SPIRE: {
         const GameClock* clock = &g_gameClock;
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < clock->time) {
             self->contextMode = PLAYER_CONTEXT_MODE_SPIRE;
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1133,7 +1133,7 @@ void UpdatePlayerInAir(Player* self)
     // Leap to a rail.
     case PLAYER_SUBSTATE_LEAP_TO_RAIL: {
         const GameClock* clock = &g_gameClock;
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < clock->time) {
             self->contextMode = PLAYER_CONTEXT_MODE_RAIL;
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1143,15 +1143,15 @@ void UpdatePlayerInAir(Player* self)
         if (curve->vt->sampleAtTime != 0) {
             curve->vt->sampleAtTime(curve, self->trackPos, &targetPos, 0);
         }
-        TransformPointAtTime((PlacedObject*)self->targetTrack->parent, 0, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, &targetPos, 0, 0, 0);
-        ((OwnerSnapshotAttachment*)self->selfPoseSource)->pos = targetPos;
-        ((OwnerSnapshotAttachment*)self->selfPoseSource)->pos.z += LEAP_AIM_RAISE;
+        TransformPointAtTime((PlacedObject*)self->targetTrack->parent, 0, self->selfPoseSource->time - g_gameClock.time, &targetPos, 0, 0, 0);
+        self->selfPoseSource->pos = targetPos;
+        self->selfPoseSource->pos.z += LEAP_AIM_RAISE;
         break;
     }
     // Leap to a sneak point.
     case PLAYER_SUBSTATE_LEAP_TO_POINT: {
         const GameClock* clock = &g_gameClock;
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < clock->time) {
             self->contextMode = self->targetPoint->sneakMode;
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1160,14 +1160,14 @@ void UpdatePlayerInAir(Player* self)
         PlaceOnTargetPoint(self->targetPoint, &targetPos, 0, self->targetPointPlace);
         TransformPointBetweenFrames(0, (PlacedObject*)self->targetPoint->parent, &targetPos, &targetPos);
         targetVel = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)self->targetPoint->parent, 0, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
+        TransformPointAtTime((PlacedObject*)self->targetPoint->parent, 0, self->selfPoseSource->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
     // Leap to a sneak curve.
     case PLAYER_SUBSTATE_LEAP_TO_CURVE: {
         const GameClock* clock = &g_gameClock;
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < clock->time) {
             self->contextMode = self->targetCurve->sneakMode;
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1176,13 +1176,13 @@ void UpdatePlayerInAir(Player* self)
         PlaceOnTargetCurve(self->targetCurve, &targetPos, 0, self->targetCurvePos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->targetCurve->parent, &targetPos, &targetPos);
         targetVel = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)self->targetCurve->parent, 0, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
+        TransformPointAtTime((PlacedObject*)self->targetCurve->parent, 0, self->selfPoseSource->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
     // Leap to a hook.
     case PLAYER_SUBSTATE_LEAP_TO_HOOK: {
-        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)self->selfPoseSource;
+        OwnerSnapshotAttachment* rec = self->selfPoseSource;
         if (rec->time < g_gameTime) {
             SetPlayerState(self, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
         } else {
@@ -1192,7 +1192,7 @@ void UpdatePlayerInAir(Player* self)
     }
     // Leap to a climbing path.
     case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
-        if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameTime) {
+        if (self->selfPoseSource->time < g_gameTime) {
             SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
         }
         break;
@@ -1205,9 +1205,9 @@ void UpdatePlayerInAir(Player* self)
     // A leap whose arc now needs too great a change of velocity is abandoned for a fall.
     if (self->subState <= PLAYER_SUBSTATE_LEAP_TO_CLIMB) {
         if (self->subState >= PLAYER_SUBSTATE_LEAP_TO_TARGET) {
-            f32 remaining = ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time + g_gameClock.dt;
-            EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity, &((OwnerSnapshotAttachment*)self->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)self->selfPoseSource)->vec, 0, 0, &targetPos);
-            EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity, &((OwnerSnapshotAttachment*)self->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)self->selfPoseSource)->vec, 0, 0, &targetVel);
+            f32 remaining = self->selfPoseSource->time - g_gameClock.time + g_gameClock.dt;
+            EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity, &self->selfPoseSource->pos, &self->selfPoseSource->vec, 0, 0, &targetPos);
+            EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity, &self->selfPoseSource->pos, &self->selfPoseSource->vec, 0, 0, &targetVel);
             if (g_leapMaxVelocityChange[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }

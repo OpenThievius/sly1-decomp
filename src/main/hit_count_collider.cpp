@@ -116,11 +116,11 @@ void StartHitCountCollider(HitCountCollider* self)
     StartPlacedObject(self);
     self->baseRadius = self->sphereRadius;
     ResolveObjectLinks(self, sizeof(g_hitCountColliderLinks) / sizeof(g_hitCountColliderLinks[0]) / 3, (ObjectLink*)g_hitCountColliderLinks);
-    self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
+    self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->arcBoxU;
+    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&self->drivenObject->arcBoxU;
     CounterCaption* collectedCaption = &g_hitCountCaptionA;
     ((UnalignedPointer*)&collectedCaption->target)->p = &self->collectedCount;
     CounterCaption* hitsCaption = &g_hitCountCaptionB;
@@ -164,7 +164,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
             self->hitPlayer = 0;
         }
     } else if (self->hitPending) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
+        CreateAnimationPlayerWithoutPresetTargets(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft = self->hitsLeft - 1;
         g_hitCountCaptionBShown = -1; // redraw the hits caption at once
     }
@@ -227,9 +227,9 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
     }
     SetObjectTreeRecordValue(self, tint[0]);
     // Drive the linked object by the stick.
-    ((IdLinkedObject*)self->drivenObject)->arcBoxU = self->stickGain * self->drivenBaseX;
-    ((IdLinkedObject*)self->drivenObject)->arcBoxV = self->stickGain * self->drivenBaseY;
-    ((IdLinkedObject*)self->drivenObject)->linkId = 0;
+    self->drivenObject->arcBoxU = self->stickGain * self->drivenBaseX;
+    self->drivenObject->arcBoxV = self->stickGain * self->drivenBaseY;
+    self->drivenObject->linkId = 0;
 }
 
 // Shows the two counter captions while the menus and fade are clear and hides them otherwise.
@@ -279,10 +279,10 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* pad, f32 dt)
         if (0.0f < pad->secondStickMagnitude) {
             ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->aimHeading);
             if (self->walker != 0) {
-                SetStateWalkerTarget((StateWalker*)self->walker, HIT_COUNT_WALKER_AIMING);
+                SetStateWalkerTarget(self->walker, HIT_COUNT_WALKER_AIMING);
             }
         } else if (self->walker != 0) {
-            SetStateWalkerTarget((StateWalker*)self->walker, HIT_COUNT_WALKER_IDLE);
+            SetStateWalkerTarget(self->walker, HIT_COUNT_WALKER_IDLE);
         }
     }
     HandleStepSequenceSkipButtons(self, pad);
@@ -497,7 +497,7 @@ void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* item)
             ConvertPositionToWorld(self->placePoints[i], &point);
             f32 nearest = F32_MAX;
             for (s32 j = 0; j < self->itemCount; j++) {
-                PlacedObject* other = (PlacedObject*)self->items[j];
+                PlacedObject* other = self->items[j];
                 if (IsObjectAttached(other)) {
                     u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(other->pos));
                     nearest = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) <? nearest;

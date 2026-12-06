@@ -104,7 +104,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         // The player, or the object the player's collider stands for.
         target = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (IsObjectOfKind(target, CLASS_PLAYER_LINKED_COLLIDER) != 0) {
-            target = (SwitchedCollider*)((PlayerLinkedCollider*)target)->target;
+            target = ((PlayerLinkedCollider*)target)->target;
         }
         // Advance the level, kept between 0 and the limit.
         f32 level = self->level + dt * self->levelRate;

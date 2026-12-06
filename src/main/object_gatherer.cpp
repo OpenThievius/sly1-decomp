@@ -931,7 +931,7 @@ void StartVault(Vault* self)
     for (s32 g = 0; g < VAULT_REACTION_GROUP_COUNT; g++) {
         VaultReactionGroup* group = &self->reactionGroups[g];
         for (s32 k = 0; k < group->count; k++) {
-            BaseObject* line = FindFirstObjectByIdMode4(self->world, group->keys[k], self);
+            StepSequence* line = (StepSequence*)FindFirstObjectByIdMode4(self->world, group->keys[k], self);
             if (line) {
                 group->list[group->n++] = line;
             }
@@ -941,7 +941,7 @@ void StartVault(Vault* self)
     }
     self->extraObject = (void*)FindFirstObjectByIdMode4(self->world, self->extraId, self);
     self->triggerObject = FindFirstObjectByIdMode4(self->world, self->triggerId, self);
-    BaseObject* trigger = (BaseObject*)self->triggerObject;
+    BaseObject* trigger = self->triggerObject;
     if (trigger)
         trigger->desc->addListener(trigger, self);
     if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == 3) {
@@ -995,7 +995,7 @@ static inline void QueueVaultLine(Vault* self, void* line)
 {
     if (line != 0) {
         s32 count = self->queueCount;
-        self->queue[count] = line;
+        self->queue[count] = (StepSequence*)line;
         self->queueCount = count + 1;
     }
 }
@@ -1188,7 +1188,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
         }
     }
     if (self->queueCount > 0 && g_activeStepSequence == 0) {
-        ChooseStepSequenceState((StepSequence*)self->queue[0]);
+        ChooseStepSequenceState(self->queue[0]);
         self->queueCount--;
         CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
     }
@@ -1237,8 +1237,8 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
             // Replay the group's next line: clear its played mark first.
             if (reaction != VAULT_REACTION_NONE) {
                 VaultReactionGroup* group = &self->reactionGroups[reaction];
-                *((StepSequence*)group->list[group->pick])->playedSlot = 0;
-                ChooseStepSequenceState((StepSequence*)group->list[group->pick]);
+                *group->list[group->pick]->playedSlot = 0;
+                ChooseStepSequenceState(group->list[group->pick]);
                 group->pick = (group->pick + 1) % group->n;
             }
         }
@@ -1273,7 +1273,7 @@ void OpenVault(Vault* self)
     if (self->triggerObject == 0) {
         self->queueCount = 0;
     } else {
-        BaseObject* trigger = (BaseObject*)self->triggerObject;
+        BaseObject* trigger = self->triggerObject;
         trigger->desc->removeListener(trigger, self);
         self->triggerObject = 0;
         self->queueCount = 0;

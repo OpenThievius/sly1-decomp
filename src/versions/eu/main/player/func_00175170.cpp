@@ -5,10 +5,10 @@
 
 void SetPlayerState(Player* self, s32 state, s32 sub)
 {
-    void* walkerGraph = 0;
+    StateGraph* walkerGraph = 0;
     s32 entrySound = -1;
     f32 animStart = 0.0f;
-    void* stateAnim = 0;
+    Animation* stateAnim = 0;
     f32 animSpeed = 1.0f;
     s32 animFlags = 1;
     s32 partLayers = 0;
@@ -114,7 +114,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         // Off a ledge: stop touching the ledge's collider.
         case PLAYER_STATE_LEDGE_HANG:
-            SetFlaggedLinkContactMask(self, (BaseObject*)self->ledgeCollider, 0);
+            SetFlaggedLinkContactMask(self, self->ledgeCollider, 0);
             self->ledgeCollider = 0;
             break;
         // Out of a hurt: the tail chains hang normally again, pickups can be reached, and the pulse fades.
@@ -189,7 +189,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->cameraSpringMode = CAMERA_SPRING_NORMAL;
             if (self->soundLevelEntry != 0) {
-                ReleaseSoundLevel((SoundLevelEntry*)(self->soundLevelEntry));
+                ReleaseSoundLevel(self->soundLevelEntry);
                 self->soundLevelEntry = 0;
             }
             BaseObject* object = self->invisibilityObject;
@@ -243,7 +243,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->colliderFlags &= ~COLLIDER_FLAG_SPHERE;
             self->hook = self->savedHook;
             if (self->stateNodes[PLAYER_STATE_ROLL] != 0) {
-                SetTurningColliderFollowedMesh(self, (Collider*)self->stateNodes[PLAYER_STATE_ROLL], 1);
+                SetTurningColliderFollowedMesh(self, self->stateNodes[PLAYER_STATE_ROLL], 1);
             }
             break;
         }
@@ -264,9 +264,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     late = limit < g_gameClock.time - self->stateStartTime;
                 }
-                if (late == 1 && FindStateEntryIndex((StateGraph*)walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
+                if (late == 1 && FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND_HARD;
-                } else if (FindStateEntryIndex((StateGraph*)walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
+                } else if (FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND;
                 }
             }
@@ -409,11 +409,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_LEDGE_HANG: {
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             entrySound = PLAYER_SOUND_LEDGE_GRAB;
-            SetFlaggedLinkContactMask(self, (BaseObject*)self->ledgeCollider, 1);
+            SetFlaggedLinkContactMask(self, self->ledgeCollider, 1);
             Vec4 pos;
             Mat3 frame;
             Vec4 minusOne;
-            TransformPointBetweenFrames((PlacedObject*)self->ledgeCollider, 0, (Vec4*)self->ledgeLocalPoint, &pos);
+            TransformPointBetweenFrames(self->ledgeCollider, 0, (Vec4*)self->ledgeLocalPoint, &pos);
             Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
             Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeOffset), Vu0::Q(minusOne));
             BuildPerpendicularPair(&frame.r[0], &frame.r[1], &g_unitZVector, &g_unitZVector);
@@ -752,7 +752,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     stateAnim = self->jumpAnimRunning;
                     break;
                 }
-                animStart = GetAnimationMarkerTime((Animation*)stateAnim, JUMP_CLIP_MARKER_FALL);
+                animStart = GetAnimationMarkerTime(stateAnim, JUMP_CLIP_MARKER_FALL);
             } else {
                 keepPlaying = 1;
             }
@@ -842,7 +842,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 stateAnim = self->jumpAnimDefault;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            if (self->touchedObject != 0 && IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_VECTOR)) {
+            if (self->touchedObject != 0 && IsObjectOfKind(self->touchedObject, CLASS_TARGET_VECTOR)) {
                 self->heading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
                 TurnColliderTowardHeading(self);
             }
@@ -1005,7 +1005,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->pathGrabAnim;
             if (stateAnim == 0) {
                 stateAnim = self->pathTurnAnim;
-                animStart = ((Animation*)stateAnim)->length * 0.5f;
+                animStart = stateAnim->length * 0.5f;
                 animSpeed = 0.5f;
             }
             self->pathSpeedEased = 0.0f;
@@ -1152,7 +1152,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             stateAnim = self->linkBlend;
             animSpeed = 0.0f;
-            animStart = ((Animation*)stateAnim)->length * 0.5f;
+            animStart = stateAnim->length * 0.5f;
             break;
         // Hanging still on a hook: the state graph's entry.
         case PLAYER_SUBSTATE_SWING_HANG_STILL:
@@ -1229,9 +1229,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 arg->value = self->heldObject;
                 arg++;
             }
-            CreateAnimationPlayer((Animation*)stateAnim, self, arg - args, (TargetBinding*)args, animFlags, (AnimationPlayer**)&self->stateAnimPlayer, animStart, animSpeed);
+            CreateAnimationPlayer(stateAnim, self, arg - args, (TargetBinding*)args, animFlags, (AnimationPlayer**)&self->stateAnimPlayer, animStart, animSpeed);
         } else if (walkerGraph != 0) {
-            self->stateWalker = CreateStateWalker((StateGraph*)walkerGraph, self, walkerEntry, animFlags);
+            self->stateWalker = CreateStateWalker(walkerGraph, self, walkerEntry, animFlags);
         }
     }
 }

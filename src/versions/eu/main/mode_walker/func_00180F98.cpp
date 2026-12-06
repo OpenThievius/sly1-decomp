@@ -9,7 +9,7 @@ void StartModeWalkerObject(ModeWalker* self)
 {
     StartPathFollower(self);
     ResolveObjectLinks(self, 0xA, g_modeWalkerLinks);
-    self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
+    self->stateWalker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 0);
 
     AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
     self->followAttachment->positionMode = 9;

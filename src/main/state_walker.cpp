@@ -957,15 +957,15 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
             count--;
         } while (count != 0);
     }
-    self->beam = beam;
+    self->beam = (ScalingVolume*)beam;
     PopBackMemoryMark();
     // An aim pose source turns the beam.
     if (self->beam != 0) {
-        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
+        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         self->beamAim->rotationMode = 2;
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
-        InsertAttachment((PlacedObject*)self->beam, self->beamAim);
+        InsertAttachment(self->beam, self->beamAim);
         self->bindingObject = (s32)self->beam;
     }
 }
@@ -1070,7 +1070,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             self->soundLevel = 0;
         }
         // Outside the beam, the target must be within the guard's reach.
-        if (IsPointInsideObjectFaces((ScalingVolume*)self->beam, &lookPoint) == 0) {
+        if (IsPointInsideObjectFaces(self->beam, &lookPoint) == 0) {
             if (self->reachRadius < horizontalDistance) return 0;
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
         }
@@ -1181,7 +1181,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
         beamScale = 0.1f;
         break;
     }
-    ((ScalingVolume*)self->beam)->targetScale = beamScale;
+    self->beam->targetScale = beamScale;
 }
 
 // After the base state entry: the search state resets the clip-end count, the defeated state
@@ -1195,7 +1195,7 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
         self->searchClipCount = 0;
         break;
     case AGENT_STATE_DEFEATED: {
-        BaseObject* beam = ((BaseObject*)self->beam);
+        BaseObject* beam = self->beam;
         if (beam != 0) {
             beam->desc->removeFromParent(beam);
         }

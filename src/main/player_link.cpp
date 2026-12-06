@@ -77,14 +77,14 @@ struct ThreeBlendRecord { s32 weight0; u8 pad0[0xC - 0x4]; s32 weight1; u8 pad1[
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *out if requested.
-void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, void** out)
+void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, RuntimeAnimation** out)
 {
-    void* blend;
+    RuntimeAnimation* blend;
     record->weight0 = 0;
     record->weight1 = 0;
     record->weight2 = 1.0f;
-    BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, 0, 0, (RuntimeAnimation**)&blend);
-    SetBlendItemWeights((RuntimeAnimation*)blend, 12, 3, record);
+    BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, 0, 0, &blend);
+    SetBlendItemWeights(blend, 12, 3, record);
     if (out != 0) {
         *out = blend;
     }
@@ -500,7 +500,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     self->linkTowardWeight = moveWeight * towardWeight;
     self->linkAwayWeight = moveWeight * (1.0f - towardWeight);
     self->linkIdleWeight = 1.0f - moveWeight;
-    SetBlendItemWeights((RuntimeAnimation*)self->linkBlend, 0xC, 3, &self->linkTowardWeight);
+    SetBlendItemWeights(self->linkBlend, 0xC, 3, &self->linkTowardWeight);
     f32 swingPhase = ClampBetween(swingAngle / g_linkAngleScale, -1.0f, 1.0f);
     ((LinkAimMessage*)self->stateAnimPlayer)->speed = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->length * (swingPhase + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }

@@ -205,25 +205,25 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     BaseObject* linked;
     s32 i;
     s32 resolved;
-    void* agent;
+    SeekingAgent* agent;
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_playerLinkedColliderLinks);
-    self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
     // The agent it belongs to (the nearest object of id 7), with its charm anchor and three charm
     // displays; without one it serves the player
-    agent = FindFirstObjectByIdMode4(g_currentWorld, CLASS_PLAYER, self);
+    agent = (SeekingAgent*)FindFirstObjectByIdMode4(g_currentWorld, CLASS_PLAYER, self);
     if (agent != 0) {
         self->target = agent;
         self->agent = agent;
-        ((SeekingAgent*)agent)->partner = self;
-        self->data.pickupReachObject = (PlacedObject*)agent;
+        agent->partner = self;
+        self->data.pickupReachObject = agent;
         self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, PLAYER_LINKED_CHARM_ANCHOR_ID, agent);
         for (i = 0; i < PLAYER_LINKED_CHARM_DISPLAY_COUNT; i++) {
             self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, i + PLAYER_LINKED_FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;
-        ((SeekingAgent*)agent)->desc->addListener((SeekingAgent*)agent, self);
+        agent->desc->addListener(agent, self);
     } else {
         self->target = g_player;
     }
@@ -252,7 +252,7 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
     s32 i;
 
     UpdateSwitchedCollider(self, dt);
-    SwitchedCollider* target = (SwitchedCollider*)self->target;
+    SwitchedCollider* target = self->target;
     if (target != 0) {
         if (target->desc05()->getHitPhase(target)) {
             found = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, 0, 8, guards);
@@ -449,7 +449,7 @@ void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind
             if (message->code == PLAYER_LINKED_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
-        } else if (self->agent != 0 && source == (s32)((Agent*)self->agent)->statePlayer) {
+        } else if (self->agent != 0 && source == (s32)(self->agent)->statePlayer) {
             switch (message->code) {
             case PLAYER_LINKED_MESSAGE_ARM:
                 self->pressArmed = 1;
@@ -482,7 +482,7 @@ s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* other)
 void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, PlacedObject* other)
 {
     if (self->agent != 0) {
-        ((SwitchedCollider*)self->agent)->desc05()->startEffect((SwitchedCollider*)self->agent, mode, other);
+        self->agent->desc05()->startEffect(self->agent, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
     }

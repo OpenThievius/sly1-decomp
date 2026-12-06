@@ -355,10 +355,10 @@ void StartWalkerCollider(WalkerCollider* self)
         ResolveObjectLinks(self, 6, g_walkerColliderStartLinks);
         SetColliderAnchors(self, 0, 0, 3, 0);
         if (self->stateGraph != 0) {
-            self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
+            self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
         }
         if (self->subStateGraph != 0) {
-            self->subStateWalker = CreateStateWalker((StateGraph*)self->subStateGraph, self, -1, 1);
+            self->subStateWalker = CreateStateWalker(self->subStateGraph, self, -1, 1);
         }
         self->spawnerCount = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_GROUP, WALKER_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
         SetWalkerColliderState(self, WALKER_STATE_STARTING);
@@ -378,7 +378,7 @@ void ControlWalkerCollider(WalkerCollider* self, PadRecord* src, f32 dt)
 {
     HeadingFrame frame;
     if (self->stateAnimDone != 0) {
-        StopAnimationPlayer((AnimationPlayer*)self->stateAnimPlayer);
+        StopAnimationPlayer(self->stateAnimPlayer);
         self->stateAnimPlayer = 0;
         self->stateAnimDone = 0;
     }
@@ -532,8 +532,8 @@ void SetWalkerColliderState(WalkerCollider* self, s32 state)
         else ResumeEffectSpawner(self->spawners[i]);
     }
     if (self->stateWalker) {
-        if (old == -1) TeleportStateWalker((StateWalker*)self->stateWalker, walkerKey);
-        else SetStateWalkerTarget((StateWalker*)self->stateWalker, walkerKey);
+        if (old == -1) TeleportStateWalker(self->stateWalker, walkerKey);
+        else SetStateWalkerTarget(self->stateWalker, walkerKey);
     }
     if (animation) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, self, 0.0f, 1.0f, 1, (AnimationPlayer**)&self->stateAnimPlayer);
@@ -593,9 +593,9 @@ void SetWalkerColliderSubState(WalkerCollider* self, s32 state)
     }
     if (self->subStateWalker != 0) {
         if (old == -1) {
-            TeleportStateWalker((StateWalker*)self->subStateWalker, stateKey);
+            TeleportStateWalker(self->subStateWalker, stateKey);
         } else {
-            SetStateWalkerTarget((StateWalker*)self->subStateWalker, stateKey);
+            SetStateWalkerTarget(self->subStateWalker, stateKey);
         }
     }
     if (self->subStateSound != 0) {
@@ -637,7 +637,7 @@ void HandleWalkerColliderNotification(WalkerCollider* self, s32 code, MessageBod
         }
         return;
     }
-    if (rec == self->stateAnimPlayer) {
+    if ((AnimationPlayer*)rec == self->stateAnimPlayer) {
         self->stateAnimDone = 1;
     }
 }

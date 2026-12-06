@@ -32,7 +32,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     // Square sends the state walker between its two pairs of keys: 0x44F-0x450 to 0x451, and
     // 0x451-0x452 back to 0x44F.
     if (pad->buttons & PAD_BUTTON_SQUARE) {
-        GetStateWalkerCurrentKey((StateWalker*)self->stateWalker, &key);
+        GetStateWalkerCurrentKey(self->stateWalker, &key);
         if (key >= 0x44F) {
             if (key < 0x451) {
                 key = 0x451;
@@ -40,7 +40,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
                 key = 0x44F;
             }
         }
-        SetStateWalkerTarget((StateWalker*)self->stateWalker, key);
+        SetStateWalkerTarget(self->stateWalker, key);
     }
     switch (self->mode) {
     case JETPACK_MODE_FLY:
@@ -50,7 +50,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         // heads while flying, the window's center otherwise.
         Vec4 targetInAim;
         Vec4 reticlePos;
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
+        TransformPointBetweenFrames(0, self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
         f32 targetX = (targetInAim.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
         f32 targetY = (targetInAim.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
         ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
@@ -78,8 +78,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         f32 currentX = self->aimX;
         Vu0::Q(reticlePos) = Vu0::FromFloats(targetInAim.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
-        TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &reticlePos, &reticlePos);
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
+        TransformPointBetweenFrames(self->aimFrame, 0, &reticlePos, &reticlePos);
+        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
         ProjectPointToCamera(g_camera, &reticlePos, ((PalAimReticleElement*)&g_spinningSpriteElement)->aim);
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
@@ -121,7 +121,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 axis;
         // The jetpack's target rotation: facing the aim frame, tilted into its motion, and
         // pitched and yawed by the stick; the third part aims at the reticle.
-        TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &aimInAnchor);
+        TransformPointBetweenFrames(0, self->anchorFrame, &self->aimFrame->worldPos, &aimInAnchor);
         f32 pitchStick = pad->stickX;
         if (aimInAnchor.x < 0.0f) {
             pitchStick = -pitchStick;
@@ -129,7 +129,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildAxisAngleMatrix(&g_unitXVector, g_jetpackPitchCoefficients[0] + pitchStick * (g_jetpackPitchCoefficients[1] + pitchStick * g_jetpackPitchCoefficients[2]), &pitch);
         f32 yawStick = pad->stickY;
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackYawCoefficients[0] + yawStick * (g_jetpackYawCoefficients[1] + yawStick * g_jetpackYawCoefficients[2]), &yaw);
-        *(Vu0::Vec*)&toward = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->aimFrame)->worldPos), Vu0::Vec::Of(self->worldPos));
+        *(Vu0::Vec*)&toward = Vu0::Sub(Vu0::Vec::Of(self->aimFrame->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);

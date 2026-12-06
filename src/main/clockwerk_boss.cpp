@@ -179,12 +179,12 @@ void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0x1A, g_jetpackLinks);
-    SetFollowObjects((PlacedObject*)self->follower, self->followTarget, self->followTarget);
+    SetFollowObjects(self->follower, self->followTarget, self->followTarget);
     ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
-    self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, (u8*)&self->restWeight, 0, 0, 0, (RuntimeAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
-    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
+    SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
@@ -217,7 +217,7 @@ plainStep:
 towardAnchor:
     ComputeJetpackAnchor(self, &anchor, &anchorVel);
     anchorVel = g_zeroVector;
-    TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
+    TransformStateToAncestorFrame(self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
     goto steer;
 holdPosition:
     anchor = self->pos;
@@ -273,14 +273,14 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             g_player->desc->addToParent(g_player);
             SetSwitchedColliderEnabled(g_player, 1);
             SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-            g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
+            g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
             g_player->focusPoint = g_player->worldPos;
             ActivateSwitchedCollider(g_player);
             InitHitRequest((HitRequest*)&frameMotion, HIT_KIND_PIT, self);
             g_player->desc05()->applyHit(g_player, &frameMotion);
         }
         // The jetpack drops out of the world's collision queries.
-        ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
+        self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         self->colliderFlags = self->colliderFlags | COLLIDER_FLAG_BODY_UNTOUCHABLE;
         ClearRootObjectStateBits(self->world, self, 7);
     }
@@ -297,16 +297,16 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     }
     // Lean the five-way blend against the motion relative to the anchor frame (smoothed with the
     // steering rates, mirrored when the aim frame lies behind).
-    ComputeObjectMotionInFrame((PlacedObject*)self->anchorFrame, 0, &self->pos, &frameMotion, 0, 0, 0);
+    ComputeObjectMotionInFrame(self->anchorFrame, 0, &self->pos, &frameMotion, 0, 0, 0);
     Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(frameMotion));
-    TransformDirectionBetweenFrames(0, (PlacedObject*)self->anchorFrame, &relVel, &relVel);
+    TransformDirectionBetweenFrames(0, self->anchorFrame, &relVel, &relVel);
     leanX = relVel.y * (-1.0f / JETPACK_FULL_LEAN_SIDE_SPEED);
     leanY = relVel.z * (-1.0f / JETPACK_FULL_LEAN_VERTICAL_SPEED);
     f32 smoothing = g_jetpackLeanSmoothing;
     f32 keep = 1.0f - smoothing;
     leanX = smoothing * leanX + keep * self->steerRateX;
     leanY = smoothing * leanY + keep * self->steerRateY;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &aimLocal);
+    TransformPointBetweenFrames(0, self->anchorFrame, &self->aimFrame->worldPos, &aimLocal);
     if (aimLocal.x < 0.0f) {
         leanX = -leanX;
     }
@@ -321,7 +321,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     self->negYWeight = ClampBetween(-leanY, 0.0f, 1.0f);
     self->posYWeight = ClampBetween(leanY, 0.0f, 1.0f);
     self->restWeight = 1.0f - self->negXWeight - self->posXWeight - self->negYWeight - self->posYWeight;
-    SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
+    SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
 }
 
 // The first three floats of a ramp profile (RampProfile), copied whole.
@@ -379,7 +379,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     // Square sends the state walker between its two pairs of keys: 0x44F-0x450 to 0x451, and
     // 0x451-0x452 back to 0x44F.
     if (pad->buttons & PAD_BUTTON_SQUARE) {
-        GetStateWalkerCurrentKey((StateWalker*)self->stateWalker, &key);
+        GetStateWalkerCurrentKey(self->stateWalker, &key);
         if (key >= 0x44F) {
             if (key < 0x451) {
                 key = 0x451;
@@ -387,7 +387,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
                 key = 0x44F;
             }
         }
-        SetStateWalkerTarget((StateWalker*)self->stateWalker, key);
+        SetStateWalkerTarget(self->stateWalker, key);
     }
     switch (self->mode) {
     case JETPACK_MODE_FLY:
@@ -397,7 +397,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         // heads while flying, the window's center otherwise.
         Vec4 targetInAim;
         Vec4 reticlePos;
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
+        TransformPointBetweenFrames(0, self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
         f32 targetX = (targetInAim.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
         f32 targetY = (targetInAim.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
         ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
@@ -425,8 +425,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         f32 currentX = self->aimX;
         Vu0::Q(reticlePos) = Vu0::FromFloats(targetInAim.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
-        TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &reticlePos, &reticlePos);
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
+        TransformPointBetweenFrames(self->aimFrame, 0, &reticlePos, &reticlePos);
+        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
         ProjectPointToCamera(g_camera, &reticlePos, g_spinningSpriteElement.aim);
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
@@ -468,7 +468,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 axis;
         // The jetpack's target rotation: facing the aim frame, tilted into its motion, and
         // pitched and yawed by the stick; the third part aims at the reticle.
-        TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &aimInAnchor);
+        TransformPointBetweenFrames(0, self->anchorFrame, &self->aimFrame->worldPos, &aimInAnchor);
         f32 pitchStick = pad->stickX;
         if (aimInAnchor.x < 0.0f) {
             pitchStick = -pitchStick;
@@ -476,7 +476,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildAxisAngleMatrix(&g_unitXVector, g_jetpackPitchCoefficients[0] + pitchStick * (g_jetpackPitchCoefficients[1] + pitchStick * g_jetpackPitchCoefficients[2]), &pitch);
         f32 yawStick = pad->stickY;
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackYawCoefficients[0] + yawStick * (g_jetpackYawCoefficients[1] + yawStick * g_jetpackYawCoefficients[2]), &yaw);
-        *(Vu0::Vec*)&toward = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->aimFrame)->worldPos), Vu0::Vec::Of(self->worldPos));
+        *(Vu0::Vec*)&toward = Vu0::Sub(Vu0::Vec::Of(self->aimFrame->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
@@ -624,7 +624,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
         self->steerRateX = JETPACK_KNOCK_RATE_X;
         self->steerRateY = JETPACK_KNOCK_RATE_Y;
         ComputeJetpackAnchor(self, &anchor, &anchorVel);
-        TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
+        TransformStateToAncestorFrame(self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
         self->desc02()->setVelocity(self, &anchorVel);
     }
     if (HasLuckyCharm() != 0) {
@@ -685,7 +685,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         self->pulseFadeStart = g_gameClock.time;
         break;
     }
-    void* clip = 0;
+    Animation* clip = 0;
     switch (mode) {
     case JETPACK_MODE_FLY: {
         Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
@@ -704,12 +704,12 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     case JETPACK_MODE_FALL:
         clip = self->fallAnim;
         self->pulseFadeStart = F32_MAX;
-        SetFollowObjects((PlacedObject*)self->follower, self, self);
+        SetFollowObjects(self->follower, self, self);
         break;
     }
     self->mode = mode;
     self->modeStartTime = g_gameClock.time;
-    ReplaceAnimationPlayer((Animation*)clip, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(clip, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
 // Puts the jetpack at its anchor point, moving with it (both in the anchor frame's ancestor).
@@ -718,7 +718,7 @@ void PlaceJetpackAtAnchor(Jetpack* self)
     Vec4 anchor;
     Vec4 anchorVel;
     ComputeJetpackAnchor(self, &anchor, &anchorVel);
-    TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
+    TransformStateToAncestorFrame(self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
     self->desc02()->setPosition(self, &anchor);
     self->desc02()->setVelocity(self, &anchorVel);
 }

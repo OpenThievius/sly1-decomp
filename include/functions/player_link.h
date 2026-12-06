@@ -13,10 +13,11 @@ struct LinkVector;
 struct Mat3;
 struct PlacedObject;
 struct Player;
+struct RuntimeAnimation;
 struct ThreeBlendRecord;
 struct Vec4;
 
-void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, void** out);
+void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, RuntimeAnimation** out);
 void SolvePlayerLinkSystem(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out);
 void PlacePlayerOnLinkedObject(Player* self);
 void TurnPlayerTowardLinkedObject(Player* self);
