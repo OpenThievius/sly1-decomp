@@ -99,10 +99,7 @@ struct PaddedKinds3 { Kinds3 kinds; s32 padding; };
 struct PaddedKinds5 { Kinds5 kinds; s32 padding; };
 
 // The getters, setters and target functions of other files that FillObjectPropertyTable names,
-// declared here because their files' headers do not (three are assembly routines).
-void StorePlacedObjectLocalVelocity();
-void StorePlacedObjectLocalSpin();
-void GetPlacedObjectLocalVelocity();
+// declared here because their files' headers do not.
 void SetConeVolumeUpVector(ConeVolume* self, Quad16* src);
 
 // The file's .rodata: the argument signatures its functions copy, in the order they are used.

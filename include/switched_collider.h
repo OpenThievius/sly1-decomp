@@ -364,7 +364,8 @@ struct PlayerBlendItem {
     Vec4 keyMidpoint;       // 0x20: the midpoint of the two link parts' positions at the two keys
     f32 timeAtFirstKey;     // 0x30: the time of marker 286 (ComputeWrappedDeltas)
     f32 firstKeySpan;       // 0x34: the time from it to marker 287, wrapped round the end
-    u8 pad38[0x40 - 0x38];
+    f32 timeAtFirstKeyEnd;  // 0x38: the time of marker 287
+    f32 firstKeyReturnSpan; // 0x3C: the time from it round to marker 286, wrapped round the end
     f32 timeAtSecondKey;    // 0x40: the time of marker 288
     u8 pad44[0x50 - 0x44];
 };

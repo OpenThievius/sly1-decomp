@@ -786,7 +786,11 @@ f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position)
     return Vu0::ToFloat(Vu0::Length(Vu0::Q(weighted)));
 }
 
-ASM_FUNC(func_001BF398);
+// The plain distance from the listener to a position.
+f32 MeasureListenerDistance(void* listener, void* position)
+{
+    return Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(*(Vec4*)listener), Vu0::Q(*(Vec4*)position))));
+}
 
 // Where sounds are heard from: the active switched collider's position (worldPos) when it has
 // one and its camera is free, otherwise the camera's position.

@@ -63,6 +63,7 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
 void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt);
 s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans);
 s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output);
+s32 FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node);
 void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, MeshTree* dst);
 void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context);
 s32 IsObjectInIdList(IdQueue* set, void* key);
@@ -87,6 +88,7 @@ void StartTriggerZone(TriggerZone* self);
 void CopyTriggerZone(TriggerZone* self, TriggerZone* src);
 void SetTriggerZoneMode(TriggerZone* self, s32 mode);
 s32 PassesTriggerFilters(TriggerZone* self, void* object);
+s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 s32 FindLargestEntryIndex(TriggerZone* self, f32* angle);
 void StepTriggerZone(TriggerZone* self, f32 dt);
 void ReleaseTriggerZoneContacts(TriggerZone* self);

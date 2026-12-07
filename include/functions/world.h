@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct BodyContact;
 struct BodyContactTable;
 struct BufferedStream;
 struct ClipPoint;
@@ -34,6 +35,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt);
 void UpdatePathFollowerScreenElements(PathFollower* self);
 void ReleasePathFollowerContacts(PathFollower* self);
 void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor);
+void ComputePathFollowerContactValue(PathFollower* self, BodyContact* contact, s32 index);
 void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame);
 void DrawPathFollower(PathFollower* self, void* viewer, DrawScale* scale);
 void UpdatePathFollowerBounds(PathFollower* self);

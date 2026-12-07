@@ -43,6 +43,7 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/curve_segment.h"
+#include "functions/collider.h"
 #include "math_constants.h"
 
 // What a target cost search passes to its scorer: the player, the target, and the record at

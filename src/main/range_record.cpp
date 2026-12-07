@@ -95,7 +95,18 @@ static inline s32 IsRangeLinkInCameraArea(u32 linkMask, u32 areaMask)
 // The depth the range microprogram clips at, this far in front of the slab's near depth.
 f32 g_rangeRecordClipMargin = 50.0f;
 
-ASM_FUNC(func_001B1AC8);
+// Sets up a range record: no near or far range yet, pointed down -z with y up, inner and outer
+// distances 100 and 400, and no texture object.
+void InitRangeRecord(RangeRecord* self)
+{
+    self->nearRange = -1.0f;
+    self->farRange = -1.0f;
+    self->upHint = g_unitYVector;
+    self->innerDistance = 100.0f;
+    self->outerDistance = 400.0f;
+    self->textureObjectId = -1;
+    Vu0::Q(self->direction) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-1.0f));
+}
 
 // Prepares a range record for drawing: links it to the default record if unlinked, gives it the
 // default near and far ranges when it has none, and unless its link is drawn in every area
@@ -445,7 +456,25 @@ void QueueRangeRecordPacket(RangeRecord* self)
     }
 }
 
-ASM_FUNC(func_001B26F8);
+// Whether a point lies outside the sphere of the given center and radius.
+static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32 radius)
+{
+    return radius * radius < Vu0::ToFloatMoved(Vu0::SelfDot(Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center))));
+}
+
+// Whether a range record drawn in the camera's area reaches the sphere at center: the sphere's
+// center lies within radius plus the record's half length of the middle of its range.
+s32 RangeRecordReachesSphere(RangeRecord* node, void* center, f32 radius)
+{
+    if (node->link == 0 || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
+        return 0;
+    }
+    s32 reaches = 1;
+    if (IsPointBeyondSphere(center, &node->boundsCenter, radius + node->halfLength)) {
+        reaches = 0;
+    }
+    return reaches;
+}
 
 // Collects into out, up to max, the world's range records in use whose range reaches the sphere at
 // center of the given radius; *outCount gets how many.

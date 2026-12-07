@@ -136,7 +136,6 @@ extern const WeightCurveVt g_weightCurveKind4Methods;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-void OrthonormalizeMatrix(Mat3* m);
 
 // The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30].
 #define FIRST_SLOT_KEY 12

@@ -17,10 +17,10 @@ func_00123CB8	AddStateTriggerItemId	appends an id to the second list (up to 16),
 func_00123CE0	AddStateTriggerAgentId	appends an id to the third list (up to 6), whose objects of kind 8 are told func_001CAD40
 func_00123D08	AddStateTriggerTableEntry	passes the 8-entry table at 0x630 and its count at 0x62C to func_0013EC00 with four values
 func_00123D40	TestStateTriggerItemsAccepted	returns 0 as soon as func_001C1A28 refuses one of the found items in outItems (0x5C0, count 0x5BC), else 1; same walk as TestListedEntriesAccepted
-func_00123DC0	IsVelocityNegligible	original assembly: true when the squared length of the vector is below 4.0 (a speed under 2); MovePlacedObject tests the velocity at +0x150 with it, as do SetPlacedObjectVelocity, IsObjectTreeAtRest and MoveEffect
-func_00123E00	IsSpinNegligible	original assembly: true when the squared length of the vector is below 0.0004 (under 0.02); MovePlacedObject tests the spin at +0x160 with it, as do SetPlacedObjectSpin, IsObjectTreeAtRest and MoveEffect
-func_00123E48	IsAccelerationNegligible	original assembly: true when the squared length of the vector is below 25.0 (under 5); MovePlacedObject tests the acceleration at +0x170 with it after IsVelocityNegligible, and MoveEffect
-func_00123E88	IsSpinAccelerationNegligible	original assembly: true when the squared length of the vector is below 0.0025 (under 0.05); MovePlacedObject tests the angular acceleration at +0x180 with it after IsSpinNegligible
+func_00123DC0	IsVelocityNegligible	true when the squared length of the vector is below 4.0 (a speed under 2); MovePlacedObject tests the velocity at +0x150 with it, as do SetPlacedObjectVelocity, IsObjectTreeAtRest and MoveEffect
+func_00123E00	IsSpinNegligible	true when the squared length of the vector is below 0.0004 (under 0.02); MovePlacedObject tests the spin at +0x160 with it, as do SetPlacedObjectSpin, IsObjectTreeAtRest and MoveEffect
+func_00123E48	IsAccelerationNegligible	true when the squared length of the vector is below 25.0 (under 5); MovePlacedObject tests the acceleration at +0x170 with it after IsVelocityNegligible, and MoveEffect
+func_00123E88	IsSpinAccelerationNegligible	true when the squared length of the vector is below 0.0025 (under 0.05); MovePlacedObject tests the angular acceleration at +0x180 with it after IsSpinNegligible
 func_00123ED0	InitPlacedObject	slot 0 of class 0x02: sets up the children and attachment lists, the placement bits by whether it has a parent, then runs the root set-up func_00182C18 and the default fields
 func_00124050	AttachPlacedObject	slot 4 of class 0x02: walks the children running the hook slot 6 first and each child's slot 4, then slot 14 with kind 1
 func_001240F8	RegisterPlacedObject	slot 6 of class 0x02: appends itself to the world's lists at +0x54, +0x60, +0x6C or +0x78 (as a root), sets the root pointer, positions it from its path objects and calls slot 12 hook
@@ -66,7 +66,7 @@ func_00127558	SetPlacedObjectVelocityFromFloats	packs x, y, z into a vector and 
 func_00127590	SetPlacedObjectSpin	slot 33 of class 0x02: stores the vector at +0x160, refreshes the path object at +0x1F0 and wakes the object when non-zero; the path object's rotation rate goes here
 func_001275F0	SetPlacedObjectSpinFromFloats	packs x, y, z into a vector and calls slot 33 (SetPlacedObjectSpin)
 func_00127628	SetPlacedObjectLocalVelocity	original assembly: rotates a vector by the object's matrix at +0xD0 and passes the result to slot 32 (SetPlacedObjectVelocity); func_001A6788 calls it
-func_00127678	GetPlacedObjectLocalVelocity	original assembly: the velocity at +0x150 carried into the object's own frame (the transpose of its matrix at +0xD0 applied); FillObjectPropertyTable registers it as a property getter
+func_00127678	GetPlacedObjectLocalVelocity	the velocity at +0x150 carried into the object's own frame (the transpose of its matrix at +0xD0 applied); FillObjectPropertyTable registers it as a property getter
 func_001276C0	CopyPlacedObjectFrame	slot 31 of class 0x02: converts another object's position, matrix and rates into its own parent's frame and sets them through slots 29, 30, 32 and 33
 func_001278A8	ComputeObjectMotionInFrame	original assembly: walks from the object up its parent chain to the given ancestor and adds each level's spin (+0x160, through TransformDirectionBetweenFrames) and velocity into the motion of a point in the ancestor's frame; ReparentPlacedObject, ReframePlacedObject, ConvertSpawnToAnchorSpace and many movers call it
 func_00127B20	AccumulateFrameChain	walks from the object up to an ancestor, then composes each level's position, rotation, velocity and spin (velocity gains the cross product of spin and offset) into the output arrays
@@ -85,8 +85,8 @@ func_00128C10	LoadFollowRecord	reads a flag word from the stream; when non-zero 
 func_00128DB8	ResolveFollowRecordObjects	turns the ids in the +0x224 record into objects with func_0015A448 according to its flag bits 0x10, 0x20 and 0x40
 func_00128E88	ApplyObjectFrameOffsetToPose	descriptor slot: when the object's record has flag 1 or 2 set, multiplies the matrix by the record's rotation rows and rotates the vector by its second matrix
 func_00128FD0	RemoveObjectFrameOffsetFromPose	descriptor slot paired with ApplyObjectFrameOffsetToPose: multiplies the matrix by the transposes of the record's two rotations, undoing the offset
-func_001290B8	StorePlacedObjectLocalVelocity	original assembly: rotates a vector by the object's matrix at +0xD0 into the velocity at +0x150 directly, without slot 32; FillObjectPropertyTable registers it as a property setter
-func_001290E0	StorePlacedObjectLocalSpin	original assembly: rotates a vector by the object's matrix at +0xD0 into the spin at +0x160; FillObjectPropertyTable registers it as a property setter
+func_001290B8	StorePlacedObjectLocalVelocity	rotates a vector by the object's matrix at +0xD0 into the velocity at +0x150 directly, without slot 32; FillObjectPropertyTable registers it as a property setter
+func_001290E0	StorePlacedObjectLocalSpin	rotates a vector by the object's matrix at +0xD0 into the spin at +0x160; FillObjectPropertyTable registers it as a property setter
 func_00129108	EnsureTimerRecord	when +0x2A0 is empty takes a 0x14-byte record with +4 = -1, +8 = 0, +0xC = 0 and +0x10 = 1.0 and returns it
 func_00129170	SetPlacedObjectScaleXY	stores its argument times 0.01 (a percentage) at +0x28C, the scale func_00125BF0 gives both x and y of the scale quad it hands to BuildScaledTransformMatrix; DrawPlacedObject only runs func_00125BF0 when it is above 0
 func_00129188	GetPlacedObjectScaleXY	stores the float at +0x28C times 100 through the pointer (the getter of SetPlacedObjectScaleXY)

@@ -68,6 +68,9 @@
 #include "functions/world.h"
 #include "math_constants.h"
 
+// matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
+Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
+
 // The id that names no object in the level stream.
 #define OBJECT_ID_NONE -1
 

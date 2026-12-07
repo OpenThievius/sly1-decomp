@@ -48,6 +48,9 @@
 #include "attachment.h"
 #include "math_constants.h"
 
+// matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
+Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
+
 // TintBlendCollider::state [inference: the names, from what each state does].
 enum TintBlendState {
     TINT_BLEND_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
@@ -92,7 +95,6 @@ extern s32 g_movieChecksumFailed;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
-void OrthonormalizeMatrix(Mat3* m);
 
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
 Vec4 g_tintBlendHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };

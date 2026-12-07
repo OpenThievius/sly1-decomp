@@ -257,7 +257,16 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
     }
 }
 
-ASM_FUNC(func_001925C0);
+// Slot 79: sets the key scene's mode; entering mode 1 or 3 clears the key trail's last point.
+void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode)
+{
+    if (self->keySceneMode != mode) {
+        self->keySceneMode = mode;
+        if (mode == 1 || mode == 3) {
+            Vu0::Q(self->data.keyTrailPoint) = Vu0::Zero();
+        }
+    }
+}
 
 // The active collider (the global active index into the list), or 0 when none is active.
 void* GetActiveSwitchedCollider()

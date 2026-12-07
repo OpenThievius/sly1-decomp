@@ -1233,7 +1233,15 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
     MeasurePointGraphEdges(graph);
 }
 
-ASM_FUNC(func_001919F8);
+// Stores each link's length: the distance in the plane (x and y) between its two points.
+void MeasurePointGraphEdges(PointGraph* graph)
+{
+    for (s32 i = 0; i < graph->linkCount; i++) {
+        GraphPoint** link = (GraphPoint**)(graph->links + i * GRAPH_LINK_SIZE);
+        u128 d = Vu0::Sub(Vu0::Q(link[0]->pos), Vu0::Q(link[1]->pos));
+        Vu0::StoreX(link[2], Vu0::Sqrt(Vu0::DotXY(d, d)));
+    }
+}
 
 // Finds a path through the owner's point graph from start to goal, writing up to maxOut points to
 // out.

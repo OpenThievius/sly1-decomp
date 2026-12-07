@@ -247,6 +247,7 @@ ScriptValue SendScriptPointEventToWorldListener(s32 count, ScriptValue* args, Sc
 u128* CopyQuadword(u128* out, void* src);
 u128* StoreQuadword(u128* out, u128 v);
 u128* StoreFloatAsQuadword(u128* out, f32 f);
+u128 ScaleQuadword(u128 a, u128 b);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The evaluator (EvalScriptExpression) and the handlers it dispatches to by the expression's kind.
@@ -3103,7 +3104,11 @@ u128* StoreQuadword(u128* out, u128 v)
     return out;
 }
 
-ASM_FUNC(func_00118D30);
+// b scaled by a's x.
+u128 ScaleQuadword(u128 a, u128 b)
+{
+    return Vu0::MulX(b, a);
+}
 
 // Evaluator for a variable node (its int is the variable's key): looks the key up through the
 // scope chain and gives back its value.

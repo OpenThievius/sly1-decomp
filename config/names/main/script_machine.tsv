@@ -134,7 +134,7 @@ func_00118988	SampleScriptAnimation	builtin (slot 0x1D of D_00259DE8, after Send
 func_00118CF0	StoreFloatAsQuadword	stores the float argument (f12) as a 128-bit value at out and returns out, as StoreQuadword does for a quadword; MultiplyScriptValues, DivideScriptValues and func_00129E10, func_00129EE0 and others in placed_object.cpp call it
 func_00118D10	CopyQuadword	copies one 128-bit value from src into out and returns out
 func_00118D20	StoreQuadword	stores a 128-bit value passed by value into out and returns out
-func_00118D30	ScaleQuadword	original assembly: multiplies the 16-byte vector in its second argument by the x of its first (vmulx) and returns the quadword; MultiplyScriptValues calls it
+func_00118D30	ScaleQuadword	multiplies the 16-byte vector in its second argument by the x of its first (vmulx) and returns the quadword; MultiplyScriptValues calls it
 func_00118D48	EvalScriptVariable	evaluator case for expression tag 28: looks the name expr->i up through the scope chain (func_0011A498 with flag 1) and returns the value
 func_00118DB8	EvalScriptAssign	evaluator form 1: evaluates the value expression, then stores it in the existing variable found through the scope chain (func_0011A400)
 func_00118E80	EvalScriptDefine	evaluator form 2: evaluates the value expression, then adds a new variable at the head of the current scope (func_0011A358)

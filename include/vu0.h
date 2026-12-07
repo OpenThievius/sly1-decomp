@@ -836,6 +836,18 @@ struct Vu0 {
         return r;
     }
 
+    // MulXSum with each weight given before its vector (s, a, t, b): the same two instructions.
+    // Where all four inputs arrive in argument registers, reload gives them VU0 registers in the
+    // asm's operand order, and retail's second weight takes the lower register, as it does in
+    // every vmulax/vmaddx pair of retail (AddWeightedVectors).
+    // Computes: a*s.x + b*t.x in all four lanes, as MulXSum.
+    static u128 MulXSumWeightsFirst(u128 s, u128 a, u128 t, u128 b)
+    {
+        u128 r;
+        __asm__("vmulax.xyzw ACC, %2, %1x\n\tvmaddx.xyzw %0, %4, %3x" : "=j"(r) : "j"(s), "j"(a), "j"(t), "j"(b));
+        return r;
+    }
+
     // Which of four planes the sphere at v of radius s.x lies wholly behind: the planes' unit
     // normals are the columns of a 3x4 matrix whose rows are m[0], m[1], m[2] (any 16-aligned
     // object, read where it is), so m[0] * v.x + m[1] * v.y + m[2] * v.z is v's distance from

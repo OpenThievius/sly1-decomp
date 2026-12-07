@@ -5,6 +5,7 @@
 #define FUNCTIONS_MATRIX_H
 
 #include "common.h"
+#include <vu0.h>
 
 struct HomogeneousMatrix;
 struct Mat3;
@@ -18,7 +19,9 @@ struct Vec4;
 void ResetMatrixHomogeneous(HomogeneousMatrix* self);
 void* CopyRotationMatrix(Quad16* destination, const Quad16* source);
 void InitIdentityMatrix(Mat4* self);
+Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
 void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out);
+u128 TransformVector4(void* m, u128 v);
 void CopyTransposedMatrix(Quad16* src, Quad16* dst);
 void AddMatrices(f32* a, f32* b, f32* out);
 void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
@@ -30,6 +33,7 @@ void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[
 f32 GetMatrixRotationCosine(f32* m);
 void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
 void MatrixToEulerAngles(Mat4* self, Vec3* out);
+void OrthonormalizeMatrix(Mat3* m);
 void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out);
 void TransformMatrixByObject(Mat4A* frame, Mat4A* matrix, Quad16* out);
 void VectorToAngles(const Vec4* v, f32* heading, f32* elevation);

@@ -53,7 +53,13 @@ void* CopyRotationMatrix(Quad16* destination, const Quad16* source)
     return destination;
 }
 
-ASM_FUNC(func_00188520);
+// a's transpose times b, for 3x3 matrices: each row of b dotted with the rows of a.
+Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b) return out
+{
+    Vu0::Q(out.r[0]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[0]));
+    Vu0::Q(out.r[1]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[1]));
+    Vu0::Q(out.r[2]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[2]));
+}
 
 // Sets a 4x4 matrix to the identity.
 void InitIdentityMatrix(Mat4* self)
@@ -65,7 +71,17 @@ void InitIdentityMatrix(Mat4* self)
     self->m[0][0] = 1.0f;
 }
 
-ASM_FUNC(func_00188628);
+// Scales every element of a 4x4 matrix by scale's x into out; returns out.
+Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale)
+{
+    const Quad16* a = (const Quad16*)in;
+    Quad16* r = (Quad16*)out;
+    Vu0::Q(r[0]) = Vu0::MulX(Vu0::Q(a[0]), scale);
+    Vu0::Q(r[1]) = Vu0::MulX(Vu0::Q(a[1]), scale);
+    Vu0::Q(r[2]) = Vu0::MulX(Vu0::Q(a[2]), scale);
+    Vu0::Q(r[3]) = Vu0::MulX(Vu0::Q(a[3]), scale);
+    return out;
+}
 
 // in times m, row by row: each row of in through m (TransformMatrixByObject's product). The
 // matrix is returned by value, each row stored to the result as soon as it is made.
@@ -96,7 +112,12 @@ void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out)
     Vu0::Q(*out) = Vu0::Transform(*m, Vu0::Q(*v), w);
 }
 
-ASM_FUNC(func_00188740);
+// The 4-vector v through the 4x4 matrix m.
+u128 TransformVector4(void* m, u128 v)
+{
+    const Quad16* r = (const Quad16*)m;
+    return Vu0::Transform4(Vu0::Q(r[0]), Vu0::Q(r[1]), Vu0::Q(r[2]), Vu0::Q(r[3]), v);
+}
 
 // Copies a 4x4 matrix and transposes the copy.
 void CopyTransposedMatrix(Quad16* src, Quad16* dst)
@@ -342,7 +363,16 @@ void MatrixToEulerAngles(Mat4* self, Vec3* out)
     }
 }
 
-ASM_FUNC(func_001890A0);
+// Makes a rotation's rows unit length and perpendicular again: the first row is kept in
+// direction, the third rebuilt from the first two, the second from the third and the first.
+void OrthonormalizeMatrix(Mat3* m)
+{
+    Vu0::Q(m->r[0]) = Vu0::DivX(Vu0::Q(m->r[0]), Vu0::Length(Vu0::Q(m->r[0])));
+    Vu0::Q(m->r[2]) = Vu0::Cross(Vu0::Q(m->r[0]), Vu0::Q(m->r[1]));
+    Vu0::Q(m->r[2]) = Vu0::DivX(Vu0::Q(m->r[2]), Vu0::Length(Vu0::Q(m->r[2])));
+    Vu0::Q(m->r[1]) = Vu0::Cross(Vu0::Q(m->r[2]), Vu0::Q(m->r[0]));
+    Vu0::Q(m->r[1]) = Vu0::DivX(Vu0::Q(m->r[1]), Vu0::Length(Vu0::Q(m->r[1])));
+}
 
 // out = a's transpose times b, for 3x3 matrices.
 void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)

@@ -17,6 +17,8 @@
 #include "attached_set.h"
 #include "switched_collider.h"
 #include "vu0.h"
+#include "mul_rotation.h"
+#include "look_source.h"
 #include "asm_func.h"
 #include "system.h"
 #include "effect_owner.h"
@@ -380,7 +382,8 @@ extern f32 g_spawnScaleRatioRange[2];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-void ComputeChainedWorldFrame(void* a, void* frame, void* out);
+void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot);
+void FillLookDirectionBlock(void* out, LookSource* src);
 
 // This file's functions, declared ahead of their first use.
 s32 IsEffectSpawnerHeld(EffectSpawner* self);
@@ -1959,8 +1962,6 @@ void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner)
     }
 }
 
-ASM_FUNC(func_001583E8);
-
 // The spin record TurnMatrixBySpin reads (MoveEffect's at +0x100).
 struct EffectSpinRecord {
     f32 scale;          // 0x00
@@ -1973,6 +1974,19 @@ struct EffectSpinRecord {
     s32 mode;           // 0x40
     void* frame;        // 0x44
 };
+
+// Fills a spin record from a look source: its drag, acceleration and spin rate, its spin axis made
+// unit length (the z axis when it is too short), its spin mode and the frame the spin is taken in.
+void FillLookDirectionBlock(void* out, LookSource* src)
+{
+    EffectSpinRecord* spin = (EffectSpinRecord*)out;
+    spin->scale = src->drag;
+    *(Quad16*)&spin->tx = *(Quad16*)&src->acceleration;
+    spin->rate = src->spinRate;
+    Vu0::Q(spin->axis) = Vu0::NormalizeOr(Vu0::Q(src->spinAxis), Vu0::Q(g_unitZVector));
+    spin->mode = src->spinMode;
+    spin->frame = src->spinFrame;
+}
 
 // Builds the spawner's per-step transform: a scale and translation, turned by the spin's axis (in
 // the spin frame's world axes when the mode is 1) at rate times dt, multiplied and scaled by dt;
@@ -2011,7 +2025,19 @@ void StartMemberObject(MemberObject* self)
     self->desc->removeFromParent(self);
 }
 
-ASM_FUNC(func_00158630);
+// Composes an object's world frame through its chain of groups: each group's rotation turns the
+// position and rotation so far, and the topmost object's own position is added last.
+void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot)
+{
+    *pos = g_zeroVector;
+    *rot = self->rot;
+    while (self->group != 0) {
+        Vu0::Q(*pos) = Vu0::Add(Vu0::Rotate(self->group->rot, Vu0::Q(*pos)), Vu0::Rotate(self->group->rot, Vu0::Q(self->pos)));
+        MulRotationSetRows(rot, self->group->rot, *rot);
+        self = self->group;
+    }
+    Vu0::Q(*pos) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(self->pos));
+}
 
 // Sends a zeroed message to the member's receiveMessage slot.
 void SendEmptyMessage(MemberObject* self)
@@ -2426,7 +2452,7 @@ void HandleSpawnMessage(void* self, void* body)
         rec.target = (s32)member->parent;
     } else {
         frame.Clear();
-        ComputeChainedWorldFrame(self, &frame.pos, &frame.rot);
+        ComputeChainedWorldFrame((MemberObject*)self, &frame.pos, &frame.rot);
         rec.frame = &frame;
         if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.target = (s32)member->parent;
     }

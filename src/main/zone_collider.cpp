@@ -958,7 +958,25 @@ done:
 
 LINKER_REMNANT(func_0013E650);
 
-ASM_FUNC(func_0013E658);
+// The node of a plane tree whose leaf region holds a point: walks behind each face's plane while
+// the point is behind it, in front otherwise; 0 when it leaves the tree in front.
+s32 FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
+{
+    u128 p = Vu0::Q(*pos);
+    for (;;) {
+        if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
+            if (node->back == 0) {
+                return (s32)node;
+            }
+            node = node->back;
+        } else {
+            node = node->front;
+            if (node == 0) {
+                return 0;
+            }
+        }
+    }
+}
 
 // A pointer into one block moved to the same place in a copy of the block.
 template <class T> static inline T* RelocatePointer(T* pointer, void* oldBase, void* newBase)
@@ -1541,7 +1559,28 @@ s32 PassesTriggerFilters(TriggerZone* self, void* object)
 // The vector FindNearestStoredPoint loads.
 extern const Vec4 g_storedPointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
 
-ASM_FUNC(func_0013F8A0);
+// The index of the stored point nearest the zone's position, searching from the last; stores
+// that distance in out when given. 0 when the zone has no points.
+s32 FindNearestStoredPoint(TriggerZone* self, f32* out)
+{
+    f32 best = g_storedPointStartDistance.x;
+    s32 nearest;
+    if (self->quadCount == 0) {
+        return 0;
+    }
+    for (s32 i = self->quadCount - 1; i >= 0; i--) {
+        f32 dist = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(self->quads[i]), Vu0::Q(self->pos))));
+        s32 closer = dist < best;
+        if (closer) {
+            best = dist;
+            nearest = i;
+        }
+    }
+    if (out != 0) {
+        *out = best;
+    }
+    return nearest;
+}
 
 // The turning zone's rotation nearest its own rotation (the product of the two with the largest
 // rotation cosine), and through angle the angle between them; 0 when there are none.

@@ -349,7 +349,25 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     ListWalkSteps::End(&it);
 }
 
-ASM_FUNC(func_001B8420);
+// Grows the collider's box and both bounding radii to take in the sphere at center. The outer
+// radius's test compares the reach with the result of comparing it with the old radius (1 or 0):
+// the outer radius takes any positive reach, even a smaller one, except a reach of 1 or less
+// that exceeds it.
+void ExpandColliderBoundsBySphere(Collider* self, Vec4* center, f32 radius)
+{
+    u128 c = Vu0::Q(*center);
+    u128 dist = Vu0::Length(Vu0::Sub(c, Vu0::Q(self->worldPos)));
+    Vu0::Q(self->boundsMin) = Vu0::Min(Vu0::Q(self->boundsMin), Vu0::MulAddX(c, Vu0::Q(g_unitScale), Vu0::Scalar(-radius)));
+    f32 reach = Vu0::ToFloatMoved(dist) + radius;
+    Vu0::Q(self->boundsMax) = Vu0::Max(Vu0::Q(self->boundsMax), Vu0::MulAddX(c, Vu0::Q(g_unitScale), Vu0::Scalar(radius)));
+    if ((self->outerRadius < reach) < reach) {
+        self->outerRadius = reach;
+    }
+    reach = Vu0::ToFloat(Vu0::Length(Vu0::Sub(c, Vu0::Q(self->boundsCenter)))) + radius;
+    if (self->boundsRadius < reach) {
+        self->boundsRadius = reach;
+    }
+}
 
 ASM_FUNC(func_001B8540);
 
@@ -541,7 +559,13 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
 
 LINKER_REMNANT(func_001B8FE0);
 
-ASM_FUNC(func_001B8FE8);
+// Applies the inverse inertia to a world vector: into the body frame, through invInertia, and
+// back out to the world.
+void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)
+{
+    u128 local = Vu0::RotateTransposed(self->worldRot, Vu0::Q(*in));
+    Vu0::Q(*out) = Vu0::Rotate(self->worldRot, Vu0::Rotate(self->invInertia, local));
+}
 
 // Adds a force that pulls the collider's position toward target (when positionGains is given) and
 // one that pulls its velocity toward targetVelocity (when velocityGains is given). Each gain triple
@@ -847,9 +871,17 @@ void SetColliderSpin(Collider* self, const Vec4* spin)
 
 LINKER_REMNANT(func_001B9AA8);
 
-ASM_FUNC(func_001B9AB0);
+// Adds force to the collider's linear acceleration.
+void AddColliderForce(Collider* self, Vec4* force)
+{
+    Vu0::Q(self->acceleration) = Vu0::Add(Vu0::Q(*force), Vu0::Q(self->acceleration));
+}
 
-ASM_FUNC(func_001B9AC8);
+// Adds torque to the collider's angular acceleration.
+void AddColliderTorque(Collider* self, Vec4* torque)
+{
+    Vu0::Q(self->angularAcceleration) = Vu0::Add(Vu0::Q(*torque), Vu0::Q(self->angularAcceleration));
+}
 
 // Sets the two anchors (mode and vector each, the vector left alone when null) and refreshes the
 // root's anchor flags if COLLIDER_FLAG_ANCHORS_LOCKED no longer says whether both are ANCHOR_LOCKED.
@@ -2050,7 +2082,13 @@ void NumberColliderParts(Collider* self, s32* index, Collider** list)
             child->desc03()->numberParts(child, index, list);
 }
 
-ASM_FUNC(func_001BC7F8);
+// The velocity a row's linear and angular parts give the world point: linear plus angular
+// crossed with the point's offset from the body.
+void ComputeColliderPointVelocity(Collider* body, Vec4* point, ImpulseRow* row, Vec4* out)
+{
+    u128 offset = Vu0::Sub(Vu0::Q(*point), Vu0::Q(body->worldPos));
+    Vu0::Q(*out) = Vu0::Add(Vu0::Q(row->linear), Vu0::Cross(Vu0::Q(row->angular), offset));
+}
 
 // For one end of a contact, fills the rows (indexed by part number) with the change of velocity
 // and spin a unit impulse along the contact makes on that end's part and each of its ancestors,

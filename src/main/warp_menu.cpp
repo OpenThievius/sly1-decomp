@@ -177,7 +177,7 @@ extern "C" f32 Arccosine(f32 x);
 extern "C" f32 Sine(f32 x);
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Tangent(f32 x);
-PlacedObject* FindNearestRaleighPlatform(void* boss, void* point);
+PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 void UpdateColliderBounds(Collider* self);
 
@@ -413,7 +413,22 @@ void StartRaleighBoss(RaleighBoss* self)
     StartConeGuard(self);
 }
 
-ASM_FUNC(func_001E89F0);
+// Finds which of Sir Raleigh's six platforms is nearest a point on the ground plane (xy).
+PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
+{
+    f32 best = g_platformSearchStartDistance[0];
+    PlacedObject* nearest = 0;
+    for (u32 i = 0; i < 6; i++) {
+        PlacedObject* platform = self->platforms[i];
+        u128 d = Vu0::Sub(Vu0::Q(platform->worldPos), Vu0::Q(*point));
+        f32 dist = Vu0::ToFloatMoved(Vu0::DotXY(d, d));
+        if (dist < best) {
+            best = dist;
+            nearest = platform;
+        }
+    }
+    return nearest;
+}
 
 // Sir Raleigh enters a state. Patrolling (each new chase from his dais) sends his walker to his
 // phase, raises or sinks the six platforms by the phase (in phases 2 and 4 all but the one nearest
@@ -2923,7 +2938,19 @@ void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 scale
 
 ASM_FUNC(func_001ED738);
 
-ASM_FUNC(func_001ED780);
+// Builds two unit vectors perpendicular to dir and to each other: the first is dir crossed with
+// hint (or with fallback when hint is nearly parallel to dir), the second dir crossed with the first.
+void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* fallback)
+{
+    u128 d = Vu0::Q(*dir);
+    u128 side = Vu0::Cross(Vu0::Q(*hint), d);
+    if (Vu0::ToFloatMoved(Vu0::SelfDot(side)) < 0.0001f) {
+        side = Vu0::Cross(Vu0::Q(*fallback), d);
+    }
+    u128 up = Vu0::Cross(d, side);
+    Vu0::Q(out[0]) = Vu0::DivX(side, Vu0::Length(side));
+    Vu0::Q(out[1]) = Vu0::DivX(up, Vu0::Length(up));
+}
 
 // Writes a unit vector perpendicular to v: crosses v with a copy whose two smaller-magnitude
 // components are swapped (one negated), then normalizes the result.

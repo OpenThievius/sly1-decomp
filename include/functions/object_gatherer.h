@@ -93,6 +93,8 @@ void RemoveObjectGatherer(ObjectGatherer* self);
 void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src);
 void StepObjectGatherer(ObjectGatherer* self, f32 dt);
 void UpdateObjectGatherer(ObjectGatherer* self, f32 dt);
+void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* contact);
+void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* contact, s32 index);
 void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf);
 s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* event);
 void ChooseObjectGathererCandidate(ObjectGatherer* self);

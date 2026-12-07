@@ -150,8 +150,6 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 void ClearRootTries(PlacedObject* self);
-s32 IsVelocityNegligible(const void* a);
-s32 IsSpinNegligible(const void* a);
 void ResolveFollowRecordObjects(PlacedObject* self);
 void SetAimTarget(PlacedObject* self, void* b);
 void StartAnimationFromContext(PlacedObject* self);
@@ -166,7 +164,6 @@ void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4*
 void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* spin, Vec4* accel, Vec4* spinAccel);
 void ConvertVectorsBetweenObjectFrames(BaseObject* vec, BaseObject* motion, void* c, void* inVel, void* inSpin, s32 inAccel, s32 inSpinAccel, u8* outVel, u8* outSpin, s32 outAccel, s32 outSpinAccel);
 void SetOrientationSourceMode(PlacedObject* self, s32 value);
-void InitRangeRecord(void* self);
 void SetRotationRamp(PlacedObject* self, RampProfile* src);
 void SetGroupActivityMode(PlacedObject* self, u32 value);
 void SetVelocitySpring(PlacedObject* self, SpringGains* src);
@@ -200,9 +197,6 @@ void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg);
 void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 void StartPlacedObject(PlacedObject* self);
-s32 IsAccelerationNegligible(void* a);
-s32 IsSpinAccelerationNegligible(void* a);
-void OrthonormalizeMatrix(Mat3* m);
 void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
 extern "C" f32 Sine(f32 x);
 void LoadFollowRecord(PlacedObject* self, void* stream);
@@ -665,13 +659,29 @@ s32 TestStateTriggerItemsAccepted(StateTrigger* self, void* list)
     return 1;
 }
 
-ASM_FUNC(func_00123DC0);
+// Whether a velocity is too small to move an object: its length is under 2 (compared squared).
+s32 IsVelocityNegligible(const Vec4* velocity)
+{
+    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*velocity))) < 2.0f * 2.0f;
+}
 
-ASM_FUNC(func_00123E00);
+// Whether a spin is too small to turn an object: its length is under 0.02 (compared squared).
+s32 IsSpinNegligible(const Vec4* spin)
+{
+    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*spin))) < 0.02f * 0.02f;
+}
 
-ASM_FUNC(func_00123E48);
+// Whether an acceleration is negligible: its length is under 5 (compared squared).
+s32 IsAccelerationNegligible(const Vec4* acceleration)
+{
+    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*acceleration))) < 5.0f * 5.0f;
+}
 
-ASM_FUNC(func_00123E88);
+// Whether an angular acceleration is negligible: its length is under 0.05 (compared squared).
+s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
+{
+    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*acceleration))) < 0.05f * 0.05f;
+}
 
 // Slot 0 (set-up) of a placed object: its lists linked through their members' own links, the
 // culling modes of a root or a child, no fade, every visibility bit, the default springs and ramps
@@ -1459,6 +1469,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 // 2026-11-12 (AGENTS.md).
 s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
 // The parent's rotation, its scale divided out, times the transform's (MulRotationRowsX).
 static inline void MulRotationRowsXW(Mat3* out, const Mat3& a, const Mat3& b)
@@ -2158,7 +2169,11 @@ void SetPlacedObjectLocalVelocity(PlacedObject* self, const Vec4* localVel)
     self->desc02()->setVelocity(self, &v);
 }
 
-ASM_FUNC(func_00127678);
+// The velocity in the object's own frame: the world velocity through the rotation's transpose.
+void GetPlacedObjectLocalVelocity(PlacedObject* self, Vec4* out)
+{
+    Vu0::Q(*out) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->velocity));
+}
 
 // PlacedObject's copyFrameFrom method: makes self take other's world position, rotation,
 // velocity and spin, converted into self's parent frame (through the setters, so attachments and
@@ -2870,9 +2885,17 @@ void RemoveObjectFrameOffsetFromPose(PlacedObject* self, Mat3* rotation)
     }
 }
 
-ASM_FUNC(func_001290B8);
+// Stores a velocity given in the object's own frame, rotated into world space.
+void StorePlacedObjectLocalVelocity(PlacedObject* self, const Vec4* localVel)
+{
+    Vu0::Q(self->velocity) = Vu0::Rotate(self->rot, Vu0::Q(*localVel));
+}
 
-ASM_FUNC(func_001290E0);
+// Stores a spin given in the object's own frame, rotated into world space.
+void StorePlacedObjectLocalSpin(PlacedObject* self, const Vec4* localSpin)
+{
+    Vu0::Q(self->angularVelocity) = Vu0::Rotate(self->rot, Vu0::Q(*localSpin));
+}
 
 // Gives the object its 0x14-byte animation start record (no key, mode 0, speed scale 1) if it has
 // none, and gives it back.
@@ -2920,7 +2943,7 @@ void* EnsureRangeRecord(PlacedObject* self)
     if (self->rangeRecord == 0) {
         void* record = PopZeroedFreeSlot(&self->world->rangeRecordPool);
         self->rangeRecord = (RangeRecord*)record;
-        InitRangeRecord(record);
+        InitRangeRecord((RangeRecord*)record);
         AppendToList(&self->world->rangeRecords, self->rangeRecord);
     }
     return self->rangeRecord;

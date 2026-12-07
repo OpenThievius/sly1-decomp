@@ -29,6 +29,7 @@ void CollideEffects(EffectOwner* self);
 void DrawEffects(EffectOwner* self, void* camera, void* matrix);
 const EffectKindMethods* GetEffectKindTable(u32 kind);
 Effect* CreateEffect(s32 kind, EffectOwner* owner);
+void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 void RemoveEffect(Effect* self);
 void CountEffectUse(Effect* self);
 void ReleaseEffect(Effect* self);

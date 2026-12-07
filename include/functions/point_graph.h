@@ -59,6 +59,7 @@ void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path);
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out);
 void LoadPointGraph(PointGraphObject* self, Stream8A* in);
+void MeasurePointGraphEdges(PointGraph* graph);
 s32 FindOwnerGraphPath(PointGraphObject* self, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
 void SnapPointToOwnerGraph(PointGraphObject* self, Vec4* p, Vec4* out);
 s32 TestOwnerGraphSpan(PointGraphObject* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);

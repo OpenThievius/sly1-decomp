@@ -52,7 +52,7 @@ extern "C" f32 Sine(f32 x);
 extern "C" f32 Tangent(f32 x);
 extern "C" f32 Arctangent(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void BuildCameraGroundFrame(void* self);
+void BuildCameraGroundFrame(Camera* self);
 void LookupValueTreeLeaf(void* a, void* b, void* c);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
@@ -602,7 +602,24 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
     }
 }
 
-ASM_FUNC(func_00144008);
+// Builds the camera's ground frame: the view direction reversed and flattened to the ground, made
+// unit length (the x axis when it is too short), the side axis and the up axis; then the frame
+// with the first two rotation rows negated.
+void BuildCameraGroundFrame(Camera* self)
+{
+    Mat3 m;
+    Vu0::Vec flat;
+    flat.q = Vu0::FromFloats(-self->forward.x, -self->forward.y, 0.0f);
+    *(Vu0::Vec*)&m.r[0] = flat;
+    Vu0::Q(m.r[0]) = Vu0::NormalizeOr(Vu0::Vec::Of(m.r[0]), Vu0::Vec::Of(g_unitXVector)).q;
+    Vu0::Q(m.r[1]) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(m.r[0]));
+    m.r[2] = g_unitZVector;
+    self->groundFrame = m;
+    Vu0::Q(m.r[0]) = Vu0::MulX(Vu0::Q(self->rotation), Vu0::Scalar(-1.0f));
+    Vu0::Q(m.r[1]) = Vu0::MulX(Vu0::Q(self->rotationRow1), Vu0::Scalar(-1.0f));
+    m.r[2] = self->rotationRow2;
+    self->negatedGroundFrame = m;
+}
 
 // The inverse of ProjectPointToCamera: from the screen offsets screen[0], screen[1] and the depth
 // screen[2] makes the world point.
@@ -1063,7 +1080,27 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController*
     }
 }
 
-ASM_FUNC(func_001453B0);
+// Whether a point at offset d from the camera is within the fade distance x (scaled by the
+// camera's range scale) plus radius; if so, writes the fade: 1 up to 400 scaled units before that
+// distance, falling to 0 over them (on squared distances).
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x)
+{
+    f32 scale = self->rangeScale;
+    f32 dist2 = Vu0::ToFloat(Vu0::SelfDot(d));
+    f32 far = x * scale + radius;
+    f32 far2 = far * far;
+    if (far2 < dist2) {
+        return 0;
+    }
+    f32 near = far - scale * 400.0f;
+    f32 near2 = near * near;
+    if (near2 < dist2) {
+        *fade = (far2 - dist2) / (far2 - near2);
+    } else {
+        *fade = 1.0f;
+    }
+    return 1;
+}
 
 // Gives the offset point (minus origin, when origin is given) as an angle about the z axis (wrapped), the
 // horizontal distance and the height; any of the three outputs may be 0 to skip it.

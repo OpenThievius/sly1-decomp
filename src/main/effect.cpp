@@ -198,9 +198,6 @@ extern Vec4 g_unitXQuad;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-s32 IsSpinNegligible(const void* a);
-s32 IsVelocityNegligible(const void* a);
-s32 IsAccelerationNegligible(void* a);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
@@ -556,7 +553,28 @@ Effect* CreateEffect(s32 kind, EffectOwner* owner)
     return effect;
 }
 
-ASM_FUNC(func_0019EB28);
+// Slot 0 of every effect: starts it now with a life of 1, its scale, the target given, the
+// default alpha curve, no rotation, at pos (also its previous point), and grows the owner's
+// radii to reach it.
+void InitEffect(Effect* self, void* pos, f32 scale, s32 flags)
+{
+    self->start = g_gameTime;
+    self->life = 1.0f;
+    self->target = (Collider*)flags;
+    self->scaleCurve[0] = scale;
+    self->alphaCurve = *(Vec4*)g_defaultEffectAlphaCurve;
+    self->prevPos = self->pos = *(Vec4*)pos;
+    Mat3* rot = (Mat3*)self->rotation;
+    *rot = g_identityMatrix;
+    EffectOwner* owner = self->owner;
+    f32 dist = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(owner->worldPos))));
+    if (owner->extentRadius < dist) {
+        owner->outerRadius = dist;
+        owner->sphereRadius = dist;
+        owner->boundRadius = dist;
+        owner->extentRadius = dist;
+    }
+}
 
 // Takes the effect out of its owner's list and drops the list's use of it (ReleaseEffect).
 void RemoveEffect(Effect* self)

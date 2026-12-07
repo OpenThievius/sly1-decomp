@@ -15,6 +15,7 @@ struct RangeRecord;
 struct Vec4;
 struct World;
 
+void InitRangeRecord(RangeRecord* self);
 void PrepareRangeRecord(RangeRecord* self);
 void InvalidateRangeRecordPacket(RangeRecord* self);
 void UpdateRangeRecordBounds(RangeRecord* self);
@@ -33,6 +34,7 @@ s32 IsRangeRecordBodyCandidate(void* context, Collider* collider);
 void UpdateRangeRecord(RangeRecord* self, f32 dt);
 void BuildRangeRecordPacket(RangeRecord* self);
 void QueueRangeRecordPacket(RangeRecord* self);
+s32 RangeRecordReachesSphere(RangeRecord* node, void* center, f32 radius);
 void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCount, RangeRecord** out, f32 radius);
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream);
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent);

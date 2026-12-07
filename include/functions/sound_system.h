@@ -55,6 +55,7 @@ void InitSoundSystem(void);
 s32 IsSoundEmitterUpdateDisabled(void);
 void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
 f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position);
+f32 MeasureListenerDistance(void* listener, void* position);
 void* GetSoundListenerPosition(void);
 void ComputeSoundRecordDoppler(PlayingSound* self);
 f32 ComputeSoundListenerFactor(void* position);

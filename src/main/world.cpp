@@ -189,7 +189,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
 void SetCachedVoiceParam(s32 index, s32 value);
 void RefreshCachedVoiceParam(s32 index, s32 unused);
 void UpdateColliderBounds(Collider* self);
-void ExpandColliderBoundsBySphere(void* self, void* center, f32 radius);
 void SetWorldActiveFollower(World* self, void* follower);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 void SetIopChannel2Setting(World* self, s32 a, s32 b);
@@ -556,7 +555,27 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
     }
 }
 
-ASM_FUNC(func_001DA6E0);
+extern f32 g_contactSideSigns[];
+
+// A path follower's contact values: no grip against a body locked to its own; a floor (its
+// normal, signed by the side, pointing up past 0.7) grips fully while moving fast, else slides.
+void ComputePathFollowerContactValue(PathFollower* self, BodyContact* contact, s32 index)
+{
+    if ((contact->end[1 - index].body->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) == 0) {
+        contact->friction = 0.15f;
+        contact->bounce = 0.5f;
+    } else {
+        if (contact->normal.z * g_contactSideSigns[index] > 0.7f) {
+            s32 fast = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) > g_pathFollowerGripMinSpeed;
+            if (fast) {
+                contact->friction = 1.0f;
+                contact->bounce = 0.15f;
+                return;
+            }
+        }
+        contact->friction = contact->bounce = 0.0f;
+    }
+}
 
 // out = a times b, row by row, each row built in a scratch matrix first.
 static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
@@ -904,7 +923,11 @@ void ResetPathFollower(PathFollower* self)
 
 LINKER_REMNANT(func_001DB448);
 
-ASM_FUNC(func_001DB460);
+// The sum of two vectors, each scaled by the x of its weight.
+Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)
+{
+    return Vu0::MulXSumWeightsFirst(firstWeight, first, secondWeight, second);
+}
 
 // Sets up the world's 0x200 hash lists, each linked through its objects' word at 0xC (the world
 // class's set-up, through CreateTypedRecord in pose_source.cpp).

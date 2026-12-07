@@ -58,8 +58,8 @@ func_001F9638 and func_0020B208). Counts are of `config/us/original_asm.tsv` as 
 The function holds an instruction the compiler cannot emit, or other evidence says it was
 written as assembly:
 
-- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 563 functions on 2026-11-01, 44 in the table today (the others are `inline`
-  below, or leftovers since 2026-11-13: see "remnant");
+- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 563 functions on 2026-11-01, 7 in the table today (the others are `inline`
+  below, leftovers since 2026-11-13: see "remnant", or matched in C since 2026-12-07: see "inline");
 - a 128-bit multimedia (MMI) instruction that no function matched in C contains: 40. `mult1`
   is not one: the compiler issues the second of two multiplies to the EE's second pipeline as
   `mult1` (the 64-bit product, func_001FE890 in src/lib/multiply.c, and the pad library's slot
@@ -105,7 +105,12 @@ written in C, as retail's bare `sqrt.s` is (include/fpu.h's `Fpu::Sqrt`, AGENTS.
 
 - A function the rules above would call hand-written for a VU0, MMI or system instruction, or the
   disassembler's mark, is `inline` when it has the compiler's frame. A frameless leaf stays
-  hand-written: its shape does not tell.
+  hand-written: its shape does not tell. Matching tells, though: on 2026-12-07, 37 of game code's
+  42 frameless VU0 leaves were matched as plain C over include/vu0.h's helpers (one new helper,
+  `MulXSumWeightsFirst`) and, as functions matched in C, left the table. The five left are near
+  misses in nonmatching/ (TransformMeshToWorld, UpdateColliderBounds, SplitVectorAlongAxis,
+  LookupValueTreeLeaf, IsPointInsideFaceTree): most likely C as well, still classified
+  hand-written by this rule.
 - `max.s` and `min.s` are not evidence at all. g++ 2.95's GNU minimum and maximum operators
   (`a <? b`, `a >? b`) emit them as ordinary instructions under the files' own flags, which the
   scheduler moves and puts in branch delay slots as retail's are; func_001EAC68 is word for word

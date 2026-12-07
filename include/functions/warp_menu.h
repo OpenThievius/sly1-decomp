@@ -47,6 +47,7 @@ struct World;
 
 void InitRaleighBoss(RaleighBoss* self);
 void StartRaleighBoss(RaleighBoss* self);
+PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point);
 void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride);
 s32 ChooseRaleighBossState(RaleighBoss* self);
 s32 CanRaleighBossSeeTarget(RaleighBoss* self);
@@ -155,6 +156,7 @@ void AppendMzRubyTimelineCallStart(MzRubyTimeline* self, s32 bar, f32 beat);
 void AppendMzRubyTimelineCallEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
 void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 scale);
+void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* fallback);
 void ComputeUnitPerpendicular(Vec4* v, Vec4* out);
 f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis);
 void FindSegmentClosestParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* dist, Vec4* normal);

@@ -24,6 +24,7 @@ s32 ApplyHitToSwitchedCollider(SwitchedCollider* self);
 s32 HasSwitchedColliderAcceptedRequest(void);
 void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out);
 void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
+void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
 void* GetActiveSwitchedCollider();
 void* GetCurrentSwitchedCollider(void);
 s32 FindSwitchedColliderIndex(void* obj);

@@ -207,7 +207,35 @@ void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, f32* scale, Vec4* o
         } while (--count);
     }
 }
-ASM_FUNC(func_001D3A38);
+// The probe vertex's place at two blend factors of a pair of blend entries: the entries'
+// velocities and key midpoints blended by the factors, carried into the player's heading frame.
+void InterpolateBlendEntryPosition(void* collider, void* entries, f32 a, f32 b, s32 i, s32 j, void* outPos)
+{
+    TurningCollider* self = (TurningCollider*)collider;
+    PlayerBlendItem* first = &((PlayerBlendItem*)entries)[i];
+    PlayerBlendItem* second = &((PlayerBlendItem*)entries)[j];
+    f32 inv = 1.0f - b;
+    f32 firstSpan = inv * first->firstKeySpan;
+    f32 secondSpan = b * second->firstKeySpan;
+    f32 sum = firstSpan + secondSpan;
+    f32 along = a * inv * first->firstKeyReturnSpan + a * b * second->firstKeyReturnSpan;
+    Vec4 start, velocity, mid, offset, turned;
+    u128 firstWeight = Vu0::Scalar(firstSpan / sum);
+    u128 firstVelocity = Vu0::Q(first->velocity);
+    u128 secondWeight = Vu0::Scalar(secondSpan / sum);
+    u128 secondVelocity = Vu0::Q(second->velocity);
+    Vu0::Q(velocity) = Vu0::MulXSum(firstVelocity, firstWeight, secondVelocity, secondWeight);
+    u128 probe = Vu0::Q(self->mesh.verts[self->probeIndex]);
+    Vu0::Q(start) = Vu0::MulAddX(probe, Vu0::Q(velocity), Vu0::Scalar(along));
+    u128 firstMidWeight = Vu0::Scalar(inv);
+    u128 firstMid = Vu0::Q(first->keyMidpoint);
+    u128 secondMidWeight = Vu0::Scalar(b);
+    u128 secondMid = Vu0::Q(second->keyMidpoint);
+    Vu0::Q(mid) = Vu0::MulXSum(firstMid, firstMidWeight, secondMid, secondMidWeight);
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(start));
+    Vu0::Q(turned) = Vu0::Rotate(self->headingMatrix, Vu0::Q(offset));
+    Vu0::Q(*(Vec4*)outPos) = Vu0::Add(Vu0::Q(*self->probeVertex), Vu0::Q(turned));
+}
 
 // Casts the segment from one point to another against the colliders in its bounding box; gives 1
 // and the fraction of the way to the nearest hit in *ratio (1.0 when it hits nothing).

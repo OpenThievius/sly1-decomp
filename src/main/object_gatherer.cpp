@@ -1670,9 +1670,38 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
     }
 }
 
-ASM_FUNC(func_0019BB10);
+// Slot 60: a contact whose normal points mostly up (z over 0.7) gets friction 3 while the
+// gatherer wanders, 5 otherwise, and bounce 0.1.
+void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* contact)
+{
+    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
+        if (self->state == GATHERER_STATE_WANDER) {
+            contact->friction = 3.0f;
+        } else {
+            contact->friction = 5.0f;
+        }
+        contact->bounce = 0.1f;
+    }
+}
 
-ASM_FUNC(func_0019BB90);
+extern f32 g_contactSideSigns[];
+
+// Slot 61: on a contact that is floor under this end (its signed normal's z at least 0.7), while
+// the gatherer moves, adds to the end's velocity its heading times minus its speed, kept level
+// (the part along its up axis removed).
+void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* contact, s32 index)
+{
+    ContactEnd* end = &contact->end[index];
+    if (contact->normal.z * g_contactSideSigns[index] < 0.7f) {
+        return;
+    }
+    if (0.0001f < self->currentSpeed) {
+        Vec4 push;
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(-self->currentSpeed));
+        Vu0::Q(push) = Vu0::Sub(Vu0::Q(push), Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Dot(Vu0::Q(push), Vu0::Q(self->worldRot.r[2]))));
+        Vu0::Q(end->velocity) = Vu0::Add(Vu0::Q(push), Vu0::Q(end->velocity));
+    }
+}
 
 // Object flag bit 32: the object is not drawn [inference: the draw slots that test it return].
 #define OBJECT_FLAG_HIDE_DRAW 0x100000000ULL

@@ -232,7 +232,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void UpdateColliderBounds(Collider* self);
-void ExpandColliderBoundsBySphere(void* self, void* center, f32 radius);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 s32 CompareDistanceFromPlayer(TargetCandidate* a, TargetCandidate* b);
@@ -5263,8 +5262,6 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     return score;
 }
 
-ASM_FUNC(func_00178D18);
-
 // A 0x20-byte candidate, laid out like a TargetHit: an object, its distance along its curve
 // (CLASS_PATH_CURVE_OBJECT) and the point ComputeTargetArc gives.
 struct TargetCandidate {
@@ -5273,6 +5270,16 @@ struct TargetCandidate {
     u8 pad08[8];
     Vec4 point;             // 0x10: the point ComputeTargetArc gives
 };
+
+// A sort comparator for target candidates: -1 when a's point is nearer to the player than b's,
+// else 1.
+s32 CompareDistanceFromPlayer(TargetCandidate* a, TargetCandidate* b)
+{
+    u128 player = Vu0::Q(g_player->worldPos);
+    f32 da = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(a->point), player)));
+    f32 db = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(b->point), player)));
+    return da < db ? -1 : 1;
+}
 
 // Chooses the player's leap target among the n objects in items: builds a candidate for each
 // attached one, sorts them by distance from the player and scores them with ScoreTargetCandidate,

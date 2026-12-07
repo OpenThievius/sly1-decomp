@@ -150,6 +150,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
 u128* StoreFloatAsQuadword(u128* out, f32 f);
 u128* CopyQuadword(u128* out, void* src);
 u128* StoreQuadword(u128* out, u128 v);
+u128 ScaleQuadword(u128 a, u128 b);
 ScriptValue EvalScriptVariable(ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue EvalScriptAssign(ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue EvalScriptDefine(ScriptValueNode* expr, ScriptScope* scope);

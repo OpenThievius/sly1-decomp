@@ -5,6 +5,7 @@
 #define FUNCTIONS_CAMERA_H
 
 #include "common.h"
+#include <vu0.h>
 
 struct Camera;
 struct CameraController;
@@ -50,6 +51,7 @@ void RemoveCameraObject(Camera* self, void* object);
 s32 IsCameraObstacle(void* context, Collider* collider);
 void FadeCameraObstructingParts(Camera* self);
 void UpdateCamera(Camera* self, s32 endSnap, f32 dt);
+void BuildCameraGroundFrame(Camera* self);
 void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out);
 void ProjectPointToCamera(Camera* camera, Vec4* point, f32* out);
 void UpdateCameraLocation(Camera* self);
@@ -66,6 +68,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
 void PushCameraController(Camera* self, s32 key, CameraController* controller, void* target, void* argument);
 void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController* controller, void* target, void* argument);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angle, f32* dist, f32* height);
 void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
 void RequestCameraSnap(Camera* self, f32* src);
