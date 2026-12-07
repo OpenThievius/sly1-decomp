@@ -119,11 +119,20 @@ A name says what the code is seen to do: what a function changes, what a type ho
 is read and written. Its row in `config/names/` gives that evidence in a sentence: the
 functions that read and write it, the values it takes, what calls it.
 
-Never take a name from memory of the original game, its prototype, another decompilation or a
-port of it, whether it is a symbol, a type, a field or a file name. That holds even when the
-name seems obviously right. If a name comes to mind before the evidence does, choose another
-word from the code. A name that only restates the address (`Fn16F588`) is better than one
-remembered. Reviewers, human and agent, check new names against this before they land.
+Never take an internal name from memory of the original game's source, its prototype, another
+decompilation or a port of it, whether it is a symbol, a type, a field or a file name. That holds
+even when the name seems obviously right. If such a name comes to mind before the evidence does,
+choose another word from the code. A name that only restates the address (`Fn16F588`) is better
+than one remembered. Reviewers, human and agent, check new names against this before they land.
+
+Names of the game's public content are allowed: its characters, items, levels, moves and modes,
+as players know them from the game, its manual or guides (`ClockwerkBoss`, `LuckyCharmPickup`,
+`ClueBottle`, `Vault`). Such a name is used only for what the code is shown to be, and its
+evidence ties the code to it: what the code does, and where retail shows it (a string such as a
+level's title, a debug code, a call such as `MarkBossBeaten`'s episode). A name inferred from
+behavior alone says so in its evidence (`[inference]`). This never extends to internal names:
+nothing from the prototype, another decompilation or port, or memory of the original source's
+symbols, types, fields or files.
 
 One kind of name is retail's own: the type-name strings the C++ runtime's type information keeps
 in `.rodata` (`9bad_alloc`, `13bad_exception`, `9exception`: a length, then the class's name).
