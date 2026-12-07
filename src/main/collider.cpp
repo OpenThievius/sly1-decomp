@@ -100,11 +100,14 @@ struct ImpulseRow {
     Vec4 angular;          // 0x10
 };
 
+// The box UpdateColliderBounds starts from (global_tables.cpp): every coordinate at the largest
+// float for its minimum, at the lowest for its maximum.
+extern const f32 g_colliderBoundsStartMin[4];
+extern const u32 g_colliderBoundsStartMax[8];
 extern "C" f32 Arccosine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void SyncDataCache(s32 a);
-void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, u128 position, Mat3* c);
 
 // The file's .data.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
@@ -369,17 +372,114 @@ void ExpandColliderBoundsBySphere(Collider* self, Vec4* center, f32 radius)
     }
 }
 
-ASM_FUNC(func_001B8540);
+// Recomputes the body's bounds from its parts: the box around their spheres or mesh vertices and
+// previous positions, the outer radius about the body's position, and the sphere about the box's
+// center.
+void UpdateColliderBounds(Collider* self)
+{
+    Vu0::Vec lo = Vu0::Vec::Of(g_colliderBoundsStartMin);
+    Vu0::Vec hi = Vu0::Vec::Of(g_colliderBoundsStartMax);
+    f32 outer = 0.0f;
+    Vu0::Vec origin = Vu0::Vec::Of(self->worldPos);
+    ListFrame frame;
+    Collider* part;
+    for (part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
+        if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
+            lo = Vu0::Min(lo, Vu0::MulAddX(Vu0::Vec::Of(part->worldPos), Vu0::Vec::Of(g_unitScale), Vu0::Vec::Scalar(-part->sphereRadius)));
+            hi = Vu0::Max(hi, Vu0::MulAddX(Vu0::Vec::Of(part->worldPos), Vu0::Vec::Of(g_unitScale), Vu0::Vec::Scalar(part->sphereRadius)));
+        } else {
+            if (part->tree.nodes == 0) {
+                continue;
+            }
+            for (s32 i = 0; i < part->meshCopy.vertCount; i++) {
+                lo = Vu0::Min(lo, Vu0::Vec::Of(part->meshCopy.verts[i]));
+                hi = Vu0::Max(hi, Vu0::Vec::Of(part->meshCopy.verts[i]));
+            }
+            for (s32 i = 0; i < part->mesh2Copy.vertCount; i++) {
+                lo = Vu0::Min(lo, Vu0::Vec::Of(part->mesh2Copy.verts[i]));
+                hi = Vu0::Max(hi, Vu0::Vec::Of(part->mesh2Copy.verts[i]));
+            }
+        }
+        if (!(part->colliderFlags & COLLIDER_FLAG_NO_SWEEP)) {
+            lo = Vu0::Min(lo, Vu0::Vec::Of(part->previousPos));
+            hi = Vu0::Max(hi, Vu0::Vec::Of(part->previousPos));
+        }
+        Vu0::Vec pos = Vu0::Vec::Of(part->worldPos);
+        Vu0::Vec offset = Vu0::Sub(pos, origin);
+        f32 reach = Vu0::ToFloat(Vu0::Length(offset)) + part->sphereRadius;
+        if (outer < reach) {
+            outer = reach;
+        }
+    }
+    if (outer == 0.0f) {
+        self->boundsCenter = self->worldPos;
+        self->boundsMax = self->worldPos;
+        self->boundsMin = self->worldPos;
+        self->boundsRadius = outer;
+        self->outerRadius = outer;
+        return;
+    }
+    self->outerRadius = outer;
+    Vu0::Q(self->boundsMin) = lo.q;
+    Vu0::Q(self->boundsMax) = hi.q;
+    Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
+    Vu0::Vec center = Vu0::MulXSum(lo, half, hi, half);
+    Vu0::Q(self->boundsCenter) = center.q;
+    f32 radius = 0.0f;
+    f32 radiusSquared;
+    for (part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
+        if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == 0) {
+            continue;
+        }
+        f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(part->worldPos), Vu0::Vec::Of(self->boundsCenter))).q) + part->sphereRadius;
+        if (radius < reach) {
+            radius = reach;
+            radiusSquared = reach * reach;
+        }
+        if (part->colliderFlags & COLLIDER_FLAG_NO_SWEEP) {
+            continue;
+        }
+        f32 d = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(part->worldPos), center), Vu0::Sub(Vu0::Vec::Of(part->worldPos), center)).q);
+        if (radiusSquared < d) {
+            radiusSquared = d;
+            radius = Fpu::Sqrt(d);
+        }
+        d = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(part->previousPos), center), Vu0::Sub(Vu0::Vec::Of(part->previousPos), center)).q);
+        if (radiusSquared < d) {
+            radiusSquared = d;
+            radius = Fpu::Sqrt(d);
+        }
+    }
+    self->boundsRadius = radius;
+}
 
-ASM_FUNC(func_001B8820);
+// Fills out with mesh placed in the world: its vertices and face points turned by rotation and
+// moved to position, its face planes turned and their distances computed again.
+void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Vu0::Vec position, Mat3* rotation)
+{
+    if (mesh->verts == out->verts) {
+        return;
+    }
+    for (s32 i = 0; i < mesh->vertCount; i++) {
+        Vu0::Q(out->verts[i]) = Vu0::Add(position, Vu0::Vec::Of(Vu0::Rotate(*rotation, Vu0::Q(mesh->verts[i])))).q;
+    }
+    for (s32 i = 0; i < mesh->faceCount; i++) {
+        MeshFace* face = &out->faces[i];
+        MeshFace* src = &mesh->faces[i];
+        u128 normal = Vu0::Rotate(*rotation, Vu0::Q(src->normal));
+        Vu0::Q(face->normal) = normal;
+        Vu0::StoreX(face->dist, Vu0::Dot(normal, Vu0::Q(out->verts[face->ref])));
+        Vu0::Q(out->points[i]) = Vu0::Add(position, Vu0::Vec::Of(Vu0::Rotate(*rotation, Vu0::Q(mesh->points[i])))).q;
+    }
+}
 
 // Computes the placed object's world frame and moves both of the collider's meshes into the world
 // with it.
 void ComputeColliderWorldFrame(Collider* self)
 {
     ComputePlacedObjectWorldFrame(self);
-    TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Q(self->worldPos), &self->worldRot);
-    TransformMeshToWorld(&self->mesh2, &self->mesh2Copy, Vu0::Q(self->worldPos), &self->worldRot);
+    TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Vec::Of(self->worldPos), &self->worldRot);
+    TransformMeshToWorld(&self->mesh2, &self->mesh2Copy, Vu0::Vec::Of(self->worldPos), &self->worldRot);
 }
 
 // Recomputes the placed object's frame, calls the root's method 0x32, clears its state bits and

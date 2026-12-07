@@ -1102,6 +1102,18 @@ Retail had a second pseudo q, a copy of d, in vf6 (w44-fb, 2026-11-13).
   hold a call and a float product, and the later vectors are an inline's locals. What is
   landed is the probe with each dead store written as the statement that sets d, on the
   rebuilt transform (`q = Vu0::Sub(xf's position, the camera's)`): EXACT on US and PAL.
+- **Searched again (2026-12-07): no live form.** It is decided in cse2: gcse's copy
+  propagation turns the first call's `q` into `d`, and cse2 turns it back because q is again
+  first in the class. Two facts, each measured: the later mention need not be in the second
+  fade block (the same statement after the `if (fadeDistanceNear < fadeDistanceFar)` block is
+  EXACT; with no later mention, 1 word off); and the first fade block must set q or end cse2's
+  path. A live set there would leave a 128-bit instruction retail lacks (or make q live across
+  both calls, so q is spilled); ending the path needs a label or a second jump there, code
+  retail lacks. The later mention can be real code (q reused as the parent rotation's middle
+  row, passed to `MulRotationRowsXW`: EXACT with only the first block's store), but that
+  reuse is no likelier source than the landed form. Also measured, each 1 word off or worse:
+  the offset as `Vu0::Vec` throughout; as a `Vec4` in memory (an expand-time slot, 263 lines);
+  the plane test and first call in an inline taking the offset or position (+8 bytes).
 
 For other near misses: a value loaded once into a register for two uses and read from its
 slot again later is this shape (a copy that is first in its class up to a reset), not a
@@ -1342,3 +1354,17 @@ byte first), with no extension after the OR. As `s16`, two things go wrong:
 Twenty-two definition forms were tried. Until a form of the definition gives the low byte first as
 `s16`, func_001E4C48 stays in nonmatching/: its EXACT form is the one above with the `s16`
 declaration (branch w13-1E4C48, commits 41a198d1 and 34c7e29b).
+
+### A vector local declared, then assigned: which copy cse2 makes canonical (func_001ED738, matched 2026-12-07)
+
+SplitVectorAlongAxis stores its along-axis product through a GPR (`qmfc2` in the branch's
+delay slot, then `sq`) while the subtraction reads the product's own VU0 register. Written
+`Vu0::Vec a = Vu0::MulX(...)`, g++ builds the result straight into `a`: one copy follows the
+`vmulx`, it lives into the second test's block, so cse2 makes it the class's first register
+and swaps it with the asm's output; the store then reads the asm's output (`sqc2`) and the
+subtraction a `vmove` copy (3 instructions off). Written `Vu0::Vec a;` then `a = Vu0::MulX(...)`,
+the assignment copies the returned temporary, so the chain is asm -> temporary -> ... -> `a`;
+the copy next to the asm is used only locally and cse2 does not swap. `a`'s only use is then the
+store, local-alloc gives it a GPR, and the subtraction reads the asm's output. Computing the
+product twice was EXACT for the same reason (one more copy in the chain); it is not needed.
+`Vu0::Vec::Of(Vu0::MulX(dir, d))` as the initializer is EXACT too.

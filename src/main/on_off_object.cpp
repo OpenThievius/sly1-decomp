@@ -1187,7 +1187,34 @@ void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut
     *linksOut = links;
 }
 
-ASM_FUNC(func_001E4DC0);
+// A face tree node's plane as IsPointInsideFaceTree reads it: its distance from the origin, then
+// its normal.
+struct FaceTreePlane {
+    f32 dist;               // 0x00
+    u8 pad04[0x10 - 0x04];
+    Vec4 normal;            // 0x10
+};
+
+// Whether a point lies inside a face tree: it walks to the back of each plane the point is
+// behind and to the front otherwise, and the point is inside when the last step went back.
+s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value)
+{
+    while (self != 0) {
+        FaceTreePlane* plane = (FaceTreePlane*)self->face;
+        if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*value))) - plane->dist < 0.0f) {
+            self = self->back;
+            if (self == 0) {
+                return 1;
+            }
+        } else {
+            self = self->front;
+            if (self == 0) {
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
 
 // The request starts empty: no key, no flags and no arrival point.
 WorldLoadRequest::WorldLoadRequest()

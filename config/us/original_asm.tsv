@@ -90,8 +90,6 @@ func_001B4670	001B4670	20	remnant	stripped-function leftover
 func_001B5B48	001B5B48	12	remnant	stripped-function leftover
 func_001B5E98	001B5E98	4	remnant	stripped-function leftover
 func_001B5F48	001B5F48	4	remnant	stripped-function leftover
-func_001B8540	001B8540	732	handwritten	VU0 macro instruction
-func_001B8820	001B8820	320	handwritten	VU0 macro instruction
 func_001B8FE0	001B8FE0	4	remnant	stripped-function leftover
 func_001B9938	001B9938	4	remnant	stripped-function leftover
 func_001B9AA8	001B9AA8	4	remnant	stripped-function leftover
@@ -111,14 +109,11 @@ func_001E20F8	001E20F8	4	remnant	stripped-function leftover
 func_001E2210	001E2210	4	remnant	stripped-function leftover
 func_001E22B8	001E22B8	4	remnant	stripped-function leftover
 func_001E2390	001E2390	4	remnant	stripped-function leftover
-func_001E4DC0	001E4DC0	120	handwritten	VU0 macro instruction
 func_001EA720	001EA720	4	remnant	stripped-function leftover
 func_001EB458	001EB458	4	remnant	stripped-function leftover
 func_001ED638	001ED638	20	remnant	stripped-function leftover
-func_001ED738	001ED738	72	handwritten	VU0 macro instruction
 func_001ED900	001ED900	4	remnant	stripped-function leftover
 func_001EE360	001EE360	4	remnant	stripped-function leftover
-func_001EEBB0	001EEBB0	172	handwritten	VU0 macro instruction
 func_001EFCE0	001EFCE0	4	remnant	stripped-function leftover
 func_001F0218	001F0218	4	remnant	stripped-function leftover
 func_001F2728	001F2728	12	remnant	stripped-function leftover

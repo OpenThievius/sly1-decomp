@@ -250,6 +250,8 @@ def exportable(src, rows, inc):
             else:
                 m = re.search(r"\b(struct|class|union)\s+%s\b" % re.escape(t), text)
                 header, key = None, "union" if m and m.group(1) == "union" else "struct"
+            if key is not None and header is not None and re.search(r"\b%s::" % re.escape(t), sig):
+                key = None  # a type nested in it (Vu0::Vec) needs its whole definition
             if key is None:
                 includes.add(header)
             else:

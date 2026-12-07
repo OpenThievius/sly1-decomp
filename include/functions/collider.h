@@ -5,6 +5,7 @@
 #define FUNCTIONS_COLLIDER_H
 
 #include "common.h"
+#include <vu0.h>
 
 struct AttachedSet;
 struct BaseObject;
@@ -13,6 +14,7 @@ struct BufferedStream;
 struct Collider;
 struct ColliderAttachment;
 struct ColliderPose;
+struct CollisionMesh;
 struct ContactEnd;
 struct HitRequest;
 struct ImpulseRow;
@@ -32,6 +34,8 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet);
 void ApplyColliderPendingImpulse(Collider* self, s32 moved);
 void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag);
 void ExpandColliderBoundsBySphere(Collider* self, Vec4* center, f32 radius);
+void UpdateColliderBounds(Collider* self);
+void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Vu0::Vec position, Mat3* rotation);
 void ComputeColliderWorldFrame(Collider* self);
 void RecomputeColliderFrame(Collider* self);
 s32 TestCollidersMayContact(Collider* a, Collider* b);

@@ -5,8 +5,3 @@ the share is of retail's bytes (0 when the size differs). See tools/nonmatching.
 
 | Function | Version | Match | Checked |
 |---|---|---:|---|
-| [func_001B8540](func_001B8540.cpp) | us | 99.0% | 2026-12-07 |
-| [func_001B8820](func_001B8820.cpp) | us | 98.1% | 2026-12-07 |
-| [func_001E4DC0](func_001E4DC0.cpp) | us | size differs | 2026-12-07 |
-| [func_001ED738](func_001ED738.cpp) | us | size differs | 2026-12-07 |
-| [func_001EEBB0](func_001EEBB0.cpp) | us | size differs | 2026-12-07 |

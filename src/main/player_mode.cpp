@@ -41,7 +41,6 @@ void SetStunActive(Player* self, s32 active);
 void SelectPowerUp(s32 powerUp);
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, u128 position, Mat3* rotation);
 
 // The vault rewards that make each power-up usable (any of them), and its label under Triangle.
 s32 g_powerUpRewards[8] = {
@@ -453,7 +452,7 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         Vu0::Q(world.r[0]) = row0;
         Vu0::Q(world.r[1]) = row1;
         Vu0::Q(world.r[2]) = row2;
-        TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Q(self->worldPos), &world);
+        TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Vec::Of(self->worldPos), &world);
     } else {
         ComputeColliderWorldFrame(self);
     }

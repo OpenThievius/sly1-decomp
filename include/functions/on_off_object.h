@@ -9,6 +9,8 @@
 struct BufferedStream;
 struct CameraController;
 struct CameraPlacement;
+struct FacePoint;
+struct FaceTreeNode;
 struct OnOffCameraController;
 struct OnOffObject;
 struct PadRecord;
@@ -42,6 +44,7 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center);
 f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate);
 void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
 void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut);
+s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value);
 void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
 void ReloadLevel(s32 mode);

@@ -1495,3 +1495,40 @@ Where else to look: an asm that retail repeats in a loop although its inputs do 
 with no sign of a barrier around it. Ask whether it has a float operand and a call before it in
 the source; and where a value is loaded just before a loop's branch and used only after the
 loop, whether the code after the loop writes an expression the loop already has.
+
+### A walk whose arms return: a phony loop keeps its loads and its alignment (func_001E4DC0, matched 2026-12-07)
+
+IsPointInsideFaceTree walks a plane tree: behind each node's plane to its back child, in front to
+its front one, until a child is null. Retail reloads the point (`lqc2`) and the 0.0 (`mtc1`) on
+every pass and still has the loop's alignment nop before the front arm's block. The plain
+`while (self) { ... self = child; } return inside;` is a real loop to loop.c, which hoists both
+loads; a goto walk keeps them but has no loop notes, so no alignment. What matched is a
+`while (self != 0)` loop whose arms each return as soon as their child is null: loop.c's dump
+says "Loop from 13 to 125 is phony." for both passes (every exit leaves the function), so it
+moves nothing, while the notes still give the label its `.p2align 3`.
+
+### Below the threshold by two: what keeps two masks in a loop (func_001B8540, matched 2026-12-07)
+
+UpdateColliderBounds rebuilds its two flag masks inside its first loop. loop.c moves an invariant
+used once that saves one insn when `threshold * savings * life >= insn_count`; for this loop the
+cutoff is 158 (the `-dL` dumps move the masks at a count of 158 and keep them at 159). The plain
+distance `Length(Sub(part->worldPos, origin))` gives the outer loop 156 insns at the rerun pass and
+the first mask moves; naming the part's position and the offset (`Vec pos = Vec::Of(part->worldPos);
+Vec offset = Sub(pos, origin);`) gives 160, and both masks stay. The margin is two insns: an
+edit inside this loop can tip it back.
+
+### Two leaf exits and the node in v0: loop rolling and copy propagation (func_001EEBB0, matched 2026-12-07)
+
+LookupValueTreeLeaf walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
+root before the loop and jumps into the body; each arm has its own leaf exit, the above arm's
+building 0x7FFFFFFF again in the block it shares with the root's test, the below arm's using a
+0x7FFFFFFF hoisted to v1; and the node lives in v0.
+- Each arm needs its own leaf test and `break`. expand_end_loop rolls the loop's start up to its
+  last exit within 30 insns of the bottom: the below arm's exit is inside, the above arm's just
+  past, so the above arm stays at the top and the loop is entered by a jump into the body.
+- loop.c moves the above arm's exit block out of the loop before it hoists invariants, so that
+  block builds the mask again; cross-jumping merges it with the root's leaf block.
+- With one variable for every copy into the node pointer, GCSE's copy propagation folds the
+  pointer away and the node lands in a0 (with -fno-gcse it is already retail's). The above arm
+  loads into its own `child`, the below arm reuses `node`, and the pointer is assigned inside the
+  null test's condition, which gives retail's `move v0,a0` in the `bnez` delay slot.

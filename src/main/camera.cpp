@@ -53,7 +53,6 @@ extern "C" f32 Tangent(f32 x);
 extern "C" f32 Arctangent(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void BuildCameraGroundFrame(Camera* self);
-void LookupValueTreeLeaf(void* a, void* b, void* c);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The projection matrix maps the view to the 640x224 frame buffer (US; PAL's is 256 lines), in

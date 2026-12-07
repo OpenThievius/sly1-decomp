@@ -2936,7 +2936,22 @@ void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 scale
     out->z = turns.elevation.sine * scale;
 }
 
-ASM_FUNC(func_001ED738);
+// Splits v into its part along axis and the rest; returns the dot product of v and axis.
+f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* across)
+{
+    u128 dir = Vu0::Q(*axis);
+    u128 vec = Vu0::Q(*v);
+    u128 d = Vu0::Dot(vec, dir);
+    Vu0::Vec a;
+    a = Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Vec::Of(d));
+    if (along != 0) {
+        Vu0::Q(*along) = a.q;
+    }
+    if (across != 0) {
+        Vu0::Q(*across) = Vu0::Sub(vec, a.q);
+    }
+    return Vu0::ToFloatMoved(d);
+}
 
 // Builds two unit vectors perpendicular to dir and to each other: the first is dir crossed with
 // hint (or with fallback when hint is nearly parallel to dir), the second dir crossed with the first.
@@ -3534,7 +3549,39 @@ void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out)
     }
 }
 
-ASM_FUNC(func_001EEBB0);
+// Finds the value tree's leaf that holds a point and stores its mask in *out; 0x0FFFFFFF when
+// there is no list or tree.
+void LookupValueTreeLeaf(ValueListObject* self, Vec4* point, s32* out)
+{
+    s32 mask;
+    sptr node;
+    PlaneNode* n;
+    if (self == 0 || (n = (PlaneNode*)(node = (sptr)self->items)) == 0) {
+        mask = 0x0FFFFFFF;
+    } else if ((u32)node & 0x80000000) {
+        mask = node & 0x7FFFFFFF;
+    } else {
+        u128 p = Vu0::Q(*point);
+        for (;;) {
+            if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(n->normal))) - n->offset < 0.0f) {
+                node = n->below;
+                if ((u32)node & 0x80000000) {
+                    mask = node & 0x7FFFFFFF;
+                    break;
+                }
+                n = (PlaneNode*)node;
+            } else {
+                sptr child = n->above;
+                if ((u32)child & 0x80000000) {
+                    mask = child & 0x7FFFFFFF;
+                    break;
+                }
+                n = (PlaneNode*)child;
+            }
+        }
+    }
+    *out = mask;
+}
 
 // Slot 0 of the attached set: runs InitCollider, sets a flag bit, unit drag and push factors and
 // anchors 3, 0, 3, 0, and sets up the tracked nodes.

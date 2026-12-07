@@ -21,8 +21,6 @@ struct Vec4;
 struct Jetpack;
 
 void ComputeJetpackAnchor(Jetpack* self, Vec4* a, Vec4* b);
-s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value);
-f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* rest);
 
 // The library's memory, string and thread functions.
 s32 CompareMemory(const void* a, const void* b, s32 n);
