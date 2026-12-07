@@ -4,8 +4,9 @@
     python3 tools/toolchain.py           # report what is found and compile a test unit
 
 The game is C++ built with Sony's GNU EE compiler 2.9-ee-991111b
-(docs/TOOLCHAIN.md). Its Windows build is the `local/sce/ee/gcc` tree of the
-public sce_ps2_sdk_24 mirror; the compiler is proprietary and never committed.
+(docs/TOOLCHAIN.md). Its Windows build is the `ee/gcc` tree of Sony's PlayStation 2
+SDK 2.4; the compiler is proprietary, supplied by each contributor and never
+committed.
 
 - SLY1_TOOLCHAIN, or the `toolchain` link in the repository root: the
   `ee/gcc` directory (it holds `lib/gcc-lib/ee/2.9-ee-991111/cc1plus.exe`).
@@ -64,8 +65,8 @@ def runner(tool):
 def main():
     root = toolchain_dir()
     if root is None:
-        print("toolchain: not found. Set SLY1_TOOLCHAIN to the ee/gcc directory of the sce_ps2_sdk_24")
-        print("           mirror, or link it as ./toolchain (docs/TOOLCHAIN.md).")
+        print("toolchain: not found. Set SLY1_TOOLCHAIN to the ee/gcc directory of the PS2 SDK's")
+        print("           compilers, or link it as ./toolchain (docs/TOOLCHAIN.md).")
         return 1
     tool = cc1plus(root)
     print("toolchain: %s" % root)

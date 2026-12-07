@@ -65,10 +65,9 @@ Every function links at its retail address, from C or, for the 311 functions tha
    venv/bin/python tools/setup_asm.py --version eu
    ```
 
-4. **Fetch the compiler:** clone the public toolchain mirror outside the repository and link its compiler, and wibo, into the checkout (both links are gitignored):
+4. **Supply the compiler:** the game was built with SN Systems' GCC 2.95.3 from Sony's PlayStation 2 SDK, and its libraries with Sony's 2.9-ee-991111. They are proprietary: the project does not distribute them or say where to get them, and you must obtain them yourself. Link the compiler's `ee/gcc` directory, and wibo, into the checkout (both links are gitignored; [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) has what the tools expect):
    ```sh
-   git clone https://github.com/AngheloAlf/sce_ps2_sdk_24 ~/toolchains/sn-prodg-24
-   ln -s ~/toolchains/sn-prodg-24/local/sce/ee/gcc toolchain
+   ln -s /path/to/ee/gcc toolchain
    ln -s /path/to/wibo wibo
    python3 tools/toolchain.py        # finds both and compiles a test unit
    ```
@@ -109,7 +108,6 @@ This decompilation is our own work, derived from the retail executable alone: no
   - [wibo](https://github.com/decompals/wibo): running the Windows compiler on Linux and macOS.
   - [objdiff](https://github.com/encounter/objdiff): the report format, validated in CI.
   - [ByteMatch](https://bytematch.dev): progress tracking.
-  - [AngheloAlf](https://github.com/AngheloAlf): the public PS2 toolchain mirror.
 
 ---
 

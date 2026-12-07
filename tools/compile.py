@@ -65,7 +65,7 @@ LAYOUT_FLAGS = ["-ffunction-sections", "-fdata-sections"]
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
 # Sony's Linux compiler builds: the folder of the toolchain directory each may be unpacked to
-# (decomp.me's compilers release, as OpenRAC fetches them), and the Windows release whose
+# (the names OpenRAC uses for them), and the Windows release whose
 # preprocessor and assembler go with it.
 LINUX_TREES = ("ee-gcc-2.9-991111-01", "ee-gcc-2.9-dtls13010")
 LINUX_COMPANION = {"2.9-ee-991111-01": "2.9-ee-991111"}

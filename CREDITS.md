@@ -22,4 +22,3 @@ repository.
 - [splat](https://github.com/ethteck/splat) and [spimdisasm](https://github.com/Decompollaborate/spimdisasm): splitting and MIPS disassembly.
 - [rabbitizer](https://github.com/Decompollaborate/rabbitizer): instruction decoding.
 - [wibo](https://github.com/decompals/wibo): runs the Windows compiler on Linux and macOS.
-- [AngheloAlf](https://github.com/AngheloAlf)'s public mirror of the PS2 toolchain, which contributors clone outside the repository.
