@@ -1249,7 +1249,7 @@ struct Vu0 {
     // (CollectLightsForSphere) runs once per light group; no other function may use it
     // (AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail writes
     // $vi3 and $vi4 in that one function). One statement, as the original's was
-    // (docs/toolchain/vu0-helpers.md, "CollectLightsForSphere's vi block was one non-volatile asm"):
+    // (docs/toolchain/vu0-helpers.md, "func_00185150's vi block was one non-volatile asm"):
     // ctc2.i waits for the group before to finish and gives the next group's first slot,
     // ctc2.ni its count, cfc2.ni reads the mask the group before left in $vi2 (one bit per
     // light that reaches the sphere), and the vnop lets the writes settle before the caller
@@ -1278,7 +1278,7 @@ struct Vu0 {
     // moves (retail schedules its register saves and spills among them, which no asm of ours
     // allows), and the vcallms names all nine as its inputs: the seven that stay from one run
     // to the next are then live through the caller's loop, as retail's order of its first
-    // loads needs (docs/toolchain/vu0-helpers.md, "FilterParticleVerticesVu0 matched").
+    // loads needs (docs/toolchain/vu0-helpers.md, "func_0013A498 matched").
     // Interface of the microprogram at 0x10 (the .vutext microcode, not decompiled: a port must
     // reimplement what it does). In: $vf31..$vf28 the four rows of a matrix, $vf27 a scale (its x is
     // the time step the caller also uses), $vf26 and $vf25 the running bounds (the caller starts

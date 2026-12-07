@@ -250,8 +250,11 @@ retail's code does.
 
 - Functions and globals keep their address names. Readable names are macros from `config/names/`,
   each with evidence; docs/NAMING.md describes the convention.
-- Never use a name you remember from the original game, its prototype or another project. A
-  Hungarian prefix such as `psw`, `plo` or `grf` is a sign of one.
+- Never use an internal name you remember from the original game's source, its prototype or
+  another project. A Hungarian prefix such as `psw`, `plo` or `grf` is a sign of one.
+- Names of the game's public content (characters, items, levels, moves and modes, as players know
+  them) are allowed for what the code is shown to be, with evidence tying the code to it, marked
+  `[inference]` where it rests on behavior alone (docs/NAMING.md, "Where a name comes from").
 - The single exception is a name spelled by retail's own bytes: the type-name strings of the C++
   runtime's type information in retail's `.rodata` (`9bad_alloc` is the class `bad_alloc`). Use it
   only where a proved file needs it, since the compiler writes that string from the class name
