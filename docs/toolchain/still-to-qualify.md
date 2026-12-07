@@ -75,9 +75,9 @@
    assembler stay the Windows 2.9-ee-991111 ones. On x86 Linux the program
    runs as it is; elsewhere it runs in an `i386/busybox:1.36` container
    (`docker run --platform linux/386`, OrbStack or Docker Desktop on macOS),
-   or under `SLY1_LINUX_RUNNER`. Without the Linux build, tools/build.py
+   or under `SLY1_LINUX_RUNNER`. Without the Linux build, the build (tools/build.py)
    leaves `src/libm/` out and takes the library from the disassembly: the
-   image still matches, with fewer functions from C, and it says so.
+   image still matches, with fewer functions from C, and it says so (tools/verify.py).
    `tools/check.py` falls back to the Windows 2.9-ee-991111 for these files,
    which cannot match a `div.s` function.
    `python3 tools/toolchain.py` reports which is found. The three math functions matched before this

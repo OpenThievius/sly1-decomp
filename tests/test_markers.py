@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import asm_func  # noqa: E402
-import build  # noqa: E402
+import verify  # noqa: E402
 import compile  # noqa: E402
 
 UNIT = """\t.ent\tfunc_00100000
@@ -41,9 +41,9 @@ class MarkerTest(unittest.TestCase):
         table = {"func_00100010": "handwritten", "func_00100020": "remnant", "func_00100030": "remnant"}
         good = [("a.cpp", "INCLUDE_ASM(func_00100000);\nASM_FUNC(func_00100010);\n"
                           "LINKER_REMNANT(func_00100020);\nLINKER_REMNANT_AFTER_INIT(func_00100030);\n")]
-        self.assertEqual(build.marker_errors(good, table), [])
+        self.assertEqual(verify.marker_errors(good, table), [])
         bad = [("a.cpp", "INCLUDE_ASM(func_00100010);\nASM_FUNC(func_00100020);\nLINKER_REMNANT(func_00100000);\n")]
-        self.assertEqual(len(build.marker_errors(bad, table)), 3)
+        self.assertEqual(len(verify.marker_errors(bad, table)), 3)
 
 
 class PlaceRemnantTest(unittest.TestCase):

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Unit tests for the tools. They need no disc and no compiler."""
 
+import contextlib
 import re
 import hashlib
 import os
@@ -23,7 +24,6 @@ import todo  # noqa: E402
 import c_layout  # noqa: E402
 import compile  # noqa: E402
 import check  # noqa: E402
-import rodata  # noqa: E402
 import version_src  # noqa: E402
 import versions  # noqa: E402
 import asm_func  # noqa: E402
@@ -1004,6 +1004,15 @@ class RunAlignmentTest(unittest.TestCase):
         self.assertEqual(c_layout.run_alignment(["  .align 4"]), 16)
 
 
+@contextlib.contextmanager
+def noted(test):
+    """Asserts that the layout notes something (a global that no longer ends at retail's label)."""
+    c_layout.NOTES.clear()
+    yield
+    test.assertTrue(c_layout.NOTES)
+    c_layout.NOTES.clear()
+
+
 class DataPlanTest(unittest.TestCase):
     CHUNKS = [("D_00000100", 0x100, ["a"]), ("D_00000104", 0x104, ["b"]), ("D_00000108", 0x108, ["c"]),
               ("D_00000110", 0x110, ["d"])]
@@ -1019,15 +1028,15 @@ class DataPlanTest(unittest.TestCase):
     def test_a_c_global_must_start_and_end_at_labels(self):
         with self.assertRaises(c_layout.LayoutError):
             c_layout.data_plan(self.CHUNKS, [(0x102, 2, "x.o", ".data.D_00000102", "D_00000102")])
-        with self.assertRaises(c_layout.LayoutError):
+        with noted(self):
             c_layout.data_plan(self.CHUNKS, [(0x104, 6, "x.o", ".data.D_00000104", "D_00000104")])
 
 
 class RodataGlobalTest(unittest.TestCase):
-    def test_a_named_constant_is_linked_and_a_literal_pool_baked(self):
-        self.assertTrue(rodata.GLOBAL.match(".rodata.D_00219668"))
-        self.assertFalse(rodata.GLOBAL.match(".rodata"))
-        self.assertFalse(rodata.GLOBAL.match(".rodata.str1"))
+    def test_a_named_constant_has_a_section_of_its_own(self):
+        self.assertTrue(check.RODATA_GLOBAL.match(".rodata.D_00219668"))
+        self.assertFalse(check.RODATA_GLOBAL.match(".rodata"))
+        self.assertFalse(check.RODATA_GLOBAL.match(".rodata.str1"))
 
 
 class WholeFileTest(unittest.TestCase):
@@ -1036,7 +1045,7 @@ class WholeFileTest(unittest.TestCase):
         whole = (0x2492F0, 0x134, "value.o", ".rodata", "D_002492F0")
         plan, covered = c_layout.data_plan(chunks, [whole])
         self.assertEqual([k for k, _ in plan], ["c", "run"])
-        with self.assertRaises(c_layout.LayoutError):  # a global of its own may not, before a word
+        with noted(self):  # a global of its own may not, before a word
             c_layout.data_plan([("D_002492F0", 0x2492F0, ["a"]), ("D_0024942C", 0x24942C, ["b"])],
                                [(0x2492F0, 0x134, "x.o", ".rodata.D_002492F0", "D_002492F0")])
 
@@ -1044,14 +1053,14 @@ class WholeFileTest(unittest.TestCase):
         chunks = [("D_00000098", 0x98, ["a"]), ("D_000000B0", 0xB0, ["b"]), ("D_000000B8", 0xB8, ["c"])]
         plan, _ = c_layout.data_plan(chunks[:2], [(0x98, 0x10, "f.o", ".data", "D_00000098")])
         self.assertEqual([k for k, _ in plan], ["c", "run"])
-        with self.assertRaises(c_layout.LayoutError):  # not before a label only 8-aligned
+        with noted(self):  # not before a label only 8-aligned
             c_layout.data_plan([chunks[0], chunks[2]], [(0x98, 0x10, "f.o", ".data", "D_00000098")])
 
     def test_a_global_may_end_in_the_padding_before_an_8_aligned_label(self):
         chunks = [("D_00000100", 0x100, ["a"]), ("D_00000108", 0x108, ["b"])]
         plan, _ = c_layout.data_plan(chunks, [(0x100, 4, "x.o", ".data.D_00000100", "D_00000100")])
         self.assertEqual([k for k, _ in plan], ["c", "run"])
-        with self.assertRaises(c_layout.LayoutError):  # not from the middle of a word
+        with noted(self):  # not from the middle of a word
             c_layout.data_plan(chunks, [(0x100, 2, "x.o", ".data.D_00000100", "D_00000100")])
 
     def test_a_global_may_end_in_the_padding_before_a_more_aligned_global(self):
@@ -1064,7 +1073,7 @@ class WholeFileTest(unittest.TestCase):
             plan, _ = c_layout.data_plan(chunks, [first, second])
             self.assertEqual([k for k, _ in plan], ["c", "c", "run"])
             c_layout.ALIGNS[0x110] = 8  # a 12-byte gap is more than an 8-aligned global leaves
-            with self.assertRaises(c_layout.LayoutError):
+            with noted(self):
                 c_layout.data_plan(chunks, [first, second])
         finally:
             c_layout.ALIGNS.clear()
@@ -1165,65 +1174,6 @@ class BssPlacementTest(unittest.TestCase):
             c_layout.bss_placement(self.obj([("D_00604700", 0), ("D_00604790", 0x80)]), sec, "x.o", c_layout.ROOT / "x.cpp")
         with self.assertRaises(c_layout.LayoutError):
             c_layout.bss_placement(self.obj([("counter", 0)]), sec, "x.o", c_layout.ROOT / "x.cpp")
-
-
-def tiny_object(rtypes=(5, 6), text_words=(0x3C020000, 0x8C420000)):
-    """A little-endian ELF32 object: one function in .text.func_X, a .rodata and its .rel.text."""
-    import struct
-    shstr = b"\0.text.func_X\0.rodata\0.rel.text.func_X\0.symtab\0.strtab\0.shstrtab\0"
-    off = lambda name: shstr.index(b"\0" + name.encode() + b"\0") + 1
-    strtab = b"\0func_X\0"
-    text = b"".join(struct.pack("<I", w) for w in text_words)
-    ro = b"\0\0\x80\x3f"
-    sym = lambda name, value, size, info, shndx: struct.pack("<IIIBBH", name, value, size, info, 0, shndx)
-    symtab = sym(0, 0, 0, 0, 0) + sym(0, 0, 0, 3, 2) + sym(1, 0, len(text), 2, 1)
-    rels = b"".join(struct.pack("<II", 4 * n, (1 << 8) | r) for n, r in enumerate(rtypes))
-    bodies = [text, ro, rels, symtab, strtab, shstr]
-    base = 52
-    offs, at = [], base
-    for b in bodies:
-        offs.append(at)
-        at += len(b)
-    at = (at + 3) & ~3
-    shdrs = [struct.pack("<IIIIIIIIII", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)]
-    spec = [(".text.func_X", 1, 6, 0, 0, 0), (".rodata", 1, 2, 0, 0, 0), (".rel.text.func_X", 9, 0, 0, 1, 3),
-            (".symtab", 2, 0, 5, 0, 16), (".strtab", 3, 0, 0, 0, 0), (".shstrtab", 3, 0, 0, 0, 0)]
-    # link for .rel is the symtab (section 4); info is the text (section 1); .symtab links the strtab (5)
-    links = {3: 4, 4: 5}
-    infos = {3: 1}
-    for n, (name, typ, flags, _, _, entsize) in enumerate(spec):
-        idx = n + 1
-        shdrs.append(struct.pack("<IIIIIIIIII", off(name), typ, flags, 0, offs[n], len(bodies[n]),
-                                 links.get(idx, 0), infos.get(idx, 0) if idx != 4 else 1, 4, entsize))
-    header = bytearray(52)
-    header[:16] = b"\x7fELF\x01\x01\x01" + bytes(9)
-    struct.pack_into("<HHIIIIIHHHHHH", header, 16, 1, 8, 1, 0, 0, at, 0, 52, 0, 0, 40, len(shdrs), 6)
-    return bytes(header) + b"".join(bodies) + bytes(at - base - sum(len(b) for b in bodies)) + b"".join(shdrs)
-
-
-class RodataBakeTest(unittest.TestCase):
-    class Image:
-        def read_vaddr(self, addr, size):
-            words = {0x100000: 0x3C020025, 0x100004: 0x8C42A124}   # lui v0,0x25 ; lw v0,-0x5edc(v0)
-            return words[addr].to_bytes(4, "little")
-
-    class Resolver:
-        def us_address(self, name):
-            return 0x100000 if name == "func_X" else None
-
-    def test_the_immediates_become_retails_and_the_relocations_vanish(self):
-        patched, names, baked = rodata.patch(tiny_object(), self.Image(), self.Resolver())
-        self.assertEqual(names, [".rodata"])
-        self.assertEqual(baked, 2)
-        o = c_layout.elf.Elf(patched)
-        text = o.section(".text.func_X")
-        words = [int.from_bytes(patched[text["offset"] + i:text["offset"] + i + 4], "little") for i in (0, 4)]
-        self.assertEqual(words, [0x3C020025, 0x8C42A124])
-        self.assertEqual([r[1] for r in o.relocations(".text.func_X")], [0, 0])
-
-    def test_a_rodata_relocation_that_is_not_hi_or_lo_is_refused(self):
-        with self.assertRaises(rodata.RodataError):
-            rodata.patch(tiny_object(rtypes=(5, 2)), self.Image(), self.Resolver())
 
 
 class MapFixesTest(unittest.TestCase):

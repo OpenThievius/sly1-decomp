@@ -83,11 +83,25 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
    python3 tools/toolchain.py        # finds both and compiles a test unit
    ```
 
-5. Build and verify. Each build prints `MATCH` when the output is identical to the retail executable.
+5. Build and verify. `tools/verify.py` runs the build and prints `MATCH` when the output is identical to the retail executable.
    ```sh
-   python3 tools/build.py                 # MATCH: build/us/SCUS_971.98 sha1 57dc305d... with N functions from C
-   python3 tools/build.py --version eu    # PAL only; MATCH: build/eu/SCES_509.17 sha1 f23240fc...
+   python3 tools/verify.py                 # MATCH: build/us/SCUS_971.98 sha1 57dc305d... with N functions from C
+   python3 tools/verify.py --version eu    # PAL only; MATCH: build/eu/SCES_509.17 sha1 f23240fc...
    ```
+
+### Editing the source
+
+The source builds like any other: edit or add files in `src/`, run `tools/build.py`, and it compiles what changed and links `build/us/SCUS_971.98`. Nothing in the link sits at a fixed address but the program's start, so an edit that grows or shrinks code or data moves everything after it along, and the executable still runs. Checking it against retail is a separate step.
+
+```sh
+# edit files in src/ ...
+python3 tools/build.py      # built: build/us/SCUS_971.98
+python3 tools/verify.py     # DIFFER: ... (MATCH once the source is retail's again)
+```
+
+- **The check** is `tools/verify.py`'s last line: `MATCH` for retail's bytes, or `DIFFER` with the first offset that differs, and exit status 1. Notes before it name the files that no longer have retail's shape.
+- **The game's code checksums** (four CRC-32 checks of its own code) are computed after the link, so an edited build does not trip them; for retail's source they come out as retail's words.
+- **A new file** goes after everything else of its kind (code, constants, data, zero-filled data). A static initializer in it does not run: the game's list of initializers is a table in `src/lib/constructor_list.cpp`.
 
 ---
 

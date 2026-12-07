@@ -6,7 +6,7 @@
 // for the functions that stay assembly). tools/compile.py writes the included
 // file from the disassembly (tools/asm_func.py). This is not inline assembly in a function.
 // A function of the file's range that is not matched yet is included the same way until its C
-// matches; it counts as unmatched (tools/build.py, tools/progress.py).
+// matches; it counts as unmatched (tools/verify.py, tools/progress.py).
 #ifndef ASM_FUNC_H
 #define ASM_FUNC_H
 
@@ -17,7 +17,7 @@
 // The same inclusion, for the two kinds of function that are final source, never replaced by C
 // (config/us/original_asm.tsv, docs/ASM_CLASSIFICATION.md): ASM_FUNC for hand-written assembly,
 // LINKER_REMNANT for the bytes the linker left of a
-// stripped function. INCLUDE_ASM itself then always means a function still to match; tools/build.py
+// stripped function. INCLUDE_ASM itself then always means a function still to match; tools/verify.py
 // checks that each marker agrees with the classification.
 #define ASM_FUNC(NAME) INCLUDE_ASM(NAME)
 

@@ -29,14 +29,14 @@ docs/ROADMAP.md.
 | `config/<version>/layout.tsv` | the role of each region of the executable: game code, libraries, data sections | by hand |
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
 | `config/decls_expected.tsv` | declarations that disagree with their definition on purpose, because retail's code requires it (for example a by-value result that GCC 2.95 calls without reading `$v0`, or a pointer a script passes along as an integer); each row gives its reason. tools/decls.py reports all other disagreements and fails when a row has stopped applying | by hand, rarely |
-| `config/us/c_data.tsv` | all globals the C defines, taken from the most recent full build that printed `MATCH`; they count as matched data | `tools/build.py` |
+| `config/us/c_data.tsv` | all globals the C defines, taken from the most recent full build that printed `MATCH`; they count as matched data | `tools/verify.py` |
 | `config/us/generated.tsv` | compiler-made functions of a file (a static initializer, and the constructor that calls it), under retail's names | by hand |
 | `config/us/statics.tsv` | retail's labels for a function's `static` variables and their guards (docs/AGENT_WORKFLOW.md) | by hand |
 | `config/eu/c_status.tsv` | the result of checking each C function at its PAL counterpart | `tools/version_check.py` |
 | `config/eu/c_data_status.tsv` | the result of checking each global in `config/us/c_data.tsv` at its PAL address; they count as PAL's matched data | `tools/version_check.py` (`tools/data_check.py`) |
 | `config/eu/data_map.tsv` | hand pairings, each with its evidence, of globals both versions have whose PAL address no paired code yields (docs/VERSIONS.md) | by hand |
 | `config/us/original_asm.tsv`, `config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `tools/classify_asm.py` |
-| `config/us/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `tools/build.py` (through `tools/padding.py`) |
+| `config/us/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `tools/verify.py` (through `tools/padding.py`) |
 | `config/us/link_align.tsv` | sections retail starts further on than their object's own alignment asks, with the alignment they had and the evidence | by hand, rarely |
 | `config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (docs/ASM_CLASSIFICATION.md) | by hand |
 | `config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `tools/classes.py` |
@@ -67,7 +67,8 @@ Tools accept `--version us|eu|may19` wherever it applies. They take their paths 
 | `python3 tools/setup.py [PATH ...]` | identifies disc images and writes `baserom/<version>/<executable>` |
 | `venv/bin/python tools/setup_asm.py --version us` | runs splat to produce `asm/us/` and `build/us/` |
 | `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
-| `python3 tools/build.py [--version eu]` | full build; success prints `MATCH ... with N functions from C` |
+| `python3 tools/build.py [--version eu]` | builds what changed and links it, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: build/us/SCUS_971.98` |
+| `python3 tools/verify.py [--version eu]` | runs the build, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `config/us/c_data.tsv` and `config/us/padding.tsv` |
 | `python3 tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 tools/version_check.py` | checks every C function at its PAL counterpart and writes `config/eu/c_status.tsv` |
@@ -301,7 +302,7 @@ Use `tools/todo.py` to sort functions by size (docs/AGENT_WORKFLOW.md).
 | Opus | over 1,000 bytes, complex functions, near misses in `nonmatching/`, and the lead role (full build, landing, reports) |
 
 Workers write only in `build/swarm/<worker>/` and never edit `src/`. Only the lead lands work, and
-only after a full build. An EXACT from a worker is not a match until `tools/build.py`, with that
+only after a full build. An EXACT from a worker is not a match until `tools/verify.py`, with that
 function linked, prints `MATCH`.
 
 ## Rules

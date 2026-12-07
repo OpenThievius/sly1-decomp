@@ -1,33 +1,33 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Build a version's executable and check it against retail.
+"""Build a version's executable.
 
     python3 tools/build.py [--version us] [-j N]
 
 Assembles every .s splat wrote under asm/<version>/, turns splat's binary
-units into objects, and for the primary version (us) compiles src/ and puts
-each C function at its retail address in place of its disassembly
-(tools/c_layout.py). Then it links, lays the result out by file offset and
-compares it with your retail executable. It ends with one line:
-
-    MATCH: build/us/SCUS_971.98 sha1 57dc305db57932ad3f1122966cdb695d2e62a47a
-
-or DIFFER, with the first differing offset. Needs tools/setup_asm.py run
-first, and GNU binutils for mips (MIPS_PREFIX, default mips-linux-gnu-).
+units into objects, and for the primary version (us) compiles the files of
+src/ that changed and links them, in retail's order, with what is left of the
+disassembly (tools/c_layout.py). Edited source builds too: whatever follows an
+edit moves along, the program header takes the new sizes, and the game's four
+code checksums are computed again, so build/us/SCUS_971.98 runs either way.
+It ends with `built: build/us/SCUS_971.98`. Whether that is retail's executable
+is tools/verify.py's question; it runs this build first. Needs
+tools/setup_asm.py run first, and GNU binutils for mips (MIPS_PREFIX, default
+mips-linux-gnu-).
 """
 
 import argparse
-import hashlib
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import asm_func  # noqa: E402
-import classify_asm  # noqa: E402
+import elf as elf_file  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -87,66 +87,48 @@ def build_run(src):
         run([tool("objcopy"), "--set-section-alignment", "%s=%d" % (section, align), str(out)])
 
 
-def included_asm():
-    """The functions the whole files (config/us/files.tsv) include with INCLUDE_ASM."""
-    names = set()
-    for line in (ROOT / "config" / "us" / "files.tsv").read_text().splitlines()[1:]:
-        names |= set(asm_func.included((ROOT / line.split("\t")[0]).read_text()))
-    return names
+class BuildError(Exception):
+    pass
 
 
-EXPECTED_MARKER = {"handwritten": "ASM_FUNC", "inline": "INCLUDE_ASM", "remnant": "LINKER_REMNANT"}
-
-
-def marker_errors(files=None, table=None):
-    """The inclusions of the whole files whose marker disagrees with config/us/original_asm.tsv:
-    ASM_FUNC for hand-written assembly, LINKER_REMNANT for a linker's leftover, INCLUDE_ASM for a
-    function still to match (include/asm_func.h)."""
-    table = classify_asm.read_table() if table is None else table
-    if files is None:
-        files = [(line.split("\t")[0], (ROOT / line.split("\t")[0]).read_text())
-                 for line in (ROOT / "config" / "us" / "files.tsv").read_text().splitlines()[1:]]
-    errors = []
-    for path, text in files:
-        for marker, name in asm_func.markers(text):
-            want = EXPECTED_MARKER.get(table.get(name), "INCLUDE_ASM")
-            if marker.replace("_AFTER_INIT", "") != want:
-                errors.append("%s: %s(%s) should be %s(%s) (config/us/original_asm.tsv)"
-                              % (path, marker, name, want, name))
-    return errors
-
-
-def write_c_data(key, data_placed):
-    """config/<key>/c_data.tsv: every global a C file defines, in a build that printed MATCH
-    (tools/progress.py counts their bytes as matched data)."""
-    rows = ["name\taddress\tsize\tsection\tsource"]
-    listings = {}
-    for addr, size, obj, section, name in sorted(data_placed):
-        rel = Path(obj).relative_to(Path("build") / key)
-        # A C++ file, or a C file (the toolchain's runtime, docs/TOOLCHAIN.md).
-        source = next((rel.with_suffix(s) for s in (".cpp", ".c") if (ROOT / rel.with_suffix(s)).exists()),
-                      rel.with_suffix(".cpp")).as_posix()
-        if section in (".rodata", ".data"):
-            # A whole file's section: the labels it includes from the disassembly are not C.
-            text = (ROOT / source).read_text()
-            included = asm_func.included_rodata(text) if section == ".rodata" else asm_func.included_data(text)
-            if included:
-                name_ = "rodata.rodata.s" if section == ".rodata" else "data.data.s"
-                if name_ not in listings:
-                    listings[name_] = (ROOT / "asm" / key / "data" / name_).read_text()
-                size -= sum(asm_func.label_size(listings[name_], label) for label in included)
-        rows.append("%s\t%08X\t%d\t%s\t%s" % (name, addr, size, section, source))
-    path = ROOT / "config" / key / "c_data.tsv"
-    text = "\n".join(rows) + "\n"
-    if not path.exists() or path.read_text() != text:
-        path.write_text(text)
-
-
-def first_difference(a, b):
-    for i, (x, y) in enumerate(zip(a, b)):
-        if x != y:
-            return i
-    return min(len(a), len(b)) if len(a) != len(b) else None
+def build(key, jobs):
+    """Builds the version's executable. Returns (its path, the C functions placed, the C globals
+    placed: tools/c_layout.py's lists, empty but for the primary version)."""
+    v = versions.get(key)
+    name = v["boot"]["name"]
+    out_dir = ROOT / "build" / key
+    ld_script = out_dir / ("%s.splat.ld" % name)
+    if not ld_script.exists():
+        raise BuildError("%s is missing; run python3 tools/setup_asm.py --version %s"
+                         % (ld_script.relative_to(ROOT), key))
+    placed, data_placed = [], []
+    try:
+        if key == versions.primary():
+            import c_layout
+            objects = c_layout.compile_sources(jobs)
+            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects)
+        objs = [o for o in objects_of(ld_script) if not o.startswith(("build/%s/src/" % key, "build/%s/text/" % key, "build/%s/data/" % key,
+                                                                "build/%s/bss/" % key, "build/%s/rodata/" % key))]
+        with ThreadPoolExecutor(jobs) as pool:
+            list(pool.map(lambda o: build_object(o, key), objs))
+            if key == versions.primary():
+                list(pool.map(build_run, runs))
+        elf = out_dir / ("%s.elf" % name)
+        flat = out_dir / name
+        # The primary version's script defines splat's names itself, relative to the image.
+        scripts = [ld_script] + ([] if key == versions.primary() else
+                                 [p for p in (out_dir / "undefined_syms_auto.txt", out_dir / "undefined_funcs_auto.txt")
+                                  if p.exists()])
+        cmd = [tool("ld"), "-EL", "-o", str(elf), "-Map", str(out_dir / ("%s.map" % name)), "--no-check-sections"]
+        for s in scripts:
+            cmd += ["-T", str(s)]
+        run(cmd)
+        run([tool("objcopy"), "-O", "binary", str(elf), str(flat)])
+        if key == versions.primary():
+            flat.write_bytes(finish(key, flat.read_bytes(), elf_file.Elf(elf.read_bytes())))
+    except Exception as e:  # LayoutError, RuntimeError, ValueError
+        raise BuildError(str(e))
+    return flat, placed, data_placed
 
 
 def main(argv=None):
@@ -154,75 +136,56 @@ def main(argv=None):
     parser.add_argument("--version", default=versions.primary(), choices=sorted(versions.versions()))
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     args = parser.parse_args(argv)
-
-    key = args.version
-    v = versions.get(key)
-    name = v["boot"]["name"]
-    out_dir = ROOT / "build" / key
-    ld_script = out_dir / ("%s.splat.ld" % name)
-    if not ld_script.exists():
-        print("error: %s is missing; run python3 tools/setup_asm.py --version %s" % (ld_script.relative_to(ROOT), key))
-        return 1
-
-    if key == versions.primary():
-        errors = marker_errors()
-        if errors:
-            print("\n".join("error: " + e for e in errors))
-            return 1
-    placed, data_placed = [], []
     try:
-        if key == versions.primary():
-            import c_layout
-            objects = c_layout.compile_sources(args.jobs)
-            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects)
-        objs = [o for o in objects_of(ld_script) if not o.startswith(("build/%s/src/" % key, "build/%s/text/" % key, "build/%s/data/" % key,
-                                                                "build/%s/bss/" % key, "build/%s/rodata/" % key))]
-        with ThreadPoolExecutor(args.jobs) as pool:
-            list(pool.map(lambda o: build_object(o, key), objs))
-            if key == versions.primary():
-                list(pool.map(build_run, runs))
-    except Exception as e:  # LayoutError, RuntimeError
+        flat, _, _ = build(args.version, args.jobs)
+    except BuildError as e:
         print("error: %s" % e)
         return 1
+    print("built: %s" % flat.relative_to(ROOT))
+    return 0
 
-    elf = out_dir / ("%s.elf" % name)
-    flat = out_dir / name
-    # The primary version's script defines splat's names itself, relative to the image.
-    scripts = [ld_script] + ([] if key == versions.primary() else
-                             [p for p in (out_dir / "undefined_syms_auto.txt", out_dir / "undefined_funcs_auto.txt")
-                              if p.exists()])
-    try:
-        cmd = [tool("ld"), "-EL", "-o", str(elf), "-Map", str(out_dir / ("%s.map" % name)), "--no-check-sections"]
-        for s in scripts:
-            cmd += ["-T", str(s)]
-        run(cmd)
-        run([tool("objcopy"), "-O", "binary", str(elf), str(flat)])
-    except RuntimeError as e:
-        print("error: %s" % e)
-        return 1
 
-    built = flat.read_bytes()
-    sha1 = hashlib.sha1(built).hexdigest()
-    rel = flat.relative_to(ROOT)
-    # A whole file also holds the assembly functions inside its range (include/asm_func.h): the
-    # original assembly, and the functions not matched yet. They are placed with it, but not C.
-    asm = set(classify_asm.read_table()) | included_asm()
-    from_c = [p for p in placed if p[-1] not in asm]
-    linked = (" with %d function%s from C" % (len(from_c), "" if len(from_c) == 1 else "s")) if from_c else ""
-    if data_placed:
-        linked += " and %d global%s" % (len(data_placed), "" if len(data_placed) == 1 else "s")
-    if sha1 == v["boot"]["sha1"]:
-        if key == versions.primary():
-            write_c_data(key, data_placed)
-            import padding
-            padding.write(key)  # the alignment padding between that data (config/us/padding.tsv)
-        print("MATCH: %s sha1 %s%s" % (rel, sha1, linked))
-        return 0
-    retail = versions.boot_path(key).read_bytes()
-    at = first_difference(built, retail)
-    print("DIFFER: %s sha1 %s, not %s (%d bytes against %d; first difference at file offset 0x%X)"
-          % (rel, sha1, v["boot"]["sha1"], len(built), len(retail), at if at is not None else -1))
-    return 1
+ANCHOR = re.compile(r"^__layout_(?:section_)?([0-9A-F]{8})$")
+
+
+def finish(key, image, linked):
+    """The linked executable as the loader takes it. Its headers start as the ones the disassembly
+    gave (asm/<key>/data/elf_header.s): the program header gets the entry point and the sizes of
+    the link, the loaded part ending before the zeros at its end; the game's code checksum words
+    are computed again (tools/c_layout.py CHECKSUMS). The section header table after the image
+    (elf_tail.s) describes the disassembly's layout: where anything moved, it is left out."""
+    import c_layout
+    image = bytearray(image)
+    syms = {s["name"]: s["value"] for s in linked.symbols if s["name"]}
+    phoff, = struct.unpack_from("<I", image, 0x1C)
+    _, offset, vaddr, _, old_filesz, old_memsz = struct.unpack_from("<IIIIII", image, phoff)
+    # The header names the entry by the address it had there: the function of that address name.
+    entry, = struct.unpack_from("<I", image, 0x18)
+    names = [n for n in syms if c_layout.ADDRESS_NAME.match(n) and n.startswith("func_")
+             and int(c_layout.ADDRESS_NAME.match(n).group(1), 16) == entry]
+    if not names:
+        raise ValueError("no function at the entry point 0x%X" % entry)
+    load_end, image_end = syms["__layout_load_end"], syms["__layout_image_end"]
+    while load_end > vaddr and image[offset + load_end - vaddr - 1] == 0:
+        load_end -= 1  # the loader clears what follows the loaded part
+    load_end = (load_end + 3) & -4
+    struct.pack_into("<I", image, 0x18, syms[names[0]])
+    struct.pack_into("<II", image, phoff + 16, load_end - vaddr, image_end - vaddr)
+    moved = (load_end - vaddr, image_end - vaddr) != (old_filesz, old_memsz) or any(
+        value != int(m.group(1), 16) for m, value in ((ANCHOR.match(n), v) for n, v in syms.items()) if m)
+    if moved:
+        del image[offset + load_end - vaddr:]
+        struct.pack_into("<I", image, 0x20, 0)           # e_shoff
+        struct.pack_into("<HHH", image, 0x2E, 0, 0, 0)    # e_shentsize, e_shnum, e_shstrndx
+    # Each word closes its own range, which takes in the words before it: in address order.
+    for start, length, word in sorted(c_layout.CHECKSUMS, key=lambda c: c[2]):
+        at = syms[c_layout.checksum_word(word)]
+        crc = zlib.crc32(bytes(image[offset + start - vaddr:offset + at - vaddr])) ^ 0xFFFFFFFF
+        struct.pack_into("<I", image, offset + at - vaddr, crc)
+    for start, length, _ in c_layout.CHECKSUMS:
+        if zlib.crc32(bytes(image[offset + start - vaddr:offset + start - vaddr + syms[length]])) ^ 0xFFFFFFFF:
+            raise ValueError("the code checksum from 0x%X does not come to zero" % start)
+    return bytes(image)
 
 
 if __name__ == "__main__":

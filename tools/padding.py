@@ -21,7 +21,7 @@ this table, by one rule. A run of bytes is padding when
 
 A whole file's section that includes labels from the disassembly (INCLUDE_RODATA,
 INCLUDE_DATA) is covered by C apart from those labels, which sit at their addresses; a gap next
-to one is not padding until the label is C. The table is written by tools/build.py with
+to one is not padding until the label is C. The table is written by tools/verify.py with
 config/us/c_data.tsv after each build that prints MATCH, and needs the disc, asm/us/ and that
 build's objects to be written or checked; tools/progress.py and CI read only the table.
 """
@@ -71,7 +71,7 @@ def section_alignment(source, section, name):
     import elf
     obj = ROOT / "build" / "us" / Path(source).with_suffix(".o")
     if not obj.exists():
-        raise SystemExit("error: %s is missing; run python3 tools/build.py" % obj.relative_to(ROOT))
+        raise SystemExit("error: %s is missing; run python3 tools/verify.py" % obj.relative_to(ROOT))
     o = elf.Elf(obj.read_bytes())
     sec = o.section(section) if section.count(".") > 1 else (o.section("%s.%s" % (section, name)) or o.section(section))
     if sec is None:

@@ -49,7 +49,7 @@ local; the unit tests (tests/test_tsearch.py) run the whole library over the nea
 check that none does. Dependences are judged on the text (a local by name; memory by field name,
 a global by name, anything through `*` or a call as everything), which is conservative about
 memory and blind to aliasing by type: an EXACT candidate is retail's bytes whatever the judgment,
-and is a match only once tools/check.py and tools/build.py say so. Read each before landing it.
+and is a match only once tools/check.py and tools/verify.py say so. Read each before landing it.
 
 --beam 0 keeps every code a step reaches (through its first two texts): the closure of the
 library to --depth, an exhaustive answer for a small function. Ranking a step's

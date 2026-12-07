@@ -10,8 +10,8 @@ steps.
 | `python3 tools/todo.py` | the functions still to match, with their size, source file and tags (`leaf`, `calls`, `data`, `rodata`, `float`, `vu`, `jtbl`, `mmi`, `system`, `handwritten`, and the blocker `asm` for original assembly, docs/ASM_CLASSIFICATION.md) |
 | `python3 tools/check.py FILE.cpp FUNC` | compiles one file with its flags and compares one function with retail: `EXACT`, or `DIFFER` with both disassemblies side by side |
 | `python3 tools/check.py FILE.cpp FUNC --version eu` | the same function at its PAL counterpart, every address translated |
-| `python3 tools/build.py` | the full US build with every C function of `src/` linked in: `MATCH` or `DIFFER` |
-| `python3 tools/build.py --version eu` | PAL's build from its assembly: `MATCH` |
+| `python3 tools/verify.py` | the full US build with every C function of `src/` linked in, checked against retail: `MATCH` or `DIFFER` |
+| `python3 tools/verify.py --version eu` | PAL's build from its assembly, checked: `MATCH` |
 | `python3 tools/version_check.py` | every C function of `src/` checked at its PAL counterpart; writes `config/eu/c_status.tsv`, then the globals' `config/eu/c_data_status.tsv` (`tools/data_check.py`) |
 | `python3 tools/progress.py` | the reports ByteMatch shows (`progress/<version>/report.json`) and the README table |
 
@@ -41,8 +41,8 @@ permanent for C (no inline asm: AGENTS.md). A `jtbl` function is a C `switch`; t
 compares its table with retail's. `tools/todo.py --untried --summary` counts each blocker. A `rodata` function is
 fine, and its constant can be written two ways: read through an extern at the address retail loads
 (`extern f32 D_00219718[];`, the object then keeps no `.rodata` and the relocation reaches retail's
-address by name), or as a plain literal in C (a float, or a string), which the build links with
-retail's own address (tools/rodata.py); `check.py` compares the whole literal with retail's and
+address by name), or as a plain literal in C (a float, or a string), which the build links in its file's `.rodata`,
+where retail's is; `check.py` compares the whole literal with retail's and
 prints `EXACT: ... (rodata)`. A table of data read by address is an `extern`, as ever. A worker stops
 at its bound and hands its attempt up a tier.
 
@@ -468,7 +468,7 @@ A worker's `EXACT` is not a match: the full build is. The lead (or you, alone):
 
 1. puts each EXACT function into its source file, the 16 KiB window of `src/main/` (game code) or
    `src/lib/` (libraries) or `src/libm/` (the math library; config/us/layout.tsv) its address falls in (`tools/todo.py` names it), in address order, with the declarations it needs;
-2. runs `python3 tools/build.py`: it must print `MATCH ... with N functions from C`. A function
+2. runs `python3 tools/verify.py`: it must print `MATCH ... with N functions from C`. A function
    that broke it goes back to `nonmatching/`;
 3. runs `python3 tools/version_check.py`, `python3 tools/progress.py`, the tests and
    `python3 tests/check_repository.py`;

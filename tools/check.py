@@ -23,8 +23,8 @@ anywhere else (a worker's folder).
 
 A function that uses a .rodata literal of its own (a float or a string written in C) is EXACT here
 and marked `rodata`: the literal, for as many bytes as the instruction reaches (a string, up to its
-NUL), is compared with retail's, and the build links it by baking retail's address into the code
-(tools/rodata.py). A constant can also be read through an extern (extern f32 D_00219718[]): the
+NUL), is compared with retail's; the build links it in its file's .rodata, where retail's is
+(tools/c_layout.py). A constant can also be read through an extern (extern f32 D_00219718[]): the
 object then has no .rodata, and the relocation reaches retail's address by name.
 """
 
@@ -40,7 +40,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compile as cc  # noqa: E402
 import elf  # noqa: E402
-import rodata  # noqa: E402
 import symbols  # noqa: E402
 import version_src  # noqa: E402
 import versions  # noqa: E402
@@ -50,6 +49,10 @@ VERSION_NAME = re.compile(r"^(?:func|D|jtbl)_([a-z]+)_([0-9A-Fa-f]{8})(?:__|$)")
 ADDR_NAME = re.compile(r"^(?:func|D|jtbl|L)_([0-9A-Fa-f]{6,8})(?:__|$)")
 LOAD_ADDRESS = 0x100000  # where the executable starts, in every version
 SYMBOL_LINE = re.compile(r"^\s*([^\s=]+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;")
+
+# A constant a file defines under its address name has a section of its own (-fdata-sections):
+# it is placed at that address, unlike a literal pool.
+RODATA_GLOBAL = re.compile(r"^\.rodata\.D_[0-9A-F]{8}$")
 
 
 def load_functions(key):
@@ -475,7 +478,7 @@ def check_function(obj, name, key, resolver, image):
             continue
         in_rodata = rsym["shndx"] not in (elf.SHN_UNDEF,) and rsym["shndx"] < len(obj.sections) \
             and obj.sections[rsym["shndx"]]["name"].startswith(".rodata") \
-            and not rodata.GLOBAL.match(obj.sections[rsym["shndx"]]["name"])
+            and not RODATA_GLOBAL.match(obj.sections[rsym["shndx"]]["name"])
         if rtype == elf.R_MIPS_26:
             t = target(rsym, (insn & 0x3FFFFFF) << 2)
             if t is None:

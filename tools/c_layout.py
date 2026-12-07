@@ -12,9 +12,15 @@ section that retail started further on than its object asks is listed with
 its alignment in config/us/link_align.tsv. A name the script must define (a
 label inside a function or a global, a runtime routine, a common symbol, an
 address past the image such as the stack) is set relative to what holds it.
-The build's MATCH is what shows the result is retail.
+tools/verify.py's MATCH is what shows the result is retail.
+
+Source that no longer has retail's shape links the same way: a whole file's
+sections still go where its retail ones went in the order, whatever their
+size, so what follows moves along; a file of our own, or a section a file did
+not have, goes after the last of its kind. NOTES says where this happened.
 """
 
+import bisect
 import re
 import subprocess
 import sys
@@ -25,7 +31,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 import compile as cc  # noqa: E402
 import elf  # noqa: E402
-import rodata  # noqa: E402
 import todo  # noqa: E402
 import versions  # noqa: E402
 
@@ -46,9 +51,10 @@ def sources():
 
 
 def compile_sources(jobs):
-    """{source: object path} for every src/ file, compiled where it changed."""
+    """{source: object path} for every src/ file, compiled where it changed. A file with code is
+    compiled whole (as the original was); one with data only (config/us/files.tsv gives it no
+    row) with -fdata-sections, so that each global is placed at its own label."""
     out = {}
-    image, resolver = check.retail_image("us"), check.Resolver("us")
 
     def one(src):
         obj = ROOT / "build" / "us" / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
@@ -59,13 +65,14 @@ def compile_sources(jobs):
         if not obj.exists() or obj.stat().st_mtime < max(d.stat().st_mtime for d in deps if d.exists()):
             try:
                 cc.compile_file(src, obj, whole=whole)
-                if not whole:  # a whole file's .rodata is linked where retail has it
-                    rodata.bake(obj, image, resolver)
+                if not whole and any(s["name"] == ".text" and s["size"] for s in elf.Elf(obj.read_bytes()).sections):
+                    # A file of our own (code, and no row): built as a whole file is, its globals
+                    # under their own names and its constants its own.
+                    cc.compile_file(src, obj, whole=True)
+                elif not whole:
                     drop_frame_tables(obj)
             except cc.CompileError as e:
                 raise LayoutError("%s does not compile:\n%s" % (src.relative_to(ROOT), e))
-            except rodata.RodataError as e:
-                raise LayoutError("%s: %s" % (src.relative_to(ROOT), e))
         return src, obj
 
     # A file whose compiler is a Linux build the toolchain lacks (the math library's) stays
@@ -108,7 +115,7 @@ def drop_frame_tables(path):
                 return False
     tmp = Path(str(path) + ".frames")
     tmp.write_bytes(obj.data)
-    cmd = [rodata._objcopy(), "--remove-section=.data", "--remove-section=.rel.data", str(tmp), str(path)]
+    cmd = [cc.objcopy(), "--remove-section=.data", "--remove-section=.rel.data", str(tmp), str(path)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     tmp.unlink()
     if proc.returncode:
@@ -116,13 +123,24 @@ def drop_frame_tables(path):
     return True
 
 
+# What the layout noticed that keeps the build from being retail's (an edited file, a file of our
+# own), for tools/verify.py to print; the link goes ahead.
+NOTES = []
+
+
+def note(text):
+    NOTES.append(text)
+
+
 def placements(objects):
-    """[(address, size, object, section, symbol)] of every C function, the aliases the link needs,
-    and the same list of every global a C file defines (.data.D_XXXXXXXX, -fdata-sections)."""
+    """[(address, size, object, section, symbol)] of every C function that has a retail address,
+    the aliases the link needs, the same list of every global a C file defines
+    (.data.D_XXXXXXXX, -fdata-sections), each whole file's .text [(retail start, retail end,
+    object)], and the sections that have no retail place [(object, section)]."""
     resolver = check.Resolver("us")
     functions = check.load_functions("us")
     starts = {a: n for n, (a, s, k) in functions.items()}
-    placed, aliases, defined, data = [], {}, set(), []
+    placed, aliases, defined, data, texts, extras = [], {}, set(), [], [], []
     libcalls = check.load_libcalls("us")  # named by address in the script: no alias for them
     # The functions config/us/generated.tsv renames in the file that writes them out (a class's
     # methods under #pragma implementation): other files call them by the compiler's name.
@@ -137,8 +155,16 @@ def placements(objects):
         obj = elf.Elf(path.read_bytes())
         rel = path.relative_to(ROOT)
         w = WHOLE.get(str(src.relative_to(ROOT)))
-        if w is not None:
-            p, d = whole_placements(obj, w, rel, src, resolver, starts)
+        code = [s for s in obj.sections if s["name"].startswith(".text") and s["size"]]
+        if w is None and code:
+            # A file of our own, not one of retail's: it goes after everything of each kind.
+            note("%s is no file of config/us/files.tsv: its sections go after the last of their kind"
+                 % src.relative_to(ROOT))
+            extras += [(str(rel), s["name"]) for s in obj.sections
+                       if s["name"] in (".text", ".rodata", ".data", ".bss") and s["size"]]
+            w = {}
+        elif w is not None:
+            p, d, e = whole_placements(obj, w, rel, src, resolver, starts)
             for f in p:
                 if f[0] in {q[0] for q in placed}:
                     raise LayoutError("two definitions of the function at 0x%X (%s)" % (f[0], f[4]))
@@ -147,6 +173,8 @@ def placements(objects):
                 defined.add(f[4])
             placed += p
             data += d
+            extras += e
+            texts.append((w["text"], w["end"], str(rel)))
         for sec in obj.sections if w is None else []:
             if sec["name"].startswith(DATA_SECTIONS) and sec["size"]:
                 if sec["name"] == ".bss":
@@ -168,11 +196,6 @@ def placements(objects):
                                   "A constant retail loads from .rodata is read through an extern "
                                   "(extern f32 D_00219718[];), not written as a literal"
                                   % (src.relative_to(ROOT), sec["name"], sec["size"]))
-        code = [s for s in obj.sections if s["name"].startswith(".text") and s["size"]]
-        if w is None and code:
-            # Its functions share one .text (no -ffunction-sections), which is linked in one
-            # piece: the file must be a whole file, with its range in config/us/files.tsv.
-            raise LayoutError("%s holds code but has no row in config/us/files.tsv" % src.relative_to(ROOT))
         for sym in obj.symbols:
             if sym["shndx"] == elf.SHN_UNDEF and sym["name"] in generated:
                 aliases.setdefault(sym["name"], generated[sym["name"]])  # a class's method another file writes out
@@ -190,43 +213,48 @@ def placements(objects):
     for a, b in zip(data, data[1:]):
         if a[0] == b[0]:
             raise LayoutError("two definitions of the global at 0x%X (%s, %s)" % (a[0], a[4], b[4]))
-    return placed, aliases, data
+    return placed, aliases, data, sorted(texts), extras
 
 
 def whole_placements(obj, w, rel, src, resolver, starts):
-    """The functions and data of a whole file (config/us/files.tsv): its .text at its start, each
-    function where retail has it (source order is retail's order), and its .rodata, .data and .bss
-    each in one piece at their addresses. A function after the first has no section of its own to
-    place (section "")."""
+    """The functions, data and extra sections of a whole file (config/us/files.tsv). Its .text goes
+    in one piece where retail's range starts; each function counts under its retail address, by
+    its name (one with no address name, or none in the file's range, counts for none). Its .rodata,
+    .data and .bss go in one piece each where retail's start; a section retail's file did not have
+    goes after the last of its kind. Where the file no longer has retail's shape, a note says so."""
     name = src.relative_to(ROOT)
-    placed, data = [], []
+    placed, data, extras = [], [], []
     for sec in obj.sections:
         kind = sec["name"][1:]
         if sec["name"] == ".gcc_except_table":
             kind = "except"
         if sec["name"] in (".text", ".rodata", ".data", ".bss", ".gcc_except_table") and sec["size"] and w.get(kind) is None:
-            raise LayoutError("%s has %s (%d bytes), which config/us/files.tsv gives no address"
-                              % (name, sec["name"], sec["size"]))
+            note("%s has %s (%d bytes), which retail's file has not: it goes after the last of its kind"
+                 % (name, sec["name"], sec["size"]))
+            extras.append((str(rel), sec["name"]))
     text = obj.section(".text")
     funcs = sorted((s["value"], s["name"], s["size"]) for s in obj.symbols
                    if s["type"] == elf.STT_FUNC and text is not None and s["shndx"] == text["index"])
-    for i, (off, fname, size) in enumerate(funcs):
-        addr = w["text"] + off
-        if resolver.us_address(fname) != addr or addr not in starts:
-            raise LayoutError("%s: %s lands at 0x%X, where retail has %s: a whole file defines its "
-                              "functions in retail's order" % (name, fname, addr, starts.get(addr, "no function")))
-        placed.append((addr, size, rel, ".text" if i == 0 else "", fname))
-    if text is not None and text["size"] and w["text"] + text["size"] > w["end"]:
-        raise LayoutError("%s: its .text ends at 0x%X, past 0x%X" % (name, w["text"] + text["size"], w["end"]))
+    moved = None
+    for off, fname, size in funcs:
+        addr = resolver.us_address(fname)
+        if addr is None or addr not in starts or not w["text"] <= addr < w["end"]:
+            note("%s: %s is no function of retail's file; it counts for none" % (name, fname))
+            continue
+        if addr != w["text"] + off and moved is None:
+            moved = "%s: %s is at +0x%X, where retail has it at +0x%X" % (name, fname, off, addr - w["text"])
+        placed.append((addr, size, rel, "", fname))
+    if moved:
+        note(moved)
     for kind in ("rodata", "data", "bss"):
         sec = obj.section("." + kind)
-        if sec is not None and sec["size"]:
+        if sec is not None and sec["size"] and w.get(kind) is not None:
             data.append((w[kind], sec["size"], rel, "." + kind, "D_%08X" % w[kind]))
             ALIGNS[w[kind]] = sec["align"]  # the padding before it, up to its alignment
     sec = obj.section(".gcc_except_table")
-    if sec is not None and sec["size"]:
+    if sec is not None and sec["size"] and w.get("except") is not None:
         data.append((w["except"], sec["size"], rel, ".gcc_except_table", "D_%08X" % w["except"]))
-    return placed, data
+    return placed, data, extras
 
 
 def bss_placement(obj, sec, rel, src):
@@ -343,8 +371,8 @@ def data_plan(chunks, data_placed, section_end=None):
             padded = later and later[0] in at and not end % 4 and gap < ALIGNS.get(later[0], 1)
             if not padded and (gap >= (min(16, later[0] & -later[0]) if whole and later else 8) or
                                (gap and not whole and (end % 4 or later[0] % 8))):
-                raise LayoutError("%s (%d bytes) does not end where a label of .data starts"
-                                  % (d[4], d[1]))
+                note("%s (%d bytes) no longer ends where a label of retail's %s starts"
+                     % (d[4], d[1], d[3].split(".")[1]))
             end = later[0] if later else end
             plan.append(("c", d))
         elif plan and plan[-1][0] == "run" and not aligned(lines):
@@ -497,13 +525,18 @@ class Relocator:
 ASSIGNMENT = re.compile(r"^(\S+)\s*=\s*0x([0-9A-Fa-f]+);$")
 
 
+SPACE = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.space\s+(0x[0-9A-Fa-f]+|\d+)\s*$")
+
+
 def image_end():
-    """Where retail's image ends: its program header's address plus its size in memory."""
-    data = versions.boot_path("us").read_bytes()
-    phoff = int.from_bytes(data[0x1C:0x20], "little")
-    vaddr = int.from_bytes(data[phoff + 8:phoff + 12], "little")
-    memsz = int.from_bytes(data[phoff + 20:phoff + 24], "little")
-    return vaddr + memsz
+    """Where the disassembly's image ends: the end of the last label of .bss, which the image ends
+    with (the names past it, the stack and the heap, are placed from there)."""
+    _, chunks = split_data("us", "bss")
+    _, addr, lines = chunks[-1]
+    sizes = [int(m.group(1), 0) for m in map(SPACE.match, lines) if m]
+    if not sizes:
+        raise LayoutError("the last label of .bss (0x%X) has no size" % addr)
+    return addr + sum(sizes)
 
 
 ABSOLUTE = re.compile(r"^(D_[0-9A-Fa-f]+)\s*=\s*0x([0-9A-Fa-f]+);", re.M)
@@ -531,15 +564,35 @@ def run_alignment(lines):
     return max([4] + [1 << b for b in bits])
 
 
+# The game's checks of its own code, CRC-32 each (the render thread at start, the movie player, a
+# placed object and a per-frame pass): (first address, the name whose address is the range's
+# length, the retail address of the word that ends the range and brings its CRC to zero). The
+# words sit together at the end of g_colliderBoundsStartMax. tools/build.py computes them again
+# after the link, so a changed build still passes the checks; for retail's source they are
+# retail's words.
+CHECKSUMS = [
+    (0x100000, "D_00148D74", 0x248D70),
+    (0x100010, "D_00148D68", 0x248D74),
+    (0x100018, "D_00148D64", 0x248D78),
+    (0x100004, "D_00148D7C", 0x248D7C),
+]
+
+
+def checksum_word(word):
+    """The script's name for where a checksum word lands."""
+    return "__layout_checksum_%08X" % word
+
+
 def layout(ld_script, objects):
-    """Write the runs of disassembly and the linker script with the C placed. Returns (script, run sources)."""
-    placed, aliases, data_placed = placements(objects)
+    """Write the runs of disassembly and the linker script with the C placed. Returns (script,
+    run sources, functions placed, globals placed)."""
+    placed, aliases, data_placed, texts, extras = placements(objects)
     syms = ld_script.with_name("undefined_syms_auto.txt")
     if syms.exists():
         aliases.update(absolute_aliases(syms.read_text()))
     functions = check.load_functions("us")
     order = sorted(functions.items(), key=lambda kv: kv[1][0])
-    c_at = {p[0]: p for p in placed}
+    text_starts = [t[0] for t in texts]
     header, chunks = split_text("us")
     text_dir = ROOT / "build" / "us" / "text"
     # Every entry follows the one before it, on its own alignment; the linker fills the gap with
@@ -571,17 +624,18 @@ def layout(ld_script, objects):
         emit(list(run))
         run.clear()
 
+    # A whole file's .text goes in one piece where its range starts; its functions, edited or
+    # not, are the file's own. Retail functions outside every file are runs of disassembly.
+    done = set()
     for name, (addr, size, kind) in order:
-        p = c_at.get(addr)
-        if p:
+        i = bisect.bisect_right(text_starts, addr) - 1
+        if i >= 0 and addr < texts[i][1]:
             flush()
-            if p[1] > size:
-                raise LayoutError("%s is %d bytes, more than retail's %d at 0x%X" % (p[4], p[1], size, addr))
-            if not p[3]:
-                continue  # inside a whole file's .text, placed with its first function
-            entries.extend(script.place(addr, p[2], p[3]))
-        else:
-            run.append(name)
+            if i not in done:
+                done.add(i)
+                entries.extend(script.place(texts[i][0], texts[i][2], ".text"))
+            continue
+        run.append(name)
     flush()
     for stale in text_dir.glob("run_*.s"):
         if stale not in runs:
@@ -589,8 +643,20 @@ def layout(ld_script, objects):
 
     text = ld_script.read_text()
     # Only .text keeps an address, the program's base; the others follow it (splat gives each
-    # output section its retail address).
-    text = re.sub(r"^(    \.(?!text\b)\w+) 0x[0-9A-Fa-f]+ :", r"\1 :", text, flags=re.M)
+    # output section its retail address). Each starts with an anchor at that address, for the
+    # names inside it (the VU microprograms of .vutext follow .text wherever it ends).
+    def unpin(m):
+        addr = int(m.group(2), 16)
+        script.anchors.append((addr, "__layout_section_%08X" % addr))
+        return ("%s :%s\n    {\n        FILL(0x00000000);\n        __layout_section_%08X = .;"
+                % (m.group(1), m.group(3), addr))
+    section = re.compile(r"^(    \.(?!text\b)\w+) 0x([0-9A-Fa-f]+) :(.*)\n    \{\n        FILL\(0x00000000\);$", re.M)
+    text = section.sub(unpin, text)
+    # The program header loads one segment: each loaded section's place in the file follows its
+    # address (splat adds up sizes, which leaves out the gap an output section's own alignment
+    # makes), and the section headers retail has at the end go after the last.
+    text = re.sub(r"AT\((vutext|main)_ROM_START\)", r"AT(ADDR(.\1) - ADDR(.text) + text_ROM_START)", text)
+    text = text.replace("AT(elf_tail_ROM_START)", "AT(MAX(elf_tail_ROM_START, LOADADDR(.main) + SIZEOF(.main)))")
     marker = re.compile(r"^\s*build/us/asm/us/text\.s\.o\((\.[a-z]+)\);$", re.M)
     if not marker.search(text):
         raise LayoutError("%s has no text.s object to replace" % ld_script.relative_to(ROOT))
@@ -612,16 +678,41 @@ def layout(ld_script, objects):
     if tables:
         text, table_runs = except_entries(text, tables, script)
         runs += table_runs
-    end = "        . = ALIGN(., 16);\n        main_BSS_END = .;"
-    if end not in text:
-        raise LayoutError("%s has no end of .main_bss to mark" % ld_script.relative_to(ROOT))
-    text = text.replace(end, "        __layout_image_end = .;\n" + end, 1)
-    assigns += [(n, a, True) for n, a in sorted(case_labels(placed).items())]
-    libcalls = check.load_libcalls("us")
+    # Sections retail has no place for (a file of our own, a kind of section a file did not have,
+    # a common symbol of our own) go after the last of their kind.
     commons = common_symbols(objects)
-    missing = sorted(commons - set(libcalls))
+    libcalls = check.load_libcalls("us")
+    for path in objects.values():
+        own = common_symbols({None: path}) - set(libcalls)
+        if own:
+            if own != common_symbols({None: path}):
+                raise LayoutError("%s has common symbols both with and without a retail address (%s): give "
+                                  "the new one an initializer" % (path.relative_to(ROOT), ", ".join(sorted(own))))
+            note("%s has common symbols of its own (%s): they go after the last .bss"
+                 % (path.relative_to(ROOT), ", ".join(sorted(own))))
+            extras.append((str(path.relative_to(ROOT)), "COMMON"))
+    kinds = {".text": "        . = ALIGN(., 16);\n        text_TEXT_END = .;",
+             ".rodata": "        . = ALIGN(., 16);\n        main_RODATA_END = .;",
+             ".data": "        . = ALIGN(., 16);\n        main_DATA_END = .;",
+             ".bss": "        . = ALIGN(., 16);\n        main_BSS_END = .;",
+             "COMMON": "        . = ALIGN(., 16);\n        main_BSS_END = .;"}
+    for section, marker in kinds.items():
+        if marker not in text:
+            raise LayoutError("%s has no end of %s to mark" % (ld_script.relative_to(ROOT), section))
+        lines = ["        %s(%s);" % (p, s) for p, s in extras if s == section]
+        if section == ".data":
+            lines.append("        __layout_load_end = .;")  # the end of what the program header loads
+        if section == "COMMON":
+            lines.append("        __layout_image_end = .;")
+        if lines:
+            text = text.replace(marker, "\n".join(lines) + "\n" + marker, 1)
+    assigns += [(n, a, True) for n, a in sorted(case_labels(placed).items())]
+    missing = sorted(commons - set(libcalls) - {n for p in objects.values()
+                                                 for n in common_symbols({None: p})
+                                                 if (str(p.relative_to(ROOT)), "COMMON") in extras})
     if missing:
         raise LayoutError("%s is a common symbol, which config/us/libcalls.tsv gives no address" % missing[0])
+    lengths = {length for _, length, _ in CHECKSUMS}
     assigns += [(n, a, n not in commons) for n, a in sorted(libcalls.items())]
     # A global C names by its address that the disassembly has no label for (an address inside
     # another label): defined there, unless something else defines it.
@@ -640,8 +731,13 @@ def layout(ld_script, objects):
     for name, addr, provide in assigns:
         if provide and name in defined and defined[name][0] != "common":
             continue  # defined by its object: the PROVIDE would do nothing
+        if name in lengths:
+            continue  # set below, from where its checksum word lands
         value = relocator.expression(addr)
         lines.append(("PROVIDE(%s = %s);" if provide else "%s = %s;") % (name, value))
+    for start, length, word in CHECKSUMS:
+        lines.append("%s = %s;" % (checksum_word(word), relocator.expression(word)))
+        lines.append("%s = %s + 4 - 0x%X;" % (length, checksum_word(word), start))
     lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items())]
     text += "\n" + "\n".join(lines) + "\n"
     out = ld_script.with_name(ld_script.name.replace(".splat.ld", ".ld"))

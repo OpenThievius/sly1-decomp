@@ -18,7 +18,7 @@ long run can be stopped and resumed. --eu then scores every EXACT candidate on P
 
 The candidates are plain C++ by construction (no inline assembly, volatile, register or goto;
 `guard()` rejects any that has more of them than the start). An EXACT candidate is retail's
-bytes in a compiled object, not a match: it is one once it stands in src/ and tools/build.py
+bytes in a compiled object, not a match: it is one once it stands in src/ and tools/verify.py
 prints MATCH.
 
 Generators:

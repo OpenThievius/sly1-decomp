@@ -119,8 +119,8 @@ zero port errors). What it reports apart, and what a port must change:
 Adding or removing lines in include/vu0.h can change the compiled code of a function that
 includes it: inserting three comment lines near the top made func_001D7778 (StepPathFollower)
 differ, and the same lines folded into existing ones did not (2026-11-13). The cause is not
-yet traced (line positions reach some pass through the inline helpers' expansion). Rebuild with
-tools/build.py after any edit to the header, comments included.
+yet traced (line positions reach some pass through the inline helpers' expansion). Verify with
+tools/verify.py after any edit to the header, comments included.
 
 ## Where to read more
 

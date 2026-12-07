@@ -10,7 +10,7 @@ libraries, config/us/layout.tsv) and tags read from its disassembly:
 
 - leaf: makes no calls;  calls: makes calls (jal)
 - data: refers to data by address (%hi/%lo);  rodata: refers into .rodata (literals, tables;
-  a literal links through tools/rodata.py, a jump table does not yet)
+  a literal links in its file's .rodata)
 - jtbl: has a jump table;  vu: uses the vector unit (VU0 macro mode, COP2)
 - float: uses the FPU;  mmi: uses 128-bit multimedia instructions
 - nonc: an instruction with no plain C form (none at present)
@@ -45,7 +45,7 @@ What stops a function from being matched, the blocker column:
   helper header for its VU0, MMI or system instructions (AGENTS.md)
 - vu, system, handwritten: permanent for C: VU microcode, kernel instructions and
   hand-written library assembly (AGENTS.md: no inline asm)
-- jtbl: a jump table; write the switch in C (the table stays retail's, tools/rodata.py)
+- jtbl: a jump table; write the switch in C (the table is in its file's .rodata)
 - rodata: refers to named .rodata. C reads the constant through an extern
   (extern u8 D_00219718[];), so the object keeps no .rodata of its own
 - compiler: saves registers with 8-byte sd in its prologue: Sony's library code, built with
