@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x45 (descriptor D_0021DAA8, 0x570 bytes), a direct child of class 0x03: a state
+// Class 0x45 (descriptor g_objectCreatorClass, 0x570 bytes), a direct child of class 0x03: a state
 // (0x550) with an object it creates (0x55C). Written for this project from what retail's code
 // does (config/us/classes.tsv); one struct. Its
 // descriptor has class 0x03's slots (desc03()).
@@ -8,15 +8,17 @@
 
 #include "collider.h"
 
+struct PairController;  // pair_controller.h
+
 struct ObjectCreator : Collider {
-    s32 state;  // 0x550: -1 at set-up (func_001A7708)
-    f32 stateTime;  // 0x554: the time of the last state change (func_001A7998)
-    s32 createsObject;  // 0x558: whether slot 16 creates the object
-    void* created;  // 0x55C: the object slot 16 creates (func_0015A838)
-    void* startAnimation; // 0x560
-    void* activeHandle;  // 0x564: the handle func_001A7998 starts (func_0012C7B0)
-    void* notifyRecord;  // 0x568: a record set up by slot 10 (func_00159478); its first word
-                            //         is the object func_001A7998 sends a message to
+    s32 state;      // 0x550: -1 at set-up (InitObjectCreator)
+    f32 stateTime;  // 0x554: the time of the last state change (SetObjectCreatorState)
+    PairController* controller; // 0x558: the pair controller whose watched object the key flies to (ResolvePairControllerLinks); without one slot 16 takes it out of the world
+    PlacedObject* created;  // 0x55C: the level's treasure key, found among its children by slot 16 (FindFirstObjectByIdGathered)
+    Animation* startAnimation; // 0x560
+    AnimationPlayer* activeHandle; // 0x564: the handle SetObjectCreatorState starts (CreateAnimationPlayerWithoutPresetTargets)
+    void* notifyRecord; // 0x568: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
+                            //         is the object SetObjectCreatorState sends a message to
     u8 pad56C[0x570 - 0x56C];
 };
 

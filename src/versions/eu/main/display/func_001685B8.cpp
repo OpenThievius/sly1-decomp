@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: func_00201A18 is called with 3 where US passes 2.
+// PAL: ResetGs is called with the PAL video mode where US passes NTSC.
 
 void ResetDisplayBuffers(void)
 {
@@ -7,23 +7,21 @@ void ResetDisplayBuffers(void)
     SendDisplayResetPacket();
     SignalDisplaySync();
     g_displayFlipBusy = 0;
-    ResetGs(0, 1, 3, 1);
-    u32 flag = (*(u32*)0x12001000 >> 13) & 1;
-    s32 cnt = g_displayFrameCounter;
-    g_fieldOffsetMode = 0;
+    ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_PAL, 1);
+    // Count fields again from the one the GS shows now, and show the cleared buffer
+    u32 field = GS_SHOWN_FIELD();
+    g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
     g_displayFieldCountdown = 0;
-    g_displayFieldParity = flag;
-    g_drawFieldParity = (flag == 0);
-    u8* ptr;
-    if (cnt & 1) {
-        ptr = g_fieldOffsetPacket0;
+    g_displayFieldParity = field;
+    g_drawFieldParity = (field == 0);
+    u8* packet;
+    if (g_displayFrameCounter & 1) {
+        packet = g_fieldOffsetPacket0;
     } else {
-        ptr = g_fieldOffsetPacket1;
+        packet = g_fieldOffsetPacket1;
     }
-    s16 half = *(s16*)&g_drawFieldParity;
-    SetFieldDrawOffset((GsOffset*)ptr, 0x800, 0x800, half);
+    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
 }
-

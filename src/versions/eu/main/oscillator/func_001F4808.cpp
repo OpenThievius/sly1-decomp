@@ -1,52 +1,49 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the state at offset 0x570 of the global block (US 0x260).
-struct Gl_eu_1F4808 { u8 pad[0x570]; s32 f570; };
+#include "pal_screen_element.h"
+// PAL reads the sprint caption's state at 0x570 (US 0x260).
+// The player reaches an exit, as US's StartObjectSubGroupFinish.
 void StartObjectSubGroupFinish(ObjectSubGroup* self)
 {
-    BaseObject* key;
-    s32 i;
-    s32 found = 0;
-    s32 next;
-    Animation* it;
-
-    key = (BaseObject*)GetActiveSwitchedCollider();
-    if (((Gl_eu_1F4808*)&g_timerCaption)->f570 == 2
-        && (self->finishesTimedRun != 0 || self->f2D4 != 0
-            || (g_saveData->entryIndex == 0 && (u8)GetEntryIdByKey(self->levelEntry) == 1))) {
+    BaseObject* player = (BaseObject*)GetActiveSwitchedCollider();
+    s32 fadeByEvent = 0;
+    if (((PalSprintCaption*)&g_timerCaption)->state == SPRINT_CAPTION_STATE_RUNNING
+        && (self->finishesTimedRun != 0 || self->requiresKey != 0
+            || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->levelEntry) == LEVEL_INDEX_HUB))) {
         FinishBestTimeRun(&g_timerCaption);
-        SetObjectSubGroupState(self, 2);
-        goto tail;
-    }
-    if (((Gl_eu_1F4808*)&g_timerCaption)->f570 >= 2) {
-        SetBestTimeState(&g_timerCaption, 4);
-    }
-    if (self->exitsLevel != 0) {
-        BeginLevelExit(1, self->exitTarget);
-        SetObjectSubGroupState(self, 0);
-        return;
-    }
-    if (key == 0 || IsObjectOfKind(key, 0x16) == 0) {
-        RemoveCameraControllers(g_camera, 2, 0, (CameraController*)((u8*)g_camera + 0x460), 0, 0);
-    }
-    SetObjectSubGroupState(self, 5);
-    for (i = 0; i < self->count; i++) {
-        it = (Animation*)self->items[i];
-        CreateAnimationPlayerWithoutPresetTargets(it, 0, 0.0f, 1.0f, 0, 0);
-        next = 0;
-        if (found != 0 || HasAnimationEventKind19(it) != 0) {
-            next = 1;
+        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_FINISHED);
+    } else {
+        if (((PalSprintCaption*)&g_timerCaption)->state >= SPRINT_CAPTION_STATE_RUNNING) {
+            SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
         }
-        found = next;
-    }
-    if (found == 0) {
-        if (self->fadeDelay > 0.0f) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + self->fadeDelay;
-        } else if (self->count > 0) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + ((Animation*)self->items[0])->length;
-        } else {
-            self->fadeTime = ((f32*)&g_gameTime)[0];
+        // An exit that leaves the level at once.
+        if (self->exitsLevel != 0) {
+            BeginLevelExit(1, self->exitFadeStyle);
+            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
+            return;
+        }
+        // Otherwise play the exit's animations and time the fade.
+        if (player == 0 || IsObjectOfKind(player, CLASS_PLAYER_LINKED_COLLIDER) == 0) {
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
+        }
+        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_LEAVING);
+        for (s32 i = 0; i < self->count; i++) {
+            Animation* animation = (Animation*)self->items[i];
+            CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);
+            s32 next = 0;
+            if (fadeByEvent != 0 || HasAnimationScreenFade(animation) != 0) {
+                next = 1;
+            }
+            fadeByEvent = next;
+        }
+        if (fadeByEvent == 0) {
+            if (self->fadeDelay > 0.0f) {
+                self->fadeTime = g_gameTime + self->fadeDelay;
+            } else if (self->count > 0) {
+                self->fadeTime = g_gameTime + ((Animation*)self->items[0])->length;
+            } else {
+                self->fadeTime = g_gameTime;
+            }
         }
     }
-tail:
-    TriggerScriptEvent(self, 2, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }

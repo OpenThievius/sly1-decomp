@@ -1,58 +1,58 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL checks a key byte first and, when the first part is done, starts the next with a PAL-only call.
-struct Stream_18EAF8_eu {
-    s32 mode;
-    s32 key;
-    u8 sub8[0x28];
-    u8 sub30[0x10];
-    s32 v40;
-    u8 pad44[0x50 - 0x44];
-    u8 sub50[0x10];
-    s32 v60;
-    u8 pad64[0x70 - 0x64];
-    u8 sub70[0x10];
+#include "pal_language.h"
+// Takes one block of movie audio data (FeedMovieStream in movie_player.cpp). PAL checks the
+// block's stream id first and, when the header is in, sets the sink up from it with a PAL-only
+// call.
+
+// PAL's movie stream header, as InitIopRingSinkByKind reads it: the sink's kind and parameters
+// (include/movie_player.h, IopRingSink).
+struct PalMovieStreamHeader {
+    u8 pad00[8];
+    s32 kind;               // 0x08
+    s32 kindParam;          // 0x0C
+    s32 columns;            // 0x10
+    s32 stride;             // 0x14
 };
 
-extern s32 D_eu_00263710;
-struct Self_eu_0018ED38;
-struct Src_eu_0018ED38;
-s32 InitIopRingSinkByKind(void* a, void* b);
+s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
 
-s32 FeedMovieStream(MovieStream* self_, s32 left, u8* right)
+s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
 {
-    Stream_18EAF8_eu* self = (Stream_18EAF8_eu*)self_;
-    s32 n;
-    s32 b;
+    s32 taken;
+    s32 blockStream;
 
-    if (self->mode == 0) {
+    if (self->state == MOVIE_STREAM_CLOSED) {
         return 0;
     }
-    b = *(u8*)(right + 3);
-    if (self->key == -1) {
-        if (b == 0 || b == D_eu_00263710 + 1) {
-            self->key = b;
+    // Keep only the blocks of one stream: the first block seen of stream 0 or of the language
+    // being played (g_languageIndex + 1) chooses it; the others are taken and dropped.
+    blockStream = data[3];
+    if (self->streamId == MOVIE_STREAM_ID_UNKNOWN) {
+        if (blockStream == 0 || blockStream == g_languageIndex + 1) {
+            self->streamId = blockStream;
         }
     }
-    if (self->key != b) {
+    if (self->streamId != blockStream) {
         return 1;
     }
-    left -= 4;
-    right += 4;
-    if (self->mode == 1) {
-        n = FillRingBufferFromMemory((RingBuffer*)self->sub30, left, right);
-        left -= n;
-        right += n;
-        if (self->v40 > 0) {
+    // The header first, then the sink is opened from it; the rest goes to the data ring.
+    size -= 4;
+    data += 4;
+    if (self->state == MOVIE_STREAM_HEADER) {
+        taken = FillRingBufferFromMemory(&self->headerRing, size, data);
+        size -= taken;
+        data += taken;
+        if (self->headerRing.space > 0) {
             return 1;
         }
-        if (InitIopRingSinkByKind(self->sub70, self->sub8) != 0) {
-            self->mode = 2;
+        if (InitIopRingSinkByKind(&self->sink, (PalMovieStreamHeader*)self->header) != 0) {
+            self->state = MOVIE_STREAM_FILLING;
         } else {
-            self->mode = 0;
+            self->state = MOVIE_STREAM_CLOSED;
         }
     }
-    if (self->v60 >= left) {
-        FillRingBufferFromMemory((RingBuffer*)self->sub50, left, right);
+    if (self->dataRing.space >= size) {
+        FillRingBufferFromMemory(&self->dataRing, size, data);
         return 1;
     }
     return 0;

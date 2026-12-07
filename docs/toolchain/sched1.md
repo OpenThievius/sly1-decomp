@@ -23,7 +23,7 @@ source and `-dS -fsched-verbose-6` dumps (2026-11-08, func_00179A68):
   clamp written in place, `v = lo` / `v = hi`) keeps its static priority.
 - **Diagnosing it.** The dump's `Ready list (t = N):` lines list the sorted ready insns, best
   last; a priority that is not the table's `prio` is adjust_priority's.
-- **ControlWorld5ModeCollider (func_00179A68).** `f700 = Clamp(f700 + dt * f708, b[0], b[1])`
+- **ControlJetpack (func_00179A68).** `f700 = Clamp(f700 + dt * f708, b[0], b[1])`
   written in place left the add at priority 7 while the load of `b[1]`, born once, went from 2
   to 8 when the store before it was scheduled. Both were ready in cycle 6; the load went first
   and was live across the product in $f0, so it got $f3 where retail has $f0. Written as a clamp
@@ -53,7 +53,7 @@ source and `-dS -fsched-verbose-6` dumps (2026-11-08, func_00179A68):
 
 ### Two loads tied at one priority: name the term retail loads first (func_0016BEA0)
 
-DrawGridSelector's first cell's y (`self->y + fontH * fontSy + gap + cellH * half`) and x:
+DrawMovieSelector's first cell's y (`self->y + fontH * fontSy + gap + cellH * half`) and x:
 retail loads the cell font's height and scale before the title font's and both before
 `self->y` and `self->x`. The title font's loads wait two cycles for `self->font`, and among
 the ready loads of equal priority INSN_LUID decides, so the cell's height named first (`f32
@@ -62,8 +62,8 @@ order and registers; the step (`dy`) still reads the font again after the second
 as retail does.
 
 - **PAL's frame (func_0016C4C8).** PAL draws the title through a 0xC0-byte text buffer at 0x40
-  while the colour slot, the cell string and the line's colour share 0x30 and the string's
-  initializer temporary is at 0x100. The colour slot in a block, freed as a 16-byte slot that
+  while the color slot, the cell string and the line's color share 0x30 and the string's
+  initializer temporary is at 0x100. The color slot in a block, freed as a 16-byte slot that
   the buffer does not fit, and the buffer declared at function level after the block give that
   layout; the buffer in a block of its own is freed and the temporary moves into it.
 
@@ -234,7 +234,7 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
 - **The boundary is there after reload (w50-f).** In our sched2 the third call's `addiu a1`
   and `move a0` take the idle alu slots beside the tilt loads again, whatever sched1 did, and
   retail's slots are idle; so what holds them exists in sched2. A CLOBBER of a brace
-  initialiser (docs/toolchain/large-functions.md) is deleted by reload and cannot be it. Left:
+  initializer (docs/toolchain/large-functions.md) is deleted by reload and cannot be it. Left:
   a jump that jump2 deletes, or an asm without operands. From toplev.c's pass order, jump runs
   after cse1, delete_trivially_dead_insns after that, and jump again before cse2: an arm that
   only holds an inline's unused result is emptied and its jump removed before sched1. A jump
@@ -254,7 +254,7 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
   reload has since changed: a stale link still counts as a dependent in rank_for_schedule.
 - **What that decides: two argument loads of one call.** After reload, rank_for_schedule has no
   register weight; at equal priority the class of dependence on the last insn, then the number
-  of dependents, then insn order decide. In CollectPanelEntriesOfClass the first
+  of dependents, then insn order decide. In UpdateBinocucomMarkersOfKind the first
   `ArctangentOfRatio(d.y, d.x)` loads $f12 and $f13 at the same priority, and the next call's
   arguments (`d.z`, `ToFloat(Sqrt(DotXY(v, v)))`) set the same two registers again. With
   ToFloat, combine had put the asm's output straight into $f13 (`(set $f13 (asm_operands
@@ -263,7 +263,7 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
   the $f12 load (7 to 6), issued first, and the $f12 load went to the call's delay slot, the
   reverse of retail's. With ToFloatMoved (`mtc1` alone, the qmfc2 the compiler's into a pseudo),
   only the mtc1 depends on the $f13 load, the two loads tie at 6, and sched1's order ($f12
-  first) stands: retail's (PAL's too, with the caption box's fields at PAL's offsets). ToFloatMoved
+  first) stands: retail's (PAL's too, with the Binocucom screen's fields at PAL's offsets). ToFloatMoved
   is the helper already used wherever retail's qmfc2 is the compiler's own copy (agent.cpp's
   distances, the length tests above); nothing else changes. The forward-dependence table of `-dS -fsched-verbose-6`'s `.sched2`
   dump lists each insn's dependents; a link in the RTL whose register no longer matches is a
@@ -319,7 +319,7 @@ dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   insn (get_block_head_tail skips leading notes; an empty loop at the top of the body has no
   effect, 123 lines), and the barrier insn is the one after the note, which then depends on
   every earlier insn: no insn order makes the address both first and the barrier. A note
-  after the address makes the next insn the barrier and serialises cycles 2 and 3 (the
+  after the address makes the next insn the barrier and serializes cycles 2 and 3 (the
   previous attempt's 35 lines). Anti and output dependences cost 0 on MIPS (ADJUST_COST), but
   a dependent made ready by an issue is not issued in the same cycle (it is swapped behind the
   loop index), so a second copy of the address cannot share cycle 1.
@@ -433,7 +433,7 @@ dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   combine makes such an insn. When a combination removes the last reference to a register
   that is live into the block, distribute_notes finds no insn for its REG_DEAD note and
   emits `(use (reg N))` after the block's label (combine.c, "insert a USE insn for the
-  register at that label"). Measured: an uninitialised local read in an expression
+  register at that label"). Measured: an uninitialized local read in an expression
   combine folds away (`x & (w & 15)`, `w` a multiple of 16) leaves `(insn 667 134 664
   (use (reg/v:SI 212)))` at the body's label; it reaches sched2 (a USE issues
   `on unit none` and counts against the issue rate, as `(use (const_int 0))` does in
@@ -470,9 +470,9 @@ dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   ifs and switches, labels, empty or early-returning inlines) leave the base's code.
 - **Sixth pass (w51-i, 2026-11-13): what the USE of memory implies, and what this compiler
   leaves of unused and folded statements.** About 110 compiles (scratch `build/swarm/w51-i/`).
-  (1) *A USE of a stack slot is a read of an uninitialised variable.* Retail stores nothing
+  (1) *A USE of a stack slot is a read of an uninitialized variable.* Retail stores nothing
   to its frame ahead of the body, so `(use (mem (plus sp N)))` at the body's label names a
-  slot nothing has written. A register that is initialised ahead of the body and ends in
+  slot nothing has written. A register that is initialized ahead of the body and ends in
   memory prints that store (measured: the macroblock width kept in a local, its last use
   late and folded, does not even end in memory: global-alloc gives it `s5` and a plane goes
   to slot 72, 121 lines; the rows the same, 118). The other memory a USE could name is a
@@ -481,8 +481,8 @@ dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   has); but update_equiv_regs gives a memory equivalence only to a register local to one
   block, and a register with a USE at the body's label is live at the end of the body's
   predecessors, which haifa's find_post_sched_live marks global. So within combine's
-  mechanism the original read an uninitialised local in an expression combine folds, and
-  no initialised value fits.
+  mechanism the original read an uninitialized local in an expression combine folds, and
+  no initialized value fits.
   (2) *A USE of a hard register holds only that register's next setter* (priority: the
   setter's plus one; measured on `(use (reg a3))`, 54, tied to the first call). In the
   body the only setter at 65 is the address itself, which a USE of `v0` would hold back.
@@ -503,7 +503,7 @@ dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   moves `h` and the pool's address to other registers (104 to 119).
   (5) *Small struct locals are not registers here*: `{ s32 w, h; }` and `{ s16 w, h; }`
   live in the frame (frame 256, the planes' slots after them), so a field-by-field
-  initialisation makes no USE of the old value.
+  initialization makes no USE of the old value.
   (6) *jump2's other deletions do not apply*: besides `(set N N)` it deletes a register
   copy whose destination already equals its source (find_equiv_reg) and a move of a
   memory location to itself; the 36 library files have no same-register move after
@@ -616,12 +616,12 @@ dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   `p3 != p3 + (w & 15)`, `(w & 15) * (u32)p3`, a store to a decoder field in the arm.
   (4) *What is open.* The read is of a local that has no value yet, in a test that is never
   true: the register must end in memory, the only registers that do are the six pointers,
-  and an initialised one would print its store ahead of the body. No natural statement
+  and an initialized one would print its store ahead of the body. No natural statement
   with that shape was found, so the probe is not landed (AGENTS.md: nothing written only
   to move instructions).
   (5) *Also measured.* The frame has 8 bytes of alignment at 72(sp) and nothing else
   unexplained, the caller passes one argument, and the file's data (identification string,
-  two quantiser matrices) has nothing unread. The address written in the condition, in
+  two quantizer matrices) has nothing unread. The address written in the condition, in
   each arm, in a conditional expression or in a loop header is 122, 121, 35, 111, 130; a
   do-while around the test 52. A frame array of the six pointers keeps the frame and the
   slots but takes other registers (99). This compiler is later than 2.95.3 (its first dump
@@ -692,9 +692,9 @@ register (it crosses calls, so it is live into the body and then read: one of th
 plane pointers) and has no value yet, or when it has a memory equivalence: update_equiv_regs
 gives one only to a pseudo local to one block (this one is live into the body), and
 assign_parms only to a parameter passed on the stack (a ninth argument, which the one caller
-does not pass). An initialised pointer, a value equal to a field the function stores (the
+does not pass). An initialized pointer, a value equal to a field the function stores (the
 macroblock width, kept in a local), or a read-only global all need one of those and have
-none. So within the compiler's rules the original read an uninitialised plane pointer: a bug
+none. So within the compiler's rules the original read an uninitialized plane pointer: a bug
 of the original, whose test is always false, is the only reading left. Probes: the stand-in's
 test before the early return (50 lines), a test folded from `rows & 0` (102, cse folds it
 before combine: no USE), the pointer compared with its own later value plus `w & 15` (692
@@ -1010,7 +1010,7 @@ The player's reach test against a point carried to time t (2026-11-10) went from
   argument moves (INSN_LUID) and sched2 then issued `move a3,zero` before the sum; declared
   `(self, top, t, pos, rot, vel, spin)`, as player.cpp's matched caller has it, the float's copy
   ties ahead of a3's and the head is retail's. func_001259D8 stays EXACT defined that way.
-- **The normalisation as an inline with the fallback by reference** (player_path.cpp's
+- **The normalization as an inline with the fallback by reference** (player_path.cpp's
   NormalizeVector): the fallback's address is formed before the length test, as retail has it.
 - **What is left is func_00186230's wall.** After the call, retail issues the radius's lwc1
   before the vsub and the `r * r` before the distance's qmfc2. With ToFloat every register is
@@ -1051,7 +1051,7 @@ sol` (875), `self->contacts` (880, r307) and its `->head` (882, mem/s through r3
   "Spilling reg" lines), and the reload just before 871 in insn order is down into vf3 in the
   rhs loop, so allocate_reload_reg's rotation starts at v0; a v1 from rotation would need
   another reload in between, which retail does not have.
-- **Ruled out.** The weight cannot favour a load over a dying store; adjust_priority's
+- **Ruled out.** The weight cannot favor a load over a dying store; adjust_priority's
   birthing raise needs r307 set once and live at the block's end (it dies at 882); every
   insn of the block is retail's, so no other dependent can lengthen 880's chain; and the
   store becomes MEM_SCALAR_P only as an addressable scalar (acc as a u128 read through
@@ -1071,7 +1071,7 @@ sol` (875), `self->contacts` (880, r307) and its `->head` (882, mem/s through r3
   TImode copy feeding the store (871 ready a cycle later), or the birthing raise.
 
 - **The order is not the lever (w40-fa, 2026-11-12).** A CLOBBER of the sum's slot before the
-  copy (the sum as a union built in place by a brace initialiser at the copy, from a `const`
+  copy (the sum as a union built in place by a brace initializer at the copy, from a `const`
   source so that expr.c's safe_from_p allows it) gives exactly the order asked for above:
   the contacts load issues in the cycle after the call, the copy's store a cycle later, and
   reload takes v1. sched2 then keeps the `lw` ahead of the `sq`: after reload the load is
@@ -1112,7 +1112,7 @@ Read from haifa-sched.c and the `-dS -fsched-verbose-6` dumps (2026-11-08):
   0, a load +1 (0 if it is the last use of its base pointer), an asm that kills two inputs -1.
   A Scalar's slot store comes before the asm that uses the weight (the helper's body), so the
   asm, not the store, is the weight's death.
-- **Asms cost one cycle both ways.** insn_cost gives an unrecognised insn (an asm) a cost of 1
+- **Asms cost one cycle both ways.** insn_cost gives an unrecognized insn (an asm) a cost of 1
   as a producer, and a link into an asm is LINK_COST_FREE (1), so the "last scheduled insn"
   class is 3 for every candidate that follows an asm or feeds one. Ties then fall to the number
   of dependents and last to INSN_LUID, the insn order before scheduling. asms count against
@@ -1242,8 +1242,8 @@ What it showed, with `-1.0`, `5.0`, `1.047` and `0.39` the block's four constant
   share a register, but its first set rises to priority 7 and loads too early).
 
 **Matched 2026-11-12 (w40-fa).** The last two lines (the up vector's store before the
-gravity's) were a second CLOBBER in the block's brace initialiser, before the angles at 0x44:
-docs/toolchain/large-functions.md, "A brace initialiser's union member is a CLOBBER".
+gravity's) were a second CLOBBER in the block's brace initializer, before the angles at 0x44:
+docs/toolchain/large-functions.md, "A brace initializer's union member is a CLOBBER".
 
 ### Emulating sched1 to read local-alloc's registers backwards (func_001CC818)
 
@@ -1259,7 +1259,7 @@ Worked out on the link swing's last block (2026-11-09):
   a dying input's quantity) gave every VU register of ours. Searching orders and single-insn
   priorities with both says which change to sched1's input retail's registers need, before any
   variant is compiled (build/swarm/w7-1CC818/sim.py, la3.py in the g10 worktree).
-- **What it showed here.** Retail's registers need two things: the load of `self->v150` issued
+- **What it showed here.** Retail's registers need two things: the load of `self->velocity` issued
   before v2's (its priority 8 where the vsub, division, subtraction and store after it give 6,
   or the nd * rate product's lowered from 7 to 5), and the Scalar(r) qmtc2 out of the second
   issue slot after the call (another insn ranked above it there). No single priority or move
@@ -1278,7 +1278,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
 
 - **The two rankings retail needs.** Local-alloc gives the six wrong registers through two
   comparisons. Scalar(r)'s quantity (3 refs: qmtc2, vmulx, slot store; a life of 32) must
-  rank above off's (3 refs: vmulx, cross, p's vadd; 26), and the v150-to-quotient chain
+  rank above off's (3 refs: vmulx, cross, p's vadd; 26), and the velocity-to-quotient chain
   (6 refs over 14) below acc's (4 over 10), which one more insn inside the chain's life does.
 - **Why the first one is hard.** Scalar(r)'s qmtc2 has priority 10 and only memory loads
   rank above it, so sched1 issues it in the first cycle after the call whatever else ties: the
@@ -1287,10 +1287,10 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
   fixes the order.
 - **What the emulators accept.** No single added or removed dependence, no swap of two
   LUIDs, no single priority, and no one or two insns added to the block give retail's
-  fourteen registers. Pairs of added dependences do. One is the v150 load waiting for the
+  fourteen registers. Pairs of added dependences do. One is the velocity load waiting for the
   Scalar(r) slot store, which fixes the first ranking, together with p's store before the
   f22AC load (or before ang's store). The other is the f22AC load ready only mid-block, after
-  the v150 load, which ends the birthing raise in the first cycle after the call, together
+  the velocity load, which ends the birthing raise in the first cycle after the call, together
   with the rate slot store ranked above a later store. Each is two changes, and no plain form
   gives either: the loads through `self` have the parameter's base, so they never wait for a
   frame store.
@@ -1305,7 +1305,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
   them, 52 and 57). Rotate's result stored to ang first. RotateMembers. RotateRowsTied (23).
   g computed from a named sum before v's store (23).
 - **Confirmed by replay (wave 22).** tools/globalalloc.py --local with Scalar(r)'s quantity at
-  2400 (off is 2307, ours 1875) and acc's at 17200 (the v150 chain is 17142) gives all fourteen
+  2400 (off is 2307, ours 1875) and acc's at 17200 (the velocity chain is 17142) gives all fourteen
   retail registers and changes nothing else: the two comparisons above are sufficient as well as
   necessary.
 
@@ -1378,22 +1378,22 @@ weights and four z weights (2026-11-10, still a near miss):
   copy through a pointer local (`m = *p`) gives the deaths and the order, but moves the rows
   through a GPR (lq, sq). The tilt's rows loaded in the order 1, 2, 0 give tilt row 1 and
   turn row 2 retail's vf3 and vf2 (row 1 then lives 9 insns). The tail is exact with the
-  rows of frame->m110 read as Vu0::Vec members (the near miss's RotateTransposedMembers).
+  rows of frame->worldRot read as Vu0::Vec members (the near miss's RotateTransposedMembers).
 
 ### A Scalar's slot store after the load it would block (func_0014A8F8)
 
 Read from the `-dS -fsched-verbose-6` dumps of UpdateFrameCameraController (2026-11-08):
 
-- **The slot store waits for nothing once it follows the load.** `MulAddX(Vu0::Q(frame->v140),
+- **The slot store waits for nothing once it follows the load.** `MulAddX(Vu0::Q(frame->worldPos),
   ..., Scalar(10.0f))` (or a named `Vec4 k` stored first) expands the Scalar's slot store
-  before the v140 load: the load, through a pointer loaded from memory, may alias the frame
+  before the worldPos load: the load, through a pointer loaded from memory, may alias the frame
   slot, so it depends on the store, which inherits its priority and issues first. Written with
-  Vec values, `MulAddX(Vec::Of(frame->v140), Vec::Of(basis.r[0]), Vec::Scalar(10.0f))`, both
+  Vec values, `MulAddX(Vec::Of(frame->worldPos), Vec::Of(basis.r[0]), Vec::Scalar(10.0f))`, both
   arguments are nested inline calls, expanded in argument order: the load comes first, the
   store only anti-depends on it, and sched1 puts it after the vmaddx, where retail has it.
 - **Ruled out for the rotation's copy order.** The five stores after a three-row product's
   last row (out's rows 1 and 2, the row-2 stores of the matrix and vector locals, out's row 0)
-  all feed the v140 load (priority 23); out's rows 1 and 2 are their rows' deaths (weight -1)
+  all feed the worldPos load (priority 23); out's rows 1 and 2 are their rows' deaths (weight -1)
   and go first, and the other three tie on class (frame stores at distinct offsets have no
   dependence) and dependents (seven each) and fall to INSN_LUID. Any form whose `*out = r`
   follows both row-2 stores gives matrix row 2, vector row 2, out row 0; retail's out row 0
@@ -1401,7 +1401,7 @@ Read from the `-dS -fsched-verbose-6` dumps of UpdateFrameCameraController (2026
   permute.py confirms (EXACT) but no plausible source has. The vector locals are aggregates,
   never MEM_SCALAR_P, so fixed_scalar_and_varying_struct_p cannot separate them from the load.
 - **The same with a named scale (func_001C3EB0, 2026-11-09).** `u128 s = Vu0::ScalarAt(k);`
-  written before `Q(d) = Sub(Q(to->v140), Q(from->v140)); d.z = 0.0f;` expands the slot store
+  written before `Q(d) = Sub(Q(to->worldPos), Q(from->worldPos)); d.z = 0.0f;` expands the slot store
   first; the two loads, through argument registers with no pointer flag, may alias the frame
   slot and wait for it, so the store and its qmtc2 inherit their priority and the loads come
   out in the wrong order and registers (73% as a near miss). Named after `d.z = 0.0f`, right
@@ -1421,7 +1421,7 @@ Found on InitDiscLibrary (Sony's CD/DVD library, cc1 of 2.9-ee-991111) from the 
   references over 216 insns (floor_log2(5) * 5 / 216 = 0.046) and outranks the receive buffer's
   high part (3 over 78, 0.038), taking `$fp`: 95 bytes differ. With the flag's three stores
   volatile (the interrupt's callback reads it, and retail writes it as volatile) it has 4 over
-  218 (0.037), loses, and reload rematerialises a `lui` before each store from its REG_EQUIV:
+  218 (0.037), loses, and reload rematerializes a `lui` before each store from its REG_EQUIV:
   retail's code. Each of the three stores is needed.
 - **A `return` inside a case adds a dependent.** Case 5's own `return result;` puts `move v0,
   s0` in the case's block; sched2 then ranks the last semaphore id's `lui v0` (an output
@@ -1607,7 +1607,7 @@ local-alloc's VU quantities) (2026-11-09):
 
 ### A store after the call makes the jump every insn's dependent (func_0017B8C0)
 
-Found from the `-dS -dR -fsched-verbose-6` dumps (2026-11-09). SetWorld5CountdownState's state-1
+Found from the `-dS -dR -fsched-verbose-6` dumps (2026-11-09). SetClockwerkHeadState's state-1
 block sets eight fields of g_gaugeBarElement, then calls SetWorldActiveFollower. Two separate
 things decided its order:
 
@@ -1671,9 +1671,9 @@ Three other differences closed the near miss, each shrinking the size gap first:
 
 Matched 2026-11-10. The near miss was 8 bytes short, with no rodata at fault: retail's blend
 loop has `move a2, v1` before it (and the loop label's 8-byte alignment then adds a `nop`).
-That copy is loop.c's: the loop body read `self->hook` again (`((VertexBlend03*)self->hook)
-->vectors[idx[j]]`), loop.c moved that load to the preheader as a pseudo of its own, and cse2
-turned the preheader's load into a copy of the register the `vectors == 0` test had loaded.
+That copy is loop.c's: the loop body read `self->hook` again (`((MeshMotion*)self->hook)
+->velocity[idx[j]]`), loop.c moved that load to the preheader as a pseudo of its own, and cse2
+turned the preheader's load into a copy of the register the `velocity == 0` test had loaded.
 A local `h` read in the loop is one pseudo and no copy. Spot it: a `move` of a just-tested
 pointer into the register a loop reads it through.
 
@@ -1717,15 +1717,15 @@ passed on is invisible in the caller's code but shifts sched1 (as in func_0018AD
 
 ### A product's operand order sets the next constant's register (func_0017E710)
 
-- **What differed.** Before FindNodeForQuery the second loop of func_0017E710 has
-  `q.weight = self->mass * D_00264034; q.kind = 0x20;`. Ours put the 0x20 in v0 after the
-  weight slot's `qmtc2 v0` and sched2 placed the `sw` of the slot in the call's delay slot;
-  retail sets `li v1,32` while v0 still holds the weight slot's word and stores the weight
-  before the call. The first loop, with the same statements, is retail's in both forms.
-- **The form.** `q.weight = self->mass; q.weight *= D_00264034;` (or the constant named first,
-  `f32 k = D_00264034; q.weight = self->mass * k;`) gives the constant's load an earlier LUID
-  than the member's: the multiply keeps `mul.s $f0,$f0,$f1` with the mass in $f0, and the
-  0x20 takes v1. `D_00264034 * self->mass` gives the same order with the registers swapped.
+- **What differed.** Before DeliverObjectEvent the second loop of func_0017E710 has
+  `ev.strength = self->mass * D_00264034; ev.attackMask = 0x20;`. Ours put the 0x20 in v0 after
+  the strength slot's `qmtc2 v0` and sched2 placed the `sw` of the slot in the call's delay
+  slot; retail sets `li v1,32` while v0 still holds the strength slot's word and stores the
+  strength before the call. The first loop, with the same statements, is retail's in both forms.
+- **The form.** `ev.strength = self->mass; ev.strength *= D_00264034;` (or the constant named
+  first, `f32 k = D_00264034; ev.strength = self->mass * k;`) gives the constant's load an
+  earlier LUID than the member's: the multiply keeps `mul.s $f0,$f0,$f1` with the mass in $f0,
+  and the 0x20 takes v1. `D_00264034 * self->mass` gives the same order with the registers swapped.
   Found by trial (three forms); the dumps were not traced, so the pass that decides it is a
   guess: the load order changes sched1's ties and with it the order local-alloc sees.
 
@@ -1913,7 +1913,7 @@ the block holding the first trap):
 every pair still dies in its x product, xa in out[7], xb in out[15], x in out[23], and out[7]
 and out[15] come before z1's x products. But that alone is not enough: the order of the weight +1
 products (the first fourteen) decides which of them fill the cycles while the pairs' later
-products are not yet ready, and every swap of two neighbours in the first fourteen changes the
+products are not yet ready, and every swap of two neighbors in the first fourteen changes the
 registers (from 4 to 43 lines). It was found by a hill climb over insertions and swaps of
 the 24 statements, scored by bytes against retail (build/swarm/w49-g/f2/climb2.py; about
 2,000 compiles from the near miss's order, the step that mattered being z3's ny and y products
@@ -1941,7 +1941,7 @@ one multiply a cycle and a store beside it.
 
 ### Two equal clears that retail issues apart: a rank sched1 cannot give (func_001A1030, matched 2026-11-12)
 
-**Matched (w37-f3, 2026-11-12).** The two quadratics are brace initialisers of a type whose
+**Matched (w37-f3, 2026-11-12).** The two quadratics are brace initializers of a type whose
 first float is a union's member (`Quadratic16 a = { 125.0f, -25.0f, 0.0f }; Quadratic16 b =
 { 20.0f, 20.0f, 0.0f };`, include/shapes.h). store_constructor clears each local (`sq`), then
 emits `(clobber (mem/s:BLK slot))` for the union before the first coefficient's store; a
@@ -1950,7 +1950,7 @@ CLOBBER and both of a's stores, and b's stores depend on it. In the `.sched` tab
 exactly the rank asked for below: a's clear 6 and its constants 6, a's stores 4, b's clear 4,
 b's CLOBBER 3, the 20.0 4 and b's stores 2, so b's clear issues after the life load and the
 20.0 after the divide. Reload deletes the CLOBBERs (docs/toolchain/large-functions.md, "A
-brace initialiser's union member is a CLOBBER"). The analysis below is kept as it was written.
+brace initializer's union member is a CLOBBER"). The analysis below is kept as it was written.
 
 UpdateSpringEffect's first block (two quadratics' coefficients cleared and set on the
 stack, `t = (g_gameTime - start) / life`, the clamp's first test) is the only part still
@@ -1982,7 +1982,7 @@ off (2026-11-10, `-dS -fsched-verbose-6` dumps, haifa-sched.c and alias.c read):
   after the divide by its anti-dependence and gives retail's issue order for it, but it is
   not plausible source and leaves the registers off (18 lines).
 - **Ruled out (w15).** `b.y = 20; b.x = b.y`, `b.x = b.y = 20`, `b.y = b.x = 20`,
-  `Vec4 b = a` (CSE folds the copy to the constant store), b's initialisation after the
+  `Vec4 b = a` (CSE folds the copy to the constant store), b's initialization after the
   clamp (the stores move to the join block), an inline setter for b or a, an inline
   `(g_gameTime - e->start) / e->life`, the quadratic as an inline over `const Vec4&`, the
   clamp's parameters by const reference, dt's weight through a `const f32&` inline, and the
@@ -2159,15 +2159,15 @@ list-frame push that follows takes other registers. In sched1 both `%hi`s have p
 bound store feeds the load of the list's link offset, which may alias the frame), issue_rate is 2,
 and both are ALU insns ready at t = 1, so the second is issued with the first; retail's order
 needs the second at priority 25 or less, or another insn of 26 ahead of it. Ruled out: chained
-assignments after `= {}` clears (worse store order), the initialisers (retail's z, x, y store
+assignments after `= {}` clears (worse store order), the initializers (retail's z, x, y store
 order, kept), named extern const bounds (folded to the same literals), the list-head pointer as
 an OffsetList* (the load no longer waits for the stores: not retail), the bounds' assignments
 after the frame push, and declaration orders (the frame slots follow declaration order).
 
-Solved on 2026-11-12 (w40-fb): the bounds are brace-initialised union-first vectors
+Solved on 2026-11-12 (w40-fb): the bounds are brace-initialized union-first vectors
 (`Quadratic16 lo = { { FLT_MAX }, FLT_MAX, FLT_MAX, 0 };`, include/shapes.h). store_constructor
 puts a CLOBBER before the union member's store (docs/toolchain/large-functions.md, "A brace
-initialiser's union member is a CLOBBER"), each bound's stores hang on it, and the second
+initializer's union member is a CLOBBER"), each bound's stores hang on it, and the second
 `%hi` no longer shares the first's priority: both prologues are retail's, with the clears' zero
 in v1, the second `lui v0` after the first load and the frame push's registers (e in v1, &fr in
 a3, the `%hi` of g_activeListFrames in a2). The functions' literal pools check exact with it.
@@ -2178,7 +2178,7 @@ a3, the `%hi` of g_activeListFrames in a2). The functions' literal pools check e
 
 ### Two weights' qmtc2s tied on priority: dependents decide local-alloc (func_001C54D0, matched 2026-11-12)
 
-The tail of func_001C54D0 is `end->v30 + m110.r[2] * -push + tangent * f63C` through MulAddX2,
+The tail of func_001C54D0 is `end->velocity + worldRot.r[2] * -push + tangent * f63C` through MulAddX2,
 with `Scalar(-push)` (insn 865, after a neg.s) and `ScalarAt(self->f63C)` (insn 901, its word an
 asm memory operand) sharing one weight slot. Retail gives the f63C weight vf5 and a1, the -push
 weight vf6 and a0; ours the reverse. tools/sched1.py replays the block exactly, and the g11
@@ -2187,9 +2187,9 @@ ahead of 901 gives retail's VU registers (the f63C quantity is born late enough 
 -push one and take vf5, which row 0 frees), and reload's round-robin then gives 865 a0 first.
 In sched1 both are ready at cycle 4 with priority 4 and register weight 0 (865 kills the neg's
 result, 901 kills self); 901 wins on its dependents, three (the MulAddX2 asm, its slot store, and
-an anti dependence from the store to end->v30, which may alias its unflagged read) against two.
+an anti dependence from the store to end->velocity, which may alias its unflagged read) against two.
 What would flip the tie each costs something retail shows: a later use of self gives 901 weight
-1 but only by reading m110.r[2] after it (self then dies at that load, which takes the cycle);
+1 but only by reading worldRot.r[2] after it (self then dies at that load, which takes the cycle);
 naming the f63C weight first puts its slot store ahead of -push's in the shared slot (retail
 stores -push's first); ScalarAtValue, ScalarAtCall and Scalar read the word the same way or
 through an FPR. Spot it with `--trace 901` and a lalloc2.py order: when a ready list holds two
@@ -2199,7 +2199,7 @@ is the tie-break to check.
 The w24 pass closed the rank: both insns are asms, so every link into them costs 1
 (LINK_COST_FREE) and both are class 3 against whatever issued last; 901 depends on nothing in the
 block, so 865 can come first only by outranking it or by 901 gaining a predecessor. The anti
-dependence from end->v30's store stays: self and c are both incoming arguments, which alias.c
+dependence from end->velocity's store stays: self and c are both incoming arguments, which alias.c
 lets alias (base ADDRESS of VOIDmode, -fargument-noalias and -fstrict-aliasing off). An edge
 865 -> 901 injected into the replay gives retail's VU registers through lalloc2.py; an edge from
 the -push slot store to 901 does not. A plain "r" u32 operand splits the f63C load into its own
@@ -2215,8 +2215,8 @@ carries *in the insn stream's order, before sched1*. With the tangent in a local
 sum, the f63C read was self's last use in that order, so 901 weighed 0 and the dependents
 decided. Written as one expression with each weight before its vector,
 
-    Vu0::Q(end->v30) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->v30).q, Vu0::Scalar(-push),
-        Vu0::Vec::Of(self->m110.r[2]).q, Vu0::ScalarAt(self->f63C),
+    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
+        Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->f63C),
         RemoveAlong(Vu0::RotateMembers(self->m660, Vu0::Vec::Of(self->v640).q),
                     Vu0::Vec::Of(c->v80).q));
 
@@ -2242,7 +2242,7 @@ Read from haifa-sched.c (sched_analyze_1, add_insn_mem_dependence, flush_pending
 compute_block_backward_dependences) and checked in the `-dS` dump (w25, 2026-11-11):
 
 - **The rule.** sched_analyze keeps every memory reference of the block (reads and writes) in
-  its pending lists, and `pending_lists_length` counts them. A *store* analysed while the count
+  its pending lists, and `pending_lists_length` counts them. A *store* analyzed while the count
   is above 32 does not look for aliases: flush_pending_lists makes it depend (anti, cost 1) on
   every pending read and write, empties the lists, and makes it `last_pending_memory_flush`,
   which every later memory reference of the block (loads too) then depends on. The count starts

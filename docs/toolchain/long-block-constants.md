@@ -56,7 +56,7 @@ insn stream, carries the function's REG_DEAD note, so sched1 issues it before f1
 lighter insn first): retail stores the getter before f10 in 28 of these 29 entries, where two
 statements in field order give f10 first.
 
-**How it was found** (the method carries over to any long straight-line initialiser):
+**How it was found** (the method carries over to any long straight-line initializer):
 
 1. *Score the allocated pseudos, not the bytes.* With the dumps, give each store the register
    of its pseudo (`.greg` dispositions, or tools/sched1.py and tools/globalalloc.py replayed on
@@ -76,7 +76,7 @@ statements in field order give f10 first.
    flush position is a count of insns, so each finding is a count the source must give: here
    CSE2's fifth window had to start at one exact insn.
 4. *Search the positions, then explain them.* With a field order fixed, a form is its twelve
-   CSE1 window starts; equal arguments merged in arbitrary entries realise any non-decreasing
+   CSE1 window starts; equal arguments merged in arbitrary entries realize any non-decreasing
    set of them, and the allocated-pseudo score climbs where the byte count does not (helper
    forms stalled at 1,199 and 87; statements reached 1,360 and 2, 8,295 of 9,348 instructions).
    The fitted counts (0-6, 6, 8, 8, 11, 11, 16, 17, ...) were then those of one kind's
@@ -508,11 +508,11 @@ long-lived flag next to s0-s7 holders means it was placed before them all.
 - **Spot it.** Saved registers handed out in an order that is retail's shifted by one: list the
   allocnos in `.greg`'s order with tools/regalloc.py, find the first that takes a saved
   register in ours and not in retail, and change its references or life length (a reused or a
-  split variable) until it falls on the right side of its neighbour.
+  split variable) until it falls on the right side of its neighbor.
 - **Matched (2026-11-10): a variable's preferences from both of its lives.** ys and yo took t1
   where retail has a2: yo dies in `yo << 4`, which local-alloc puts in t1, so set_preference
   (an operation's first operand prefers the register of what it sets) gives yo, and through
-  expand_preferences ys, a preference for t1, which our global-alloc honoured. A
+  expand_preferences ys, a preference for t1, which our global-alloc honored. A
   lower-priority conflicting allocno preferring t1 cannot help: prune_preferences takes an
   allocno's own preferences out of `regs_someone_prefers`. tools/globalalloc.py showed that
   dropping the two preferences gives a2 and changes nothing else. The chroma part computes the

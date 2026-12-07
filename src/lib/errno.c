@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* Where the C library's error number is: the first word of its state record, which
- * D_0027696C points to. Its own object in retail, after abort. C, built by the Linux cc1 of
+ * g_libraryState points to. Its own object in retail, after abort. C, built by the Linux cc1 of
  * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
  * code. */
 #include "common.h"

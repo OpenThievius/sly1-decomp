@@ -1,31 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// Steps a fade state machine (fade in, hold, fade out) and interpolates two position pairs on a state change.
-struct Vt_eu_1AAFE0 {
-    u8 pad0[0x2C];
-    f32 (*fadeIn)(void* self);
-    f32 (*hold)(void* self);
-    f32 (*fadeOut)(void* self);
-    u8 pad1[8];
-    void (*setState)(void* self, s32 state);
-};
-struct Obj_eu_1AAFE0 {
-    Vt_eu_1AAFE0* vt;
-    u8 pad0[0x52C - 4];
-    f32 a52C; f32 a530; f32 a534; f32 a538; f32 a53C; f32 a540;
-    u8 pad1[0x54C - 0x544];
-    f32 a54C; u8 pad2[0x55C - 0x550];
-    f32 a55C; s32 state; f32 a564; f32* clock;
-};
-struct Curve_eu_1AAFE0 { f32 c0; f32 c1; f32 c2; };
-extern Curve_eu_1AAFE0 D_eu_0027DAF0;
+#include "pal_screen_element.h"
+// PAL: the screen element's fields lie 0x310 later. The slide-in's clamp is written with ifs and
+// the slide-out's as a ternary.
 void PlaceAnchoredScreenElements(void* self);
 
-static inline f32 clamp2_eu_1AAFE0(f32 v, f32 lo, f32 hi)
+// Clamps v to lo..hi, written as a ternary (the slide-out's form).
+static inline f32 ClampTernary(f32 v, f32 lo, f32 hi)
 {
     return v < lo ? lo : (hi < v ? hi : v);
 }
 
-static inline f32 clamp_eu_1AAFE0(f32 v, f32 lo, f32 hi)
+// Clamps v to lo..hi, written with ifs (the slide-in's form).
+static inline f32 ClampIfs(f32 v, f32 lo, f32 hi)
 {
     if (v < lo) {
         return lo;
@@ -36,51 +22,56 @@ static inline f32 clamp_eu_1AAFE0(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-void UpdateScreenElementSlide(Obj_eu_1AAFE0* self)
+// Per-frame slide of a screen element between its hidden and shown positions. Mode 1 slides in
+// (blend rising 0 to 1 over the time slot 17 gives), 2 holds (ends after the hold time of slot
+// 18), 3 slides out (time of slot 19); the position follows an ease-out curve of the blend. It
+// calls slot 22 with the new mode.
+void UpdateScreenElementSlide(PalScreenElement* self)
 {
     f32 now = *self->clock;
-    s32 state = self->state;
-    switch (state) {
-    case 2: {
-        f32 len = self->vt->hold(self);
-        if (len != 0.0f) {
-            if (len <= now - self->a564) {
-                state = 3;
+    s32 mode = self->mode;
+    switch (mode) {
+    // Shown: slide out once the hold time has passed (a time of 0 holds for ever)
+    case SCREEN_ELEMENT_MODE_SHOWN: {
+        f32 hold = self->vt->holdTime((ScreenElement*)self);
+        if (hold != 0.0f) {
+            if (hold <= now - self->since) {
+                mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
             }
         }
         break;
     }
-    case 1: {
-        f32 len = self->vt->fadeIn(self);
-        if (len != 0.0f) {
-            f32 t = ((now - self->a564) + self->a55C) / len;
-            t = clamp_eu_1AAFE0(t, 0.0f, 1.0f);
-            self->a54C = t;
+    // Sliding in
+    case SCREEN_ELEMENT_MODE_SLIDING_IN: {
+        f32 length = self->vt->slideInTime((ScreenElement*)self);
+        if (length != 0.0f) {
+            self->blend = ClampIfs(((now - self->since) + self->offset) / length, 0.0f, 1.0f);
         }
-        if (1.0f <= self->a54C) {
-            state = 2;
-        }
-        break;
-    }
-    case 3: {
-        f32 len = self->vt->fadeOut(self);
-        if (len != 0.0f) {
-            f32 t = ((now - self->a564) + self->a55C) / len;
-            t = clamp2_eu_1AAFE0(t, 0.0f, 1.0f);
-            self->a54C = 1.0f - t;
-        }
-        if (self->a54C <= 0.0f) {
-            state = 0;
+        if (1.0f <= self->blend) {
+            mode = SCREEN_ELEMENT_MODE_SHOWN;
         }
         break;
     }
+    // Sliding out
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT: {
+        f32 length = self->vt->slideOutTime((ScreenElement*)self);
+        if (length != 0.0f) {
+            f32 gone = ClampTernary(((now - self->since) + self->offset) / length, 0.0f, 1.0f);
+            self->blend = 1.0f - gone;
+        }
+        if (self->blend <= 0.0f) {
+            mode = SCREEN_ELEMENT_MODE_HIDDEN;
+        }
+        break;
     }
-    if (state == self->state) {
-        f32 e = self->a54C;
-        f32 s = D_eu_0027DAF0.c0 + e * (D_eu_0027DAF0.c1 + e * D_eu_0027DAF0.c2);
-        self->a52C = self->a53C + s * (self->a534 - self->a53C);
-        self->a530 = self->a540 + s * (self->a538 - self->a540);
+    }
+    // Still in the same mode: move along the eased slide
+    if (mode == self->mode) {
+        f32 blend = self->blend;
+        f32 eased = g_slideEaseOutCoefficients.x + blend * (g_slideEaseOutCoefficients.y + blend * g_slideEaseOutCoefficients.z);
+        self->x = self->hiddenX + eased * (self->shownX - self->hiddenX);
+        self->y = self->hiddenY + eased * (self->shownY - self->hiddenY);
         PlaceAnchoredScreenElements(self);
     }
-    self->vt->setState(self, state);
+    self->vt->setMode((ScreenElement*)self, mode);
 }

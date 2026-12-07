@@ -1,61 +1,60 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the state is at +0x570, a case 33 (same as case 0) is added, and the two floats are PAL's own D_eu_0026BB38/3C.
-struct Self_1961C0_eu {
-    u8 pad0[0x570];
-    s32 state;
-};
-void SetPauseMenuLayerPage(Self_1961C0_eu* self, s32 a, s32 b);
-extern f32 D_eu_0026BB38;
-extern f32 D_eu_0026BB3C;
+#include "pal_screen_element.h"
+// PAL: the page is at +0x570 and a case 33 (same as case 0) is added.
+#define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
 
-void CancelPauseMenuPage(Self_1961C0_eu* self)
+// Backs out of the page on view, as US's; the language page closes the menu.
+void CancelPauseMenuPage(PalPauseMenu* self)
 {
-    switch (self->state) {
-    case 0:
-        SetPauseMenuLayerPage(self, 0, -1);
+    switch (self->page) {
+    case PAUSE_MENU_PAGE_PAUSED:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         break;
-    case 23:
-        if ((u32)(g_elementStack.resumeState - 1) < 2) {
-            SetPauseMenuLayerPage(self, 0, -1);
+    case PAUSE_MENU_PAGE_OPTIONS:
+        if (g_elementStack.resumeState == ELEMENT_STACK_TITLE || g_elementStack.resumeState == ELEMENT_STACK_SELECTION) {
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             break;
         }
-        SetPauseMenuLayerPage(self, 0, 0);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
         break;
-    case 24: {
-        DisplayPositionRegs* g = &g_displayRegisters;
-        s32 v = ConvertFloatToU32(D_eu_0026BB38);
-        DisplayReg64 a = g->displayRegB;
-        DisplayReg32 b = g->displayRegA;
-        a.lo = v;
-        b.lo = v;
-        g->displayRegB = a;
-        g->displayRegA = b;
-        s32 w = ConvertFloatToU32(D_eu_0026BB3C);
-        a.mid = w;
-        b.mid = w;
-        g->displayRegB = a;
-        g->displayRegA = b;
-        SetPauseMenuLayerPage(self, 0, 0x17);
+    // Screen position: put the picture back where it was when the page opened (both DISPLAY
+    // registers get the saved x, then the saved y).
+    case PAUSE_MENU_PAGE_SCREEN_POSITION: {
+        DisplayPositionRegs* regs = &g_displayRegisters;
+        s32 savedX = ConvertFloatToU32(g_screenAdjustSavedX);
+        DisplayReg64 displayB = regs->displayRegB;
+        DisplayReg32 displayA = regs->displayRegA;
+        displayB.x = savedX;
+        displayA.x = savedX;
+        regs->displayRegB = displayB;
+        regs->displayRegA = displayA;
+        s32 savedY = ConvertFloatToU32(g_screenAdjustSavedY);
+        displayB.y = savedY;
+        displayA.y = savedY;
+        regs->displayRegB = displayB;
+        regs->displayRegA = displayA;
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         break;
     }
-    case 2:
-        SetPauseMenuLayerPage(self, 0, 0);
+    case PAUSE_MENU_PAGE_CONFIRM_QUIT:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
         break;
-    case 33:
-        SetPauseMenuLayerPage(self, 0, -1);
+    // The language page closes the menu.
+    case PAL_PAUSE_MENU_PAGE_LANGUAGE:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         break;
-    case 13:
-        SetPauseMenuLayerPage(self, 1, -1);
+    case PAUSE_MENU_PAGE_GAME_SAVED:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         break;
-    case 11:
-    case 16:
-    case 17:
-    case 31:
-        SetPauseMenuLayerPage(self, 0, 0x17);
+    case PAUSE_MENU_PAGE_SAVE_GAME:
+    case PAUSE_MENU_PAGE_NEW_GAME:
+    case PAUSE_MENU_PAGE_LOAD_GAME:
+    case PAUSE_MENU_PAGE_CONTROLS:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         break;
-    case 14:
-    case 18:
-        SetPauseMenuLayerPage(self, 1, -1);
+    case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
+    case PAUSE_MENU_PAGE_CONFIRM_ERASE:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         break;
     }
 }

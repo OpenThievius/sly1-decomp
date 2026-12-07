@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-// The ring buffer the movie player streams through (func_0018E940 and its neighbours keep two):
+// The ring buffer the movie player streams through (StartMovieStream and its neighbors keep two):
 // InitRingBuffer gives it its memory and size, FillRingBuffer writes into it from a reader,
 // DrainRingBuffer hands what it holds to a sink, and ConsumeSpan gives back the space of what a
 // sink has taken but not yet released.

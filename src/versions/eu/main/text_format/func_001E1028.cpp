@@ -1,124 +1,95 @@
-
-struct FormatSpec;
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the format character as an unsigned byte (lbu where US has lb)
-struct Fmt_1E1028_eu {
-    s32 f0;
-    s32 f4;
-    s32 f8;
-    s32 fC;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    s32 f1C;
-    u8 pad20[0xC];
-    u8 mode;
-    u8 pad2D[3];
-    s32 f30;
-};
+// PAL reads the conversion letter as an unsigned byte.
 s32 ExtractIntegerSign(FormatSpec* self, void* dst);
 s32 GetConversionRadix(u8 c);
 
-void FormatIntegerArg(Fmt_1E1028_eu* self, OutputBuffer* sink, u64 value)
+// Writes one integer conversion into the sink, honoring the spec: sign (d, i), the alternate
+// prefix (0b, 0, 0x), precision as minimum digits, width with left, zero or space padding, upper
+// case, and the case of a zero value with an explicit precision of zero printing nothing.
+void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
 {
-    char buf[0x50];
-    char pfx[0x10];
-    char padc[0x10];
-    IntegerArg val;
+    char digits[0x50];
+    char prefix[0x10];
+    char padScratch[0x10];
     s32 total;
-    s32 lead;
-    s32 trail;
+    s32 leading;
+    s32 trailing;
     s32 zeros;
-    s32 plen;
-    s32 ndig;
-    s32 n;
+    s32 prefixLength;
+    s32 digitCount;
 
-    val.v = value;
-    if (self->f14 != 0 || self->f1C != 0) {
-        self->f10 = 0;
+    // A precision turns zero padding off; a zero with an explicit precision of 0 prints no digits
+    if (spec->noprec != 0 || spec->prec != 0) {
+        spec->zero = 0;
     }
-    if (self->f14 != 0 && val.v == 0) {
-        plen = 0;
+    if (spec->noprec != 0 && value == 0) {
+        prefixLength = 0;
         zeros = 0;
-        ndig = 0;
+        digitCount = 0;
     } else {
-        s32 neg = ExtractIntegerSign((FormatSpec*)self, &val);
-        zeros = self->f1C;
-        pfx[0] = 0;
-        switch ((u8)self->mode) {
+        // The sign or the alternate prefix, then the digits; zeros make up the precision
+        s32 negative = ExtractIntegerSign(spec, &value);
+        zeros = spec->prec;
+        prefix[0] = 0;
+        switch ((u8)spec->conv) {
         case 'd':
         case 'i':
-            if (neg) {
-                __builtin_strcpy(pfx, "-");
-            } else if (self->f4) {
-                __builtin_strcpy(pfx, "+");
-            } else if (self->f8) {
-                __builtin_strcpy(pfx, " ");
+            if (negative) {
+                __builtin_strcpy(prefix, "-");
+            } else if (spec->plus) {
+                __builtin_strcpy(prefix, "+");
+            } else if (spec->space) {
+                __builtin_strcpy(prefix, " ");
             }
-            zeros -= GetStringLength(pfx);
+            zeros -= GetStringLength(prefix);
             break;
         case 'b':
-            if (self->fC) {
-                __builtin_strcpy(pfx, "0b");
+            if (spec->alt) {
+                __builtin_strcpy(prefix, "0b");
             }
             break;
         case 'o':
-            if (self->fC) {
-                __builtin_strcpy(pfx, "0");
+            if (spec->alt) {
+                __builtin_strcpy(prefix, "0");
             }
             break;
         case 'x':
-            if (self->fC) {
-                __builtin_strcpy(pfx, "0x");
+            if (spec->alt) {
+                __builtin_strcpy(prefix, "0x");
             }
             break;
         }
-        plen = GetStringLength(pfx);
-        ndig = WriteIntegerDigits((u8*)buf, 0x40, val.v, GetConversionRadix(self->mode));
-        zeros -= ndig;
+        prefixLength = GetStringLength(prefix);
+        // At most 64 digits, a u64 in binary
+        digitCount = WriteIntegerDigits((u8*)digits, 64, value, GetConversionRadix(spec->conv));
+        zeros -= digitCount;
         zeros = zeros >= 0 ? zeros : 0;
     }
-    buf[ndig] = 0;
-    if (self->f30) {
-        UppercaseString(pfx);
-        UppercaseString(buf);
+    digits[digitCount] = 0;
+    if (spec->upper) {
+        UppercaseString(prefix);
+        UppercaseString(digits);
     }
-    total = plen + zeros + ndig;
-    lead = 0;
-    trail = 0;
-    if (total < self->f18) {
-        s32 rem = self->f18 - total;
-        if (self->f0) {
-            trail = rem;
-        } else if (self->f10 == 0) {
-            lead = rem;
-        } else if (ndig != 0) {
-            zeros += rem;
+    // Pad to the width: spaces before or after, or zeros between the prefix and the digits
+    total = prefixLength + zeros + digitCount;
+    leading = 0;
+    trailing = 0;
+    if (total < spec->width) {
+        s32 padding = spec->width - total;
+        if (spec->left) {
+            trailing = padding;
+        } else if (spec->zero == 0) {
+            leading = padding;
+        } else if (digitCount != 0) {
+            zeros += padding;
         } else {
-            lead = rem;
+            leading = padding;
         }
     }
-    padc[0] = ' ';
-    n = lead;
-    while (n-- > 0) {
-        if (AppendToOutputBuffer(sink, padc, 1) != 1) {
-            break;
-        }
-    }
-    AppendToOutputBuffer(sink, pfx, plen);
-    padc[0] = '0';
-    n = zeros;
-    while (n-- > 0) {
-        if (AppendToOutputBuffer(sink, padc, 1) != 1) {
-            break;
-        }
-    }
-    AppendToOutputBuffer(sink, buf, ndig);
-    padc[0] = ' ';
-    n = trail;
-    while (n-- > 0) {
-        if (AppendToOutputBuffer(sink, padc, 1) != 1) {
-            break;
-        }
-    }
+    // Spaces, prefix, zeros, digits, spaces
+    AppendRepeated(sink, padScratch, ' ', leading);
+    AppendToOutputBuffer(sink, prefix, prefixLength);
+    AppendRepeated(sink, padScratch, '0', zeros);
+    AppendToOutputBuffer(sink, digits, digitCount);
+    AppendRepeated(sink, padScratch, ' ', trailing);
 }

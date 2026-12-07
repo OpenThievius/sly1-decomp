@@ -7,16 +7,16 @@
 #include "common.h"
 
 struct Mat3;
-struct PathObject;
 struct PathPad;
 struct Player;
+struct TargetVector;
 
 void CreatePlayerTwoEntryBlend(Player* self);
-void PlaceOnPathAt(Player* self, PathObject* path, Mat3* out, f32 length);
+void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length);
 void StepPlayerOnPath(Player* self);
 void ControlPlayerOnPath(Player* self, PathPad* pad);
 void PinPlayerToPath(Player* self);
-void SetPlayerPadSelectMode(Player* a0, s32 a1);
-void SetPlayerPath(Player* self, PathObject* path);
+void SetPlayerPadSelectMode(Player* self, s32 mode);
+void SetPlayerPath(Player* self, TargetVector* path);
 
 #endif

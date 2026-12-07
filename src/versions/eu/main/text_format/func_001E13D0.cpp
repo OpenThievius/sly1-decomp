@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the table byte unsigned (lbu).
-u8 GetDecimalDigit(double self0, s32 a, s32 b)
+// PAL reads the digit character as an unsigned byte.
+// Gives the character of value's decimal digit at the given place (the power of ten it counts),
+// valueExponent being value's decimal exponent: '0' outside the 15 places that follow the first
+// digit, else value scaled by 10^-place, truncated, modulo 10.
+u8 GetDecimalDigit(double value, s32 valueExponent, s32 place)
 {
-    double self = self0;
-    s32 idx;
-    if (a < b || a - 15 >= b) {
-        idx = 0;
+    s32 digit;
+    if (valueExponent < place || valueExponent - 15 >= place) {
+        digit = 0;
     } else {
-        f32 t = Power(10.0f, (f32)(-b));
-        double p = MultiplyDoubles(self, ConvertFloatToDouble(t));
-        self = TruncateDouble(p);
-        p = TruncateDouble(MultiplyDoubles(self, 0.1));
-        p = MultiplyDoubles(p, 10.0);
-        idx = ConvertDoubleToS32(SubtractDoubles(self, p));
+        double scaled = TruncateDouble(MultiplyDoubles(value, ConvertFloatToDouble(Power(10.0f, (f32)(-place)))));
+        // scaled - floor(scaled / 10) * 10
+        double tens = MultiplyDoubles(TruncateDouble(MultiplyDoubles(scaled, 0.1)), 10.0);
+        digit = ConvertDoubleToS32(SubtractDoubles(scaled, tens));
     }
-    return ((u8*)&g_hexDigits)[idx];
+    return g_hexDigits[digit];
 }

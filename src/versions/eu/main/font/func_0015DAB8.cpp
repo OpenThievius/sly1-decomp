@@ -1,39 +1,27 @@
 // SPDX-License-Identifier: CC0-1.0
-// Binary search of a table of 8-byte entries, sorted by their u16 key; returns the entry or 0.
-struct Entry_eu_0015DBE8 {
-    u16 key;
-    u16 pad02;
-    s32 value;
-};
-
-struct Lookup_eu_0015DBE8 {
-    u8 pad00[0x78];
-    s32 count;
-    Entry_eu_0015DBE8* table;
-};
-
-Entry_eu_0015DBE8* FindFontGlyph(Lookup_eu_0015DBE8* self, u16 key)
+// PAL: the key is a 16-bit character (US a byte).
+FontGlyph* FindFontGlyph(Font* self, u16 key)
 {
-    s32 k = key;
-    s32 hi = self->count - 1;
-    s32 lo = 0;
-    Entry_eu_0015DBE8* base;
+    s32 wideKey = key;
+    s32 high = self->glyphCount - 1;
+    s32 low = 0;
+    FontGlyph* glyphs;
 
-    if (hi >= 0) {
-        base = self->table;
+    if (high >= 0) {
+        glyphs = self->glyphs;
         do {
-            s32 mid = (hi + lo) / 2;
-            Entry_eu_0015DBE8* e = (Entry_eu_0015DBE8*)(mid * 8 + (s32)base);
-            s32 diff = k - e->key;
+            s32 mid = (high + low) / 2;
+            FontGlyph* glyph = (FontGlyph*)(mid * sizeof(FontGlyph) + (s32)glyphs);
+            s32 diff = wideKey - glyph->key;
             if (diff == 0) {
-                return e;
+                return glyph;
             }
             if (diff > 0) {
-                lo = mid + 1;
+                low = mid + 1;
             } else {
-                hi = mid - 1;
+                high = mid - 1;
             }
-        } while (hi >= lo);
+        } while (high >= low);
     }
     return 0;
 }

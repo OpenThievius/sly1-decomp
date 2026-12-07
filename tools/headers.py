@@ -86,11 +86,16 @@ def items(path):
             c_block -= 1
             i += 1
             continue
-        if not line or line.startswith(SKIP_START) or "(" not in line:
+        if not line or line.startswith(SKIP_START):
+            i += 1
+            continue
+        # A parenthesis in a trailing comment (a global's note) is not a parameter list.
+        text = strip_comments(line)
+        if "(" not in text:
             i += 1
             continue
         # Join lines until the parameter list's parentheses close.
-        j, text = i, strip_comments(line)
+        j = i
         open_at = text.find("(")
         end = close_of(text, open_at)
         while end < 0 and j + 1 < len(lines):

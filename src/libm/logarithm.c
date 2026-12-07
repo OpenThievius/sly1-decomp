@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The checked natural logarithm of a float: the kernel's result, or a singularity at zero or a
- * domain error below it reported through the error hook. One of the math library's files, each
- * its own object in retail (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01
- * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * domain error below it reported through the error hook. One of the math library's files. */
 #include "libm.h"
+#include "math_constants.h"
 
 f32 LogarithmKernel(f32 x);
 
@@ -12,35 +11,38 @@ f32 LogarithmKernel(f32 x);
  * a negative) and sets the error number (0x22 or 0x21) unless the error mode is -1. */
 f32 Logarithm(f32 x)
 {
-    MathError e;
+    MathError error;
     f32 value = LogarithmKernel(x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x) || x > 0.0f) {
+    /* Only x <= 0 is an error, and nothing is reported when errors are off */
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x) || x > 0.0f) {
         return value;
     }
-    e.errorCode = 0;
-    e.function = "logf";
-    e.firstArg = e.secondArg = (double)x;
+    /* Mode 0 answers the largest negative float, the others -infinity */
+    error.errorCode = 0;
+    error.function = "logf";
+    error.firstArg = error.secondArg = x;
     if (g_mathErrorMode == 0) {
-        e.result = -3.40282346638528859812e+38;
+        error.result = -F32_MAX;
     } else {
-        e.result = -g_mathInfinity;
+        error.result = -g_mathInfinity;
     }
+    /* Zero is a range error (pole), a negative a domain error */
     if (x == 0.0f) {
-        e.kind = 2;
-        if (g_mathErrorMode == 2) {
-            *GetErrorNumberAddress() = 0x22;
-        } else if (!HandleMathError(&e)) {
-            *GetErrorNumberAddress() = 0x21;
+        error.kind = MATH_ERROR_SINGULARITY;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY) {
+            *GetErrorNumberAddress() = MATH_ERRNO_RANGE;
+        } else if (!HandleMathError(&error)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
     } else {
-        e.kind = 1;
-        if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
-            *GetErrorNumberAddress() = 0x21;
+        error.kind = MATH_ERROR_DOMAIN;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
     }
-    if (e.errorCode != 0) {
-        *GetErrorNumberAddress() = e.errorCode;
+    if (error.errorCode != 0) {
+        *GetErrorNumberAddress() = error.errorCode;
     }
-    return (f32)e.result;
+    return (f32)error.result;
 }

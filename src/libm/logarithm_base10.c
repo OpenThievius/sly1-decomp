@@ -7,43 +7,49 @@
 
 f32 LogarithmBase10Kernel(f32 x);
 
+/* The largest finite float, as a double. */
+#define MATH_LARGEST_FLOAT 3.40282346638528859812e+38
+
 /* Checked base-10 logarithm: runs LogarithmBase10Kernel, and for x <= 0 reports an error "log10f"
  * through the error hook (kind 2 for 0, kind 1 for a negative) and sets the error number (0x22 or
  * 0x21) unless the error mode is -1. */
 f32 LogarithmBase10(f32 x)
 {
-    MathError e;
+    MathError error;
     f32 value = LogarithmBase10Kernel(x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x)) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x)) {
         return value;
     }
+    /* Zero or below: the error record, with the result the error mode asks for (the largest
+     * negative float, or -infinity). */
     if (x <= 0.0f) {
-        e.errorCode = 0;
-        e.function = "log10f";
-        e.firstArg = e.secondArg = (double)x;
-        if (g_mathErrorMode == 0) {
-            e.result = -3.40282346638528859812e+38;
+        error.errorCode = 0;
+        error.function = "log10f";
+        error.firstArg = error.secondArg = (double)x;
+        if (g_mathErrorMode == MATH_ERROR_MODE_FINITE) {
+            error.result = -MATH_LARGEST_FLOAT;
         } else {
-            e.result = -g_mathInfinity;
+            error.result = -g_mathInfinity;
         }
+        /* At zero a singularity; below it a domain error. */
         if (x == 0.0f) {
-            e.kind = 2;
-            if (g_mathErrorMode == 2) {
-                *GetErrorNumberAddress() = 0x22;
-            } else if (!HandleMathError(&e)) {
-                *GetErrorNumberAddress() = 0x21;
+            error.kind = MATH_ERROR_SINGULARITY;
+            if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY) {
+                *GetErrorNumberAddress() = MATH_ERRNO_RANGE;
+            } else if (!HandleMathError(&error)) {
+                *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
             }
         } else {
-            e.kind = 1;
-            if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
-                *GetErrorNumberAddress() = 0x21;
+            error.kind = MATH_ERROR_DOMAIN;
+            if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
+                *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
             }
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (error.errorCode != 0) {
+            *GetErrorNumberAddress() = error.errorCode;
         }
-        return (f32)e.result;
+        return (f32)error.result;
     }
     return value;
 }

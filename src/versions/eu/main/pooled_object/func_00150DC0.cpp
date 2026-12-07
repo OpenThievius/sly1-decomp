@@ -1,156 +1,158 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL: the name is a 16-bit string (measured by func_eu_001E3018), and the HUD fields sit at 0x57C/0x580.
-struct Vt_150DC0_eu { u8 pad[0x20]; void (*f20)(void*, u16*); };
-struct Hud_150DC0_eu {
-    Vt_150DC0_eu* vt;
-    u8 pad0[0x57C - 4];
-    f32 f2F0;
-    u32 f2F4;
-};
+#include "pal_screen_element.h"
+// PAL: the caption is a 16-bit string (measured by GetWideStringLength, func_eu_001E3018), and the
+// Binocucom screen's typing speed and text color sit at 0x57C/0x580 (its PAL layout).
 
 u32 GetWideStringLength(u16* a);
-void SetTextPanelValuePercent(Hud_150DC0_eu* a, f32 b);
-void SetTextPanelSubject(Hud_150DC0_eu* a, BaseObject* b);
+void SetBinocucomTargetZoomPercent(PalBinocucomScreen* a, f32 b);
+void SetBinocucomSubject(PalBinocucomScreen* a, BaseObject* b);
 
+// The Binocucom screen in its PAL layout.
+#define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
+
+// Starts one step of a step sequence; see the US definition for what each step type does.
 void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
 {
-    CaptionSpeaker* s2;
-    CaptionSpeaker* s4;
-    s32 a2;
-    BaseObject* a0;
-    f32 f20;
-    u16* nm;
+    IdLinkedObject* speaker;
+    IdLinkedObject* partner;
+    s32 animationId;
+    BaseObject* animation;
+    f32 duration;
+    u16* caption;
     switch (msg->type) {
-    case 0:
-        OpenKeyRecord(msg->f4.key);
-        self->waitFlags |= 1;
+    case STEP_OPEN_KEY_RECORD:
+        OpenKeyRecord(msg->arg1.key);
+        self->waitFlags |= STEP_WAIT_VOICE_PENDING;
         break;
-    case 1:
-    case 2:
-        if (msg->f4.i != -1) {
-            s2 = (CaptionSpeaker*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
+    case STEP_LEFT_SPEAKER:
+    case STEP_RIGHT_SPEAKER:
+        if (msg->arg1.i != -1) {
+            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg1.i, StepSearchScope(self));
         } else {
-            s2 = 0;
+            speaker = 0;
         }
-        if (msg->f8.i != -1) {
-            s4 = (CaptionSpeaker*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
+        if (msg->arg2.i != -1) {
+            partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg2.i, StepSearchScope(self));
         } else {
-            s4 = 0;
+            partner = 0;
         }
-        if (s2 && s2->walker) {
-            SetStateWalkerTarget(s2->walker, 0x34C);
+        if (speaker && speaker->link) {
+            SetStateWalkerTarget(speaker->link, SPEAKER_PORTRAIT_STATE);
         }
         switch (msg->type) {
-        case 1:
-            SetArcTarget(&g_leftArcElement, s2);
-            SetArcSpecialObject(&g_leftArcElement, s4);
-            self->p2F0 = s2;
-            if (s2) {
-                self->waitFlags |= 2;
+        case STEP_LEFT_SPEAKER:
+            SetArcTarget(&g_leftArcElement, speaker);
+            SetArcSpecialObject(&g_leftArcElement, partner);
+            self->leftSpeaker = speaker;
+            if (speaker) {
+                self->waitFlags |= STEP_WAIT_LEFT_PORTRAIT;
             }
             break;
-        case 2:
-            SetArcTarget(&g_rightArcElement, s2);
-            SetArcSpecialObject(&g_rightArcElement, s4);
-            self->p2F4 = s2;
-            if (s2) {
-                self->waitFlags |= 4;
+        case STEP_RIGHT_SPEAKER:
+            SetArcTarget(&g_rightArcElement, speaker);
+            SetArcSpecialObject(&g_rightArcElement, partner);
+            self->rightSpeaker = speaker;
+            if (speaker) {
+                self->waitFlags |= STEP_WAIT_RIGHT_PORTRAIT;
             }
             break;
-        default:
-            return;
         }
         break;
-    case 3:
-        if (self->p2F0 && MatchesObjectId((BaseObject*)self->p2F0, msg->f18)) {
-            s2 = (CaptionSpeaker*)self->p2F0;
+    case STEP_LINE:
+        // The speaker's portrait comes to the front.
+        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
+            speaker = self->leftSpeaker;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
-        } else if (self->p2F4 && MatchesObjectId((BaseObject*)self->p2F4, msg->f18)) {
-            s2 = (CaptionSpeaker*)self->p2F4;
+        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->speakerId)) {
+            speaker = self->rightSpeaker;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
-            s2 = 0;
+            speaker = 0;
         }
-        a2 = msg->f1C;
-        a0 = 0;
-        if (a2 != -1) {
-            a0 = FindFirstObjectById(self->world, 2, a2, self);
-            self->waitFlags |= 0x10;
+        // Its clip: the message's own animation (waited for), else the speaker's talking one.
+        animationId = msg->animationId;
+        animation = 0;
+        if (animationId != -1) {
+            animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, animationId, self);
+            self->waitFlags |= STEP_WAIT_CLIP;
         } else {
-            if (s2) {
-                a0 = FindFirstObjectById(self->world, 1, 0x54A, s2);
+            if (speaker) {
+                animation = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, SPEAKER_TALK_ANIMATION_ID, speaker);
             }
         }
-        if (a0) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)a0, (BaseObject*)s2, 0.0f, 1.0f, 1, &self->player2F8);
-            AddAnimationPlayerRecordCallback(self->player2F8, (PlacedObject**)self);
+        if (animation) {
+            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, (BaseObject*)speaker, 0.0f, 1.0f, 1, &self->animationPlayer);
+            AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
         }
-        nm = (u16*)msg->text;
-        if (nm && *nm) {
-            (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).vt->f20(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), nm);
-            if (s2) {
-                *(Rgba4*)&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = s2->color;
+        // The caption, typed in the speaker's color so that it ends with the clip or the duration.
+        caption = (u16*)msg->text;
+        if (caption && *caption) {
+            g_palBinocucomScreen.vt->setText((ScreenElement*)&g_palBinocucomScreen, (const char*)caption);
+            if (speaker) {
+                *(Rgba4*)&g_palBinocucomScreen.textColor = speaker->colorBytes;
             } else {
-                (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = 0x80808080;
+                g_palBinocucomScreen.textColor = CAPTION_DEFAULT_COLOR;
             }
-            if (self->player2F8) {
-                if (msg->f1C == -1) {
-                    f20 = msg->f8.f;
+            if (self->animationPlayer) {
+                if (msg->animationId == -1) {
+                    duration = msg->arg2.f;
                 } else {
-                    f20 = self->player2F8->anim->length;
+                    duration = self->animationPlayer->anim->length;
                 }
             } else {
-                f20 = msg->f8.f;
+                duration = msg->arg2.f;
             }
-            if (0.0f < f20) {
-                (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F0 = (f32)(GetWideStringLength((u16*)msg->text) + 10) / f20;
+            // The typing speed.
+            if (0.0f < duration) {
+                g_palBinocucomScreen.charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {
-                Hud_150DC0_eu* h3 = &(*(Hud_150DC0_eu*)&g_typedTextCaptionBox);
-                h3->f2F0 = 15.0f;
+                g_palBinocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
             }
-            self->waitFlags |= 0x20;
+            self->waitFlags |= STEP_WAIT_TEXT;
         }
-        if (msg->f4.f >= 0.0f) {
-            SetTextPanelValuePercent(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), msg->f4.f + 1.0f);
-            self->waitFlags |= 0x40;
+        // The zoom (arg1 percent) and the time limit (arg2 seconds), when given.
+        if (msg->arg1.f >= 0.0f) {
+            SetBinocucomTargetZoomPercent(&g_palBinocucomScreen, msg->arg1.f + 1.0f);
+            self->waitFlags |= STEP_WAIT_ZOOM;
         }
-        if (msg->f8.f >= 0.0f) {
-            self->waitFlags |= 0x80;
-            self->waitDeadline = g_gameTime[0] + msg->f8.f;
+        if (msg->arg2.f >= 0.0f) {
+            self->waitFlags |= STEP_WAIT_DEADLINE;
+            self->waitDeadline = g_gameClock.time + msg->arg2.f;
         }
-        if (msg->f20 != -1) {
-            BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->f20, self->root ? self->root : self);
-            SetTextPanelSubject(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), r);
+        // What the Binocucom looks at, and what the camera is anchored to.
+        if (msg->subjectId != -1) {
+            BaseObject* subject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
+            SetBinocucomSubject(&g_palBinocucomScreen, subject);
         }
-        if (msg->f24 != -1) {
-            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->f24, 0);
-        } else if (self->second300 != -1) {
-            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, self->second300, 0);
+        if (msg->anchorId != -1) {
+            g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
+        } else if (self->cameraAnchorId != -1) {
+            g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, self->cameraAnchorId, 0);
         } else {
-            g_camera->ctl460.anchorObject = 0;
+            g_camera->targetController.anchorObject = 0;
         }
-        if (msg->fC) {
-            self->waitFlags |= 0x100;
-            self->waitKey = msg->f10;
+        if (msg->waitsForKey) {
+            self->waitFlags |= STEP_WAIT_KEY;
+            self->waitKey = msg->waitKey;
         }
-        self->waitFlags |= 8;
+        self->waitFlags |= STEP_WAIT_VOICE;
         break;
-    case 4: {
-        void* tmp = &msg->f4;
-        TriggerScriptEvent(self, 0x10, 1, &tmp);
+    case STEP_SCRIPT_EVENT: {
+        void* payload = &msg->arg1;
+        TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
         break;
     }
-    case 5:
+    case STEP_SHOW_COUNTER:
         ShowCountedScreenElement(self->world);
         break;
-    case 6:
+    case STEP_HIDE_COUNTER:
         HideCountedScreenElement(self->world);
         break;
-    case 7:
-        QueueMovie((MoviePlayer*)g_moviePlayer, msg->f4.p);
+    case STEP_MOVIE:
+        QueueMovie(&g_moviePlayer, msg->arg1.p);
         break;
     }
 }

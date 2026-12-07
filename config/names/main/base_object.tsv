@@ -6,7 +6,7 @@ func_00182D00	AttachObject	slot 4: runs the hook slot 6, then slot 14 with kind 
 func_00182D48	RegisterObject	slot 6: empty in the base; class 0x02's override (func_001240F8) is what puts the object into the world's lists and AttachObject calls it first
 func_00182D50	RemoveObjectFromParentList	slot 3: unlinks itself from its parent's children list (or the world's list at +0x48) if present, running slot 5 first when the chain to the world was linked
 func_00182DD8	AddObjectKeyToOwner	pushes a node with its own id on the key list at +0x2CC of itself (descriptor flag 1) or of its parent
-func_00182E40	AddObjectKeyIfLevelInRange	runs AddObjectKeyToOwner when the target's range holds g_currentEntry's level (IsInsideRange); a script built-in of func_00109488
+func_00182E40	AddObjectKeyIfLevelInRange	runs AddObjectKeyToOwner when the target's range holds g_currentLevel's level (IsInsideRange); a script built-in of func_00109488
 func_00182E88	DetachObject	slot 5: runs the hook slot 7, then slot 14 with kind 2 (RemoveObjectFromParentList calls it)
 func_00182ED0	UnregisterObject	slot 7: empty in the base; class 0x02's override (func_001243E0) takes the object out of the world's lists and DetachObject calls it first
 func_00182ED8	ResolveAndStartObject	when the object is attached (IsObjectAttached), calls its resolve slot (15) if any, its start slot (16) and its slot 3 (a dozen loaders call it)
@@ -64,7 +64,7 @@ func_00184968	SetConeVolumeValue	when the value at 0x304 changes stores it and r
 func_00184990	SetConeVolumeRange	copies one eight-byte pair into the adjacent rangeMin and rangeMax fields (default 200 and 2000) then calls the refresh functions
 func_001849D0	SetConeVolumeOuterAngle	stores its float in outerAngle (60 at set-up), then calls UpdateConeVolumeTangents and the refresh functions
 func_00184A08	SetConeVolumeInnerAngle	stores its float in innerAngle, then calls UpdateConeVolumeTangents and func_001841D0
-func_00184A38	SetConeVolumeVector340	copies a quad into +0x340 (D_00248D10 at set-up) and refreshes the shape and the bounds (UpdateConeVolumeBounds); a script built-in of func_00109488
+func_00184A38	SetConeVolumeUpVector	copies a quad into upVector (+0x340, the unit Y vector at set-up, InitConeVolume) and refreshes the shape and the bounds (UpdateConeVolumeBounds); a script built-in of func_00109488
 func_00184A70	UpdateConeVolumeTangents	clamps outerAngle to 0..175 and innerAngle to 0..outerAngle, and stores func_002054F0 of each angle times pi/360 and their ratios in the 0x350..0x36C fields
 func_00184B58	UpdateConeVolumeBounds	when the value at +0x304 is set, computes the bounding sphere at +0x3D0 by mode: unbounded (0xFFFFFFF) in mode 0, rangeMax around the position in mode 1, around the cone's reach from outerAngle and rangeMax in modes 2 and 3 (func_001EEB60)
 func_00184CD0	SetConeVolumeOuterLevels	stores one level in both +0x2F0 and +0x2F4 (SetConeVolumeSecondLevel, SetConeVolumeThirdLevel)

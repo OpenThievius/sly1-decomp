@@ -1,26 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the three node pointers are at 0x580, 0x584 and 0x588 (US 0x270, 0x274, 0x278).
-struct Obj_1E7460_eu;
+#include "pal_screen_element.h"
+// PAL: the three object pointers are at 0x580, 0x584 and 0x588 (US 0x270, 0x274, 0x278).
 void SetObjectTreeRecordsValue(PlacedObject* object, void* value);
-struct Obj_1E7460_eu { u8 pad0[0x580]; PlacedObject* f580; PlacedObject* f584; PlacedObject* f588; };
 
-void ApplyArcTarget(Obj_1E7460_eu* self)
+// Takes hold of the arc's target: the object held so far goes back out of its parent's list
+// (unless, in a cutscene caption, it is the special object), and the target goes into it, gets
+// the arc as its tree records' value (not in a cutscene caption) and the arc's flag.
+void ApplyArcTarget(PalHeldItemSparkle* self)
 {
-    PlacedObject* cur = self->f584;
-    if (self->f580 == cur) {
+    PlacedObject* held = self->current;
+    if (self->target == held) {
         return;
     }
-    if (cur != 0) {
-        if (!(g_displayMode == 4 && cur == self->f588)) {
-            cur->desc->m03(cur);
+    if (held != 0) {
+        if (!(((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION && held == self->special)) {
+            held->desc->removeFromParent(held);
         }
     }
-    self->f584 = self->f580;
-    if (self->f584 != 0) {
-        self->f584->desc->m02(self->f584);
-        if (g_displayMode != 4) {
-            SetObjectTreeRecordsValue(self->f584, self);
+    self->current = self->target;
+    if (self->current != 0) {
+        self->current->desc->addToParent(self->current);
+        if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+            SetObjectTreeRecordsValue(self->current, self);
         }
-        self->f584->flags |= 0x100000000UL;
+        ((PlacedObject*)self->current)->flags |= PLACED_FLAG_HIDDEN;
     }
 }

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// For a1 of -1 calls func_eu_001AB238 with the PAL string D_eu_0024E2D0; otherwise passes a1 split into its high part and its low byte to func_eu_001ADE38.
-extern u8 D_eu_0024E2D0[];
-void SetScreenElementByteText(void* a0, u8* a1);
-void SetElementWideTextFromEntry(void* a0, s32 hi, u8 lo);
-void SetElementTextFromPackedEntry(void* a0, s32 a1)
+#include "pal_screen_element.h"
+// For an entry of -1 sets the text "<unknown>" (func_eu_001AB238); otherwise passes the entry split
+// into its level (the high part) and its low byte to func_eu_001ADE38.
+void SetScreenElementByteText(PalScreenElement* self, const char* s);
+void SetElementWideTextFromEntry(PalScreenElement* self, s32 level, s32 entry);
+void SetElementTextFromPackedEntry(PalScreenElement* self, s32 packed)
 {
-    if (a1 != -1) {
-        SetElementWideTextFromEntry(a0, a1 >> 8, (u8)a1);
+    if (packed != -1) {
+        SetElementWideTextFromEntry(self, packed >> 8, (u8)packed);
         return;
     }
-    SetScreenElementByteText(a0, D_eu_0024E2D0);
+    SetScreenElementByteText(self, "<unknown>");
 }

@@ -1,28 +1,27 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: key is an unsigned 16-bit glyph, 576-line screen (468.6 limit, 0.5454 scale, 1920 offset)
+#include "pal_screen_element.h"
+// PAL: the key is an unsigned 16-bit character, and the glyph goes on PAL's 640 by 468.6 screen
+// and its field.
 FontGlyph* FindFontGlyph(Font* self, u16 key);
 
-f32 DrawFontGlyph(f32 x, f32 y, Font* self, u16 key, u32 color, PacketWriter* s)
+f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 {
-    FontGlyph* e = FindFontGlyph(self, key);
-    if (e != 0) {
-        s32 shift = (s32)((self->texWordU >> 30) & 0xF);
-        s32 s4 = 1 << shift;
-        f32 h = (f32)self->height * self->sy;
-        f32 w = (f32)e->w * self->sx;
-        f32 px = x + w;
-        f32 py = y + h;
-        if (0.0f <= px && x <= 640.0f && 0.0f <= py && y <= 468.61017f) {
-            u32 tag = (color & 0xFFFFFF) | ((((color >> 24) + 1) & 0x1FE) << 23);
-            AddGifRegListFloat(s, tag, 0.0f);
-            AddGifUvRegListEntry(s, e->u << 4, (s4 - e->v) << 4);
-            AddGifXyzfRegListEntry(s, (s32)((x + 1728.0f) * 16.0f),
-                          (s32)((y * 0.5462963f + 1920.0f) * 16.0f), self->drawZ, 0);
-            AddGifUvRegListEntry(s, (e->u + e->w) << 4, (s4 - (e->v + self->height)) << 4);
-            AddGifXyzfRegListEntry(s, (s32)((px + 1728.0f) * 16.0f),
-                          (s32)((py * 0.5462963f + 1920.0f) * 16.0f), self->drawZ, 0);
+    FontGlyph* glyph = FindFontGlyph(this, (u16)key);
+    if (glyph != 0) {
+        s32 texHeight = FontTextureHeight(this);
+        f32 drawHeight = (f32)height * sy;
+        f32 drawWidth = (f32)glyph->w * sx;
+        f32 right = x + drawWidth;
+        f32 bottom = y + drawHeight;
+        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
+            AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
+            AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u), GS_TEXEL(texHeight - glyph->v));
+            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x), PalScreenToGs::Y(y), drawZ, 0);
+            AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u + glyph->w),
+                                 GS_TEXEL(texHeight - (glyph->v + height)));
+            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(right), PalScreenToGs::Y(bottom), drawZ, 0);
         }
-        return (f32)(e->w + 1) * self->sx;
+        return (f32)(glyph->w + 1) * sx;
     }
-    return (f32)self->advance * self->sx;
+    return (f32)advance * sx;
 }

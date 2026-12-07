@@ -1,31 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL copies the name with its own copy of CopyStringBounded (func_001F7738, the same bytes), placed elsewhere
-s32 OpenCardFile(s32 a0, s32 a1, const char* a2, s32 a3)
+s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)
 {
     if (TrySemaphore(g_cardSemaphore) < 0) {
-        return -200;
+        return CARD_ERROR_BUSY;
     }
-    RemoteCallClient* pool = &g_cardClient;
-    if (pool->server == 0) {
+    RemoteCallClient* client = &g_cardClient;
+    if (client->server == 0) {
         PostSemaphore(g_cardSemaphore);
-        return -100;
+        return CARD_ERROR_UNBOUND;
     }
-    if (a2 == 0 || *a2 == 0) {
+    if (path == 0 || *path == 0) {
         PostSemaphore(g_cardSemaphore);
-        return -210;
+        return CARD_ERROR_NO_NAME;
     }
-    // The name is addressed first and the request through it: the original's pointer was the
-    // name's, and the words before it the request's.
+    // Copy the name, then fill the five words before it.
     char* name = g_cardPathRequestBuffer.name;
-    CopyStringBounded(name, a2, 0x3FF);
-    ((s32*)name)[-5] = a0;
-    CardNameRequest* r = (CardNameRequest*)(name - 0x14);
-    r->openFlags = a3;
-    r->slot = a1;
-    r->name[0x3FF] = 0;
-    s32 result = CallRemoteService(pool, 2, 1, r, 0x414, &g_cardReplyBuffer, 4, 0, 0);
+    CopyStringBounded(name, path, CARD_NAME_MAX);
+    CardNameRequest* request = (CardNameRequest*)(name - offsetof(CardNameRequest, name));
+    request->port = port;
+    request->openFlags = openFlags;
+    request->slot = slot;
+    request->name[CARD_NAME_MAX] = 0;
+    s32 result = CallRemoteService(client, CARD_OP_OPEN, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReplyBuffer, sizeof(s32), 0, 0);
     if (result == 0) {
-        g_cardRequestInFlight = 2;
+        g_cardRequestInFlight = CARD_OP_OPEN;
     } else {
         PostSemaphore(g_cardSemaphore);
     }

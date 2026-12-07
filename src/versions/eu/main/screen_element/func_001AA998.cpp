@@ -1,68 +1,46 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's state change of a sliding UI object: picks the new position and speed for the mode and notifies.
-struct Obj_eu_1AA998;
-struct Vt_eu_1AA998 {
-    void* s[11];
-    f32 (*m2C)(Obj_eu_1AA998* self);
-    void* s12;
-    f32 (*m34)(Obj_eu_1AA998* self);
-};
-void PlaceScreenElement(Obj_eu_1AA998* self);
+#include "pal_screen_element.h"
+// PAL's state change of a sliding UI object (the fields 0x310 later): a slide that starts part way keeps how
+// far it had come, as time already gone; hidden and shown snap the element to their place. Places
+// the element again when it leaves or reaches a resting mode.
+void PlaceScreenElement(PalScreenElement* self);
 
-struct Obj_eu_1AA998 {
-    Vt_eu_1AA998* vt;
-    u8 pad0[0x52C - 4];
-    f32 f52C;
-    f32 f530;
-    f32 f534;
-    f32 f538;
-    f32 f53C;
-    f32 f540;
-    u8 pad1[0x54C - 0x544];
-    f32 f54C;
-    u8 pad2[0x55C - 0x550];
-    f32 f55C;
-    s32 f560;
-    f32 f564;
-    f32* f568;
-};
-
-void SetScreenElementMode(Obj_eu_1AA998* self, s32 mode)
+void SetScreenElementMode(PalScreenElement* self, s32 mode)
 {
-    if (self->f560 == mode) {
+    if (self->mode == mode) {
         return;
     }
-    s32 notify = 0;
+    s32 placeAgain = 0;
     switch (mode) {
-    case 1:
-    case 3:
-        if (mode == 1) {
-            self->f55C = self->f54C * self->vt->m2C(self);
+    case SCREEN_ELEMENT_MODE_SLIDING_IN:
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        if (mode == SCREEN_ELEMENT_MODE_SLIDING_IN) {
+            self->offset = self->blend * self->vt->slideInTime((ScreenElement*)self);
         } else {
-            self->f55C = (1.0f - self->f54C) * self->vt->m34(self);
+            self->offset = (1.0f - self->blend) * self->vt->slideOutTime((ScreenElement*)self);
         }
-        if (self->f560 == 0 || self->f560 == 2) {
-            notify = 1;
+        if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN || self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
+            placeAgain = 1;
         }
         break;
-    case 2:
-        notify = 1;
-        self->f52C = self->f534;
-        self->f530 = self->f538;
-        self->f54C = 1.0f;
-        self->f55C = 0.0f;
+    case SCREEN_ELEMENT_MODE_SHOWN:
+        placeAgain = 1;
+        self->x = self->shownX;
+        self->y = self->shownY;
+        self->blend = 1.0f;
+        self->offset = 0.0f;
         break;
-    case 0:
-        notify = 1;
-        self->f52C = self->f53C;
-        self->f530 = self->f540;
-        self->f54C = 0.0f;
-        self->f55C = 0.0f;
+    case SCREEN_ELEMENT_MODE_HIDDEN:
+        placeAgain = 1;
+        self->x = self->hiddenX;
+        self->y = self->hiddenY;
+        self->blend = 0.0f;
+        self->offset = 0.0f;
         break;
     }
-    self->f560 = mode;
-    self->f564 = *self->f568;
-    if (notify) {
+    self->mode = mode;
+    self->since = *self->clock;
+    if (placeAgain) {
         PlaceScreenElement(self);
     }
 }

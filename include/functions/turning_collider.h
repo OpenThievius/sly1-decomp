@@ -6,11 +6,11 @@
 
 #include "common.h"
 
+struct ActiveSetItem;
 struct BodyContact;
 struct Collider;
-struct ContactEnd03;
-struct ContactLimit03;
-struct FollowProbe;
+struct ContactEnd;
+struct FaceTreeNode;
 struct FootProbe;
 struct ImpulseRow;
 struct Mat3;
@@ -22,36 +22,36 @@ struct Vec4;
 
 void InitTurningCollider(TurningCollider* self);
 void StartTurningCollider(TurningCollider* self);
-void SetTurningColliderLinkFlag(TurningCollider* self, s32 a1);
-void BuildPartProbeTowardLink(void* unused0, PlacedObject* self, void* unused2, PlacedObject* obj, f32 radius, FollowProbe* out);
-void KeepNearestPartSpan(void* unused, void* a1, void* a2, FootProbe* self);
-void PlacePartAtProbeSpan(void* unused0, PlacedObject* other, PlacedObject* self, FootProbe* rec);
+void SetTurningColliderLinkFlag(TurningCollider* self, s32 set);
+void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, PlacedObject* obj, f32 radius, FootProbe* out);
+void KeepNearestPartSpan(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe);
+void PlacePartAtProbeSpan(void* unused0, PlacedObject* frameObject, PlacedObject* part, FootProbe* probe);
 void DrawTurningCollider(TurningCollider* self, void* unused1, void* unused2);
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad);
-void PlayPhaseCrossingSound(Player* self, f32* p, f32 f);
+void PlayPhaseCrossingSound(Player* self, f32* settings, f32 phase);
 void TrackFollowedMeshVertexVelocities(TurningCollider* self);
 void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 all);
 void UpdateTurningCollider(TurningCollider* self, f32 dt);
 s32 GetTurningColliderContactMode(void);
-void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 a1, BodyContact* a2, s32 a3, ContactEnd03* a4, ImpulseRow* a5);
+void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ContactEnd* hit, ImpulseRow* rows);
 void SetTurningColliderRotation(TurningCollider* self, Mat3* rot);
 void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s32 mode);
 void StepTurningCollider(TurningCollider* self, f32 dt);
 void ApplyTurningColliderDrive(TurningCollider* self);
-s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* a, s32 idx);
+s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side);
 void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out, s32 end);
-void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ContactLimit03* limit);
-void ClampColliderContactLimit(Collider* self, s32 flags, ContactLimit03* limit);
+void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ActiveSetItem* item);
+void ClampColliderContactLimit(Collider* self, s32 flags, ActiveSetItem* item);
 void BuildTurningColliderHeadingMatrix(TurningCollider* self);
-void ResolveTurningColliderContact(TurningCollider* self, void* b, s32 c);
+void ResolveTurningColliderContact(TurningCollider* self, BodyContact* contact, s32 end);
 void RecomputeTurningColliderFrame(TurningCollider* self);
-void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* c, s32 e);
+void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side);
 void CollectTurningColliderContacts(TurningCollider* self);
-void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, void* unused2, void* unused3, void* filter, void* out);
-void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, void* filter, void* out);
+void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 unusedCount, FaceTreeNode* unusedNodes, FaceTreeNode* tree, BodyContact** contacts);
+void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts);
 void TurnColliderTowardHeading(TurningCollider* self);
 void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 limit);
-void ScaleTurningColliderRamp(TurningCollider* self, f32 s);
-void SetTurningColliderGravityScale(TurningCollider* self, f32 s);
+void ScaleTurningColliderRamp(TurningCollider* self, f32 scale);
+void SetTurningColliderGravityScale(TurningCollider* self, f32 scale);
 
 #endif

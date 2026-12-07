@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two func_001615F0 calls pass 0x7800 and 0x8800 where US passes 0x7900 and 0x8700.
-void DrawMovieFrame(void* self, s32 a1, s32 a2)
+// Builds the packet that draws the decoded movie picture as one textured sprite (DrawMovieFrame
+// in movie_player.cpp). PAL: the sprite is 256 lines tall (US 224), PAL's field.
+void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 {
-    PacketWriter buf;
-    InitGifPacket(&buf);
-    UsePacketBufferMemory(&buf, 0x12, self);
-    BeginDmaTag(&buf);
-    BeginGifTag(&buf, 6, 1, 0xE);
-    AddGifRegisterWrite(&buf, 6, 0x0AA8029E00ULL);
-    AddGifRegisterWrite(&buf, 0x14, 0x61);
-    AddGifRegisterWrite(&buf, 8, 5);
-    AddGifRegisterWrite(&buf, 0x42, 0x44);
-    AddGifRegisterWrite(&buf, 0x47, 0x31001);
-    BeginGifTag(&buf, 0x116, 5, 0xE4343);
-    AddGifUvEntry(&buf, 8, 8);
-    AddGifXyzfEntry(&buf, 0x6C00, 0x7800, 0, 0);
-    AddGifUvEntry(&buf, (a1 << 4) | 8, (a2 << 4) | 8);
-    AddGifXyzfEntry(&buf, 0x9400, 0x8800, 0, 0);
-    AddGifRegisterWrite(&buf, 0x61, 0);
-    EndGifPacket(&buf);
-    AddDmaEndTag(&buf);
-    DetachPacketBuffer(&buf, 0, 0);
+    PacketWriter packet;
+    InitGifPacket(&packet);
+    UsePacketBufferMemory(&packet, MOVIE_DRAW_PACKET_SIZE, packetMemory);
+    BeginDmaTag(&packet);
+    // The texture and how it is drawn: clamped, filtered, blended, with no depth test.
+    BeginGifTag(&packet, GS_PRIM_SPRITE, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_TEX0_1,
+                        GS_TEX0(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32, 10, 10, 0, GS_TFX_DECAL));
+    AddGifRegisterWrite(&packet, GS_TEX1_1, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
+    AddGifRegisterWrite(&packet, GS_CLAMP_1, GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP));
+    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    // The sprite, then a FINISH.
+    BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV, 5,
+                GIF_REGS5(GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_AD));
+    AddGifUvEntry(&packet, 8, 8);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(-320), MOVIE_GS_COORD(-128), 0, 0);
+    AddGifUvEntry(&packet, (width << 4) | 8, (height << 4) | 8);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(320), MOVIE_GS_COORD(128), 0, 0);
+    AddGifRegisterWrite(&packet, GS_FINISH, 0);
+    EndGifPacket(&packet);
+    AddDmaEndTag(&packet);
+    DetachPacketBuffer(&packet, 0, 0);
 }

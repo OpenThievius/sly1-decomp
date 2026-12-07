@@ -1,26 +1,27 @@
 // SPDX-License-Identifier: CC0-1.0
-// Zeroes three counters, then counts the table entries whose id word has key in bits 8 and up, by the flag bits 2, 4 and 8.
-extern u8 D_eu_002490F0[];
+#include "pal_level_info.h"
+// Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint,
+// over PAL's 0xAC-byte level entries (pal_level_info.h).
 
-void CountCategoryFlags(s32 key, s32* c1, s32* c2, s32* c3)
+void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
 {
-    *c3 = 0;
-    *c2 = 0;
-    *c1 = 0;
-    u8* p = D_eu_002490F0;
-    u8* end = p + 0x1EE8;
+    *sprints = 0;
+    *vaults = 0;
+    *keys = 0;
+    PalLevelInfo* level = (PalLevelInfo*)g_levelInfos;
+    PalLevelInfo* end = level + LEVEL_INFO_COUNT;
     do {
-        if ((*(s32*)(p + 0xA0) >> 8) == key) {
-            if (*(s32*)(p + 0xA8) & 2) {
-                *c1 += 1;
+        if ((level->id >> 8) == episode) {
+            if (level->flags & LEVEL_FLAG_KEY) {
+                *keys += 1;
             }
-            if (*(s32*)(p + 0xA8) & 4) {
-                *c2 += 1;
+            if (level->flags & LEVEL_FLAG_VAULT) {
+                *vaults += 1;
             }
-            if (*(s32*)(p + 0xA8) & 8) {
-                *c3 += 1;
+            if (level->flags & LEVEL_FLAG_SPRINT) {
+                *sprints += 1;
             }
         }
-        p += 0xAC;
-    } while (p < end);
+        level++;
+    } while (level < end);
 }

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Returns the span from start to end for kind 0, half of it for kind 1, and 0 for other kinds.
-struct Span_eu_15DE18 { s32 kind; s32 start; s32 end; };
-s32 GetTextReaderOffset(Span_eu_15DE18* a0)
+#include "pal_text_reader.h"
+// The reader's position in characters: the bytes read for kind 0, half of them for kind 1, and 0
+// for other kinds.
+s32 GetTextReaderOffset(PalTextReader* self)
 {
-    switch (a0->kind) {
+    switch (self->kind) {
     case 0:
-        return a0->end - a0->start;
+        return self->cur - self->start;
     case 1:
-        return (a0->end - a0->start) >> 1;
+        return (self->cur - self->start) >> 1;
     }
     return 0;
 }

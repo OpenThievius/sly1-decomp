@@ -18,23 +18,23 @@ struct TextureHeader;
 
 void InitMeshQueue();
 u32 CeilLog2(u32 n);
-void InitBumpAllocator(BumpAllocator* p, s32 value, s32 other);
-void ResetBumpAllocator(BumpAllocator* p);
-s32 AllocateBump(s32* self,s32 size);
-void BeginImageTransfer(u32 dbp, u32 dbw, u32 dpsm, u64 rrw, u32 rrh, s32 x, void* ctx);
-void BuildPaletteTexRegister(PaletteRecord* self, u32 a1);
-void StartPaletteUpload(PaletteRecord* e, s32 v, void* ctx);
-void BuildImageTexRegister(ImageRecord* self, u32 a1);
-void StartImageUpload(ImageRecord* d, u32 dbp, void* ctx);
-s32 PlaceMaskedImages(s32 mask, BumpAllocator* b, PacketWriter* c);
-void SendMaskedImagesToGif(s32 self, BumpAllocator* arg);
-void* BuildMaskedImagesPacket(s32 self);
+void InitBumpAllocator(BumpAllocator* self, s32 start, s32 limit);
+void ResetBumpAllocator(BumpAllocator* self);
+s32 AllocateBump(BumpAllocator* self, s32 size);
+void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width, u32 height, s32 quadwords, void* writer);
+void BuildPaletteTexRegister(PaletteRecord* self, u32 address);
+void StartPaletteUpload(PaletteRecord* palette, s32 address, void* writer);
+void BuildImageTexRegister(ImageRecord* self, u32 address);
+void StartImageUpload(ImageRecord* image, u32 address, void* writer);
+s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet);
+void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator);
+void* BuildMaskedImagesPacket(s32 mask);
 void SubmitMeshQueueEntry(FrameTarget* self);
-void QueueMeshStrip(StripMesh* a0, FrameSource* a1, u8* a2, s32 a3, s32 a4, AnimCursor* a5);
-void QueueNodeLink(u8* a0, s32 a1, AnimCursor* a2);
-void RemapMeshQueueValues(s32 idx, u32 lo, u8* take, u8* give);
+void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor);
+void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor);
+void RemapMeshQueueValues(s32 first, u32 size, u8* oldBase, u8* newBase);
 void FlushMeshQueue(void);
 void* UploadImagesByMask(u32 mask);
-void SetupTextureRenderTarget(TextureHeader* src, void* dst);
+void SetupTextureRenderTarget(TextureHeader* src, void* writer);
 
 #endif

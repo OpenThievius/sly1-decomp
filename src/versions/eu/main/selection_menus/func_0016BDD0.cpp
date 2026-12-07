@@ -1,31 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: Mgr_16BDD0 fields x25C and x260 are at 0x56C and 0x570 (US 0x25C, 0x260).
-typedef void (*VFn_16BDD0)(void* self);
-struct Mgr_16BDD0_eu { VFn_16BDD0* vtbl; u8 pad0[0x56C - 4]; s32 x56C; s32 x570; };
+#include "pal_screen_element.h"
+// Opens or closes the movie selector (SetMovieSelectorOpen in selection_menus.cpp). PAL: the
+// selector's open flag and cursor are at 0x56C and 0x570 (US 0x25C, 0x260).
 
-void SetGridSelectorOpen(Mgr_16BDD0_eu* self, s32 flag)
+void SetMovieSelectorOpen(PalMovieSelector* self, s32 open)
 {
-    if ((flag != 0) != (self->x56C == 0)) {
+    if ((open != 0) != (self->open == 0)) {
         return;
     }
-    if (flag != 0) {
-        s32 bit = 15;
-        SetPadSelectFlags(1);
+    if (open != 0) {
+        s32 movie = MOVIE_COUNT - 1;
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
-        self->vtbl[14](self);
-        s32 mask = TestGridEntryBit(15);
-        GameProgress* g = g_saveData;
-        for (; bit > 0; bit--) {
-            if (g->u19F4 & mask) {
+        self->vt->show((ScreenElement*)self);
+        // The cursor lands on the last movie when it is unlocked, and on movie 0 otherwise.
+        s32 mask = IsMovieUnlocked(MOVIE_COUNT - 1);
+        for (; movie > 0; movie--) {
+            if (g_saveData->unlockedMovies & mask) {
                 break;
             }
             mask >>= 1;
         }
-        self->x570 = bit;
+        self->cursor = movie;
     } else {
-        ClearPadSelectFlags(1);
-        self->vtbl[15](self);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
+        self->vt->hide((ScreenElement*)self);
     }
-    self->x56C = flag;
+    self->open = open;
 }
-

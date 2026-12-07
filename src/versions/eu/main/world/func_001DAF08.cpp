@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the count fields of the two counters are at 0x58C (US 0x27C).
-struct Counter_1DAF08_eu { u8 pad[0x58C]; s32 count; };
+#include "pal_screen_element.h"
+// PAL's HandlePathFollowerNotification: the two tally captions' own counts are at 0x58C (US 0x27C).
 
 void HandlePathFollowerNotification(PathFollower* self, s32 code, CountedNotice* rec)
 {
     HandleSwitchedColliderNotification(self, code, rec);
-    if (code == 0xE && rec->kind == 0x426) {
-        Counter_1DAF08_eu* a = (Counter_1DAF08_eu*)&g_firstTallyCaption;
-        s32 lim = D_002751D4;
-        if (a->count < lim) {
-            Counter_1DAF08_eu* b = (Counter_1DAF08_eu*)&g_secondTallyCaption;
-            if (b->count < lim) {
-                if (rec->link->owner == self) {
-                    a->count = a->count + 1;
-                } else {
-                    b->count = b->count + 1;
-                }
+    if (code == OBJECT_NOTIFY_MASKED_BROKEN && rec->kind == TALLY_NOTICE_KIND) {
+        if (((PalCounterCaption*)&g_firstTallyCaption)->own < g_pathFollowerTallyGoal
+            && ((PalCounterCaption*)&g_secondTallyCaption)->own < g_pathFollowerTallyGoal) {
+            if (rec->link->owner == self) {
+                ((PalCounterCaption*)&g_firstTallyCaption)->own++;
+            } else {
+                ((PalCounterCaption*)&g_secondTallyCaption)->own++;
             }
         }
     }

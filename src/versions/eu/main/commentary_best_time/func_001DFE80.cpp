@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the slots are 12 bytes apart (US 44) and the table ends at +0x18C (US +0x5AC).
-struct Slot_001DFE80_eu { s32 key; s32 rest[2]; };
+#include "pal_screen_element.h"
+// PAL: the entries are 12 bytes (US 44: no commentary record) and the table ends at +0x18C (US +0x5AC).
+struct PalLevelEntry {
+    s32 levelId;            // 0x00
+    f32 timerDuration;      // 0x04
+    const char* credits;    // 0x08
+};
 
-void* FindLevelEntry(s32 key)
+// The entry of PAL's level entry table whose level id is levelKey, or null.
+void* FindLevelEntry(s32 levelKey)
 {
-    Slot_001DFE80_eu* p = (Slot_001DFE80_eu*)g_levelEntries;
-    Slot_001DFE80_eu* end = (Slot_001DFE80_eu*)((u8*)g_levelEntries + 0x18C);
+    PalLevelEntry* entry = (PalLevelEntry*)g_levelEntries;
+    PalLevelEntry* end = (PalLevelEntry*)g_levelEntries + LEVEL_ENTRY_COUNT;
     do {
-        if (key != p->key) {
-            p++;
+        if (levelKey != entry->levelId) {
+            entry++;
         } else {
-            return p;
+            return entry;
         }
-    } while (p < end);
+    } while (entry < end);
     return 0;
 }

@@ -24,6 +24,11 @@ typedef float f32;
 typedef s32 sptr;
 typedef u32 uptr;
 
+// The byte offset of a member, as <stddef.h> defines it; the PS2 toolchain has no <stddef.h>.
+#ifndef offsetof
+#define offsetof(type, member) ((uptr)&((type*)0)->member)
+#endif
+
 // Readable names for address-named symbols (docs/NAMING.md).
 #include "names.h"
 

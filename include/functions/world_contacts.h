@@ -8,23 +8,20 @@
 
 struct BodyContactTable;
 struct Collider;
-struct ContactRow03;
-struct ContactRowList;
-struct ContactRowNode;
-struct ContactRowSource;
+struct ContactRow;
 struct World;
 
 void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clr);
-ContactRowNode* PushContactRow(World* self, ContactRowList* list, ContactRowSource* src);
-ContactRow03* UnlinkContactRow(void* unused, ContactRow03** head, BodyContactTable* key);
-void* FindContactRow(Collider* self, Collider* other);
+ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTable* other);
+ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable* key);
+ContactRow* FindContactRow(Collider* self, Collider* other);
 s32 GetContactRowHead(Collider* self, Collider* other);
-void AddColliderToSweepAxes(World* self, void* arg);
+void AddColliderToSweepAxes(World* self, void* collider);
 void RemoveColliderFromSweepAxes(World* self, void* owner);
-void MarkSweepAxesUnsorted(World* a0);
+void MarkSweepAxesUnsorted(World* self);
 void SortSweepAxes(World* self);
-void ClearRootObjectStateBits(void* a0, Collider* owner, u32 mask);
-void UpdateWorldContacts(World* w, s32 arg);
+void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask);
+void UpdateWorldContacts(World* w, s32 pass);
 void InitContactPairFlags(World* self, Collider* obj);
 
 #endif

@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct AimReticle;
+struct HitRequest;
 struct ListedKeepObject;
 struct MessageBody;
 struct ModeWalker;
@@ -21,14 +22,14 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt);
 void UpdateModeWalkerObject(ModeWalker* self, f32 dt);
 void RecomputeModeWalker(ModeWalker* self);
 void HandleModeWalkerActivation(ModeWalker* self, void* active);
-void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b);
-void CaptureModeWalkerTarget(ModeWalker* self, void* outv);
-s32 IsModeWalkerRequestBlocked(ModeWalker* self);
-s32 HasModeWalkerAcceptedRequest(ModeWalker* p);
+void ApplyModeWalkerTint(ModeWalker* self, void* camera, void* transform);
+void CaptureModeWalkerTarget(ModeWalker* self, void* pose);
+s32 IsModeWalkerImmuneToHit(ModeWalker* self);
+s32 HasModeWalkerAcceptedRequest(ModeWalker* self);
 void FinishModeWalker(ModeWalker* self);
-void LaunchPlayerFromModeWalker(void* unused, void* obj_);
-s32 AcceptModeWalkerRequest(ModeWalker* self, s32* arg);
-void HandleModeWalkerNotification(ModeWalker* self, s32 code, MessageBody* rec);
+void LaunchPlayerFromModeWalker(void* walker, void* playerObject);
+s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request);
+void HandleModeWalkerNotification(ModeWalker* self, s32 kind, MessageBody* message);
 void ExtractModeWalkerContacts(ModeWalker* self);
 void SetModeWalkerMode(ModeWalker* self, s32 mode);
 void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad);

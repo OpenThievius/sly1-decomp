@@ -8,12 +8,12 @@
 
 struct BitReader;
 
-void InitBitReader(BitReader* self, u32 buf, u32 a, u32 b);
-s32 PeekBits(BitReader* self, s32 n);
-u64 AdvanceBits(BitReader* self, s32 n);
-u32 ReadBits(BitReader* self, s32 n);
+void InitBitReader(BitReader* self, u32 data, u32 ringStart, u32 ringSize);
+s32 PeekBits(BitReader* self, s32 bitCount);
+u64 AdvanceBits(BitReader* self, s32 bitCount);
+u32 ReadBits(BitReader* self, s32 bitCount);
 s32 ReadBit(BitReader* self);
 void SkipBytes(BitReader* self, s32 bytes);
-u32 GetPositionAhead(BitReader* stream, s32 amount);
+u32 GetPositionAhead(BitReader* self, s32 bitPosition);
 
 #endif

@@ -1,113 +1,90 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL has the table at its own address, read at 0x570 and stores 8 at offset 0x30 of D_00275BC0 (unaligned) before func_001E96F8.
-struct Sys_1F0220_eu { u8 pad0[0x30]; s32 f30; } __attribute__((packed));
-struct Tbl_1F0220_eu { u8 pad0[0x570]; void* f570; void* f574[1]; };
-extern Tbl_1F0220_eu D_eu_00274868;
+#include "pal_screen_element.h"
+// PAL reads the map screen's list (g_mapScreenList) at its current page, 0x570, and stores 8 in the element stack's
+// resume state (unaligned) before SetElementStackState.
+// The element stack read as packed, as PAL writes its resume state: a word store at any alignment
+// (swl/swr) from the stack's address.
+struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; };
 
+// Switches the screen fade to a mode, as US's SetScreenFadeMode; fading out also makes 8 the
+// element stack's resume state.
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
-    if (self->mode == mode) goto L0410;
-    if (self->mode == 2) {
+    if (self->mode == mode) return;
+    if (self->mode == SCREEN_FADE_MODE_LOADING) {
         if (g_currentWarpPage != 0) {
-            SetWarpPageMode((WarpPage*)g_currentWarpPage, 0);
+            SetWarpPageMode(g_currentWarpPage, WARP_PAGE_CLOSED);
         }
     }
-    if (mode == 1) goto L02E0;
-    if (mode < 2) {
-        if (mode == 0) {
-            self->opacityWord = 0;
-            goto L0400;
+    switch (mode) {
+    case SCREEN_FADE_MODE_IDLE:
+        self->opacityWord = 0;
+        break;
+
+    // LOADING: hand the fade's request to the world loader; the screen stays black.
+    case SCREEN_FADE_MODE_LOADING:
+    loading:
+        if (self->active.kind != FADE_REQUEST_KIND_NONE) {
+            FadeRequest* request = &self->active;
+            QueueWorldLoad(&g_worldLoadRequest, (WorldKeyBlock*)request->key, request->arrivalKeyA, request->arrivalKeyB, request->flags);
         }
-        self->mode = mode;
-        goto L0404;
-    }
-    if (mode == 2) goto L02A0;
-    if (mode == 3) goto L0374;
-    self->mode = mode;
-    goto L0404;
+        self->active.kind = FADE_REQUEST_KIND_NONE;
+        self->opacity = 1.0f;
+        self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
+        break;
 
-L02A0:
-    if (self->active.kind != 0) {
-        FadeRequest* q = &self->active;
-        QueueWorldLoad((WorldLoadRequest*)&g_worldLoadRequest, (WorldKeyBlock*)q->key, q->f08, q->f0C, q->flags);
-    }
-    self->active.kind = 0;
-    self->opacity = 1.0f;
-    self->queued.kind = 0;
-    goto L0400;
-
-L02E0:
-    {
-        s32 v = self->style;
-        if (v == 2) goto L0300;
-        if (v == 3) goto L0354;
-        goto L0364;
-    }
-
-L0300:
-    {
-        s32 v = GetEntryIdByKey((KeyedEntry*)self->active.key);
-        s32 a3 = v >> 8;
-        s32 a2 = v & 0xFF;
-        if (g_currentWarpPage == 0) goto L034C;
-        if (v == -1) goto L034C;
-        s32 a1 = 10;
-        if (a3 != 0) a1 = a2;
-        SetWarpCursor((WarpPage*)g_currentWarpPage, a1, 3);
-        ShowCountedScreenElement(g_currentWorld);
-        goto L0364;
-    }
-
-L034C:
-    self->style = 0;
-    goto L0364;
-
-L0354:
-    mode = 2;
-    goto L02A0;
-
-L0364:
-    ((Sys_1F0220_eu*)&g_elementStack)->f30 = 8;
-    SetElementStackState(&g_elementStack, 8);
-    self->mode = mode;
-    goto L0404;
-
-L0374:
-    {
-        s32 a = self->style;
-        if (a == 2) goto L038C;
-        if (a == mode) goto L03EC;
-        self->mode = mode;
-        goto L0404;
-    }
-
-L038C:
-    {
-        if (self->style == g_elementStack.resumeState) {
-            s32 idx = g_previousLevelIndex;
-            if (idx != -1) {
-                D_eu_00274868.f570 = D_eu_00274868.f574[idx];
+    // FADING_OUT: the map style first puts the warp cursor on the destination; without a page or
+    // a known level it falls back to the quick style. The cut style skips to LOADING.
+    case SCREEN_FADE_MODE_FADING_OUT:
+        switch (self->style) {
+        case SCREEN_FADE_STYLE_MAP: {
+            s32 levelId = GetLevelIdByKey((LevelInfo*)self->active.key);
+            s32 episode = levelId >> 8;
+            s32 level = levelId & 0xFF;
+            if (g_currentWarpPage != 0 && levelId != -1) {
+                s32 cursor = WARP_ENTRY_HIDEOUT;
+                if (episode != 0) cursor = level;
+                SetWarpCursor(g_currentWarpPage, cursor, WARP_OPEN_FROM_FADE);
+                ShowCountedScreenElement(g_currentWorld);
+            } else {
+                self->style = SCREEN_FADE_STYLE_QUICK;
             }
+            break;
         }
-        if (D_eu_00274868.f570 != 0) {
-            ((WarpPage*)D_eu_00274868.f570)->openKind = 3;
-            SetWarpPageMode((WarpPage*)D_eu_00274868.f570, 4);
-            self->mode = mode;
-            goto L0404;
+        case SCREEN_FADE_STYLE_CUT:
+            mode = SCREEN_FADE_MODE_LOADING;
+            goto loading;
         }
-        self->style = 3;
-        goto L0400;
+        ((ElementStackP*)&g_elementStack)->resumeState = 8;
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
+        break;
+
+    // FADING_IN: the map style reopens the map page (the previous episode's when the stack's
+    // resume state equals the style), or turns into the cut style without one; the cut style
+    // fades up from black.
+    case SCREEN_FADE_MODE_FADING_IN:
+        switch (self->style) {
+        case SCREEN_FADE_STYLE_MAP:
+            if (self->style == g_elementStack.resumeState) {
+                s32 episodeIndex = g_previousEpisodeIndex;
+                if (episodeIndex != -1) {
+                    ((PalWarpPageList*)&g_mapScreenList)->current = ((PalWarpPageList*)&g_mapScreenList)->nodes[episodeIndex];
+                }
+            }
+            if (((PalWarpPageList*)&g_mapScreenList)->current != 0) {
+                ((PalWarpPageList*)&g_mapScreenList)->current->openKind = WARP_OPEN_FROM_FADE;
+                SetWarpPageMode(((PalWarpPageList*)&g_mapScreenList)->current, WARP_PAGE_CLOSING);
+            } else {
+                self->style = SCREEN_FADE_STYLE_CUT;
+            }
+            break;
+        case SCREEN_FADE_STYLE_CUT:
+            FadeScreenToBlack(0.25f);
+            self->style = SCREEN_FADE_STYLE_QUICK;
+            break;
+        }
+        break;
     }
-
-L03EC:
-    FadeScreenToBlack(0.25f);
-    self->style = 0;
-    goto L0400;
-
-L0400:
     self->mode = mode;
-L0404:
-    self->modeStartTime = g_elapsedTime[0];
-L0410:
-    return;
+    self->modeStartTime = g_gameClock.elapsed;
 }

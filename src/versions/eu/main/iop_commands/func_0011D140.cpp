@@ -1,53 +1,52 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: each debug print is skipped when the PAL-only flag D_eu_0025D6B8 is set.
-extern s32 D_eu_0025D6B8;
+// PAL: each debug print is skipped while the debug prints are off.
+extern s32 g_iopDebugPrintsOff;
 
-s32 LoadSoundBankAtLocation(s32 a0, s32 a1)
+s32 LoadSoundBankAtLocation(s32 location, s32 word1)
 {
-    s32 v;
-    s32 w;
-    s32 v1;
-    u32 m;
+    s32 callResult;
+    s32 result;
 
+    // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
     if (g_soundBankLoadBusy.busy != 0) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_bankLoadInProgressMessage);
         }
         return 0;
     }
-    v = SyncDiscRead(1);
-    if (v == 1) {
-        if (D_eu_0025D6B8 == 0) {
+    if (SyncDiscRead(1) == 1) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_bankLoadCdBusyMessage);
         }
         return 0;
     }
-    s32* p = &g_iopChannel2Result.result;
-    m = 0xFFFFFFFFu;
-    *p = (s32)m;
-    g_iopChannel2Args[1] = a1;
-    g_iopChannel2Args[0] = a0;
+    // Mark the result pending, wait out any call in flight on the bank service, call it and spin
+    // until the IOP writes the result.
+    g_soundBankLoadResult.result = IOP_RESULT_PENDING;
+    g_soundBankLoadArgs[1] = word1;
+    g_soundBankLoadArgs[0] = location;
     while (IsRemoteCallPending(&g_iopBankLoadRpc)) {
-        if (D_eu_0025D6B8 == 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_rpcCollisionMessage);
         }
         PollIopCommands();
         SyncDataCache(0);
     }
-    w = CallRemoteService(&g_iopBankLoadRpc, 3, 1, g_iopChannel2Args, 8, &g_iopChannel2Result.result, 4, 0, 0);
-    v1 = g_iopChannel2Result.result;
-    if (w < 0) {
-        if (D_eu_0025D6B8 == 0) {
+    callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
+                                   2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), 0, 0);
+    result = g_soundBankLoadResult.result;
+    if (callResult < 0) {
+        if (g_iopDebugPrintsOff == 0) {
             PrintFormatted(g_bankLoadFailureMessages);
         }
-        g_soundBankLoadError = 0x106;
+        g_soundBankLoadError = SOUND_BANK_ERROR_RPC_FAILED;
         return 0;
     }
-    if ((u32)v1 == 0xFFFFFFFFu) {
+    if ((u32)result == IOP_RESULT_PENDING) {
         do {
             SyncDataCache(0);
-        } while ((u32)g_iopChannel2Result.result == 0xFFFFFFFFu);
+        } while (g_soundBankLoadResult.result == IOP_RESULT_PENDING);
     }
-    return g_iopChannel2Result.result;
+    return g_soundBankLoadResult.result;
 }

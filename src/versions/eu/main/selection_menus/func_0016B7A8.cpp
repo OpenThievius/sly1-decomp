@@ -1,27 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: Obj_16B7A8 fields f25C, f260 and f264 are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
-typedef void (*VFn_16B7A8)(void* self);
-struct Obj_16B7A8_eu { VFn_16B7A8* vtbl; u8 pad0[0x56C - 4]; s32 f56C; void* f570; s32 f574; };
+#include "pal_screen_element.h"
+// Opens or closes the selection caption (SetSelectionCaptionOpen in selection_menus.cpp). PAL: the
+// caption's open flag, object and sound are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
 
-void SetSelectionCaptionOpen(Obj_16B7A8_eu* self, s32 v)
+void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 open)
 {
-    s32 flag = (v != 0);
-    if (flag != (self->f56C == 0)) {
+    s32 opening = (open != 0);
+    if (opening != (self->open == 0)) {
         return;
     }
-    if (v != 0) {
-        SetCurrentObjectChoice((CurrentPlacedObject*)self->f570, ((CurrentPlacedObject*)self->f570)->choice, 0);
-        SetPadSelectFlags(1);
+    if (open != 0) {
+        SetCurrentObjectChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        if (self->f574 != 0) {
+        if (self->sound != 0) {
             StopStreamVoice();
-            self->f574 = 0;
+            self->sound = 0;
         }
-        ClearPadSelectFlags(1);
-        self->vtbl[15](self);
-        g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
+        self->vt->hide((ScreenElement*)self);
+        g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
     }
-    self->f56C = v;
+    self->open = open;
 }
-

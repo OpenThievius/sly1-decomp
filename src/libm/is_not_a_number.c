@@ -4,13 +4,14 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
-/* 1 if the float is a NaN (magnitude bits above 0x7F800000), else 0. */
+
+/* 1 if the float is a NaN (magnitude bits above infinity's), else 0. */
 s32 IsNotANumber(f32 x)
 {
     s32 bits;
 
     FLOAT_TO_BITS(bits, x);
-    bits &= 0x7FFFFFFF;
-    bits = 0x7F800000 - bits;
+    bits &= FLOAT_ABS_MASK;
+    bits = FLOAT_INFINITY_BITS - bits;
     return (u32)bits >> 31;
 }

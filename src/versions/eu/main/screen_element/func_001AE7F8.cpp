@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the flag field is at 0x570 (US 0x260).
-struct Obj_1AE7F8_eu { u8 pad[0x570]; s32 f570; };
+#include "pal_screen_element.h"
+// PAL: the flag is at 0x570 (US 0x260).
+void SetScreenElementMode(PalScreenElement* self, s32 mode);
 
-void SetScreenElementMode(Obj_1AE7F8_eu* self, s32 flag);
-
-void SetElementModeClearingFlag(Obj_1AE7F8_eu* self, s32 flag)
+// Sets the element's mode; hiding it also clears its flag (shown with the letterbox).
+void SetElementModeClearingFlag(PalCyclingGlyphElement* self, s32 mode)
 {
-    if (flag == 0) {
-        self->f570 = 0;
+    if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+        self->flag = 0;
     }
-    SetScreenElementMode(self, flag);
+    SetScreenElementMode(self, mode);
 }

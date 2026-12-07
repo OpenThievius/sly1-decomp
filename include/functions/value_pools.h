@@ -7,12 +7,11 @@
 #include "common.h"
 
 struct EntryPool;
+struct KeyedScriptValue;
 struct PoolEntryHeader;
-struct R11B008Key;
-struct TriplePayloadSlot;
 
-void InitEntryPool(EntryPool* p, s32 count, s32 size);
-void ShutDownEntryPool(EntryPool* p);
+void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount);
+void ShutDownEntryPool(EntryPool* pool);
 void* PopPoolFreeEntry(EntryPool* self);
 void* TakePoolEntry(EntryPool* self);
 void* GetPoolEntry(EntryPool* self, s32 index);
@@ -23,23 +22,23 @@ void* GetPoolEntryPayload(PoolEntryHeader* entry);
 PoolEntryHeader* GetPoolEntryHeader(u8* base);
 s32 IsPoolEntryUnmarked(void* payload);
 void MarkPoolEntryUsed(void* payload);
-void CopyKeyedValueChain(R11B008Key* a, R11B008Key* b, s32 c);
-R11B008Key* NewKeyedValue(void);
-void DestroyKeyedValue(R11B008Key* a);
-void* AcquireVectorAPayload(void);
+void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, s32 cloneMode);
+KeyedScriptValue* NewKeyedValue(void);
+void DestroyKeyedValue(KeyedScriptValue* node);
+f32* AcquireVectorAPayload(void);
 s32 AddRefVectorAPayload(void* payload);
 void ReleaseVectorAPayload(void* payload);
-void* AcquireMatrixPayload(void);
+f32* AcquireMatrixPayload(void);
 s32 AddRefMatrixPayload(void* payload);
 void ReleaseMatrixPayload(void* payload);
-void FreeMatrixPayload(void* item);
-void* AcquireVectorBPayload(void);
+void FreeMatrixPayload(void* payload);
+f32* AcquireVectorBPayload(void);
 s32 AddRefVectorBPayload(void* payload);
 void ReleaseVectorBPayload(void* payload);
-void* AcquirePairPayload(void);
+f32* AcquirePairPayload(void);
 s32 AddRefPairPayload(void* payload);
 void ReleasePairPayload(void* payload);
-TriplePayloadSlot* AcquireTriplePayload(void);
+f32* AcquireTriplePayload(void);
 s32 AddRefTriplePayload(void* payload);
 void ReleaseTriplePayload(void* payload);
 void InitPayloadPools(void);

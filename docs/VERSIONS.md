@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `us` | NTSC-U v1.00 | `SCUS_971.98` | 2002-08-24 | primary target |
 | `eu` | PAL v1.00, *Sly Raccoon* (En, Fr, De, Es, It) | `SCES_509.17` | 2002-11-27 | second target |
-| `may19` | E3 build 5-19D, prototype | `SCUS_971.98` | 2002-05-19 | recognised only: nothing is taken from it ([PROTOTYPE.md](PROTOTYPE.md)) |
+| `may19` | E3 build 5-19D, prototype | `SCUS_971.98` | 2002-05-19 | recognized only: nothing is taken from it ([PROTOTYPE.md](PROTOTYPE.md)) |
 
 Every checksum is in [`config/versions.json`](../config/versions.json). The US
 target is primary because it is the original release.
@@ -59,9 +59,9 @@ What makes PAL differ, from the first `differs` rows read one by one:
 - **Unsigned bytes.** PAL's string and character functions read `u8` where US reads `s8`.
   Where that changes a function's type, not only its body, the shared file declares the type
   for both: a version's unit starts with `#define VERSION_EU 1`, so the declaration can read
-  `#ifdef VERSION_EU` / `typedef u8 Letter_1AEA08;` / `#else` / `typedef s8 ...` / `#endif`
+  `#ifdef VERSION_EU` / `typedef u8 GlyphChar;` / `#else` / `typedef s8 ...` / `#endif`
   (src/main/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
-  `MovieStream` (src/main/movie_player.cpp) is a word longer in PAL, which the static initialiser
+  `MovieStream` (src/main/movie_player.cpp) is a word longer in PAL, which the static initializer
   GCC generates for that file needs, having no definition of its own to replace. That is the
   macro's one use: it never selects code, which is PAL's own definition's job.
 - **Other calls and arguments.** A call to a function only PAL has, or one more argument.
@@ -131,7 +131,7 @@ What stays `differs`, and why, from the last full check:
 |---|---:|---|
 | Literals and jump tables of functions PAL has no C for: strings translated, reordered or turned into ids, floats, cases elsewhere. PAL's message text is longer, so its strings straddle the US arrays' places (`D_002495C0`, `D_002497D8`, `D_00249838`): those are left to the disassembly, since filling a US label with whatever PAL bytes sit at its place would describe nothing | 9 | `D_00249428`, `D_00249CA0`, `D_0024A2D0`, `D_0024A7A0`, `D_0024B280`, `D_0024B660`, `D_0024CBD0`, `D_0024DB20`, `D_0024E600` |
 | One word that no global holds, or that needs another row's section: the pad word after `g_buildFrame` (PAL has 1 in it), the pointer to the literal `"ab"`, a method table slot that holds another method | 3 | `D_00261F70`, `D_002743A0` (every global of it is defined, but the literal `"ab"` moves with the rodata of `D_0024CBD0`), `D_0024B438` |
-| Objects a constructor fills in (`BoxStyle D_00262988`, `D_002629A8`): PAL's bytes there are static data, and a C++ object with a constructor has no initial value to write; a table PAL grew and moved (`D_0026A138`, the pause menu's rows and the pointers into them) | 2 | `D_00262718`, `D_00269CD8` |
+| Objects a constructor fills in (`BuiltFrameStyle D_00262988`, `D_002629A8`): PAL's bytes there are static data, and a C++ object with a constructor has no initial value to write; a table PAL grew and moved (`D_0026A138`, the pause menu's rows and the pointers into them) | 2 | `D_00262718`, `D_00269CD8` |
 | Grown tables inside labels the file includes from the disassembly (`INCLUDE_DATA`), which are not C | 2 | `D_00275940`, `D_00275B60` |
 | Tables PAL grew or laid out differently, whose extra words run into the next US globals: the clip planes (`D_002756B0`, two more planes, then `D_00275718`, `D_0027571C`, `D_00275728`) and a block of `game_progress`'s tables (`D_002623E4` to `D_00262474`). A definition needs PAL's own layout (its own label sizes), not US's labels filled with the bytes at their places, so they stay | 2 | `D_00275140`, `D_002623C0` |
 | Tables of hashes: about 30 `extern const` tables of `global_tables.cpp` hold other words (1,261), each a struct or hash list that needs PAL's value for every field; not defined yet | 1 | `D_00244F40` |
@@ -164,9 +164,13 @@ included labels equal PAL's too (the two retail images agree on them). Only 2 of
 differ inside an included label (`D_00275940`, `D_00275B60`, both tables PAL grew).
 
 Code and data only PAL has are named `func_eu_XXXXXXXX` and `D_eu_XXXXXXXX`, and reach that PAL
-address alone (`tools/check.py`). So is a datum both versions have when the tools cannot pair its
-PAL address with the US one (no paired code names both): the comment of the definition says
-which US datum it is.
+address alone (`tools/check.py`); a `D_eu_` global with a role has a readable name in
+`config/names/data.tsv` (docs/NAMING.md). A datum both versions have is written under its US name
+in PAL's definitions too. Where the tools cannot pair its PAL address with the US one (no paired
+code names both, or it moved against the pairs around it), `config/eu/data_map.tsv` pairs it by
+hand: the US address name, the PAL address and the evidence that the two are one datum (the same
+bytes, read by the same code). `tools/check.py` adds those pairs to the ones the code gives and
+lets them outrank them, so the bytes around a hand pair are placed from it as well.
 
 A function only PAL has (a `config/eu/map.tsv` row with `-` as its US name) is defined the same
 way, as `src/versions/eu/<shared file>/func_eu_XXXXXXXX.cpp`, in the shared file whose code it
@@ -177,7 +181,7 @@ it under that name, noted `only in PAL`.
 A function only PAL has can still be a US function's counterpart that the position pairing missed, because
 PAL's own changes (fields moved for its wide text, an extra call) changed its bytes too much.
 `tools/inventory.py` has a last step for these (`similar` in `config/eu/map.tsv`): the unpaired PAL
-functions between the PAL copies of a US function's paired neighbours are scored by instruction
+functions between the PAL copies of a US function's paired neighbors are scored by instruction
 similarity and shared callees, and a clear one-to-one match is paired. Such a counterpart is
 PAL's own definition of the US function, `src/versions/eu/<file>/<US function>.cpp`, like any
 other (PAL's func_eu_001AD800, 780 bytes, is US DrawSlidingGlyphElement, func_001ACAA8, 760

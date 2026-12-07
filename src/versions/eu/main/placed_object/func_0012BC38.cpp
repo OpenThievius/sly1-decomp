@@ -1,161 +1,179 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: case 54 reads its third value as a plain integer instead of calling func_001384A0, and cases 38, 45 and 47 are written apart.
-void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out)
+// PAL: case 54 (ANIM_EVENT_POST_CAPTION) reads its third value as a plain integer instead of calling ReadBufferedString, and cases 38, 45 and 47 are written apart.
+void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32* count, AnimEvent** out)
 {
-    AnimEvent* e;
+    AnimEvent* event;
     s32 i;
     s32 merged;
-    *count = ReadBufferedS8((BufferedStream*)r);
-    *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * 16);
+    *count = ReadBufferedS8(stream);
+    *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * sizeof(AnimEvent));
     for (i = 0; i < *count; i++) {
-        e = &(*out)[i];
-        e->kind = ReadBufferedS8((BufferedStream*)r);
-        if (flag) e->a0.f = (f32)ReadBufferedS16((BufferedStream*)r) * 0.016666668f;
-        switch (e->kind) {
-        case 44:
-        case 51:
-            ReadOptionalBufferedBlock((BufferedStream*)r, (u8**)&e->a8.i);
+        event = &(*out)[i];
+        // Each event: its kind, its time when the list is timed, and its kind's payload
+        event->kind = ReadBufferedS8(stream);
+        if (timed) event->time.f = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
+        switch (event->kind) {
+        case ANIM_EVENT_OPEN_KEY_RECORD:
+        case ANIM_EVENT_QUEUE_MOVIE:
+            ReadOptionalBufferedBlock(stream, (u8**)&event->firstArg.i);
             break;
-        case 0: {
-            SoundChoice t;
-            SoundChoice* g;
+        case ANIM_EVENT_PLAY_SOUND: {
+            SoundChoice choice;
+            SoundChoice* joined;
             s32 j;
-            s32 k;
-            AnimEvent* q;
+            s32 previous;
+            AnimEvent* earlier;
             merged = 0;
-            t.ids[0] = ReadBufferedS16((BufferedStream*)r);
-            t.target = ReadBufferedS16((BufferedStream*)r);
-            t.nearRange = ReadBufferedS32((BufferedStream*)r);
-            t.farRange = ReadBufferedS32((BufferedStream*)r);
-            t.baseVolume = ReadBufferedFloat((BufferedStream*)r);
-            t.pitch = ReadBufferedFloat((BufferedStream*)r);
-            t.startParam = ReadBufferedFloat((BufferedStream*)r);
-            t.count = 1;
-            t.cur = 0;
-            k = i - 1;
+            // A sound: its id joins the nearest earlier sound event at the same time and this
+            // event is dropped (dropped too, without its id, when that one already holds six)
+            choice.ids[0] = ReadBufferedS16(stream);
+            choice.target = ReadBufferedS16(stream);
+            choice.nearRange = ReadBufferedS32(stream);
+            choice.farRange = ReadBufferedS32(stream);
+            choice.baseVolume = ReadBufferedFloat(stream);
+            choice.pitch = ReadBufferedFloat(stream);
+            choice.startParam = ReadBufferedFloat(stream);
+            choice.count = 1;
+            choice.cur = 0;
+            // Search back for that earlier event
+            previous = i - 1;
             do {
-                j = k;
+                j = previous;
                 goto test;
-            ins:
-                g->ids[g->count++] = t.ids[0];
+            join:
+                joined->ids[joined->count++] = choice.ids[0];
                 goto done;
             } while (0);
         test:
-            q = &(*out)[j];
-            if (q->a0.f != e->a0.f) goto done;
+            earlier = &(*out)[j];
+            if (earlier->time.f != event->time.f) goto done;
             if (j < 0) goto done;
-            if (q->kind != 0) {
+            if (earlier->kind != ANIM_EVENT_PLAY_SOUND) {
                 j--;
                 goto test;
             }
             *count = *count - 1;
-            i = k;
+            i = previous;
             merged = 1;
-            g = (SoundChoice*)q->a8.i;
-            if (g->count < 6) goto ins;
+            joined = (SoundChoice*)earlier->firstArg.p;
+            if (joined->count < 6) goto join;
         done:
             if (!merged) {
-                e->a8.i = (s32)AllocateFrontMemory(0x28);
-                *(SoundChoice*)e->a8.i = t;
+                event->firstArg.p = AllocateFrontMemory(sizeof(SoundChoice));
+                *(SoundChoice*)event->firstArg.p = choice;
             }
             break;
         }
-        case 4:
-        case 7:
-            F32(e->a8.i) = (f32)ReadBufferedS16((BufferedStream*)r) * 0.016666668f;
-            F32(e->aC.i) = ReadBufferedFloat((BufferedStream*)r);
+        case ANIM_EVENT_SET_TIME_AND_SPEED:
+        case ANIM_EVENT_SET_TIME_AND_SPEED_2:
+            event->firstArg.f = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
+            event->secondArg.f = ReadBufferedFloat(stream);
             break;
-        case 19:
-        case 20:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
-            e->aC.i = ReadBufferedU8((BufferedStream*)r);
+        case ANIM_EVENT_SCRIPTED_ON:
+        case ANIM_EVENT_SCRIPTED_OFF:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedU8(stream);
             break;
-        case 16:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
-            H0(e->aC.i) = ReadBufferedS8((BufferedStream*)r);
-            H2(e->aC.i) = ReadBufferedS8((BufferedStream*)r);
+        case ANIM_EVENT_SET_COLLIDER_ANCHORS:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.h.lo = ReadBufferedS8(stream);
+            event->secondArg.h.hi = ReadBufferedS8(stream);
             break;
-        case 21:
-        case 23:
-            e->a8.i = (s32)AllocateZeroedFrontMemory(0xC);
-            ((EventAttachmentDrive*)e->a8.i)->owner = ReadBufferedS16((BufferedStream*)r);
-            ((EventAttachmentDrive*)e->a8.i)->f4 = ReadBufferedFloat((BufferedStream*)r);
-            ((EventAttachmentDrive*)e->a8.i)->f8 = ReadBufferedFloat((BufferedStream*)r);
+        case ANIM_EVENT_DRIVE_POSITION:
+        case ANIM_EVENT_DRIVE_ROTATION:
+            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventAttachmentDrive));
+            ((EventAttachmentDrive*)event->firstArg.p)->owner = ReadBufferedS16(stream);
+            ((EventAttachmentDrive*)event->firstArg.p)->minimum = ReadBufferedFloat(stream);
+            ((EventAttachmentDrive*)event->firstArg.p)->maximum = ReadBufferedFloat(stream);
             break;
-        case 25:
-        case 26:
-            H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
-            e->aC.i = (s32)AllocateZeroedFrontMemory(0x14);
-            ((FadeRequest*)e->aC.i)->kind = 1;
-            ((FadeRequest*)e->aC.i)->f08 = ReadBufferedS16((BufferedStream*)r);
-            ((FadeRequest*)e->aC.i)->f0C = -1;
-            ((FadeRequest*)e->aC.i)->flags = 0;
-            ((FadeRequest*)e->aC.i)->text = (u8*)AllocateZeroedFrontMemory(0x20);
-            ReadBufferedStreamBytes((BufferedStream*)r, 0x20, ((FadeRequest*)e->aC.i)->text);
+        case ANIM_EVENT_SCREEN_FADE:
+        case ANIM_EVENT_FADE_SKIP:
+            event->firstArg.h.lo = ReadBufferedS16(stream);
+            event->secondArg.p = AllocateZeroedFrontMemory(sizeof(FadeRequest));
+            // A level load: the fade request to the arrival key, with its 32 bytes of text
+            ((FadeRequest*)event->secondArg.p)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+            ((FadeRequest*)event->secondArg.p)->arrivalKeyA = ReadBufferedS16(stream);
+            ((FadeRequest*)event->secondArg.p)->arrivalKeyB = -1;
+            ((FadeRequest*)event->secondArg.p)->flags = 0;
+            ((FadeRequest*)event->secondArg.p)->text = (u8*)AllocateZeroedFrontMemory(0x20);
+            ReadBufferedStreamBytes(stream, 0x20, ((FadeRequest*)event->secondArg.p)->text);
             break;
-        case 27:
-            e->a8.i = ReadBufferedU8((BufferedStream*)r);
-            e->aC.i = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_LEVEL_EXIT:
+            event->firstArg.i = ReadBufferedU8(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
             break;
-        case 28:
-            e->a8.i = (s32)AllocateZeroedFrontMemory(0x10);
-            ((EventObjectPair*)e->a8.i)->animationId = ReadBufferedS16((BufferedStream*)r);
-            ((EventObjectPair*)e->a8.i)->targetId = ReadBufferedS16((BufferedStream*)r);
-            F32(((EventObjectPair*)e->a8.i)->f8) = ReadBufferedFloat((BufferedStream*)r);
-            ((EventObjectPair*)e->a8.i)->fC = ReadBufferedFloat((BufferedStream*)r);
+        case ANIM_EVENT_START_ANIMATION:
+            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventObjectPair));
+            ((EventObjectPair*)event->firstArg.p)->animationId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->targetId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->startTime = ReadBufferedFloat(stream);
+            ((EventObjectPair*)event->firstArg.p)->speed = ReadBufferedFloat(stream);
             break;
-        case 37:
-            H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
-            H2(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_PAD_RECORD_PATTERN:
+            event->firstArg.h.lo = ReadBufferedS16(stream);
+            event->firstArg.h.hi = ReadBufferedS16(stream);
             break;
-        case 38:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
-            e->aC.i = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_NOTIFY_OBJECT:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
             break;
-        case 6: case 12: case 13: case 17: case 18: case 22: case 24:
-        case 29: case 30: case 31: case 32: case 35: case 36: case 39:
-        case 41: case 59:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_CHOOSE_STEP_STATE:
+        case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
+        case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER:
+        case ANIM_EVENT_FREEZE_ATTACHMENT:
+        case ANIM_EVENT_RELEASE_ATTACHMENT:
+        case ANIM_EVENT_UNDRIVE_POSITION:
+        case ANIM_EVENT_UNDRIVE_ROTATION:
+        case ANIM_EVENT_SCALE_ON:
+        case ANIM_EVENT_SCALE_OFF:
+        case ANIM_EVENT_MORPHS_ON:
+        case ANIM_EVENT_MORPHS_OFF:
+        case ANIM_EVENT_APPLY_TRACK_POSITION:
+        case ANIM_EVENT_APPLY_TRACK_ROTATION:
+        case ANIM_EVENT_MARKER:
+        case ANIM_EVENT_OBJECT_CALLBACK:
+        case ANIM_EVENT_BIND_ENTRY_QUEUE:
+            event->firstArg.i = ReadBufferedS16(stream);
             break;
-        case 40:
-            e->a8.i = ReadBufferedU16((BufferedStream*)r);
+        case ANIM_EVENT_SCRIPT_EVENT:
+            event->firstArg.i = ReadBufferedU16(stream);
             break;
-        case 45:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
-            e->aC.i = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_SELECT_VALUE_ENTRY:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
             break;
-        case 47:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
-            e->aC.i = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_DESTROY_STATE_WALKER:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
             break;
-        case 48:
-            e->a8.i = (s32)AllocateZeroedFrontMemory(0x10);
-            ((EventObjectPair*)e->a8.i)->animationId = ReadBufferedS16((BufferedStream*)r);
-            ((EventObjectPair*)e->a8.i)->targetId = ReadBufferedS16((BufferedStream*)r);
-            ((EventObjectPair*)e->a8.i)->f8 = ReadBufferedS16((BufferedStream*)r);
-            ((EventObjectPair*)e->a8.i)->fC = ReadBufferedFloat((BufferedStream*)r);
+        case ANIM_EVENT_SEND_REQUEST:
+            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventObjectPair));
+            ((EventObjectPair*)event->firstArg.p)->animationId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->targetId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->linkedId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->speed = ReadBufferedFloat(stream);
             break;
-        case 9:
-        case 10:
-            e->a8.i = ReadBufferedS16((BufferedStream*)r);
-            F32(e->aC.i) = ReadBufferedFloat((BufferedStream*)r);
+        case ANIM_EVENT_SHOW_OBJECT:
+        case ANIM_EVENT_HIDE_OBJECT:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.f = ReadBufferedFloat(stream);
             break;
-        case 46:
-        case 52:
-            H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
-            H2(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
-            H0(e->aC.i) = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_CREATE_STATE_WALKER:
+        case ANIM_EVENT_RESIZE_CAPTIONS:
+            event->firstArg.h.lo = ReadBufferedS16(stream);
+            event->firstArg.h.hi = ReadBufferedS16(stream);
+            event->secondArg.h.lo = ReadBufferedS16(stream);
             break;
-        case 54:
-            H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
-            H2(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
-            e->aC.i = ReadBufferedS16((BufferedStream*)r);
+        case ANIM_EVENT_POST_CAPTION:
+            event->firstArg.h.lo = ReadBufferedS16(stream);
+            event->firstArg.h.hi = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
             break;
-        case 5:
-        case 33:
-        case 57:
-        case 58:
-            F32(e->a8.i) = ReadBufferedFloat((BufferedStream*)r);
+        case ANIM_EVENT_SET_SPEED:
+        case ANIM_EVENT_START_TIMER:
+        case ANIM_EVENT_SET_WORLD_VALUE:
+        case ANIM_EVENT_SET_WORLD_VALUE_TARGET:
+            event->firstArg.f = ReadBufferedFloat(stream);
             break;
         }
     }

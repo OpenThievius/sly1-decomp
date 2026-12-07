@@ -18,7 +18,7 @@ haifa-sched.c's schedule_block:
 - the priority of an insn is its longest path to the end of the block: its own cost with no
   dependents, else the maximum over them of the link's cost plus theirs; a link costs the
   producer's result latency, or 1 for an anti or output dependence (mips' ADJUST_COST) or when
-  the consumer is not a recognised insn (a USE);
+  the consumer is not a recognized insn (a USE);
 - the ready list starts with the insns that depend on nothing, and is sorted each cycle (best
   last) by rank_for_schedule: higher priority; then the smaller register weight (sets and
   clobbers minus REG_DEAD and REG_UNUSED notes, before sched1 removes the deaths); then the class

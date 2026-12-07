@@ -68,7 +68,7 @@ max.s`: a dead constant, a dead load, and out->z read back right after it was st
 - **Registers by widened lifetimes.** block_alloc first tries each quantity's life widened by
   one insn at each end (INSN_SCHEDULING). With only the copy before the test and the z store in
   the arms, sched1 issues `li 3` beside the `lq` and the TImode copy's widened life covers the
-  `lw`'s: f2220 takes v1, the constant a0. With `*out = v150; out->z = z;` before the test, the
+  `lw`'s: f2220 takes v1, the constant a0. With `*out = velocity; out->z = z;` before the test, the
   `lw` waits for the swc1, the copy's widened life ends before it, and f2220 takes v0, the
   constant v1, as retail. With the copy in each arm, the test block holds only the lw and the
   li, and the li (shorter span) is placed first, in v0.
@@ -88,7 +88,7 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
 - **No tie when the constant is not local.** A pseudo live in more than one block has
   `reg_qty` -1, and combine_regs refuses it. With the multiplier a pseudo live over the whole
   loop that gets no hard register (all nine saved registers already taken, like the constant
-  loop.c hoists in func_001CF158), reload rematerialises its REG_EQUIV constant into a reload
+  loop.c hoists in func_001CF158), reload rematerializes its REG_EQUIV constant into a reload
   register just before the multiply, and the product is a quantity of its own: retail's
   `li v0; mult a0` and, after it, retail's base in v1, count in v0 and counter in a1.
 - **Why loop.c did not hoist ours.** The outer loop had 85 insns at the loop pass, over the
@@ -101,7 +101,7 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
   with breaks, the break folded into the condition: stmt.c's expand_end_loop rotates them all
   the same way, and jump.c's first pass deletes the label between the two tests).
 - **Retail's form: a named size.** `s32 axisSize = 0x1800;` before the loop, multiplied by the
-  axis (`buf1AD8 + axis * axisSize`), as the same file's AddColliderToSweepAxes keeps its
+  axis (`sweepAxes + axis * axisSize`), as the same file's AddColliderToSweepAxes keeps its
   stride in a named local. The middle loop counts down with `for (k = count * 2; --k > 0; p++)`:
   its `sll a1,v0,1; addiu a1,a1,-1` sets the counter itself, where `k = count * 2 - 1` puts the
   doubled count in a temporary that local-alloc ties to the loaded count.
@@ -171,7 +171,7 @@ each read off the diff's registers (2026-11-09):
   global-alloc priority above the inner loop's link pointer: the two swapped s0 and s1 (and
   every reference to them in the inner loop differed). An index loop (`seg[j]`, j < got) is
   not it: loop.c turns it into a counted loop with no top compare.
-- **A pointer initialised with a sum keeps the source order** (see "The operand order of an
+- **A pointer initialized with a sum keeps the source order** (see "The operand order of an
   address sum"): retail's `addu a0,a0,v0` (base first, into the base's register) is
   `SpanOther* other = &set->others[l->other]; if (other->flags & 0x100)`; the member read
   straight off the element (`set->others[l->other].flags`) puts the index first.
@@ -335,7 +335,7 @@ differed (37.4%).
 
 ### A break with a body: the copied exit test enters the loop from outside (PAL func_001366A0, matched 2026-11-13)
 
-PAL's DrawTextPanel cuts a copied lines record at the line being typed:
+PAL's DrawBinocucomScreen cuts a copied lines record at the line being typed:
 `for (i = 1; i < lines.count; i++) if (at < lines.lines[i].start) { lines.count = i; lines.height
 = i * h; break; }`. stmt.c rolls the `if` with its body into the exit test, jump.c copies the
 test before NOTE_INSN_LOOP_BEG (retail's peeled `i = 1`, its height stored unmultiplied), and the
@@ -376,7 +376,7 @@ early exits at the head and only the continuation test at the bottom.
 
 ### The 30-insn window of the roll, and a record taken by index (func_0019A6A8)
 
-ControlC17Collider checks three dials in a loop: each marker's walker must have no target key
+ControlVaultDials checks three dials in a loop: each marker's walker must have no target key
 (-1) and its current key must equal one digit of the code (`c - 0x390 == code / 100 % 10`,
 `code *= 10` per dial); all three matching completes the lock, any mismatch goes on to the step
 queue. Retail lays the loop out as: entry jump into the body; the increment and `i < 3` test at
@@ -403,7 +403,7 @@ by loop.c), the marker pointer is set in the entry jump's delay slot, after them
   loop phony and moves nothing (-1 and 100 stay in the loop, &t takes a saved register).
 - **A record by index.** A walking `m++` pointer is set where its statement is, before loop.c's
   moved constants; retail's comes after them, which is where loop.c puts a reduced giv's
-  initialisation. `ProgressMarker* m = &markers[i];` at the top of the body (4 insns more, still 29
+  initialization. `VaultDial* m = &markers[i];` at the top of the body (4 insns more, still 29
   in the window) gives that, where `markers[i].walker` at each call (twice the multiply) breaks
   the window.
 - **The key.** `s32 key = target; if (key == -1) key = cur;` makes key's pseudo the target
@@ -453,17 +453,17 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 
 ### A reference's address reused across a test: read the vector at its use (func_00199698)
 
-- **What retail shows.** `UpdateNumberedItem` tests the squared distance between `target->v140`
-  and `self->v140`, and after the test passes `&target->v140` and `&self->v140` to calls.
+- **What retail shows.** `UpdateClueBottle` tests the squared distance between `target->worldPos`
+  and `self->worldPos`, and after the test passes `&target->worldPos` and `&self->worldPos` to calls.
   Retail forms `self + 320` before the test (`addiu s2,s0,320`, kept for the second call), but
   `target + 320` only after it (`addiu a2,a0,320` beside the call's other argument moves). Ours
   formed both before the test, which also moved the `mul.s` and the `vsub` out of the
   `c.lt.s` nop and the branch's fall-through (89.1%).
 - **Mechanism.** `Vu0::Q(x)` (like `Vec::Of`, `Set`) takes `x` by reference: after inlining,
   the parameter is a pseudo set to `(plus target 320)` in the test's block. CSE, following the
-  branch into the next block, finds the call's `&target->v140` equal to that pseudo and reuses
+  branch into the next block, finds the call's `&target->worldPos` equal to that pseudo and reuses
   it, so the address is computed once, before the test, and sched1 orders the block around it.
-  A read written `*(const u128*)&target->v140` at the use is a plain `mem` with the sum inside
+  A read written `*(const u128*)&target->worldPos` at the use is a plain `mem` with the sum inside
   it: no register holds the sum, so the call's address is expanded afresh where it is used.
 - **The form.** The read side of the rule `Set`'s comment in include/vu0.h gives for stores
   (`*(u128*)&v = x` at the use): where retail forms an address afresh for a call after the
@@ -474,7 +474,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 ### A loop test's reference pseudo, hoisted by PRE, takes a saved register (func_001C8590)
 
 Read from the -dj/-dF/-dG/-dl dumps (2026-11-10). `BuildAgentPath` walks a point toward the
-goal while it is still within reach of the agent (`while (IsNearPoint(c, self->v140, reach))`,
+goal while it is still within reach of the agent (`while (IsNearPoint(c, self->worldPos, reach))`,
 the test at the bottom, the body calling `SnapPointToOwnerGraph(f928, &c, &c)`). Ours was 12
 bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, and the clock's
 `lui` twice (retail keeps it in `s8` from before the first branch).
@@ -484,7 +484,7 @@ bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, an
   branch back into the body, so the call's `&c` arguments become that pseudo; PRE then
   hoists it, loop-invariant, into the preheader. Live across the loop's call, it takes a
   saved register, and the clock's high part (PRE's pseudo from the entry block to the end,
-  the lowest priority of all) gets none: reload rematerialises the `lui` at both reads.
+  the lowest priority of all) gets none: reload rematerializes the `lui` at both reads.
 - **Not loop.c.** The loop is "phony" in the .loop dump; nothing there moved it.
 - **The form.** Pass the points to the test as `Vu0::Vec` values (`Vu0::Vec::Of(c)`) with the
   helper over Vec: CSE's table then has no register holding `&c` at the body, the body
@@ -543,7 +543,7 @@ Observed in the `.rtl`, `.cse` and `.lreg` dumps of func_001C3C98 (three accesse
 - **Index first means no pointer local.** An address expanded as an inline's reference argument
   or inside a memory reference (`Vu0::Q(c->end[end].v10)`, `Vec::Of`, `*(Vu0::Vec*)&...`) is
   `(plus index c)`, retail's `addu v0, v1, a1`. A reference or pointer local
-  (`ContactEnd03& e = c->end[end]`) folds `&c->end[end]` into pointer arithmetic: `(plus c index)`.
+  (`ContactEnd& e = c->end[end]`) folds `&c->end[end]` into pointer arithmetic: `(plus c index)`.
 - **CSE never reuses a user variable's address for a later one.** Q's and Of's reference
   parameter is a user variable; a later equal sum (a cast's temporary, or another Q) stays an add
   of its own (three Qs: three adds). reload_cse then turns each later add into `move`, the copy
@@ -573,7 +573,7 @@ by one), 2026-11-10:
 - **`(self->stack + i)->key` adds the index first.** The reference is an INDIRECT_REF, whose
   address is expanded with EXPAND_SUM, which puts the constant outside:
   `(plus (plus (mult i 16) self) 980)`. Nothing is invariant, loop.c reduces the address to a
-  giv initialised in the preheader after the entry test, and the entry test's count dies in
+  giv initialized in the preheader after the entry test, and the entry test's count dies in
   the copy for the loop (`lw v1; blez v1; ... move a0,v1; addiu v1,s1,980`), retail's code.
   The rotated first test still reads `980(s1)`: CSE folds i = 0.
 - **Two pointers from one base, copied: an inline's parameters.** Retail's `addu a0,s0,s1;
@@ -781,7 +781,7 @@ source's shape, not in a pass's tie:
 
 - **The field's type.** Retail reads a 2-bit field at bits 30-31 of the doubleword at 0x2C8 as
   `ld; dsll 2; dsra32; andi 3` and stores it as the doubleword's `ld; and; or; sd`. A `u64 : 2`
-  field reads as `dsrl 30` instead; a `u32 : 2` field in the same union (as bits24, read with
+  field reads as `dsrl 30` instead; a `u32 : 2` field in the same union (as visibilityMaskMode, read with
   `dsll 8; dsra32; andi 3` by func_00125138) gives retail's extraction, a 32-bit field taken out
   of a 64-bit word, and the same doubleword stores. The written-out read `(s32)((s64)flags << 2
   >> 32) & 3` gives the same instructions but is an expression of its own: sched1 raised its `ld`
@@ -878,15 +878,15 @@ unused entry, a `default`, a copy of the shift in each case.
 ### An end pointer, a switch and a reread argument: a kind loop's size (func_00185F48)
 
 Matched 2026-11-10. The function walks each contact's two ends and carries each end's point into
-the world, with a part's frame or, for some kinds, from the part's centre along the normal.
+the world, with a part's frame or, for some kinds, from the part's center along the normal.
 The near miss (indexing `c->end[e]` in every statement, nested ifs for kinds 4 to 6) was 376
 bytes against 348. Three source properties gave retail's code:
 
-- **A pointer to the end, `ContactEnd03* end = &c->end[e];`.** Under `if (e == 0)` CSE records
+- **A pointer to the end, `ContactEnd* end = &c->end[e];`.** Under `if (e == 0)` CSE records
   e = 0 (record_jump_equiv) and folds `&c->end[e].v20` to c + 32, so our end-0 calls used fixed
   addresses from c. CSE does not refold the value of a register already set from e, so through
   `end` the end-0 arm keeps `end + 32` and `end + 16`, and loop.c gives each call site its own
-  pair of reduced registers (retail's s4/s5, initialised as copies of s2/s3). With this the
+  pair of reduced registers (retail's s4/s5, initialized as copies of s2/s3). With this the
   constants 7 and 9 also stayed in their arm (loaded with `li v1` before each compare) instead
   of being hoisted into s7/s8.
 - **A switch for end 0: `case 4: case 5: case 6:` and a default.** The compare tree tests the
@@ -900,21 +900,21 @@ bytes against 348. Three source properties gave retail's code:
   the load is gone (344 bytes), and its reference also gives the end pointer s0 and the contact
   s1, as retail has them.
 
-The last difference was the MulAddX's operand order: retail loads the centre (`lqc2 $vf3`)
+The last difference was the MulAddX's operand order: retail loads the center (`lqc2 $vf3`)
 before the weight's slot store and the normal after it. An inline call's plain memory operands
-are copied after its nested inline calls, so `Vu0::Q(part->v140)` came after the Scalar; naming
-the centre as a local just before the statement (`u128 centre = Vu0::Q(part->v140);`) loads it
+are copied after its nested inline calls, so `Vu0::Q(part->worldPos)` came after the Scalar; naming
+the center as a local just before the statement (`u128 center = Vu0::Q(part->worldPos);`) loads it
 first and gives retail's VU registers. The Vu0::Vec form (Vec::Of, Vec::Scalar) loads both
 vectors before the slot and does not match.
 
 ### A flags word PRE shares that retail reloads (func_00187F40, unsolved)
 
-Read from the -dG dump (2026-11-10). The contact dispatcher reads `p->flags538` into a local at
-the top of its loop body and tests its bits, then reads `p->flags538` again in the sweep tests
+Read from the -dG dump (2026-11-10). The contact dispatcher reads `p->colliderFlags` into a local at
+the top of its loop body and tests its bits, then reads `p->colliderFlags` again in the sweep tests
 and for the `|=` after a swept call. PRE (gcse.c) finds those reads redundant with the first
 load ("PRE: redundant insn 130 (expression 1)", a copy of the load's register at the end of bb 1
 and loads inserted after each call), so ours keeps the word in a register and is 12 bytes
-short. Retail reloads it at each of those reads, but reuses `other->flags538`, loaded before
+short. Retail reloads it at each of those reads, but reuses `other->colliderFlags`, loaded before
 the bit-47/56 test, at the first sweep's bit-40 test. GCSE does not hash a MEM's alias set
 here (`-fstrict-aliasing` is off), so only a memory set in a block between the two loads
 (mem_set_in_block: a store or a call) or another address expression for the later reads would
@@ -924,7 +924,7 @@ is spilled at 4(sp) with 0(sp) unused, a sign of another frame object in the ori
 
 What a second look ruled out (w15, 2026-11-10, gcse.c and lcm.c of GCC 2.95.3):
 
-- **The reuse is a variable.** `u64 g = other->flags538;` read before the bit-47/56 test (not
+- **The reuse is a variable.** `u64 g = other->colliderFlags;` read before the bit-47/56 test (not
   inside it) and tested at the first sweep's bit-40 test gives retail's `ld a1` in that test's
   delay slot and the reuse (152 lines differ, from 176). Every other read is a reload in retail.
 - **No memory set explains the rest.** 2.95's PRE is lazy code motion over ANTLOC and TRANSP
@@ -933,7 +933,7 @@ What a second look ruled out (w15, 2026-11-10, gcse.c and lcm.c of GCC 2.95.3):
   where that reaches a deleted one. A store or call between the top load and the sweep only
   moves the source: the sweep's own load then feeds the second sweep and the tail (an asm
   memory clobber, as a diagnostic, gives 812 bytes with those reads shared again). Retail needs
-  the reads of p->flags538 after the top, and other's at the second sweep and the tail, to be
+  the reads of p->colliderFlags after the top, and other's at the second sweep and the tail, to be
   separate expressions or not anticipated at all.
 - **The same expression every time.** expr_equiv_p compares the address register, the mode and
   the alias set. A copy of p (CSE's canon_reg keeps the loop variable; gcse's cprop replaces the
@@ -1038,7 +1038,7 @@ func_001D36F0 (2026-11-10, src/main/player_request.cpp):
 ### A constant passed through an inline is no pseudo for cse2 to copy (func_0016BEA0)
 
 Read from calls.c, integrate.c and cse.c with `-dt -dL -dS -dl` dumps (2026-11-10,
-DrawGridSelector, src/main/selection_menus.cpp):
+DrawMovieSelector, src/main/selection_menus.cpp):
 
 - **Retail's sign.** `lui/ori/mtc1 $f12` for the push's 1.3 after GetFontById, a second
   `lui/ori/mtc1 $f27` for the loop's 1.3, and `mov.s $f13,$f12` in the call's delay slot. Ours
@@ -1116,7 +1116,7 @@ combine.c (try_combine, find_split_point) and cse.c (make_regs_eqv) with `-dc -d
 
 - The mulsi3 expander always emits mulsi3_mult3_r5900, a PARALLEL with three clobber pseudos,
   which regclass gives GR for the product ("GR_REGS or none" in the `.lreg`): three-operand.
-  Only an insn that combine *re-recognises from the bare SET* (the mult's SET without its
+  Only an insn that combine *re-recognizes from the bare SET* (the mult's SET without its
   clobbers) matches mulsi3_internal first ("=l" only, `mult\t%1,%2`), and reload's output
   copy is the mflo that sched2 delays. combine builds that bare SET when the mult (i2) is
   substituted into a later insn (i3) by the normal path. It keeps the PARALLEL, clobbers and
@@ -1208,7 +1208,7 @@ frame); four changes matched it:
   copy of `dist` (the cheaper equal register) whose use CSE replaces with `dist`; the second 150
   finds that pseudo still holding 150 after `dist` changed, so it is read through it and the copy
   stays. Written `* dist` in the first line, or height first, there is no copy (the 150s are
-  `dist` itself); the else arm, off CSE's path from the initialisation, loads 150 afresh.
+  `dist` itself); the else arm, off CSE's path from the initialization, loads 150 afresh.
 - Also: the first aim term as `Vu0::Vec::Of(cam->f40).q` puts the load before the height's slot
   store (an inline call, integrate.c's first pass; above, "A weighted sum's operands in insn
   order"), so the fA0 load after it anti-depends on the store, the store keeps its place before
@@ -1262,7 +1262,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
 
 ### A case that seems to store the compare's register: reorg's redundant constant (func_001E8A50)
 
-The keyed cone agent's state hook (src/main/warp_menu.cpp) was 8 bytes long. Read from cse.c
+The keyed cone guard's state hook (src/main/warp_menu.cpp) was 8 bytes long. Read from cse.c
 and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 
 - **The size was a wrong constant.** In its inner switch, retail's case 0x2DA is `b S; li s3,2`,

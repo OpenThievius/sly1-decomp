@@ -1,131 +1,128 @@
 // SPDX-License-Identifier: CC0-1.0
-// Reads the next character of a text, first applying the markup codes before it (~colour, &font, ^size).
+#include "pal_text_reader.h"
+// Reads the next character of a text, first applying the markup codes before it (~color, &font,
+// ^size) unless the reader is plain.
 
-struct Font_eu_15DF58 { u8 pad0[8]; s32 f8; u8 pad1[0x38]; f32 f44; f32 f48; };
-struct Rgba_eu_15DF58 { u8 r, g, b, a; };
-struct Text_eu_15DF58 {
-    s32 kind; s32 f4; u8* cur;
-    Font_eu_15DF58* font;
-    Font_eu_15DF58* base;
-    u8 pad14[4];
-    Font_eu_15DF58 own;
-    u8 pad64[0xA0 - 0x18 - sizeof(Font_eu_15DF58)];
-    s32 fA0;
-    Rgba_eu_15DF58 colour;
-    Rgba_eu_15DF58 tint;
-    Rgba_eu_15DF58 deftint;
-    Rgba_eu_15DF58 fontcol;
-    s32 done;
-};
+s32 PeekTextReaderChar(PalTextReader* self, s32 i);
+u8* AdvanceTextReader(PalTextReader* self, s32 n);
 
-s32 PeekTextReaderChar(Text_eu_15DF58* t, s32 i);
-void AdvanceTextReader(Text_eu_15DF58* t, s32 n);
-s32 IsWideCharDigit(s32 c);
-void CopyFont(Font_eu_15DF58* src, Font_eu_15DF58* dst);
-void PopFontScale(Font_eu_15DF58* f);
-void PushFontScale(Font_eu_15DF58* f, f32 x, f32 y);
-
-s32 ReadTextCharAnyWidth(Text_eu_15DF58* t)
+// Skips n characters: AdvanceTextReader called as a function without a result, which this
+// function never reads.
+static inline void SkipTextChars(PalTextReader* self, s32 n)
 {
-    s32 done = t->done;
+    ((void (*)(PalTextReader*, s32))AdvanceTextReader)(self, n);
+}
+s32 IsWideCharDigit(s32 c);
+
+s32 ReadTextCharAnyWidth(PalTextReader* self)
+{
+    // A plain reader takes every character as it is
+    s32 done = self->plain;
     while (!done) {
-        s32 c = PeekTextReaderChar(t, 0);
-        switch (c) {
+        s32 ch = PeekTextReaderChar(self, 0);
+        switch (ch) {
+        // A color code: six hex digits, halved to the GS's range; "~." takes the default color
+        // back, "~~" gives a '~', and an unfinished code resets the font and color and gives
+        // the '~'
         case '~':
-            if (PeekTextReaderChar(t, 1) == c) {
-                AdvanceTextReader(t, 1);
+            if (PeekTextReaderChar(self, 1) == ch) {
+                SkipTextChars(self, 1);
                 done = 1;
-            } else if (PeekTextReaderChar(t, 1) == '.') {
-                t->tint = t->deftint;
-                t->colour = t->tint;
-                AdvanceTextReader(t, 2);
+            } else if (PeekTextReaderChar(self, 1) == '.') {
+                self->baseColor = self->defaultColor;
+                self->color = self->baseColor;
+                SkipTextChars(self, 2);
             } else {
                 s32 i = 1;
-                u32 v = 0;
-                s32 d = PeekTextReaderChar(t, 1);
-                while (d != 0 && i < 7) {
-                    if ((u16)(d - '0') < 10) {
-                        d = d - '0';
-                    } else if ((u16)(d - 'A') < 6) {
-                        d = d - 'A' + 10;
-                    } else if ((u16)(d - 'a') < 6) {
-                        d = d - 'a' + 10;
+                u32 rgb = 0;
+                s32 digit = PeekTextReaderChar(self, 1);
+                while (digit != 0 && i < 7) {
+                    if ((u16)(digit - '0') < 10) {
+                        digit = digit - '0';
+                    } else if ((u16)(digit - 'A') < 6) {
+                        digit = digit - 'A' + 10;
+                    } else if ((u16)(digit - 'a') < 6) {
+                        digit = digit - 'a' + 10;
                     } else {
                         break;
                     }
-                    v = v * 16 + d;
+                    rgb = rgb * 16 + digit;
                     i++;
-                    d = PeekTextReaderChar(t, i);
+                    digit = PeekTextReaderChar(self, i);
                 }
                 if (i >= 7) {
-                    t->tint.r = (((v >> 16) & 0xFF) + 1) >> 1;
-                    t->tint.g = (((v & 0xFF00) >> 8) + 1) >> 1;
-                    t->tint.b = ((v & 0xFF) + 1) >> 1;
-                    t->colour = t->tint;
-                    AdvanceTextReader(t, 7);
+                    self->baseColor.r = (((rgb >> 16) & 0xFF) + 1) >> 1;
+                    self->baseColor.g = (((rgb & 0xFF00) >> 8) + 1) >> 1;
+                    self->baseColor.b = ((rgb & 0xFF) + 1) >> 1;
+                    self->color = self->baseColor;
+                    SkipTextChars(self, 7);
                 } else {
-                    t->font = t->base;
-                    t->colour = t->deftint;
+                    self->font = self->defaultFont;
+                    self->color = self->defaultColor;
                     done = 1;
                 }
             }
             break;
+        // A font change by a digit key, scaled to the default font's line height; "&." takes the
+        // default font back, "&&" gives a '&', anything else gives the '&'
         case '&':
-            if (PeekTextReaderChar(t, 1) == c) {
-                AdvanceTextReader(t, 1);
+            if (PeekTextReaderChar(self, 1) == ch) {
+                SkipTextChars(self, 1);
                 done = 1;
-            } else if (PeekTextReaderChar(t, 1) == '.') {
-                t->font = t->base;
-                t->colour = t->tint;
-                t->fA0 = 1;
-                AdvanceTextReader(t, 2);
-            } else if (IsWideCharDigit(PeekTextReaderChar(t, 1))) {
-                Font_eu_15DF58* f = (Font_eu_15DF58*)FindFontByKeyChar(PeekTextReaderChar(t, 1));
-                if (f) {
-                    Font_eu_15DF58* own = &t->own;
-                    CopyFont(f, own);
-                    AdvanceTextReader(t, 2);
-                    Font_eu_15DF58* b = t->base;
-                    f32 r = ((f32)b->f8 * b->f48) / ((f32)own->f8 * own->f48);
-                    t->own.f44 *= r;
-                    t->own.f48 *= r;
-                    t->font = own;
-                    Rgba_eu_15DF58 col = t->fontcol;
-                    col.a = t->colour.a;
-                    t->colour = col;
+            } else if (PeekTextReaderChar(self, 1) == '.') {
+                self->font = self->defaultFont;
+                self->color = self->baseColor;
+                self->fontChanged = 1;
+                SkipTextChars(self, 2);
+            } else if (IsWideCharDigit(PeekTextReaderChar(self, 1))) {
+                Font* found = FindFontByKeyChar(PeekTextReaderChar(self, 1));
+                if (found) {
+                    Font* own = &self->inlineFont;
+                    CopyFont(found, own);
+                    SkipTextChars(self, 2);
+                    Font* defaultFont = self->defaultFont;
+                    f32 ratio = ((f32)defaultFont->height * defaultFont->sy) / ((f32)own->height * own->sy);
+                    self->inlineFont.sx *= ratio;
+                    self->inlineFont.sy *= ratio;
+                    self->font = own;
+                    Rgba4 col = self->inlineFontColor;
+                    col.a = self->color.a;
+                    self->color = col;
                 } else {
-                    t->font = t->base;
-                    t->colour = t->deftint;
+                    self->font = self->defaultFont;
+                    self->color = self->defaultColor;
                     done = 1;
                 }
-                t->fA0 = 1;
+                self->fontChanged = 1;
             } else {
                 done = 1;
             }
             break;
+        // A scale of d.d times the current one; "^." takes it back, "^^" gives a '^'
         case '^':
-            if (PeekTextReaderChar(t, 1) == c) {
-                AdvanceTextReader(t, 1);
+            if (PeekTextReaderChar(self, 1) == ch) {
+                SkipTextChars(self, 1);
                 done = 1;
-            } else if (PeekTextReaderChar(t, 1) == '.') {
-                PopFontScale(t->font);
-                AdvanceTextReader(t, 2);
-            } else if (IsWideCharDigit(PeekTextReaderChar(t, 1)) && IsWideCharDigit(PeekTextReaderChar(t, 2))) {
-                s32 a = PeekTextReaderChar(t, 1);
-                s32 b = PeekTextReaderChar(t, 2);
-                f32 s = (f32)(a - '0') + (f32)(b - '0') * 0.1f;
-                PushFontScale(t->font, s * t->font->f44, s * t->font->f48);
-                AdvanceTextReader(t, 3);
+            } else if (PeekTextReaderChar(self, 1) == '.') {
+                PopFontScale(self->font);
+                SkipTextChars(self, 2);
+            } else if (IsWideCharDigit(PeekTextReaderChar(self, 1)) && IsWideCharDigit(PeekTextReaderChar(self, 2))) {
+                s32 units = PeekTextReaderChar(self, 1);
+                s32 tenths = PeekTextReaderChar(self, 2);
+                f32 scale = (f32)(units - '0') + (f32)(tenths - '0') * 0.1f;
+                PushFontScale(self->font, scale * self->font->sx, scale * self->font->sy);
+                SkipTextChars(self, 3);
             } else {
                 done = 1;
             }
             break;
+        // Any other character is the result
         default:
             done = 1;
             break;
         }
     }
-    s32 c = PeekTextReaderChar(t, 0);
-    AdvanceTextReader(t, 1);
-    return c;
+    s32 ch = PeekTextReaderChar(self, 0);
+    SkipTextChars(self, 1);
+    return ch;
 }

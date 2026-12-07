@@ -1,71 +1,50 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: initialises the loader object, its tasks and callbacks, and the CRC table; adds a per-channel task loop.
-struct Obj_eu_18F448 {
-    u8 pad0[0xC];
-    void* fC;
-    u8 pad1[0x48];
-    u8* f58;
-    void* f5C;
-    u8 pad2[0xC8];
-    void* f128;
-    void* f12C;
-};
-struct Tail_eu_18F448 {
-    u8 pad0[0x14C];
-    u32 crc;
-    u8* cur;
-    s32 remain;
-};
-extern s32 D_eu_002636EC;
-extern s32 D_eu_002639FC;
-extern u8 D_eu_002F52C0[];
-extern u8 D_eu_00478240[];
-extern u8 D_eu_00448240[];
-extern u8 D_eu_005C04C0[];
-extern u8 D_eu_005A4240[];
-extern u8 D_eu_005C05E0[];
-extern u8 D_eu_0014B588[];
-void InitMoviePlayback(MoviePlayer* self_, void* v)
+#include "pal_language.h"
+// Prepares the player to play from a stream reader (InitMoviePlayback in movie_player.cpp). PAL:
+// audio stream callbacks for both audio kinds of the common channel and of every language's, and
+// the decoder fed while it takes data.
+void InitMoviePlayback(MoviePlayer* self, void* reader)
 {
-    Obj_eu_18F448* self = (Obj_eu_18F448*)self_;
-    s32 i;
-    s32 n;
+    s32 channel;
 
-    self->fC = v;
-    self->f58 = D_eu_002F52C0;
-    self->f5C = D_eu_00478240;
-    InitRingBuffer((RingBuffer*)((u8*)self + 0x60), 0x30000, (u8*)((s32)D_eu_00448240 | 0x20000000));
-    StartMovieStream((MovieStream*)((u8*)self + 0x80));
+    // Buffers, rings and the audio stream.
+    self->reader = (StreamReaderWindow*)reader;
+    self->decoderWork = g_movieDecoderWork;
+    self->picture = g_moviePictureBuffer;
+    InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED_ADDRESS(g_movieVideoRingBuffer));
+    StartMovieStream(&self->stream);
+    // The decoder and its callbacks, fed until it stops taking data.
     InitMpegLibrary();
-    CreateMpegDecoder((MpegHandle*)((u8*)self + 0x10), self->f58, 0x152F68);
-    SetStreamCallback((MpegHandle*)((u8*)self + 0x10), 0, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
-    for (n = 0; D_eu_002636EC >= n; n++) {
-        SetStreamCallback((MpegHandle*)((u8*)self + 0x10), 2, n, (MpegStreamFn)PassMovieDataToStream, self);
-        SetStreamCallback((MpegHandle*)((u8*)self + 0x10), 3, n, (MpegStreamFn)PassMovieDataToStream, self);
+    CreateMpegDecoder((MpegHandle*)&self->decoder, self->decoderWork, MOVIE_DECODER_WORK_SIZE);
+    SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_VIDEO, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
+    for (channel = 0; g_languageCount >= channel; channel++) {
+        SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO, channel, (MpegStreamFn)PassMovieDataToStream, self);
+        SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO + 1, channel, (MpegStreamFn)PassMovieDataToStream, self);
     }
-    SetMpegCallback((MpegHandle*)((u8*)self + 0x10), 1, (void*)FlushMovieToIpu, self);
-    SetMpegCallback((MpegHandle*)((u8*)self + 0x10), 4, (void*)FeedMovieDecoderWithoutWaiting, self);
-    SetMpegCallback((MpegHandle*)((u8*)self + 0x10), 0, (void*)AcceptMovieDecoderEvent, self);
-    while (FeedMovieDecoder((MoviePlayer*)self, 1) == 0) {
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_STALL, (void*)FlushMovieToIpu, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_ERROR, (void*)AcceptMovieDecoderEvent, self);
+    while (FeedMovieDecoder(self, 1) == PAL_MOVIE_FEED_TAKEN) {
     }
-    self->f128 = D_eu_005A4240;
-    self->f12C = D_eu_005C04C0;
-    D_eu_002639FC = 0;
-    ((Tail_eu_18F448*)&g_moviePlayer)->cur = (u8*)0x100010;
-    ((Tail_eu_18F448*)&g_moviePlayer)->remain = (s32)D_eu_0014B588;
-    ((Tail_eu_18F448*)&g_moviePlayer)->crc = 0xFFFFFFFF;
-    u8* tb = D_eu_005C05E0;
-    i = 0;
-    s32 j;
+    // The two GS packets, and the CRC-32 table of the code checksum over the executable.
+    self->uploadPacket = g_movieUploadPacket;
+    self->drawPacket = g_movieDrawPacket;
+    g_fieldOffsetMode = 0;
+    g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
+    g_moviePlayer.remain = (s32)g_moviePlayerChecksumEnd;
+    g_moviePlayer.crc = CRC32_INITIAL;
+    // Each entry: its index shifted through the polynomial bit by bit.
+    u8* table = g_movieCrcTable;
+    s32 i = 0;
+    s32 next;
     do {
-        u32 c = i;
-        s32 k;
-        s32 off = c * 4;
-        j = c + 1;
-        for (k = 7; k >= 0; k--) {
-            if (c & 1) c = (c >> 1) ^ 0xEDB88320; else c = c >> 1;
+        u32 crc = i;
+        s32 offset = crc * 4;
+        next = crc + 1;
+        for (s32 bit = 7; bit >= 0; bit--) {
+            if (crc & 1) crc = (crc >> 1) ^ CRC32_POLYNOMIAL; else crc = crc >> 1;
         }
-        *(u32*)(tb + off) = c;
-        i = j;
-    } while (j < 256);
+        *(u32*)(table + offset) = crc;
+        i = next;
+    } while (next < 256);
 }

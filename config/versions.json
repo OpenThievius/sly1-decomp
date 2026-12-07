@@ -52,7 +52,7 @@
       "serial": "SCUS_971.98",
       "disc_version": "1.00",
       "role": "reference",
-      "note": "Prototype dated 2002-05-19. Recorded so that tools recognise it and never mistake it for retail; nothing is taken from it and no build uses it (docs/PROTOTYPE.md).",
+      "note": "Prototype dated 2002-05-19. Recorded so that tools recognize it and never mistake it for retail; nothing is taken from it and no build uses it (docs/PROTOTYPE.md).",
       "boot": {
         "name": "SCUS_971.98",
         "size": 12523740,

@@ -1,96 +1,82 @@
 // SPDX-License-Identifier: CC0-1.0
-// SIZE 732/708, checked 2026-11-01
-// Still differs: Label draw with slide-in offset and backdrop box; ours 24 bytes longer (732 vs 708): &L still cached in extra saved registers (s0/s4) where retail recomputes addiu a0,sp,16.
-// Draws a label with a slide-in offset; when the owner is absent also draws a translucent backdrop box, then the text.
-struct __attribute__((packed)) PW_eu_1AE138 { s32 v; };
-struct Actor_eu_1AE138 {
-    u8 pad0[4]; Font* p4; u16 f08; u8 pad1[0x518 - 0xA]; PW_eu_1AE138 col; f32 f51C; u8 pad2[0x534 - 0x520];
-    f32 f534; f32 f538; u8 pad3[0x544 - 0x53C]; f32 f544; f32 f548; f32 f54C;
-    u8 pad4[0x974 - 0x550]; void* f974;
+#include "pal_screen_element.h"
+#include "gs_registers.h"
+// PAL's DrawMessageElement: the copied caption's text with a slide-in offset while it announces
+// (0x974); when it does not, a translucent backdrop box first. The Binocucom screen and the map
+// screen's list are read in PAL's layout; the screen is PAL's 512 lines high and the layout has a
+// fourth word (func_eu_001374E0).
+struct PalMessageLayout;
+void SetTextLayoutVerticalPlacement(PalMessageLayout* out, s32 v);
+// PAL's layout (PalLayoutBuilder) with PAL's setter of its vertical alignment.
+struct PalMessageLayout : PalLayoutBuilder {
+    void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
-struct Out_eu_1AE138;
-void SetTextLayoutVerticalPlacement(Out_eu_1AE138* out, s32 v);
-struct Out_eu_1AE138 {
-    u8 d[0x20];
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-    void Fin(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
-};
-struct Globals_eu_1AE138 { u8 pad0[0x560]; s32 f560; u8 pad1[0xC]; s32 f570; };
-struct Mode_eu_1AE138 { u8 pad0[0x56C]; s32 f56C; struct Owner_eu_1AE138* f570; };
-struct Owner_eu_1AE138 { u8 pad0[0x2D0]; s32 f2D0; };
-extern Globals_eu_1AE138 D_eu_00275E98;
-extern Mode_eu_1AE138 D_eu_00274868;
-extern f32 D_eu_0027939C;
-extern u8 D_eu_00263590[];
-void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
-void DrawWrappedAlignedText(void* buf, Out_eu_1AE138* out, s32 zero, void* d);
+extern f32 g_letterboxBlend;
+void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, void* d);
 
-void DrawMessageElement(Actor_eu_1AE138* self)
+void DrawMessageElement(PalCopiedTextCaption* self)
 {
-    PW_eu_1AE138 c;
-    Out_eu_1AE138 L;
-    PW_eu_1AE138 slot;
-    u8 buf[0xC0];
-    f32 phase;
-    f32 slide;
-    f32 f12;
-    if (self->f08 == 0) {
+    S32P textColor;
+    PalMessageLayout layout;
+    S32P color;
+    f32 fade;
+    f32 dropY;
+    f32 textScale;
+    if (self->text[0] == 0) {
         return;
     }
-    if (D_eu_00275E98.f560 != 0) {
-        if ((u32)(D_eu_00275E98.f570 - 1) < 2) {
+    // Hidden under the Binocucom's view
+    PalBinocucomScreen* binocucom = (PalBinocucomScreen*)&g_binocucomScreen;
+    if (binocucom->mode != 0) {
+        if ((u32)(binocucom->state - BINOCUCOM_STATE_LOOK) < 2) {
             return;
         }
     }
-    if (self->f974 != 0) {
-        phase = 1.0f;
-        slide = (phase - D_eu_0027939C) * 54.305084f;
+    // An announcement drops with the letterbox's bar; a message fades with its blend
+    if (self->announce != 0) {
+        fade = 1.0f;
+        dropY = (fade - g_letterboxBlend) * PAL_LETTERBOX_HEIGHT;
     } else {
-        phase = self->f54C;
-        slide = 0.0f;
+        fade = self->blend;
+        dropY = 0.0f;
     }
-    c = self->col;
-    ((u8*)&c)[3] = (u8)((f32)((u8*)&c)[3] * phase);
-    f32 f544 = self->f544;
-    f32 f548 = self->f548;
-    s32 s0v = c.v;
-    L.Pos(self->f534, self->f538 + slide);
-    L.Size(f544, f548);
-    slot.v = s0v;
-    L.Color(&slot.v);
-    L.FlagA(0);
-    L.FlagB(0);
-    L.Fin(0);
-    if (self->f974 == 0) {
-        PacketWriter* ctx = (PacketWriter*)D_eu_00263590;
-        f32 a = phase;
-        if (D_eu_00274868.f56C != 0 && D_eu_00274868.f570 != 0 && D_eu_00274868.f570->f2D0 == 2) {
-            a = 1.0f;
+    // the element's color with its alpha scaled by the fade
+    textColor = self->colorWord;
+    ColorAlpha(&textColor) = (u8)((f32)ColorAlpha(&textColor) * fade);
+    f32 width = self->w;
+    f32 height = self->h;
+    s32 colorBits = textColor.v;
+    layout.Pos(self->shownX, self->shownY + dropY);
+    layout.Size(width, height);
+    color.v = colorBits;
+    layout.Color(&color.v);
+    layout.SetHorizontalAlign(TEXT_ALIGN_START);
+    layout.SetVerticalAlign(TEXT_ALIGN_START);
+    layout.SetVerticalPlacement(0);
+    // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
+    // over a map page of the warp menu)
+    if (self->announce == 0) {
+        PacketWriter* gs = &g_gsPacketWriter;
+        f32 barFade = fade;
+        PalWarpPageList* mapScreens = (PalWarpPageList*)&g_mapScreenList;
+        if (mapScreens->open != 0 && mapScreens->current != 0 && mapScreens->current->mode == 2) {
+            barFade = 1.0f;
         }
-        f32 y = 468.61017f;
-        y += slide;
-        ((u8*)&slot)[0] = 0;
-        ((u8*)&slot)[1] = 0;
-        ((u8*)&slot)[2] = 0;
-        ((u8*)&slot)[3] = (u8)(a * 64.0f);
-        y = y - 54.305084f;
-        BeginGifTag(ctx, 0x46, 5, 0x441EE);
-        AddGifRegisterWrite(ctx, 0x47, 0x30000);
-        AddGifRegisterWrite(ctx, 0x42, 0x44);
-        AddGifRgbaEntry(ctx, slot.v);
-        y *= 0.5462963f;
-        y += 1920.0f;
-        y *= 16.0f;
-        AddGifXyzfEntry(ctx, 0x6C00, (s32)y, 0xFFFFFF0, 0);
-        AddGifXyzfEntry(ctx, 0x9400, 0x8800, 0xFFFFFF0, 0);
+        ((u8*)&color)[0] = 0;
+        ((u8*)&color)[1] = 0;
+        ((u8*)&color)[2] = 0;
+        ColorAlpha(&color) = (u8)(barFade * 64.0f);
+        f32 barTop = dropY + PAL_SCREEN_HEIGHT - PAL_LETTERBOX_HEIGHT;
+        BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+        AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
+        AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+        AddGifRgbaEntry(gs, color.v);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(barTop), 0xFFFFFF0, 0);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(640.0f), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0xFFFFFF0, 0);
     }
-    f12 = self->f51C;
-    PushFontScale(self->p4, f12, f12);
-    InitWideTextReader(buf, (u8*)self + 8, self->p4, 0);
-    DrawWrappedAlignedText(buf, &L, 0, D_eu_00263590);
-    PopFontScale(self->p4);
+    textScale = self->scale;
+    PushFontScale(self->font, textScale, textScale);
+    PalTextReader reader(self->text, self->font, 0);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    PopFontScale(self->font);
 }

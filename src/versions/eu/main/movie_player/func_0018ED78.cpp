@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: also calls func_0018EB98 on the block at a2 + 0x80
-s32 FeedMovieDecoderWithoutWaiting(void* a0, s32 a1, MoviePlayer* a2)
+// Decoder callback 4: feeds the decoder once without waiting; always 1. PAL: also tops up the
+// player's audio stream.
+s32 FeedMovieDecoderWithoutWaiting(void* decoder, s32 message, MoviePlayer* player)
 {
-    FeedMovieDecoder(a2, 0);
-    UpdateMovieStream(&a2->stream);
+    FeedMovieDecoder(player, 0);
+    UpdateMovieStream(&player->stream);
     return 1;
 }

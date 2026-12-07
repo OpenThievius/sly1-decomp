@@ -6,8 +6,8 @@
 
 #include "common.h"
 
-struct ChoiceGridCaption;
 struct CurrentPlacedObject;
+struct MovieSelector;
 struct ObjectScreenCaption;
 struct PadRecord;
 struct PartHolderObject;
@@ -16,19 +16,19 @@ void CallFlaggedParts(PartHolderObject* self);
 void SetupCurrentObjectChoices(CurrentPlacedObject* self);
 void BecomeCurrentObject(CurrentPlacedObject* self);
 void ShowCurrentObjectCaptions(CurrentPlacedObject* self);
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* a1);
+void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 void ConfirmCurrentObjectChoice(CurrentPlacedObject* self);
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
+void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex);
 void InitSelectionCaption(ObjectScreenCaption* self);
 void RestoreSelectionCaptionCamera(ObjectScreenCaption* self);
 void UpdateSelectionCaption(ObjectScreenCaption* self);
-void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg);
-void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v);
+void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad);
+void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open);
 void DrawSelectionCaption(ObjectScreenCaption* self);
-void InitGridSelector(ChoiceGridCaption* self);
-u32 TestGridEntryBit(u32 bit);
-void HandleGridSelectorInput(ChoiceGridCaption* ctx, PadRecord* o);
-void SetGridSelectorOpen(ChoiceGridCaption* self, s32 flag);
-void DrawGridSelector(ChoiceGridCaption* self);
+void InitMovieSelector(MovieSelector* self);
+u32 IsMovieUnlocked(u32 movie);
+void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad);
+void SetMovieSelectorOpen(MovieSelector* self, s32 open);
+void DrawMovieSelector(MovieSelector* self);
 
 #endif

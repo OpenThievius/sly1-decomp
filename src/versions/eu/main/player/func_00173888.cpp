@@ -1,45 +1,49 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL: the caption box's state and child sit at 0x570 and 0x5B0 (not 0x260 and 0x324).
-struct CaptionBox_eu {
+// PAL: the Binocucom screen's state and sequence sit at 0x570 and 0x5B0 (not 0x260 and 0x324).
+struct BinocucomScreen_eu {
     u8 pad000[0x570];
     s32 state;              // 0x570
     u8 pad574[0x5B0 - 0x574];
-    void* child;            // 0x5B0
+    void* sequence;         // 0x5B0
 };
 
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
+    // A stick push or a face button lets go of anything the animation carries; otherwise the
+    // frame is ignored.
     if (HasAnimationDrivenAttachment(self)) {
-        if (!(0.0f < pad->stickMagnitude) && (pad->flags & 0xF0) == 0) {
+        if (!(0.0f < pad->stickMagnitude) && (pad->flags & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) == 0) {
             return;
         }
         ReleaseAnimationDrivenAttachments(self);
     }
     PadRecord blank;
+    // Control blocked (an element holds it, or an activation is queued): cancel the states that
+    // need the pad and read a cleared pad record instead.
     if (g_controlBlockingElementCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
         switch (self->state) {
-        case 12:
+        case PLAYER_STATE_BINOCUCOM:
             if (self->pendingCaption == 0) {
-                SetPlayerState(g_player, 12, 0x23);
+                SetPlayerState(g_player, PLAYER_STATE_BINOCUCOM, PLAYER_SUBSTATE_BINOCUCOM_LOWER);
             }
             break;
-        case 8:
-            if (g_gameTime[0] - self->stateStartTime > 0.2f) {
+        case PLAYER_STATE_LEDGE_HANG:
+            if (g_gameClock.time - self->stateStartTime > 0.2f) {
                 self->jumpKind = 4;
-                SetPlayerState(g_player, 2, 0);
+                SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP);
             }
             break;
-        case 2:
+        case PLAYER_STATE_AIR:
             switch (self->subState) {
-            case 4:
-            case 10:
-            case 11:
-            case 12:
-            case 13:
-            case 14:
-            case 15:
-                SetPlayerState(self, 2, 2);
+            case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
+            case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
+            case PLAYER_SUBSTATE_LEAP_TO_RAIL:
+            case PLAYER_SUBSTATE_LEAP_TO_CURVE:
+            case PLAYER_SUBSTATE_LEAP_TO_POINT:
+            case PLAYER_SUBSTATE_LEAP_TO_HOOK:
+            case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
+                SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
                 break;
             }
             break;
@@ -47,106 +51,110 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         FillMemory(&blank, 0, sizeof(blank));
         pad = &blank;
     }
-    if (self->state != 4) {
-    if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
-        EntryQueue* q = self->entryQueue;
-        if ((g_padRecord.flags & 0x800) && g_resumeSoundSetupDone == 0) {
-            s32 start = q->entryIndex;
-            if (start >= 0) {
-                for (s32 i = start; i < q->entryCount; i++) {
-                    QueueEntry* e = &((QueueEntry*)q->buffer)[i];
-                    if (e->kind == 1) {
-                        BaseObject* o = FindFirstObjectById(q->world, 0x104, e->id, (void*)q->lastFoundObject);
-                        if (o != 0 && IsObjectOfKind(o, 0x74)) {
-                            StartObjectFade(&D_00275B04, o->id, 1);
-                            ClearPadPressedBits(&g_padRecord, 0x800);
-                            break;
+    // While the entry queue walks Sly through a scripted entrance, the pad is cleared and the
+    // queue drives him; Start (0x800) skips to the level the queue leads to.
+    if (self->state != PLAYER_STATE_HURT) {
+        if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
+            EntryQueue* queue = self->entryQueue;
+            if ((g_padRecord.flags & PAD_BUTTON_START) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
+                s32 start = queue->entryIndex;
+                if (start >= 0) {
+                    for (s32 i = start; i < queue->entryCount; i++) {
+                        QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
+                        if (entry->kind == 1) {
+                            BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
+                            if (object != 0 && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
+                                StartLevelFade(&g_loadedLevelKey, object->id, SCREEN_FADE_STYLE_SLOW);
+                                ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
+                                break;
+                            }
                         }
                     }
                 }
             }
+            FillMemory(&blank, 0, sizeof(blank));
+            pad = &blank;
+            DrivePlayerFromEntryQueue(self->entryQueue, &blank);
+        } else {
+            if (self->entryQueue != 0) {
+                UnbindEntryQueue(self->entryQueue);
+            }
+            ReadTurningColliderStickHeading(self, pad);
         }
-        FillMemory(&blank, 0, sizeof(blank));
-        pad = &blank;
-        DrivePlayerFromEntryQueue(self->entryQueue, &blank);
     } else {
-        if (self->entryQueue != 0) {
-            UnbindEntryQueue(self->entryQueue);
-        }
         ReadTurningColliderStickHeading(self, pad);
     }
-    } else {
-        ReadTurningColliderStickHeading(self, pad);
-    }
+    // Decide whether X (0x40) jumps from here: a floor just below, a hang, a swing or a context
+    // move allow it; a press that cannot jump yet is remembered for 0.1 s (jump buffering).
     s32 skipStep = 0;
     s32 noFloor = 0;
     s32 moving;
     s32 falling = 0;
     s32 jump = 0;
     WrapAngle(self->stickHeading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x));
-    if (pad->flags & 0x40) {
+    if (pad->flags & PAD_BUTTON_CROSS) {
         switch (self->state) {
-        case 6:
-            if (self->targetMode == 2 || self->targetMode == 5 || self->targetMode == 4) {
+        case PLAYER_STATE_CONTEXT:
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE || self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                 jump = 1;
             }
             break;
-        case 2:
+        case PLAYER_STATE_AIR:
             switch (self->subState) {
-            case 7:
-            case 8:
+            case PLAYER_SUBSTATE_JUMP_ATTACK:
+            case PLAYER_SUBSTATE_DIVE_COLLECTION:
                 break;
             default:
-                if (self->f2498 != 0) {
-                    Vec4 off;
-                    Vu0::Q(off) = Vu0::MulXSum3(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth),
-                                                Vu0::Q(self->v150), Vu0::Scalar(0.1f),
+                if (self->canDoubleJump != 0) {
+                    Vec4 probe;
+                    Vu0::Q(probe) = Vu0::MulXSum3(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth),
+                                                Vu0::Q(self->velocity), Vu0::Scalar(0.1f),
                                                 Vu0::Q(self->gravity), Vu0::Scalar(0.5f * 0.1f * 0.1f));
-                    falling = HasFloorAtPlayerOffset(self, &off) == 0;
+                    falling = HasFloorAtPlayerOffset(self, &probe) == 0;
                 }
                 break;
             }
             break;
-        case 4:
-            goto held;
-        case 5:
+        case PLAYER_STATE_HURT:
+            goto held; // hurt: no jump and no press remembered
+        case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
-            Vec4 off;
-            *(u128*)&off = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
-            if (g_gameTime[0] - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &off)) {
+            Vec4 probe;
+            Vu0::Set(probe, Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f)));
+            if (g_gameClock.time - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &probe)) {
                 jump = 1;
             }
             break;
         }
-        case 3:
-        case 7:
-        case 8:
+        case PLAYER_STATE_SWING:
+        case PLAYER_STATE_CLIMB:
+        case PLAYER_STATE_LEDGE_HANG:
             jump = 1;
             break;
         }
         if (!jump) {
-            self->f2284 = g_gameTime[0];
+            self->jumpPressTime = g_gameClock.time;
         }
-    } else if (g_gameTime[0] - self->f2284 < 0.1f && g_gameTime[0] - self->groundContactTime < 0.1f) {
+    } else if (g_gameClock.time - self->jumpPressTime < 0.1f && g_gameClock.time - self->groundContactTime < 0.1f) {
         jump = 1;
     }
 held:
     switch (self->state) {
-    case 0:
-    case 1:
-    case 5:
-    case 6:
-    case 14:
-    case 15:
-    case 16:
-        if (g_gameTime[0] - self->groundContactTime > 0.1f) {
-            Vec4 off;
-            if (self->state == 6 && self->targetMode == 3) {
-                Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
+    case PLAYER_STATE_STAND:
+    case PLAYER_STATE_RUN:
+    case PLAYER_STATE_WALK_EIGHT_WAY:
+    case PLAYER_STATE_CONTEXT:
+    case PLAYER_STATE_DECOY:
+    case PLAYER_STATE_STUN:
+    case PLAYER_STATE_MINE:
+        if (g_gameClock.time - self->groundContactTime > 0.1f) {
+            Vec4 probe;
+            if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
+                Vu0::Q(probe) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
             } else {
-                Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
+                Vu0::Q(probe) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
             }
-            noFloor = !HasFloorAtPlayerOffset(self, &off);
+            noFloor = !HasFloorAtPlayerOffset(self, &probe);
         }
         break;
     default:
@@ -154,30 +162,31 @@ held:
         break;
     }
     moving = 0.0f < self->stickLevel;
-    s32 aim = pad->buttons & 0x20;
+    s32 aim = pad->buttons & PAD_BUTTON_CIRCLE;
     s32 modeKey = 0;
-    if (pad->flags & 0x10) {
-        modeKey = g_currentMode == 0;
+    // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
+    if (pad->flags & PAD_BUTTON_TRIANGLE) {
+        modeKey = g_selectedPowerUp == POWER_UP_DIVE;
     }
-    UpdateModeSelection(self, pad);
-    if (!IsTopCameraController((CameraController*)&g_camera->ctl454)) {
-        PadRecord* rec = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
-        StepSequence* seq = (StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child;
-        if (seq != 0 && seq->state2D4 == 3 && seq->buttonSkipBlocked == 0 && (rec->flags & 0xC) && *(s32*)seq->target304 != 0) {
-            if (self->state == 12) {
+    UpdatePowerUps(self, pad);
+    if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
+        PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
+        StepSequence* seq = (StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence;
+        if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
+            if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 skipStep = 1;
             }
-            SkipRemainingSteps((StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child);
-            ClearPadPressedBits(rec, 0xC);
-        } else if (self->f2BD4 != 0 || (pad->flags & 0xC)) {
-            if (self->state == 12) {
-                if (((CaptionBox_eu*)&g_typedTextCaptionBox)->child == 0) {
+            SkipRemainingSteps((StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence);
+            ClearPadPressedBits(routedPad, PAD_BUTTON_L1 | PAD_BUTTON_R1);
+        } else if (self->f2BD4 != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
+            if (self->state == PLAYER_STATE_BINOCUCOM) {
+                if (((BinocucomScreen_eu*)&g_binocucomScreen)->sequence == 0) {
                     self->pendingCaption = 0;
                     skipStep = 1;
                 }
-            } else if (((CaptionBox_eu*)&g_typedTextCaptionBox)->child == 0) {
-                if ((pad->flags & 4) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode2D0 == 1)) {
+            } else if (((BinocucomScreen_eu*)&g_binocucomScreen)->sequence == 0) {
+                if ((pad->flags & PAD_BUTTON_L1) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode == 1)) {
                     SetStepSequenceState(g_playerStepSequence, 1);
                 } else if (self->f2BD4 == 0) {
                     self->pendingCaption = 0;
@@ -186,255 +195,268 @@ held:
             }
         }
     }
+    // Change state until the chosen state is the current one: each case maps the inputs
+    // gathered above to the next state.
     for (;;) {
         s32 state = self->state;
         s32 sub = self->subState;
         s32 target;
+        // Entering the new state: its state graph entry, part layers and set-up.
         switch (state) {
-        case 4:
-            if (HasSpareCount()) {
-                if (pad->flags & 0x40) {
-                    ClearPadPressedBits(pad, 0x40);
-                    self->buttonPressTime = g_gameTime[0];
+        // Hurt: the Lucky Charm lets X stamp a press that ends the hit early.
+        case PLAYER_STATE_HURT:
+            if (HasLuckyCharm()) {
+                if (pad->flags & PAD_BUTTON_CROSS) {
+                    ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
+                    self->buttonPressTime = g_gameClock.time;
                 }
             }
-            if (self->pressArmed != 0 && g_gameTime[0] - self->buttonPressTime < g_playerCallbackWindow[0]) {
+            if (self->pressArmed != 0 && g_gameClock.time - self->buttonPressTime < g_playerCallbackWindow[0]) {
                 RunPlayerCallback(self);
                 state = self->state;
                 sub = self->subState;
             }
             break;
-        case 0:
-            if ((self->aimMode == 8 || self->aimMode == 9) && self->f2248 == 0) {
+        // Stand: jump, fall, dive, a Circle target, the Binocucom, or run when the stick moves.
+        case PLAYER_STATE_STAND:
+            if ((self->caneMode == PLAYER_CANE_MODE_RECOIL_A || self->caneMode == PLAYER_CANE_MODE_RECOIL_B) && self->nextAttackAllowed == 0) {
                 break;
             }
             if (jump) {
-                state = 2;
-                sub = 0;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_JUMP;
                 break;
             }
             if (noFloor) {
-                state = 2;
-                sub = 2;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (modeKey && (MaskWorldBitsBySave() & 2)) {
-                state = 10;
-                sub = 0x1F;
+            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+                state = PLAYER_STATE_DIVE;
+                sub = PLAYER_SUBSTATE_DIVE;
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
-                if (target != -1) {
-                    state = 6;
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
+                if (target != PLAYER_SUBSTATE_NONE) {
+                    state = PLAYER_STATE_CONTEXT;
                     sub = target;
                     break;
                 }
-                if (pad->flags & 0x20) {
-                    StartSoundEffect(0x7E, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
-                state = 12;
-                sub = 0x21;
+                state = PLAYER_STATE_BINOCUCOM;
+                sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
             }
             if (moving) {
-                state = 1;
-                sub = -1;
+                state = PLAYER_STATE_RUN;
+                sub = PLAYER_SUBSTATE_NONE;
             }
             break;
-        case 1:
+        // Run: as standing, back to standing when the stick is released.
+        case PLAYER_STATE_RUN:
             if (jump) {
-                state = 2;
-                sub = 0;
-                self->jumpKind = state;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_JUMP;
+                self->jumpKind = 2;
                 break;
             }
             if (noFloor) {
-                state = 2;
-                sub = 2;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (modeKey && (MaskWorldBitsBySave() & 2)) {
-                state = 10;
-                sub = 0x1F;
+            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+                state = PLAYER_STATE_DIVE;
+                sub = PLAYER_SUBSTATE_DIVE;
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
-                if (target != -1) {
-                    state = 6;
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
+                if (target != PLAYER_SUBSTATE_NONE) {
+                    state = PLAYER_STATE_CONTEXT;
                     sub = target;
                     break;
                 }
-                if (pad->flags & 0x20) {
-                    StartSoundEffect(0x7E, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
-                state = 12;
-                sub = 0x21;
+                state = PLAYER_STATE_BINOCUCOM;
+                sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
             }
             if (!moving) {
-                state = 0;
-                sub = -1;
+                state = PLAYER_STATE_STAND;
+                sub = PLAYER_SUBSTATE_NONE;
             }
             break;
-        case 5:
+        // Eight-way walk: always returns to standing unless something else is chosen.
+        case PLAYER_STATE_WALK_EIGHT_WAY:
             if (jump) {
-                state = 2;
-                sub = 0;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_JUMP;
                 break;
             }
             if (noFloor) {
-                state = 2;
-                sub = 2;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
-                if (target != -1) {
-                    state = 6;
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
+                if (target != PLAYER_SUBSTATE_NONE) {
+                    state = PLAYER_STATE_CONTEXT;
                     sub = target;
                     break;
                 }
-                if (pad->flags & 0x20) {
-                    StartSoundEffect(0x7E, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
-                state = 12;
-                sub = 0x21;
+                state = PLAYER_STATE_BINOCUCOM;
+                sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
             }
-            state = 0;
-            sub = -1;
+            state = PLAYER_STATE_STAND;
+            sub = PLAYER_SUBSTATE_NONE;
             break;
-        case 2: {
-            s32 ready = !(sub == 10 || sub == 11 || sub == 13 || sub == 12 || sub == 14 || sub == 15 || sub == 8)
-                && (sub != 5 || g_gameTime[0] - self->subStateStartTime > 0.05f);
+        // Air: once the move allows it, Circle picks a leap target, Square a jump attack, the
+        // Dive key a dive collection; a fresh jump starts a double jump.
+        case PLAYER_STATE_AIR: {
+            s32 ready = !(sub == PLAYER_SUBSTATE_LEAP_TO_SPIRE || sub == PLAYER_SUBSTATE_LEAP_TO_RAIL || sub == PLAYER_SUBSTATE_LEAP_TO_POINT || sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_HOOK || sub == PLAYER_SUBSTATE_LEAP_TO_CLIMB || sub == PLAYER_SUBSTATE_DIVE_COLLECTION)
+                && (sub != PLAYER_SUBSTATE_BARREL_EXIT || g_gameClock.time - self->subStateStartTime > 0.05f);
             if (ready) {
-                if (pad->flags & 0x20) {
-                    ClearPadPressedBits(pad, 0x20);
-                    SetPlayerAimMode(self, -1);
-                    sub = ChoosePlayerTargetByCost((Chooser*)self, 0);
+                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                    ClearPadPressedBits(pad, PAD_BUTTON_CIRCLE);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
+                    sub = ChoosePlayerTargetByCost(self, 0);
                     break;
                 }
-                if ((sub != 6 || self->jumpSpeed != 0.0f) && (pad->flags & 0x80)) {
-                    SetPlayerAimMode(self, -1);
-                    sub = 7;
-                    ClearPadPressedBits(pad, 0x80);
+                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->jumpSpeed != 0.0f) && (pad->flags & PAD_BUTTON_SQUARE)) {
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
+                    sub = PLAYER_SUBSTATE_JUMP_ATTACK;
+                    ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
                     break;
                 }
             }
-            if (ready && modeKey && (MaskWorldBitsBySave() & 0x10)) {
-                SetPlayerAimMode(self, -1);
-                sub = 8;
+            if (ready && modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
+                sub = PLAYER_SUBSTATE_DIVE_COLLECTION;
                 break;
             }
             if (jump) {
-                sub = 0;
-                if (MaskWorldBitsBySave() & 0x1000) {
+                sub = PLAYER_SUBSTATE_JUMP;
+                if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                     break;
                 }
-                if (!(pad->buttons & 0x10)) {
+                if (!(pad->buttons & PAD_BUTTON_TRIANGLE)) {
                     self->slowDownHeld = 0;
                 }
                 break;
             }
             if (falling) {
-                sub = 3;
+                sub = PLAYER_SUBSTATE_DOUBLE_JUMP;
             }
             break;
         }
-        case 3:
-        case 7:
+        // Swing or climb: X jumps off.
+        case PLAYER_STATE_SWING:
+        case PLAYER_STATE_CLIMB:
             if (jump) {
-                state = 2;
-                sub = 0;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_JUMP;
                 self->jumpKind = 1;
             }
             break;
-        case 6:
-            if (self->targetMode == 2) {
+        // Context move: X leaves the barrel, rail or spire; releasing Circle ends the move.
+        case PLAYER_STATE_CONTEXT:
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
                 if (jump) {
-                    state = 2;
-                    sub = 5;
+                    state = PLAYER_STATE_AIR;
+                    sub = PLAYER_SUBSTATE_BARREL_EXIT;
                 }
                 break;
             }
             if (jump) {
-                state = 2;
-                sub = 0;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_JUMP;
                 break;
             }
-            if (self->targetMode == 4 || self->targetMode == 5) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
-            if (modeKey && (MaskWorldBitsBySave() & 2)) {
-                state = 10;
-                sub = 0x1F;
+            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+                state = PLAYER_STATE_DIVE;
+                sub = PLAYER_SUBSTATE_DIVE;
                 break;
             }
             if (noFloor) {
-                state = 2;
-                sub = 2;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (pad->buttons & 0x20) {
+            if (pad->buttons & PAD_BUTTON_CIRCLE) {
                 break;
             }
-            if (g_padSelectFlags & 1) {
+            if (g_padSelectFlags & PAD_SELECT_MENU) {
                 break;
             }
             state = ChoosePlayerNextState(self);
-            sub = -1;
+            sub = PLAYER_SUBSTATE_NONE;
             break;
-        case 8:
+        case PLAYER_STATE_LEDGE_HANG:
             if (jump) {
-                state = 2;
-                sub = 0;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_JUMP;
                 self->jumpKind = 4;
             }
             break;
-        case 12:
+        // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.
+        case PLAYER_STATE_BINOCUCOM:
             if (skipStep) {
-                if (self->subState == 0x22) {
-                    sub = 0x23;
+                if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+                    sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     PopStackElement(&g_elementStack);
                     break;
                 }
-            } else if (self->subState == 0x22) {
-                CaptionBox_eu* box = (CaptionBox_eu*)&g_typedTextCaptionBox;
-                if (box->state == 0 || (box->state == 2 && box->child != 0 && ((StepSequence*)box->child)->state2D4 == 4)) {
-                    sub = 0x23;
+            } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+                BinocucomScreen_eu* box = (BinocucomScreen_eu*)&g_binocucomScreen;
+                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != 0 && ((StepSequence*)box->sequence)->state == 4)) {
+                    sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     break;
                 }
             }
-            if (self->subState == 0x21 && self->f25CC == 0 && g_gameTime[0] - self->subStateStartTime >= 0.5f) {
-                sub = 0x22;
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->binocucomRaiseAnim == 0 && g_gameClock.time - self->subStateStartTime >= 0.5f) {
+                sub = PLAYER_SUBSTATE_BINOCUCOM_LOOK;
                 break;
             }
-            if (self->subState == 0x23 && self->f25D0 == 0 && g_gameTime[0] - self->subStateStartTime >= 0.25f) {
-                state = 0;
-                sub = -1;
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->binocucomLowerAnim == 0 && g_gameClock.time - self->subStateStartTime >= 0.25f) {
+                state = PLAYER_STATE_STAND;
+                sub = PLAYER_SUBSTATE_NONE;
             }
             break;
-        case 13:
-            if (!(pad->buttons & 0x10) && g_gameTime[0] - self->stateStartTime > g_state13ExitDelay) {
-                sub = 0x38;
+        // Roll: ends when Triangle is released after the minimum roll time; steers by the stick.
+        case PLAYER_STATE_ROLL:
+            if (!(pad->buttons & PAD_BUTTON_TRIANGLE) && g_gameClock.time - self->stateStartTime > g_rollMinDuration) {
+                sub = PLAYER_SUBSTATE_ROLL_END;
                 break;
             }
             self->heading = self->stickHeading;
             break;
-        case 14:
-        case 15:
-        case 16:
+        case PLAYER_STATE_DECOY:
+        case PLAYER_STATE_STUN:
+        case PLAYER_STATE_MINE:
             if (noFloor) {
-                state = 2;
-                sub = 2;
+                state = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_FALL;
             }
             break;
         }
@@ -446,46 +468,47 @@ held:
         jump = 0;
         falling = 0;
     }
-    HandlePlayerAimButton(self, pad);
+    // Run the chosen state's own control for this frame.
+    HandlePlayerSquareButton(self, pad);
     switch (self->state) {
-    case 5:
-        SetPlayerVelocityFromHeading(self, (const Vec4*)((u8*)self + 0x910), self->eightWayBlend, self->stickHeading, self->stickLevel);
+    case PLAYER_STATE_WALK_EIGHT_WAY:
+        SetPlayerVelocityFromHeading(self, self->eightWaySlots, self->eightWayBlend, self->stickHeading, self->stickLevel);
         break;
-    case 1:
-        SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, (TurnBlendRecords*)((u8*)self + 0x720), self->sixWayBlend);
+    case PLAYER_STATE_RUN:
+        SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, self->sixWayItems, self->sixWayBlend);
         break;
-    case 4:
-    case 10: {
+    case PLAYER_STATE_HURT:
+    case PLAYER_STATE_DIVE: {
         self->headingVelocity = g_zeroVector;
-        PlayerNoticePlayer* src = (PlayerNoticePlayer*)self->stateAnimPlayer;
-        if (src != 0) {
-            AnimationTrack* track = src->anim->movedTrack;
+        PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)self->stateAnimPlayer;
+        if (animPlayer != 0) {
+            AnimationTrack* track = animPlayer->anim->movedTrack;
             if (track != 0) {
-                PositionCurve* c = track->pos;
-                if (c != 0) {
-                    Vec4 v;
-                    c->vt->eval(c, self, src->time, src->speed, 0, 0, &v);
-                    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(v), Vu0::Scalar(-1.0f));
+                PositionCurve* curve = track->pos;
+                if (curve != 0) {
+                    Vec4 velocity;
+                    curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, 0, &velocity);
+                    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(-1.0f));
                 }
             }
         }
         break;
     }
-    case 3:
+    case PLAYER_STATE_SWING:
         ControlPlayerOnLinkedObject(self, pad);
         break;
-    case 7:
+    case PLAYER_STATE_CLIMB:
         ControlPlayerOnPath(self, (PathPad*)pad);
         break;
-    case 2:
-        ControlPlayerState2(self, pad);
+    case PLAYER_STATE_AIR:
+        ControlPlayerInAir(self, pad);
         break;
-    case 6:
+    case PLAYER_STATE_CONTEXT:
         ControlPlayerOnTarget(self, pad);
         break;
-    case 0:
-    case 16:
+    case PLAYER_STATE_STAND:
+    case PLAYER_STATE_MINE:
         break;
     }
-    UpdatePlayerGrabs(self);
+    ApplyPlayerAttackHits(self);
 }

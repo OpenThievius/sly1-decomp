@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Two words func_0018D410 clears (func_001F5C0C, 8 bytes), and which func_0012FD78 and
-// func_001373B0 take as their second parameter: the identity of an IdentityKey (identity_key.h),
-// words 0 ^ 5 and 1 ^ 7 of it (Pair_18CC20::Set and Pair_18F198::Set inline the filling).
-// func_0018CC20, func_0018F198, func_001BE268 and func_001E4EA8 keep one on their stacks.
+// Two words ClearKeyId clears (FillMemory, 8 bytes), and which OpenSectorStreamRange and
+// OpenBufferedSectorStreamRange take as their second parameter: the identity of an IdentityKey (identity_key.h),
+// words 0 ^ 5 and 1 ^ 7 of it (WriteMemoryCardKeyedFile and PlayMovie inline the filling).
+// WriteMemoryCardKeyedFile, PlayMovie, EnsureSoundBankLoaded and RunPendingWorldLoad keep one on their stacks.
 // Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g1273).
 #ifndef KEY_ID_H
 #define KEY_ID_H
@@ -11,8 +11,8 @@
 
 struct KeyId {
     union {
-        s32 first;          // 0x00: func_0018CC20, func_001BE268 (s32), func_001373B0 (the start sector)
-        u32 k0;             // 0x00: func_0018F198 (u32)
+        s32 first;          // 0x00: WriteMemoryCardKeyedFile, EnsureSoundBankLoaded (s32), OpenBufferedSectorStreamRange (the start sector)
+        u32 k0;             // 0x00: PlayMovie (u32)
     };
     union {
         s32 second;         // 0x04

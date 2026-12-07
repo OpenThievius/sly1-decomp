@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F9690 to 0x1F9AD8, built whole (config/us/files.tsv):
-// a client of an IOP service over the command channel (0x80000006). func_001F9690 binds the
-// client D_00628E00 once (D_002771CC, -1 until then) and keeps the service's version word in
-// D_00628E28; func_001F9790 tells whether that word, the library's own ("2430", the end of
-// D_00276970) and the string "...." D_002771D0 points to differ; func_001F9820 forgets the
-// binding. func_001F9868 sends a request: a name of up to 0xFB characters and up to 0xFC bytes
-// of data in the buffer D_00628C00, and returns the reply's size and its word; func_001F9A90
-// sends one with the command 0.
+// a client of an IOP service over the command channel (0x80000006). BindModuleLoader binds the
+// client g_moduleLoaderClient once (g_moduleLoaderBound, -1 until then) and keeps the service's
+// version word in g_moduleLoaderVersion; IsModuleLoaderMismatched tells whether that word, the
+// library's own ("2430", the end of g_kernelLibraryId) and the string "...."
+// g_moduleLoaderAnyVersion points to differ; ForgetModuleLoader forgets the binding.
+// SendModuleLoadRequest sends a request: a name of up to 0xFB characters and up to 0xFC bytes of
+// data in the buffer g_moduleLoaderBuffer, and returns the reply's size and its word;
+// LoadIopModuleFile sends one with the command 0.
 #include "common.h"
 #include "asm_functions.h"
 #include "remote_call_client.h"
@@ -17,9 +18,25 @@ struct ModuleBlob { u8 b[0xFC]; };
 // The buffer of the request and of its reply: the size of the data it carries (the reply's
 // result, in the same word), the reply's second word, the name and the data.
 struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; };
+// A word read at any alignment.
+struct __attribute__((packed)) UnalignedWord { u32 v; };
+
+#define MODULE_LOADER_SERVICE_ID 0x80000006  // the IOP service of the module loader
+#define MODULE_LOADER_CMD_LOAD_FILE 0         // load a module from a file
+#define MODULE_LOADER_CMD_VERSION 0xFF        // reply with the service's version word
+#define MODULE_LOADER_BLOB_SIZE 0xFC          // sizeof(ModuleBlob): the longest name or data
+// SendModuleLoadRequest's results.
+#define MODULE_LOADER_ERROR_BIND -0x10000
+#define MODULE_LOADER_ERROR_CALL -0x10001
+#define MODULE_LOADER_ERROR_VERSION -0x10004
+
+extern char g_kernelLibraryId[16];
+
+extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 s32 g_moduleLoaderBound = -1;
-const char* D_002771D0 = "....";
+const char* g_moduleLoaderAnyVersion = "....";
 // A string no code reads.
 extern const char D_0024EB88[] = "all";
 
@@ -27,52 +44,42 @@ static ModuleLoadBuffer g_moduleLoaderBuffer __attribute__((aligned(64)));
 static RemoteCallClient g_moduleLoaderClient __attribute__((aligned(64)));
 static s32 g_moduleLoaderVersion;
 
-extern char D_00276970[16];
-
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 BindModuleLoader(void);
-
-// A word read at any alignment.
-struct __attribute__((packed)) UnalignedWord { u32 v; };
-
-
 // Binds g_moduleLoaderClient to the IOP's service 0x80000006 once, retrying until it is bound, and
 // keeps the service's version word in g_moduleLoaderVersion.
 s32 BindModuleLoader(void)
 {
-    s32 i;
-    RemoteCallClient* c;
+    s32 delay;
 
     if (g_moduleLoaderBound < 0) {
         for (;;) {
-            c = &g_moduleLoaderClient;
-            if (BindRemoteService(c, 0x80000006, 0) < 0) {
+            if (BindRemoteService(&g_moduleLoaderClient, MODULE_LOADER_SERVICE_ID, 0) < 0) {
                 return -1;
             }
-            if (c->server != 0) {
+            if (g_moduleLoaderClient.server != 0) {
                 g_moduleLoaderBound = 0;
-                if (CallRemoteService(&g_moduleLoaderClient, 0xFF, 0, 0, 0, &g_moduleLoaderBuffer, 4, 0, 0) < 0) {
-                    return 0xFFFEFFFF;
+                // Ask for the service's version word.
+                if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, 0, 0, &g_moduleLoaderBuffer, 4, 0, 0) < 0) {
+                    return MODULE_LOADER_ERROR_CALL;
                 }
                 *(UnalignedWord*)&g_moduleLoaderVersion = *(UnalignedWord*)&g_moduleLoaderBuffer;
                 return 0;
             }
-            for (i = 0x100000; i != -1; ) i--;
+            // The service is not up yet: spin a while before binding again.
+            for (delay = 0x100000; delay != -1; ) delay--;
         }
     }
     return 0;
 }
 
 // Tells whether g_moduleLoaderVersion, the library's own version (the end of its identification
-// string D_00276970) and the string D_002771D0 points to all differ.
+// string g_kernelLibraryId) and the string g_moduleLoaderAnyVersion points to all differ.
 s32 IsModuleLoaderMismatched(void)
 {
     s32 result = 0;
-    void* second = &D_00276970[12];
-    if (CompareMemory(&g_moduleLoaderVersion, second, 4) != 0) {
-        if (CompareMemory(&g_moduleLoaderVersion, D_002771D0, 4) != 0) {
-            result = CompareMemory(second, D_002771D0, 4) != 0;
+    void* libraryVersion = &g_kernelLibraryId[12];
+    if (CompareMemory(&g_moduleLoaderVersion, libraryVersion, 4) != 0) {
+        if (CompareMemory(&g_moduleLoaderVersion, g_moduleLoaderAnyVersion, 4) != 0) {
+            result = CompareMemory(libraryVersion, g_moduleLoaderAnyVersion, 4) != 0;
         }
     }
     return result;
@@ -90,46 +97,49 @@ LINKER_REMNANT(func_001F9858);
 
 // Sends the module loader a file name of up to 0xFB characters and up to 0xFC bytes of arguments
 // with a command, and returns the reply's size and word.
-s32 SendModuleLoadRequest(ModuleBlob* src, s32 size, ModuleBlob* data, s32* out, s32 cmd)
+s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* outReplyWord, s32 cmd)
 {
     if (BindModuleLoader() < 0) {
-        return -0x10000;
+        return MODULE_LOADER_ERROR_BIND;
     }
     if (IsModuleLoaderMismatched() != 0) {
-        return -0x10004;
+        return MODULE_LOADER_ERROR_VERSION;
     }
-    ModuleBlob* p = &g_moduleLoaderBuffer.name;
-    CopyStringBounded((char*)p, (const char*)src, 0xFC);
-    ModuleLoadBuffer* q = (ModuleLoadBuffer*)((u8*)p - 8);
-    q->name.b[0xFB] = 0;
-    if (data != 0) {
-        if (size >= 0xFD) {
-            q->data = *data;
-            g_moduleLoaderBuffer.size = 0xFC;
+    // The name (cut to 0xFB characters) and the arguments (the first 0xFC bytes when larger),
+    // in the shared request buffer.
+    ModuleBlob* nameField = &g_moduleLoaderBuffer.name;
+    CopyStringBounded((char*)nameField, (const char*)name, MODULE_LOADER_BLOB_SIZE);
+    ModuleLoadBuffer* request = (ModuleLoadBuffer*)((u8*)nameField - offsetof(ModuleLoadBuffer, name));
+    request->name.b[MODULE_LOADER_BLOB_SIZE - 1] = 0;
+    if (args != 0) {
+        if (size > MODULE_LOADER_BLOB_SIZE) {
+            request->data = *args;
+            g_moduleLoaderBuffer.size = MODULE_LOADER_BLOB_SIZE;
         } else {
-            CopyBytes(&q->data, data, size);
-            q->size = size;
+            CopyBytes(&request->data, args, size);
+            request->size = size;
         }
     } else {
-        q->data.b[0] = 0;
-        q->size = 0;
+        request->data.b[0] = 0;
+        request->size = 0;
     }
-    ModuleLoadBuffer* buf = &g_moduleLoaderBuffer;
-    if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, buf, 0x200, buf, 8, 0, 0) < 0) {
-        return -0x10001;
+    // Send it; the reply comes back in the same buffer.
+    ModuleLoadBuffer* reply = &g_moduleLoaderBuffer;
+    if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, reply, 0x200, reply, 8, 0, 0) < 0) {
+        return MODULE_LOADER_ERROR_CALL;
     }
-    s32 v = buf->word;
-    s32 ret = g_moduleLoaderBuffer.size;
-    *out = v;
-    return ret;
+    s32 replyWord = reply->word;
+    s32 replySize = g_moduleLoaderBuffer.size;
+    *outReplyWord = replyWord;
+    return replySize;
 }
 
 // Sends a module load request (command 0) for a file name and its arguments; LoadIopModules loads
 // each name of g_iopModuleNames with it.
-s32 LoadIopModuleFile(ModuleBlob* src, s32 size, ModuleBlob* data)
+s32 LoadIopModuleFile(ModuleBlob* name, s32 size, ModuleBlob* args)
 {
-    s32 out[4];
-    return SendModuleLoadRequest(src, size, data, out, 0);
+    s32 replyWord[4];
+    return SendModuleLoadRequest(name, size, args, replyWord, MODULE_LOADER_CMD_LOAD_FILE);
 }
 
 LINKER_REMNANT(func_001F9AB0);

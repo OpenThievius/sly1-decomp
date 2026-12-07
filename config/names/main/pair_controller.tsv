@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_001A3AE0	InitWalkerCollider	slot 0 of class 0x15: runs the base set-up func_001921A8, then sets the state at +0x610 and +0x614 to -1 and the float at +0x628 to 2000.0
 func_001A3B20	LoadWalkerCollider	slot 10 of class 0x15: runs LoadCollider, then ResolveObjectLinks over the two link records of D_0026B778 (offsets 0x640 and 0x650)
-func_001A3B58	StartWalkerCollider	slot 20 of class 0x15: runs StartPlacedObject, and when +0x678 is set resolves the six links of D_0026B790, sets the anchors, creates a state walker for each of the objects at +0x640 and +0x650 (CreateStateWalker) and gathers objects by id into +0x668, otherwise calls slot 7
+func_001A3B58	StartWalkerCollider	slot 16 (start) of class 0x15: runs StartPlacedObject, and when +0x678 is set resolves the six links of D_0026B790, sets the anchors, creates a state walker for each of the objects at +0x640 and +0x650 (CreateStateWalker) and gathers objects by id into +0x668, otherwise calls slot 7
 func_001A3C40	ControlWalkerCollider	slot 0x134 of class 0x15 (the control slot, as ControlPlayerLinkedCollider): stops its animation player, reads the input (ReadWalkerColliderInput), sets the polar drive at +0x630 and turns the object at +0x64C towards the input's angle
 func_001A3D40	UpdateWalkerCollider	slot 0x54 (update) of class 0x15: UpdateSwitchedCollider, steers by the input, then moves to the states ChooseWalkerColliderState and ChooseWalkerColliderSubState return
 func_001A3F40	ReadWalkerColliderInput	copies the input record's two magnitudes (+0x48, +0x7C) to +0x61C and +0x624 and, above 0.3 and 0.8, their camera-relative angles (func_00144FF8) to +0x618 and +0x620
@@ -13,7 +13,7 @@ func_001A43C8	HandleWalkerColliderNotification	slot 0x44 of class 0x15: HandleSw
 func_001A44E8	StepWalkerCollider	slot 0x80 (step) of class 0x15: StepCollider, then func_001B9D10 with a turn by its angle at +0x618 and the table D_0026B7D8
 func_001A4538	ResolveWalkerColliderContact	slot 0x104 of class 0x15 (as ResolvePlayerContact): unless func_00128230, takes the part of its drive at +0x630 along the contact's normal out of the contact's velocity
 func_001A45B8	ComputeWalkerColliderContactValue	slot 0x100 of class 0x15: unless func_00128230, sets the contact's value at +0x94 to 20 when its ratio at +0x88 is above 0.7
-func_001A4610	ComputeWalkerColliderImpulseResponse	slot 57 (0xE8) of class 0x15: ComputeColliderImpulseResponse with the move anchor held to the z axis (mode 1, g_unitZVector) while the other side is of kind 0x42 or 0x43, then the anchor put back
+func_001A4610	ComputeWalkerColliderImpulseResponse	slot 54 (0xE8, computeImpulseResponse) of class 0x15: ComputeColliderImpulseResponse with the move anchor held to the z axis (mode 1, g_unitZVector) while the other side is of kind 0x42 or 0x43, then the anchor put back
 func_001A4710	IsWalkerColliderCameraFree	slot 0x138 of class 0x15, the slot IsPlayerCameraFree fills for class 0x07 (1 in the switched-collider base func_00192410): always 0
 func_001A4718	InitPairController	slot 0 of the 0x5F class: after the base set-up sets the element size of its seven lists, ids to -1, the limit 0x28, copies the pose table D_0024C9D0 into both pose arrays and stores the tuning floats 3000, 2300, 1500 and 1.46
 func_001A4858	SetPairControllerFirstTemplateId	script built-in: stores the id at 0x2D0 of the object ResolvePairControllerLinks finds and copies into the list at 0x374
@@ -21,7 +21,7 @@ func_001A4860	SetPairControllerSecondTemplateId	script built-in: stores the id a
 func_001A4868	SetPairControllerHostId	script built-in: stores the id at 0x2D8 of the object ResolvePairControllerLinks finds into 0x354, giving it a link back at +0x678
 func_001A4870	SetPairControllerExtraId	script built-in: stores the id at 0x2DC (-1 for none) of the optional object ResolvePairControllerLinks finds into 0x358
 func_001A4878	AppendPairControllerId	appends its argument to the PairController's ids array and increments idCount
-func_001A4898	GetCurrentEntryVariant	2 when bit 2 of g_currentEntry's flags is set, else 1 or 0 by bit 1; ResolvePairControllerLinks and BlendPairControllerPose act only when it equals the controller's 0x64C
+func_001A4898	GetCurrentEntryVariant	2 when bit 2 of g_currentLevel's flags is set, else 1 or 0 by bit 1; ResolvePairControllerLinks and BlendPairControllerPose act only when it equals the controller's 0x64C
 func_001A48C0	ResolvePairControllerLinks	slot 0x4C of class 0x5F (as ResolveListIds): PostLoadPlacedObject, then finds its objects by id, copies them into its lists and gathers the class-0x44 objects
 func_001A4B30	BlendPairControllerPose	slot 16: steps the blend weight by the frame time, clamps it and mixes poseA and poseB into poseOut
 func_001A4C48	UpdatePairController	slot 17 of the 0x5F class: runs the base update, moves the state to the one func_001A4DC0 chooses, then by state spawns paired objects (func_001A5120 below the limit, func_001A54F8 on a timer) or sets its creator target to state 1
@@ -49,10 +49,10 @@ func_001A64F8	LoadPairedObject	slot 10 of the 0x42 class: LoadCollider, then res
 func_001A6540	CopyPairedObject	slot 9 of the 0x42 class: saves the 8-byte field at 0x5B0, runs CopyCollider (func_001BA130) and restores the field
 func_001A6588	StartPairedObject	slot 16 of the 0x42 class: StartPlacedObject, sets state 0 with func_001A6BE0, then calls its own slot 7
 func_001A65C8	UpdatePairedObject	slot 0x54 (update) of class 0x42: UpdateCollider, then SetPairedState until the state is the one ChoosePairedObjectState returns, and per state moves the object (func_001A6788)
-func_001A6788	SteerPairedObjectWithinArea	the per-state motion UpdatePairedObject runs: picks a point within the controller's area (centre +0x330, radius +0x340, func_00141F48) and turns the object toward it, setting its spin (SetPlacedObjectSpinFromFloats)
+func_001A6788	SteerPairedObjectWithinArea	the per-state motion UpdatePairedObject runs: picks a point within the controller's area (center +0x330, radius +0x340, func_00141F48) and turns the object toward it, setting its spin (SetPlacedObjectSpinFromFloats)
 func_001A69F8	ChoosePairedObjectState	returns the next state of a PairedObject from its state at +0x550 (a jump table of 11 cases), linking it to a hit target child (FindHitTargetChild, LinkPairedObjects) where that state calls for it
 func_001A6BE0	SetPairedState	stops the handle and sound started for the old state, runs the leave function of states 1, 5, 6 and 9, stores the new state and its time, and starts the handle or sound of the new state
-func_001A6DE0	HandlePairedHit	slot 31 message handler: on a hit (flag 0x20) it moves a PairedObject in states 1-8 to state 9, sends its notify record a message and plays a sound
+func_001A6DE0	HandlePairedHit	slot 45 (handleEvent) of class 0x42, the event handler: on a hit (flag 0x20) it moves a PairedObject in states 1-8 to state 9, sends its notify record a message and plays a sound
 func_001A6F28	FindHitTargetChild	walks the child list at +0x480 and returns the data of the first entry with a nonzero first word whose object is of class 0x43
 func_001A6F88	InitHitTarget	slot 0 of the 0x43 class: after the collider set-up sets state -1, hit limit 8, recover delay and scale polynomial x to 1.0, hit interval 0.2 and clears the polynomial's other terms
 func_001A7008	LoadHitTarget	slot 10 of the 0x43 class: LoadCollider, resolves its object link from D_0026B830 and calls func_00159478 on its notify record

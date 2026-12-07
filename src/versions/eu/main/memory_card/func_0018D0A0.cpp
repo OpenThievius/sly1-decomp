@@ -1,33 +1,37 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL adds a check after the switch: for 0 or 12, a state other than 2 forces 11 and f14 = 1.
-s32 PollMemoryCard(MemoryCard* o)
+// PAL adds a check after the switch: a card that answers but is not a PS2 card counts as no card.
+// The poll job: asks the card for its info and sets the target state from the answer (no card,
+// unformatted, or formatted, which never lowers a later state), then schedules the next poll.
+s32 PollMemoryCard(MemoryCard* self)
 {
-    s32 r = FinishMemoryCardCall(GetCardInfo(o->port, o->slot, &o->f24, &o->freeBlocks, &o->formatted), 1, 0);
-    switch (r) {
-    case 9:
-    case 11:
-        o->targetState = 1;
-        r = 11;
+    s32 result = FinishMemoryCardCall(GetCardInfo(self->port, self->slot, &self->cardType, &self->freeBlocks, &self->formatted), MEMORY_CARD_CALL_GET_INFO, 0);
+    switch (result) {
+    // No card (a card swapped in counts as none until the next poll)
+    case MEMORY_CARD_CHANGED_FORMATTED:
+    case MEMORY_CARD_NO_CARD:
+        self->targetState = MEMORY_CARD_STATE_NO_CARD;
+        result = MEMORY_CARD_NO_CARD;
         break;
-    case 10:
-    case 12:
-        o->targetState = 2;
-        r = 12;
+    // An unformatted card
+    case MEMORY_CARD_CHANGED_UNFORMATTED:
+    case MEMORY_CARD_UNFORMATTED:
+        self->targetState = MEMORY_CARD_STATE_UNFORMATTED;
+        result = MEMORY_CARD_UNFORMATTED;
         break;
-    case 0:
-        if (o->formatted != 0) {
-            if (o->targetState < 3)
-                o->targetState = 3;
-            else
-                break;
+    // The same card as before: formatted or not
+    case MEMORY_CARD_OK:
+        if (self->formatted != 0) {
+            if (self->targetState < MEMORY_CARD_STATE_FORMATTED)
+                self->targetState = MEMORY_CARD_STATE_FORMATTED;
         } else
-            o->targetState = 2;
+            self->targetState = MEMORY_CARD_STATE_UNFORMATTED;
         break;
     }
-    if ((r == 0 || r == 12) && o->f24 != 2) {
-        o->targetState = 1;
-        r = 11;
+    // A card of another type (PS1 or PocketStation) is treated as no card
+    if ((result == MEMORY_CARD_OK || result == MEMORY_CARD_UNFORMATTED) && self->cardType != CARD_TYPE_PS2) {
+        self->targetState = MEMORY_CARD_STATE_NO_CARD;
+        result = MEMORY_CARD_NO_CARD;
     }
-    o->nextPollTime = g_elapsedTime[0] + 0.3f;
-    return r;
+    self->nextPollTime = g_gameClock.elapsed + MEMORY_CARD_POLL_INTERVAL;
+    return result;
 }

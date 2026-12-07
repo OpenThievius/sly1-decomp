@@ -4,6 +4,15 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
+/* Added to the mantissa bits, carries into the exponent when the mantissa is sqrt(2) or more. */
+#define LOG_SQRT2_CARRY 0x4AFB20
+/* The mantissa bits of about 1.38 and 1.42, between which the f^2 / 2 term is split off. */
+#define LOG_SPLIT_LOWER_BITS 0x30A3D0
+#define LOG_SPLIT_UPPER_BITS 0x35C288
+/* 2^25, and the exponent a denormal gains when scaled by it. */
+#define LOG_DENORMAL_SCALE_EXPONENT 25
+
 static const f32 g_ln2Head = 6.9313812256e-01f;
 static const f32 g_ln2Tail = 9.0580006145e-06f;
 static const f32 g_scaleUp = 3.355443200e+07f;
@@ -21,32 +30,37 @@ static const f32 g_zero = 0.0f;
  * negative, x + x for infinity and NaN. */
 f32 LogarithmKernel(f32 x)
 {
-    s32 bits, flag, flagHigh;
+    s32 bits, halved, aboveLower, belowUpper;
     s32 exponent = 0;
     f32 frac, halfFrac2, ratio, ratio2, poly, ratio4, evenTerms, oddTerms, exponentF;
 
+    /* Zero, a negative, and a denormal (scaled up by 2^25 first). */
     FLOAT_TO_BITS(bits, x);
-    if (bits < 0x00800000) {
-        if ((bits & 0x7FFFFFFF) == 0) {
+    if (bits < FLOAT_MIN_NORMAL_BITS) {
+        if ((bits & FLOAT_ABS_MASK) == 0) {
             return -g_scaleUp / g_zero;
         }
         if (bits < 0) {
             return (x - x) / g_zero;
         }
-        exponent -= 25;
+        exponent -= LOG_DENORMAL_SCALE_EXPONENT;
         x *= g_scaleUp;
         FLOAT_TO_BITS(bits, x);
     }
-    if (bits >= 0x7F800000) {
+    if (bits >= FLOAT_INFINITY_BITS) {
         return x + x;
     }
-    exponent += (bits >> 23) - 127;
-    bits &= 0x007FFFFF;
-    flag = (bits + (0x95F64 << 3)) & 0x800000;
-    BITS_TO_FLOAT(x, bits | (flag ^ 0x3F800000));
-    exponent += (flag >> 23);
+    /* x = 2^exponent times a mantissa in [sqrt(2)/2, sqrt(2)); f is the mantissa less 1. Adding
+     * LOG_SQRT2_CARRY carries into the exponent's lowest bit when the mantissa is sqrt(2) or more:
+     * then the mantissa is halved (exponent bits of 0.5) and the exponent goes up by one. */
+    exponent += (bits >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
+    bits &= FLOAT_MANTISSA_MASK;
+    halved = (bits + LOG_SQRT2_CARRY) & FLOAT_MIN_NORMAL_BITS;
+    BITS_TO_FLOAT(x, bits | (halved ^ FLOAT_ONE_BITS));
+    exponent += (halved >> FLOAT_MANTISSA_BITS);
     frac = x - 1.0f;
-    if ((0x007FFFFF & (15 + bits)) < 16) {
+    /* Tiny f: a short series. */
+    if ((FLOAT_MANTISSA_MASK & (15 + bits)) < 16) {
         if (frac == g_zero) {
             if (exponent == 0) {
                 return g_zero;
@@ -61,17 +75,20 @@ f32 LogarithmKernel(f32 x)
         exponentF = (f32)exponent;
         return exponentF * g_ln2Head - ((poly - exponentF * g_ln2Tail) - frac);
     }
+    /* Otherwise the series in s = f / (2 + f), its even and odd powers apart; for a mantissa
+     * between about 1.38 and 1.42 (LOG_SPLIT_LOWER_BITS to LOG_SPLIT_UPPER_BITS, both differences non-negative)
+     * the f^2 / 2 term is taken apart for precision. */
     ratio = frac / (2.0f + frac);
     exponentF = (f32)exponent;
     ratio2 = ratio * ratio;
-    flag = bits - (0x6147A << 3);
+    aboveLower = bits - LOG_SPLIT_LOWER_BITS;
     ratio4 = ratio2 * ratio2;
-    flagHigh = (0x6B851 << 3) - bits;
+    belowUpper = LOG_SPLIT_UPPER_BITS - bits;
     evenTerms = ratio4 * (g_logS4 + ratio4 * (g_logS8 + ratio4 * g_logS12));
     oddTerms = ratio2 * (g_logS2 + ratio4 * (g_logS6 + ratio4 * (g_logS10 + ratio4 * g_logS14)));
-    flag |= flagHigh;
+    aboveLower |= belowUpper;
     poly = oddTerms + evenTerms;
-    if (flag > 0) {
+    if (aboveLower > 0) {
         halfFrac2 = 0.5f * frac * frac;
         if (exponent == 0) {
             return frac - (halfFrac2 - ratio * (halfFrac2 + poly));

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A target key bound to an object: the fourth parameter of func_0012C288 (placed_object.cpp): func_00124CC0
+// A target key bound to an object: the fourth parameter of CreateAnimationPlayer (placed_object.cpp): StartAnimationFromContext
 // builds one at the start of its frame (StartBindingFrame), and one sits at Agent+0xBEC. Written for
 // this project from what retail's code does (build/swarm/st3/groups.tsv, g915).
 #ifndef TARGET_BINDING_H
@@ -9,8 +9,7 @@
 
 struct TargetBinding {
     s32 key;                // 0x00
-    void* object;           // 0x04: the object a track with that key acts on, an object (Host_12C288 in func_0012C288, the caller's self in func_00124CC0)
+    PlacedObject* object;   // 0x04: the object a track with that key acts on, an object (CreateAnimationPlayer's, the caller's self in StartAnimationFromContext)
 };
-
 
 #endif

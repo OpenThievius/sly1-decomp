@@ -1,24 +1,33 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two global pointer slots are at 0x574 and 0x578 (US 0x264, 0x268), and the float at 0x57C (US 0x26C).
+// PAL's CounterCaption is 0x310 bytes longer before its counter fields: target, limit and rate
+// sit at 0x574, 0x578 and 0x57C (US 0x264, 0x268, 0x26C), so this definition reaches them by
+// offset.
+#define PAL_COUNTER_CAPTION_TARGET 0x574
+#define PAL_COUNTER_CAPTION_LIMIT 0x578
+#define PAL_COUNTER_CAPTION_RATE 0x57C
+
+// Start of the collider: starts the placed object, keeps its radius as the base radius, resolves
+// its links, creates the state walker, and records its heading and its aim object's heading and
+// the driven object's base values; it points the two counter captions at its collected count (out
+// of g_hitCountCollectTotal) and its hits left, becomes the world's active follower, counts itself
+// among its items and starts driving.
 void StartHitCountCollider(HitCountCollider* self)
 {
     StartPlacedObject(self);
-    self->baseRadius = self->radius3CC;
-    ResolveObjectLinks(self, 0xC, (ObjectLink*)g_hitCountColliderLinks);
-    self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
+    self->baseRadius = self->sphereRadius;
+    ResolveObjectLinks(self, sizeof(g_hitCountColliderLinks) / sizeof(g_hitCountColliderLinks[0]) / 3, (ObjectLink*)g_hitCountColliderLinks);
+    self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    PlacedObject* v = (PlacedObject*)self->aimObject;
-    self->aimHeading = ArctangentOfRatio(v->rot.r[0].y, v->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)((u8*)self->drivenObject + 0x2DC);
-    u8* g1 = (u8*)&g_hitCountCaptionA;
-    ((UnalignedPointer*)(g1 + 0x574))->p = (u8*)self + 0x690;
-    u8* g2 = (u8*)&g_hitCountCaptionB;
-    ((UnalignedPointer*)(g2 + 0x574))->p = (u8*)self + 0x694;
-    *(void**)(g1 + 0x578) = D_00274A40;
-    *(f32*)(g2 + 0x57C) = 4.0f;
+    PlacedObject* aim = self->aimObject;
+    self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
+    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&self->drivenObject->arcBoxU;
+    u8* collectedCaption = (u8*)&g_hitCountCaptionA;
+    ((UnalignedPointer*)(collectedCaption + PAL_COUNTER_CAPTION_TARGET))->p = &self->collectedCount;
+    u8* hitsCaption = (u8*)&g_hitCountCaptionB;
+    ((UnalignedPointer*)(hitsCaption + PAL_COUNTER_CAPTION_TARGET))->p = &self->hitsLeft;
+    *(s32**)(collectedCaption + PAL_COUNTER_CAPTION_LIMIT) = &g_hitCountCollectTotal;
+    *(f32*)(hitsCaption + PAL_COUNTER_CAPTION_RATE) = 4.0f;
     SetWorldActiveFollower(self->world, self);
-    s32 c = self->itemCount;
-    self->items[c] = self;
-    self->itemCount = c + 1;
-    SetHitCountColliderState(self, 1);
+    self->items[self->itemCount++] = self;
+    SetHitCountColliderState(self, HIT_COUNT_STATE_DRIVING);
 }

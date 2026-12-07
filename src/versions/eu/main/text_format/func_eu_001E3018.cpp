@@ -2,12 +2,12 @@
 // Only in PAL: returns the length of a 16-bit zero-terminated string.
 s32 GetWideStringLength(const u16* s)
 {
-    s32 n = 0;
+    s32 length = 0;
     if (*s != 0) {
         do {
             s++;
-            n++;
+            length++;
         } while (*s != 0);
     }
-    return n;
+    return length;
 }

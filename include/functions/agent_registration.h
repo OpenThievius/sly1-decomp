@@ -6,15 +6,15 @@
 
 #include "common.h"
 
-struct NumberedAgent;
+struct Chicken;
 struct SinCosPair;
 struct WorldListedAgent;
 
 void RegisterWorldListedAgent(WorldListedAgent* self);
 void UnregisterWorldListedAgent(WorldListedAgent* self);
 void CopyWorldListedAgent(WorldListedAgent* self, void* other);
-void InitNumberedAgent(NumberedAgent* self);
-void StartNumberedAgent(NumberedAgent* self);
-void SetSinCosPair(f32 value, SinCosPair* self);
+void InitChicken(Chicken* self);
+void StartChicken(Chicken* self);
+void SetSinCosPair(f32 angle, SinCosPair* self);
 
 #endif

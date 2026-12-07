@@ -102,9 +102,50 @@ def data_span(text, name):
     raise VersionSourceError("no definition of the global %s" % name)
 
 
+# A class's method or constructor as GCC 2.95 names it: Width__4Fonti is Font::Width,
+# __10TextReaderPcP4Font a constructor of TextReader (the method's name, then the class's length
+# and name, then the parameters).
+MEMBER_SYMBOL = re.compile(r"^(\w*?)__(\d+)([A-Za-z_]\w*)$")
+
+
+def member_of(name):
+    """(class, method) of a function that config/us/generated.tsv names by the compiler's symbol
+    of a class's method or constructor (a constructor's method is its class), or None."""
+    import check
+    for sym, func in check.generated_functions().items():
+        m = MEMBER_SYMBOL.match(sym)
+        if func != name or not m or len(m.group(3)) < int(m.group(2)):
+            continue
+        cls = m.group(3)[:int(m.group(2))]
+        return cls, m.group(1) or cls
+    return None
+
+
+def body_end(text, start):
+    """The index after the closing brace of the body of the definition that starts at `start`,
+    or None if a `;` comes first (a declaration)."""
+    i, depth = start, 0
+    while i < len(text):
+        j = skip(text, i)
+        if j != i:
+            i = j
+            continue
+        if text[i] == ";" and depth == 0:
+            return None
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+
 def definition_span(text, name):
     """(start, end) of the definition of `name` in a file's text: a function's first line to its
-    closing brace, a global's (D_XXXXXXXX) to its `;`."""
+    closing brace, a global's (D_XXXXXXXX) to its `;`. A class's method or constructor, which the
+    compiler names (config/us/generated.tsv), is found as `Class::Method(` at a line's start."""
     import symbols
     import todo
     if DATA_NAME.match(symbols.canonical(name)):
@@ -113,39 +154,49 @@ def definition_span(text, name):
     for m in todo.definitions(text):
         if m.group(1) != name:
             continue
-        i, depth = m.start(), 0
-        while i < len(text):
-            j = skip(text, i)
-            if j != i:
-                i = j
-                continue
-            if text[i] == ";" and depth == 0:
-                break       # a declaration after all
-            if text[i] == "{":
-                depth += 1
-            elif text[i] == "}":
-                depth -= 1
-                if depth == 0:
-                    return m.start(), i + 1
-            i += 1
+        end = body_end(text, m.start())
+        if end is not None:
+            return m.start(), end
+    member = member_of(name)
+    if member is not None:
+        pattern = re.compile(r"^(?!\s|//|#)[^;\n{}]*?\b%s::%s\s*\(" % tuple(re.escape(n) for n in member), re.M)
+        spans = [(m.start(), body_end(text, m.start())) for m in pattern.finditer(text)]
+        spans = [s for s in spans if s[1] is not None]
+        if len(spans) == 1:
+            return spans[0]
+        if len(spans) > 1:
+            raise VersionSourceError("%s::%s (%s) has more than one definition" % (member + (name,)))
     raise VersionSourceError("no definition of %s" % name)
 
 
-def unit_text(shared, definitions, key="eu", keep_data=False):
+def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
     """The shared file's text with each function or global of `definitions` ({name: file}) defined by its file.
 
     A function only the version has (OWN_NAME) replaces nothing: it is added at the end, in name order.
     The unit starts by defining VERSION_EU (VERSION_<KEY>), so that a declaration whose type differs
     between the versions can say so (docs/VERSIONS.md); it changes nothing else.
+
+    lines_root: a directory the files lie in; when given, `#line` directives name each part's own
+    file (relative to it) and line, so a compiler's messages point at the files (tools/modern_check.py).
+    The units the build compiles have none.
     """
-    text = "#define VERSION_%s 1\n" % key.upper() + Path(shared).read_text()
+    def mark(path, line):
+        return '#line %d "%s"\n' % (line, Path(path).relative_to(lines_root).as_posix()) if lines_root else ""
+
+    text = "#define VERSION_%s 1\n" % key.upper() + mark(shared, 1) + Path(shared).read_text()
+    # the line of the shared file a position of `text` is on, past the lines added before it
+    added = 1 + bool(lines_root)
     own = sorted(n for n in definitions if OWN_NAME.match(n))
     spans = sorted(((definition_span(text, name), path) for name, path in definitions.items() if name not in own),
                    reverse=True)
     for (start, end), path in spans:
-        text = text[:start] + Path(path).read_text().rstrip() + "\n" + text[end:]
+        piece = Path(path).read_text().rstrip() + "\n"
+        if lines_root:
+            piece = ("" if text[start - 1] == "\n" else "\n") + mark(path, 1) + piece \
+                + mark(shared, text.count("\n", 0, end) + 1 - added)
+        text = text[:start] + piece + text[end:]
     for name in own:
-        text = text.rstrip("\n") + "\n\n" + Path(definitions[name]).read_text().rstrip() + "\n"
+        text = text.rstrip("\n") + "\n\n" + mark(definitions[name], 1) + Path(definitions[name]).read_text().rstrip() + "\n"
     # A whole file includes US assembly (include/asm_func.h); the version's unit leaves it out, so
     # its C reaches those functions and data by name, at the version's addresses. A unit built to
     # check the version's data (keep_data) keeps the data it includes, which is part of the
@@ -153,7 +204,8 @@ def unit_text(shared, definitions, key="eu", keep_data=False):
     kinds = "INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
     if not keep_data:
         kinds = "INCLUDE_(?:ASM|RODATA|DATA)|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
-    return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "", text, flags=re.M)
+    # with line directives, a line left out stays as an empty line, so the lines after it keep their numbers
+    return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "\n" if lines_root else "", text, flags=re.M)
 
 
 def only_here(key):

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: func_0011E048 takes one more argument (a tenth, zero).
-s32 StartStreamedVoice(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9);
+// PAL: StartStreamedVoice takes one more argument (a tenth, zero).
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7);
 
 void StartLockedStreamVoice(KeyRecord* self)
 {
@@ -10,27 +10,24 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (self == 0) {
         return;
     }
-    KeyId l;
-    KeyId* p;
     if (HasStreamVoice() != 0) {
         StopStreamVoice();
     }
-    p = &l;
-    ClearKeyId(p);
-    s32 b = self->wordB ^ self->maskB;
-    p->second = b;
-    p->first = self->wordA ^ self->maskA;
-    if (b == 0) {
+    KeyId location; // the stream's disc location; none, no stream
+    KeyId* key = &location;
+    ClearKeyId(key);
+    if (DecodeKeyLocation(key, self) == 0) {
         return;
     }
-    s32 h = StartStreamedVoice(p->first, 0, 0, 0, 0x400, 0, 2, 0, 0, 0);
-    if (h == 0) {
+    s32 voice = StartStreamedVoice(key->first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 0);
+    if (voice == 0) {
         return;
     }
-    g_streamVoice = h;
+    g_streamVoice = voice;
     g_streamVoiceLocked = 1;
     g_streamVoicePending = 0;
-    SetVolumeChannelFactor(8, 1, 0.5f);
-    SetVolumeChannelFactor(8, 0, 0.5f);
-    SetVolumeChannelFactor(8, 3, 0.5f);
+    // Duck every channel but channel 2 to one half (UpdateSoundEmitters restores them).
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, 0.5f);
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, 0, 0.5f);
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, 3, 0.5f);
 }

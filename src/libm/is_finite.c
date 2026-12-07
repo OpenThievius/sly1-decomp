@@ -4,11 +4,12 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 /* 1 if the float is neither infinity nor NaN, else 0 (an exponent test on the bits). */
 s32 IsFinite(f32 x)
 {
     s32 bits;
 
     FLOAT_TO_BITS(bits, x);
-    return (u32)((bits & 0x7FFFFFFF) + 0x80800000) >> 31;
+    return (u32)((bits & FLOAT_ABS_MASK) - FLOAT_INFINITY_BITS) >> 31;
 }

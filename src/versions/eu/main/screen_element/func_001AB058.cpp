@@ -1,77 +1,50 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's per-frame step of a sliding UI object: moves the position toward its target, fires the callback on arrival, refreshes the text and its placement.
-extern f32 D_eu_00262B60;
+#include "pal_screen_element.h"
+// PAL's per-frame step of a counter caption (the fields 0x310 later): moves the shown value toward
+// its target, fires the callback on arrival, refreshes the text and its size, measured through
+// PAL's reader of the 16-bit text.
+void UpdateScreenElementSlide(PalScreenElement* self);
+void FormatCounterCaption(PalCounterCaption* self);
+f32 SumTextWidth(PalTextReader* reader);
+void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
 
-typedef void (*Callback_eu_1AB058)(void* arg);
-
-struct Handle_eu_1AB058 { u8 pad0[8]; s32 count; u8 padC[0x3C]; f32 scale; };
-struct Loc_eu_1AB058 { u8 pad0[0xC0]; };
-
-struct Obj_eu_1AB058 {
-    s32 f0;
-    Handle_eu_1AB058* handle;
-    u16 flag;
-    u8 pad1[0x51C - 10];
-    f32 f51c;
-    u8 pad2[0x570 - 0x520];
-    s32 f570;
-    s32* f574;
-    f32 f578;
-    f32 f57c;
-    f32 f580;
-    Callback_eu_1AB058 f584;
-    void* f588;
-};
-
-void UpdateScreenElementSlide(Obj_eu_1AB058* self);
-void FormatCounterCaption(Obj_eu_1AB058* self);
-void PushFontScale(Handle_eu_1AB058* handle, f32 a, f32 b);
-void InitWideTextReader(Loc_eu_1AB058* out, u16* flag, Handle_eu_1AB058* handle, s32 zero);
-f32 SumTextWidth(Loc_eu_1AB058* loc);
-void SetScreenElementSize(Obj_eu_1AB058* self, f32 x, f32 y);
-void PopFontScale(Handle_eu_1AB058* handle);
-
-void UpdateCounterCaption(Obj_eu_1AB058* self)
+void UpdateCounterCaption(PalCounterCaption* self)
 {
-    Loc_eu_1AB058 loc;
-    f32 frac;
-    s32 n;
-    s32 first;
-    s32* p;
-
     UpdateScreenElementSlide(self);
-    p = self->f574;
-    if (self->f570 == *p) {
+    s32* target = self->target;
+    // Count the shown value toward the target at the rate, carrying the fraction between frames
+    if (self->shown == *target) {
         return;
     }
-    if (self->f570 >= 0) {
-        frac = D_eu_00262B60 * self->f57c + self->f580;
-        n = (s32)frac;
-        self->f580 = frac - (f32)n;
-        first = *self->f574;
-        if (first < self->f570) {
-            s32 lo = self->f570 - n;
-            self->f570 = first < lo ? lo : first;
+    if (self->shown >= 0) {
+        f32 counted = g_frameDt * self->rate + self->fraction;
+        s32 whole = (s32)counted;
+        self->fraction = counted - (f32)whole;
+        s32 goal = *self->target;
+        if (goal < self->shown) {
+            s32 down = self->shown - whole;
+            self->shown = goal < down ? down : goal;
         } else {
-            s32 hi = self->f570 + n;
-            self->f570 = hi < first ? hi : first;
+            s32 up = self->shown + whole;
+            self->shown = up < goal ? up : goal;
         }
     } else {
-        self->f570 = *p;
+        self->shown = *target;
     }
-    if (self->f570 == *self->f574 && self->f584 != 0) {
-        self->f584(self->f588);
-        self->f584 = 0;
-        self->f588 = 0;
+    // Arrived: call the done callback once, then rebuild the text and size
+    if (self->shown == *self->target && self->onDone != 0) {
+        self->onDone(self->doneArg);
+        self->onDone = 0;
+        self->doneArg = 0;
     }
     FormatCounterCaption(self);
-    if (self->flag != 0) {
-        PushFontScale(self->handle, self->f51c, self->f51c);
-        InitWideTextReader(&loc, &self->flag, self->handle, 0);
-        f32 x = SumTextWidth(&loc);
-        f32 y = (f32)self->handle->count * self->handle->scale;
-        SetScreenElementSize(self, x, y);
-        PopFontScale(self->handle);
+    if (self->text[0] != 0) {
+        PushFontScale(self->font, self->scale, self->scale);
+        PalTextReader reader(self->text, self->font, 0);
+        f32 width = SumTextWidth(&reader);
+        f32 height = (f32)self->font->height * self->font->sy;
+        SetScreenElementSize(self, width, height);
+        PopFontScale(self->font);
     } else {
         SetScreenElementSize(self, 0.0f, 0.0f);
     }

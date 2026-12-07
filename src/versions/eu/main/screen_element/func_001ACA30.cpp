@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Calls the state update unless the state at 0x560 is 3 and the flag at 0x570 is set.
-struct Obj_eu_1AD788 {
-    u8 pad[0x560];
-    s32 state;
-    u8 pad564[0xC];
-    s32 flag;
-};
+#include "pal_screen_element.h"
+// Shows the element unless it is sliding out (mode 3 at 0x560) with a text pending (0x570).
+void ShowScreenElement(PalScreenElement* self);
 
-void ShowScreenElement(void* self);
-
-void ShowElementUnlessTextPending(Obj_eu_1AD788* self)
+void ShowElementUnlessTextPending(PalPointerTextCaption* self)
 {
-    if (self->state != 3 || self->flag == 0) {
+    if (self->mode != SCREEN_ELEMENT_MODE_SLIDING_OUT || self->pending == 0) {
         ShowScreenElement(self);
     }
 }

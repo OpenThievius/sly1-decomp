@@ -15,7 +15,7 @@ s32 RefreshDiscStatus(void);
 void SendDiscCommand22WhenReady(void);
 void InitDiscAccessModule(void);
 void StepDiscSectorCheck(void);
-void FormatDiscPath(void* self, const char* name, s32 flag);
+void FormatDiscPath(void* self, const char* name, s32 withDevice);
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 s32 TestDiscReadDone(s32 value);

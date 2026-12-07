@@ -1,34 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// Runs the sub-object's update with 1.25 twice, stores the result in the object, and sets the pointer at 0x520 when the test passes.
-extern u8 D_eu_0027DB20[];
+#include "pal_screen_element.h"
+// Sets up a framed element with a 1.25 scaled copy of its font and the frame font; the frame cell
+// sits at 0x520 (US 0x210).
 
-struct SubInfo_eu_1AD3C0 {
-    u8 pad[8];
-    s16 off;
-    u8 pad2[2];
-    s32 (*fn)(void* self, f32 a, f32 b);
-};
-struct Sub_eu_1AD3C0 {
-    u8 pad[0x4C];
-    SubInfo_eu_1AD3C0* info;
-};
-struct Obj_eu_1AD3C0 {
-    u8 pad0[4];
-    Sub_eu_1AD3C0* sub;
-    u8 pad8[0x518];
-    s32* f520;
-};
-
-void SetupScreenElementText(Obj_eu_1AD3C0* self);
+void SetupScreenElementText(PalScreenElement* self);
 s32 IsFontLoaded(s32 a);
 
-void InitFramedElement(Obj_eu_1AD3C0* self)
+// Sets up a framed element (its init slot) with a 1.25 scaled copy of its font and, once the
+// frame font is loaded, the shared frame style.
+void InitFramedElement(PalScreenElement* self)
 {
     SetupScreenElementText(self);
-    Sub_eu_1AD3C0* sub = self->sub;
-    self->sub = (Sub_eu_1AD3C0*)sub->info->fn((u8*)sub + sub->info->off, 1.25f, 1.25f);
-    if (IsFontLoaded(2) != 0) {
-        self->f520 = (s32*)D_eu_0027DB20;
-        *self->f520 = (s32)GetFontById(2);
+    Font* font = self->font;
+    self->font = font->Clone(1.25f, 1.25f);
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT) != 0) {
+        self->frame = &g_framedElementStyle;
+        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
     }
 }

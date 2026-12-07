@@ -1,0 +1,21 @@
+us	eu	evidence
+D_00249CE0	0024C520	g_characterFormat: the "%c" PAL's DrawBinocucomZoomGaugeAndLabels prints the stick glyphs 0x28 and 0x29 with, as US's
+D_00262258	00263564	g_glyphUOffset: -8, which PAL's font draw (func_0015CF70) adds to the glyph's u as US's does; PAL puts its wide escape keys between it and g_fontEscapeKeys
+D_0026225C	00263568	g_glyphVOffset: -8, which PAL's font draw (func_0015CF70) adds to the glyph's v as US's does
+D_002542D8	00255538	g_cardSlots: PAL's g_memoryCard.slots (0x265CD0, paired) less ten slots of 0x1A5C, as US's; PAL's pause menu indexes it by choice id as US's
+D_0026A700	0026BB30	g_screenAdjustX: PAL's page-24 handlers (func_00193EE8, func_001943E8) set it from the display register, move and clamp it and write it back, as US's
+D_0026A704	0026BB34	g_screenAdjustY: the same handlers' y
+D_0026A708	0026BB38	g_screenAdjustSavedX: set with g_screenAdjustX when page 24 opens; PAL's CancelPauseMenuPage writes it back, as US's
+D_0026A70C	0026BB3C	g_screenAdjustSavedY: the same for y
+D_0027240C	0027939C	g_letterboxBlend: g_letterboxElement (0x278E50 in PAL, paired) plus 0x23C plus the 0x310 PAL's screen elements are longer by; read by the same three draws
+D_00272B6C	0027A42C	g_elementBlendLimit: g_titleElement (0x279EE0 in PAL, paired) plus 0x23C plus 0x310, read by PAL's element draw (func_001AE220) as the blend's limit
+D_002D7B40	002F52C0	g_movieDecoderWork: PAL's InitMoviePlayback stores it as the player's decoderWork; PAL's .bss before it is 0x14000 longer than the pairs below it give
+D_0042AAC0	00448240	g_movieVideoRingBuffer: PAL's InitMoviePlayback sets the video ring up in it (uncached)
+D_0045AAC0	00478240	g_moviePictureBuffer: PAL's InitMoviePlayback stores it as the player's picture
+D_00586AC0	005A4240	g_movieUploadPacket: PAL's InitMoviePlayback stores it as the player's uploadPacket
+D_005A2D40	005C04C0	g_movieDrawPacket: PAL's InitMoviePlayback stores it as the player's drawPacket, 0x120 before g_movieCrcTable (paired) as in US
+D_002483B8	0024AFF8	g_scrambledPassword: the same eight bytes "@KFWHJGL" that PAL's ShowPasswordMessage copies and XORs with 0x23, as US's
+D_00247AD0	00249050	g_hideoutLevelKey: PAL's title keys (g_titleLevelKey, paired at 0x248FB0) are five 32-byte keys, one per language, and the hideout's five follow them; PAL's BeginLevelExit, pause menu and FadeOutToGoalMovie take the language's from there where US reads g_hideoutLevelKey
+D_0027663C	0027FDA0	g_warpLabelFontScale: 0.3, which PAL's warp map draw (func_001F20A8) multiplies by the entry's size for the label's font scale, as US's
+D_00276648	0027FDAC	g_warpCircleScale: 24.0, the outer circle's scale in PAL's warp map draw; PAL has one word fewer than US between g_warpLabelFontScale's record and it
+D_00276650	0027FDB0	g_warpInnerCircleScale: the inner circle's scale in PAL's warp map draw, which PAL's static initializer of warp_menu.cpp sets to 0.75 times g_warpCircleScale

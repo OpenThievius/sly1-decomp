@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the field is at 0x550 (US 0x240).
-struct Obj_1AA8B0_eu { u8 pad[1360]; f32 value; };
-
-void SetScreenElementSlideInTime(Obj_1AA8B0_eu* self, f32 v)
+// Sets the time the element takes to slide in.
+void SetScreenElementSlideInTime(PalScreenElement* self, f32 v)
 {
-    self->value = v;
+    self->inTime = v;
 }

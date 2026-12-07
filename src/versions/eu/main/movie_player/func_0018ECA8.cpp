@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the read loop also handles status 1 (func_0018EB98 on the object at +0x80) and stops on status 2.
+// Decoder callback 1: feeds the decoder until the video ring holds MOVIE_IPU_CHUNK bytes, then
+// drains it to the IPU (FlushMovieToIpu in movie_player.cpp). PAL: full rings make it top up the
+// audio stream, and the zeros end the data when the reader is at its end.
 
-s32 FlushMovieToIpu(void* u0, void* u1, MoviePlayer* self)
+s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
 {
-    while (self->videoRing.filled < 0x1000) {
-        s32 r = FeedMovieDecoder(self, 1);
-        if (r == 2) {
-            u8 zero[0x40];
-            FillMemory(zero, 0, 0x40);
-            s32 k = self->videoRing.filled;
-            FillRingBufferFromMemory(&self->videoRing, 0x40 - (k % 32), zero);
+    while (self->videoRing.filled < MOVIE_IPU_CHUNK) {
+        s32 result = FeedMovieDecoder(self, 1);
+        if (result == PAL_MOVIE_FEED_END) {
+            u8 zero[MOVIE_IPU_PADDING];
+            FillMemory(zero, 0, MOVIE_IPU_PADDING);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
             break;
         }
-        if (r == 1) {
+        if (result == PAL_MOVIE_FEED_RINGS_FULL) {
             UpdateMovieStream(&self->stream);
         }
     }

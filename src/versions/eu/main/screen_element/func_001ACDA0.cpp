@@ -1,39 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: sets up the object's float fields, calls a method of its sub-object with two 1.0 floats, and stores a result through the pointer at 0x520.
-typedef s32 (*Method_eu_1ADB10)(void* self, f32 a, f32 b);
-
-struct Sub_eu_1ADB10 {
-    u8 pad0[8];
-    s16 off8;
-    u8 pad0A[2];
-    Method_eu_1ADB10 fnC;
-};
-
-struct Self_eu_1ADB10 {
-    s32 f0;
-    s32 f4;
-    u8 pad8[0x51C - 8];
-    f32 f51C;
-    s32* f520;
-    u8 pad524[0x558 - 0x524];
-    f32 f558;
-};
-
-extern s32 D_eu_0027DB60[];
-void SetupScreenElementText(void* self);
+#include "pal_screen_element.h"
+// PAL's InitCopiedTextCaption: a copy of font 0 at scale 1.0, text scale 0.8, a slide-out of half
+// a second and the frame font; the fields sit 0x310 later than in US.
+void SetupScreenElementText(PalScreenElement* self);
 s32 IsFontLoaded(s32 i);
 
-void InitCopiedTextCaption(Self_eu_1ADB10* self)
+// Sets up a caption (its init slot) with an unscaled copy of font 0 drawn at scale 0.8, a
+// half-second slide-out and, once the frame font is loaded, its frame style.
+void InitCopiedTextCaption(PalCopiedTextCaption* self)
 {
     SetupScreenElementText(self);
-    Font* o = GetFontById(0);
-    Sub_eu_1ADB10* sub = (Sub_eu_1ADB10*)o->vt;
-    self->f4 = sub->fnC((u8*)o + sub->off8, 1.0f, 1.0f);
-    self->f51C = 0.8f;
-    self->f558 = 0.5f;
-    if (IsFontLoaded(2) != 0) {
-        self->f520 = D_eu_0027DB60;
-        s32 r = (s32)GetFontById(2);
-        *self->f520 = r;
+    self->font = GetFontById(0)->Clone(1.0f, 1.0f);
+    self->scale = 0.8f;
+    self->outTime = 0.5f;
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT) != 0) {
+        self->frame = &g_copiedCaptionStyle;
+        Font* frameFont = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
+        self->frame->font = frameFont;
     }
 }

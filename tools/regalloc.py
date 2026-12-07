@@ -381,7 +381,7 @@ class Compiled:
 
 def compile_with_dumps(path, func, key, keep):
     """Compile PATH as check.py does with the dumps, and once more with -g for the line notes;
-    keep both in KEEP (plain/ and g/). The -g compile is analysed when its code is the same,
+    keep both in KEEP (plain/ and g/). The -g compile is analyzed when its code is the same,
     else the plain one (without source lines). Returns a Compiled with ours and retail's
     disassembly, the listing and the two dumps."""
     path = Path(path)

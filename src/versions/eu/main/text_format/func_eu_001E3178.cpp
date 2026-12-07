@@ -4,13 +4,12 @@ s32 GetWideStringLength(const u16* s);
 
 u16* AppendStringToWide(u16* dst, const u8* src)
 {
-    s32 n = GetWideStringLength(dst);
-    u16* p = dst + n;
+    u16* out = dst + GetWideStringLength(dst);
     if (*src != 0) {
         do {
-            *p++ = *src++;
+            *out++ = *src++;
         } while (*src != 0);
     }
-    *p = 0;
+    *out = 0;
     return dst;
 }

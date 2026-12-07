@@ -1,36 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: with a state 0 at 0x560 it calls func_eu_001AB2B0; with a state 0 to 3 it runs func_eu_001E3100 and, if that holds, sets 0x570 and calls slot 16 of the object.
-typedef void (*Method_eu_1AD668)(void* self, s32 c);
+#include "pal_screen_element.h"
+// PAL's SetElementTextAfterSlideOut: sets the 16-bit text at once when hidden (mode 0 at 0x560,
+// SetScreenElementWideText), and in modes 1 to 3 with a different text (CompareWideStrings) keeps
+// the pointer at 0x574, marks it pending at 0x570 and slides out first (setMode, 3).
+s32 CompareWideStrings(u16* a, u16* b);
+void SetScreenElementWideText(PalScreenElement* self, u16* s);
 
-struct Self_eu_1AD668 {
-    Method_eu_1AD668* vtbl;
-    u8 pad4[0x55C];
-    s32 f560;
-    u8 pad564[0x570 - 0x564];
-    s32 f570;
-    s32 f574;
-};
-
-s32 CompareWideStrings(void* p, s32 c);
-void SetScreenElementWideText(void* self, s32 c);
-
-void SetElementTextAfterSlideOut(Self_eu_1AD668* self, s32 arg)
+void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* text)
 {
-    s32 st = self->f560;
-    if (st == 0) {
-        SetScreenElementWideText(self, arg);
+    switch (self->mode) {
+    case SCREEN_ELEMENT_MODE_HIDDEN:
+        SetScreenElementWideText(self, text);
+        return;
+    case SCREEN_ELEMENT_MODE_SLIDING_IN:
+    case SCREEN_ELEMENT_MODE_SHOWN:
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        break;
+    default:
         return;
     }
-    if (st < 0) {
+    if (CompareWideStrings(self->text, text) == 0) {
         return;
     }
-    if (st >= 4) {
-        return;
-    }
-    if (CompareWideStrings((u8*)self + 8, arg) == 0) {
-        return;
-    }
-    self->f574 = arg;
-    self->f570 = 1;
-    self->vtbl[16](self, 3);
+    self->pendingText = text;
+    self->pending = 1;
+    self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
 }

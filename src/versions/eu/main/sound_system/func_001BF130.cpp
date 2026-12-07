@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL passes 2 to func_0011CBB8.
+// PAL passes 2 to InitIopCommandChannels.
 void InitIopCommandChannels(s32 a);
 void InitSoundSystem(void)
 {
-    FillMemory(g_soundBankHandles, 0, 0x1C);
+    FillMemory(g_soundBankHandles, 0, sizeof(g_soundBankHandles));
     InitIopCommandChannels(2);
     EnsureSoundBankLoaded(0);
     EnableIopDiscAccess(1, 0x2000, 1, 1);
-    SendIopSoundLevel(0x14);
+    SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     ResetVolumeChannelFactors();
     QueueIopCommandD(0, 1);
     QueueIopChannelConfig(0, 0, 0x2F);

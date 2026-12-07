@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: f254 and f258 sit 784 (0x310) bytes further on than in US.
-
-struct Obj_1AAF58_eu {
-    u8 pad0[0x254 + 0x310];
-    f32 f254;
-    void* f258;
-};
-
-void SetScreenElementClock(Obj_1AAF58_eu* self, f32* p)
+#include "pal_screen_element.h"
+// PAL: since and clock sit 784 (0x310) bytes further on than in US.
+// Chooses the clock the element reads its times from (the elapsed-time clock for 0), restarting
+// its timer when it changes.
+void SetScreenElementClock(PalScreenElement* self, f32* clock)
 {
-    if (self->f258 != p) {
-        if (p == 0) {
-            p = &g_elapsedTime;
+    if (self->clock != clock) {
+        if (clock == 0) {
+            clock = &g_elapsedTime;
         }
-        self->f254 = *p;
+        self->since = *clock;
     }
-    self->f258 = p;
+    self->clock = clock;
 }

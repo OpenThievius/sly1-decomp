@@ -1,87 +1,89 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the fields from 0x218 on sit 0x310 bytes further on, and the screen's height and its
+#include "pal_screen_element.h"
+// PAL: the fields from place on sit 0x310 bytes further on, and the screen's height and its
 // scale are PAL's (468.6 for 492.8, 1.0926 and 0.9153 for 0.9091 and 1.1).
-struct Rec_1AAB60 { f32 f0; f32 f4; s32 f8; s32 fC; s32 f10; };
-struct Self_1AAB60_eu;
-struct Vt_1AAB60_eu { u8 p[0x48]; s32 (*m48)(Self_1AAB60_eu*, Self_1AAB60_eu*); };
-struct Self_1AAB60_eu {
-    Vt_1AAB60_eu* vt;
-    u8 p0[0x218 + 0x310 - 4];
-    Rec_1AAB60* f218;
-    f32 f21C; f32 f220; f32 f224; f32 f228; f32 f22C; f32 f230; f32 f234; f32 f238;
-    u8 p1[0x250 - 0x23C];
-    s32 f250;
-};
+// PAL's screen lines are 0.9153 layout units high.
+#define PAL_SCREEN_LINE_HEIGHT 0.9152542352676392f
+#define PAL_SCREEN_LINES_PER_UNIT 1.0925925970077515f    // 1 / PAL_SCREEN_LINE_HEIGHT
 
-void PlaceAnchoredScreenElements(Self_1AAB60_eu* self);
+void PlaceAnchoredScreenElements(PalScreenElement* self);
 
-void PlaceScreenElement(Self_1AAB60_eu* self) {
-    Rec_1AAB60* r = self->f218;
-    f32 x0 = 0.0f;
-    f32 x1 = 640.0f;
-    f32 y1 = 468.61016845703125f;
-    f32 y0 = x0;
+// Works out where a screen element shows and hides: it is placed inside the 640 x 468.6 screen,
+// after the other elements it is anchored to (relation 0 to 3 is right, left, below, above them),
+// with dx and dy as margins (0 centers; negative counts from the far edge). Then sets the hidden
+// position from the side it slides in from and moves the element to match its mode.
+void PlaceScreenElement(PalScreenElement* self)
+{
+    ElementPlace* place = self->place;
+    f32 left = 0.0f;
+    f32 right = SCREEN_WIDTH;
+    f32 bottom = PAL_SCREEN_HEIGHT;
+    f32 top = 0.0f;
 
-    if (r->fC != -1) {
-        Self_1AAB60_eu** objs = (Self_1AAB60_eu**)g_screenElements;
-        Rec_1AAB60* recs = (Rec_1AAB60*)&g_elementPlaces;
+    // The free area: the screen, less the first element along the anchor chain that is on screen
+    // with this one
+    if (place->anchor != SCREEN_ELEMENT_NONE) {
+        PalScreenElement* const* elements = (PalScreenElement* const*)g_screenElements;
+        ElementPlace* places = g_elementPlaces.e;
         do {
-            Self_1AAB60_eu* o = objs[r->fC];
-            if (o->vt->m48(o, self)) {
-                switch (r->f10) {
-                case 0:
-                    if (o->f234 != 0.0f) x0 = o->f21C + o->f234;
+            PalScreenElement* anchor = elements[place->anchor];
+            if (anchor->vt->isOnScreenWith((ScreenElement*)anchor, (ScreenElement*)self)) {
+                switch (place->relation) {
+                case ELEMENT_RELATION_RIGHT_OF:
+                    if (anchor->w != 0.0f) left = anchor->x + anchor->w;
                     break;
-                case 1:
-                    if (o->f234 != 0.0f) x1 = o->f21C;
+                case ELEMENT_RELATION_LEFT_OF:
+                    if (anchor->w != 0.0f) right = anchor->x;
                     break;
-                case 2:
-                    if (o->f238 != 0.0f) y0 = o->f220 + o->f238;
+                case ELEMENT_RELATION_BELOW:
+                    if (anchor->h != 0.0f) top = anchor->y + anchor->h;
                     break;
-                case 3:
-                    if (o->f238 != 0.0f) y1 = o->f220;
+                case ELEMENT_RELATION_ABOVE:
+                    if (anchor->h != 0.0f) bottom = anchor->y;
                     break;
                 }
                 break;
             }
-            r = &recs[r->fC];
-        } while (r->fC != -1);
+            place = &places[place->anchor];
+        } while (place->anchor != SCREEN_ELEMENT_NONE);
     }
-    f32 a = self->f218->f0;
-    if (a == 0.0f) {
-        self->f224 = (x1 - x0 - self->f234) * 0.5f;
-    } else if (0.0f < a) {
-        self->f224 = x0 + a;
+    // The shown place within it, snapped to whole screen lines (0.915 units each)
+    f32 dx = self->place->dx;
+    if (dx == 0.0f) {
+        self->shownX = (right - left - self->w) * 0.5f;
+    } else if (0.0f < dx) {
+        self->shownX = left + dx;
     } else {
-        self->f224 = x1 + a - self->f234;
+        self->shownX = right + dx - self->w;
     }
-    f32 b = self->f218->f4;
-    if (b == 0.0f) {
-        self->f228 = (y1 - y0 - self->f238) * 0.5f;
-    } else if (0.0f < b) {
-        self->f228 = y0 + b;
+    f32 dy = self->place->dy;
+    if (dy == 0.0f) {
+        self->shownY = (bottom - top - self->h) * 0.5f;
+    } else if (0.0f < dy) {
+        self->shownY = top + dy;
     } else {
-        self->f228 = y1 + b - self->f238;
+        self->shownY = bottom + dy - self->h;
     }
-    f32 t = TruncateFloat(self->f228 * 1.0925925970077515f) * 0.9152542352676392f;
-    self->f22C = self->f224;
-    self->f228 = t;
-    self->f230 = t;
-    switch (self->f218->f8) {
-    case 0: self->f22C = -self->f234; break;
-    case 1: self->f22C = 640.0f; break;
-    case 2: self->f230 = -self->f238; break;
-    case 3: self->f230 = 468.61016845703125f; break;
+    f32 lineY = TruncateFloat(self->shownY * PAL_SCREEN_LINES_PER_UNIT) * PAL_SCREEN_LINE_HEIGHT;
+    self->hiddenX = self->shownX;
+    self->shownY = lineY;
+    self->hiddenY = lineY;
+    // The hidden place, past the edge it slides in from
+    switch (self->place->from) {
+    case SCREEN_EDGE_LEFT: self->hiddenX = -self->w; break;
+    case SCREEN_EDGE_RIGHT: self->hiddenX = SCREEN_WIDTH; break;
+    case SCREEN_EDGE_TOP: self->hiddenY = -self->h; break;
+    case SCREEN_EDGE_BOTTOM: self->hiddenY = PAL_SCREEN_HEIGHT; break;
     }
-    s32 m = self->f250;
-    if (m != 0) {
-        if (m == 2) {
-            self->f21C = self->f224;
-            self->f220 = self->f228;
+    s32 mode = self->mode;
+    if (mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+        if (mode == SCREEN_ELEMENT_MODE_SHOWN) {
+            self->x = self->shownX;
+            self->y = self->shownY;
         }
     } else {
-        self->f21C = self->f22C;
-        self->f220 = self->f230;
+        self->x = self->hiddenX;
+        self->y = self->hiddenY;
     }
     PlaceAnchoredScreenElements(self);
 }

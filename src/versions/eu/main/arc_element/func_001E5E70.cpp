@@ -1,81 +1,92 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: sets up the 69 ring elements (50 Hz layout: fields 0x310 further on, tail 0x520 further on).
-struct Obj_1E5E70_eu {
-    u8 pad0[0x524];
-    s32 mode;
-    u8 pad1[0x544 - 0x528];
-    f32 f544;
-    f32 f548;
-    u8 pad2[0x564 - 0x54C];
-    u8 elems[0x1144 - 0x564];
-    s32 f1144;
-    u8 pad1148[4];
-    f32 f114C;
-    u8 pad1150[0x116C - 0x1150];
-    f32 f116C;
-    f32 f1170;
-    f32 f1174;
-    f32 f1178;
-    u8 pad117C[0x1184 - 0x117C];
-    f32 f1184;
-    f32 f1188;
-    f32 f118C;
-};
+#include "pal_screen_element.h"
+// PAL: sets up the 69 ring elements (PalHeldItemSparkle: fields 0x310 further on, tail 0x520 further on).
 
-void InitScreenElement(Obj_1E5E70_eu* self, s32 kind);
+// PAL's arc: 69 points down a half circle of radius 63.15 (the later PAL definitions of this file
+// use these too).
+#define PAL_ARC_POINT_COUNT 69
+#define PAL_ARC_RADIUS 63.152542f
 
-void InitArcPoints(Obj_1E5E70_eu* self, s32 kind)
+// PAL's own definitions of the directory, on PAL's layout.
+void InitArcPoints(PalHeldItemSparkle* self, s32 kind);
+void CreateArcSprite(PalHeldItemSparkle* self);
+void GetArcVisibleRange(PalHeldItemSparkle* self, s32* first, s32* last);
+void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* packet, s32 depth);
+void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf);
+void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf);
+void SetArcFade(PalHeldItemSparkle* self, s32 fade);
+void ApplyArcTarget(PalHeldItemSparkle* self);
+void SetArcPhase(PalHeldItemSparkle* self, s32 mode);
+void SetArcMode(PalHeldItemSparkle* self, s32 value);
+void UpdateArc(PalHeldItemSparkle* self);
+void QueueArcDraw(PalHeldItemSparkle* self);
+void SetArcTarget(PalHeldItemSparkle* self, void* value);
+void SetArcSpecialObject(PalHeldItemSparkle* self, void* special);
+void ResetArc(PalHeldItemSparkle* self);
+
+// Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
+// SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 126.3 (twice the radius) box, the edge the arc
+// stands against and its center, the 69 points down the half circle and the rates of their flicker.
+void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
 {
-    self->f544 = 160.0f;
-    self->f548 = 126.305084f;
-    self->f1174 = self->f1178 = 2.7457628f;
-    InitScreenElement(self, kind);
+    self->w = 160.0f;
+    self->h = 126.305084f;
+    self->lineLen = self->lineLen2 = 2.7457628f;
+    InitScreenElement((ScreenElement*)self, kind);
+    // Which way the half circle bulges: the left arc stands against its box's left edge with its
+    // center one radius in from the right, the right arc the other way round
     f32 sign;
-    if (kind == 0x1A) {
-        self->f1170 = 0.0f;
-        self->f116C = self->f544 - 63.152542f;
+    if (kind == SCREEN_ELEMENT_LEFT_ARC) {
+        self->edgeTo = 0.0f;
+        self->edgeFrom = self->w - PAL_ARC_RADIUS;
         sign = 1.0f;
     } else {
-        self->f1170 = self->f544;
-        self->f116C = 63.152542f;
+        self->edgeTo = self->w;
+        self->edgeFrom = PAL_ARC_RADIUS;
         sign = -1.0f;
     }
-    f32 step = 1.0f / 69.0f;
+    // The 69 points down the unit half circle (y from -1 to 1), alternately dark and gray at
+    // alpha 0x30, each with random flicker rates (livelier for the left arc); each point is also
+    // the previous one's next
+    f32 step = 1.0f / PAL_ARC_POINT_COUNT;
     s32 i = 0;
-    u32 dim = 0x30000000;
-    s32 special = 0x1A;
-    ArcPointStep* p;
-    for (p = (ArcPointStep*)self->elems; i < 69; i++) {
+    u32 darkColor = 0x30000000;
+    s32 leftArc = SCREEN_ELEMENT_LEFT_ARC;
+    ArcPointStep* view;
+    for (view = (ArcPointStep*)(self->pts - 1); i < PAL_ARC_POINT_COUNT; i++) {
         f32 t = (f32)i * step;
         f32 y = t + t - 1.0f;
-        p->y = y;
-        p->x = sign * Fpu::Sqrt(1.0f - y * y);
-        p->colorA = p->colorB = (i & 1) ? dim : 0x30808080;
-        p->level = p->target = 0.0f;
-        if (self->mode == special) {
-            p->rateA = RandomFloatInRange(0.6f, 0.8f);
-            p->rateB = RandomFloatInRange(0.4f, 0.6f);
-            p->rateC = RandomFloatInRange(0.05f, 0.2f);
+        view->y = y;
+        view->x = sign * Fpu::Sqrt(1.0f - y * y);
+        view->colorA = view->colorB = (i & 1) ? darkColor : 0x30808080;
+        view->level = view->target = 0.0f;
+        if (self->index == leftArc) {
+            view->rateA = RandomFloatInRange(0.6f, 0.8f);
+            view->rateB = RandomFloatInRange(0.4f, 0.6f);
+            view->rateC = RandomFloatInRange(0.05f, 0.2f);
         } else {
-            p->rateA = RandomFloatInRange(0.3f, 0.4f);
-            p->rateB = RandomFloatInRange(0.2f, 0.3f);
-            p->rateC = RandomFloatInRange(0.1f, 0.4f);
+            view->rateA = RandomFloatInRange(0.3f, 0.4f);
+            view->rateB = RandomFloatInRange(0.2f, 0.3f);
+            view->rateC = RandomFloatInRange(0.1f, 0.4f);
         }
         if (i != 0) {
-            p->previousNextY = p->y;
-            p->previousNextX = p->x;
+            view->previousNextY = view->y;
+            view->previousNextX = view->x;
         }
-        p = (ArcPointStep*)((u8*)p + 0x2C);
+        // On to the next point
+        view = (ArcPointStep*)((u8*)view + sizeof(SparklePoint));
     }
-    self->f114C = 1.0f;
-    self->f1144 = 0;
-    if (self->mode == 0x1A) {
-        self->f1184 = RandomFloatInRange(1.0f, 1.4f);
-        self->f1188 = RandomFloatInRange(0.6f, 0.8f);
-        self->f118C = RandomFloatInRange(0.1f, 0.2f);
+    // The last point leads to the bottom of the circle
+    self->pts[PAL_ARC_POINT_COUNT - 1].nextY = 1.0f;
+    self->pts[PAL_ARC_POINT_COUNT - 1].nextX = 0;
+    // The rates of the pulse that runs along the arc
+    if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+        self->pulseA = RandomFloatInRange(1.0f, 1.4f);
+        self->pulseB = RandomFloatInRange(0.6f, 0.8f);
+        self->pulseC = RandomFloatInRange(0.1f, 0.2f);
     } else {
-        self->f1184 = RandomFloatInRange(0.5f, 0.7f);
-        self->f1188 = RandomFloatInRange(0.2f, 0.3f);
-        self->f118C = RandomFloatInRange(0.3f, 0.5f);
+        self->pulseA = RandomFloatInRange(0.5f, 0.7f);
+        self->pulseB = RandomFloatInRange(0.2f, 0.3f);
+        self->pulseC = RandomFloatInRange(0.3f, 0.5f);
     }
 }

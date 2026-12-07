@@ -10,6 +10,15 @@
 
 typedef void (*SignalHandler)(s32 sig);
 
+/* The signals there are, and the handler table's special values (the C standard's SIG_DFL,
+ * SIG_IGN and SIG_ERR). */
+#define SIGNAL_COUNT 32
+#define SIGNAL_HANDLER_DEFAULT 0
+#define SIGNAL_HANDLER_IGNORE 1
+#define SIGNAL_HANDLER_ERROR (-1)
+/* The error code for a bad argument (errno's EINVAL). */
+#define ERROR_INVALID_ARGUMENT 0x16
+
 struct LibcState {
     s32 error;
     u8 pad4[0x1D0];
@@ -29,11 +38,11 @@ s32 MakeSignalTable(struct LibcState* state)
     s32 i;
 
     if (state->handlers == 0) {
-        state->handlers = (s32*)AllocateSignalTable(state, 0x80);
+        state->handlers = (s32*)AllocateSignalTable(state, SIGNAL_COUNT * sizeof(s32));
         if (state->handlers == 0)
             return -1;
-        for (i = 31; i >= 0; i--)
-            state->handlers[i] = 0;
+        for (i = SIGNAL_COUNT - 1; i >= 0; i--)
+            state->handlers[i] = SIGNAL_HANDLER_DEFAULT;
     }
     return 0;
 }
@@ -45,11 +54,11 @@ LINKER_REMNANT(func_00201570);
  * handler function, reset to the default before it is called with the signal number. */
 s32 RaiseSignalFor(struct LibcState* state, s32 sig)
 {
-    s32 ret = 0;
+    s32 result = 0;
     SignalHandler handler;
 
-    if ((u32)sig >= 0x20) {
-        state->error = 0x16;
+    if ((u32)sig >= SIGNAL_COUNT) {
+        state->error = ERROR_INVALID_ARGUMENT;
         return -1;
     }
     if (state->handlers == 0) {
@@ -57,21 +66,25 @@ s32 RaiseSignalFor(struct LibcState* state, s32 sig)
             return -1;
     }
     switch (state->handlers[sig]) {
-    case 0:
+    /* The default action: send the signal to this process */
+    case SIGNAL_HANDLER_DEFAULT:
         return SendSignalFor(state, GetProcessIdFor(state), sig);
-    case 1:
+    /* Ignored */
+    case SIGNAL_HANDLER_IGNORE:
         break;
-    case -1:
-        state->error = 0x16;
-        ret = 1;
+    /* An error handler */
+    case SIGNAL_HANDLER_ERROR:
+        state->error = ERROR_INVALID_ARGUMENT;
+        result = 1;
         break;
+    /* A handler function, called once */
     default:
         handler = (SignalHandler)state->handlers[sig];
-        state->handlers[sig] = 0;
+        state->handlers[sig] = SIGNAL_HANDLER_DEFAULT;
         handler(sig);
         break;
     }
-    return ret;
+    return result;
 }
 
 /* Raises a signal for the library's own state record (g_libraryState); abort calls it with 6. */

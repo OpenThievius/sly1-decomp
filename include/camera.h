@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6D (descriptor D_00221520, 0x590 bytes), a direct child of 0x01. Written for this
-// project from what retail's code does (config/us/classes.tsv). Only the span func_00143648
-// sets up is declared; its other users (camera.cpp) still reach the rest by offset.
+// Class 0x6D (descriptor g_cameraClass, 0x590 bytes), a direct child of 0x01. Written for this
+// project from what retail's code does (config/us/classes.tsv).
 #ifndef CAMERA_H
 #define CAMERA_H
 
@@ -9,43 +8,64 @@
 #include "camera_controller.h"
 #include "placed_object.h"   // Vec4
 #include "shapes.h"          // Mat4
+#include "collider_pose.h"
+#include "ramp_profile.h"
 
-// func_00143648 (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
+// The record of the target in action (Camera::placement, 0x50 bytes), which every controller's
+// m04 gets each frame: the target's slot 69 (+0x124, ColliderDescriptor::capturePose) captures the pose (UpdateCamera,
+// GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's tracking offset to
+// its position. ComputeOffsetBehindTarget reads pose.heading and pose.weight as the heading the
+// camera stays behind and its distance.
+struct CameraPlacement {
+    ColliderPose pose;      // 0x00: what the target's slot 69 captures
+    Vec4 trackedPosition;   // 0x40: pose.position plus the camera's tracking offset
+};
+
+// Player::cameraSpringMode: which springs UpdateCameraTargetTracking runs for the player.
+enum CameraSpringMode {
+    CAMERA_SPRING_NORMAL = 0,       // tracking and look offsets at the normal rates
+    CAMERA_SPRING_SLOW = 1,         // a weak tracking spring; the look offset only slows down
+    CAMERA_SPRING_POSITION_ONLY = 2 // only the tracking offset moves
+};
+
+// RemoveCameraControllers' flags: which fields an entry must match to be removed.
+enum CameraControllerMatch {
+    CAMERA_MATCH_KEY = 1 << 0,
+    CAMERA_MATCH_CONTROLLER = 1 << 1,
+    CAMERA_MATCH_TARGET = 1 << 2,
+    CAMERA_MATCH_ARGUMENT = 1 << 3
+};
+
+// InitCamera (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
 // then five sub-objects at 0x454, 0x460, 0x4C0, 0x510 and 0x520.
 //
 // The controllers are the kind t2173 (include/camera_controller.h). The camera keeps the ones in action in
-// a stack ordered by key: func_00145088 pushes, func_001451F0 removes, func_00143E40 runs the
+// a stack ordered by key: PushCameraController pushes, RemoveCameraControllers removes, UpdateCamera runs the
 // first. The stack's size is the span up to the first controller (no code checks a limit).
 struct Camera : BaseObject {
     u8 pad34[0x40 - 0x34];
-    s32 position[4];        // 0x40: the camera's position
+    Vec4 position;          // 0x40: the camera's position
     f32 planes[3][4];       // 0x50: the rows of a 3x4 matrix whose columns are the normals of
-                            //       four planes through f40 (func_00146038)
+                            //       four planes through f40 (IsSphereInCameraView)
     union {
         struct {
             union {
-                s32 rotation[4];    // 0x80: the camera's rotation rows
-                f32 g80[4];         // 0x80: func_00144FF8 reads the first two as floats
+                Vec4 rotation;      // 0x80: the camera's first rotation row
+                Vec4 forward;       // 0x80: the same row, the view direction (ComputeCameraRelativeStickHeading reads its x and y)
             };
-            s32 rotationRow1[4];    // 0x90: the camera's second rotation row
-            s32 rotationRow2[4];    // 0xA0: the camera's third rotation row
+            Vec4 rotationRow1;      // 0x90: the camera's second rotation row
+            Vec4 rotationRow2;      // 0xA0: the camera's third rotation row
         };
-        Mat3 rot80;        // 0x80: the three rows as a matrix
+        Mat3 rotationMatrix;        // 0x80: the three rows as a matrix
     };
-    f32 rangeScale;         // 0xB0: scales a spawner's range (func_00155AB0)
+    f32 rangeScale;         // 0xB0: scales a spawner's range (UpdateEffectSpawner)
     u8 padB4[0xC0 - 0xB4];
+    Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
+                            //       m[1][1], its x and y scales, go to VU1 with a listed object's
+                            //       draw (WriteListedObjectParticlePacket)
     union {
         struct {
-            f32 fC0;                // 0xC0: sent to VU1 with a listed object's draw (func_0013AD80)
-            u8 padC4[0xD4 - 0xC4];
-            f32 fD4;                // 0xD4: and this
-            u8 padD8[0x100 - 0xD8];
-        };
-        Mat4 projection;    // 0xC0: the projection matrix (UpdateCameraProjection)
-    };
-    union {
-        struct {
-            Vec4 f100; // 0x100
+            Vec4 f100;             // 0x100
             Mat3 m110;             // 0x110
         };
         Mat4 viewProjection;    // 0x100: the view and projection together (UpdateCameraMatrices)
@@ -58,26 +78,25 @@ struct Camera : BaseObject {
         };
         Mat4 inverseViewProjection; // 0x140
     };
-    Vec4 frustum[4];       // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
+    Vec4 frustum[4];        // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
     f32 distanceScale;      // 0x1C0: scales the spawner range and the VU1 draw distance
     f32 zoom;               // 0x1C4: the current zoom
     f32 zoomGoal;           // 0x1C8: the zoom UpdateCamera approaches
-    union {
-        s32 i1CC;           // 0x1CC
-        f32 zoomSpeed;      // 0x1CC: the speed of the zoom approach
-    };
-    f32 zoomProfile;        // 0x1D0: the ramp profile of the zoom approach
-    u8 pad1D4[0x1E0 - 0x1D4];
-    f32 aspectScale;        // 0x1E0: scales the yaw offset with f1C4 (func_00144BE8)
+    f32 zoomSpeed;          // 0x1CC: the speed of the zoom approach
+    RampProfile zoomProfile; // 0x1D0: the ramp profile of the zoom approach
+    f32 aspectScale;        // 0x1E0: scales the yaw offset with f1C4 (UpdateOrbitCameraPlacement)
     f32 nearDistance;       // 0x1E4: the near clip distance
     f32 farDistance;        // 0x1E8: the far clip distance
-    f32 nearClearance; // 0x1EC: the radius the near plane's corners need
+    f32 nearClearance;      // 0x1EC: the radius the near plane's corners need
     f32 projectionScaleX;   // 0x1F0: ProjectPointToCamera divides the screen x by it
     f32 projectionScaleY;   // 0x1F4: and the screen y
     f32 fogNear;            // 0x1F8: the distance fog starts
     f32 fogFar;             // 0x1FC: the distance the fog is full
     f32 fogStrength;        // 0x200: how strong the fog is at fogFar
-    u32 fogColor;           // 0x204: the word func_001B3510 writes to GIF register 0x3D (FOGCOL)
+    union {
+        u32 fogColorBits;   // 0x204: the word BuildAnimRecordGifPackets writes to GIF register 0x3D (FOGCOL)
+        Rgba4 fogColor;     // 0x204
+    };
     f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength 1
 
     f32 swingStartTime;     // 0x218: the game time the view swing started
@@ -86,11 +105,16 @@ struct Camera : BaseObject {
     s32 snapping;           // 0x224: a snap is in progress this frame
     s32 hasSnapValue;       // 0x228: set when the snap carries a value
     f32 snapValue;          // 0x22C: the value a snap with a source carries
-    Vec4 v230;             // 0x230: from p to the screen point's place on the view ray (func_00145610)
-    Vec4 v240;             // 0x240: D_00248D30 at func_00145610
-    u8 pad250[0x270 - 0x250];
-    Vec4 v270;             // 0x270: the offset the on-off controllers spring (func_001E3380)
-    Vec4 v280;             // 0x280: its goal
+    Vec4 aimOffset;         // 0x230: from p to the screen point's place on the view ray
+                            //       (SetCameraAimOffsetFromScreenPoint); sprung toward zero and added to
+                            //       the point aimed at (AimCameraAtPointWithSpring)
+    Vec4 aimOffsetVelocity; // 0x240: its velocity in that spring; zeroed when the offset is set
+    Vec4 trackingOffset;    // 0x250: the offset from the target's pose to the tracked position,
+                            //       sprung toward the offset behind it (UpdateCameraTargetTracking)
+    Vec4 trackingVelocity;  // 0x260: its velocity
+    Vec4 lookOffset;        // 0x270: an offset sprung toward zero for a target (UpdateCameraTargetTracking)
+                            //       and by the on-off controllers (func_001E3380); added to their point
+    Vec4 lookVelocity;      // 0x280: its velocity
     u8 pad290[0x2B0 - 0x290];
     f32 headingRate;        // 0x2B0: the rate of the heading of the view around the focus
     f32 pitchRate;          // 0x2B4: the rate of the pitch of the view around the focus
@@ -98,35 +122,32 @@ struct Camera : BaseObject {
     f32 yawRate;            // 0x2BC: the rate of the camera's own yaw
     f32 tiltRate;           // 0x2C0: the rate of the camera's own tilt
     u8 pad2C4[0x2D0 - 0x2C4];
-    s32 lookFocus[4];       // 0x2D0: the point the view was last looking at
+    Vec4 lookFocus;         // 0x2D0: the point the view was last looking at
     void* currentTarget;    // 0x2E0: the target object the camera last tracked
-    void* f2E4; // 0x2E4
-    void* f2E8; // 0x2E8
-    BaseObject* f2EC; // 0x2EC
-    Vec4 f2F0; // 0x2F0
-    Vec4 f300; // 0x300
-    Vec4 f310; // 0x310
-    u8 pad320[0x334 - 0x320];
-    s32 f334; // 0x334
-    s32 f338; // 0x338
-    u8 pad33C[0x340 - 0x33C];
+    void* f2E4;             // 0x2E4
+    void* f2E8;             // 0x2E8
+    BaseObject* f2EC;       // 0x2EC
+    CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in the list at f344
-    void* objects[8];       // 0x344: up to eight objects the camera keeps in view
+    PlacedObject* objects[8]; // 0x344: up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
     u8 pad368[0x370 - 0x368];
-    s32 f370; // 0x370
-    u8 pad374[0x3A0 - 0x374];
-    Mat3 rot3A0;           // 0x3A0: a rotation DrawPhasedEffect turns each piece of its strip by
+    Mat3 groundFrame;       // 0x370: the forward axis flattened to the ground, the side axis and
+                           //       the up axis (BuildCameraGroundFrame, which also fills negatedGroundFrame)
+    Mat3 negatedGroundFrame; // 0x3A0: groundFrame's axes negated (BuildCameraGroundFrame); DrawPhasedEffect turns each piece of its strip by it
     s32 stackCount;         // 0x3D0: how many entries are in use
-    CameraControllerEntry stack[8];    // 0x3D4: the first is in action
-    CameraController ctl454;           // 0x454: D_00217398
-    TargetCameraController ctl460;       // 0x460: D_002173B0
-    FrameCameraController ctl4C0;       // 0x4C0: D_002173C8
-    ValueCameraController ctl510;       // 0x510: D_002173E0
-    OnOffCameraController ctl520;       // 0x520: D_002173F8
+    CameraControllerEntry stack[8]; // 0x3D4: the first is in action
+    CameraController baseController; // 0x454: g_cameraControllerMethods
+    TargetCameraController targetController; // 0x460: g_targetCameraControllerMethods
+    FrameCameraController frameController; // 0x4C0: g_frameCameraControllerMethods
+    ValueCameraController valueController; // 0x510: g_valueCameraControllerMethods
+    OnOffCameraController onOffController; // 0x520: g_onOffCameraControllerMethods
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];
+
+// The camera, class 0x6D. camera.cpp defines it (= 0).
+extern Camera* g_camera;
 
 void InitCamera(Camera* self);   // slot 0
 

@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's second patch installer, its own object from 0x1F9EE8 to 0x1FA068, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (func_001F9EE8, func_001F9EF8, func_001F9F40, original assembly: config/us/original_asm.tsv),
-// which only func_001F9FB8 calls; the word copy func_001F9F08 that the table D_00277998 hands
-// the kernel; func_001F9F50, which checks a field of a kernel word through the stubs 0x4B and
-// 0x4A; and the installer func_001F9FB8, which, when that check passes, copies the code
-// D_002771F0 to 0x80074000 and sets the handlers D_00277998 lists. Its .data is the code and the
+// (SetSystemCallHandlerSecondPatch, CopyKernelWordsSyscallSecondPatch, RunSyscall5BSecondPatch, original assembly: config/us/original_asm.tsv),
+// which only InstallSecondKernelPatch calls; the word copy CopyKernelWordsSecondPatch that the table g_secondKernelPatchHandlers hands
+// the kernel; IsSecondKernelPatchNeeded, which checks a field of a kernel word through the stubs 0x4B and
+// 0x4A; and the installer InstallSecondKernelPatch, which, when that check passes, copies the code
+// g_secondInstallerCode to 0x80074000 and sets the handlers g_secondKernelPatchHandlers lists. Its .data is the code and the
 // table.
 #include "common.h"
 #include "asm_func.h"
+
+struct ConfigWord { u32 value; };
+struct SyscallPatchSlot { s32 key; s32 value; };
+
+void ReadSystemConfig(ConfigWord* w);
+void WriteSystemConfig(ConfigWord* w);
+void SetSystemCallHandlerSecondPatch(s32 a, s32 b);
+void CopyKernelWordsSyscallSecondPatch(s32 a, void* b, s32 c);
+extern "C" void SyncDataCache(s32 a);
+s32 RunSyscall5BSecondPatch(s32 key);
 
 ASM_FUNC(func_001F9EE8);
 
@@ -18,37 +28,35 @@ ASM_FUNC(func_001F9EF8);
 // system call 0x5A and copies its code through it.
 s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
 {
-    s32* d = dst;
-    s32* s = src;
-    u32 n = bytes >> 2;
+    u32 wordCount = bytes >> 2;
     u32 i;
-    for (i = 0; i < n; i++) {
-        s32 v = *s++;
-        *d++ = v;
+    for (i = 0; i < wordCount; i++) {
+        *dst++ = *src++;
     }
     return 0;
 }
 
 ASM_FUNC(func_001F9F40);
 
-struct ConfigWord { u32 value; };
+// The 3-bit field of the system configuration word IsSecondKernelPatchNeeded probes (bits 13-15).
+#define CONFIG_PROBED_FIELD_SHIFT 13
+#define CONFIG_PROBED_FIELD_MASK 7
 
-void ReadSystemConfig(ConfigWord* w);
-void WriteSystemConfig(ConfigWord* w);
-
-// Writes the system configuration word back with bits 13 to 15 set to 1 (WriteSystemConfig), reads
-// it again (ReadSystemConfig), restores the original and returns whether the field came back 0
-// (InstallSecondKernelPatch's test).
+// Writes the system configuration word back with its bits 13 to 15 set to 1 (WriteSystemConfig),
+// reads it again (ReadSystemConfig), restores the original and returns whether the field came
+// back 0, i.e. the kernel ignores it and wants the patch [inference] (InstallSecondKernelPatch's
+// test).
 s32 IsSecondKernelPatchNeeded(void)
 {
-    ConfigWord a;
-    ConfigWord b;
-    ReadSystemConfig(&a);
-    b.value = (a.value & 0xFFFF1FFF) | 0x2000;
-    WriteSystemConfig(&b);
-    ReadSystemConfig(&b);
-    WriteSystemConfig(&a);
-    return ((b.value >> 13) & 7) == 0;
+    ConfigWord original;
+    ConfigWord probe;
+    ReadSystemConfig(&original);
+    probe.value = (original.value & ~(CONFIG_PROBED_FIELD_MASK << CONFIG_PROBED_FIELD_SHIFT))
+                | (1 << CONFIG_PROBED_FIELD_SHIFT);
+    WriteSystemConfig(&probe);
+    ReadSystemConfig(&probe);
+    WriteSystemConfig(&original);
+    return ((probe.value >> CONFIG_PROBED_FIELD_SHIFT) & CONFIG_PROBED_FIELD_MASK) == 0;
 }
 
 u32 g_secondInstallerCode[490] = {
@@ -116,34 +124,29 @@ u32 g_secondInstallerCode[490] = {
     0xFFFFC402, 0x80074498
 };
 
-struct SyscallPatchSlot { s32 key; s32 value; };
 SyscallPatchSlot g_secondKernelPatchHandlers[3] = { { 0x5A, (s32)CopyKernelWordsSecondPatch }, { 0x5B, 0x80074000 }, { (s32)0xFFFFC402, 0 } };
-s32 IsSecondKernelPatchNeeded(void);
-void SetSystemCallHandlerSecondPatch(s32 a, s32 b);
-void CopyKernelWordsSyscallSecondPatch(s32 a, void* b, s32 c);
-extern "C" void SyncDataCache(s32 a);
-s32 RunSyscall5BSecondPatch(s32 key);
+
+// The kernel address the installer's code is copied to (g_secondKernelPatchHandlers' second entry).
+#define SECOND_PATCH_CODE_ADDRESS 0x80074000
 
 // When IsSecondKernelPatchNeeded passes, copies g_secondInstallerCode to 0x80074000 and sets the
-// system calls g_secondKernelPatchHandlers lists (InitKernelLibrary calls it).
+// system calls g_secondKernelPatchHandlers lists (InitKernelLibrary calls it): first the word copy
+// as system call 0x5A, used to copy the code, then the code itself as 0x5B, and last the remaining
+// entries, each set to what system call 0x5B gives for its key.
 void InstallSecondKernelPatch(void)
 {
-    SyscallPatchSlot* q;
+    SyscallPatchSlot* slot;
     u32 i;
     if (IsSecondKernelPatchNeeded() != 0) {
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[0].key, g_secondKernelPatchHandlers[0].value);
-        CopyKernelWordsSyscallSecondPatch(0x80074000, g_secondInstallerCode, 0x7A8);
+        CopyKernelWordsSyscallSecondPatch(SECOND_PATCH_CODE_ADDRESS, g_secondInstallerCode, sizeof(g_secondInstallerCode));
         SyncDataCache(0);
         SyncDataCache(2);
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[1].key, g_secondKernelPatchHandlers[1].value);
-        q = &g_secondKernelPatchHandlers[2];
-        i = 2;
-        do {
-            s32 v;
-            i++;
-            v = RunSyscall5BSecondPatch(q->key);
-            SetSystemCallHandlerSecondPatch(q->key, v);
-            q++;
-        } while (i < 3);
+        // The remaining entries (one)
+        slot = &g_secondKernelPatchHandlers[2];
+        for (i = 2; i < 3; i++, slot++) {
+            SetSystemCallHandlerSecondPatch(slot->key, RunSyscall5BSecondPatch(slot->key));
+        }
     }
 }

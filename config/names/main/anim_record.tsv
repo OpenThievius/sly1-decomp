@@ -7,15 +7,15 @@ func_001B2CA8	ReadImageRecordA	reads a 0x14-byte image record from the stream, k
 func_001B2CF8	LoadImageRecordsA	reads the count of the first image records, allocates g_imageRecordsA (0x20 bytes each) and reads each with ReadImageRecordA, then keeps in g_imageSlotsA the larger of those with bit 0x10000000 and the rest
 func_001B2DF8	LoadFonts	reads a u16 count, allocates that many font records, loads each with LoadFont, tags it with bit i, then sets the default font to font 0
 func_001B2F00	ReadTextureTable	reads a record's 0x14-byte texture table: six bytes, then entryCount indexes into g_imageRecordsA and cellCount indexes into g_imageRecordsB (0xFFFF for none), each table on front memory
-func_001B3040	LoadScreenResources	reads image records A and B, animation records with their per-kind packet buffers and cursor animators, loads fonts, binds the animators, places masked images, uploads the fonts and initialises the screen elements
+func_001B3040	LoadScreenResources	reads image records A and B, animation records with their per-kind packet buffers and cursor animators, loads fonts, binds the animators, places masked images, uploads the fonts and initializes the screen elements
 func_001B3450	SendResidentImages	sends the images of mask 0x10000000 to the GIF from a bump allocator at 0x1E00 and forgets the active image mask (g_activeImageMask = 0)
 func_001B3488	SwitchActiveImageMask	flushes cursors and, if the mask differs from the current one (D_00274518), resets the bump allocator, places the mask's images, rebuilds their packets, flushes the mesh queue and updates matching listed objects
 func_001B3510	BuildAnimRecordGifPackets	for every animation record matching the mask, builds per-kind GIF packets of TEST/ALPHA/texture register writes into the record's packet buffers
 func_001B40C8	ResetScreenResources	clears every count and table LoadScreenResources fills (image records, fonts, anim records, cursor animators, the pending cursors and the per-mask uploads)
-func_001B4188	ConvertRgbToHsv	takes the largest and smallest of three colour components (max.s, min.s) and computes hue, saturation and value from them in place
-func_001B4330	ConvertHsvToRgb	splits the hue into six sectors (a jump table) and computes three colour components from hue, saturation and value in place
-func_001B4580	ConvertHsv255ToRgb255	scales the second and third components of a 0..255 colour by 1/255, runs ConvertHsvToRgb and scales the result by 255
-func_001B4600	ConvertRgb255ToHsv255	scales a 0..255 colour by 1/255, runs ConvertRgbToHsv and scales saturation and value back by 255
+func_001B4188	ConvertRgbToHsv	takes the largest and smallest of three color components (max.s, min.s) and computes hue, saturation and value from them in place
+func_001B4330	ConvertHsvToRgb	splits the hue into six sectors (a jump table) and computes three color components from hue, saturation and value in place
+func_001B4580	ConvertHsv255ToRgb255	scales the second and third components of a 0..255 color by 1/255, runs ConvertHsvToRgb and scales the result by 255
+func_001B4600	ConvertRgb255ToHsv255	scales a 0..255 color by 1/255, runs ConvertRgbToHsv and scales saturation and value back by 255
 func_001B4688	FindAnimRecord	scans the D_002744F8 records of D_002744FC for one whose key matches, null for -1 or no match
 func_001B46E0	SetCursorFrame	clamps the frame to [0, frameCount-1], stores it in the cursor and links the cursor into the list to flush when it changed
 func_001B4750	SetCursorCoords	stores a coordinate pair in the cursor if it changed and links the cursor into the list to flush

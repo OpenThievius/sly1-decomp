@@ -1,99 +1,105 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the Gl_150AE8 global has f260 at 0x570 and f26C at 0x57C (US 0x260, 0x26C).
-struct Gl_150AE8_eu { u8 pad0[0x570]; s32 f570; u8 pad1[8]; s32 f57C; };
+#include "pal_screen_element.h"
+// PAL: the sprint caption's state and pressed flag sit at 0x570 and 0x57C (US 0x260, 0x26C).
 
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 q[2];
-    s32 s1;
-    StepSequenceHost* s2;
+    s32 interact[2]; // what Sly allows: [0] showing the hint, [1] starting it
+    s32 nextState;
+    SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
-    if (!(((Gl_150AE8_eu*)&g_timerCaption)->f570 < 2 && ((Gl_150AE8_eu*)&g_timerCaption)->f57C == 0 && IsStreamVoiceLocked() == 0 && g_resumeSoundSetupDone != 1)) {
-        s32 st = self->state2D4;
-        switch (st) {
-        case 1:
-        case 5:
-        case 6:
-            SetStepSequenceState(self, 0);
+    if (!(((PalSprintCaption*)&g_timerCaption)->state < 2 && ((PalSprintCaption*)&g_timerCaption)->pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
+        s32 state = self->state;
+        switch (state) {
+        case SEQUENCE_STATE_WAITING:
+        case SEQUENCE_STATE_HINT_SHOWN:
+        case SEQUENCE_STATE_HINT_HIDDEN:
+            SetStepSequenceState(self, SEQUENCE_STATE_IDLE);
             return;
         }
     }
-    FillMemory(q, 0, 8);
-    s2 = GetActiveSwitchedCollider();
-    if (IsTopCameraController(&((Camera*)g_camera)->ctl454) != 0) {
-        q[1] = 0;
-        q[0] = 0;
-    } else if (s2 != 0) {
-        s2->vt->f154(s2, self, q);
+    // Nothing while the base camera controller is on top; without Sly it may start.
+    FillMemory(interact, 0, sizeof(interact));
+    host = (SwitchedCollider*)GetActiveSwitchedCollider();
+    if (IsTopCameraController(&g_camera->baseController) != 0) {
+        interact[1] = 0;
+        interact[0] = 0;
+    } else if (host != 0) {
+        host->desc05()->getInteractFlags(host, self, interact);
     } else {
-        q[1] = 1;
+        interact[1] = 1;
     }
-    s1 = self->state2D4;
-    switch (s1) {
-    case 0:
+    nextState = self->state;
+    switch (nextState) {
+    case SEQUENCE_STATE_IDLE:
+        // Start a pending run when allowed.
         if (self->startPending != 0) {
-            if (g_resumeSoundSetupDone == 0 && q[1] != 0) {
+            if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
                 self->startPending = 0;
                 ChooseStepSequenceState(self);
-                s1 = self->state2D4;
+                nextState = self->state;
             }
         }
         break;
-    case 5:
-        if (q[0] == 0) {
-            s1 = 6;
+    // The hint glyph shown or hidden as Sly allows; both time out.
+    case SEQUENCE_STATE_HINT_SHOWN:
+        if (interact[0] == 0) {
+            nextState = SEQUENCE_STATE_HINT_HIDDEN;
             break;
         }
-        goto timer;
-    case 6:
-        if (q[0] != 0) {
-            s1 = 5;
+        goto timeout;
+    case SEQUENCE_STATE_HINT_HIDDEN:
+        if (interact[0] != 0) {
+            nextState = SEQUENCE_STATE_HINT_SHOWN;
             break;
         }
-        goto timer;
-    case 1:
-        if (q[1] != 0) {
-            StepSequence* o = (StepSequence*)g_activeStepSequence;
-            if (o == 0) {
-                ShowStepSequenceText(self, s2);
-                s1 = self->state2D4;
-            } else if (o != self) {
-                if (o->otherSkipBlocked == 0 && o->state2D4 == 3) {
-                    SkipRemainingSteps(o);
+        goto timeout;
+    case SEQUENCE_STATE_WAITING:
+        // Show the text once no other sequence runs (skipping a running one that allows it);
+        // time out while Sly does not allow it.
+        if (interact[1] != 0) {
+            StepSequence* active = g_activeStepSequence;
+            if (active == 0) {
+                ShowStepSequenceText(self, host);
+                nextState = self->state;
+            } else if (active != self) {
+                if (active->otherSkipBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
+                    SkipRemainingSteps(active);
                 }
             }
             break;
         }
-    timer:
-        if (g_gameTime[0] - self->time2D8 >= 5.0f) s1 = 0;
+    timeout:
+        if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) nextState = SEQUENCE_STATE_IDLE;
         break;
-    case 3:
-        if (self->mode2D0 != 2) {
-            if (!(self->step2E4 < self->count2DC) || g_resumeSoundSetupDone == 1) {
+    case SEQUENCE_STATE_RUNNING:
+        // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it).
+        if (self->mode != SEQUENCE_MODE_BINOCUCOM) {
+            if (!(self->stepIndex < self->stepCount) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
-                s1 = self->state2D4;
+                nextState = self->state;
             }
         }
         break;
-    case 4:
-        if (D_00270B30 == 0) {
-            if (D_002717A8 == 0) s1 = 0;
+    case SEQUENCE_STATE_CLOSING:
+        // Idle once the captions are gone.
+        if (g_leftArcMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_rightArcMode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     }
-    SetStepSequenceState(self, s1);
-    switch (self->state2D4) {
-    case 0:
-    case 1:
-    case 2:
-    case 4:
-    case 5:
-    case 6:
+    SetStepSequenceState(self, nextState);
+    switch (self->state) {
+    case SEQUENCE_STATE_IDLE:
+    case SEQUENCE_STATE_WAITING:
+    case SEQUENCE_STATE_STOPPED:
+    case SEQUENCE_STATE_CLOSING:
+    case SEQUENCE_STATE_HINT_SHOWN:
+    case SEQUENCE_STATE_HINT_HIDDEN:
         break;
-    case 3:
+    case SEQUENCE_STATE_RUNNING:
         RunStepSequence(self);
         break;
     }
 }
-

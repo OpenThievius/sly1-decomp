@@ -4,22 +4,28 @@
 #include "system.h"
 #include "game_clock.h"
 
-// The file's .data, in retail's order: the two scale factors, the clock, and the tick count
-// func_001430C8 and the assembly func_001430F8 keep.
+void SetGameClockRunning(GameClock* clock, s32 running);
+s64 ReadCycleCounter(void);
+extern "C" f32 ConvertS64ToFloat(s64 x);
+
+// The cycle counter runs at 294.912 MHz: one tick in seconds.
+#define SECONDS_PER_CYCLE 0.0000000033908420f
+// The game step is limited to one to two frames (NTSC 60 Hz; PAL's AdvanceGameClock uses 50 Hz).
+#define GAME_CLOCK_MIN_STEP 0.016666668f
+#define GAME_CLOCK_MAX_STEP 0.033333335f
+
+// The file's .data: the two scale factors, the clock, and the tick count
+// ResetGameClockTick and the assembly ReadCycleCounter keep.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 GameClock g_gameClock = { 0 };
 u64 g_lastCycleCount = 0;
 
-void SetGameClockRunning(GameClock* clock, s32 running);
-s64 ReadCycleCounter(void);
-extern "C" f32 ConvertS64ToFloat(s64 x);
-
 // Sets the time scale and turns the game clock on when it is above 0, off otherwise.
-void SetGameClockScale(f32 x)
+void SetGameClockScale(f32 scale)
 {
-    g_timeScale = x;
-    SetGameClockRunning(&g_gameClock, x > 0.0f ? 1 : 0);
+    g_timeScale = scale;
+    SetGameClockRunning(&g_gameClock, scale > 0.0f ? 1 : 0);
 }
 
 // Advances the game clock by the time since the last call, read from the cycle counter (at
@@ -28,40 +34,43 @@ void SetGameClockScale(f32 x)
 // step is kept.
 void AdvanceGameClock(GameClock* self)
 {
+    // The ticks since the last call as an unsigned count (a negative difference converted by
+    // halves), in seconds.
     s64 now = ReadCycleCounter();
     s64 delta = now - self->lastTick;
-    u64 half = (u64)delta >> 1;
-    f32 t;
+    u64 halfDelta = (u64)delta >> 1;
+    f32 ticks;
     if (delta >= 0) {
-        t = ConvertS64ToFloat(delta);
+        ticks = ConvertS64ToFloat(delta);
     } else {
-        t = ConvertS64ToFloat((delta & 1) | half);
-        t = t + t;
+        ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
+        ticks = ticks + ticks;
     }
-    f32 dt = t * 0.0000000033908420f;
-    f32 lo = 0.016666668f;
-    f32 hi = 0.033333335f;
-    if (dt < lo) {
-        dt = lo;
-    } else if (hi < dt) {
-        dt = hi;
+    f32 realStep = ticks * SECONDS_PER_CYCLE;
+    // The real step, limited to one to two frames.
+    f32 minStep = GAME_CLOCK_MIN_STEP;
+    f32 maxStep = GAME_CLOCK_MAX_STEP;
+    if (realStep < minStep) {
+        realStep = minStep;
+    } else if (maxStep < realStep) {
+        realStep = maxStep;
     }
-    self->step = dt;
-    f32 s = 0.0f;
+    // The game step: the real one scaled, and none while the clock is stopped; a scaled step of a
+    // frame or more replaces the real one.
+    self->step = realStep;
+    f32 gameStep = 0.0f;
     if (self->running) {
-        s = dt;
+        gameStep = realStep;
     }
-    s = s * (g_stepScale * g_timeScale);
-    if (0.016666668f <= s) {
-        self->step = s;
+    gameStep = gameStep * (g_stepScale * g_timeScale);
+    if (GAME_CLOCK_MIN_STEP <= gameStep) {
+        self->step = gameStep;
     }
-    f32 new_a = self->time + s;
-    f32 old_b = self->dt;
-    f32 new_d = self->elapsed + self->step;
-    self->time = new_a;
-    self->previousDt = old_b;
-    self->dt = s;
-    self->elapsed = new_d;
+    // Advance the game time and the elapsed time, keeping the previous step.
+    self->time += gameStep;
+    self->previousDt = self->dt;
+    self->dt = gameStep;
+    self->elapsed += self->step;
     self->lastTick = now;
 }
 
@@ -71,25 +80,27 @@ void AdvanceGameClockElapsed(GameClock* self)
 {
     s64 now = ReadCycleCounter();
     s64 delta = now - self->lastTick;
-    u64 half = (u64)delta >> 1;
-    f32 t;
+    u64 halfDelta = (u64)delta >> 1;
+    f32 ticks;
     if (delta >= 0) {
-        t = ConvertS64ToFloat(delta);
+        ticks = ConvertS64ToFloat(delta);
     } else {
-        t = ConvertS64ToFloat((delta & 1) | half);
-        t = t + t;
+        ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
+        ticks = ticks + ticks;
     }
-    f32 dt = t * 0.0000000033908420f;
+    f32 realStep = ticks * SECONDS_PER_CYCLE;
     self->lastTick = now;
-    self->step = dt;
-    self->elapsed = self->elapsed + dt;
+    self->step = realStep;
+    self->elapsed = self->elapsed + realStep;
 }
 
+// Sets the clock's game time.
 void SetGameClockTime(GameClock* self, f32 value)
 {
     self->time = value;
 }
 
+// Starts (running set) or stops the game time; a stopped clock steps by 0.
 void SetGameClockRunning(GameClock* clock, s32 running)
 {
     clock->running = running;

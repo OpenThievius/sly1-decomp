@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x01, the root of every object class (descriptor D_00217418, 0x34 bytes), and the
+// Class 0x01, the root of every object class (descriptor g_objectClass, 0x34 bytes), and the
 // class descriptor every object points to. Written for this project from what retail's code
 // does (config/us/classes.tsv, docs/DISC.md "Objects").
 //
@@ -9,11 +9,13 @@
 #define BASE_OBJECT_H
 
 #include "common.h"
+struct KeyedScriptValueList; // script_value.h
+struct ScriptScope;     // script_builtin.h
 
 struct BaseObject;
-struct World;     // the world, class 0x6C (include/c6c.h): the level every object lives in
+struct World;     // the world, class 0x6C (include/world.h): the level every object lives in
 
-// A list (func_00152438 sets the offset, func_00152470 appends, func_00152600 removes): the
+// A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
 // first and the last element, and the offset inside an element of its link, the element's
 // next and previous ones.
 struct ObjectList {
@@ -22,65 +24,66 @@ struct ObjectList {
     s32 offset;     // 0x08
 };
 
-// An entry of an object's callback list (+0x28): slot 23 (func_001832F0) adds one that calls
-// the listener's slot 13 with the listener as context; slot 14 (func_00183350) calls each.
+// An entry of an object's callback list (+0x28): slot 23 (AddObjectListener) adds one that calls
+// the listener's slot 13 with the listener as context; slot 14 (SendObjectNotification) calls each.
 struct ObjectCallback {
     void (*fn)(void* ctx, s32 kind, void* arg);    // 0x00
-    void* ctx;                                      // 0x04
+    void* ctx;                                     // 0x04
     u8 pad08[0x10 - 0x08];
     ObjectCallback* next;                               // 0x10
 };
 
-// The record at +0x30: another id the object answers to (func_001833F0, func_00183458).
+// The record at +0x30: another id the object answers to (MatchesObjectId, GetEffectiveObjectId).
 struct ObjectAlias {
     u8 pad00[4];
     s32 id;         // 0x04
 };
 
 // A class descriptor (tools/classes.py): parent, id, flags, object size, then the method slots.
-// Slot n is at 0x10 + 4n; the members are named by slot number until step 6 names them. The
-// types are those of class 0x01's own methods (and 0x02's where 0x01 has none); a slot no
-// matched method fixes stays `void*`.
+// Slot n is at 0x10 + 4n. Each slot is named for what its methods do (config/us/classes.tsv
+// lists every class's methods, config/names/ their evidence). The types are those of class
+// 0x01's own methods (and 0x02's where 0x01 has none); a slot no matched method fixes stays
+// `void*`.
 struct BaseObjectDescriptor {
-    const void* parent;                     // 0x00: the parent class's descriptor
-    s32 id;                                 // 0x04
-    u32 flags;                              // 0x08: 0x100 a group of objects (class 0x53)
-    s32 size;                               // 0x0C
-    void (*m00)(BaseObject* self);                 // 0x10: set up a new object (func_00182C18)
-    void (*m01)(BaseObject* self);                 // 0x14: func_0011EDA8
-    void (*m02)(BaseObject* self);                 // 0x18: into the parent's list (func_00182C80)
-    void (*m03)(BaseObject* self);                 // 0x1C: out of the parent's list (func_00182D50)
-    void (*m04)(BaseObject* self);                 // 0x20: func_00182D00
-    void (*m05)(BaseObject* self);                 // 0x24: func_00182E88
-    void (*m06)(BaseObject* self);                 // 0x28: func_00182D48 (0x02: func_001240F8)
-    void (*m07)(BaseObject* self);                 // 0x2C: func_00182ED0 (0x02: func_001243E0)
-    void (*m08)(BaseObject* self, BaseObject* src);       // 0x30: clone src (func_001830B0)
-    void (*m09)(BaseObject* self, BaseObject* src);       // 0x34: copy from src (func_001830D8)
-    void (*m0A)(BaseObject* self, void* stream);   // 0x38: load from the level stream
-    void* m0B;
-    void* m0C;
-    void (*m0D)(BaseObject* self, s32 kind, void* arg);   // 0x44: told something (0x02: func_00127378)
-    void (*m0E)(BaseObject* self, s32 kind, void* arg);   // 0x48: tell slot 13 and the callbacks (func_00183350)
-    void (*m0F)(BaseObject* self);                 // 0x4C: after loading
-    void (*m10)(BaseObject* self);                 // 0x50
-    void (*m11)(BaseObject* self, f32 dt);         // 0x54: every frame (0x02: func_00124FC0)
-    void (*m12)(BaseObject* self);                 // 0x58: 0x02: func_00125108
-    void (*m13)(BaseObject* self);                 // 0x5C: 0x02: func_00125138
-    void (*m14)(BaseObject* self, s32 on);         // 0x60: 0x02: func_0015FBB8
-    void (*m15)(BaseObject* self, BaseObject* other);     // 0x64: make other the parent (func_00182F78)
-    void (*m16)(BaseObject* self, BaseObject* other);     // 0x68: 0x02: func_00124868
-    void (*m17)(BaseObject* self, BaseObject* other);     // 0x6C: listen to other (func_001832F0)
-    void (*m18)(BaseObject* self, BaseObject* other);     // 0x70: let go of other (func_00183320)
-    void (*m19)(BaseObject* self, void* fn, void* ctx);    // 0x74: AddObjectCallback (func_00183290)
-    void (*m1A)(BaseObject* self, void* fn, void* ctx);    // 0x78: RemoveObjectCallback (func_001832C0)
+    const void* parent;                             // 0x00: the parent class's descriptor
+    s32 id;                                         // 0x04
+    u32 flags;                                      // 0x08: 0x100 a group of objects (class 0x53)
+    s32 size;                                       // 0x0C
+    void (*init)(BaseObject* self);                 // 0x10: slot 0, set up a new object: runs slots 1 and 2 (InitObject; InitPlacedObject and 105 overrides)
+    void (*applyClassDefaults)(BaseObject* self);   // 0x14: slot 1, apply the class's entries of g_classPropertyLists (ApplyObjectClassDefaults, no override)
+    void (*addToParent)(BaseObject* self);          // 0x18: slot 2, into the parent's list, the world's at the top; runs slot 4 when attached (AddObjectToParentList)
+    void (*removeFromParent)(BaseObject* self);     // 0x1C: slot 3, out of the parent's list; runs slot 5 when attached (RemoveObjectFromParentList; class 0x46: AddToWorldQueue)
+    void (*attach)(BaseObject* self);               // 0x20: slot 4, entered the live tree: runs slot 6, then slot 14 with kind 1 (AttachObject, AttachPlacedObject)
+    void (*detach)(BaseObject* self);               // 0x24: slot 5, left the live tree: runs slot 7, then slot 14 with kind 2 (DetachObject, DetachPlacedObject)
+    void (*registerInWorld)(BaseObject* self);      // 0x28: slot 6, into the world's lists (RegisterObject is empty; RegisterPlacedObject and 20 overrides)
+    void (*unregisterFromWorld)(BaseObject* self);  // 0x2C: slot 7, out of the world's lists (UnregisterObject is empty; UnregisterPlacedObject and 22 overrides)
+    void (*cloneFrom)(BaseObject* self, BaseObject* src); // 0x30: slot 8, copy src through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it
+    void (*copyFrom)(BaseObject* self, BaseObject* src); // 0x34: slot 9, copy src's data (CopyObjectData, CopyPlacedObject and 39 overrides)
+    void (*load)(BaseObject* self, void* stream);   // 0x38: slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides)
+    void* m0B;                                      // 0x3C: slot 11, 0 in every class
+    void* m0C;                                      // 0x40: slot 12, 0 in every class
+    void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // 0x44: slot 13, told of something (HandlePlacedObjectNotification and 35 overrides)
+    void (*sendNotification)(BaseObject* self, s32 kind, void* arg); // 0x48: slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification)
+    void (*postLoad)(BaseObject* self);             // 0x4C: slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0
+    void (*start)(BaseObject* self);                // 0x50: slot 16, start: script event 0 (StartObject, StartPlacedObject and 83 overrides)
+    void (*update)(BaseObject* self, f32 dt);       // 0x54: slot 17, every frame (UpdatePlacedObject and 67 overrides)
+    void (*recomputeFrame)(BaseObject* self);       // 0x58: slot 18, after the position, rotation or rates change: runs slot 19 (RecomputePlacedObjectFrame)
+    void (*computeWorldFrame)(BaseObject* self);    // 0x5C: slot 19, the world position and matrix from the parent's frame (ComputePlacedObjectWorldFrame)
+    void (*setFrozen)(BaseObject* self, s32 on);    // 0x60: slot 20, stop or restore the velocity and spin (SetPlacedObjectFrozen)
+    void (*reparent)(BaseObject* self, BaseObject* other); // 0x64: slot 21, make other the parent: slot 3, then slot 2 (ReparentObject)
+    void (*reframe)(BaseObject* self, BaseObject* other); // 0x68: slot 22, convert the position, rotation and rates from other's frame (ReframePlacedObject)
+    void (*addListener)(BaseObject* self, BaseObject* other); // 0x6C: slot 23, call other's slot 13 on each notification (AddObjectListener)
+    void (*removeListener)(BaseObject* self, BaseObject* other); // 0x70: slot 24, let go of other (RemoveObjectListener)
+    void (*addCallback)(BaseObject* self, void* fn, void* ctx); // 0x74: slot 25 (AddObjectCallback)
+    void (*removeCallback)(BaseObject* self, void* fn, void* ctx); // 0x78: slot 26 (RemoveObjectCallback)
     union {
-        void (*m1B)(BaseObject* self, void* message);  // 0x7C: receive a message
-        void (*step)(BaseObject* self, f32 dt, s32 flag);  // 0x7C: in placed objects the slot holds the mover (MovePlacedObject and its overrides)
+        void (*receiveMessage)(BaseObject* self, void* message);  // 0x7C: slot 27, receive a message (classes 0x77 to 0x7A: SendRecordMemberMessage, BroadcastMessageToMembers, ...)
+        void (*move)(BaseObject* self, f32 dt, s32 flag);         // 0x7C: in placed objects the slot holds the mover (MovePlacedObject and its overrides)
     };
 };
 
 // A class descriptor that is only a head (tools/classes.py's `head`): the parent's descriptor
-// and the class id, no size and no methods (classes 0x92 and 0x93; the root, D_00217410, is one
+// and the class id, no size and no methods (classes 0x92 and 0x93; the root, g_classRoot, is one
 // of zeros).
 struct ClassHead {
     const void* parent;                     // 0x00
@@ -88,22 +91,85 @@ struct ClassHead {
 };
 
 struct BaseObject {
-    const BaseObjectDescriptor* desc;     // 0x00
-    void* keyedList;        // 0x04: a 4-byte block func_0011BF30 makes (func_00130110); copied through func_0011BEE0 by slot 9
-    s32 id;                 // 0x08: the object's id (func_001833F0)
-    u32 f0C;                // 0x0C: class 0x02's slot 45 tests it of the other object (func_0012B2E8)
+    const BaseObjectDescriptor* desc; // 0x00
+    KeyedScriptValueList* keyedList; // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
+    s32 id;                 // 0x08: the object's id (MatchesObjectId)
+    u32 f0C;                // 0x0C: no reader found (HasObjectEventFlags, reads ObjectEvent::eventFlags at 0x0C, not this)
     u8 pad10[0x14 - 0x10];
-    World* world;             // 0x14
-    BaseObject* parent;            // 0x18
-    BaseObject* next;              // 0x1C: the link in the parent's list of children (PlacedObject::children)
-    BaseObject* prev;              // 0x20
-    BaseObject* nextById;          // 0x24: the next in its bucket of World::objectsById (func_0015A4F0 walks them)
-    ObjectCallback* callbacks;  // 0x28: slot 14 calls each
-    void* scriptScope;      // 0x2C: looked up by func_001837E0, copied through func_0011A5B0
-    ObjectAlias* alias;         // 0x30
+    World* world;           // 0x14
+    BaseObject* parent;     // 0x18
+    BaseObject* next;       // 0x1C: the link in the parent's list of children (PlacedObject::children)
+    BaseObject* prev;       // 0x20
+    BaseObject* nextById;   // 0x24: the next in its bucket of World::objectsById (GatherObjectsById walks them)
+    ObjectCallback* callbacks; // 0x28: slot 14 calls each
+    ScriptScope* scriptScope; // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
+    ObjectAlias* alias;     // 0x30
 };
 
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_Desc01[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];
+
+// The script events an object raises (TriggerScriptEvent's event): the number the level's
+// scripts handle. 2 and 3 are a class's own "it happened" and its opposite.
+enum ScriptEvent {
+    SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
+    SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
+    SCRIPT_EVENT_ACTIVATED = 2,         // the class's own event: activated, grabbed, collected, switched on, hit, a player on its path ...
+    SCRIPT_EVENT_DEACTIVATED = 3,       // its opposite: done, released, dropped, switched off, a player off its path ...
+    SCRIPT_EVENT_REGISTERED = 4,        // the object entered the world's lists
+    SCRIPT_EVENT_UNREGISTERED = 5,      // the object left them
+    SCRIPT_EVENT_TOUCH_START = 6,       // a touch began, the other object the argument
+    SCRIPT_EVENT_TOUCH_END = 7,         // a touch ended
+    SCRIPT_EVENT_FIRST_PLAIN = 8,       // from here on, a queued handler of the same event drops a new one
+    SCRIPT_EVENT_ANIMATION_STARTED = 9, // to an animation: a player of it started (the player the argument)
+    SCRIPT_EVENT_ANIMATION_SCRIPT = 0xA, // to an animation: a script event of its clip (the player and the event's value)
+    SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object slot)
+    SCRIPT_EVENT_INSIDE_CHANGED = 0xC,  // the objects inside a reporting zone collider changed
+    SCRIPT_EVENT_LAUNCHED = 0xD,        // a pool launched or a holder threw an object (the argument)
+    SCRIPT_EVENT_STATE_CHANGED = 0xE,   // to a state graph: a walker moves between two states (walker, from and to keys)
+    SCRIPT_EVENT_AGENT_STATE_CHANGED = 0xF, // a guard changed state
+    SCRIPT_EVENT_STEP = 0x10,           // a step sequence's script-event step (its payload's address)
+    SCRIPT_EVENT_WALKER_CREATED = 0x11, // to a state graph: a walker was created on it
+    SCRIPT_EVENT_WALKER_DESTROYED = 0x12, // to a state graph: one of its walkers went away
+    SCRIPT_EVENT_HIT = 0x13,            // a hit landed (the HitRequest), as on a barrel the player is in
+    SCRIPT_EVENT_HIT_COUNT = 0x14,      // a masked collider was struck (its hit count)
+    SCRIPT_EVENT_SEQUENCE_ENDED = 0x15, // a step sequence stopped running
+    SCRIPT_EVENT_RESTORED = 0x16,       // as ACTIVATED or done, for a state restored from the flag table
+    SCRIPT_EVENT_QUEUE_BOUND = 0x17,    // BindEntryQueueToObject
+    SCRIPT_EVENT_QUEUE_SIGNAL = 0x18,   // a QUEUE_ENTRY_SCRIPT_EVENT, with its value
+    SCRIPT_EVENT_QUEUE_UNBOUND = 0x19,  // UnbindEntryQueue: the queue has finished
+    SCRIPT_EVENT_TIMELINE_RESTART = 0x1A, // Mz. Ruby's timeline restarts
+    SCRIPT_EVENT_TIMELINE_ENTRY = 0x1B, // a MZ_RUBY_TIMELINE_SCRIPT_EVENT entry, with its value
+    SCRIPT_EVENT_TIMELINE_END = 0x1C,   // the timeline ended
+    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // an id filter was touched (the other party's entry); never dropped
+};
+
+// The notification kinds (slot 14 SendObjectNotification and slot 13's handlers, the object's
+// callbacks): what happened to the object, or what it heard from an animation player, a state
+// walker, a zone or a sound.
+enum ObjectNotification {
+    OBJECT_NOTIFY_ATTACHED = 1,         // attached to the world (msg: the object)
+    OBJECT_NOTIFY_DETACHED = 2,         // detached, going away (msg: the object)
+    OBJECT_NOTIFY_MOVED = 3,            // its position was set (a MoveNotice: the old position and the object)
+    OBJECT_NOTIFY_ROTATED = 4,          // its rotation was set (msg: the object)
+    OBJECT_NOTIFY_ANIMATION_ENDED = 5,  // an animation player reached the end in hold mode (msg: the player)
+    OBJECT_NOTIFY_ANIMATION_STOPPED = 6, // an animation player was stopped (StopAnimationPlayer)
+    OBJECT_NOTIFY_ANIMATION_LOOPED = 7, // an animation player wrapped around in loop mode
+    OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a sound on it (msg: the sound)
+    OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
+    OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // an object got on or touched it
+    OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the object got off or left it
+    OBJECT_NOTIFY_ZONE_ACTIVATED = 0xC, // a zone record activated (msg: the record)
+    OBJECT_NOTIFY_ZONE_DEACTIVATED = 0xD, // a zone record deactivated (msg: the record)
+    OBJECT_NOTIFY_MASKED_BROKEN = 0xE,  // a masked collider broke open (msg: itself)
+    OBJECT_NOTIFY_MASKED_RELEASED = 0xF, // an object was released from a masked collider (msg->target)
+    OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (msg: the effect)
+    OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (the player and the value)
+    OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (the player, the time and the marker's code)
+    OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (msg: the walker)
+    OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip reached an object (ANIM_EVENT_OBJECT_CALLBACK)
+    OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (a StateChangeMsg)
+    OBJECT_NOTIFY_HIT = 0x17,           // a hit was taken, to the listeners (a HitNotice)
+};
 
 #endif

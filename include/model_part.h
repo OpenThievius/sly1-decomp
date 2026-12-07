@@ -1,51 +1,112 @@
 // SPDX-License-Identifier: CC0-1.0
-// A part of a placed object's model (drawParts, 0x70 bytes each) and its state (partStates, 0x28
-// bytes each), which the object's draw (placed_object.cpp) and the point graph's batch of them
-// (point_graph.cpp) read.
+// A part of a placed object's model (drawParts, 0x70 bytes each), what it holds (its strips, its
+// morph targets and its link record) and its state (partStates, 0x28 bytes each).
+// ReadPlacedObjectModel reads them, the strip and morph builders fill their packets, the object's
+// draw (placed_object.cpp) and the point graph's batch of them (point_graph.cpp) queue each part,
+// and DrawModelPart draws it.
 #ifndef MODEL_PART_H
 #define MODEL_PART_H
 
 #include "common.h"
 #include "placed_object.h"
+#include "shapes.h"
+#include "cursor_animator.h"
+
+struct StripMesh;           // strip_mesh.h
+struct StripUnpack;         // placed_model_parts.h
+struct StripExtra;          // model_build.h
+struct HeldItemSparkle;     // screen_element.h
+struct ModelPart;
 
 struct FadeCubic {
     f32 c[4];
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * (c[2] + t * c[3])); }
 };
 struct ModelPartFade {
-    Vec4 axis;             // 0x00: the part's facing, turned by the object's transform
+    Vec4 axis;              // 0x00: the part's facing, turned by the object's transform
     FadeCubic cubic;        // 0x10: its weight by how squarely the camera sees it
 };
-struct ModelPartHook;
-struct ModelPartHookVt {
-    u8 pad00[0x10];
-    void (*m04)(ModelPartHook* self, PlacedObject* obj, void* req); // 0x10
+
+// The 0x90-byte record a part with flag 0x100 links to its model (ReadPlacedObjectModel), kept on
+// the model's list; a copied model's records point at the copy's parts (CopyAttachmentBlock).
+struct ModelLink {
+    PlacedObject* owner;    // 0x00
+    ModelPart* part;        // 0x04
+    s32 id;                 // 0x08: the id of the oscillator StartAttachments attaches to the object
+    u8 pad0C[4];
+    s32 extraCount;         // 0x10: the entries of each strip's StripExtra tables the builders fill
+    s32 secondStream;       // 0x14: nonzero: each entry also unpacks its a4 table and runs the second extra-stream program
+    s32 firstStream;        // 0x18: nonzero: each entry also unpacks its a14 table and runs the first extra-stream program
+    u8 pad1C[4];
+    s32 bone;               // 0x20: -1 for none
+    f32 f24;                // 0x24
+    f32 f28;                // 0x28
+    f32 f2C;                // 0x2C
+    f32 f30;                // 0x30
+    u8 pad34[0xC];
+    u8 matrix[0x40];        // 0x40
+    ModelLink* next;        // 0x80
+    u8 pad84[0xC];
 };
-struct ModelPartHook {
-    const ModelPartHookVt* vt;
-};
-struct ModelPart {
-    Vec4 pos;              // 0x00: the part's point in the object
+
+// One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the
+// three packets the strip builders made for it, and the bones that move it.
+struct ModelStrip {
+    Vec4 pos;               // 0x00: the center of its bounding sphere (w unused)
     f32 radius;             // 0x10
-    s32 kind;               // 0x14
-    u8 pad18[0x1C - 0x18];
-    f32 nearFade;           // 0x1C
-    f32 farFade;            // 0x20
-    f32 dist;               // 0x24: FLT_MAX for the distance to the camera
-    u8 pad28[0x30 - 0x28];
-    ModelPartFade* fade;    // 0x30
-    void* cameraFacing;     // 0x34: a camera-facing matrix source
-    ModelPartHook* hook;    // 0x38
-    u8 pad3C[0x60 - 0x3C];
-    s32 usesFarFade;        // 0x60: nonzero: a second fade by the far distance
-    u8 pad64[0x68 - 0x64];
-    void* matrix;           // 0x68: a matrix the transform is multiplied by
-    u8 pad6C[0x70 - 0x6C];
+    u32 litScale;           // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->litScale
+    StripMesh* mesh;        // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
+    StripUnpack* unpack;    // 0x1C: the VU addresses its packets unpack to (in its first packet)
+    StripExtra* extra;      // 0x20: a linked part's pointers into the packets
+    s32 nbones;             // 0x24: the bones that move it (0 to 4)
+    s32 bones[4];           // 0x28: their indices in the skin's bones (DrawModelPart)
+    s32 qwc[3];             // 0x38: the quadwords of each packet
+    u8* addr[3];            // 0x44: the packets
+};
+
+// One morph target of a part (0x20 bytes each), drawn in the model's color after the strips.
+struct ModelMorph {
+    u16* unpack;            // 0x00: the VU addresses its packet unpacks to (BuildMorphTargetPacket): [0] the
+                            //       vectors, [2] the extra words, [4] the bone matrices, [5] the skin words
+    s32 nbones;             // 0x04
+    s32 bones[4];           // 0x08
+    s32 qwc;                // 0x18: the quadwords of its packet
+    u8* addr;               // 0x1C: the packet
+};
+
+struct ModelPart {
+    Vec4 pos;               // 0x00: the part's point in the object
+    f32 radius;             // 0x10
+    s32 kind;               // 0x14: its draw request's kind (a byte of the stream); 2 once a sparkle holds it
+    s32 lit;                // 0x18: set by the lit strip builder: DrawModelPart collects lights for it
+    f32 outerFadeDistance;  // 0x1C: the distance the request's outer fade works by (1e10 by default)
+    f32 innerFadeDistance;  // 0x20: the inner fade's, when the part has morph targets (2000; at most the outer)
+    f32 dist;               // 0x24: the squared depth it is sorted at; FLT_MAX for its distance to the camera
+    s32 skinned;            // 0x28: the model's first byte; set by the lit builder for a strip with bones
+    u32 flags;              // 0x2C: 1 and 2 the range records' kinds that reach it; 4 puts 1 in the draw header's last word, not the world's value
+    ModelPartFade* fade;    // 0x30: a fade by how squarely the camera sees it, or 0
+    s32 cameraFacing;       // 0x34: nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
+    CursorAnimator* animator; // 0x38: read with the part; slot 6 binds it to each strip, slot 4 adjusts the draw request
+    f32 fogStrength;        // 0x3C: the scale of the camera's fog strength (ComputeCameraFogTerms)
+    union {
+        QuadP fog;          // 0x40: the camera's fog terms for the part, copied whole into the draw's header
+        f32 fogTerms[4];    // 0x40: the same by term; [0] is the bias the strip builders add
+    };
+    f32 radiusScale;        // 0x50: the scale of each strip's radius in the range records' test
+    ModelLink* link;        // 0x54: its link record, or 0: a linked part's packets are called, not sent by reference
+    s32 nstrips;            // 0x58
+    ModelStrip* strips;     // 0x5C
+    s32 nmorphs;            // 0x60
+    ModelMorph* morphs;     // 0x64
+    Mat4A* matrix;          // 0x68: a matrix the transform is multiplied by
+    HeldItemSparkle* sparkle; // 0x6C: the sparkle that has taken hold of its object (SetObjectTreeRecordsValue); its sprite lights the part
 };
 // A part's state (partStates, 0x28 bytes each).
 struct ModelPartState {
     u32 mask;               // 0x00: the camera's f21C bits it is drawn under
-    u8 pad04[0x10 - 0x04];
+    u8 pad04[0x08 - 0x04];
+    s32 value;              // 0x08: -1 once cleared (ClearObjectRecordValues)
+    u8 pad0C[0x10 - 0x0C];
     f32 fade;               // 0x10: eased to 1, or 0.5 until `until`
     f32 until;              // 0x14
     u8 pad18[0x28 - 0x18];

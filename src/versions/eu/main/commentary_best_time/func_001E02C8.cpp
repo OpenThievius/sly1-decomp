@@ -1,108 +1,110 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object fields sit 0x310 bytes later (0x568..0x57C); the best-time text is a
-// translated label (text id 0xAB) followed by the formatted time, built in a 16-bit string
-// on the stack, and the opening line is text id 0xA9.
-struct VT2_1E00B0 { u8 pad[0x20]; void (*m20)(void*, void*); u8 pad24[0x14]; void (*m38)(void*); void (*m3C)(void*); };
-struct VT_1E02C8 { u8 pad[0x20]; void (*m20)(void*, void*); u8 pad24[0x14]; void (*m38)(void*); void (*m3C)(void*); };
-struct Obj_1E02C8_eu { VT_1E02C8* vt; u8 pad04[0x564]; f32* f568; s32 f56C_pad; s32 f570; f32 f574; s32 f578; s32 f57C; };
-struct Obj2_1E02C8_eu { VT2_1E00B0* vt; u8 pad04[0x574]; f32 f578; };
+#include "pal_screen_element.h"
+// PAL: the fields sit 0x310 bytes later (0x568..0x57C); the best-time text is a translated label
+// (text id 0xAB) followed by the formatted time, built in a 16-bit string on the stack, and the
+// opening line is text id 0xA9.
 const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
 u16* AppendStringToWide(u16* dst, const u8* src);
 s32 FormatToString(char* dst, const char* fmt, ...);
-void SetScreenElementHoldTime(Obj_1E02C8_eu* o, f32 v);
+void SetScreenElementHoldTime(PalScreenElement* element, f32 seconds);
 
-void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
+// Changes the state of the sprint caption, as US's SetBestTimeState.
+void SetBestTimeState(PalSprintCaption* self, s32 newState)
 {
-    if (self->f570 == n) {
+    if (self->state == newState) {
         return;
     }
-    switch (self->f570) {
-    case 1:
-        if (self->f57C != 0) {
-            self->vt->m3C(self);
-            self->f57C = 0;
+    // Leaving the old state.
+    switch (self->state) {
+    case SPRINT_CAPTION_STATE_AVAILABLE:
+        if (self->pressed != 0) {
+            self->vt->hide((ScreenElement*)self);
+            self->pressed = 0;
         }
         break;
-    case 2:
+    case SPRINT_CAPTION_STATE_RUNNING:
         StopTimer(&g_timerElement);
-        g_timerElement.vt->m15(&g_timerElement);
-        self->vt->m3C(self);
+        g_timerElement.vt->hide(&g_timerElement);
+        self->vt->hide((ScreenElement*)self);
         break;
     }
-    switch (n) {
-    case 2: {
-        f32 zero = 0.0f;
-        f32 one = 1.0f;
-        StartSoundEffect(0x6D, 0, 0, 0, 3000.0f, 300.0f, one, zero, zero, 0, 0);
-        SetSpareCount(0);
+    // Entering the new one.
+    switch (newState) {
+    // Running: no charms, the countdown starts, and the caption shows the best time or the start
+    // message.
+    case SPRINT_CAPTION_STATE_RUNNING: {
+        StartSoundEffect(SOUND_SPRINT_START, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
-        SetTimerLimit(&g_timerElement, zero, 0);
+        SetTimerLimit(&g_timerElement, 0.0f, 0);
         StartTimerCounting(&g_timerElement);
-        G27C230* cam = g_currentEntry;
-        if (cam->flags & 8) {
+        LevelRecord* level = g_currentLevel;
+        if (level->flags & LEVEL_FLAG_SPRINT) {
             char time[32];
             u16 text[128];
-            f32 t = cam->f08;
-            if (t < one) {
-                FormatToString(time, " &10.%d", (s32)(t * 10.0f));
+            f32 bestTimeLeft = level->sprintBestTimeLeft;
+            if (bestTimeLeft < 1.0f) {
+                FormatToString(time, " &10.%d", (s32)(bestTimeLeft * 10.0f));
             } else {
-                s32 s = (s32)t;
-                s32 minutes = s / 60;
-                s32 seconds = s % 60;
+                s32 wholeSeconds = (s32)bestTimeLeft;
+                s32 minutes = wholeSeconds / 60;
+                s32 seconds = wholeSeconds % 60;
                 FormatToString(time, " &1%d:%02d", minutes, seconds);
             }
             CopyWideString(text, GetTextTableEntry(0xAB));
             AppendStringToWide(text, (u8*)time);
-            SetScreenElementHoldTime(self, zero);
-            self->vt->m20(self, text);
+            SetScreenElementHoldTime(self, 0.0f);
+            self->vt->setText((ScreenElement*)self, (const char*)text);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->m20(self, (void*)GetTextTableEntry(0xA9));
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xA9));
         }
-        self->vt->m38(self);
+        self->vt->show((ScreenElement*)self);
         break;
     }
-    case 3: {
-        Obj2_1E02C8_eu* o = (Obj2_1E02C8_eu*)&g_timerElement;
-        s32 id;
-        f32 t = o->f578;
-        if (0.0f < t) {
-            G27C230* cam = g_currentEntry;
-            if (cam->flags & 8) {
-                if (cam->f08 < t) {
-                    cam->f08 = t;
-                    id = 0x1D;
+    // Finished: time left beats the sprint (first time: count it, maybe unlock the reward),
+    // a better time is kept and saved; no time left is a fail. The pause menu tells the outcome.
+    case SPRINT_CAPTION_STATE_FINISHED: {
+        PalTimerElement* timer = (PalTimerElement*)&g_timerElement;
+        s32 page;
+        f32 timeLeft = timer->time;
+        if (0.0f < timeLeft) {
+            LevelRecord* level = g_currentLevel;
+            if (level->flags & LEVEL_FLAG_SPRINT) {
+                if (level->sprintBestTimeLeft < timeLeft) {
+                    level->sprintBestTimeLeft = timeLeft;
+                    page = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
-                    id = 0x1E;
+                    page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
                 }
             } else {
-                id = 0x1B;
-                cam->flags |= 8;
-                cam->f08 = o->f578;
-                g_currentLevelRecord->f440 = g_currentLevelRecord->f440 + 1;
-                if (ComputeCompletionMask() & 8) {
-                    ApplyCompletionFlags(8);
+                page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
+                level->flags |= LEVEL_FLAG_SPRINT;
+                level->sprintBestTimeLeft = timer->time;
+                g_currentEpisode->sprintsBeaten++;
+                if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
+                    UnlockGoalRewards(LEVEL_FLAG_SPRINT);
                     StartMemoryCardSave(&g_memoryCard);
                 }
             }
         } else {
-            id = 0x1C;
-            if (g_currentEntry->flags & 8) {
-                id = 0x1E;
+            page = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
+            if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+                page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, id);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
         break;
     }
     }
-    self->f570 = n;
-    self->f574 = *self->f568;
-    if (n == 2) {
-        CompleteSoundNotifiers(g_currentWorld);
+    self->state = newState;
+    self->stateSince = *self->clock;
+    if (newState == SPRINT_CAPTION_STATE_RUNNING) {
+        RemoveLuckyCharmPickups(g_currentWorld);
     }
-    self->f578 = (self->f570 != 0);
+    self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
 }

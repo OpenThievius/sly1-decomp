@@ -79,11 +79,11 @@ struct Vu0 {
     // v = x, stored where v is. Q(v) = x stores through the address Q returns, held in a
     // register; when the local is also passed by address after a call, CSE keeps that address
     // in a callee-saved register, where retail forms it again (addiu a1, sp, n) for the call.
-    // Set's store is addressed from the frame and leaves nothing to keep in func_001BC828, but
+    // Set's store is addressed from the frame and leaves nothing to keep in ComputeColliderImpulseResponse, but
     // Set takes v by reference too: after inlining, the address can sit in a pseudo CSE reuses for
     // a later &v passed to a call (a saved register, 16 more bytes of frame). Writing
     // `*(u128*)&v = x` at the use addresses the frame directly and gives retail's fresh addiu
-    // (func_00126DE8, func_0015BD48, func_0015AF50, func_00189D38).
+    // (BuildCameraFacingMatrix, FindObjectCyclerGroundPoint, StepObjectCycler, BuildShortestArcRotation).
     // Computes: v = x, storing all four lanes (a quadword store).
     template <class T> static void Set(T& v, u128 x) { *(u128*)&v = x; }
 
@@ -176,7 +176,7 @@ struct Vu0 {
     // leaves the slot's address in a pseudo of its own that CSE then keeps as the canonical
     // register for that frame address, and a later local given the freed slot (a block's Vec4
     // passed by address) is read through that pseudo across the calls in between, one saved
-    // register more than retail (func_0017BCD0; docs/TOOLCHAIN.md, "A weight slot's address
+    // register more than retail (StartNextQueueEntry; docs/TOOLCHAIN.md, "A weight slot's address
     // must not outlive the statement").
     // Computes: FromFloat(f): x = f, the other lanes not defined. It is used as the scale operand of
     // the broadcast forms (MulX, MulAddX, MulXSum...), which read only its x. The 16-byte slot it is
@@ -190,7 +190,7 @@ struct Vu0 {
     // Scalar of a float in memory: FromFloatAt, so the float is loaded with lw straight into
     // qmtc2's GPR, and stored to its slot as Scalar's is, the slot's address taken without a
     // reference return (a Q return leaves it in a pseudo that a later local given the freed
-    // slot is read through, func_001D36F0).
+    // slot is read through, CreateSixEntryBlend).
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarAt(const f32& f)
     {
@@ -202,11 +202,11 @@ struct Vu0 {
     // inline call passes a const by-value argument as the caller's own memory reference, its
     // flags included (integrate.c copies only a writable parameter to a register), so a
     // structure member's load stays MEM_IN_STRUCT_P and need not wait for the stores before it
-    // (ScalarAt reads the word through a cast pointer: no flag). func_0016C528's twist rate
+    // (ScalarAt reads the word through a cast pointer: no flag). ApplyLinkConstraint's twist rate
     // (self->f224->f94) is loaded before an earlier weight's store, as retail does. The slot's
     // address is taken here, not through Q, as Scalar's and ScalarAt's are: Q's reference left
-    // it in a pseudo that CSE handed to a later local given the same freed slot (a colour
-    // passed by address), which loop.c then moved out of the loop (func_001D5678).
+    // it in a pseudo that CSE handed to a later local given the same freed slot (a color
+    // passed by address), which loop.c then moved out of the loop (DrawAngleSortedRing).
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarAtValue(const f32 f)
     {
@@ -222,7 +222,7 @@ struct Vu0 {
     // notes, which loop.c counts in the address's life: in a loop it moves the lui out
     // (80 x savings x life >= the loop's insns), global-alloc spills it, and reload rebuilds it
     // in a reload register of its own. By value the life is one insn and it stays
-    // (func_0017E3C8; docs/TOOLCHAIN.md, "Loops").
+    // (FindPlayerLedgeContact; docs/TOOLCHAIN.md, "Loops").
     // Computes: FromFloat(f) with f read from memory: x = f, the other lanes not defined.
     static u128 FromFloatAtCall(f32 f)
     {
@@ -254,8 +254,8 @@ struct Vu0 {
     // The x of a VU0 register as a float, the move to a GPR the compiler's: the value goes in
     // as "r" and the sequence is only the mtc1, so the qmfc2 is the compiler's own copy, which
     // it schedules and may put in a branch's delay slot (an asm statement never goes there), and
-    // which it makes in each arm of an if whose arms meet at the conversion (func_0014EB10).
-    // The two allocate differently: func_00187B60 matches with ToFloat and takes other VU0
+    // which it makes in each arm of an if whose arms meet at the conversion (FindSplinePathNearestPoint).
+    // The two allocate differently: FindPartSupportPoint matches with ToFloat and takes other VU0
     // registers with this one, which matches every other user of ToFloat.
     // The operand is "*r": a GPR for reload, but '*' hides the letter from regclass, so the
     // read leaves the vector's register class to the code that makes it. A dot product read
@@ -275,7 +275,7 @@ struct Vu0 {
     // The x of a VU0 register as a float, qmfc2 and mtc1 in one sequence through a GPR of the
     // compiler's choosing: retail's mtc1 follows the qmfc2 at once even where the scheduler
     // has a store ready for the slot between them, which ToFloat's separate mtc1 lets it take
-    // (func_00187A88: the difference's sqc2 after the squared distance's mtc1).
+    // (AddSphereSphereContact: the difference's sqc2 after the squared distance's mtc1).
     // Computes: a.x as a float (a bit move, no arithmetic), as ToFloat.
     static f32 ToFloatNow(u128 a)
     {
@@ -300,7 +300,7 @@ struct Vu0 {
     // (ToFloatMoved's "r" input makes the vector a GPR pseudo, which renumbers the VU0
     // registers around it), and the mtc1 is an asm, issued a cycle after the qmfc2 where the
     // compiler's own (ToFloat's reload of its "=r" float) has a latency of 2: what uses the
-    // float issues a cycle sooner (func_001C5C10: the neg.s of a call's float argument comes
+    // float issues a cycle sooner (AddTurningColliderProbeContact: the neg.s of a call's float argument comes
     // before the last argument move, which reorg then puts in the call's delay slot).
     // Computes: a.x as a float (a bit move through a GPR, no arithmetic), as ToFloat.
     static f32 ToFloatViaBits(u128 a)
@@ -313,19 +313,19 @@ struct Vu0 {
 
     // The x of a VU0 register stored to a word in memory (a float, or its bits): sw of the low word of the vector in
     // a GPR. The vector goes in as "r", so the qmfc2 that brings it there is the compiler's: a
-    // reload, whose GPR is taken after every pseudo has its register (func_001DAA18's length
+    // reload, whose GPR is taken after every pseudo has its register (DrawPathFollower's length
     // loop: a1 after the loop's v0, v1 and a0), where ToBits' result is a pseudo of its own that
     // the local allocator gives the first free one (v0). The store is the helper's: the low
     // word of a 128-bit GPR as a u32 is a truncation, which the compiler sign-extends first.
     // The operand is "*r" as in ToFloatMoved: a dot product stored only here stays a VU0 pseudo
-    // (func_001EDA80's last Dot in vf1, its 1.0 in vf2).
+    // (FindSegmentClosestParams's last Dot in vf1, its 1.0 in vf2).
     // Computes: dst = the 32 bits of a.x (a word store; dst is a float or a 32-bit integer).
     template <class T> static void StoreX(T& dst, u128 a)
     {
         __asm__("sw %1, %0" : "=m"(dst) : "*r"(a));
     }
 
-    // The same sw for a word already in a GPR (func_001EDC08's ToBits of the length), where
+    // The same sw for a word already in a GPR (FindClosestPointsOnSegments's ToBits of the length), where
     // retail stores it with the same asm sw: the qmfc2 is then ToBits' own, and the vector
     // keeps only VU0 operands. Not a general store or a scheduling device: only where retail
     // stores the bits of a VU0 value this way.
@@ -339,7 +339,7 @@ struct Vu0 {
     // The vector goes in as "r", so the qmfc2 (or lq) that brings it to a GPR is the
     // compiler's, made once and shared with the reads of the other lanes (ToFloatMoved reads
     // x). The float comes out of the GPR ("=r"): the mtc1 to an FPR is the compiler's, a
-    // reload whose GPR is one the values live there leave free (func_001B9940, whose a0 an
+    // reload whose GPR is one the values live there leave free (SetColliderVelocity, whose a0 an
     // f32 or u128 pseudo of the caller's would take as v0).
     // Computes: a.y as a float (a bit move out of a vector held in a GPR, no arithmetic).
     static f32 ToFloatY(u128 a)
@@ -367,7 +367,7 @@ struct Vu0 {
     // The transpose of a 3x3 matrix, its rows' w zero, built in GPRs as the 4x4 transpose with
     // a zero fourth row: the rows loaded with lq (the compiler's), then pextlw/pextuw of rows 0
     // and 1 and of row 2 with $zero, then pcpyld/pcpyud of those into the three columns. The
-    // two steps are two sequences, as retail schedules other code between them (func_00188B48's
+    // two steps are two sequences, as retail schedules other code between them (InvertRigidTransform's
     // -1.0). The rows are made in a local of its own and the matrix is returned by value,
     // each row going to the result as soon as it is made (g++'s named return value, as
     // matrix.cpp's MultiplyMatrices): retail stores each row to the local, then to the result.
@@ -380,12 +380,12 @@ struct Vu0 {
     // doubleword), pextlw r, t, t (four times), where t is the GPR the float came in: the mfc1
     // that brings it there is the compiler's ("r"), which retail schedules apart, and the
     // first pextlw turns that copy in place (retail's ten sites all do; the copy dies there).
-    // r may be t (func_0019E220) or another GPR (func_0019F620). The result is "=r": stored
+    // r may be t (MoveEffectsAndBounds) or another GPR (DrawEffectAt). The result is "=r": stored
     // with sq where it goes straight to a vector local, moved to VU0 with qmtc2 where it is
     // used there. It has no local of its own: retail stores it once, where the C put it.
     // Known imperfection: the first pextlw overwrites the input's register without declaring
     // it. Declaring it (a second output tied to the input) forbids the result from taking that
-    // register, which func_0019E220 needs. It is safe because the GPR copy is one the compiler
+    // register, which MoveEffectsAndBounds needs. It is safe because the GPR copy is one the compiler
     // makes for this asm alone (an f32 lives in an FPR), and dies here; a float that reaches a
     // GPR by other means must not be passed through Splat.
     // Computes: (f, f, f, f), all four lanes (a bit move and MMI shuffles, no arithmetic).
@@ -400,13 +400,13 @@ struct Vu0 {
     // pextlw r, t, r (x and y interleaved); mfc1 t, z; pcpyld r, t, r (z after them). Its w
     // is z's sign extension. One sequence: retail never schedules anything inside it, and the
     // three floats die together (separate mfc1s are hoisted and change the FPRs the floats
-    // take, func_00144AA0). The result is "=r": the compiler stores it with sq where it goes
-    // straight to memory (func_00141690, func_00174E20) and moves it to VU0 with qmtc2 where
-    // it is used there (func_00144AA0, func_001BFBF8). It is stored to a slot of its own though
+    // take, ApplyLookFrameCoordinates). The result is "=r": the compiler stores it with sq where it goes
+    // straight to memory (UpdateFlaggedObject, UpdatePlayerWhileAnimationDriven) and moves it to VU0 with qmtc2 where
+    // it is used there (ApplyLookFrameCoordinates, ScheduleAmbientSoundRecord). It is stored to a slot of its own though
     // nothing reads it back, as Scalar's: a cast's copy, so a load through a pointer of no known
-    // base (func_0017ABE8's method table) need not wait for the sq. The cast's address is taken
+    // base (SetJetpackMode's method table) need not wait for the sq. The cast's address is taken
     // here, as Scalar's is, not through Q: Q's reference return leaves the slot's address in a
-    // pseudo CSE keeps for later locals given the same slot (func_001E7C60's pos and request).
+    // pseudo CSE keeps for later locals given the same slot (QueueArcDraw's pos and request).
     // Computes: (x, y, z, w) with the three floats' bits in lanes x, y, z (no arithmetic); w is not
     // defined (z's sign extension), and callers read xyz only.
     static u128 FromFloats(f32 x, f32 y, f32 z)
@@ -419,9 +419,9 @@ struct Vu0 {
 
     // A weight passed whole in a GPR: the float's bits put in a 128-bit value with mfc1 (the
     // float as "f", the result "=r"), stored to a slot of its own as Scalar's is.
-    // Retail passes the scale of ScaleMatrix (func_00188628) so: mfc1 v0, then the compiler's
+    // Retail passes the scale of ScaleMatrix so: mfc1 v0, then the compiler's
     // por a2, zero, v0 and the sq to the slot (MultiplyScriptValues, DivideScriptValues,
-    // func_00158480). No C form puts a float in a 128-bit GPR value: a union goes through
+    // TurnMatrixBySpin). No C form puts a float in a 128-bit GPR value: a union goes through
     // memory, and a store to its low word masks the rest.
     // The slot is bound to a local reference, not passed to Q: integrate.c copies Q's reference
     // parameter through a pseudo (it is not read-only) that holds the slot's address, and CSE
@@ -443,7 +443,7 @@ struct Vu0 {
     // value (ScalarInGpr's operand would be loaded into an FPR and moved with mfc1), stored to
     // its slot as ScalarInGpr's is. MultiplyScriptValues scales a matrix by a float operand so
     // (lw v0, 4(s2); por a2, zero, v0; sq v0, 0x50(sp)).
-    // Used by func_00112C38 (MultiplyScriptValues) only, under AGENTS.md's named exception
+    // Used by MultiplyScriptValues only, under AGENTS.md's named exception
     // (maintainer, 2026-11-12): the sequence occurs at that one site in retail
     // (docs/toolchain/cse.md), so it does not meet the rule that a helper recurs. No other
     // function may use it.
@@ -463,7 +463,7 @@ struct Vu0 {
     // asm with a float operand it may trap for loop.c (may_trap_p), so written after a call in
     // a loop it stays there, and gcse shares it between two uses of the same float
     // (docs/toolchain/loops.md, "An asm kept in its loop").
-    // Used by func_00191AC8 (FitStepToPointGraph) only, under AGENTS.md's named exception
+    // Used by FitStepToPointGraph only, under AGENTS.md's named exception
     // (the lead's decision of 2026-11-13 under the maintainer's delegation): of the eleven
     // functions whose retail code stores a float moved to a GPR with sq, it alone has the mfc1
     // once and a move per use (the others have ScalarInGpr's mfc1 at the use), so the helper
@@ -477,9 +477,9 @@ struct Vu0 {
     }
 
     // ScalarMovedReg stored to a slot of its own, as ScalarInGpr's value is (the copy g++ makes
-    // of a cast bound by reference): retail stores the divisor of func_00191AC8's last
+    // of a cast bound by reference): retail stores the divisor of FitStepToPointGraph's last
     // statement so (sqc2 vf4, 0xC0(sp), never read back).
-    // Used by func_00191AC8 only, under the same named exception. No other function may use it.
+    // Used by FitStepToPointGraph only, under the same named exception. No other function may use it.
     // Computes: Scalar(f): x = f, the other lanes not defined.
     static u128 ScalarMoved(f32 f)
     {
@@ -499,7 +499,7 @@ struct Vu0 {
 
     // a + b * s.x: vadda.xyzw ACC, a, vf0; vmaddx.xyzw. The inputs are listed a, s, b: the
     // local allocator ties the result to the first input that dies there, and retail gives it
-    // the weight's register where a lives on and b is loaded for the sum (func_00187260's three,
+    // the weight's register where a lives on and b is loaded for the sum (CollectMeshHits's three,
     // docs/TOOLCHAIN.md, "MulAddX lists its weight before b"). Every matched function builds
     // the same with either order.
     // Computes: a + b*s.x. The sequence adds vf0 = (0, 0, 0, 1) to a, so the lanes are (a.x + b.x*s.x,
@@ -514,8 +514,8 @@ struct Vu0 {
     // a + b * s.x + c * t.x: vadda.xyzw ACC, a, vf0 (a into ACC, as MulAddX); vmaddax.xyzw
     // ACC, b, s.x; vmaddx.xyzw. The weights are Scalars (or ScalarAts). The inputs in their own
     // order: the result takes the first that is local to the block and dies there, a's where a
-    // is loaded for the sum (func_001BBEB8, func_0017E3C8), c's where a and b come from earlier
-    // blocks (func_00198BD8). A tie to a ("+j") doubles a's references and swaps a's and b's
+    // is loaded for the sum (AdvanceColliderMeshMotion, FindPlayerLedgeContact), c's where a and b come from earlier
+    // blocks (UpdateObjectSet). A tie to a ("+j") doubles a's references and swaps a's and b's
     // registers; where they still differ, look at the allocation around it (docs/TOOLCHAIN.md).
     // Computes: a + b*s.x + c*t.x, per lane, with vf0 = (0, 0, 0, 1) added to a: w = a.w + 1 + b.w*s.x
     // + c.w*t.x, the other lanes a + b*s.x + c*t.x; callers use xyz. Scales s.x and t.x broadcast.
@@ -533,7 +533,7 @@ struct Vu0 {
     // and the loads of a and b need not wait behind the slot stores before them. The asm's
     // operands keep MulAddX2's order (a, b, s, c, t). ApplyPoseSourcePosition's spring step,
     // pos + dt v + (dt dt / 2) c, loads pos before dt's slot store and v after it, as retail
-    // (func_001218C0; docs/TOOLCHAIN.md, "A weight listed before its vector").
+    // (ApplyPoseSourcePosition; docs/TOOLCHAIN.md, "A weight listed before its vector").
     // Computes: MulAddX2(a, b, s, c, t) = a + b*s.x + c*t.x (the same value; only the parameter order
     // differs). The lane rule is MulAddX2's: w has vf0's 1.0 added; callers use xyz.
     static u128 MulAddX2WeightFirst(u128 a, u128 s, u128 b, u128 t, u128 c)
@@ -546,7 +546,7 @@ struct Vu0 {
 
     // a + s.x * b + t.x * c + u.x * d: MulAddX2 with a third weighted vector (vadda.xyzw ACC, a,
     // vf0; two vmaddax.xyzw ACC; vmaddx.xyzw), as MulXSum3 and MulXSum4 extend MulXSum; one use in
-    // retail so far, func_001DDE90. Each weight is listed before its vector, as the sum reads
+    // retail so far, SimulateChain. Each weight is listed before its vector, as the sum reads
     // (a + s b + t c + u d): an inline call emits its arguments in parameter order, so a weight's
     // slot store comes before the next vector's load, which retail's schedule shows
     // (docs/TOOLCHAIN.md, "A weight listed before its vector"). The asm's operands keep the order
@@ -622,7 +622,7 @@ struct Vu0 {
 
     // Dot of one vector with itself, the vector a single input: vmul.xyz r, v, v. Given as one
     // operand, v takes another register than Dot(v, v) gives it, and the 1.0 the other way
-    // round: retail's vf3 for v and vf2 for 1.0 in func_001EF768.
+    // round: retail's vf3 for v and vf2 for 1.0 in UpdateAttachedSetBounds.
     // Computes: Dot(v, v): x = v.x^2 + v.y^2 + v.z^2; y and z hold intermediates, w not defined.
     static u128 SelfDot(u128 v)
     {
@@ -632,7 +632,7 @@ struct Vu0 {
         return r;
     }
 
-    // The length of v's xyz through SelfDot: v a single input to the dot (func_001EF768).
+    // The length of v's xyz through SelfDot: v a single input to the dot (UpdateAttachedSetBounds).
     // Computes: Length(v): x = sqrt(v.x^2 + v.y^2 + v.z^2); the other lanes not defined.
     static u128 SelfLength(u128 v)
     {
@@ -641,7 +641,7 @@ struct Vu0 {
 
     // v made unit length (DivX by its Length), or fallback when v is shorter than 0.0001. The
     // length's test reads it through ToFloatMoved: retail's mtc1 follows the qmfc2 at once, which
-    // the compiler's own qmfc2 gives and ToFloat's does not (func_00189B18, func_00189C28).
+    // the compiler's own qmfc2 gives and ToFloat's does not (BuildBasisFromXAndYHint, BuildBasisFromXAndZHint).
     // Computes: with len = sqrt(v.x^2 + v.y^2 + v.z^2): fallback (all four lanes) when len < 0.0001,
     // else v * (1 / len) in all four lanes (w is scaled too). Division as DivX.
     static u128 NormalizeOr(u128 v, u128 fallback)
@@ -654,7 +654,7 @@ struct Vu0 {
     }
 
     // NormalizeOr with the length's qmfc2 the compiler's (ToFloatMoved): sched2 then puts the
-    // fallback's lq before the mtc1 of the test, where retail has it (func_001C96D8).
+    // fallback's lq before the mtc1 of the test, where retail has it (HandleAgentObjectEvent).
     // Computes: NormalizeOr(v, fallback): fallback when the length of xyz is under 0.0001, else v
     // scaled by 1 / length in all four lanes.
     static u128 NormalizeOrMoved(u128 v, u128 fallback)
@@ -715,7 +715,7 @@ struct Vu0 {
     // Rotate with the rows as values r0, r1, r2 (the caller loads them once, as a matrix
     // product does, or builds them): vmulax.xyz, vmadday.xyz, vmaddz.xyz, the result not tied
     // to v. As with Transform4, it takes the register of the first of r0, r1, r2, v that dies
-    // there: v's while the rows live on, row 0's at their last use (func_00116840's three
+    // there: v's while the rows live on, row 0's at their last use (InterpolateScriptRotation's three
     // rows). Retail uses Rotate where the matrix is read where it is and the result takes v's
     // register; this one where the rows are values and the result may take row 0's.
     // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w is not defined. As Rotate with the rows as values.
@@ -749,7 +749,7 @@ struct Vu0 {
 
     // Transform with the rows as values the caller loads where they are: retail reads a local
     // matrix's rows from the frame where Transform's reference keeps the matrix's address in a
-    // register once a call has taken it (func_001F2840's inverse and its vertex loop).
+    // register once a call has taken it (RefreshOscillatorFrames's inverse and its vertex loop).
     // Computes: xyz = r0*v.x + r1*v.y + r2*v.z + r3*w, as Transform with the rows as values; w not
     // defined.
     static u128 TransformRows(u128 r0, u128 r1, u128 r2, u128 r3, u128 v, f32 w)
@@ -784,7 +784,7 @@ struct Vu0 {
     // vmulac.xyzw ACC, vmaddac.xyzw ACC and vmaddc.xyzw. One sequence per row (retail's
     // registers: x and z new, y in b[0]'s, which dies there; the scheduler orders them z, x,
     // y). The rows are read into values first, b's then a's, so a store of out between the
-    // sequences does not make them be read again (func_00128FD0's a is not an argument).
+    // sequences does not make them be read again (RemoveObjectFrameOffsetFromPose's a is not an argument).
     // Computes: out[c] = b[0]*a[0].c + b[1]*a[1].c + b[2]*a[2].c for c = x, y, z (c picks the lane of
     // a's rows broadcast), all four lanes of each row: out = transpose(a) * b on 3x3 matrices. w of
     // out[c] is the same sum of the w lanes (zero when the rows' w are zero).
@@ -890,21 +890,21 @@ struct Vu0 {
     // register; retail has both forms. The result takes the register of the first input that
     // dies there, the matrix's rows before v: in a product of two rotations (placed_object.cpp's
     // MulRotation) the last row's product takes the register of the first matrix's first row,
-    // and func_00125750 gives a rotated position a fresh register, where Rotate's tie to v
+    // and ComputeObjectFrameAtTime gives a rotated position a fresh register, where Rotate's tie to v
     // would keep v's.
     // Rotate with the rows read as Vec members (m's rows through a Vec pointer): each row load
     // is a structure member's, MEM_IN_STRUCT_P, which a MEM_SCALAR_P weight slot at a fixed
     // address never conflicts with (ScalarCopy), while Rotate's u128 reads, with no flag, wait
     // for every store to the frame. The address is m's own (a pointer parameter's base passes
     // frame stores; an address pseudo of no known base waits for the other frame stores):
-    // func_001C75B0 loads row 0 before the weight's store and rows 1 and 2 after v's.
+    // StepAgent loads row 0 before the weight's store and rows 1 and 2 after v's.
     // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w unchanged from v.
     template <class M> static u128 RotateMembers(const M& m, u128 v);
 
     // RotateTransposed with the rows read as Vec members, as RotateMembers reads Rotate's: a
     // structure member's load at a varying address does not wait for the Scalar slot stores
     // of the weights that made v (alias.c, fixed_scalar_and_varying_struct_p), where
-    // RotateTransposed's u128 reads wait for every store to the frame (func_001DEBE8's
+    // RotateTransposed's u128 reads wait for every store to the frame (ControlTintBlendCollider's
     // velocity; docs/toolchain/alias-classes.md).
     // Computes: RotateTransposed(m, v): x, y, z = the dots of m[0], m[1], m[2] (xyz) with v; w not
     // defined.
@@ -1061,7 +1061,6 @@ struct Vu0 {
         return r;
     }
 
-
     // Computes: Vu0::Min on the wrapped values: xyz = the lane-wise minimum.
     static Vec Min(Vec a, Vec b)
     {
@@ -1085,7 +1084,6 @@ struct Vu0 {
         r.q = Cross(a.q, b.q);
         return r;
     }
-
 
     // Computes: Vu0::MulAddX on the wrapped values: a + b*s.x.
     static Vec MulAddX(Vec a, Vec b, Vec s)
@@ -1167,7 +1165,6 @@ struct Vu0 {
         return r;
     }
 
-
     // Computes: Vu0::RotateTransposed on the wrapped value: x, y, z = the dots of the rows with v.
     template <class M> static Vec RotateTransposed(const M& m, Vec v)
     {
@@ -1194,10 +1191,6 @@ struct Vu0 {
         return ToFloatZ(a.q);
     }
 
-
-
-
-
     // Computes: Vu0::ToFloat on the wrapped value: a.x as a float.
     static f32 ToFloat(Vec a)
     {
@@ -1214,8 +1207,8 @@ struct Vu0 {
     // The interface of a VU0 microprogram: the game's microprograms read and write fixed
     // registers, which the compiler (it allocates $vf1..$vf15) cannot pick. One instruction
     // each, volatile with a memory clobber so that they keep their order with each other and
-    // with the loads and stores around them. func_00185150 uses LoadVf, ReadViWait,
-    // MoveToVi and CallMs, with NextLightGroup (below) for its set-up block; func_0013A498 has
+    // with the loads and stores around them. CollectLightsForSphere uses LoadVf, ReadViWait,
+    // MoveToVi and CallMs, with NextLightGroup (below) for its set-up block; FilterParticleVerticesVu0 has
     // ParticleFilter (below).
 
     // A quadword from memory into $vfN (N 16..31): lqc2.
@@ -1252,11 +1245,11 @@ struct Vu0 {
         return r;
     }
 
-    // The set-up of the light test's microprograms (0x60 and 0x168), which func_00185150
+    // The set-up of the light test's microprograms (0x60 and 0x168), which CollectLightsForSphere
     // (CollectLightsForSphere) runs once per light group; no other function may use it
     // (AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail writes
     // $vi3 and $vi4 in that one function). One statement, as the original's was
-    // (docs/toolchain/vu0-helpers.md, "func_00185150's vi block was one non-volatile asm"):
+    // (docs/toolchain/vu0-helpers.md, "CollectLightsForSphere's vi block was one non-volatile asm"):
     // ctc2.i waits for the group before to finish and gives the next group's first slot,
     // ctc2.ni its count, cfc2.ni reads the mask the group before left in $vi2 (one bit per
     // light that reaches the sphere), and the vnop lets the writes settle before the caller
@@ -1264,7 +1257,7 @@ struct Vu0 {
     // Computes: waits for the microprogram started before to end, sets $vi3 = firstSlot and $vi4 = count
     // (the group of lights the next run tests, an index into the light records in VU0 data memory and
     // their number), and returns $vi2, the mask the previous run left: bit (count-1-k) of that group's
-    // count is set when its light k reaches the sphere in $vf31 (x, y, z centre, w radius). The two
+    // count is set when its light k reaches the sphere in $vf31 (x, y, z center, w radius). The two
     // microprograms (0x60 for kind 1, 0x168 for kind 2) are not decompiled; a port reimplements the
     // test of a light of that kind against the sphere (src/main/main_loop.cpp, CollectLightsForSphere).
     static u32 NextLightGroup(u32 firstSlot, u32 count)
@@ -1274,7 +1267,7 @@ struct Vu0 {
         return mask;
     }
 
-    // The interface of the microprogram at 0x10, which func_0013A498
+    // The interface of the microprogram at 0x10, which FilterParticleVerticesVu0
     // (FilterParticleVerticesVu0) runs once per particle; no other function may use it
     // (AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail starts this
     // microprogram in that one function, so its interface cannot recur). The microprogram
@@ -1285,7 +1278,7 @@ struct Vu0 {
     // moves (retail schedules its register saves and spills among them, which no asm of ours
     // allows), and the vcallms names all nine as its inputs: the seven that stay from one run
     // to the next are then live through the caller's loop, as retail's order of its first
-    // loads needs (docs/toolchain/vu0-helpers.md, "func_0013A498 matched").
+    // loads needs (docs/toolchain/vu0-helpers.md, "FilterParticleVerticesVu0 matched").
     // Interface of the microprogram at 0x10 (the .vutext microcode, not decompiled: a port must
     // reimplement what it does). In: $vf31..$vf28 the four rows of a matrix, $vf27 a scale (its x is
     // the time step the caller also uses), $vf26 and $vf25 the running bounds (the caller starts
@@ -1368,7 +1361,7 @@ struct Vu0 {
     // loaded before it computed v, and the result takes v's register. Loaded first, the rows
     // come before a Scalar's slot store in the insn order, so sched1 does not have to keep them
     // behind it (they may alias it), and the store waits to the end of the block as retail's does
-    // (func_00149760's case 2; docs/TOOLCHAIN.md, "Memory dependences in sched1").
+    // (UpdateTargetCameraController's case 2; docs/TOOLCHAIN.md, "Memory dependences in sched1").
     // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w unchanged from v (the result is tied to v), as Rotate.
     static u128 RotateRowsTied(u128 r0, u128 r1, u128 r2, u128 v)
     {

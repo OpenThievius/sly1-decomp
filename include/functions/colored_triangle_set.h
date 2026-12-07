@@ -6,15 +6,15 @@
 
 #include "common.h"
 
+struct BufferedStream;
 struct ColoredTriangleSet;
-struct Stream8E;
 struct TargetFindingPoint;
 
 void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src);
 void StartPointObject(TargetFindingPoint* self);
 void InitColoredTriangles(ColoredTriangleSet* self);
-void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* rd);
-void DrawTriangleGroups(ColoredTriangleSet* self, f32 a, f32 b, f32 c, f32 d);
-void DrawColoredTriangles(ColoredTriangleSet* self, f32 t);
+void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader);
+void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
+void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress);
 
 #endif

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the linked pointer is at 0x588 (US 0x278).
-struct Obj_1E87F0_eu { u8 pad0[0x588]; PlacedObject* f588; };
+#include "pal_screen_element.h"
+// PAL: the special object is at 0x588 (US 0x278).
 
-void SetArcSpecialObject(Obj_1E87F0_eu* self, PlacedObject* a1)
+// Replaces the arc's special object (the one a cutscene caption places the held object by),
+// moving the arc's flag from the old one to the new one.
+void SetArcSpecialObject(PalHeldItemSparkle* self, void* special)
 {
-    PlacedObject* old = self->f588;
+    PlacedObject* old = self->special;
     if (old != 0) {
-        old->flags &= ~(1ULL << 32);
+        old->flags &= ~PLACED_FLAG_HIDDEN;
     }
-    self->f588 = a1;
-    if (a1 != 0) {
-        a1->flags |= (1ULL << 32);
+    self->special = (PlacedObject*)special;
+    if (special != 0) {
+        ((PlacedObject*)special)->flags |= PLACED_FLAG_HIDDEN;
     }
 }

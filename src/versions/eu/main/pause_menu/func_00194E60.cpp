@@ -1,35 +1,29 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object is laid out 0x310 further on: f250 at 0x560, f260 at 0x570, f274 and f278 at 0x584 and 0x588.
-struct Ctl_194E60_eu {
-    u8 pad0[0x560];
-    s32 f560;
-    u8 pad1[0x0C];
-    s32 f570;
-    u8 pad2[0x10];
-    s32 f584;
-    s32 f588;
-};
-void SetScreenElementMode(void* self, s32 flag);
+#include "pal_screen_element.h"
+// PAL: the object is laid out 0x310 further on (PalPauseMenu).
+void SetScreenElementMode(PalPauseMenu* self, s32 flag);
 
-void SetPauseMenuMode(Ctl_194E60_eu* self, s32 v)
+// Slot 16 (setMode): rebuilds the main page when the menu starts to show, and once the slide out
+// finishes switches to the queued page and slides it back in.
+void SetPauseMenuMode(PalPauseMenu* self, s32 mode)
 {
-    s32 flag = v;
+    s32 nextMode = mode;
 
-    if (self->f560 == v) return;
-    if (self->f560 == 0 && self->f570 == 0) {
-        BuildPauseMenuPage((PauseMenu*)self);
+    if (self->mode == mode) return;
+    if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN && self->page == PAUSE_MENU_PAGE_PAUSED) {
+        BuildPauseMenuPage(self);
     }
-    if (v == 0) {
-        if (self->f584 != 0) {
-            SetPauseMenuPage(self, self->f588);
-            flag = 1;
-            self->f584 = 0;
-            self->f588 = -1;
+    if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+        if (self->queued != 0) {
+            SetPauseMenuPage(self, self->queuedPage);
+            nextMode = SCREEN_ELEMENT_MODE_SLIDING_IN;
+            self->queued = 0;
+            self->queuedPage = PAUSE_MENU_PAGE_NONE;
         } else {
-            if (self->f570 == 0) {
-                BuildPauseMenuPage((PauseMenu*)self);
+            if (self->page == PAUSE_MENU_PAGE_PAUSED) {
+                BuildPauseMenuPage(self);
             }
         }
     }
-    SetScreenElementMode(self, flag);
+    SetScreenElementMode(self, nextMode);
 }

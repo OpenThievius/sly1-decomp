@@ -215,8 +215,8 @@ sibling func_00126D60, the same shape, has its store after the join: the origina
 
 ### A call that ends an arm leaves flow's nop, which takes an issue slot (func_0013BF68)
 
-`if (m) { Collect(&n, &list); ... } else { Gather(r, w, 0, &self->v610, ..., &n, &list); }`
-followed by `pos = &self->v610; rot = &self->m620; ...` once after the join gives retail's code;
+`if (m) { Collect(&n, &list); ... } else { Gather(r, w, 0, &self->hitPos, ..., &n, &list); }`
+followed by `pos = &self->hitPos; rot = &self->hitRot; ...` once after the join gives retail's code;
 the same four assignments written at the end of each arm put the else arm's `move s5, s0` (pos,
 copied from the call's argument address) in the call's delay slot where retail has the last
 argument (`addiu t2, sp, 116`) and the copy after the call. Everything else is the same, registers
@@ -345,7 +345,7 @@ difference is only where r181 is born, and it decides every GPR of the loop (202
   head's chain, or the store into the old end). The join's block then sets `last` itself and
   the copy is not "available" from the predecessors, so the walk reads `last`; reorg still
   copies the join's first load into the head arm's `b` delay slot.
-- **Also needed:** the function gives its value back as a class (RetValue, as func_00118198
+- **Also needed:** the function returns its ScriptValue by value (as func_00118198
   and func_00119218): its `args->tag == 0` return keeps its own copy, destruction and return
   only so; with explicit calls jump2 cross-jumps that return into the last one. With the class
   alone the code was 8 bytes short and n took s1 instead of args' s0; the single copy after the
@@ -356,7 +356,7 @@ difference is only where r181 is born, and it decides every GPR of the loop (202
 
 ### A frame address passed by an inline call is not GCSE's (func_00171238)
 
-- **What differed.** After a guarded curve sample (`if (c->vt->m02) m02(c, t, 0, &vel);`)
+- **What differed.** After a guarded curve sample (`if (c->vt->sampleAtLength) sampleAtLength(c, t, 0, &vel);`)
   and `TransformDirectionBetweenFrames(frame, 0, &vel, &vel)`, ours kept `sp + 32` in a saved
   register across the sample's call; retail forms it again in the call's delay slot and at the
   join (`addiu a2, sp, 0x20` twice). The saved register pushed a value retail keeps in s0
@@ -430,7 +430,7 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
 ### A named frame address is an expression; an argument register's is not (func_0016BEA0)
 
 Read from gcse.c (hash_scan_set) and global.c with `-dG -dl -dg` dumps (2026-11-10,
-DrawGridSelector):
+DrawMovieSelector):
 
 - **Retail's sign.** `addiu a1,sp,48` before `addiu a0,sp,16` for SetTextLayoutColor, and in
   the loop and the tail `addiu a1,sp,48` / `addiu t2,sp,48` (rematerialized) while `&out`'s
@@ -681,7 +681,7 @@ everything reads vf2. One instruction short.
   the then arm's uses instead. cprop replaces a copy's destination wherever the copy is
   available at a block's entry and its source is not set earlier in that block, in any insn whose
   pattern is a SET (asm operands included); only PRE's copies, made after cprop in the single
-  pass, escape it, and cse2's paths then canonicalise them back the same way.
+  pass, escape it, and cse2's paths then canonicalize them back the same way.
 - **The class of the GPR value.** A test unit shows regclass's balance for a Splat result:
   `=r` output, one store and one `j` use give VU0 (`qmtc2` after the asm, `sqc2`); two stores
   and one `j` use give a GPR (`pextlw v0,v1,v1; sq v0; qmtc2 v0,vf3` before the MulX: retail's
@@ -724,7 +724,7 @@ everything reads vf2. One instruction short.
   the join (the user variable's two lives make one pseudo, and both splats go to VU0, 8
   instructions worse).
 - **The loop is retail's.** `Vec4* pts = r->points[r->bank];` before the loop and `Vec4* p =
-  &pts[i];` in its body: loop.c reduces the address to a pointer giv initialised in the
+  &pts[i];` in its body: loop.c reduces the address to a pointer giv initialized in the
   preheader after the entry test (`addu v1,a0,s1` in the `blez` slot, `move s0,v1`), where a
   pointer stepped by the `for` (`p++`) is the variable itself. With it the loop and the tail
   equal retail's instruction for instruction; only the head's missing instruction is left (it
@@ -742,10 +742,10 @@ everything reads vf2. One instruction short.
   arm, after S's last use*. cprop has by then rewritten every use of V it can reach to S (and
   cse1's else path every mention in the else arm), so the only reference that survives to
   cse2's reg_scan is one cprop skips: a use after V is *set again* in that arm
-  (oprs_not_set_p). That is one variable reused: `half = MulX(half, Scalar(-1.0f)); Q(lo) =
-  half;`. The product is then V too (retail's `vmulx vf2,vf3,vf1x`: vf2 is V's register in
+  (oprs_not_set_p). That is one variable reused: `corner = MulX(corner, Scalar(-1.0f)); Q(lo) =
+  corner;`. The product is then V too (retail's `vmulx vf2,vf3,vf1x`: vf2 is V's register in
   both arms, and the input's reload cannot take the output's register, hence vf3). On the then
-  path cse2 canonicalises the head's store and the arm's two uses back to V; on the else path
+  path cse2 canonicalizes the head's store and the arm's two uses back to V; on the else path
   S stays. regclass then sees S with the asm's `=r`, the hi store and one `j` use: a GPR.
 - **The copy must not follow the asm directly.** cse_insn's swap (`(set REG0 REG1)` after the
   insn that set REG1, REG0 canonical) turns `S = asm; V = S` into `V = asm; S = V`, which
@@ -753,8 +753,8 @@ everything reads vf2. One instruction short.
   the 563-byte forms). Dead copies between them do not help: delete_trivially_dead_insns
   removes them before cse2, which then swaps. A live insn must sit there. In the matched form
   it is the load of the record (`u128 margin = Splat(self->margin); EffectSpawnerRecord* rec = self->rec;
-  u128 half = margin; Q(size) = half;`): retail's head has that load between the pextlw and
-  the qmtc2. With the store first (`Q(size) = Splat(..); u128 half = Q(size);`) the store is
+  u128 corner = margin; Q(size) = corner;`): retail's head has that load between the pextlw and
+  the qmtc2. With the store first (`Q(size) = Splat(..); u128 corner = Q(size);`) the store is
   that insn but is then made from S (`sq v0,0(sp)`, 527 of 580). Compiled: without
   the load between, 563 bytes through a second named copy and 572 with the copy straight
   after the asm (cse1 already swaps).
@@ -770,7 +770,7 @@ miss is 96 of 107 instructions with it):
 - **purge_addressof runs after cse1.** The `.cse` dump still has `(mem (addressof (reg k)))`
   for every read of a struct local (`Vu0::Vec k`); the `.addressof` dump after it has a fresh
   copy `tmp = k` at each read. cse1 never sees those copies, gcse's copy propagation leaves a
-  copy whose destination is set in the same block, and cse2 canonicalises them.
+  copy whose destination is set in the same block, and cse2 canonicalizes them.
 - **cprop moves a use one copy per pass, and there are two passes** (before PRE and the final
   one): "COPY-PROP: Replacing reg 193 in insn 476 with reg 194", then "Replacing reg 194 in
   insn 476 with reg 191". A use two copies from its source ends on the source (`kz = k` for a
@@ -809,7 +809,7 @@ miss is 96 of 107 instructions with it):
   and agent.cpp use), called with the member's address for both `dst` and `p`, integrate.c
   substitutes each address at its use and retail's frame and saved registers follow; the
   remaining difference was the block's constructor stores, matched 2026-11-12 as a brace
-  initialiser ("A brace initialiser's union member is a CLOBBER", large-functions.md).
+  initializer ("A brace initializer's union member is a CLOBBER", large-functions.md).
 
 ### PRE hoists an exit block's expressions above a loop; a variable whose address is taken keeps them (func_0015F320)
 
@@ -842,28 +842,29 @@ miss is 96 of 107 instructions with it):
   occurrence is after a loop, and retail computing the same thing after the loop from a
   saved register.
 
-### A clear and a query of one frame record: `q.Clear()` keeps PRE off `&q` (func_0017E710)
+### A clear and a send of one event record: `ev.Clear()` keeps PRE off `&ev` (func_0017E710)
 
 Read from gcse.c (compute_hash_table, pre_insert) and lcm.c (pre_lcm) of GCC 2.95.3, with an
 emulation of pre_lcm over the `-dG` dump (build/swarm/w15-17E088/lcm.py, 2026-11-10):
 
-- **What differed.** Each of the player's two query loops clears a NodeQuery on the stack
-  (`FillMemory(&q, 0, 0x40)`), fills it, normalises a direction (two arms) and calls
-  FindNodeForQuery(&q, 0, 0). Ours kept `sp+32` in s0 from before the arms to the call (8 bytes
-  more over both loops); retail forms `addiu a0,sp,32` at each call.
+- **What differed.** Each of the player's two event loops clears an ObjectEvent on the stack
+  (`FillMemory(&ev, 0, 0x40)`), fills it, normalizes a direction (two arms) and calls
+  DeliverObjectEvent(&ev, 0, 0). Ours kept `sp+32` in s0 from before the arms to the call (8
+  bytes more over both loops); retail forms `addiu a0,sp,32` at each call.
 - **Why.** A frame address is never killed: on a call gcse marks every call-used hard register
   set except the frame pointer (`regno != FRAME_POINTER_REGNUM`), so `(plus fp 32)` is
-  transparent through FillMemory's call and the query's `&q` is fully anticipated and redundant
+  transparent through FillMemory's call and the event's `&ev` is fully anticipated and redundant
   with the clear's. lcm.c's compute_latein sets LATEIN to DELAYIN in every block but the last
   (its successor test is skipped), so the "optimal" point is the entry of the clear's block and
   pre_insert puts the copy at that block's end, before the arms' test. Both loops share the
   expression and so one reaching register; loop 2's copy crosses RandomIntInRange's call in one
   arm, and the pseudo takes a saved register.
 - **The form.** The clear as an inline method of the record, `void Clear() { FillMemory(this,
-  0, sizeof(*this)); }` (node_query.h, as pooled_object.cpp's HeldTouchQuery has one): `this` is
-  substituted as a constant and set straight into `$a0`, which gcse never records, so the
-  query's `&q` is the only occurrence. A free inline function does the same only if its pointer
-  parameter is `const` (`NodeQuery* const q`); a plain parameter is copied into a pseudo.
+  0, sizeof(*this)); }` (ObjectEvent::Clear, object_event.h): `this` is substituted as a
+  constant and set straight into `$a0`, which gcse never records, so the event's `&ev` is the
+  only occurrence. A free inline function does the same only if its pointer parameter is
+  `const` (`ObjectEvent* const ev`, timed_object.cpp's InitTouchEvent); a plain parameter is
+  copied into a pseudo.
 
 ### A weight's slot store before a load keeps PRE off that load (func_00187260)
 
@@ -998,7 +999,7 @@ its life. Read from the `-dG`, `-dl` and `-dg` dumps and tools/globalalloc.py:
   an occurrence that is available on the way to a deleted one gets a copy into it after itself
   (pre_insert_copy_insn). So two unrelated uses of the same text share one pseudo, with one life
   each.
-- **Retail's shape said so.** Before the angles-about-the-centre loop retail has `addiu s0,s5,-1`
+- **Retail's shape said so.** Before the angles-about-the-center loop retail has `addiu s0,s5,-1`
   ... `move s3,s0`, and in the second sort's delay slot `move s0,s3`: i's own `n - 1`, a copy
   into s3, and i set again from s3. The near miss had that from a variable (`s32 last = n - 1;
   for (i = last; ..)`, then `for (i = last; ..)` for the gap loop), which is a pseudo of its own
@@ -1032,21 +1033,21 @@ its life. Read from the `-dG`, `-dl` and `-dg` dumps and tools/globalalloc.py:
 
 ### A test written in each arm: PRE shares nothing behind a call, and cross-jumping hides the copies (func_00187F40, near miss)
 
-CollideColliderParts (src/main/collider_contact.cpp) reloads `p->flags538` and
-`other->flags538` at every read after the top of its loop body, where our form kept them in
+CollideColliderParts (src/main/collider_contact.cpp) reloads `p->colliderFlags` and
+`other->colliderFlags` at every read after the top of its loop body, where our form kept them in
 registers through PRE, and ranks its bit-53 constant above three argument copies. Both follow
 from one source fact (w40-fc, 2026-11-12, `-dG -dl -dg` dumps and jump.c):
 
 - **Retail's `b join; nop` after the first of two calls is cross-jumping's mark.** The swept
   test is written in each arm, `if (g & SPHERE) { if (AddSweptPartSphereContact(..) != 0) {
-  p->flags538 |= HIT; continue; } } else { if (AddSweptPartMeshContact(..) != 0) { p->flags538
+  p->colliderFlags |= HIT; continue; } } else { if (AddSweptPartMeshContact(..) != 0) { p->colliderFlags
   |= HIT; continue; } }`, not once on a shared `hit`. jump2 runs after sched2 and merges the
   two identical tails (test, load, or, store, jump), so the final code has one tail and an
   unconditional branch to it from the first arm, exactly what a shared variable would give.
 - **Until then each tail is a block that starts behind a call.** gcse.c marks every block
   holding a call or a store (mem_set_in_block), which makes no MEM expression anticipatable or
   transparent there. With the calls in four blocks of their own and each followed by its own
-  reload, PRE finds no load of flags538 to delete after the top of the body: the 12 bytes our
+  reload, PRE finds no load of colliderFlags to delete after the top of the body: the 12 bytes our
   form was short.
 - **The references flow counts are the unmerged ones.** The bit-53 constant has four uses
   (two per sweep) instead of two, so loop.c's hoisted pseudo ranks above a3, a4 and self in
@@ -1060,7 +1061,7 @@ from one source fact (w40-fc, 2026-11-12, `-dG -dl -dg` dumps and jump.c):
 
 ### A frame address computed after a block move (PAL func_001366A0, matched 2026-11-13)
 
-PAL's DrawTextPanel copies the panel's line record (0x110 bytes, at 0x408) into a local and cuts
+PAL's DrawBinocucomScreen copies the panel's line record (0x110 bytes, at 0x408) into a local and cuts
 the copy at the line being typed, walking `&p->lines[1].start` with p the copy's address.
 Retail's p is `move s5,a2` in the delay slot of the block move's alignment test, a2 being the
 move's destination (`addiu a2,sp,0x520`); written `TextLines* p = &lines; *p = self->lines;` the

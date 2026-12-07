@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_00203FD0	SendPadDma	original assembly: sends a pad slot's DMA words to the IOP, printing its message when the transfer cannot start (SetPadActuatorBytes calls it)
-func_002040E8	InitPadLibrary	binds the two pad clients to the services 0x80000100 and 0x80000101, retrying until bound, and initialises the module (InitPadSystem calls it)
+func_002040E8	InitPadLibrary	binds the two pad clients to the services 0x80000100 and 0x80000101, retrying until bound, and initializes the module (InitPadSystem calls it)
 func_00204228	ResetPadModule	closes every slot of both ports, then sends the pad module command 0x10 and returns its result (InitPadLibrary's last step)
 func_002042C8	OpenPadPort	original assembly: opens a port's slot on a 64-byte aligned buffer of two frames, printing its messages on a bad buffer or a slot already open (InitPadRecord calls it)
 func_002044B0	GetNewerPadFrame	refreshes a slot's two frames from memory and returns the one with the higher count

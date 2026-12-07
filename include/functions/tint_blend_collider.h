@@ -6,33 +6,34 @@
 
 #include "common.h"
 
+struct BodyContact;
+struct ChainLink;
+struct HitRequest;
 struct MessageBody;
-struct OwnerMessage;
 struct PadRecord;
 struct PlacedObject;
-struct RedirectObject;
 struct TintBlendCollider;
 
-void InitRedirectObject(RedirectObject* self);
-void StartRedirectObject(RedirectObject* self);
-void SimulateRedirectChain(RedirectObject* self);
-void MarkRedirectToSelf(RedirectObject* self, PlacedObject* other);
+void InitChainLink(ChainLink* self);
+void StartChainLink(ChainLink* self);
+void SimulateChain(ChainLink* self);
+void CopyChainLinkFrame(ChainLink* self, PlacedObject* other);
 void InitTintBlendCollider(TintBlendCollider* self);
 void StartTintBlendCollider(TintBlendCollider* self);
 void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt);
 void ResetTintBlendColliderOrientation(TintBlendCollider* self);
 void FinishTintBlendColliderRequest(TintBlendCollider* self);
 void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad);
-void SetTintBlendColliderTracked(TintBlendCollider* self, void* p);
-void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2);
+void SetTintBlendColliderTracked(TintBlendCollider* self, void* activator);
+void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf);
 void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved);
-s32 IsTintBlendColliderRequestBlocked(TintBlendCollider* self, s32 mode);
+s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 kind);
 void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other);
-s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req);
+s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req);
 void CollectTintBlendColliderContacts(TintBlendCollider* self);
-void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s32 end);
+void ComputeTintBlendColliderContactValue(TintBlendCollider* self, BodyContact* contact, s32 end);
 void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, MessageBody* rec);
 s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self);
-void SetTintBlendColliderState(TintBlendCollider* self, s32 mode);
+void SetTintBlendColliderState(TintBlendCollider* self, s32 state);
 
 #endif

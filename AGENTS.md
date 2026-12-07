@@ -28,10 +28,11 @@ docs/ROADMAP.md.
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
 | `config/decls_expected.tsv` | declarations that disagree with their definition on purpose, because retail's code requires it (for example a by-value result that GCC 2.95 calls without reading `$v0`, or a pointer a script passes along as an integer); each row gives its reason. tools/decls.py reports all other disagreements and fails when a row has stopped applying | by hand, rarely |
 | `config/us/c_data.tsv` | all globals the C defines, taken from the most recent full build that printed `MATCH`; they count as matched data | `tools/build.py` |
-| `config/us/generated.tsv` | compiler-made functions of a file (a static initialiser, and the constructor that calls it), under retail's names | by hand |
+| `config/us/generated.tsv` | compiler-made functions of a file (a static initializer, and the constructor that calls it), under retail's names | by hand |
 | `config/us/statics.tsv` | retail's labels for a function's `static` variables and their guards (docs/AGENT_WORKFLOW.md) | by hand |
 | `config/eu/c_status.tsv` | the result of checking each C function at its PAL counterpart | `tools/version_check.py` |
 | `config/eu/c_data_status.tsv` | the result of checking each global in `config/us/c_data.tsv` at its PAL address; they count as PAL's matched data | `tools/version_check.py` (`tools/data_check.py`) |
+| `config/eu/data_map.tsv` | hand pairings, each with its evidence, of globals both versions have whose PAL address no paired code yields (docs/VERSIONS.md) | by hand |
 | `config/us/original_asm.tsv`, `config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `tools/classify_asm.py` |
 | `config/us/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `tools/build.py` (through `tools/padding.py`) |
 | `config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (docs/ASM_CLASSIFICATION.md) | by hand |
@@ -90,7 +91,7 @@ Tools accept `--version us|eu|may19` wherever it applies. They take their paths 
 | `python3 tools/names.py header\|check\|apply` | readable names: `header` turns `config/names/` into `include/names.h` (moving each row to its proper table), `check` checks the tables' rules, and `apply [--dry-run] [FILE ...]` puts the readable names into declarations and definitions (docs/NAMING.md) |
 | `python3 -m unittest discover -s tests` | unit tests for the tools (CI) |
 | `python3 tools/proprietary.py` | searches everything git would commit for game data or proprietary material |
-| `python3 tests/check_repository.py` | runs `proprietary.py` and the licence-header check (CI) |
+| `python3 tests/check_repository.py` | runs `proprietary.py` and the license-header check (CI) |
 
 ## Matching rules (from the first matched function on)
 
@@ -159,7 +160,7 @@ disassembly. This is not inline assembly inside a function. The markers:
 - `ASM_FUNC(func_X);` marks hand-written assembly. Final source.
 - `LINKER_REMNANT(func_X);` marks a linker leftover (include/asm_func.h). Final source.
 - `LINKER_REMNANT_AFTER_INIT(func_X);` goes after the file's last definition. It marks a leftover
-  that retail has between GCC's generated static initialiser and its `_GLOBAL_$I$`.
+  that retail has between GCC's generated static initializer and its `_GLOBAL_$I$`.
 - `INCLUDE_ASM(func_X);` marks a function of the range whose C does not match yet. It is never
   counted as matched (it is not in `config/us/original_asm.tsv` and not in the build's count of
   functions from C). The exact C replaces the line once it matches.
@@ -225,7 +226,7 @@ Only `#pragma interface` and `#pragma implementation`, always as a pair; no othe
 emits a class's inline functions at the end of the single file that has
 `#pragma implementation "header.h"` for a header in `include/` that has `#pragma interface`. Use
 the pair only where retail shows that emission (a class's small methods placed after the file's
-static initialiser; docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Nothing else of the
+static initializer; docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Nothing else of the
 kind.
 
 ### Globals
@@ -273,7 +274,7 @@ done: `master` is the authority.
   in place. Never edit another person's comment.
 - **Your own reservations only.** Put the scope first: one or a few source files
   (`src/main/00118000.cpp`), then single functions where a file scope would be too large. Do not
-  copy or summarise other people's reservations.
+  copy or summarize other people's reservations.
 - **A cap of 500 unfinished functions per contributor**, counting all branches, worktrees and
   agents. Functions already on `master` are not counted; local matches and open pull requests are.
 - **Read the other comments first** and do not overlap. Another person's scope belongs to them;
@@ -319,9 +320,12 @@ function linked, prints `MATCH`.
   dumps, the compiler or any SDK binary, SDK headers, or symbolic links to a toolchain or disc.
   Not in a commit, on a branch or in a pull request. `tools/proprietary.py` checks this (it runs
   from `tests/check_repository.py` and in CI). Never weaken it to let a file through.
-- **Licence.** The whole repository is CC0 1.0 Universal (LICENSE). Every source file carries
+- **License.** The whole repository is CC0 1.0 Universal (LICENSE). Every source file carries
   `SPDX-License-Identifier: CC0-1.0` at its top, and the check enforces it.
-- **English** for everything that lands here.
+- **English, in American spelling,** for everything that lands here: docs, comments, commit
+  messages, tool output and readable names (`color`, `center`, `gray`, `initializer`, `normalize`,
+  `behavior`, `license`, `canceled`, `labeled`; docs/NAMING.md). The game's own text and quoted
+  legal text stay as they are.
 - **Do not delete what you did not create**, and do not touch other people's uncommitted work.
 - **The branch is `master`.** Never rewrite its history and never force-push to it.
 

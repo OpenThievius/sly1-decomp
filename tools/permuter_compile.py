@@ -119,7 +119,7 @@ def only_definition(text, func):
 
 def only_function(obj_path, func):
     """Drop the other code left in the object: a class's methods, which keep their bodies, and what
-    the compiler generates for the unit (a static initialiser and its constructor list)."""
+    the compiler generates for the unit (a static initializer and its constructor list)."""
     import check
     import elf
     obj = elf.Elf(Path(obj_path).read_bytes())

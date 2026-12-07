@@ -6,14 +6,15 @@
 
 #include "common.h"
 
+struct PacketWriter;
 struct RenderFrame;
 
 s32 PackFrameColors(s32 cause);
 void InitRenderFrames(void);
 void BeginRenderFrame(void);
-void AddDmaRefTagIfChanged(void* list, void* value, void* end);
-void WriteGsFinishPacket(void* self, void* p, u8** n);
-void CloseDrawBuffer(void* obj, void* a, u8** b);
+void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end);
+void WriteGsFinishPacket(PacketWriter* self, u32* outCount, u8** outBegin);
+void CloseDrawBuffer(PacketWriter* writer, u32* outCount, u8** outBegin);
 void SubmitRenderFrame(void);
 void ActivateRenderFrame(RenderFrame* self);
 void VerifyCodeChecksum(void);
@@ -22,7 +23,7 @@ void SendRenderFrameToDma(RenderFrame* self, s32 flag);
 void ReleaseFrameNodes(RenderFrame* self);
 void DrainRenderFrames(s32 flag);
 void BlitFrameToDisplay(void);
-void ConstructPacketWriters(s32 flag, s32 code);
+void ConstructPacketWriters(s32 initialize, s32 priority);
 void ResetPacketWriters(void);
 
 #endif

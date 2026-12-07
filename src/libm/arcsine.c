@@ -13,25 +13,25 @@ f32 AbsoluteValue(f32 x);
  * -1. */
 f32 Arcsine(f32 x)
 {
-    MathError e;
+    MathError error;
     f32 value = ArcsineKernel(x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x)) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x)) {
         return value;
     }
     if (AbsoluteValue(x) > 1.0f) {
-        e.kind = 1;
-        e.function = "asinf";
-        e.errorCode = 0;
-        e.firstArg = e.secondArg = (double)x;
-        e.result = 0.0;
-        if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
-            *GetErrorNumberAddress() = 0x21;
+        error.kind = MATH_ERROR_DOMAIN;
+        error.function = "asinf";
+        error.errorCode = 0;
+        error.firstArg = error.secondArg = (double)x;
+        error.result = 0.0;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (error.errorCode != 0) {
+            *GetErrorNumberAddress() = error.errorCode;
         }
-        return (f32)e.result;
+        return (f32)error.result;
     }
     return value;
 }

@@ -77,9 +77,9 @@ the macros the compiler driver would define.
   sqc2, qmtc2, qmfc2).
 - Without it the class has no registers, and an asm naming it fails to compile.
 - It also moves register choices in a few functions that have no VU0 code.
-  That is how it got pinned to every file. Only two game functions differed:
-  ChooseBlinkObjectState and DrawAlignedText. Each had a local that stood for a
-  constant. Written plainly, both match with the option and fail without it.
+  That is how it got pinned to every file. Only one game function differed:
+  ChooseBlinkObjectState. It had a local that stood for a constant. Written
+  plainly, it matches with the option and fails without it.
 - Retail's compiled C goes up to $vf13. Ranges vf13 to vf29 build the same;
   vf30 and vf31 change func_00138C00. See "The VU0 helpers".
 
@@ -91,6 +91,7 @@ Some files therefore have their own row with `-mvu0-use-vf0-vf30`:
 | src/main/world_listed_object.cpp | func_0013AD80's frame loop matches retail only at a threshold of 87 to 94. Nothing else in the file changes with the range. |
 | src/main/path_follower_helpers.cpp | Split out on 2026-11-12 for func_001D9488 (retail only at a threshold of 94 to 96). It sat between two files whose functions need thresholds of 79 to 83 and 79 to 88. |
 | src/main/curve_segment.cpp | Split from placed_object.cpp for func_00130C58. |
+| src/main/font.cpp | Since 2026-12-05. The font classes' methods are real virtual functions, and the compiler writes both of the file's vtables (include/font.h). A virtual call keeps the vtable entry's address in a register of its own: one insn per call more than the explicit-table form it replaced. That puts DrawAlignedText's draw loop at 80 insns, and retail hoists the loop's constant 2, which needs a threshold of 80 or more. func_0015C638 needs 86 or more and func_0015E318 83 or more, so the whole file is retail's from vf22 to vf30. DrawAlignedText and DrawFontString no longer need locals standing in for their constants. |
 
 The threshold work is in docs/toolchain/loops.md, "A threshold of 94" and
 "The splits on the threshold".
@@ -100,7 +101,7 @@ The threshold work is in docs/toolchain/loops.md, "A threshold of 94" and
 cc1plus does not expand macros or fix hazards; it leaves both to the
 assembler, so the choice of assembler shows in the bytes. Compiled C is fed to
 `ee/bin/as.exe`, which is what the compiler driver calls, with the driver's
-options (`-G0 -O2`). Its behaviour:
+options (`-G0 -O2`). Its behavior:
 
 - It turns `move` into `daddu`, like retail. A current GNU as emits `or`.
 - It puts no `nop` after `mtc1` before the register's use (`li.s`,
@@ -327,7 +328,7 @@ walls are at the end.
   never wait for (func_001D87C8, func_001C75B0, func_0017ABE8, func_001A00A0,
   func_0015BC78 "The weight slot is a cast's copy"). If a near miss stores into
   its own `Vec4 k` or `Slot`, pass `Vu0::Scalar(...)` straight through instead.
-- **Call through the descriptor member** (`self->desc02()->m20(...)`), not
+- **Call through the descriptor member** (`self->desc02()->setVelocity(...)`), not
   through a cast array of function pointers. Then both sides of the alias test
   have a flag (func_001EB698). `RotateMembers` and `Vec::ScalarAtValue` read
   rows and members as members (func_001980B0, func_001C75B0, func_001719E8).
@@ -471,7 +472,7 @@ walls are at the end.
 - **Frame-address parameters of an inline layout helper** produce a new
   `addiu` at every call and take the buffer from a spill slot (PAL func_001316E8
   "Integration: an inline function's parameters and results"; func_00134B48).
-- **A constant argument that is not an immediate** (a colour literal) makes
+- **A constant argument that is not an immediate** (a color literal) makes
   try_constants keep the inline frame's base pseudo, and CSE then holds it in a
   saved register. Pass a variable (func_001366A0 "One layout helper for three
   layouts"). In the same section: a pointer argument to an inline
@@ -499,11 +500,11 @@ walls are at the end.
 - **A local used by two loops gets one register.** Where retail's loops use
   different registers, they had separate variables.
 - **A record cleared by a memset call and then filled with constants is a brace
-  initialiser.** The compiler clears it and stores the members in declaration
-  order. A non-zero initialiser for a union member adds a CLOBBER around which
+  initializer.** The compiler clears it and stores the members in declaration
+  order. A non-zero initializer for a union member adds a CLOBBER around which
   sched1 orders all the record's stores (reload then deletes it). A member with
-  a constructor makes the initialiser run at run time
-  (docs/toolchain/large-functions.md, "A brace initialiser's union member is a
+  a constructor makes the initializer run at run time
+  (docs/toolchain/large-functions.md, "A brace initializer's union member is a
   CLOBBER": the five ring records, func_001930B8, func_001549C8 and the two
   locals of func_001A1030).
 

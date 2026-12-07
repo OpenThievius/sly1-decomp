@@ -2,14 +2,31 @@
 /* The C++ runtime's exception support, the whole object, 0x1FD920-0x1FE890 (config/us/libcalls.tsv):
  * the terminate hook, the per-thread exception context, the handler chain's throw and unwind, the
  * unwind tables' range lookup and the throw and rethrow entry points.
- * C, built by the Linux cc1 with -fexceptions (config/cflags.tsv): the stub that returns into the
- * handler and the prologue that saves every register are __builtin_unwind_init's and
- * __builtin_eh_return's, which only GCC's C front end has, and without -fexceptions the stub
- * moves (func_001FE4C8) or cc1 fails (func_001FE6A8). Written for this project from retail's
- * code. */
+ * C, built with -fexceptions (config/cflags.tsv): the throw and rethrow entries save every register
+ * and return into the handler through __builtin_unwind_init and __builtin_eh_return, which only
+ * GCC's C front end has. Written for this project. */
 #include "common.h"
 
-/* A frame's unwind table entry: its first word is 0xFFFFFFFE when the frame has no handler. */
+/* The end marker of a range table (FindInnermostRangeValue) and of a handler span table. */
+#define UNWIND_TABLE_END 0xFFFFFFFFu
+/* An unwind table entry's first word when the entry is a handler span table
+ * (FindHandlerInSpanTable); a range table starts with its first range instead. */
+#define UNWIND_ENTRY_SPAN_TABLE 0xFFFFFFFEu
+
+/* UnwindFrame::how: how a frame keeps a register. */
+enum RegisterSaveKind {
+    REGISTER_UNSAVED = 0,
+    REGISTER_SAVED_IN_MEMORY = 1,   /* at the frame address plus the register's value */
+    REGISTER_SAVED_AS_ALIAS = 2,    /* in the register its value names */
+};
+
+/* The registers the unwinder restores (0 to 0x4E). */
+#define UNWIND_REGISTER_COUNT 0x4F
+
+/* The reason a handler's cleanup is called with when a throw runs it. [inference] */
+#define CLEANUP_REASON_THROW 2
+
+/* A frame's unwind table entry: its first word is UNWIND_ENTRY_SPAN_TABLE for a span table. */
 typedef struct UnwindEntry {
     u32 word;
 } UnwindEntry;
@@ -31,9 +48,9 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
             s64 tbl[80];    /* 0x18 */
         } wide;
     } saved;
-    u16 cfaReg;               /* 0x298 */
-    u16 returnReg;               /* 0x29A */
-    s8 how[0x54];          /* 0x29C: 0 unsaved, 1 in memory, 2 alias */
+    u16 cfaReg;             /* 0x298: the register the frame address is kept relative to */
+    u16 returnReg;          /* 0x29A: the register holding the return address */
+    s8 how[0x54];           /* 0x29C: a RegisterSaveKind for each register */
 } UnwindFrame;
 
 typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];
@@ -53,70 +70,76 @@ typedef struct EhContext {
     s32 pending;            /* 0x0C */
 } EhContext;
 
+typedef struct CodeAddress CodeAddress;
+
 UnwindFrame* FindFrameUnwindState(void* pc, UnwindFrame* frame);
 void* FillMemory(void* p, s32 value, s32 size);
 void* CopyBytes(void* dst, const void* src, s32 n);
-s32 CompareStrings(void* self, s32 v);
+s32 CompareStrings(void* self, s32 other);
 void* EnterRuntimeLock(u32 size);
 void AbortProgram(void) __attribute__((noreturn));
 
 void AbortOnTerminate(void);
 EhContext* GetStaticExceptionContext(void);
 void InstallExceptionContextGetter(void);
+void ThrowToTopHandler(void) __attribute__((noreturn));
 
 /* The terminate hook, and the function that returns the exception context. */
 void (*g_terminateHandler)(void) = AbortOnTerminate;
 EhContext* (*g_exceptionContextGetter)(void) = (EhContext* (*)(void))InstallExceptionContextGetter;
 
-/* The default terminate hook D_00278048: calls AbortProgram. */
+/* The default terminate hook g_terminateHandler: calls AbortProgram. */
 void AbortOnTerminate(void)
 {
     AbortProgram();
 }
 
-/* Calls the function the terminate hook D_00278048 holds (the exception runtime and
+/* Calls the function the terminate hook g_terminateHandler holds (the exception runtime and
  * HandleAbstractCall call it). */
 void RunTerminateHook(void)
 {
     (*g_terminateHandler)();
 }
 
-/* Compares a type's name with a given one through CompareStrings (CompareStrings): returns its
+/* Compares a type's name with a given one through CompareStrings: returns its
  * third argument when they are equal, 0 otherwise; it sits in the exception runtime's unwind
  * table with no direct caller. */
-s32 SelectArgumentIfTypeNamesEqual(void* self, s32 v, s32 fallback)
+s32 SelectArgumentIfTypeNamesEqual(void* self, s32 name, s32 fallback)
 {
     s32 result = fallback;
-    if (CompareStrings(self, v) != 0) {
+    if (CompareStrings(self, name) != 0) {
         result = 0;
     }
     return result;
 }
 
+/* Empty, with no caller: only the exception runtime's unwind table names it. */
 void DoNothingForExceptionRuntime(void) {}
 
-/* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own 0x10. */
+/* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own last 8
+ * bytes. */
 typedef struct ExceptionBlock {
     s32 f0;
-    u8* f4;
+    u8* storage;            /* 0x04: points to inlineStorage */
     s32 f8;
     s32 fc;
-    s32 f10;
-    s32 f14;
+    s32 inlineStorage[2];   /* 0x10 */
 } ExceptionBlock;
+
+typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 
 /* Allocates a 0x18-byte node under the runtime lock, calls RunTerminateHook when that fails,
  * zeroes it and points its field at +4 to its own +0x10; it sits in the exception runtime's
  * unwind table with no direct caller. */
 ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
 {
-    ExceptionBlock* p = (ExceptionBlock*)EnterRuntimeLock(0x18);
-    if (p == 0) {
+    ExceptionBlock* block = (ExceptionBlock*)EnterRuntimeLock(sizeof(ExceptionBlock));
+    if (block == 0) {
         RunTerminateHook();
     }
-    (void)FillMemory(p, 0, 0x18);
-    p->f4 = (u8*)p + 0x10;
-    return p;
+    FillMemory(block, 0, sizeof(ExceptionBlock));
+    block->storage = (u8*)block->inlineStorage;
+    return block;
 }
 
 /* Returns the exception context by calling the getter in g_exceptionContextGetter. */
@@ -129,18 +152,16 @@ s32 GetExceptionContext(void)
  * exception entry points read it. */
 u8* GetActiveExceptionSlot(void)
 {
-    return (u8*)(*g_exceptionContextGetter)() + 8;
+    return (u8*)&(*g_exceptionContextGetter)()->active;
 }
 
 /* First call of g_exceptionContextGetter: replaces it with GetStaticExceptionContext and calls
    that. */
 void InstallExceptionContextGetter(void)
 {
-    void (*f)(void) = (void (*)(void))GetStaticExceptionContext;
-    g_exceptionContextGetter = (EhContext* (*)(void))f;
-    f();
+    g_exceptionContextGetter = GetStaticExceptionContext;
+    g_exceptionContextGetter();
 }
-
 
 static EhContext g_staticExceptionContext;
 static s32 g_staticExceptionContextReady;
@@ -152,20 +173,29 @@ EhContext* GetStaticExceptionContext(void)
 {
     if (g_staticExceptionContextReady == 0) {
         g_staticExceptionContextReady = 1;
-        (void)FillMemory(&g_staticExceptionContext, 0, 0x10);
+        FillMemory(&g_staticExceptionContext, 0, sizeof(EhContext));
         g_staticExceptionContext.chain = g_staticHandlerChain;
     }
-    return (EhContext*)&g_staticExceptionContext;
+    return &g_staticExceptionContext;
 }
 
 /* Returns the address of the handler chain head, at +4 of the exception context. */
 u8* GetHandlerChainSlot(void)
 {
-    return (u8*)(*g_exceptionContextGetter)() + 4;
+    return (u8*)&(*g_exceptionContextGetter)()->chain;
 }
 
-
-void ThrowToTopHandler(void) __attribute__((noreturn));
+/* Pops and calls each cleanup of a handler's list (a cleanup: the next one, the function, its
+ * argument). */
+static inline void RunCleanupList(void*** cleanups)
+{
+    while (cleanups[0] != 0) {
+        void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
+        void* cleanupArg = cleanups[0][2];
+        cleanups[0] = (void**)cleanups[0][0];
+        fn(cleanupArg, CLEANUP_REASON_THROW);
+    }
+}
 
 /* Throws: runs the cleanups registered in the top handler, then jumps to that handler. */
 void ThrowToTopHandler(void)
@@ -175,6 +205,8 @@ void ThrowToTopHandler(void)
     void*** cleanups = (void***)&(*chain)[1];
     void* buf;
 
+    /* Run the top handler's cleanups under a handler of their own: a cleanup that throws ends the
+     * program */
     if (cleanups[0] != 0) {
         double space[200];
         void** frame = (void**)space;
@@ -182,22 +214,19 @@ void ThrowToTopHandler(void)
         frame[0] = *chain;
         if (!__builtin_setjmp(&frame[2])) {
             *chain = frame;
-            while (cleanups[0] != 0) {
-                void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
-                void* arg = cleanups[0][2];
-                cleanups[0] = (void**)cleanups[0][0];
-                fn(arg, 2);
-            }
+            RunCleanupList(cleanups);
             *chain = (void**)frame[0];
         } else {
             RunTerminateHook();
         }
     }
 
+    /* No exception or no handler left: terminate */
     if (ctx->active == 0 || (*chain)[0] == 0) {
         RunTerminateHook();
     }
 
+    /* Pop the top handler and jump into it */
     buf = &(*chain)[2];
     *chain = (void**)(*chain)[0];
     __builtin_longjmp(buf, 1);
@@ -210,6 +239,7 @@ void PopHandlerAndThrow(void)
     void*** chain = &ctx->chain;
     void*** cleanups = (void***)&(*chain)[1];
 
+    /* Run the top handler's cleanups as ThrowToTopHandler does */
     if (cleanups[0] != 0) {
         double space[200];
         void** frame = (void**)space;
@@ -217,12 +247,7 @@ void PopHandlerAndThrow(void)
         frame[0] = *chain;
         if (!__builtin_setjmp(&frame[2])) {
             *chain = frame;
-            while (cleanups[0] != 0) {
-                void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
-                void* arg = cleanups[0][2];
-                cleanups[0] = (void**)cleanups[0][0];
-                fn(arg, 2);
-            }
+            RunCleanupList(cleanups);
             *chain = (void**)frame[0];
         } else {
             RunTerminateHook();
@@ -232,8 +257,6 @@ void PopHandlerAndThrow(void)
     *chain = (void**)(*chain)[0];
     ThrowToTopHandler();
 }
-
-/* The active exception, asked whether it matches a runtime type through its matcher. */
 
 /* Asks the active exception's type information to match a given type through its matcher and
  * returns whether it did. */
@@ -247,17 +270,24 @@ s32 ActiveExceptionMatches(void* type)
     return match(info, type, 0) != 0;
 }
 
-/* Reads the halfword at +6 of an exception record; PushThrownException stores 1 there. */
+/* The header of an exception record PushThrownException fills: its kind (4, which the matcher
+ * tests for) and subkind (1). */
+typedef struct ExceptionRecordHeader {
+    s32 word0;
+    s16 kind;               /* 0x04 */
+    s16 subkind;            /* 0x06 */
+} ExceptionRecordHeader;
+
+/* Reads an exception record's subkind. */
 s16 GetExceptionRecordSubkind(void* object)
 {
-    return *(s16*)((u8*)object + 6);
+    return ((ExceptionRecordHeader*)object)->subkind;
 }
 
-/* Reads the halfword at +4 of an exception record; PushThrownException stores 4 there and the
- * matcher tests for it. */
+/* Reads an exception record's kind. */
 s16 GetExceptionRecordKind(void* object)
 {
-    return *(s16*)((u8*)object + 4);
+    return ((ExceptionRecordHeader*)object)->kind;
 }
 
 typedef struct UnwindRange {
@@ -268,25 +298,25 @@ typedef struct UnwindRange {
 
 /* Looks a code address up in a table of (low, high, value) ranges ended by 0xFFFFFFFF and returns
  * the value of the narrowest range holding it, else 0; FindHandlerAndRestoreRegisters calls it. */
-s32 FindInnermostRangeValue(u32 key, UnwindRange* t)
+s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
 {
     s32 best, i;
-    if (t == 0) goto none;
-    best = -1;
-    i = 0;
-    if (t[0].lo == 0xFFFFFFFF) goto check;
-    do {
-        if (key >= t[i].lo && key < t[i].hi) {
-            if (best == -1 || (t[best].hi >= t[i].hi && t[best].lo <= t[i].lo)) best = i;
-        } else if (best >= 0 && key < t[i].lo) {
-            break;
+    if (ranges != 0) {
+        /* The ranges are sorted by their start: past the key's ranges, nothing else holds it */
+        best = -1;
+        for (i = 0; ranges[i].lo != UNWIND_TABLE_END; i++) {
+            if (key >= ranges[i].lo && key < ranges[i].hi) {
+                if (best == -1 || (ranges[best].hi >= ranges[i].hi && ranges[best].lo <= ranges[i].lo)) {
+                    best = i;
+                }
+            } else if (best >= 0 && key < ranges[i].lo) {
+                break;
+            }
         }
-        i++;
-    } while (t[i].lo != 0xFFFFFFFF);
-check:
-    if (best == -1) goto none;
-    return t[best].value;
-none:
+        if (best != -1) {
+            return ranges[best].value;
+        }
+    }
     return 0;
 }
 
@@ -298,6 +328,13 @@ typedef struct HandlerSpan {
     s32 value;
     void* cb;
 } HandlerSpan;
+/* A handler span table: the UNWIND_ENTRY_SPAN_TABLE marker word and a word this file does not read,
+ * then the spans, ended by one whose start is UNWIND_TABLE_END. */
+typedef struct HandlerSpanTable {
+    u32 marker;
+    u8 pad04[4];
+    HandlerSpan spans[1];   /* 0x08 */
+} HandlerSpanTable;
 /* The pending record the context's word at 0xC points to: its count is the key to resume from. */
 typedef struct PendingHandlerRecord {
     s32 pad0;
@@ -306,37 +343,40 @@ typedef struct PendingHandlerRecord {
 
 /* Walks a table of code spans with handler callbacks, asks each matching span's callback whether
  * it takes the exception, and returns the span's value, flagging cleanup-only matches. */
-s32 FindHandlerInSpanTable(s32 a0, void* a1, ActiveException* a2, s32 a3, s32* a4)
+s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s32 resuming, s32* cleanupOnly)
 {
     s32 result = 0;
-    s32 key = a0;
+    s32 key = where;
     HandlerSpan* base;
     s32 idx;
-    s32 r;
+    s32 taken;
 
-    *a4 = 1;
-    if (a1 != 0) {
+    /* Resuming starts after the span the last search stopped at, with the key it kept */
+    *cleanupOnly = 1;
+    if (table != 0) {
         idx = 0;
-        base = (HandlerSpan*)((u8*)a1 + 8);
-        if (a3 != 0) {
-            idx = ((u8*)a0 - (u8*)base) >> 4;
-            key = ((PendingHandlerRecord*)a0)->count - 1;
-            if (base[idx].lo != 0xFFFFFFFF) {
+        base = ((HandlerSpanTable*)table)->spans;
+        if (resuming != 0) {
+            idx = (HandlerSpan*)where - base;
+            key = ((PendingHandlerRecord*)where)->count - 1;
+            if (base[idx].lo != UNWIND_TABLE_END) {
                 idx++;
             }
         } else {
             key = key - 1;
         }
-        while (base[idx].lo != 0xFFFFFFFF) {
+        /* The first span holding the key gives the value; the search stops at a span whose
+         * matcher takes the exception, which makes it a handler and not only a cleanup */
+        while (base[idx].lo != UNWIND_TABLE_END) {
             if ((u32)key >= base[idx].lo && (u32)key < base[idx].hi) {
                 if (base[idx].cb != 0) {
-                    if (a2->match != 0) {
-                        r = a2->match(a2, base[idx].cb, a1);
-                        if (r != 0) {
+                    if (exception->match != 0) {
+                        taken = exception->match(exception, base[idx].cb, table);
+                        if (taken != 0) {
                             if (result == 0) {
                                 result = base[idx].value;
                             }
-                            *a4 = 0;
+                            *cleanupOnly = 0;
                             return result;
                         }
                     }
@@ -356,67 +396,65 @@ s32 FindHandlerInSpanTable(s32 a0, void* a1, ActiveException* a2, s32 a3, s32* a
  * returns its storage; aborts when it was not saved. */
 u8* ResolveSavedRegisterSlot(u32 idx, UnwindFrame* self, UnwindFrame* other)
 {
-    while (self->how[idx] == 2) {
+    while (self->how[idx] == REGISTER_SAVED_AS_ALIAS) {
         idx = self->saved.wide.tbl[idx];
     }
-    if (self->how[idx] == 1) {
+    if (self->how[idx] == REGISTER_SAVED_IN_MEMORY) {
         return (u8*)self->cfa + self->saved.wide.tbl[idx];
     }
     AbortProgram();
 }
 
-/* Copies one saved register (4, 8 or 16 bytes by its number) from one unwind state's storage to
- * another's. */
-void* CopySavedRegister(s32 a0, u32 a1, u32 a2)
+/* Copies one saved register from one unwind state's storage to another's: 16 bytes for those
+ * below 0x1F (the 128-bit general registers), 4 for 0x1F to 0x3F, 8 above. */
+void* CopySavedRegister(s32 reg, UnwindFrame* fromFrame, UnwindFrame* toFrame)
 {
-    u8* r1 = ResolveSavedRegisterSlot(a0, (UnwindFrame*)a1, 0);
-    u8* r2 = ResolveSavedRegisterSlot(a0, (UnwindFrame*)a2, 0);
-    s32 n;
-    if (a0 >= 0x1F) {
-        n = 8;
-        if (!(0x3F < a0)) {
-            n = 4;
-        }
+    u8* src = ResolveSavedRegisterSlot(reg, fromFrame, 0);
+    u8* dst = ResolveSavedRegisterSlot(reg, toFrame, 0);
+    s32 size;
+    if (reg >= 0x1F) {
+        size = reg <= 0x3F ? 4 : 8;
     } else {
-        n = 16;
+        size = 16;
     }
-    return CopyBytes(r2, r1, n);
+    return CopyBytes(dst, src, size);
 }
-
-typedef struct CodeAddress CodeAddress;
 
 /* Finds the unwind state of a code address, then works out the frame's own address from the
  * caller's state and the frame's offset; the handler search calls it for each frame. */
-UnwindFrame* UnwindOneFrame(CodeAddress* a0, UnwindFrame* a1, UnwindFrame* a2)
+UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* buffer)
 {
-    UnwindFrame* s0 = FindFrameUnwindState(a0, a2);
-    u16 idx;
-    if (s0 == 0) {
+    UnwindFrame* frame = FindFrameUnwindState(pc, buffer);
+    u16 cfaReg;
+    if (frame == 0) {
         return 0;
     }
-    idx = s0->cfaReg;
-    if (*(s8*)((u8*)a1 + idx + 0x29C) != 0) {
-        s64 v = *(s64*)ResolveSavedRegisterSlot(idx, (UnwindFrame*)a1, 0);
-        s0->cfa = (s32)v;
+    cfaReg = frame->cfaReg;
+    /* The caller's frame address register, as the inner frame saved it or as it still is */
+    if (inner->how[cfaReg] != REGISTER_UNSAVED) {
+        s64 savedCfa = *(s64*)ResolveSavedRegisterSlot(cfaReg, inner, 0);
+        frame->cfa = (s32)savedCfa;
     } else {
-        s0->cfa = a1->cfa;
+        frame->cfa = inner->cfa;
     }
-    s0->cfa += s0->cfaAdjust;
-    return s0;
+    frame->cfa += frame->cfaAdjust;
+    return frame;
 }
 
+/* Does nothing: the search calls it when the only handler found is a cleanup. [inference] A hook
+ * for a debugger's breakpoint. */
 void NoteCleanupOnlyHandler(void) {}
 
 /* The return address of an unwind frame: the 8-byte saved value of its return register, followed
  * through the unwind state's redirections (ResolveSavedRegisterSlot), narrowed to an address. */
-static inline CodeAddress* FrameReturnAddress(UnwindFrame* f, UnwindFrame* g)
+static inline CodeAddress* FrameReturnAddress(UnwindFrame* frame, UnwindFrame* other)
 {
-    s64 w = *(s64*)ResolveSavedRegisterSlot(f->returnReg, (UnwindFrame*)f, (UnwindFrame*)g);
-    return (CodeAddress*)(s32)w;
+    s64 saved = *(s64*)ResolveSavedRegisterSlot(frame->returnReg, frame, other);
+    return (CodeAddress*)(s32)saved;
 }
 
 /* Always 0: the placeholder of a register-window test the runtime has no use for on this CPU. */
-static inline s32 RegisterInWindow(s32 i, UnwindFrame* f)
+static inline s32 RegisterInWindow(s32 reg, UnwindFrame* frame)
 {
     return 0;
 }
@@ -424,20 +462,17 @@ static inline s32 RegisterInWindow(s32 i, UnwindFrame* f)
 /* Walks frames outwards from a code address until a handler takes the exception, then unwinds the
  * saved registers up to that frame; terminates when there is none; the throw and rethrow entries
  * call it. */
-void* FindHandlerAndRestoreRegisters(EhContext* eh, void* pc_, UnwindFrame* fb_, UnwindFrame** pout_)
+void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, UnwindFrame* registerFrame, UnwindFrame** outFrame)
 {
-    EhContext* obj = eh;
-    CodeAddress* pc = (CodeAddress*)pc_;
-    UnwindFrame* fb = (UnwindFrame*)fb_;
-    UnwindFrame** pout = (UnwindFrame**)pout_;
-    UnwindFrame sub;
+    CodeAddress* pc = (CodeAddress*)startAddress;
+    UnwindFrame scratchFrame;
     UnwindFrame saved;
-    UnwindFrame* udata = *pout;
-    UnwindFrame* subp = &sub;
+    UnwindFrame* frame = *outFrame;
+    UnwindFrame* scratch = &scratchFrame;
     CodeAddress* startPc = pc;
     s32 res = 0;
-    s32 pending = obj->pending != 0;
-    ActiveException* a8 = obj->active;
+    s32 pending = context->pending != 0;
+    ActiveException* exception = context->active;
     s32 cleanup;
     s32 savedRes;
     CodeAddress* savedPc;
@@ -445,35 +480,38 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* pc_, UnwindFrame* fb_,
     s32 savedState;
     s32 i;
 
+    /* Walk outwards one frame at a time, looking the address up in the frame's handler table (a
+     * span table for new-style entries, a range table otherwise); keep the first cleanup and stop
+     * at the first frame with a real handler */
     onlyCleanup = 0;
     savedState = 0;
     cleanup = 0;
     for (;;) {
-        UnwindFrame* p = udata;
+        UnwindFrame* previous = frame;
         s32 isNew;
-        udata = UnwindOneFrame(pc, udata, subp);
-        subp = p;
-        if (udata == 0) {
+        frame = UnwindOneFrame(pc, frame, scratch);
+        scratch = previous;
+        if (frame == 0) {
             break;
         }
-        if (udata->entry == 0) {
+        if (frame->entry == 0) {
             isNew = 0;
         } else {
-            isNew = udata->entry->word == 0xFFFFFFFEu;
+            isNew = frame->entry->word == UNWIND_ENTRY_SPAN_TABLE;
         }
         if (pending) {
             pending = 0;
-            res = FindHandlerInSpanTable(obj->pending, udata->entry, a8, 1, &cleanup);
-            obj->pending = 0;
+            res = FindHandlerInSpanTable(context->pending, frame->entry, exception, 1, &cleanup);
+            context->pending = 0;
         } else if (isNew) {
-            res = FindHandlerInSpanTable((s32)pc, udata->entry, a8, 0, &cleanup);
+            res = FindHandlerInSpanTable((s32)pc, frame->entry, exception, 0, &cleanup);
         } else {
-            res = FindInnermostRangeValue((u32)pc, (UnwindRange*)udata->entry);
+            res = FindInnermostRangeValue((u32)pc, (UnwindRange*)frame->entry);
         }
         if (res != 0) {
             if (cleanup != 0) {
                 if (savedState == 0) {
-                    saved = *udata;
+                    saved = *frame;
                     savedPc = pc;
                     savedRes = res;
                     savedState = 1;
@@ -484,10 +522,11 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* pc_, UnwindFrame* fb_,
                 break;
             }
         }
-        pc = (CodeAddress*)((s8*)FrameReturnAddress(udata, subp) - 1);
+        pc = (CodeAddress*)((s8*)FrameReturnAddress(frame, scratch) - 1);
     }
+    /* Only cleanups found: land in the first of them */
     if (savedState != 0) {
-        udata = &saved;
+        frame = &saved;
         res = savedRes;
         pc = savedPc;
         if (onlyCleanup != 0) {
@@ -497,32 +536,34 @@ void* FindHandlerAndRestoreRegisters(EhContext* eh, void* pc_, UnwindFrame* fb_,
     if (res == 0) {
         RunTerminateHook();
     }
-    obj->handler = res;
+    context->handler = res;
+    /* Unwind the register state from the throw's frame up to the handler's, copying each saved
+     * register into the caller's register frame */
     if (pc == startPc) {
-        udata = fb;
+        frame = registerFrame;
     } else {
         CodeAddress* handlerPc = pc;
         pc = startPc;
-        *udata = *fb;
+        *frame = *registerFrame;
         while (pc != handlerPc) {
-            UnwindFrame* p = udata;
-            udata = UnwindOneFrame(pc, udata, subp);
-            subp = p;
-            for (i = 0; i < 0x4F; i++) {
-                if (i != udata->returnReg && udata->how[i] != 0) {
-                    CopySavedRegister(i, (u32)udata, (u32)fb);
+            UnwindFrame* previous = frame;
+            frame = UnwindOneFrame(pc, frame, scratch);
+            scratch = previous;
+            for (i = 0; i < UNWIND_REGISTER_COUNT; i++) {
+                if (i != frame->returnReg && frame->how[i] != REGISTER_UNSAVED) {
+                    CopySavedRegister(i, frame, registerFrame);
                 }
             }
-            pc = (CodeAddress*)((s8*)FrameReturnAddress(udata, subp) - 1);
+            pc = (CodeAddress*)((s8*)FrameReturnAddress(frame, scratch) - 1);
         }
-        if (udata->how[udata->returnReg] == 2) {
-            i = udata->saved.words[udata->returnReg];
-            if (RegisterInWindow(i, udata)) {
-                CopySavedRegister(i, (u32)udata, (u32)fb);
+        if (frame->how[frame->returnReg] == REGISTER_SAVED_AS_ALIAS) {
+            i = frame->saved.words[frame->returnReg];
+            if (RegisterInWindow(i, frame)) {
+                CopySavedRegister(i, frame, registerFrame);
             }
         }
     }
-    *pout = udata;
+    *outFrame = frame;
     return (void*)res;
 }
 

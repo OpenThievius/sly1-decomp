@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two fields are at 0x570 and 0x574 (US 0x260, 0x264).
-struct Obj_E7440_eu { u8 pad[0x570]; s32 f570; f32 f574; };
+#include "pal_screen_element.h"
+// PAL: the fade and its time are at 0x570 and 0x574 (US 0x260, 0x264).
 
-void SetArcFade(Obj_E7440_eu* a0, s32 a1)
+// Sets the arc's fade direction and notes when it changed (WriteArcTickVertices fades from then).
+void SetArcFade(PalHeldItemSparkle* self, s32 fade)
 {
-    if (a1 != a0->f570) {
-        a0->f570 = a1;
-        a0->f574 = g_elapsedTime;
+    if (fade != self->fade) {
+        self->fade = fade;
+        self->fadeSince = g_elapsedTime;
     }
 }

@@ -1,33 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: state, f254 and p258 sit 784 (0x310) bytes further on than in US.
-typedef void (*VFn_1AA8F0)(void* self, s32 flag);
-
-struct Obj_1AA8F0_eu {
-    VFn_1AA8F0* vtbl;
-    u8 pad0[0x250 - 4 + 0x310];
-    s32 state;
-    f32 f254;
-    f32* p258;
-};
-
-void ShowScreenElement(Obj_1AA8F0_eu* self)
+#include "pal_screen_element.h"
+// PAL: mode, since and clock sit 784 (0x310) bytes further on than in US.
+// Shows the element: a hidden or sliding-out element starts sliding in; a shown one
+// restarts its hold time.
+void ShowScreenElement(PalScreenElement* self)
 {
-    s32 s = self->state;
-    if (s == 2) {
-        goto store;
+    switch (self->mode) {
+    case SCREEN_ELEMENT_MODE_HIDDEN:
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SLIDING_IN);
+        break;
+    case SCREEN_ELEMENT_MODE_SHOWN:
+        self->since = *self->clock;
+        break;
     }
-    if (s < 3) {
-        if (s == 0) {
-            goto call;
-        }
-        return;
-    }
-    if (s != 3) {
-        return;
-    }
-call:
-    self->vtbl[16](self, 1);
-    return;
-store:
-    self->f254 = *self->p258;
 }

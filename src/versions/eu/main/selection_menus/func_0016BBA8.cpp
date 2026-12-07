@@ -1,46 +1,51 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL definition: same code as US, PAL data addresses.
-struct Ctx_eu_16BBA8 { u8 pad0[0x570]; s32 f570; };
-void HandleGridSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
+#include "pal_screen_element.h"
+// Input of the movie selector: close, play the cursor's movie, or move the cursor around the 4x4
+// grid. PAL definition: same code as US, the cursor at 0x570 (PalMovieSelector).
+void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
 {
-    s32 s1;
-    s32 r2;
+    s32 stepX;
+    s32 stepY;
 
-    if ((o->flags & 0x9B0) != 0 || (o->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
-        ClearPadPressedBits(o, 0x9B0);
+    // Close, or play the cursor's movie.
+    if ((pad->flags & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
+        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;
     }
-    if ((o->flags & 0x40) != 0) {
-        ClearPadPressedBits(o, 0x40);
-        if (TestGridEntryBit(ctx->f570) != 0) {
-            QueueMovieByIndex(ctx->f570);
+    if ((pad->flags & PAD_BUTTON_CROSS) != 0) {
+        ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
+        if (IsMovieUnlocked(self->cursor) != 0) {
+            QueueMovieByIndex(self->cursor);
             return;
         }
-        StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
-    s1 = GetPadHorizontalStep(o);
-    r2 = GetPadVerticalStep(o);
-    if (s1 == 0 && r2 == 0) {
+    // Move the cursor; stepping off a row's end moves to the next or previous row.
+    stepX = GetPadHorizontalStep(pad);
+    stepY = GetPadVerticalStep(pad);
+    if (stepX == 0 && stepY == 0) {
         return;
     }
-    o->nextStepTimeX = g_gameClock[4] + o->stepDelayX;
-    o->nextStepTimeY = g_gameClock[4] + o->stepDelayY;
+    pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
+    pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
     {
-        s32 n = ctx->f570;
-        s32 q = n / 4;
-        s32 r = n % 4;
-        if (s1 < 0 && r == 0)
-            r2 = -1;
-        if (s1 > 0 && r == 3)
-            r2 = 1;
-        s32 dy = r2 + 4;
-        s32 dx = s1 + 4;
-        q = (q + dy) % 4;
-        r = (r + dx) % 4;
-        ctx->f570 = q * 4 + r;
+        s32 cursor = self->cursor;
+        s32 row = cursor / MOVIE_GRID_SIDE;
+        s32 column = cursor % MOVIE_GRID_SIDE;
+        if (stepX < 0 && column == 0)
+            stepY = -1;
+        if (stepX > 0 && column == MOVIE_GRID_SIDE - 1)
+            stepY = 1;
+        // Add a whole side first so that a step of -1 stays positive before the modulo.
+        s32 rowStep = stepY + MOVIE_GRID_SIDE;
+        s32 columnStep = stepX + MOVIE_GRID_SIDE;
+        row = (row + rowStep) % MOVIE_GRID_SIDE;
+        column = (column + columnStep) % MOVIE_GRID_SIDE;
+        self->cursor = row * MOVIE_GRID_SIDE + column;
     }
-    StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }

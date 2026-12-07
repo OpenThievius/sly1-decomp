@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BodyContact;
 struct BufferedStream;
 struct ChildGroupObject;
 struct Collider;
@@ -21,10 +22,10 @@ void StartChildGroupObject(ChildGroupObject* self);
 void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessage* msg);
 void UpdateChildGroupObject(ChildGroupObject* self, f32 dt);
 void RefreshChildGroupObjectContacts(ChildGroupObject* self);
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* a2, void* a3, void* a4, void* arg5);
+void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result);
 void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s32 which);
 s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev);
-void RecordChildGroupPose(ChildGroupObject* self, Collider* obj, Vec4* pos, Vec4* z);
+void RecordChildGroupPose(ChildGroupObject* self, Collider* hitter, Vec4* pos, Vec4* direction);
 void StartChildGroupDelay(ChildGroupObject* self, f32 delta);
 void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other);
 void ApplyChildGroupRepulsion(ChildGroupObject* self);

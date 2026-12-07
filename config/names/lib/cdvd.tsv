@@ -12,7 +12,7 @@ func_00203230	GetDiscDriveState	sends the first disc client command 0xE and retu
 func_002032C8	SyncDiscNCommand	waits for the first disc client's command to end (mode 0) or tells whether it is still running (mode 1), printing "N cmd wait" (SyncDiscRead forwards to it)
 func_00203368	SyncDiscSCommand	the same for the second disc client's commands, printing "S cmd wait"
 func_002033D8	BeginDiscSCommand	takes the semaphore of the second disc client's commands, and binds the client to the service 0x80000593 once, printing "Scmd fail sema" when busy
-func_00203548	InitDiscLibrary	original assembly: binds the disc library to the IOP and initialises it, printing its "CD_Init" message on a bind error (LoadIopModules calls it)
+func_00203548	InitDiscLibrary	original assembly: binds the disc library to the IOP and initializes it, printing its "CD_Init" message on a bind error (LoadIopModules calls it)
 func_00203828	WaitDiscReady	original assembly: waits until the drive reports ready, with its "DiskReady" messages (LoadIopModules and EnsureSoundBankLoaded call it)
 func_00203A20	SendDiscSCommand22	sends the second disc client command 0x22 with one word (BeginDiscSCommand, CallRemoteService) and returns the word the reply holds; its only caller sends 2 when the disc status is 0x14
 func_00203AE8	GetDiscReadPosition	returns the word the IOP keeps in D_0027A5C0, read through its uncached address (RefillBufferedStreamFromSectors calls it)

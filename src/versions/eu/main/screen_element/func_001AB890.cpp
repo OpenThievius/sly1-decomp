@@ -1,44 +1,25 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: every field from f208 on sits 784 (0x310) bytes further on than in US.
+#include "pal_screen_element.h"
+// PAL: every field from color on sits 784 (0x310) bytes further on than in US.
+void SetTimerState(PalTimerElement* self, s32 state);
+void StepTimer(PalTimerElement* self, f32 dt);
 
-struct Obj_001AB890_eu;
-typedef void (*VFn_001AB890_eu)(Obj_001AB890_eu* self);
-
-struct Obj_001AB890_eu {
-    VFn_001AB890_eu* vtbl;
-    u8 pad0[0x208 - 4 + 0x310];
-    u32 f208;
-    u8 pad1[0x268 - 0x20C];
-    f32 f268;
-    f32 f26C;
-    s32 f270;
-    s32 f274;
-    f32 f278;
-    u8 pad2[0x280 - 0x27C];
-    s32 f280;
-    s32 f284;
-    s32 f288;
-    s32 f28C;
-    s32 f290;
-};
-
-void SetTimerState(Obj_001AB890_eu* self, s32 state);
-void StepTimer(Obj_001AB890_eu* self, f32 value);
-
-void StartTimer(Obj_001AB890_eu* self, f32 x)
+// Starts the timer at startTime with no limit, warning or callbacks, counting down one second per
+// second, in gray, and shows it (not yet counting: StartTimerCounting).
+void StartTimer(PalTimerElement* self, f32 startTime)
 {
-    self->f280 = 0;
-    self->f284 = 0;
-    self->f288 = 0;
-    self->f28C = 0;
-    self->f290 = 0;
-    self->f208 = 0xFF808080;
-    self->f26C = -1.0f;
-    self->f270 = -1;
-    self->f274 = -1;
-    self->f278 = 3.4028235e+38f;
-    self->f268 = x;
-    SetTimerState(self, 1);
+    self->onWarn = 0;
+    self->warned = 0;
+    self->limit = 0;
+    self->onEnd = 0;
+    self->hideWhenStopped = 0;
+    self->color = TIMER_COLOR_GRAY;
+    self->rate = -1.0f;
+    self->lastSecond = -1;
+    self->lastTenth = -1;
+    self->warnAt = TIMER_NO_WARNING;
+    self->time = startTime;
+    SetTimerState(self, TIMER_STATE_SHOWN);
     StepTimer(self, 0.0f);
-    self->vtbl[14](self);
+    self->vt->show((ScreenElement*)self);
 }

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// BYTES 318/352 (90.3%), checked 2026-11-01
-// Still differs: Lays out the object with float constants inlined as literals and u32 for the 0x80000000 arg; only the prologue ordering of li a1,6 / li a2,7 against the float spills differs (10 lines).
-// Lays out the eight-part object at D_eu_00263590 from the scaled field at 0x54C, through the func_00161xxx helpers.
-extern u8 D_eu_00263590[];
-void DrawLetterboxElement(u8* a0)
+#include "pal_screen_element.h"
+// PAL's DrawLetterboxElement: the two black bands, their height the element's blend (0x54C) times
+// PAL_LETTERBOX_HEIGHT, on PAL's 512-line screen.
+void DrawLetterboxElement(PalScreenElement* self)
 {
-    PacketWriter* w = (PacketWriter*)D_eu_00263590;
-    f32 f20 = *(f32*)(a0 + 0x54C) * 54.305084228515625f;
-    f32 f21 = 468.61016845703125f - f20;
-    BeginGifTag(w, 6, 7, 0x44441EE);
-    AddGifRegisterWrite(w, 0x47, 0x30000);
-    AddGifRegisterWrite(w, 0x42, 0x44);
-    AddGifRgbaEntry(w, 0x80000000u);
-    AddGifXyzfEntry(w, 0x6C00, 0x7800, 0x0FFFFFF0, 0);
-    AddGifXyzfEntry(w, 0x9400, (s32)((f20 * 0.5462962985038757f + 1920.0f) * 16.0f), 0x0FFFFFF0, 0);
-    AddGifXyzfEntry(w, 0x6C00, (s32)((f21 * 0.5462962985038757f + 1920.0f) * 16.0f), 0x0FFFFFF0, 0);
-    AddGifXyzfEntry(w, 0x9400, 0x8800, 0x0FFFFFF0, 0);
+    PacketWriter* gs = &g_gsPacketWriter;
+    f32 barHeight = self->blend * PAL_LETTERBOX_HEIGHT;
+    f32 bottomBarTop = PAL_SCREEN_HEIGHT - barHeight;
+    BeginGifTag(gs, GS_PRIM_SPRITE, 7,
+                GIF_REGS7(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
+    AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRgbaEntry(gs, 0x80000000u);   // black
+    AddGifXyzfEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(barHeight), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(bottomBarTop), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(gs, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
 }

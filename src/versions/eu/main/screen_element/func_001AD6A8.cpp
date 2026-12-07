@@ -1,32 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// Takes the sub-object from the helper, runs its update with 1.0 twice, stores the result, sets the text and clears the flag at 0x570.
-extern char D_eu_0024E348[];
+#include "pal_screen_element.h"
+// PAL's InitHintGlyphElement: a copy of font 2 at scale 1.0, the text "B" (set through
+// func_eu_001AB238) and the flag at 0x570 cleared.
 
-struct SubInfo_eu_1AE400 {
-    u8 pad[8];
-    s16 off;
-    u8 pad2[2];
-    s32 (*fn)(void* self, f32 a, f32 b);
-};
-struct Sub_eu_1AE400 {
-    u8 pad[0x4C];
-    SubInfo_eu_1AE400* info;
-};
-struct Obj_eu_1AE400 {
-    u8 pad0[4];
-    Sub_eu_1AE400* sub;
-    u8 pad8[0x568];
-    s32 f570;
-};
+void SetupScreenElementText(PalScreenElement* self);
+void SetScreenElementByteText(PalScreenElement* self, const char* s);
 
-void SetupScreenElementText(Obj_eu_1AE400* self);
-void SetScreenElementByteText(void* self, const char* s);
-
-void InitHintGlyphElement(Obj_eu_1AE400* self)
+void InitHintGlyphElement(PalHintGlyphElement* self)
 {
     SetupScreenElementText(self);
-    Sub_eu_1AE400* sub = (Sub_eu_1AE400*)GetFontById(2);
-    self->sub = (Sub_eu_1AE400*)sub->info->fn((u8*)sub + sub->info->off, 1.0f, 1.0f);
-    SetScreenElementByteText(self, D_eu_0024E348);
-    self->f570 = 0;
+    self->font = GetFontById(FONT_ID_COUNTER)->Clone(1.0f, 1.0f);
+    SetScreenElementByteText(self, "B");
+    self->flag = 0;
 }

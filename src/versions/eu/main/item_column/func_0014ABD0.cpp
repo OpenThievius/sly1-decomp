@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: PalItemEntry is the column and its entries in one, as the US layout's two types differ in size; the first entry is 0x574 in and the entries are 0x570 apart (US 0x264 and 0x260).
-struct PalItemEntry {
-    void* link;
-    u8 pad0[0x570 - 4];
-};
-void InitScreenElement(PalItemEntry* self, s32 index);
-void InitItemColumn(PalItemEntry* self)
+#include "pal_screen_element.h"
+// Initializer of the item column: a screen element that owns four items, each initialized. PAL:
+// the first item is 0x574 in and the items are 0x570 apart (US 0x264 and 0x260).
+void InitScreenElement(PalScreenElement* self, s32 index);
+void InitItemColumn(PalStackedCaptionGroup* self)
 {
-    u32 n;
+    u32 i;
 
-    InitScreenElement(self, 0x20);
-    self = (PalItemEntry*)((u8*)self + 0x574);
-    for (n = 0; n < 4; n++) {
-        self->link = (void*)&g_buttonHintElementMethods;
-        g_buttonHintElementMethods.m00((ScreenElement*)self, 0x12);
-        self = (PalItemEntry*)((u8*)self + 0x570);
+    InitScreenElement(self, SCREEN_ELEMENT_STACKED_CAPTIONS);
+    PalButtonHintElement* item = self->items;
+    for (i = 0; i < 4; i++) {
+        item->vt = &g_buttonHintElementMethods;
+        item->vt->init((ScreenElement*)item, SCREEN_ELEMENT_BUTTON_HINT);
+        item++;
     }
 }

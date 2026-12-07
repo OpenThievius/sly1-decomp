@@ -415,7 +415,7 @@
      "address": "5672",
      "metadata": {
       "virtual_address": "1054448",
-      "demangled_name": "SetScriptColliderFlagNibble36"
+      "demangled_name": "SetScriptColliderLedgeClass"
      }
     },
     {
@@ -585,7 +585,7 @@
      "address": "9008",
      "metadata": {
       "virtual_address": "1057784",
-      "demangled_name": "TestScriptRequestBlocked"
+      "demangled_name": "TestScriptImmuneToHit"
      }
     },
     {
@@ -655,7 +655,7 @@
      "address": "10328",
      "metadata": {
       "virtual_address": "1059104",
-      "demangled_name": "SetScriptEffectSpawnerActiveFor"
+      "demangled_name": "HoldScriptEffectSpawnerFor"
      }
     },
     {
@@ -665,7 +665,7 @@
      "address": "10504",
      "metadata": {
       "virtual_address": "1059280",
-      "demangled_name": "SetScriptEffectSpawnerActiveForever"
+      "demangled_name": "StopScriptEffectSpawner"
      }
     },
     {
@@ -675,7 +675,7 @@
      "address": "10664",
      "metadata": {
       "virtual_address": "1059440",
-      "demangled_name": "SetScriptEffectSpawnerInactive"
+      "demangled_name": "ResumeScriptEffectSpawner"
      }
     },
     {
@@ -705,7 +705,7 @@
      "address": "11384",
      "metadata": {
       "virtual_address": "1060160",
-      "demangled_name": "SendScriptEmptyMessageC7A"
+      "demangled_name": "SendScriptHoldingMemberEmptyMessage"
      }
     },
     {
@@ -715,7 +715,7 @@
      "address": "11544",
      "metadata": {
       "virtual_address": "1060320",
-      "demangled_name": "SendScriptTwoVectorMessageC7A"
+      "demangled_name": "SendScriptHoldingMemberTwoVectorMessage"
      }
     },
     {
@@ -725,7 +725,7 @@
      "address": "11848",
      "metadata": {
       "virtual_address": "1060624",
-      "demangled_name": "SendScriptEmptyMessageC78"
+      "demangled_name": "SendScriptMemberGroupEmptyMessage"
      }
     },
     {
@@ -735,7 +735,7 @@
      "address": "12008",
      "metadata": {
       "virtual_address": "1060784",
-      "demangled_name": "SendScriptTwoVectorMessageC78"
+      "demangled_name": "SendScriptMemberGroupTwoVectorMessage"
      }
     },
     {
@@ -765,7 +765,7 @@
      "address": "12696",
      "metadata": {
       "virtual_address": "1061472",
-      "demangled_name": "ScatterScriptRandomObjects"
+      "demangled_name": "ScatterScriptRandomCoins"
      }
     },
     {
@@ -805,7 +805,7 @@
      "address": "13512",
      "metadata": {
       "virtual_address": "1062288",
-      "demangled_name": "TestScriptLevelEntryFlag1"
+      "demangled_name": "IsScriptLevelVisited"
      }
     },
     {
@@ -815,7 +815,7 @@
      "address": "13688",
      "metadata": {
       "virtual_address": "1062464",
-      "demangled_name": "TestScriptLevelEntryFlag2"
+      "demangled_name": "IsScriptKeyFound"
      }
     },
     {
@@ -825,7 +825,7 @@
      "address": "13864",
      "metadata": {
       "virtual_address": "1062640",
-      "demangled_name": "TestScriptLevelEntryFlag4"
+      "demangled_name": "IsScriptVaultOpened"
      }
     },
     {
@@ -835,7 +835,7 @@
      "address": "14040",
      "metadata": {
       "virtual_address": "1062816",
-      "demangled_name": "TestScriptLevelEntryFlag8"
+      "demangled_name": "IsScriptSprintBeaten"
      }
     },
     {
@@ -845,7 +845,7 @@
      "address": "14216",
      "metadata": {
       "virtual_address": "1062992",
-      "demangled_name": "CheckScriptEntryOneBitRequirement"
+      "demangled_name": "IsScriptKeyUnlocked"
      }
     },
     {
@@ -855,7 +855,7 @@
      "address": "14392",
      "metadata": {
       "virtual_address": "1063168",
-      "demangled_name": "CheckScriptEntryTwoBitRequirement"
+      "demangled_name": "IsScriptVaultUnlocked"
      }
     },
     {
@@ -865,7 +865,7 @@
      "address": "14568",
      "metadata": {
       "virtual_address": "1063344",
-      "demangled_name": "CheckScriptEntryThreeBitRequirement"
+      "demangled_name": "IsScriptSprintUnlocked"
      }
     },
     {
@@ -895,7 +895,7 @@
      "address": "15176",
      "metadata": {
       "virtual_address": "1063952",
-      "demangled_name": "IsScriptLevelRecordComplete"
+      "demangled_name": "IsScriptEpisodeVisited"
      }
     },
     {
@@ -905,7 +905,7 @@
      "address": "15352",
      "metadata": {
       "virtual_address": "1064128",
-      "demangled_name": "IsScriptLevelDone"
+      "demangled_name": "IsScriptBossBeaten"
      }
     },
     {
@@ -1155,7 +1155,7 @@
      "address": "19736",
      "metadata": {
       "virtual_address": "1068512",
-      "demangled_name": "CollectScriptNumberedItem"
+      "demangled_name": "CollectScriptClueBottle"
      }
     },
     {
@@ -1205,7 +1205,7 @@
      "address": "20728",
      "metadata": {
       "virtual_address": "1069504",
-      "demangled_name": "AddScriptAgentMeshKey"
+      "demangled_name": "AddScriptAgentAttackPart"
      }
     },
     {
@@ -1265,7 +1265,7 @@
      "address": "21904",
      "metadata": {
       "virtual_address": "1070680",
-      "demangled_name": "SetScriptCompanionAgentLookId"
+      "demangled_name": "SetScriptFlashlightGuardLookId"
      }
     },
     {
@@ -1305,7 +1305,7 @@
      "address": "22680",
      "metadata": {
       "virtual_address": "1071456",
-      "demangled_name": "ReleaseScriptPlayerToState2"
+      "demangled_name": "DropScriptPlayerFromHold"
      }
     },
     {
@@ -1335,7 +1335,7 @@
      "address": "23192",
      "metadata": {
       "virtual_address": "1071968",
-      "demangled_name": "SwitchScriptPlayerState11"
+      "demangled_name": "SetScriptPlayerScripted"
      }
     },
     {
@@ -1345,7 +1345,7 @@
      "address": "23368",
      "metadata": {
       "virtual_address": "1072144",
-      "demangled_name": "SeekScriptObjects105Animations"
+      "demangled_name": "SetScriptStunActive"
      }
     },
     {
@@ -1545,7 +1545,7 @@
      "address": "27048",
      "metadata": {
       "virtual_address": "1075824",
-      "demangled_name": "ResetScriptPlacementRecord"
+      "demangled_name": "ResetScriptObjectPoolLaunch"
      }
     },
     {
@@ -1555,7 +1555,7 @@
      "address": "27208",
      "metadata": {
       "virtual_address": "1075984",
-      "demangled_name": "ResetScriptObjectPoolReleaseRecord"
+      "demangled_name": "ResetScriptObjectPoolTarget"
      }
     },
     {
@@ -1565,7 +1565,7 @@
      "address": "27368",
      "metadata": {
       "virtual_address": "1076144",
-      "demangled_name": "ClearScriptObjectPoolHeadingRecord"
+      "demangled_name": "ClearScriptObjectPoolHeading"
      }
     },
     {
@@ -1675,7 +1675,7 @@
      "address": "29320",
      "metadata": {
       "virtual_address": "1078096",
-      "demangled_name": "AdvanceScriptWorld2BossPhase"
+      "demangled_name": "AdvanceScriptMuggshotBossPhase"
      }
     },
     {
@@ -1685,7 +1685,7 @@
      "address": "29480",
      "metadata": {
       "virtual_address": "1078256",
-      "demangled_name": "AddScriptEntryRecordKey"
+      "demangled_name": "AddScriptVaultReactionKey"
      }
     },
     {
@@ -1755,7 +1755,7 @@
      "address": "30848",
      "metadata": {
       "virtual_address": "1079624",
-      "demangled_name": "StartScriptC24ObjectPath"
+      "demangled_name": "SetScriptPathSpeedColliderPath"
      }
     },
     {
@@ -1935,7 +1935,7 @@
      "address": "34240",
      "metadata": {
       "virtual_address": "1083016",
-      "demangled_name": "PlayScriptWorld5BossTarget"
+      "demangled_name": "PlayScriptClockwerkBossHitAnimation"
      }
     },
     {
@@ -1945,7 +1945,7 @@
      "address": "34400",
      "metadata": {
       "virtual_address": "1083176",
-      "demangled_name": "SetScriptWorld5BossTarget"
+      "demangled_name": "SetScriptClockwerkBossHitAnimation"
      }
     },
     {
@@ -1955,7 +1955,7 @@
      "address": "34576",
      "metadata": {
       "virtual_address": "1083352",
-      "demangled_name": "PlaceScriptWorld5ModeColliderAtAnchor"
+      "demangled_name": "PlaceScriptJetpackAtAnchor"
      }
     },
     {
@@ -1965,7 +1965,7 @@
      "address": "34736",
      "metadata": {
       "virtual_address": "1083512",
-      "demangled_name": "SetScriptWorld3BossPendingTimeline"
+      "demangled_name": "SetScriptMzRubyBossPendingTimeline"
      }
     },
     {
@@ -1975,7 +1975,7 @@
      "address": "34912",
      "metadata": {
       "virtual_address": "1083688",
-      "demangled_name": "EndScriptHeldWorld3Timeline"
+      "demangled_name": "EndScriptMzRubyBossTimeline"
      }
     },
     {
@@ -1985,7 +1985,7 @@
      "address": "35072",
      "metadata": {
       "virtual_address": "1083848",
-      "demangled_name": "AddScriptC13Entry"
+      "demangled_name": "AddScriptMzRubyBossSyncedPlayer"
      }
     },
     {
@@ -1995,7 +1995,7 @@
      "address": "35280",
      "metadata": {
       "virtual_address": "1084056",
-      "demangled_name": "RemoveScriptWorld3BossEntry"
+      "demangled_name": "RemoveScriptMzRubyBossEntry"
      }
     },
     {
@@ -2005,7 +2005,7 @@
      "address": "35456",
      "metadata": {
       "virtual_address": "1084232",
-      "demangled_name": "DecrementScriptWorld3BossGauge"
+      "demangled_name": "DecrementScriptMzRubyBossGauge"
      }
     },
     {
@@ -2015,7 +2015,7 @@
      "address": "35616",
      "metadata": {
       "virtual_address": "1084392",
-      "demangled_name": "AppendScriptWorld3TimelineKind0Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineNote"
      }
     },
     {
@@ -2025,7 +2025,7 @@
      "address": "35840",
      "metadata": {
       "virtual_address": "1084616",
-      "demangled_name": "AppendScriptWorld3TimelineKind1Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineScriptEvent"
      }
     },
     {
@@ -2035,7 +2035,7 @@
      "address": "36064",
      "metadata": {
       "virtual_address": "1084840",
-      "demangled_name": "AppendScriptWorld3TimelineKind2Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineResponseStart"
      }
     },
     {
@@ -2045,7 +2045,7 @@
      "address": "36264",
      "metadata": {
       "virtual_address": "1085040",
-      "demangled_name": "AppendScriptWorld3TimelineKind3Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineResponseEnd"
      }
     },
     {
@@ -2055,7 +2055,7 @@
      "address": "36464",
      "metadata": {
       "virtual_address": "1085240",
-      "demangled_name": "AppendScriptWorld3TimelineKind4Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineCallStart"
      }
     },
     {
@@ -2065,7 +2065,7 @@
      "address": "36664",
      "metadata": {
       "virtual_address": "1085440",
-      "demangled_name": "AppendScriptWorld3TimelineKind5Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineCallEnd"
      }
     },
     {
@@ -2075,7 +2075,7 @@
      "address": "36864",
      "metadata": {
       "virtual_address": "1085640",
-      "demangled_name": "SetScriptWorld4BossValues"
+      "demangled_name": "SetScriptPandaKingBossValues"
      }
     },
     {
@@ -4054,8 +4054,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "400",
      "metadata": {
-      "virtual_address": "1159176",
-      "demangled_name": "InitScriptValue"
+      "virtual_address": "1159176"
      }
     },
     {
@@ -4064,8 +4063,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "416",
      "metadata": {
-      "virtual_address": "1159192",
-      "demangled_name": "CopyConstructScriptValue"
+      "virtual_address": "1159192"
      }
     },
     {
@@ -4074,8 +4072,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "488",
      "metadata": {
-      "virtual_address": "1159264",
-      "demangled_name": "DestroyScriptValue"
+      "virtual_address": "1159264"
      }
     },
     {
@@ -4084,8 +4081,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "560",
      "metadata": {
-      "virtual_address": "1159336",
-      "demangled_name": "AssignScriptValue"
+      "virtual_address": "1159336"
      }
     },
     {
@@ -8363,7 +8359,7 @@
      "address": "30128",
      "metadata": {
       "virtual_address": "1223024",
-      "demangled_name": "FindOrCreateClass75Object"
+      "demangled_name": "FindOrCreateAimSpot"
      }
     },
     {
@@ -8373,7 +8369,7 @@
      "address": "30216",
      "metadata": {
       "virtual_address": "1223112",
-      "demangled_name": "SetClass75ObjectCount"
+      "demangled_name": "SetAimSpotAttackMask"
      }
     },
     {
@@ -8383,7 +8379,7 @@
      "address": "30272",
      "metadata": {
       "virtual_address": "1223168",
-      "demangled_name": "SetClass75ObjectScale"
+      "demangled_name": "SetAimSpotRadius"
      }
     },
     {
@@ -8393,7 +8389,7 @@
      "address": "30312",
      "metadata": {
       "virtual_address": "1223208",
-      "demangled_name": "SetClass75ObjectField90"
+      "demangled_name": "SetAimSpotEnabled"
      }
     },
     {
@@ -8713,7 +8709,7 @@
      "address": "32400",
      "metadata": {
       "virtual_address": "1225296",
-      "demangled_name": "SetTintRgb"
+      "demangled_name": "SetMeleeEventFlags"
      }
     },
     {
@@ -8723,7 +8719,7 @@
      "address": "32416",
      "metadata": {
       "virtual_address": "1225312",
-      "demangled_name": "GetTintRgb"
+      "demangled_name": "GetMeleeEventFlags"
      }
     },
     {
@@ -8733,7 +8729,7 @@
      "address": "32432",
      "metadata": {
       "virtual_address": "1225328",
-      "demangled_name": "SetTintByte0"
+      "demangled_name": "SetCaneEventFlags"
      }
     },
     {
@@ -8743,7 +8739,7 @@
      "address": "32440",
      "metadata": {
       "virtual_address": "1225336",
-      "demangled_name": "GetTintByte0"
+      "demangled_name": "GetCaneEventFlags"
      }
     },
     {
@@ -8753,7 +8749,7 @@
      "address": "32456",
      "metadata": {
       "virtual_address": "1225352",
-      "demangled_name": "SetTintByte1"
+      "demangled_name": "SetDiveEventFlags"
      }
     },
     {
@@ -8763,7 +8759,7 @@
      "address": "32464",
      "metadata": {
       "virtual_address": "1225360",
-      "demangled_name": "GetTintByte1"
+      "demangled_name": "GetDiveEventFlags"
      }
     },
     {
@@ -8773,7 +8769,7 @@
      "address": "32480",
      "metadata": {
       "virtual_address": "1225376",
-      "demangled_name": "SetTintByte2"
+      "demangled_name": "SetJumpAttackEventFlags"
      }
     },
     {
@@ -8783,7 +8779,7 @@
      "address": "32488",
      "metadata": {
       "virtual_address": "1225384",
-      "demangled_name": "GetTintByte2"
+      "demangled_name": "GetJumpAttackEventFlags"
      }
     },
     {
@@ -8793,7 +8789,7 @@
      "address": "32504",
      "metadata": {
       "virtual_address": "1225400",
-      "demangled_name": "SetTintByte3"
+      "demangled_name": "SetProjectileEventFlags"
      }
     },
     {
@@ -8803,7 +8799,7 @@
      "address": "32512",
      "metadata": {
       "virtual_address": "1225408",
-      "demangled_name": "GetTintByte3"
+      "demangled_name": "GetProjectileEventFlags"
      }
     },
     {
@@ -8813,7 +8809,7 @@
      "address": "32528",
      "metadata": {
       "virtual_address": "1225424",
-      "demangled_name": "SetTintByte4"
+      "demangled_name": "SetDiveLandingEventFlags"
      }
     },
     {
@@ -8823,7 +8819,7 @@
      "address": "32536",
      "metadata": {
       "virtual_address": "1225432",
-      "demangled_name": "GetTintByte4"
+      "demangled_name": "GetDiveLandingEventFlags"
      }
     },
     {
@@ -8833,7 +8829,7 @@
      "address": "32552",
      "metadata": {
       "virtual_address": "1225448",
-      "demangled_name": "TestOtherFlagged"
+      "demangled_name": "HasObjectEventFlags"
      }
     },
     {
@@ -9072,7 +9068,7 @@
      "address": "38376",
      "metadata": {
       "virtual_address": "1231272",
-      "demangled_name": "HasAnimationEventKind19"
+      "demangled_name": "HasAnimationScreenFade"
      }
     },
     {
@@ -9763,7 +9759,7 @@
    }
   },
   {
-   "name": "game/text_panel",
+   "name": "game/binocucom",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "25336",
@@ -9790,7 +9786,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1249096",
-      "demangled_name": "InitCurveSpan"
+      "demangled_name": "InitNotchedEdge"
      }
     },
     {
@@ -9800,7 +9796,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1249280",
-      "demangled_name": "EvalCurveSpan"
+      "demangled_name": "EvaluateNotchedEdge"
      }
     },
     {
@@ -9810,7 +9806,7 @@
      "address": "424",
      "metadata": {
       "virtual_address": "1249520",
-      "demangled_name": "InitTextPanel"
+      "demangled_name": "InitBinocucomScreen"
      }
     },
     {
@@ -9820,7 +9816,7 @@
      "address": "504",
      "metadata": {
       "virtual_address": "1249600",
-      "demangled_name": "ClearTextPanel"
+      "demangled_name": "ClearBinocucomScreen"
      }
     },
     {
@@ -9830,7 +9826,7 @@
      "address": "592",
      "metadata": {
       "virtual_address": "1249688",
-      "demangled_name": "SetupTextPanel"
+      "demangled_name": "SetupBinocucomScreen"
      }
     },
     {
@@ -9840,7 +9836,7 @@
      "address": "1952",
      "metadata": {
       "virtual_address": "1251048",
-      "demangled_name": "DrawCompassStrip"
+      "demangled_name": "DrawBinocucomCompass"
      }
     },
     {
@@ -9850,7 +9846,7 @@
      "address": "4120",
      "metadata": {
       "virtual_address": "1253216",
-      "demangled_name": "DrawTextPanelControlLabels"
+      "demangled_name": "DrawBinocucomZoomGaugeAndLabels"
      }
     },
     {
@@ -9860,7 +9856,7 @@
      "address": "5560",
      "metadata": {
       "virtual_address": "1254656",
-      "demangled_name": "DrawTextPanelCenterFrame"
+      "demangled_name": "DrawBinocucomReticle"
      }
     },
     {
@@ -9870,7 +9866,7 @@
      "address": "11280",
      "metadata": {
       "virtual_address": "1260376",
-      "demangled_name": "DrawTextPanelBorders"
+      "demangled_name": "DrawBinocucomRim"
      }
     },
     {
@@ -9880,7 +9876,7 @@
      "address": "15192",
      "metadata": {
       "virtual_address": "1264288",
-      "demangled_name": "CompareEntriesFarthestFirst"
+      "demangled_name": "CompareObjectsFarthestFirst"
      }
     },
     {
@@ -9890,7 +9886,7 @@
      "address": "15360",
      "metadata": {
       "virtual_address": "1264456",
-      "demangled_name": "DrawTextPanelMarkers"
+      "demangled_name": "DrawBinocucomPointLabels"
      }
     },
     {
@@ -9900,7 +9896,7 @@
      "address": "17120",
      "metadata": {
       "virtual_address": "1266216",
-      "demangled_name": "DrawTextPanelBlocks"
+      "demangled_name": "DrawBinocucomRewardOverlays"
      }
     },
     {
@@ -9910,7 +9906,7 @@
      "address": "17928",
      "metadata": {
       "virtual_address": "1267024",
-      "demangled_name": "SetTextPanelMode"
+      "demangled_name": "SetBinocucomScreenMode"
      }
     },
     {
@@ -9920,7 +9916,7 @@
      "address": "18296",
      "metadata": {
       "virtual_address": "1267392",
-      "demangled_name": "SetTextPanelState"
+      "demangled_name": "SetBinocucomState"
      }
     },
     {
@@ -9930,7 +9926,7 @@
      "address": "18600",
      "metadata": {
       "virtual_address": "1267696",
-      "demangled_name": "CompareEntriesByAttachedKey"
+      "demangled_name": "CompareMarkerCandidates"
      }
     },
     {
@@ -9940,7 +9936,7 @@
      "address": "18704",
      "metadata": {
       "virtual_address": "1267800",
-      "demangled_name": "CompareEntriesFlaggedLast"
+      "demangled_name": "CompareClueBottleCandidates"
      }
     },
     {
@@ -9950,7 +9946,7 @@
      "address": "18824",
      "metadata": {
       "virtual_address": "1267920",
-      "demangled_name": "CollectPanelEntriesOfClass"
+      "demangled_name": "UpdateBinocucomMarkersOfKind"
      }
     },
     {
@@ -9969,7 +9965,7 @@
      "address": "20200",
      "metadata": {
       "virtual_address": "1269296",
-      "demangled_name": "ReadPanelEntryPosition"
+      "demangled_name": "ReadMarkerTargetPosition"
      }
     },
     {
@@ -9988,7 +9984,7 @@
      "address": "20224",
      "metadata": {
       "virtual_address": "1269320",
-      "demangled_name": "ReadAdjustedPanelEntryPosition"
+      "demangled_name": "ReadMarkerEffectPoint"
      }
     },
     {
@@ -10007,7 +10003,7 @@
      "address": "20272",
      "metadata": {
       "virtual_address": "1269368",
-      "demangled_name": "ReleasePanelEntries"
+      "demangled_name": "ReleaseBinocucomMarkers"
      }
     },
     {
@@ -10017,7 +10013,7 @@
      "address": "20480",
      "metadata": {
       "virtual_address": "1269576",
-      "demangled_name": "RefreshPanelEntries"
+      "demangled_name": "UpdateBinocucomMarkers"
      }
     },
     {
@@ -10027,7 +10023,7 @@
      "address": "20728",
      "metadata": {
       "virtual_address": "1269824",
-      "demangled_name": "UpdatePanelStick"
+      "demangled_name": "HandleBinocucomPad"
      }
     },
     {
@@ -10037,7 +10033,7 @@
      "address": "21232",
      "metadata": {
       "virtual_address": "1270328",
-      "demangled_name": "SetTextPanelOpen"
+      "demangled_name": "SetBinocucomScreenOpen"
      }
     },
     {
@@ -10047,7 +10043,7 @@
      "address": "21640",
      "metadata": {
       "virtual_address": "1270736",
-      "demangled_name": "ResetTextPanel"
+      "demangled_name": "ResetBinocucomScreen"
      }
     },
     {
@@ -10057,7 +10053,7 @@
      "address": "21696",
      "metadata": {
       "virtual_address": "1270792",
-      "demangled_name": "SetTextPanelText"
+      "demangled_name": "SetBinocucomText"
      }
     },
     {
@@ -10067,7 +10063,7 @@
      "address": "21992",
      "metadata": {
       "virtual_address": "1271088",
-      "demangled_name": "IsTextPanelTextTyped"
+      "demangled_name": "IsBinocucomTextTyped"
      }
     },
     {
@@ -10077,7 +10073,7 @@
      "address": "22104",
      "metadata": {
       "virtual_address": "1271200",
-      "demangled_name": "SetTextPanelSubject"
+      "demangled_name": "SetBinocucomSubject"
      }
     },
     {
@@ -10087,7 +10083,7 @@
      "address": "22112",
      "metadata": {
       "virtual_address": "1271208",
-      "demangled_name": "SetTextPanelValuePercent"
+      "demangled_name": "SetBinocucomTargetZoomPercent"
      }
     },
     {
@@ -10097,7 +10093,7 @@
      "address": "22184",
      "metadata": {
       "virtual_address": "1271280",
-      "demangled_name": "GetTextPanelSlideInTime"
+      "demangled_name": "GetBinocucomSlideInTime"
      }
     },
     {
@@ -10107,7 +10103,7 @@
      "address": "22272",
      "metadata": {
       "virtual_address": "1271368",
-      "demangled_name": "GetTextPanelSlideOutTime"
+      "demangled_name": "GetBinocucomSlideOutTime"
      }
     },
     {
@@ -10117,7 +10113,7 @@
      "address": "22360",
      "metadata": {
       "virtual_address": "1271456",
-      "demangled_name": "DrawTextPanel"
+      "demangled_name": "DrawBinocucomScreen"
      }
     },
     {
@@ -10127,7 +10123,7 @@
      "address": "24448",
      "metadata": {
       "virtual_address": "1273544",
-      "demangled_name": "GetTextPanelCenter"
+      "demangled_name": "GetBinocucomReticleCenter"
      }
     },
     {
@@ -10137,7 +10133,7 @@
      "address": "24496",
      "metadata": {
       "virtual_address": "1273592",
-      "demangled_name": "ChooseTextPanelState"
+      "demangled_name": "StartBinocucomScreen"
      }
     },
     {
@@ -10147,7 +10143,7 @@
      "address": "24672",
      "metadata": {
       "virtual_address": "1273768",
-      "demangled_name": "EndTextPanelState"
+      "demangled_name": "EndBinocucomScreen"
      }
     },
     {
@@ -10157,7 +10153,7 @@
      "address": "24736",
      "metadata": {
       "virtual_address": "1273832",
-      "demangled_name": "ConstructTextPanelStatics"
+      "demangled_name": "ConstructBinocucomStatics"
      }
     },
     {
@@ -10217,7 +10213,7 @@
      "address": "25384",
      "metadata": {
       "virtual_address": "1274480",
-      "demangled_name": "ConstructTextPanelStaticsAtStartup"
+      "demangled_name": "ConstructBinocucomStaticsAtStartup"
      }
     }
    ],
@@ -10226,7 +10222,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/text_panel.cpp"
+    "source_path": "src/main/binocucom.cpp"
    }
   },
   {
@@ -13670,7 +13666,7 @@
    }
   },
   {
-   "name": "game/state_notifier",
+   "name": "game/pickup",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "12852",
@@ -13757,7 +13753,7 @@
      "address": "576",
      "metadata": {
       "virtual_address": "1336128",
-      "demangled_name": "InitStateNotifier"
+      "demangled_name": "InitPickup"
      }
     },
     {
@@ -13767,7 +13763,7 @@
      "address": "704",
      "metadata": {
       "virtual_address": "1336256",
-      "demangled_name": "LoadStateNotifier"
+      "demangled_name": "LoadPickup"
      }
     },
     {
@@ -13777,7 +13773,7 @@
      "address": "792",
      "metadata": {
       "virtual_address": "1336344",
-      "demangled_name": "CopyStateNotifier"
+      "demangled_name": "CopyPickup"
      }
     },
     {
@@ -13787,7 +13783,7 @@
      "address": "880",
      "metadata": {
       "virtual_address": "1336432",
-      "demangled_name": "StartStateNotifier"
+      "demangled_name": "StartPickup"
      }
     },
     {
@@ -13797,7 +13793,7 @@
      "address": "1048",
      "metadata": {
       "virtual_address": "1336600",
-      "demangled_name": "MoveStateNotifier"
+      "demangled_name": "MovePickup"
      }
     },
     {
@@ -13807,7 +13803,7 @@
      "address": "3088",
      "metadata": {
       "virtual_address": "1338640",
-      "demangled_name": "IsEligibleNotifierTarget"
+      "demangled_name": "IsPickupBounceSurface"
      }
     },
     {
@@ -13817,7 +13813,7 @@
      "address": "3248",
      "metadata": {
       "virtual_address": "1338800",
-      "demangled_name": "BounceStateNotifierOffSurfaces"
+      "demangled_name": "BouncePickupOffSurfaces"
      }
     },
     {
@@ -13827,7 +13823,7 @@
      "address": "4272",
      "metadata": {
       "virtual_address": "1339824",
-      "demangled_name": "TriggerStateNotifierNearPlayer"
+      "demangled_name": "CollectPickupNearPlayer"
      }
     },
     {
@@ -13837,7 +13833,7 @@
      "address": "4832",
      "metadata": {
       "virtual_address": "1340384",
-      "demangled_name": "HandleStateNotifierContact"
+      "demangled_name": "HandlePickupContact"
      }
     },
     {
@@ -13847,7 +13843,7 @@
      "address": "4904",
      "metadata": {
       "virtual_address": "1340456",
-      "demangled_name": "UpdateStateNotifier"
+      "demangled_name": "UpdatePickup"
      }
     },
     {
@@ -13857,7 +13853,7 @@
      "address": "6128",
      "metadata": {
       "virtual_address": "1341680",
-      "demangled_name": "ApplyStateNotifierScale"
+      "demangled_name": "ApplyPickupScale"
      }
     },
     {
@@ -13867,7 +13863,7 @@
      "address": "6576",
      "metadata": {
       "virtual_address": "1342128",
-      "demangled_name": "SetStateNotifierState"
+      "demangled_name": "SetPickupState"
      }
     },
     {
@@ -13877,7 +13873,7 @@
      "address": "7488",
      "metadata": {
       "virtual_address": "1343040",
-      "demangled_name": "InitTimeRangeNotifier"
+      "demangled_name": "InitCoinPickup"
      }
     },
     {
@@ -13887,7 +13883,7 @@
      "address": "7632",
      "metadata": {
       "virtual_address": "1343184",
-      "demangled_name": "CompleteTimeRangeNotifier"
+      "demangled_name": "FinishCoinVanish"
      }
     },
     {
@@ -13897,7 +13893,7 @@
      "address": "7672",
      "metadata": {
       "virtual_address": "1343224",
-      "demangled_name": "HandleTimeRangeNotifierNotification"
+      "demangled_name": "HandleCoinPickupNotification"
      }
     },
     {
@@ -13907,7 +13903,7 @@
      "address": "7856",
      "metadata": {
       "virtual_address": "1343408",
-      "demangled_name": "UpdateTimeRangeNotifier"
+      "demangled_name": "UpdateCoinPickup"
      }
     },
     {
@@ -13917,7 +13913,7 @@
      "address": "7992",
      "metadata": {
       "virtual_address": "1343544",
-      "demangled_name": "PlaceSpareSoundNotifier"
+      "demangled_name": "AwardLuckyCharm"
      }
     },
     {
@@ -13927,7 +13923,7 @@
      "address": "8312",
      "metadata": {
       "virtual_address": "1343864",
-      "demangled_name": "AddReserveUnit"
+      "demangled_name": "AddLife"
      }
     },
     {
@@ -13937,7 +13933,7 @@
      "address": "8352",
      "metadata": {
       "virtual_address": "1343904",
-      "demangled_name": "CountPickupTowardHundred"
+      "demangled_name": "CollectCoin"
      }
     },
     {
@@ -13947,7 +13943,7 @@
      "address": "8600",
      "metadata": {
       "virtual_address": "1344152",
-      "demangled_name": "SetEffectNotifierState"
+      "demangled_name": "SetCoinPickupState"
      }
     },
     {
@@ -13957,7 +13953,7 @@
      "address": "8960",
      "metadata": {
       "virtual_address": "1344512",
-      "demangled_name": "InitSoundNotifier"
+      "demangled_name": "InitLuckyCharmPickup"
      }
     },
     {
@@ -13967,7 +13963,7 @@
      "address": "9072",
      "metadata": {
       "virtual_address": "1344624",
-      "demangled_name": "SetSoundNotifierState"
+      "demangled_name": "SetLuckyCharmPickupState"
      }
     },
     {
@@ -13977,7 +13973,7 @@
      "address": "9232",
      "metadata": {
       "virtual_address": "1344784",
-      "demangled_name": "InitSaveNotifier"
+      "demangled_name": "InitTreasureKey"
      }
     },
     {
@@ -13987,7 +13983,7 @@
      "address": "9368",
      "metadata": {
       "virtual_address": "1344920",
-      "demangled_name": "SetSaveNotifierState"
+      "demangled_name": "SetTreasureKeyState"
      }
     },
     {
@@ -13997,7 +13993,7 @@
      "address": "9624",
      "metadata": {
       "virtual_address": "1345176",
-      "demangled_name": "InitDeadlineNotifier"
+      "demangled_name": "InitSprintHourglass"
      }
     },
     {
@@ -14007,7 +14003,7 @@
      "address": "9752",
      "metadata": {
       "virtual_address": "1345304",
-      "demangled_name": "StartDeadlineNotifier"
+      "demangled_name": "StartSprintHourglass"
      }
     },
     {
@@ -14017,7 +14013,7 @@
      "address": "9800",
      "metadata": {
       "virtual_address": "1345352",
-      "demangled_name": "CompleteDeadlineNotifier"
+      "demangled_name": "FinishSprintHourglassVanish"
      }
     },
     {
@@ -14027,7 +14023,7 @@
      "address": "9840",
      "metadata": {
       "virtual_address": "1345392",
-      "demangled_name": "HandleDeadlineNotifierNotification"
+      "demangled_name": "HandleSprintHourglassNotification"
      }
     },
     {
@@ -14037,7 +14033,7 @@
      "address": "10024",
      "metadata": {
       "virtual_address": "1345576",
-      "demangled_name": "UpdateNotifierWorldDeadline"
+      "demangled_name": "UpdateSprintHourglass"
      }
     },
     {
@@ -14047,7 +14043,7 @@
      "address": "10120",
      "metadata": {
       "virtual_address": "1345672",
-      "demangled_name": "SetDeadlineNotifierState"
+      "demangled_name": "SetSprintHourglassState"
      }
     },
     {
@@ -14067,7 +14063,7 @@
      "address": "10296",
      "metadata": {
       "virtual_address": "1345848",
-      "demangled_name": "GatherObjectsOfKind"
+      "demangled_name": "GatherFreePickups"
      }
     },
     {
@@ -14077,7 +14073,7 @@
      "address": "10688",
      "metadata": {
       "virtual_address": "1346240",
-      "demangled_name": "ScatterObjectsAroundCircle"
+      "demangled_name": "ScatterPickups"
      }
     },
     {
@@ -14087,7 +14083,7 @@
      "address": "11232",
      "metadata": {
       "virtual_address": "1346784",
-      "demangled_name": "CompleteSoundNotifiers"
+      "demangled_name": "RemoveLuckyCharmPickups"
      }
     },
     {
@@ -14097,7 +14093,7 @@
      "address": "11408",
      "metadata": {
       "virtual_address": "1346960",
-      "demangled_name": "InitCountdownNotifier"
+      "demangled_name": "InitExtraLifePickup"
      }
     },
     {
@@ -14107,7 +14103,7 @@
      "address": "11544",
      "metadata": {
       "virtual_address": "1347096",
-      "demangled_name": "CompleteCountdownNotifier"
+      "demangled_name": "FinishExtraLifeVanish"
      }
     },
     {
@@ -14117,7 +14113,7 @@
      "address": "11584",
      "metadata": {
       "virtual_address": "1347136",
-      "demangled_name": "HandleCountdownNotifierNotification"
+      "demangled_name": "HandleExtraLifePickupNotification"
      }
     },
     {
@@ -14127,7 +14123,7 @@
      "address": "11768",
      "metadata": {
       "virtual_address": "1347320",
-      "demangled_name": "CountDownNotifierTimer"
+      "demangled_name": "UpdateExtraLifePickup"
      }
     },
     {
@@ -14137,7 +14133,7 @@
      "address": "11904",
      "metadata": {
       "virtual_address": "1347456",
-      "demangled_name": "AddReserveUnitNow"
+      "demangled_name": "CollectExtraLife"
      }
     },
     {
@@ -14147,7 +14143,7 @@
      "address": "12016",
      "metadata": {
       "virtual_address": "1347568",
-      "demangled_name": "SetCountdownNotifierState"
+      "demangled_name": "SetExtraLifePickupState"
      }
     },
     {
@@ -14157,7 +14153,7 @@
      "address": "12392",
      "metadata": {
       "virtual_address": "1347944",
-      "demangled_name": "InitArmedStateNotifier"
+      "demangled_name": "InitNitroPickup"
      }
     },
     {
@@ -14167,7 +14163,7 @@
      "address": "12432",
      "metadata": {
       "virtual_address": "1347984",
-      "demangled_name": "UpdateArmedNotifier"
+      "demangled_name": "UpdateNitroPickup"
      }
     }
    ],
@@ -14176,7 +14172,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/state_notifier.cpp"
+    "source_path": "src/main/pickup.cpp"
    }
   },
   {
@@ -14627,7 +14623,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1357320",
-      "demangled_name": "InitNumberedAgent"
+      "demangled_name": "InitChicken"
      }
     },
     {
@@ -14637,7 +14633,7 @@
      "address": "240",
      "metadata": {
       "virtual_address": "1357376",
-      "demangled_name": "StartNumberedAgent"
+      "demangled_name": "StartChicken"
      }
     },
     {
@@ -14660,7 +14656,7 @@
    }
   },
   {
-   "name": "game/gauge_manager",
+   "name": "game/chicken_hunt",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "6632",
@@ -14687,7 +14683,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1357480",
-      "demangled_name": "UpdateNumberedAgentGoal"
+      "demangled_name": "UpdateChickenFleeGoal"
      }
     },
     {
@@ -14697,7 +14693,7 @@
      "address": "1120",
      "metadata": {
       "virtual_address": "1358600",
-      "demangled_name": "IsNumberedAgentFree"
+      "demangled_name": "CanChickenSeeTarget"
      }
     },
     {
@@ -14707,7 +14703,7 @@
      "address": "1600",
      "metadata": {
       "virtual_address": "1359080",
-      "demangled_name": "HandleNumberedAgentObjectEvent"
+      "demangled_name": "HandleChickenObjectEvent"
      }
     },
     {
@@ -14717,7 +14713,7 @@
      "address": "1680",
      "metadata": {
       "virtual_address": "1359160",
-      "demangled_name": "EnterNumberedAgentState"
+      "demangled_name": "EnterChickenState"
      }
     },
     {
@@ -14727,7 +14723,7 @@
      "address": "1824",
      "metadata": {
       "virtual_address": "1359304",
-      "demangled_name": "ChooseAgentStateByContact"
+      "demangled_name": "ChooseBombRoosterState"
      }
     },
     {
@@ -14737,7 +14733,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1359528",
-      "demangled_name": "IsContactAgentFree"
+      "demangled_name": "CanBombRoosterSeeTarget"
      }
     },
     {
@@ -14747,7 +14743,7 @@
      "address": "2128",
      "metadata": {
       "virtual_address": "1359608",
-      "demangled_name": "HandleContactAgentObjectEvent"
+      "demangled_name": "HandleBombRoosterObjectEvent"
      }
     },
     {
@@ -14757,7 +14753,7 @@
      "address": "2272",
      "metadata": {
       "virtual_address": "1359752",
-      "demangled_name": "EnterContactAgentState"
+      "demangled_name": "EnterBombRoosterState"
      }
     },
     {
@@ -14767,7 +14763,7 @@
      "address": "2416",
      "metadata": {
       "virtual_address": "1359896",
-      "demangled_name": "InitGaugeManager"
+      "demangled_name": "InitChickenHuntManager"
      }
     },
     {
@@ -14777,7 +14773,7 @@
      "address": "2704",
      "metadata": {
       "virtual_address": "1360184",
-      "demangled_name": "BlendParamSets"
+      "demangled_name": "StartChickenHuntManager"
      }
     },
     {
@@ -14787,7 +14783,7 @@
      "address": "3144",
      "metadata": {
       "virtual_address": "1360624",
-      "demangled_name": "ComputeGaugeOutputs"
+      "demangled_name": "ComputeChickenHuntRates"
      }
     },
     {
@@ -14797,7 +14793,7 @@
      "address": "3904",
      "metadata": {
       "virtual_address": "1361384",
-      "demangled_name": "ApplyGaugeRatioToEffect"
+      "demangled_name": "RaiseAssistForChickenHuntResult"
      }
     },
     {
@@ -14807,7 +14803,7 @@
      "address": "4032",
      "metadata": {
       "virtual_address": "1361512",
-      "demangled_name": "FinishGaugeOnTimeout"
+      "demangled_name": "EndChickenHuntOnTimeout"
      }
     },
     {
@@ -14817,7 +14813,7 @@
      "address": "4152",
      "metadata": {
       "virtual_address": "1361632",
-      "demangled_name": "UpdateGaugeManager"
+      "demangled_name": "UpdateChickenHuntManager"
      }
     },
     {
@@ -14827,7 +14823,7 @@
      "address": "4320",
      "metadata": {
       "virtual_address": "1361800",
-      "demangled_name": "ShowGaugeManagerDisplays"
+      "demangled_name": "ShowChickenHuntDisplays"
      }
     },
     {
@@ -14837,7 +14833,7 @@
      "address": "4472",
      "metadata": {
       "virtual_address": "1361952",
-      "demangled_name": "GetGaugeParams"
+      "demangled_name": "GetChickenHuntParams"
      }
     },
     {
@@ -14847,7 +14843,7 @@
      "address": "4496",
      "metadata": {
       "virtual_address": "1361976",
-      "demangled_name": "AppendGaugeSlot"
+      "demangled_name": "AppendChickenHuntSpawn"
      }
     },
     {
@@ -14857,7 +14853,7 @@
      "address": "4528",
      "metadata": {
       "virtual_address": "1362008",
-      "demangled_name": "RunGaugeTimedEvent"
+      "demangled_name": "ReleaseBombRoosterPair"
      }
     },
     {
@@ -14867,7 +14863,7 @@
      "address": "5376",
      "metadata": {
       "virtual_address": "1362856",
-      "demangled_name": "ActivateRandomGaugeSlot"
+      "demangled_name": "ReleaseChickenAtRandomSpawn"
      }
     },
     {
@@ -14877,7 +14873,7 @@
      "address": "5832",
      "metadata": {
       "virtual_address": "1363312",
-      "demangled_name": "CountDownGaugeContacts"
+      "demangled_name": "RemoveBombRooster"
      }
     },
     {
@@ -14887,7 +14883,7 @@
      "address": "5920",
      "metadata": {
       "virtual_address": "1363400",
-      "demangled_name": "AddToGaugeAmount"
+      "demangled_name": "CountWhackedChicken"
      }
     },
     {
@@ -14897,7 +14893,7 @@
      "address": "6280",
      "metadata": {
       "virtual_address": "1363760",
-      "demangled_name": "HandleGaugeManagerNotification"
+      "demangled_name": "HandleChickenHuntManagerNotification"
      }
     }
    ],
@@ -14906,7 +14902,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/gauge_manager.cpp"
+    "source_path": "src/main/chicken_hunt.cpp"
    }
   },
   {
@@ -15505,7 +15501,7 @@
      "address": "1072",
      "metadata": {
       "virtual_address": "1372784",
-      "demangled_name": "UpdateHeldPooledObject"
+      "demangled_name": "UpdateThrownPooledObject"
      }
     },
     {
@@ -15875,7 +15871,7 @@
      "address": "11288",
      "metadata": {
       "virtual_address": "1383000",
-      "demangled_name": "GetScatterController"
+      "demangled_name": "GetAssistController"
      }
     },
     {
@@ -15885,7 +15881,7 @@
      "address": "11304",
      "metadata": {
       "virtual_address": "1383016",
-      "demangled_name": "ClearScatterController"
+      "demangled_name": "ClearAssistController"
      }
     },
     {
@@ -15895,7 +15891,7 @@
      "address": "11336",
      "metadata": {
       "virtual_address": "1383048",
-      "demangled_name": "ResetScatterController"
+      "demangled_name": "ResetAssistForLevel"
      }
     },
     {
@@ -15905,7 +15901,7 @@
      "address": "12008",
      "metadata": {
       "virtual_address": "1383720",
-      "demangled_name": "UpdateScatterLevelLimits"
+      "demangled_name": "ApplyLevelEntryAssist"
      }
     },
     {
@@ -15915,7 +15911,7 @@
      "address": "12248",
      "metadata": {
       "virtual_address": "1383960",
-      "demangled_name": "NotifyScatterControllerLoaded"
+      "demangled_name": "NotifyAssistControllerLoaded"
      }
     },
     {
@@ -15925,7 +15921,7 @@
      "address": "12256",
      "metadata": {
       "virtual_address": "1383968",
-      "demangled_name": "RaiseScatterLevels"
+      "demangled_name": "RaiseAssistForFailure"
      }
     },
     {
@@ -15935,7 +15931,7 @@
      "address": "12440",
      "metadata": {
       "virtual_address": "1384152",
-      "demangled_name": "RaiseScatterLevelForObject"
+      "demangled_name": "LowerAssistForProgress"
      }
     },
     {
@@ -15945,7 +15941,7 @@
      "address": "12680",
      "metadata": {
       "virtual_address": "1384392",
-      "demangled_name": "ResetScatterLevels"
+      "demangled_name": "ResetAssist"
      }
     },
     {
@@ -15955,7 +15951,7 @@
      "address": "12752",
      "metadata": {
       "virtual_address": "1384464",
-      "demangled_name": "ScatterObjectsAtPoint"
+      "demangled_name": "DropRewardPickups"
      }
     },
     {
@@ -15965,7 +15961,7 @@
      "address": "13776",
      "metadata": {
       "virtual_address": "1385488",
-      "demangled_name": "SetScatterLevel"
+      "demangled_name": "SetAssistLevel"
      }
     },
     {
@@ -16672,7 +16668,7 @@
      "address": "5552",
      "metadata": {
       "virtual_address": "1400696",
-      "demangled_name": "SetEffectSpawnerActiveFor"
+      "demangled_name": "HoldEffectSpawnerFor"
      }
     },
     {
@@ -16682,7 +16678,7 @@
      "address": "5576",
      "metadata": {
       "virtual_address": "1400720",
-      "demangled_name": "SetEffectSpawnerActiveForever"
+      "demangled_name": "StopEffectSpawner"
      }
     },
     {
@@ -16692,7 +16688,7 @@
      "address": "5592",
      "metadata": {
       "virtual_address": "1400736",
-      "demangled_name": "SetEffectSpawnerInactive"
+      "demangled_name": "ResumeEffectSpawner"
      }
     },
     {
@@ -16702,7 +16698,7 @@
      "address": "5608",
      "metadata": {
       "virtual_address": "1400752",
-      "demangled_name": "IsEffectSpawnerActive"
+      "demangled_name": "IsEffectSpawnerHeld"
      }
     },
     {
@@ -16712,7 +16708,7 @@
      "address": "5688",
      "metadata": {
       "virtual_address": "1400832",
-      "demangled_name": "SetEffectSpawnerDisabled"
+      "demangled_name": "SetEffectSpawnerEnabled"
      }
     },
     {
@@ -16722,7 +16718,7 @@
      "address": "5736",
      "metadata": {
       "virtual_address": "1400880",
-      "demangled_name": "GetEffectSpawnerInactive"
+      "demangled_name": "GetEffectSpawnerEnabled"
      }
     },
     {
@@ -16732,7 +16728,7 @@
      "address": "5784",
      "metadata": {
       "virtual_address": "1400928",
-      "demangled_name": "GetEffectSpawnerActive"
+      "demangled_name": "GetEffectSpawnerHeld"
      }
     },
     {
@@ -16762,7 +16758,7 @@
      "address": "6064",
      "metadata": {
       "virtual_address": "1401208",
-      "demangled_name": "SetEffectSpawnerContinuous"
+      "demangled_name": "SetEffectSpawnerTriggered"
      }
     },
     {
@@ -18467,7 +18463,7 @@
      "address": "1200",
      "metadata": {
       "virtual_address": "1440552",
-      "demangled_name": "VisitObjectTree"
+      "demangled_name": "SetObjectTreeFrozen"
      }
     },
     {
@@ -18566,7 +18562,7 @@
      "address": "2600",
      "metadata": {
       "virtual_address": "1441952",
-      "demangled_name": "FindKeyEntry"
+      "demangled_name": "FindLevelInfoByKey"
      }
     },
     {
@@ -18576,7 +18572,7 @@
      "address": "2712",
      "metadata": {
       "virtual_address": "1442064",
-      "demangled_name": "FindEntryById"
+      "demangled_name": "FindLevelInfo"
      }
     },
     {
@@ -18586,7 +18582,7 @@
      "address": "2768",
      "metadata": {
       "virtual_address": "1442120",
-      "demangled_name": "GetEntryName"
+      "demangled_name": "GetLevelName"
      }
     },
     {
@@ -18605,7 +18601,7 @@
      "address": "2824",
      "metadata": {
       "virtual_address": "1442176",
-      "demangled_name": "LookupEntryById"
+      "demangled_name": "LookupLevelInfo"
      }
     },
     {
@@ -18615,7 +18611,7 @@
      "address": "2856",
      "metadata": {
       "virtual_address": "1442208",
-      "demangled_name": "GetEntryIdByKey"
+      "demangled_name": "GetLevelIdByKey"
      }
     },
     {
@@ -18634,7 +18630,7 @@
      "address": "2912",
      "metadata": {
       "virtual_address": "1442264",
-      "demangled_name": "GetEntryFlags"
+      "demangled_name": "GetLevelFlags"
      }
     },
     {
@@ -18644,7 +18640,7 @@
      "address": "2960",
      "metadata": {
       "virtual_address": "1442312",
-      "demangled_name": "CountCategoryFlags"
+      "demangled_name": "CountEpisodeLevelFlags"
      }
     },
     {
@@ -18654,7 +18650,7 @@
      "address": "3112",
      "metadata": {
       "virtual_address": "1442464",
-      "demangled_name": "ComputeCompletionMask"
+      "demangled_name": "ComputeCompletedGoals"
      }
     },
     {
@@ -18664,7 +18660,7 @@
      "address": "3272",
      "metadata": {
       "virtual_address": "1442624",
-      "demangled_name": "MarkProgressStageFlag"
+      "demangled_name": "UnlockEpisodeMovie"
      }
     },
     {
@@ -18674,7 +18670,7 @@
      "address": "3440",
      "metadata": {
       "virtual_address": "1442792",
-      "demangled_name": "MarkLevelDone"
+      "demangled_name": "MarkBossBeaten"
      }
     },
     {
@@ -18684,7 +18680,7 @@
      "address": "3648",
      "metadata": {
       "virtual_address": "1443000",
-      "demangled_name": "ApplyCompletionFlags"
+      "demangled_name": "UnlockGoalRewards"
      }
     },
     {
@@ -18694,7 +18690,7 @@
      "address": "3840",
      "metadata": {
       "virtual_address": "1443192",
-      "demangled_name": "FadeOutAndQueueMovie"
+      "demangled_name": "FadeOutToGoalMovie"
      }
     },
     {
@@ -18724,7 +18720,7 @@
      "address": "4120",
      "metadata": {
       "virtual_address": "1443472",
-      "demangled_name": "SetCurrentLevelEntry"
+      "demangled_name": "EnterLevel"
      }
     },
     {
@@ -18744,7 +18740,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "1443856",
-      "demangled_name": "GetLevelEntryByKey"
+      "demangled_name": "GetLevelRecord"
      }
     },
     {
@@ -18754,7 +18750,7 @@
      "address": "4568",
      "metadata": {
       "virtual_address": "1443920",
-      "demangled_name": "GetLevelEntryWord"
+      "demangled_name": "GetLevelRecordFlags"
      }
     },
     {
@@ -18774,7 +18770,7 @@
      "address": "4712",
      "metadata": {
       "virtual_address": "1444064",
-      "demangled_name": "ResetReserveCounts"
+      "demangled_name": "ResetLivesAndCharms"
      }
     },
     {
@@ -18814,7 +18810,7 @@
      "address": "5584",
      "metadata": {
       "virtual_address": "1444936",
-      "demangled_name": "SetSpareCount"
+      "demangled_name": "SetLuckyCharms"
      }
     },
     {
@@ -18824,7 +18820,7 @@
      "address": "5600",
      "metadata": {
       "virtual_address": "1444952",
-      "demangled_name": "HasSpareCount"
+      "demangled_name": "HasLuckyCharm"
      }
     },
     {
@@ -18893,7 +18889,7 @@
      "address": "5784",
      "metadata": {
       "virtual_address": "1445136",
-      "demangled_name": "MaskWorldBitsBySave"
+      "demangled_name": "GetUsableVaultRewards"
      }
     },
     {
@@ -18903,7 +18899,7 @@
      "address": "5816",
      "metadata": {
       "virtual_address": "1445168",
-      "demangled_name": "GetCurrentLevelBit"
+      "demangled_name": "GetEpisodeBlueprintsReward"
      }
     },
     {
@@ -18913,7 +18909,7 @@
      "address": "5920",
      "metadata": {
       "virtual_address": "1445272",
-      "demangled_name": "GetSpareCountLimit"
+      "demangled_name": "GetMaxLuckyCharms"
      }
     },
     {
@@ -18923,7 +18919,7 @@
      "address": "5928",
      "metadata": {
       "virtual_address": "1445280",
-      "demangled_name": "SpendReserveUnit"
+      "demangled_name": "LoseLife"
      }
     },
     {
@@ -19542,7 +19538,7 @@
    }
   },
   {
-   "name": "game/cone_agent",
+   "name": "game/cone_guard",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "960",
@@ -19569,7 +19565,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1473896",
-      "demangled_name": "InitConeAgent"
+      "demangled_name": "InitConeGuard"
      }
     },
     {
@@ -19579,7 +19575,7 @@
      "address": "160",
      "metadata": {
       "virtual_address": "1474056",
-      "demangled_name": "StartConeAgent"
+      "demangled_name": "StartConeGuard"
      }
     },
     {
@@ -19589,7 +19585,7 @@
      "address": "392",
      "metadata": {
       "virtual_address": "1474288",
-      "demangled_name": "DrawConeAgent"
+      "demangled_name": "DrawConeGuard"
      }
     },
     {
@@ -19599,7 +19595,7 @@
      "address": "424",
      "metadata": {
       "virtual_address": "1474320",
-      "demangled_name": "IsConeAgentFree"
+      "demangled_name": "CanConeGuardSeeTarget"
      }
     }
    ],
@@ -19608,7 +19604,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/cone_agent.cpp"
+    "source_path": "src/main/cone_guard.cpp"
    }
   },
   {
@@ -20259,7 +20255,7 @@
      "address": "2456",
      "metadata": {
       "virtual_address": "1484272",
-      "demangled_name": "SetPooledObjectPlayerHold"
+      "demangled_name": "SetPartHeldByPlayer"
      }
     },
     {
@@ -20459,7 +20455,7 @@
      "address": "4136",
      "metadata": {
       "virtual_address": "1489472",
-      "demangled_name": "InitGridSelector"
+      "demangled_name": "InitMovieSelector"
      }
     },
     {
@@ -20469,7 +20465,7 @@
      "address": "4448",
      "metadata": {
       "virtual_address": "1489784",
-      "demangled_name": "TestGridEntryBit"
+      "demangled_name": "IsMovieUnlocked"
      }
     },
     {
@@ -20479,7 +20475,7 @@
      "address": "4496",
      "metadata": {
       "virtual_address": "1489832",
-      "demangled_name": "HandleGridSelectorInput"
+      "demangled_name": "HandleMovieSelectorInput"
      }
     },
     {
@@ -20489,7 +20485,7 @@
      "address": "5048",
      "metadata": {
       "virtual_address": "1490384",
-      "demangled_name": "SetGridSelectorOpen"
+      "demangled_name": "SetMovieSelectorOpen"
      }
     },
     {
@@ -20499,7 +20495,7 @@
      "address": "5256",
      "metadata": {
       "virtual_address": "1490592",
-      "demangled_name": "DrawGridSelector"
+      "demangled_name": "DrawMovieSelector"
      }
     },
     {
@@ -20568,7 +20564,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1492080",
-      "demangled_name": "InitC76Object"
+      "demangled_name": "InitHookSpot"
      }
     },
     {
@@ -20578,7 +20574,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1492152",
-      "demangled_name": "LoadC76Object"
+      "demangled_name": "LoadHookSpot"
      }
     },
     {
@@ -20597,7 +20593,7 @@
      "address": "120",
      "metadata": {
       "virtual_address": "1492200",
-      "demangled_name": "DrawC35Collider"
+      "demangled_name": "ForwardColliderDraw"
      }
     },
     {
@@ -20607,7 +20603,7 @@
      "address": "152",
      "metadata": {
       "virtual_address": "1492232",
-      "demangled_name": "DrawC52Object"
+      "demangled_name": "ForwardPlacedObjectDraw"
      }
     },
     {
@@ -21135,7 +21131,7 @@
      "address": "4944",
      "metadata": {
       "virtual_address": "1504264",
-      "demangled_name": "ClearButtonCodeFlags"
+      "demangled_name": "DisableButtonCodes"
      }
     },
     {
@@ -21374,7 +21370,7 @@
      "address": "10192",
      "metadata": {
       "virtual_address": "1514968",
-      "demangled_name": "UpdatePlayerState0"
+      "demangled_name": "UpdatePlayerStanding"
      }
     },
     {
@@ -21394,7 +21390,7 @@
      "address": "10712",
      "metadata": {
       "virtual_address": "1515488",
-      "demangled_name": "ReleasePlayerToState2"
+      "demangled_name": "DropPlayerFromHold"
      }
     },
     {
@@ -21494,7 +21490,7 @@
      "address": "13808",
      "metadata": {
       "virtual_address": "1518584",
-      "demangled_name": "FindFirstAttachedSlotObject"
+      "demangled_name": "FindFirstAttachedAttackVolume"
      }
     },
     {
@@ -21634,7 +21630,7 @@
      "address": "33272",
      "metadata": {
       "virtual_address": "1538048",
-      "demangled_name": "SwitchPlayerState11"
+      "demangled_name": "SetPlayerScripted"
      }
     },
     {
@@ -21654,7 +21650,7 @@
      "address": "33328",
      "metadata": {
       "virtual_address": "1538104",
-      "demangled_name": "FindNodeForQuery"
+      "demangled_name": "DeliverObjectEvent"
      }
     },
     {
@@ -21674,7 +21670,7 @@
      "address": "33672",
      "metadata": {
       "virtual_address": "1538448",
-      "demangled_name": "UpdatePlayerGrabs"
+      "demangled_name": "ApplyPlayerAttackHits"
      }
     },
     {
@@ -21803,7 +21799,7 @@
      "address": "36752",
      "metadata": {
       "virtual_address": "1541528",
-      "demangled_name": "LaunchPlayerAtTarget"
+      "demangled_name": "TossPlayerAtTarget"
      }
     },
     {
@@ -21866,7 +21862,7 @@
    }
   },
   {
-   "name": "game/world5_boss",
+   "name": "game/clockwerk_boss",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "9636",
@@ -21893,7 +21889,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1545152",
-      "demangled_name": "InitWorld5ModeCollider"
+      "demangled_name": "InitJetpack"
      }
     },
     {
@@ -21903,7 +21899,7 @@
      "address": "48",
      "metadata": {
       "virtual_address": "1545200",
-      "demangled_name": "StartWorld5ModeCollider"
+      "demangled_name": "StartJetpack"
      }
     },
     {
@@ -21913,7 +21909,7 @@
      "address": "288",
      "metadata": {
       "virtual_address": "1545440",
-      "demangled_name": "ComputeWorld5ModeColliderAnchors"
+      "demangled_name": "ComputeJetpackAnchor"
      }
     },
     {
@@ -21923,7 +21919,7 @@
      "address": "464",
      "metadata": {
       "virtual_address": "1545616",
-      "demangled_name": "StepWorld5ModeCollider"
+      "demangled_name": "StepJetpack"
      }
     },
     {
@@ -21933,7 +21929,7 @@
      "address": "720",
      "metadata": {
       "virtual_address": "1545872",
-      "demangled_name": "MoveWorld5ModeCollider"
+      "demangled_name": "MoveJetpack"
      }
     },
     {
@@ -21943,7 +21939,7 @@
      "address": "784",
      "metadata": {
       "virtual_address": "1545936",
-      "demangled_name": "UpdateWorld5ModeCollider"
+      "demangled_name": "UpdateJetpack"
      }
     },
     {
@@ -21953,7 +21949,7 @@
      "address": "1704",
      "metadata": {
       "virtual_address": "1546856",
-      "demangled_name": "ControlWorld5ModeCollider"
+      "demangled_name": "ControlJetpack"
      }
     },
     {
@@ -21963,7 +21959,7 @@
      "address": "4880",
      "metadata": {
       "virtual_address": "1550032",
-      "demangled_name": "FinishWorld5ModeCollider"
+      "demangled_name": "FinishJetpackHit"
      }
     },
     {
@@ -21973,7 +21969,7 @@
      "address": "4928",
      "metadata": {
       "virtual_address": "1550080",
-      "demangled_name": "HandleWorld5ModeColliderActivation"
+      "demangled_name": "HandleJetpackActivation"
      }
     },
     {
@@ -21983,7 +21979,7 @@
      "address": "5064",
      "metadata": {
       "virtual_address": "1550216",
-      "demangled_name": "ApplyWorld5ModeColliderTint"
+      "demangled_name": "ApplyJetpackHurtTint"
      }
     },
     {
@@ -21993,7 +21989,7 @@
      "address": "5664",
      "metadata": {
       "virtual_address": "1550816",
-      "demangled_name": "IsWorld5ModeColliderRequestBlocked"
+      "demangled_name": "IsJetpackImmuneToHit"
      }
     },
     {
@@ -22003,7 +21999,7 @@
      "address": "5760",
      "metadata": {
       "virtual_address": "1550912",
-      "demangled_name": "AcceptWorld5ModeColliderRequest"
+      "demangled_name": "ApplyHitToJetpack"
      }
     },
     {
@@ -22013,7 +22009,7 @@
      "address": "6040",
      "metadata": {
       "virtual_address": "1551192",
-      "demangled_name": "HandleWorld5ModeColliderNotification"
+      "demangled_name": "HandleJetpackNotification"
      }
     },
     {
@@ -22023,7 +22019,7 @@
      "address": "6168",
      "metadata": {
       "virtual_address": "1551320",
-      "demangled_name": "HasWorld5ModeColliderAcceptedRequest"
+      "demangled_name": "HasJetpackAcceptedHit"
      }
     },
     {
@@ -22033,7 +22029,7 @@
      "address": "6184",
      "metadata": {
       "virtual_address": "1551336",
-      "demangled_name": "SetWorld5ModeColliderMode"
+      "demangled_name": "SetJetpackMode"
      }
     },
     {
@@ -22043,7 +22039,7 @@
      "address": "6544",
      "metadata": {
       "virtual_address": "1551696",
-      "demangled_name": "PlaceWorld5ModeColliderAtAnchor"
+      "demangled_name": "PlaceJetpackAtAnchor"
      }
     },
     {
@@ -22053,7 +22049,7 @@
      "address": "6672",
      "metadata": {
       "virtual_address": "1551824",
-      "demangled_name": "InitWorld5Boss"
+      "demangled_name": "InitClockwerkBoss"
      }
     },
     {
@@ -22063,7 +22059,7 @@
      "address": "6720",
      "metadata": {
       "virtual_address": "1551872",
-      "demangled_name": "StartWorld5Boss"
+      "demangled_name": "StartClockwerkBoss"
      }
     },
     {
@@ -22073,7 +22069,7 @@
      "address": "7032",
      "metadata": {
       "virtual_address": "1552184",
-      "demangled_name": "UpdateWorld5Boss"
+      "demangled_name": "UpdateClockwerkBoss"
      }
     },
     {
@@ -22083,7 +22079,7 @@
      "address": "8008",
      "metadata": {
       "virtual_address": "1553160",
-      "demangled_name": "ShowWorld5BossBar"
+      "demangled_name": "ShowClockwerkBossBar"
      }
     },
     {
@@ -22093,7 +22089,7 @@
      "address": "8168",
      "metadata": {
       "virtual_address": "1553320",
-      "demangled_name": "HandleWorld5BossEvent"
+      "demangled_name": "HandleClockwerkBossObjectEvent"
      }
     },
     {
@@ -22103,7 +22099,7 @@
      "address": "8272",
      "metadata": {
       "virtual_address": "1553424",
-      "demangled_name": "SetWorld5BossMode"
+      "demangled_name": "SetClockwerkBossMode"
      }
     },
     {
@@ -22113,7 +22109,7 @@
      "address": "8528",
      "metadata": {
       "virtual_address": "1553680",
-      "demangled_name": "PlayWorld5BossLoop"
+      "demangled_name": "SetClockwerkBossLookEnabled"
      }
     },
     {
@@ -22123,7 +22119,7 @@
      "address": "8592",
      "metadata": {
       "virtual_address": "1553744",
-      "demangled_name": "SetWorld5BossTarget"
+      "demangled_name": "SetClockwerkBossHitAnimation"
      }
     },
     {
@@ -22133,7 +22129,7 @@
      "address": "8664",
      "metadata": {
       "virtual_address": "1553816",
-      "demangled_name": "PlayWorld5BossTarget"
+      "demangled_name": "PlayClockwerkBossHitAnimation"
      }
     },
     {
@@ -22143,7 +22139,7 @@
      "address": "8720",
      "metadata": {
       "virtual_address": "1553872",
-      "demangled_name": "InitWorld5Countdown"
+      "demangled_name": "InitClockwerkHead"
      }
     },
     {
@@ -22153,7 +22149,7 @@
      "address": "8784",
      "metadata": {
       "virtual_address": "1553936",
-      "demangled_name": "StartWorld5Countdown"
+      "demangled_name": "StartClockwerkHead"
      }
     },
     {
@@ -22163,7 +22159,7 @@
      "address": "8840",
      "metadata": {
       "virtual_address": "1553992",
-      "demangled_name": "UpdateWorld5Countdown"
+      "demangled_name": "UpdateClockwerkHead"
      }
     },
     {
@@ -22173,7 +22169,7 @@
      "address": "9040",
      "metadata": {
       "virtual_address": "1554192",
-      "demangled_name": "UpdateWorld5CountdownVisibility"
+      "demangled_name": "ShowClockwerkHeadBar"
      }
     },
     {
@@ -22183,7 +22179,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1554344",
-      "demangled_name": "HandleWorld5CountdownObjectEvent"
+      "demangled_name": "HandleClockwerkHeadObjectEvent"
      }
     },
     {
@@ -22193,7 +22189,7 @@
      "address": "9472",
      "metadata": {
       "virtual_address": "1554624",
-      "demangled_name": "SetWorld5CountdownState"
+      "demangled_name": "SetClockwerkHeadState"
      }
     }
    ],
@@ -22202,7 +22198,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world5_boss.cpp"
+    "source_path": "src/main/clockwerk_boss.cpp"
    }
   },
   {
@@ -22523,7 +22519,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1561160",
-      "demangled_name": "StepPlayerState2"
+      "demangled_name": "StepPlayerInAir"
      }
     },
     {
@@ -22533,7 +22529,7 @@
      "address": "912",
      "metadata": {
       "virtual_address": "1562072",
-      "demangled_name": "ControlPlayerState2"
+      "demangled_name": "ControlPlayerInAir"
      }
     },
     {
@@ -22593,7 +22589,7 @@
      "address": "5320",
      "metadata": {
       "virtual_address": "1566480",
-      "demangled_name": "CollectPlayerHoldQueries"
+      "demangled_name": "SendDiveLandingEvents"
      }
     },
     {
@@ -22603,7 +22599,7 @@
      "address": "6816",
      "metadata": {
       "virtual_address": "1567976",
-      "demangled_name": "ShouldPlayerLaunchAtTarget"
+      "demangled_name": "IsPlayerStuckInAir"
      }
     },
     {
@@ -22613,7 +22609,7 @@
      "address": "7632",
      "metadata": {
       "virtual_address": "1568792",
-      "demangled_name": "UpdatePlayerState2"
+      "demangled_name": "UpdatePlayerInAir"
      }
     },
     {
@@ -22953,7 +22949,7 @@
      "address": "3048",
      "metadata": {
       "virtual_address": "1579672",
-      "demangled_name": "IsModeWalkerRequestBlocked"
+      "demangled_name": "IsModeWalkerImmuneToHit"
      }
     },
     {
@@ -22993,7 +22989,7 @@
      "address": "3352",
      "metadata": {
       "virtual_address": "1579976",
-      "demangled_name": "AcceptModeWalkerRequest"
+      "demangled_name": "ApplyHitToModeWalker"
      }
     },
     {
@@ -23083,7 +23079,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1582192",
-      "demangled_name": "InitC24Object"
+      "demangled_name": "InitPathSpeedCollider"
      }
     },
     {
@@ -23093,7 +23089,7 @@
      "address": "104",
      "metadata": {
       "virtual_address": "1582296",
-      "demangled_name": "StartC24Object"
+      "demangled_name": "StartPathSpeedCollider"
      }
     },
     {
@@ -23103,7 +23099,7 @@
      "address": "216",
      "metadata": {
       "virtual_address": "1582408",
-      "demangled_name": "UpdateC24Object"
+      "demangled_name": "UpdatePathSpeedCollider"
      }
     },
     {
@@ -23113,7 +23109,7 @@
      "address": "728",
      "metadata": {
       "virtual_address": "1582920",
-      "demangled_name": "MoveC24Object"
+      "demangled_name": "MovePathSpeedCollider"
      }
     },
     {
@@ -23822,7 +23818,7 @@
      "address": "7712",
      "metadata": {
       "virtual_address": "1591864",
-      "demangled_name": "SetConeVolumeVector340"
+      "demangled_name": "SetConeVolumeUpVector"
      }
     },
     {
@@ -24740,7 +24736,7 @@
    }
   },
   {
-   "name": "game/world2_boss",
+   "name": "game/muggshot_boss",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "4552",
@@ -24767,7 +24763,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1614728",
-      "demangled_name": "InitWorld2Boss"
+      "demangled_name": "InitMuggshotBoss"
      }
     },
     {
@@ -24777,7 +24773,7 @@
      "address": "48",
      "metadata": {
       "virtual_address": "1614776",
-      "demangled_name": "LoadWorld2Boss"
+      "demangled_name": "LoadMuggshotBoss"
      }
     },
     {
@@ -24787,7 +24783,7 @@
      "address": "104",
      "metadata": {
       "virtual_address": "1614832",
-      "demangled_name": "StartWorld2Boss"
+      "demangled_name": "StartMuggshotBoss"
      }
     },
     {
@@ -24797,7 +24793,7 @@
      "address": "392",
      "metadata": {
       "virtual_address": "1615120",
-      "demangled_name": "DrawWorld2BossMarkerRing"
+      "demangled_name": "DrawMuggshotBossMarkerRing"
      }
     },
     {
@@ -24807,7 +24803,7 @@
      "address": "672",
      "metadata": {
       "virtual_address": "1615400",
-      "demangled_name": "DrawWorld2Boss"
+      "demangled_name": "DrawMuggshotBoss"
      }
     },
     {
@@ -24827,7 +24823,7 @@
      "address": "1192",
      "metadata": {
       "virtual_address": "1615920",
-      "demangled_name": "IsWorld2BossBlocker"
+      "demangled_name": "IsMuggshotBossBlocker"
      }
     },
     {
@@ -24837,7 +24833,7 @@
      "address": "1416",
      "metadata": {
       "virtual_address": "1616144",
-      "demangled_name": "IsWorld2BossLineBlocked"
+      "demangled_name": "IsMuggshotBossLineBlocked"
      }
     },
     {
@@ -24847,7 +24843,7 @@
      "address": "1568",
      "metadata": {
       "virtual_address": "1616296",
-      "demangled_name": "HasWorld2BossClearLine"
+      "demangled_name": "HasMuggshotBossClearLine"
      }
     },
     {
@@ -24857,7 +24853,7 @@
      "address": "1880",
      "metadata": {
       "virtual_address": "1616608",
-      "demangled_name": "IsWorld2BossFree"
+      "demangled_name": "CanMuggshotBossSeeTarget"
      }
     },
     {
@@ -24867,7 +24863,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1616776",
-      "demangled_name": "EnterWorld2BossState"
+      "demangled_name": "EnterMuggshotBossState"
      }
     },
     {
@@ -24877,7 +24873,7 @@
      "address": "2152",
      "metadata": {
       "virtual_address": "1616880",
-      "demangled_name": "ChooseWorld2BossState"
+      "demangled_name": "ChooseMuggshotBossState"
      }
     },
     {
@@ -24887,7 +24883,7 @@
      "address": "2256",
      "metadata": {
       "virtual_address": "1616984",
-      "demangled_name": "AdvanceWorld2BossPhase"
+      "demangled_name": "AdvanceMuggshotBossPhase"
      }
     },
     {
@@ -24897,7 +24893,7 @@
      "address": "2376",
      "metadata": {
       "virtual_address": "1617104",
-      "demangled_name": "UpdateWorld2Boss"
+      "demangled_name": "UpdateMuggshotBoss"
      }
     },
     {
@@ -24907,7 +24903,7 @@
      "address": "2408",
      "metadata": {
       "virtual_address": "1617136",
-      "demangled_name": "ShowWorld2BossBar"
+      "demangled_name": "ShowMuggshotBossBar"
      }
     },
     {
@@ -24917,7 +24913,7 @@
      "address": "2560",
      "metadata": {
       "virtual_address": "1617288",
-      "demangled_name": "UpdateWorld2BossGoal"
+      "demangled_name": "UpdateMuggshotBossGoal"
      }
     },
     {
@@ -24927,7 +24923,7 @@
      "address": "2736",
      "metadata": {
       "virtual_address": "1617464",
-      "demangled_name": "UpdateWorld2BossState"
+      "demangled_name": "UpdateMuggshotBossState"
      }
     },
     {
@@ -24937,7 +24933,7 @@
      "address": "3936",
      "metadata": {
       "virtual_address": "1618664",
-      "demangled_name": "LeaveWorld2BossState"
+      "demangled_name": "LeaveMuggshotBossState"
      }
     },
     {
@@ -24947,7 +24943,7 @@
      "address": "4024",
      "metadata": {
       "virtual_address": "1618752",
-      "demangled_name": "HandleWorld2BossNotification"
+      "demangled_name": "HandleMuggshotBossNotification"
      }
     },
     {
@@ -24957,7 +24953,7 @@
      "address": "4312",
      "metadata": {
       "virtual_address": "1619040",
-      "demangled_name": "GetWorld2BossLevelFactor"
+      "demangled_name": "GetMuggshotBossLevelFactor"
      }
     }
    ],
@@ -24966,7 +24962,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world2_boss.cpp"
+    "source_path": "src/main/muggshot_boss.cpp"
    }
   },
   {
@@ -26322,7 +26318,7 @@
      "address": "2664",
      "metadata": {
       "virtual_address": "1639408",
-      "demangled_name": "IsSeekingAgentRequestBlocked"
+      "demangled_name": "IsSeekingAgentImmuneToHit"
      }
     },
     {
@@ -26332,7 +26328,7 @@
      "address": "2760",
      "metadata": {
       "virtual_address": "1639504",
-      "demangled_name": "AcceptSeekingAgentRequest"
+      "demangled_name": "ApplyHitToSeekingAgent"
      }
     },
     {
@@ -26362,7 +26358,7 @@
      "address": "3280",
      "metadata": {
       "virtual_address": "1640024",
-      "demangled_name": "IsSeekingAgentTargetInRange"
+      "demangled_name": "CanSeekingAgentAttackTarget"
      }
     },
     {
@@ -26432,7 +26428,7 @@
      "address": "3672",
      "metadata": {
       "virtual_address": "1640416",
-      "demangled_name": "GetNeighbourFace"
+      "demangled_name": "GetNeighborFace"
      }
     },
     {
@@ -26442,7 +26438,7 @@
      "address": "3688",
      "metadata": {
       "virtual_address": "1640432",
-      "demangled_name": "GetNeighbourTriangle"
+      "demangled_name": "GetNeighborTriangle"
      }
     },
     {
@@ -26872,7 +26868,7 @@
      "address": "680",
      "metadata": {
       "virtual_address": "1647696",
-      "demangled_name": "IsSwitchedColliderRequestBlocked"
+      "demangled_name": "IsSwitchedColliderImmuneToHit"
      }
     },
     {
@@ -26882,7 +26878,7 @@
      "address": "736",
      "metadata": {
       "virtual_address": "1647752",
-      "demangled_name": "AcceptSwitchedColliderRequest"
+      "demangled_name": "ApplyHitToSwitchedCollider"
      }
     },
     {
@@ -27061,7 +27057,7 @@
      "address": "2192",
      "metadata": {
       "virtual_address": "1649208",
-      "demangled_name": "ShowTypedTextCaptionBox"
+      "demangled_name": "ShowSequenceOnBinocucomScreen"
      }
     },
     {
@@ -27241,7 +27237,7 @@
      "address": "1104",
      "metadata": {
       "virtual_address": "1652320",
-      "demangled_name": "FindObject42CStateWalker"
+      "demangled_name": "FindRaceStateWalker"
      }
     },
     {
@@ -27433,7 +27429,7 @@
    }
   },
   {
-   "name": "game/gauge_collider",
+   "name": "game/swamp_skiff",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "9560",
@@ -27500,7 +27496,7 @@
      "address": "1376",
      "metadata": {
       "virtual_address": "1665336",
-      "demangled_name": "InitGaugeCollider"
+      "demangled_name": "InitSwampSkiff"
      }
     },
     {
@@ -27510,7 +27506,7 @@
      "address": "1512",
      "metadata": {
       "virtual_address": "1665472",
-      "demangled_name": "LoadGaugeCollider"
+      "demangled_name": "LoadSwampSkiff"
      }
     },
     {
@@ -27520,7 +27516,7 @@
      "address": "1568",
      "metadata": {
       "virtual_address": "1665528",
-      "demangled_name": "StartGaugeCollider"
+      "demangled_name": "StartSwampSkiff"
      }
     },
     {
@@ -27530,7 +27526,7 @@
      "address": "1952",
      "metadata": {
       "virtual_address": "1665912",
-      "demangled_name": "StepGaugeCollider"
+      "demangled_name": "StepSwampSkiff"
      }
     },
     {
@@ -27550,7 +27546,7 @@
      "address": "2776",
      "metadata": {
       "virtual_address": "1666736",
-      "demangled_name": "UpdateGaugeCollider"
+      "demangled_name": "UpdateSwampSkiff"
      }
     },
     {
@@ -27560,7 +27556,7 @@
      "address": "3552",
      "metadata": {
       "virtual_address": "1667512",
-      "demangled_name": "FindHeldObjectAhead"
+      "demangled_name": "FindUnlitTorchAhead"
      }
     },
     {
@@ -27570,7 +27566,7 @@
      "address": "4096",
      "metadata": {
       "virtual_address": "1668056",
-      "demangled_name": "ApplyGaugeColliderRatioToEffect"
+      "demangled_name": "RaiseAssistForSwampSkiffResult"
      }
     },
     {
@@ -27580,7 +27576,7 @@
      "address": "4224",
      "metadata": {
       "virtual_address": "1668184",
-      "demangled_name": "EndGaugeColliderTimer"
+      "demangled_name": "EndSwampSkiffOnTimeout"
      }
     },
     {
@@ -27590,7 +27586,7 @@
      "address": "4352",
      "metadata": {
       "virtual_address": "1668312",
-      "demangled_name": "HandleGaugeColliderActivation"
+      "demangled_name": "HandleSwampSkiffActivation"
      }
     },
     {
@@ -27600,7 +27596,7 @@
      "address": "4384",
      "metadata": {
       "virtual_address": "1668344",
-      "demangled_name": "ControlGaugeCollider"
+      "demangled_name": "ControlSwampSkiff"
      }
     },
     {
@@ -27610,7 +27606,7 @@
      "address": "5040",
      "metadata": {
       "virtual_address": "1669000",
-      "demangled_name": "UpdateGaugeColliderVisibility"
+      "demangled_name": "ShowSwampSkiffDisplays"
      }
     },
     {
@@ -27620,7 +27616,7 @@
      "address": "5232",
      "metadata": {
       "virtual_address": "1669192",
-      "demangled_name": "PlaceObjectAtRandomNode"
+      "demangled_name": "SpawnPiranhaAtRandomNode"
      }
     },
     {
@@ -27630,7 +27626,7 @@
      "address": "5680",
      "metadata": {
       "virtual_address": "1669640",
-      "demangled_name": "ReleaseObjectNode"
+      "demangled_name": "ReleasePiranhaSpawnNode"
      }
     },
     {
@@ -27640,7 +27636,7 @@
      "address": "5776",
      "metadata": {
       "virtual_address": "1669736",
-      "demangled_name": "ComputeGaugeColliderContactValue"
+      "demangled_name": "ComputeSwampSkiffContactValue"
      }
     },
     {
@@ -27650,7 +27646,7 @@
      "address": "5808",
      "metadata": {
       "virtual_address": "1669768",
-      "demangled_name": "ApplyGaugeColliderAttachedSetContact"
+      "demangled_name": "ApplySwampSkiffAttachedSetContact"
      }
     },
     {
@@ -27660,7 +27656,7 @@
      "address": "6968",
      "metadata": {
       "virtual_address": "1670928",
-      "demangled_name": "HandleGaugeColliderNotification"
+      "demangled_name": "HandleSwampSkiffNotification"
      }
     },
     {
@@ -27670,7 +27666,7 @@
      "address": "7352",
      "metadata": {
       "virtual_address": "1671312",
-      "demangled_name": "StartGaugeColliderAgent"
+      "demangled_name": "StartPiranha"
      }
     },
     {
@@ -27680,7 +27676,7 @@
      "address": "7384",
      "metadata": {
       "virtual_address": "1671344",
-      "demangled_name": "StepGaugeColliderAgent"
+      "demangled_name": "StepPiranha"
      }
     },
     {
@@ -27690,7 +27686,7 @@
      "address": "7880",
      "metadata": {
       "virtual_address": "1671840",
-      "demangled_name": "ChooseGaugeColliderAgentState"
+      "demangled_name": "ChoosePiranhaState"
      }
     },
     {
@@ -27700,7 +27696,7 @@
      "address": "8000",
      "metadata": {
       "virtual_address": "1671960",
-      "demangled_name": "UpdateGaugeColliderAgentGoal"
+      "demangled_name": "UpdatePiranhaGoal"
      }
     },
     {
@@ -27710,7 +27706,7 @@
      "address": "8416",
      "metadata": {
       "virtual_address": "1672376",
-      "demangled_name": "LeaveGaugeColliderAgentState"
+      "demangled_name": "LeavePiranhaState"
      }
     },
     {
@@ -27720,7 +27716,7 @@
      "address": "8536",
      "metadata": {
       "virtual_address": "1672496",
-      "demangled_name": "EnterGaugeColliderAgentState"
+      "demangled_name": "EnterPiranhaState"
      }
     },
     {
@@ -27730,7 +27726,7 @@
      "address": "8600",
      "metadata": {
       "virtual_address": "1672560",
-      "demangled_name": "UpdateGaugeColliderAgentState"
+      "demangled_name": "UpdatePiranhaState"
      }
     },
     {
@@ -27740,7 +27736,7 @@
      "address": "8976",
      "metadata": {
       "virtual_address": "1672936",
-      "demangled_name": "HandleGaugeColliderAgentNotification"
+      "demangled_name": "HandlePiranhaNotification"
      }
     },
     {
@@ -27750,7 +27746,7 @@
      "address": "9096",
      "metadata": {
       "virtual_address": "1673056",
-      "demangled_name": "UpdateGaugeColliderAgent"
+      "demangled_name": "UpdatePiranha"
      }
     },
     {
@@ -27760,7 +27756,7 @@
      "address": "9344",
      "metadata": {
       "virtual_address": "1673304",
-      "demangled_name": "IsGaugeColliderAgentTargetInRange"
+      "demangled_name": "CanPiranhaAttackTarget"
      }
     },
     {
@@ -27770,7 +27766,7 @@
      "address": "9352",
      "metadata": {
       "virtual_address": "1673312",
-      "demangled_name": "IsGaugeColliderAgentNear"
+      "demangled_name": "CanPiranhaSeeTarget"
      }
     },
     {
@@ -27780,7 +27776,7 @@
      "address": "9544",
      "metadata": {
       "virtual_address": "1673504",
-      "demangled_name": "StartGaugeCountedObject"
+      "demangled_name": "StartTikiTorch"
      }
     }
    ],
@@ -27789,7 +27785,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/gauge_collider.cpp"
+    "source_path": "src/main/swamp_skiff.cpp"
    }
   },
   {
@@ -28050,7 +28046,7 @@
      "address": "2672",
      "metadata": {
       "virtual_address": "1676272",
-      "demangled_name": "InitNumberedItem"
+      "demangled_name": "InitClueBottle"
      }
     },
     {
@@ -28060,7 +28056,7 @@
      "address": "2728",
      "metadata": {
       "virtual_address": "1676328",
-      "demangled_name": "LoadNumberedItem"
+      "demangled_name": "LoadClueBottle"
      }
     },
     {
@@ -28070,7 +28066,7 @@
      "address": "2888",
      "metadata": {
       "virtual_address": "1676488",
-      "demangled_name": "CopyNumberedItem"
+      "demangled_name": "CopyClueBottle"
      }
     },
     {
@@ -28080,7 +28076,7 @@
      "address": "2944",
      "metadata": {
       "virtual_address": "1676544",
-      "demangled_name": "StartNumberedItem"
+      "demangled_name": "StartClueBottle"
      }
     },
     {
@@ -28090,7 +28086,7 @@
      "address": "3352",
      "metadata": {
       "virtual_address": "1676952",
-      "demangled_name": "UpdateNumberedItem"
+      "demangled_name": "UpdateClueBottle"
      }
     },
     {
@@ -28100,7 +28096,7 @@
      "address": "3792",
      "metadata": {
       "virtual_address": "1677392",
-      "demangled_name": "SetNumberedItemFlag"
+      "demangled_name": "RecordClueBottleFound"
      }
     },
     {
@@ -28110,7 +28106,7 @@
      "address": "4176",
      "metadata": {
       "virtual_address": "1677776",
-      "demangled_name": "CollectNumberedItem"
+      "demangled_name": "CollectClueBottle"
      }
     },
     {
@@ -28120,7 +28116,7 @@
      "address": "4464",
      "metadata": {
       "virtual_address": "1678064",
-      "demangled_name": "InvokeNumberedItemCollect"
+      "demangled_name": "CallCollectClueBottle"
      }
     },
     {
@@ -28130,7 +28126,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "1678104",
-      "demangled_name": "FlagNumberedItem"
+      "demangled_name": "MarkClueBottleFound"
      }
     },
     {
@@ -28140,7 +28136,7 @@
      "address": "4752",
      "metadata": {
       "virtual_address": "1678352",
-      "demangled_name": "GetNumberedItemFlag"
+      "demangled_name": "GetClueBottleFound"
      }
     },
     {
@@ -28150,7 +28146,7 @@
      "address": "4824",
      "metadata": {
       "virtual_address": "1678424",
-      "demangled_name": "ApplyNumberedItemPendingImpulse"
+      "demangled_name": "ApplyClueBottlePendingImpulse"
      }
     },
     {
@@ -28160,7 +28156,7 @@
      "address": "4856",
      "metadata": {
       "virtual_address": "1678456",
-      "demangled_name": "HandleNumberedItemObjectEvent"
+      "demangled_name": "HandleClueBottleObjectEvent"
      }
     },
     {
@@ -28170,7 +28166,7 @@
      "address": "5000",
      "metadata": {
       "virtual_address": "1678600",
-      "demangled_name": "SpinNumberedItemTransform"
+      "demangled_name": "SpinClueBottleTransform"
      }
     },
     {
@@ -28180,7 +28176,7 @@
      "address": "5560",
      "metadata": {
       "virtual_address": "1679160",
-      "demangled_name": "FlagAllNumberedItems"
+      "demangled_name": "CollectAllClueBottles"
      }
     },
     {
@@ -28190,7 +28186,7 @@
      "address": "5744",
      "metadata": {
       "virtual_address": "1679344",
-      "demangled_name": "SetSavedWorldBits"
+      "demangled_name": "SetVaultRewards"
      }
     },
     {
@@ -28200,7 +28196,7 @@
      "address": "5760",
      "metadata": {
       "virtual_address": "1679360",
-      "demangled_name": "CompletesWorldBits"
+      "demangled_name": "IsLastVaultLocked"
      }
     },
     {
@@ -28210,7 +28206,7 @@
      "address": "5896",
      "metadata": {
       "virtual_address": "1679496",
-      "demangled_name": "MarkLevelRecordComplete"
+      "demangled_name": "MarkEpisodeVisited"
      }
     },
     {
@@ -28220,7 +28216,7 @@
      "address": "6000",
      "metadata": {
       "virtual_address": "1679600",
-      "demangled_name": "MarkAllLevelRecordsComplete"
+      "demangled_name": "UnlockAllLevels"
      }
     },
     {
@@ -28230,7 +28226,7 @@
      "address": "6088",
      "metadata": {
       "virtual_address": "1679688",
-      "demangled_name": "InitC17Collider"
+      "demangled_name": "InitVault"
      }
     },
     {
@@ -28240,7 +28236,7 @@
      "address": "6136",
      "metadata": {
       "virtual_address": "1679736",
-      "demangled_name": "StartC17Marker"
+      "demangled_name": "StartVaultDial"
      }
     },
     {
@@ -28250,7 +28246,7 @@
      "address": "6240",
      "metadata": {
       "virtual_address": "1679840",
-      "demangled_name": "StartC17Collider"
+      "demangled_name": "StartVault"
      }
     },
     {
@@ -28260,7 +28256,7 @@
      "address": "7072",
      "metadata": {
       "virtual_address": "1680672",
-      "demangled_name": "HandleC17ColliderActivation"
+      "demangled_name": "HandleVaultActivation"
      }
     },
     {
@@ -28270,7 +28266,7 @@
      "address": "7464",
      "metadata": {
       "virtual_address": "1681064",
-      "demangled_name": "ControlC17Collider"
+      "demangled_name": "ControlVaultDials"
      }
     },
     {
@@ -28280,7 +28276,7 @@
      "address": "8696",
      "metadata": {
       "virtual_address": "1682296",
-      "demangled_name": "HandleC17ColliderNotification"
+      "demangled_name": "HandleVaultNotification"
      }
     },
     {
@@ -28290,7 +28286,7 @@
      "address": "9136",
      "metadata": {
       "virtual_address": "1682736",
-      "demangled_name": "AddEntryRecordKey"
+      "demangled_name": "AddVaultReactionKey"
      }
     },
     {
@@ -28300,7 +28296,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1682792",
-      "demangled_name": "RecordC17ColliderCompletion"
+      "demangled_name": "OpenVault"
      }
     },
     {
@@ -28310,7 +28306,7 @@
      "address": "9600",
      "metadata": {
       "virtual_address": "1683200",
-      "demangled_name": "InitC71Object"
+      "demangled_name": "InitRail"
      }
     },
     {
@@ -28320,7 +28316,7 @@
      "address": "9656",
      "metadata": {
       "virtual_address": "1683256",
-      "demangled_name": "RegisterC71Object"
+      "demangled_name": "RegisterRail"
      }
     },
     {
@@ -28330,7 +28326,7 @@
      "address": "9712",
      "metadata": {
       "virtual_address": "1683312",
-      "demangled_name": "UnregisterC71Object"
+      "demangled_name": "UnregisterRail"
      }
     },
     {
@@ -28340,7 +28336,7 @@
      "address": "9768",
      "metadata": {
       "virtual_address": "1683368",
-      "demangled_name": "StartC71Object"
+      "demangled_name": "StartRail"
      }
     },
     {
@@ -28350,7 +28346,7 @@
      "address": "9840",
      "metadata": {
       "virtual_address": "1683440",
-      "demangled_name": "CopyC71Object"
+      "demangled_name": "CopyRail"
      }
     },
     {
@@ -28510,7 +28506,7 @@
      "address": "14928",
      "metadata": {
       "virtual_address": "1688528",
-      "demangled_name": "RegisterC7CObject"
+      "demangled_name": "RegisterGatherTarget"
      }
     },
     {
@@ -28520,7 +28516,7 @@
      "address": "14984",
      "metadata": {
       "virtual_address": "1688584",
-      "demangled_name": "UnregisterC7CObject"
+      "demangled_name": "UnregisterGatherTarget"
      }
     },
     {
@@ -30988,7 +30984,7 @@
      "address": "5120",
      "metadata": {
       "virtual_address": "1741800",
-      "demangled_name": "ResetPlacementRecord"
+      "demangled_name": "ResetObjectPoolLaunch"
      }
     },
     {
@@ -30998,7 +30994,7 @@
      "address": "5200",
      "metadata": {
       "virtual_address": "1741880",
-      "demangled_name": "ResetObjectPoolReleaseRecord"
+      "demangled_name": "ResetObjectPoolTarget"
      }
     },
     {
@@ -31008,7 +31004,7 @@
      "address": "5296",
      "metadata": {
       "virtual_address": "1741976",
-      "demangled_name": "ClearObjectPoolHeadingRecord"
+      "demangled_name": "ClearObjectPoolHeading"
      }
     },
     {
@@ -31018,7 +31014,7 @@
      "address": "5336",
      "metadata": {
       "virtual_address": "1742016",
-      "demangled_name": "GetPlacementRecordTransform"
+      "demangled_name": "GetObjectPoolLaunchTransform"
      }
     },
     {
@@ -31028,7 +31024,7 @@
      "address": "5608",
      "metadata": {
       "virtual_address": "1742288",
-      "demangled_name": "ComputeFrameFollowerPoint"
+      "demangled_name": "ComputeObjectPoolTargetPoint"
      }
     },
     {
@@ -31038,7 +31034,7 @@
      "address": "6112",
      "metadata": {
       "virtual_address": "1742792",
-      "demangled_name": "GetPlacementRecordAngle"
+      "demangled_name": "GetObjectPoolHeadingYaw"
      }
     },
     {
@@ -31048,7 +31044,7 @@
      "address": "6272",
      "metadata": {
       "virtual_address": "1742952",
-      "demangled_name": "GetPlacementRecordPitch"
+      "demangled_name": "GetObjectPoolHeadingPitch"
      }
     },
     {
@@ -31058,7 +31054,7 @@
      "address": "6416",
      "metadata": {
       "virtual_address": "1743096",
-      "demangled_name": "StartWorld4Boss"
+      "demangled_name": "StartPandaKingBoss"
      }
     },
     {
@@ -31068,7 +31064,7 @@
      "address": "6464",
      "metadata": {
       "virtual_address": "1743144",
-      "demangled_name": "IsWorld4BossFree"
+      "demangled_name": "CanPandaKingBossSeeTarget"
      }
     },
     {
@@ -31078,7 +31074,7 @@
      "address": "6520",
      "metadata": {
       "virtual_address": "1743200",
-      "demangled_name": "UpdateWorld4BossGoal"
+      "demangled_name": "UpdatePandaKingBossGoal"
      }
     },
     {
@@ -31088,7 +31084,7 @@
      "address": "6608",
      "metadata": {
       "virtual_address": "1743288",
-      "demangled_name": "UpdateWorld4BossState"
+      "demangled_name": "UpdatePandaKingBossState"
      }
     },
     {
@@ -31098,7 +31094,7 @@
      "address": "6672",
      "metadata": {
       "virtual_address": "1743352",
-      "demangled_name": "EnterWorld4BossState"
+      "demangled_name": "EnterPandaKingBossState"
      }
     },
     {
@@ -31108,7 +31104,7 @@
      "address": "6744",
      "metadata": {
       "virtual_address": "1743424",
-      "demangled_name": "UpdateWorld4Boss"
+      "demangled_name": "UpdatePandaKingBoss"
      }
     },
     {
@@ -31118,7 +31114,7 @@
      "address": "6832",
      "metadata": {
       "virtual_address": "1743512",
-      "demangled_name": "UpdateWorld4BossVisibility"
+      "demangled_name": "ShowPandaKingBossBar"
      }
     },
     {
@@ -31128,7 +31124,7 @@
      "address": "6912",
      "metadata": {
       "virtual_address": "1743592",
-      "demangled_name": "HandleWorld4BossObjectEvent"
+      "demangled_name": "HandlePandaKingBossObjectEvent"
      }
     },
     {
@@ -31138,7 +31134,7 @@
      "address": "7280",
      "metadata": {
       "virtual_address": "1743960",
-      "demangled_name": "SetWorld4BossValues"
+      "demangled_name": "SetPandaKingBossValues"
      }
     },
     {
@@ -31637,7 +31633,7 @@
      "address": "7144",
      "metadata": {
       "virtual_address": "1752656",
-      "demangled_name": "GetGaugeAmountCaptionHoldTime"
+      "demangled_name": "GetMinigameCountCaptionHoldTime"
      }
     },
     {
@@ -31647,7 +31643,7 @@
      "address": "7160",
      "metadata": {
       "virtual_address": "1752672",
-      "demangled_name": "GetGaugeColliderCaptionHoldTime"
+      "demangled_name": "GetSwampSkiffFuelCaptionHoldTime"
      }
     },
     {
@@ -31837,7 +31833,7 @@
      "address": "12160",
      "metadata": {
       "virtual_address": "1757672",
-      "demangled_name": "SetElementTextFromIndexedCounts"
+      "demangled_name": "SetEpisodeSummaryText"
      }
     },
     {
@@ -33891,7 +33887,7 @@
      "address": "6464",
      "metadata": {
       "virtual_address": "1797832",
-      "demangled_name": "InitCompanionAgent"
+      "demangled_name": "InitFlashlightGuard"
      }
     },
     {
@@ -33901,7 +33897,7 @@
      "address": "6600",
      "metadata": {
       "virtual_address": "1797968",
-      "demangled_name": "ResolveCompanionAgentObjects"
+      "demangled_name": "ResolveFlashlightGuardObjects"
      }
     },
     {
@@ -33911,7 +33907,7 @@
      "address": "6952",
      "metadata": {
       "virtual_address": "1798320",
-      "demangled_name": "SetCompanionAgentLookId"
+      "demangled_name": "SetFlashlightGuardLookId"
      }
     },
     {
@@ -33921,7 +33917,7 @@
      "address": "7032",
      "metadata": {
       "virtual_address": "1798400",
-      "demangled_name": "AddCompanionAgentExcludedId"
+      "demangled_name": "AddFlashlightGuardExcludedId"
      }
     },
     {
@@ -33931,7 +33927,7 @@
      "address": "7072",
      "metadata": {
       "virtual_address": "1798440",
-      "demangled_name": "StartCompanionAgent"
+      "demangled_name": "StartFlashlightGuard"
      }
     },
     {
@@ -33941,7 +33937,7 @@
      "address": "7232",
      "metadata": {
       "virtual_address": "1798600",
-      "demangled_name": "IsCompanionAgentBlocker"
+      "demangled_name": "IsFlashlightSightBlocker"
      }
     },
     {
@@ -33951,7 +33947,7 @@
      "address": "7416",
      "metadata": {
       "virtual_address": "1798784",
-      "demangled_name": "IsCompanionAgentTargetReachable"
+      "demangled_name": "CanFlashlightGuardSeeTarget"
      }
     },
     {
@@ -33961,7 +33957,7 @@
      "address": "8320",
      "metadata": {
       "virtual_address": "1799688",
-      "demangled_name": "UpdateCompanionAgent"
+      "demangled_name": "UpdateFlashlightGuard"
      }
     },
     {
@@ -33971,7 +33967,7 @@
      "address": "8368",
      "metadata": {
       "virtual_address": "1799736",
-      "demangled_name": "AimCompanionAgentPose"
+      "demangled_name": "AimFlashlightBeam"
      }
     },
     {
@@ -33981,7 +33977,7 @@
      "address": "8712",
      "metadata": {
       "virtual_address": "1800080",
-      "demangled_name": "EnterCompanionAgentState"
+      "demangled_name": "EnterFlashlightGuardState"
      }
     },
     {
@@ -33991,7 +33987,7 @@
      "address": "8848",
      "metadata": {
       "virtual_address": "1800216",
-      "demangled_name": "IsCompanionAgentTargetInRange"
+      "demangled_name": "CanFlashlightGuardAttackTarget"
      }
     },
     {
@@ -34001,7 +33997,7 @@
      "address": "8920",
      "metadata": {
       "virtual_address": "1800288",
-      "demangled_name": "AnswerCompanionAgentRosterPoll"
+      "demangled_name": "AnswerFlashlightGuardSearchPoll"
      }
     },
     {
@@ -34011,7 +34007,7 @@
      "address": "9016",
      "metadata": {
       "virtual_address": "1800384",
-      "demangled_name": "HandleCompanionAgentNotification"
+      "demangled_name": "HandleFlashlightGuardNotification"
      }
     },
     {
@@ -34021,7 +34017,7 @@
      "address": "9112",
      "metadata": {
       "virtual_address": "1800480",
-      "demangled_name": "SetCompanionAgentFrozen"
+      "demangled_name": "SetFlashlightGuardFrozen"
      }
     }
    ],
@@ -34626,7 +34622,7 @@
      "address": "14064",
      "metadata": {
       "virtual_address": "1814616",
-      "demangled_name": "SetColliderTurnAnchorPreset"
+      "demangled_name": "SetColliderLinearAnchorPreset"
      }
     },
     {
@@ -34636,7 +34632,7 @@
      "address": "14176",
      "metadata": {
       "virtual_address": "1814728",
-      "demangled_name": "SetColliderMoveAnchorPreset"
+      "demangled_name": "SetColliderAngularAnchorPreset"
      }
     },
     {
@@ -34646,7 +34642,7 @@
      "address": "14288",
      "metadata": {
       "virtual_address": "1814840",
-      "demangled_name": "SetColliderFlagNibble32"
+      "demangled_name": "SetColliderCameraClass"
      }
     },
     {
@@ -34656,7 +34652,7 @@
      "address": "14336",
      "metadata": {
       "virtual_address": "1814888",
-      "demangled_name": "SetColliderFlagBit47"
+      "demangled_name": "SetColliderContactSource"
      }
     },
     {
@@ -34686,7 +34682,7 @@
      "address": "14456",
      "metadata": {
       "virtual_address": "1815008",
-      "demangled_name": "SetColliderFlagNibble36"
+      "demangled_name": "SetColliderLedgeClass"
      }
     },
     {
@@ -34826,7 +34822,7 @@
      "address": "17096",
      "metadata": {
       "virtual_address": "1817648",
-      "demangled_name": "RequestColliderLaunch"
+      "demangled_name": "PrepareColliderHit"
      }
     },
     {
@@ -34926,7 +34922,7 @@
      "address": "19880",
      "metadata": {
       "virtual_address": "1820432",
-      "demangled_name": "SetColliderFlagBit52"
+      "demangled_name": "SetColliderSkipsTargetMemo"
      }
     },
     {
@@ -34936,7 +34932,7 @@
      "address": "19936",
      "metadata": {
       "virtual_address": "1820488",
-      "demangled_name": "GetColliderFlagBit52"
+      "demangled_name": "GetColliderSkipsTargetMemo"
      }
     },
     {
@@ -36373,7 +36369,7 @@
      "address": "2456",
      "metadata": {
       "virtual_address": "1850664",
-      "demangled_name": "IsHitCountColliderRequestBlocked"
+      "demangled_name": "IsHitCountColliderImmuneToHit"
      }
     },
     {
@@ -36383,7 +36379,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1850720",
-      "demangled_name": "AcceptHitCountColliderRequest"
+      "demangled_name": "ApplyHitToHitCountCollider"
      }
     },
     {
@@ -36873,7 +36869,7 @@
      "address": "712",
      "metadata": {
       "virtual_address": "1860064",
-      "demangled_name": "SetPlayerAimMode"
+      "demangled_name": "SetPlayerCaneMode"
      }
     },
     {
@@ -36893,7 +36889,7 @@
      "address": "2576",
      "metadata": {
       "virtual_address": "1861928",
-      "demangled_name": "HandlePlayerAimButton"
+      "demangled_name": "HandlePlayerSquareButton"
      }
     },
     {
@@ -36903,7 +36899,7 @@
      "address": "2960",
      "metadata": {
       "virtual_address": "1862312",
-      "demangled_name": "FindNearestClass75Ahead"
+      "demangled_name": "FindNearestAimSpotAhead"
      }
     },
     {
@@ -36913,7 +36909,7 @@
      "address": "3560",
      "metadata": {
       "virtual_address": "1862912",
-      "demangled_name": "SetPlayerClass75AheadBlend"
+      "demangled_name": "AimPlayerCaneAttackAhead"
      }
     },
     {
@@ -36923,7 +36919,7 @@
      "address": "3904",
      "metadata": {
       "virtual_address": "1863256",
-      "demangled_name": "TurnPlayerToClass75AheadMask8"
+      "demangled_name": "AimPlayerDiveAhead"
      }
     },
     {
@@ -36933,7 +36929,7 @@
      "address": "4024",
      "metadata": {
       "virtual_address": "1863376",
-      "demangled_name": "TurnPlayerToClass75AheadMask4"
+      "demangled_name": "AimPlayerJumpAttackAhead"
      }
     }
    ],
@@ -37273,7 +37269,7 @@
      "address": "10096",
      "metadata": {
       "virtual_address": "1873592",
-      "demangled_name": "GetAgentRosterState"
+      "demangled_name": "GetGuardSquadState"
      }
     },
     {
@@ -37293,7 +37289,7 @@
      "address": "10824",
      "metadata": {
       "virtual_address": "1874320",
-      "demangled_name": "AcceptAgentRequest"
+      "demangled_name": "ApplyHitToAgent"
      }
     },
     {
@@ -37303,7 +37299,7 @@
      "address": "11008",
      "metadata": {
       "virtual_address": "1874504",
-      "demangled_name": "IsAgentRequestBlocked"
+      "demangled_name": "IsAgentImmuneToHit"
      }
     },
     {
@@ -37363,7 +37359,7 @@
      "address": "13592",
      "metadata": {
       "virtual_address": "1877088",
-      "demangled_name": "AnswerAgentRosterPoll"
+      "demangled_name": "AnswerAgentSearchPoll"
      }
     },
     {
@@ -37373,7 +37369,7 @@
      "address": "13600",
      "metadata": {
       "virtual_address": "1877096",
-      "demangled_name": "IsAgentTargetInRange"
+      "demangled_name": "CanAgentAttackTarget"
      }
     },
     {
@@ -37473,7 +37469,7 @@
      "address": "14656",
      "metadata": {
       "virtual_address": "1878152",
-      "demangled_name": "SetAgentTargetSetId"
+      "demangled_name": "SetAgentProjectilePoolId"
      }
     },
     {
@@ -37503,7 +37499,7 @@
      "address": "14872",
      "metadata": {
       "virtual_address": "1878368",
-      "demangled_name": "AddAgentMeshKey"
+      "demangled_name": "AddAgentAttackPart"
      }
     },
     {
@@ -37563,7 +37559,7 @@
      "address": "15584",
      "metadata": {
       "virtual_address": "1879080",
-      "demangled_name": "SetAgentPrimaryTarget"
+      "demangled_name": "SetAgentDecoyTarget"
      }
     },
     {
@@ -37593,7 +37589,7 @@
      "address": "15840",
      "metadata": {
       "virtual_address": "1879336",
-      "demangled_name": "SetAgentAngleLimitDegrees"
+      "demangled_name": "SetAgentAttackAngleDegrees"
      }
     },
     {
@@ -37643,7 +37639,7 @@
      "address": "16368",
      "metadata": {
       "virtual_address": "1879864",
-      "demangled_name": "DispatchAgentContactHits"
+      "demangled_name": "DeliverAgentAttackHits"
      }
     },
     {
@@ -37663,7 +37659,7 @@
      "address": "17528",
      "metadata": {
       "virtual_address": "1881024",
-      "demangled_name": "RequestAgentLaunch"
+      "demangled_name": "PrepareAgentHit"
      }
     },
     {
@@ -37673,7 +37669,7 @@
      "address": "17536",
      "metadata": {
       "virtual_address": "1881032",
-      "demangled_name": "IsAgentFree"
+      "demangled_name": "CanAgentSeeTarget"
      }
     },
     {
@@ -37683,7 +37679,7 @@
      "address": "17544",
      "metadata": {
       "virtual_address": "1881040",
-      "demangled_name": "IsPlayerUntargetableByAgent"
+      "demangled_name": "IsPlayerHiddenFromAgent"
      }
     },
     {
@@ -37703,7 +37699,7 @@
      "address": "18032",
      "metadata": {
       "virtual_address": "1881528",
-      "demangled_name": "CreateItemKeeper"
+      "demangled_name": "CreateGuardSquad"
      }
     },
     {
@@ -37713,7 +37709,7 @@
      "address": "18128",
      "metadata": {
       "virtual_address": "1881624",
-      "demangled_name": "InitItemKeeper"
+      "demangled_name": "InitGuardSquad"
      }
     },
     {
@@ -37723,7 +37719,7 @@
      "address": "18176",
      "metadata": {
       "virtual_address": "1881672",
-      "demangled_name": "AddItemKeeperMember"
+      "demangled_name": "AddGuardSquadMember"
      }
     },
     {
@@ -37733,7 +37729,7 @@
      "address": "18272",
      "metadata": {
       "virtual_address": "1881768",
-      "demangled_name": "AddOwnedWantedId"
+      "demangled_name": "AddGuardSquadMemberId"
      }
     },
     {
@@ -37743,7 +37739,7 @@
      "address": "18312",
      "metadata": {
       "virtual_address": "1881808",
-      "demangled_name": "AddListedWantedId"
+      "demangled_name": "AddGuardSquadSearchSpotId"
      }
     },
     {
@@ -37753,7 +37749,7 @@
      "address": "18352",
      "metadata": {
       "virtual_address": "1881848",
-      "demangled_name": "RemoveItemKeeperMember"
+      "demangled_name": "RemoveGuardSquadMember"
      }
     },
     {
@@ -37763,7 +37759,7 @@
      "address": "18520",
      "metadata": {
       "virtual_address": "1882016",
-      "demangled_name": "FindWantedItems"
+      "demangled_name": "ResolveGuardSquadIds"
      }
     },
     {
@@ -37783,7 +37779,7 @@
      "address": "19288",
      "metadata": {
       "virtual_address": "1882784",
-      "demangled_name": "QueueItemKeeperUpdate"
+      "demangled_name": "QueueGuardSquadUpdate"
      }
     },
     {
@@ -37793,7 +37789,7 @@
      "address": "19376",
      "metadata": {
       "virtual_address": "1882872",
-      "demangled_name": "GetItemKeeperTarget"
+      "demangled_name": "GetGuardSquadTarget"
      }
     },
     {
@@ -37803,7 +37799,7 @@
      "address": "19416",
      "metadata": {
       "virtual_address": "1882912",
-      "demangled_name": "UpdateItemKeeper"
+      "demangled_name": "UpdateGuardSquad"
      }
     },
     {
@@ -37813,7 +37809,7 @@
      "address": "19520",
      "metadata": {
       "virtual_address": "1883016",
-      "demangled_name": "ChooseItemKeeperState"
+      "demangled_name": "ChooseGuardSquadState"
      }
     },
     {
@@ -37823,7 +37819,7 @@
      "address": "19824",
      "metadata": {
       "virtual_address": "1883320",
-      "demangled_name": "IsAnyItemKeeperMemberFree"
+      "demangled_name": "DoesAnyGuardSquadMemberSeeTarget"
      }
     },
     {
@@ -37833,7 +37829,7 @@
      "address": "19984",
      "metadata": {
       "virtual_address": "1883480",
-      "demangled_name": "PollItemKeeperMembers"
+      "demangled_name": "AreGuardSquadMembersDoneSearching"
      }
     },
     {
@@ -37843,7 +37839,7 @@
      "address": "20184",
      "metadata": {
       "virtual_address": "1883680",
-      "demangled_name": "AddItemKeeperStateTrigger"
+      "demangled_name": "AddGuardSquadStateTrigger"
      }
     },
     {
@@ -37853,7 +37849,7 @@
      "address": "20264",
      "metadata": {
       "virtual_address": "1883760",
-      "demangled_name": "SetItemKeeperTriggerStates"
+      "demangled_name": "SetGuardSquadTriggerStates"
      }
     },
     {
@@ -37863,7 +37859,7 @@
      "address": "20384",
      "metadata": {
       "virtual_address": "1883880",
-      "demangled_name": "SetItemKeeperState"
+      "demangled_name": "SetGuardSquadState"
      }
     },
     {
@@ -37873,7 +37869,7 @@
      "address": "20952",
      "metadata": {
       "virtual_address": "1884448",
-      "demangled_name": "AssignItemKeeperMemberPlaces"
+      "demangled_name": "AssignGuardSquadSearchSpots"
      }
     },
     {
@@ -38102,7 +38098,7 @@
      "address": "2120",
      "metadata": {
       "virtual_address": "1894400",
-      "demangled_name": "PlaceOnTargetObject"
+      "demangled_name": "PlaceOnRail"
      }
     },
     {
@@ -38112,7 +38108,7 @@
      "address": "2608",
      "metadata": {
       "virtual_address": "1894888",
-      "demangled_name": "ScoreTargetObjectAt"
+      "demangled_name": "ScoreRailAt"
      }
     },
     {
@@ -38272,7 +38268,7 @@
      "address": "13504",
      "metadata": {
       "virtual_address": "1905784",
-      "demangled_name": "HasNoActiveObject89"
+      "demangled_name": "HasNoAlertedGuardSquad"
      }
     }
    ],
@@ -38412,7 +38408,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1911240",
-      "demangled_name": "ShowModeLabel"
+      "demangled_name": "SelectPowerUp"
      }
     },
     {
@@ -38422,7 +38418,7 @@
      "address": "496",
      "metadata": {
       "virtual_address": "1911736",
-      "demangled_name": "UpdateModeSelection"
+      "demangled_name": "UpdatePowerUps"
      }
     },
     {
@@ -38432,7 +38428,7 @@
      "address": "1848",
      "metadata": {
       "virtual_address": "1913088",
-      "demangled_name": "FindNextTableIndexMatchingMask"
+      "demangled_name": "FindNextUsablePowerUp"
      }
     },
     {
@@ -38442,7 +38438,7 @@
      "address": "2056",
      "metadata": {
       "virtual_address": "1913296",
-      "demangled_name": "SeekObjects105Animations"
+      "demangled_name": "SetStunActive"
      }
     },
     {
@@ -38672,7 +38668,7 @@
      "address": "4600",
      "metadata": {
       "virtual_address": "1919208",
-      "demangled_name": "StepPlayerRequestState"
+      "demangled_name": "StepPlayerHurt"
      }
     },
     {
@@ -38682,7 +38678,7 @@
      "address": "5032",
      "metadata": {
       "virtual_address": "1919640",
-      "demangled_name": "UpdatePlayerRequestSubState"
+      "demangled_name": "UpdatePlayerHurt"
      }
     },
     {
@@ -38712,7 +38708,7 @@
      "address": "5656",
      "metadata": {
       "virtual_address": "1920264",
-      "demangled_name": "AcceptPlayerRequest"
+      "demangled_name": "ApplyHitToPlayer"
      }
     },
     {
@@ -38722,7 +38718,7 @@
      "address": "6832",
      "metadata": {
       "virtual_address": "1921440",
-      "demangled_name": "ContinuePlayerRequestKind0"
+      "demangled_name": "ContinueAfterPlayerKnockback"
      }
     },
     {
@@ -38732,7 +38728,7 @@
      "address": "7336",
      "metadata": {
       "virtual_address": "1921944",
-      "demangled_name": "ContinuePlayerRequestKind6"
+      "demangled_name": "ContinueAfterPlayerKnockdown"
      }
     },
     {
@@ -38742,7 +38738,7 @@
      "address": "7464",
      "metadata": {
       "virtual_address": "1922072",
-      "demangled_name": "ContinuePlayerSubState2A"
+      "demangled_name": "RecoverPlayerOrDie"
      }
     },
     {
@@ -38752,7 +38748,7 @@
      "address": "7544",
      "metadata": {
       "virtual_address": "1922152",
-      "demangled_name": "ContinuePlayerRequestKind1Or2"
+      "demangled_name": "RestorePlayerMotionAfterHold"
      }
     },
     {
@@ -38762,7 +38758,7 @@
      "address": "7664",
      "metadata": {
       "virtual_address": "1922272",
-      "demangled_name": "IsPlayerRequestBlocked"
+      "demangled_name": "IsPlayerImmuneToHit"
      }
     },
     {
@@ -38772,7 +38768,7 @@
      "address": "7984",
      "metadata": {
       "virtual_address": "1922592",
-      "demangled_name": "EndPlayerRequestState"
+      "demangled_name": "FinishPlayerDeath"
      }
     },
     {
@@ -38802,7 +38798,7 @@
      "address": "10424",
      "metadata": {
       "virtual_address": "1925032",
-      "demangled_name": "DrawPlayerMarkerRing1"
+      "demangled_name": "DrawPlayerShockRing"
      }
     },
     {
@@ -38812,7 +38808,7 @@
      "address": "10688",
      "metadata": {
       "virtual_address": "1925296",
-      "demangled_name": "DrawPlayerMarkerRing2"
+      "demangled_name": "DrawPlayerBurnRing"
      }
     },
     {
@@ -38822,7 +38818,7 @@
      "address": "10968",
      "metadata": {
       "virtual_address": "1925576",
-      "demangled_name": "DrawPlayerMarkerRing3"
+      "demangled_name": "DrawPlayerElectricRollRing"
      }
     }
    ],
@@ -38862,7 +38858,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1925856",
-      "demangled_name": "QueuePlayerMarkerRingDraw"
+      "demangled_name": "QueuePlayerEffectRingDraw"
      }
     },
     {
@@ -38872,7 +38868,7 @@
      "address": "760",
      "metadata": {
       "virtual_address": "1926616",
-      "demangled_name": "GetPlayerRequestPhase"
+      "demangled_name": "GetPlayerHurtPhase"
      }
     },
     {
@@ -38882,7 +38878,7 @@
      "address": "808",
      "metadata": {
       "virtual_address": "1926664",
-      "demangled_name": "FinishPlayerRequest"
+      "demangled_name": "RecoverPlayerFromHit"
      }
     },
     {
@@ -38972,7 +38968,7 @@
      "address": "3512",
      "metadata": {
       "virtual_address": "1929368",
-      "demangled_name": "InitOwnerMessage"
+      "demangled_name": "InitHitRequest"
      }
     },
     {
@@ -39181,7 +39177,7 @@
      "address": "1200",
      "metadata": {
       "virtual_address": "1938160",
-      "demangled_name": "CountDownPathFollowerLap"
+      "demangled_name": "UseNitro"
      }
     },
     {
@@ -39890,7 +39886,7 @@
      "address": "15304",
      "metadata": {
       "virtual_address": "1955472",
-      "demangled_name": "TestLevelEntryFlag1"
+      "demangled_name": "IsLevelVisited"
      }
     },
     {
@@ -39900,7 +39896,7 @@
      "address": "15336",
      "metadata": {
       "virtual_address": "1955504",
-      "demangled_name": "TestLevelEntryFlag2"
+      "demangled_name": "IsKeyFound"
      }
     },
     {
@@ -39910,7 +39906,7 @@
      "address": "15368",
      "metadata": {
       "virtual_address": "1955536",
-      "demangled_name": "TestLevelEntryFlag4"
+      "demangled_name": "IsVaultOpened"
      }
     },
     {
@@ -39920,7 +39916,7 @@
      "address": "15400",
      "metadata": {
       "virtual_address": "1955568",
-      "demangled_name": "TestLevelEntryFlag8"
+      "demangled_name": "IsSprintBeaten"
      }
     },
     {
@@ -39930,7 +39926,7 @@
      "address": "15432",
      "metadata": {
       "virtual_address": "1955600",
-      "demangled_name": "CheckEntryOneBitRequirement"
+      "demangled_name": "IsKeyUnlocked"
      }
     },
     {
@@ -39940,7 +39936,7 @@
      "address": "15504",
      "metadata": {
       "virtual_address": "1955672",
-      "demangled_name": "CheckEntryTwoBitRequirement"
+      "demangled_name": "IsVaultUnlocked"
      }
     },
     {
@@ -39950,7 +39946,7 @@
      "address": "15576",
      "metadata": {
       "virtual_address": "1955744",
-      "demangled_name": "CheckEntryThreeBitRequirement"
+      "demangled_name": "IsSprintUnlocked"
      }
     },
     {
@@ -39980,7 +39976,7 @@
      "address": "15904",
      "metadata": {
       "virtual_address": "1956072",
-      "demangled_name": "IsLevelRecordComplete"
+      "demangled_name": "IsEpisodeVisited"
      }
     },
     {
@@ -39990,7 +39986,7 @@
      "address": "15936",
      "metadata": {
       "virtual_address": "1956104",
-      "demangled_name": "IsLevelDone"
+      "demangled_name": "IsBossBeaten"
      }
     },
     {
@@ -40010,7 +40006,7 @@
      "address": "16008",
      "metadata": {
       "virtual_address": "1956176",
-      "demangled_name": "ScatterRandomObjects"
+      "demangled_name": "ScatterRandomCoins"
      }
     },
     {
@@ -40020,7 +40016,7 @@
      "address": "16088",
      "metadata": {
       "virtual_address": "1956256",
-      "demangled_name": "SetScatterLevelBuiltin"
+      "demangled_name": "SetScriptAssistLevel"
      }
     },
     {
@@ -40030,7 +40026,7 @@
      "address": "16120",
      "metadata": {
       "virtual_address": "1956288",
-      "demangled_name": "GetGameStateDeltaTime"
+      "demangled_name": "GetScriptAssistLevel"
      }
     },
     {
@@ -40040,7 +40036,7 @@
      "address": "16144",
      "metadata": {
       "virtual_address": "1956312",
-      "demangled_name": "SetCurrentScatterLevel"
+      "demangled_name": "SetScriptExtraLifeMeter"
      }
     },
     {
@@ -40050,7 +40046,7 @@
      "address": "16192",
      "metadata": {
       "virtual_address": "1956360",
-      "demangled_name": "GetCurrentScatterLevel"
+      "demangled_name": "GetScriptExtraLifeMeter"
      }
     },
     {
@@ -40229,7 +40225,7 @@
      "address": "16872",
      "metadata": {
       "virtual_address": "1957040",
-      "demangled_name": "GetSaveSpareCount"
+      "demangled_name": "GetSavedLuckyCharms"
      }
     },
     {
@@ -40239,7 +40235,7 @@
      "address": "16896",
      "metadata": {
       "virtual_address": "1957064",
-      "demangled_name": "GetReserveUnitCount"
+      "demangled_name": "GetSavedLives"
      }
     }
    ],
@@ -40279,7 +40275,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1957088",
-      "demangled_name": "InitRedirectObject"
+      "demangled_name": "InitChainLink"
      }
     },
     {
@@ -40289,7 +40285,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "1957144",
-      "demangled_name": "StartRedirectObject"
+      "demangled_name": "StartChainLink"
      }
     },
     {
@@ -40299,7 +40295,7 @@
      "address": "432",
      "metadata": {
       "virtual_address": "1957520",
-      "demangled_name": "SimulateRedirectChain"
+      "demangled_name": "SimulateChain"
      }
     },
     {
@@ -40309,7 +40305,7 @@
      "address": "2696",
      "metadata": {
       "virtual_address": "1959784",
-      "demangled_name": "MarkRedirectToSelf"
+      "demangled_name": "CopyChainLinkFrame"
      }
     },
     {
@@ -40409,7 +40405,7 @@
      "address": "6336",
      "metadata": {
       "virtual_address": "1963424",
-      "demangled_name": "IsTintBlendColliderRequestBlocked"
+      "demangled_name": "IsTintBlendColliderImmuneToHit"
      }
     },
     {
@@ -40429,7 +40425,7 @@
      "address": "6688",
      "metadata": {
       "virtual_address": "1963776",
-      "demangled_name": "AcceptTintBlendColliderRequest"
+      "demangled_name": "ApplyHitToTintBlendCollider"
      }
     },
     {
@@ -40492,7 +40488,7 @@
    }
   },
   {
-   "name": "game/class75_list",
+   "name": "game/aim_spot",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "300",
@@ -40519,7 +40515,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1965384",
-      "demangled_name": "InitClass75List"
+      "demangled_name": "InitAimSpotList"
      }
     },
     {
@@ -40529,7 +40525,7 @@
      "address": "40",
      "metadata": {
       "virtual_address": "1965424",
-      "demangled_name": "ClearClass75List"
+      "demangled_name": "ClearAimSpotList"
      }
     },
     {
@@ -40539,7 +40535,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1965456",
-      "demangled_name": "InitClass75Object"
+      "demangled_name": "InitAimSpot"
      }
     },
     {
@@ -40549,7 +40545,7 @@
      "address": "128",
      "metadata": {
       "virtual_address": "1965512",
-      "demangled_name": "RegisterClass75Object"
+      "demangled_name": "RegisterAimSpot"
      }
     },
     {
@@ -40559,7 +40555,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1965568",
-      "demangled_name": "UnregisterClass75Object"
+      "demangled_name": "UnregisterAimSpot"
      }
     },
     {
@@ -40569,7 +40565,7 @@
      "address": "240",
      "metadata": {
       "virtual_address": "1965624",
-      "demangled_name": "CopyClass75ObjectData"
+      "demangled_name": "CopyAimSpotData"
      }
     }
    ],
@@ -40578,7 +40574,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/class75_list.cpp"
+    "source_path": "src/main/aim_spot.cpp"
    }
   },
   {
@@ -41392,7 +41388,7 @@
      "address": "11864",
      "metadata": {
       "virtual_address": "1987192",
-      "demangled_name": "RequestWorldLoadByMode"
+      "demangled_name": "ReloadLevel"
      }
     },
     {
@@ -41772,7 +41768,7 @@
      "address": "13568",
      "metadata": {
       "virtual_address": "2001016",
-      "demangled_name": "ConstructGreyColor"
+      "demangled_name": "ConstructGrayColor"
      }
     },
     {
@@ -41782,7 +41778,7 @@
      "address": "13624",
      "metadata": {
       "virtual_address": "2001072",
-      "demangled_name": "ConstructGreyColorAtStartup"
+      "demangled_name": "ConstructGrayColorAtStartup"
      }
     }
    ],
@@ -41822,7 +41818,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "2001104",
-      "demangled_name": "InitWorld1Boss"
+      "demangled_name": "InitRaleighBoss"
      }
     },
     {
@@ -41832,7 +41828,7 @@
      "address": "120",
      "metadata": {
       "virtual_address": "2001224",
-      "demangled_name": "StartWorld1Boss"
+      "demangled_name": "StartRaleighBoss"
      }
     },
     {
@@ -41842,7 +41838,7 @@
      "address": "288",
      "metadata": {
       "virtual_address": "2001392",
-      "demangled_name": "FindNearestAgentKey"
+      "demangled_name": "FindNearestRaleighPlatform"
      }
     },
     {
@@ -41852,7 +41848,7 @@
      "address": "384",
      "metadata": {
       "virtual_address": "2001488",
-      "demangled_name": "EnterWorld1BossState"
+      "demangled_name": "EnterRaleighBossState"
      }
     },
     {
@@ -41862,7 +41858,7 @@
      "address": "1160",
      "metadata": {
       "virtual_address": "2002264",
-      "demangled_name": "ChooseWorld1BossState"
+      "demangled_name": "ChooseRaleighBossState"
      }
     },
     {
@@ -41872,7 +41868,7 @@
      "address": "1248",
      "metadata": {
       "virtual_address": "2002352",
-      "demangled_name": "IsWorld1BossFree"
+      "demangled_name": "CanRaleighBossSeeTarget"
      }
     },
     {
@@ -41882,7 +41878,7 @@
      "address": "1280",
      "metadata": {
       "virtual_address": "2002384",
-      "demangled_name": "IsWorld1BossTargetInRange"
+      "demangled_name": "CanRaleighBossAttackTarget"
      }
     },
     {
@@ -41892,7 +41888,7 @@
      "address": "1336",
      "metadata": {
       "virtual_address": "2002440",
-      "demangled_name": "SteerWorld1BossAlongPath"
+      "demangled_name": "SteerRaleighBossAlongPath"
      }
     },
     {
@@ -41902,7 +41898,7 @@
      "address": "1400",
      "metadata": {
       "virtual_address": "2002504",
-      "demangled_name": "RestartWorld1BossClip"
+      "demangled_name": "RestartRaleighBossClip"
      }
     },
     {
@@ -41912,7 +41908,7 @@
      "address": "1576",
      "metadata": {
       "virtual_address": "2002680",
-      "demangled_name": "UpdateWorld1BossGoal"
+      "demangled_name": "UpdateRaleighBossGoal"
      }
     },
     {
@@ -41922,7 +41918,7 @@
      "address": "1752",
      "metadata": {
       "virtual_address": "2002856",
-      "demangled_name": "UpdateWorld1BossState"
+      "demangled_name": "UpdateRaleighBossState"
      }
     },
     {
@@ -41932,7 +41928,7 @@
      "address": "1816",
      "metadata": {
       "virtual_address": "2002920",
-      "demangled_name": "ShowElementWhenMenusClear"
+      "demangled_name": "ShowRaleighBossBar"
      }
     },
     {
@@ -41942,7 +41938,7 @@
      "address": "1896",
      "metadata": {
       "virtual_address": "2003000",
-      "demangled_name": "TestAgentMayContactExceptKeys"
+      "demangled_name": "TestRaleighBossMayContactExceptPlatforms"
      }
     },
     {
@@ -42430,7 +42426,7 @@
      "address": "11152",
      "metadata": {
       "virtual_address": "2012256",
-      "demangled_name": "InitWorld3BeatPressCollider"
+      "demangled_name": "InitMzRubyDodgeCollider"
      }
     },
     {
@@ -42440,7 +42436,7 @@
      "address": "11336",
      "metadata": {
       "virtual_address": "2012440",
-      "demangled_name": "LoadWorld3BeatPressCollider"
+      "demangled_name": "LoadMzRubyDodgeCollider"
      }
     },
     {
@@ -42460,7 +42456,7 @@
      "address": "11464",
      "metadata": {
       "virtual_address": "2012568",
-      "demangled_name": "StartWorld3BeatPressCollider"
+      "demangled_name": "StartMzRubyDodgeCollider"
      }
     },
     {
@@ -42470,7 +42466,7 @@
      "address": "11576",
      "metadata": {
       "virtual_address": "2012680",
-      "demangled_name": "HandleWorld3BeatPressColliderActivation"
+      "demangled_name": "HandleMzRubyDodgeColliderActivation"
      }
     },
     {
@@ -42480,7 +42476,7 @@
      "address": "11720",
      "metadata": {
       "virtual_address": "2012824",
-      "demangled_name": "ContinueWorld3BeatPressColliderRequest"
+      "demangled_name": "ContinueMzRubyDodgeColliderRequest"
      }
     },
     {
@@ -42490,7 +42486,7 @@
      "address": "11896",
      "metadata": {
       "virtual_address": "2013000",
-      "demangled_name": "JudgeWorld3BeatPressInput"
+      "demangled_name": "JudgeMzRubyDodgeInput"
      }
     },
     {
@@ -42500,7 +42496,7 @@
      "address": "13240",
      "metadata": {
       "virtual_address": "2014344",
-      "demangled_name": "IsWorld3BeatPressColliderRequestBlocked"
+      "demangled_name": "IsMzRubyDodgeColliderImmuneToHit"
      }
     },
     {
@@ -42510,7 +42506,7 @@
      "address": "13320",
      "metadata": {
       "virtual_address": "2014424",
-      "demangled_name": "AppendWorld3BeatPressEntry"
+      "demangled_name": "AppendMzRubyExpectedPress"
      }
     },
     {
@@ -42520,7 +42516,7 @@
      "address": "13368",
      "metadata": {
       "virtual_address": "2014472",
-      "demangled_name": "AcceptWorld3BeatPressColliderRequest"
+      "demangled_name": "ApplyHitToMzRubyDodgeCollider"
      }
     },
     {
@@ -42530,7 +42526,7 @@
      "address": "13376",
      "metadata": {
       "virtual_address": "2014480",
-      "demangled_name": "GetWorld3BeatPressColliderPositionAt"
+      "demangled_name": "GetMzRubyDodgeColliderPositionAt"
      }
     },
     {
@@ -42540,7 +42536,7 @@
      "address": "13568",
      "metadata": {
       "virtual_address": "2014672",
-      "demangled_name": "GetWorld3BeatPressColliderRotationAt"
+      "demangled_name": "GetMzRubyDodgeColliderRotationAt"
      }
     },
     {
@@ -42550,7 +42546,7 @@
      "address": "13792",
      "metadata": {
       "virtual_address": "2014896",
-      "demangled_name": "InitWorld3Boss"
+      "demangled_name": "InitMzRubyBoss"
      }
     },
     {
@@ -42560,7 +42556,7 @@
      "address": "13936",
      "metadata": {
       "virtual_address": "2015040",
-      "demangled_name": "LoadWorld3Boss"
+      "demangled_name": "LoadMzRubyBoss"
      }
     },
     {
@@ -42570,7 +42566,7 @@
      "address": "14048",
      "metadata": {
       "virtual_address": "2015152",
-      "demangled_name": "StartWorld3Boss"
+      "demangled_name": "StartMzRubyBoss"
      }
     },
     {
@@ -42580,7 +42576,7 @@
      "address": "14280",
      "metadata": {
       "virtual_address": "2015384",
-      "demangled_name": "UnregisterWorld3Boss"
+      "demangled_name": "UnregisterMzRubyBoss"
      }
     },
     {
@@ -42590,7 +42586,7 @@
      "address": "14312",
      "metadata": {
       "virtual_address": "2015416",
-      "demangled_name": "RegisterWorld3Boss"
+      "demangled_name": "RegisterMzRubyBoss"
      }
     },
     {
@@ -42600,7 +42596,7 @@
      "address": "14344",
      "metadata": {
       "virtual_address": "2015448",
-      "demangled_name": "IsWorld3BossTargetInRange"
+      "demangled_name": "CanMzRubyBossAttackTarget"
      }
     },
     {
@@ -42610,7 +42606,7 @@
      "address": "14520",
      "metadata": {
       "virtual_address": "2015624",
-      "demangled_name": "IsWorld3BossFree"
+      "demangled_name": "CanMzRubyBossSeeTarget"
      }
     },
     {
@@ -42620,7 +42616,7 @@
      "address": "14528",
      "metadata": {
       "virtual_address": "2015632",
-      "demangled_name": "DrawWorld3BossRing"
+      "demangled_name": "DrawMzRubyBossHurtRing"
      }
     },
     {
@@ -42630,7 +42626,7 @@
      "address": "15024",
      "metadata": {
       "virtual_address": "2016128",
-      "demangled_name": "ApplyWorld3BossTransform"
+      "demangled_name": "ApplyMzRubyBossTransform"
      }
     },
     {
@@ -42640,7 +42636,7 @@
      "address": "15112",
      "metadata": {
       "virtual_address": "2016216",
-      "demangled_name": "DrawWorld3Boss"
+      "demangled_name": "DrawMzRubyBoss"
      }
     },
     {
@@ -42650,7 +42646,7 @@
      "address": "15272",
      "metadata": {
       "virtual_address": "2016376",
-      "demangled_name": "LeaveWorld3BossState"
+      "demangled_name": "LeaveMzRubyBossState"
      }
     },
     {
@@ -42660,7 +42656,7 @@
      "address": "15448",
      "metadata": {
       "virtual_address": "2016552",
-      "demangled_name": "DecrementWorld3BossGauge"
+      "demangled_name": "DecrementMzRubyBossGauge"
      }
     },
     {
@@ -42670,7 +42666,7 @@
      "address": "15520",
      "metadata": {
       "virtual_address": "2016624",
-      "demangled_name": "EnterWorld3BossState"
+      "demangled_name": "EnterMzRubyBossState"
      }
     },
     {
@@ -42680,7 +42676,7 @@
      "address": "16088",
      "metadata": {
       "virtual_address": "2017192",
-      "demangled_name": "ScheduleWorld3BossBeatPress"
+      "demangled_name": "ScheduleMzRubyBossNote"
      }
     },
     {
@@ -42690,7 +42686,7 @@
      "address": "16216",
      "metadata": {
       "virtual_address": "2017320",
-      "demangled_name": "HandleWorld3BossNotification"
+      "demangled_name": "HandleMzRubyBossNotification"
      }
     },
     {
@@ -42700,7 +42696,7 @@
      "address": "16968",
      "metadata": {
       "virtual_address": "2018072",
-      "demangled_name": "SyncWorld3BossEntries"
+      "demangled_name": "SyncMzRubyBossPlayersToBeat"
      }
     },
     {
@@ -42710,7 +42706,7 @@
      "address": "17144",
      "metadata": {
       "virtual_address": "2018248",
-      "demangled_name": "UpdateWorld3Boss"
+      "demangled_name": "UpdateMzRubyBoss"
      }
     },
     {
@@ -42720,7 +42716,7 @@
      "address": "17704",
      "metadata": {
       "virtual_address": "2018808",
-      "demangled_name": "ShowWorld3BossGauge"
+      "demangled_name": "ShowMzRubyBossGauge"
      }
     },
     {
@@ -42730,7 +42726,7 @@
      "address": "17864",
      "metadata": {
       "virtual_address": "2018968",
-      "demangled_name": "UpdateWorld3BossGoal"
+      "demangled_name": "UpdateMzRubyBossGoal"
      }
     },
     {
@@ -42740,7 +42736,7 @@
      "address": "17984",
      "metadata": {
       "virtual_address": "2019088",
-      "demangled_name": "UpdateWorld3BossState"
+      "demangled_name": "UpdateMzRubyBossState"
      }
     },
     {
@@ -42750,7 +42746,7 @@
      "address": "18248",
      "metadata": {
       "virtual_address": "2019352",
-      "demangled_name": "SetWorld3BossPendingTimeline"
+      "demangled_name": "SetMzRubyBossPendingTimeline"
      }
     },
     {
@@ -42760,7 +42756,7 @@
      "address": "18256",
      "metadata": {
       "virtual_address": "2019360",
-      "demangled_name": "EndHeldWorld3Timeline"
+      "demangled_name": "EndMzRubyBossTimeline"
      }
     },
     {
@@ -42770,7 +42766,7 @@
      "address": "18304",
      "metadata": {
       "virtual_address": "2019408",
-      "demangled_name": "SetWorld3BossTempo"
+      "demangled_name": "SetMzRubyBossTempo"
      }
     },
     {
@@ -42780,7 +42776,7 @@
      "address": "18336",
      "metadata": {
       "virtual_address": "2019440",
-      "demangled_name": "SetWorld3BossSpanBeats"
+      "demangled_name": "SetMzRubyBossResponseDelay"
      }
     },
     {
@@ -42790,7 +42786,7 @@
      "address": "18368",
      "metadata": {
       "virtual_address": "2019472",
-      "demangled_name": "AddWorld3BossEntry"
+      "demangled_name": "AddMzRubyBossSyncedPlayer"
      }
     },
     {
@@ -42800,7 +42796,7 @@
      "address": "18440",
      "metadata": {
       "virtual_address": "2019544",
-      "demangled_name": "RemoveWorld3BossEntry"
+      "demangled_name": "RemoveMzRubyBossSyncedPlayer"
      }
     },
     {
@@ -42810,7 +42806,7 @@
      "address": "18584",
      "metadata": {
       "virtual_address": "2019688",
-      "demangled_name": "InitWorld3Timeline"
+      "demangled_name": "InitMzRubyTimeline"
      }
     },
     {
@@ -42820,7 +42816,7 @@
      "address": "18632",
      "metadata": {
       "virtual_address": "2019736",
-      "demangled_name": "FindWorld3TimelineTarget"
+      "demangled_name": "StartMzRubyTimeline"
      }
     },
     {
@@ -42830,7 +42826,7 @@
      "address": "18696",
      "metadata": {
       "virtual_address": "2019800",
-      "demangled_name": "RestartWorld3Timeline"
+      "demangled_name": "RestartMzRubyTimeline"
      }
     },
     {
@@ -42840,7 +42836,7 @@
      "address": "18752",
      "metadata": {
       "virtual_address": "2019856",
-      "demangled_name": "EndWorld3Timeline"
+      "demangled_name": "EndMzRubyTimeline"
      }
     },
     {
@@ -42850,7 +42846,7 @@
      "address": "18856",
      "metadata": {
       "virtual_address": "2019960",
-      "demangled_name": "RunWorld3TimelineEntries"
+      "demangled_name": "RunDueMzRubyTimelineEntries"
      }
     },
     {
@@ -42860,7 +42856,7 @@
      "address": "19016",
      "metadata": {
       "virtual_address": "2020120",
-      "demangled_name": "RunWorld3TimelineEntry"
+      "demangled_name": "RunMzRubyTimelineEntry"
      }
     },
     {
@@ -42870,7 +42866,7 @@
      "address": "19448",
      "metadata": {
       "virtual_address": "2020552",
-      "demangled_name": "AppendWorld3TimelineEntry"
+      "demangled_name": "AppendMzRubyTimelineEntry"
      }
     },
     {
@@ -42880,7 +42876,7 @@
      "address": "19592",
      "metadata": {
       "virtual_address": "2020696",
-      "demangled_name": "AppendWorld3TimelineKind0Entry"
+      "demangled_name": "AppendMzRubyTimelineNote"
      }
     },
     {
@@ -42890,7 +42886,7 @@
      "address": "19640",
      "metadata": {
       "virtual_address": "2020744",
-      "demangled_name": "AppendWorld3TimelineKind1Entry"
+      "demangled_name": "AppendMzRubyTimelineScriptEvent"
      }
     },
     {
@@ -42900,7 +42896,7 @@
      "address": "19688",
      "metadata": {
       "virtual_address": "2020792",
-      "demangled_name": "AppendWorld3TimelineKind2Entry"
+      "demangled_name": "AppendMzRubyTimelineResponseStart"
      }
     },
     {
@@ -42910,7 +42906,7 @@
      "address": "19720",
      "metadata": {
       "virtual_address": "2020824",
-      "demangled_name": "AppendWorld3TimelineKind3Entry"
+      "demangled_name": "AppendMzRubyTimelineResponseEnd"
      }
     },
     {
@@ -42920,7 +42916,7 @@
      "address": "19752",
      "metadata": {
       "virtual_address": "2020856",
-      "demangled_name": "AppendWorld3TimelineKind4Entry"
+      "demangled_name": "AppendMzRubyTimelineCallStart"
      }
     },
     {
@@ -42930,7 +42926,7 @@
      "address": "19784",
      "metadata": {
       "virtual_address": "2020888",
-      "demangled_name": "AppendWorld3TimelineKind5Entry"
+      "demangled_name": "AppendMzRubyTimelineCallEnd"
      }
     },
     {
@@ -43447,7 +43443,7 @@
      "address": "28472",
      "metadata": {
       "virtual_address": "2029576",
-      "demangled_name": "RequestAttachedSetLaunch"
+      "demangled_name": "PrepareAttachedSetHit"
      }
     },
     {
@@ -43537,7 +43533,7 @@
      "address": "29024",
      "metadata": {
       "virtual_address": "2030128",
-      "demangled_name": "CreateRecord2505C0"
+      "demangled_name": "CreateStateResetGroup"
      }
     },
     {
@@ -43636,7 +43632,7 @@
      "address": "30704",
      "metadata": {
       "virtual_address": "2031808",
-      "demangled_name": "SaveFadeRequest"
+      "demangled_name": "SetFadeSkipRequest"
      }
     },
     {
@@ -43646,7 +43642,7 @@
      "address": "30752",
      "metadata": {
       "virtual_address": "2031856",
-      "demangled_name": "RestoreFadeRequest"
+      "demangled_name": "StartFadeSkip"
      }
     },
     {
@@ -43675,7 +43671,7 @@
      "address": "31576",
      "metadata": {
       "virtual_address": "2032680",
-      "demangled_name": "StartObjectFade"
+      "demangled_name": "StartLevelFade"
      }
     },
     {
@@ -44484,7 +44480,7 @@
      "address": "10896",
      "metadata": {
       "virtual_address": "2052584",
-      "demangled_name": "RequestContactTrackerLaunch"
+      "demangled_name": "PrepareContactTrackerHit"
      }
     },
     {
@@ -44514,7 +44510,7 @@
      "address": "10944",
      "metadata": {
       "virtual_address": "2052632",
-      "demangled_name": "InitC37"
+      "demangled_name": "InitOverlapTracker"
      }
     },
     {
@@ -44524,7 +44520,7 @@
      "address": "11024",
      "metadata": {
       "virtual_address": "2052712",
-      "demangled_name": "UpdateC37"
+      "demangled_name": "UpdateOverlapTracker"
      }
     },
     {
@@ -44554,7 +44550,7 @@
      "address": "12160",
      "metadata": {
       "virtual_address": "2053848",
-      "demangled_name": "LaunchPlayerAtTrackedNode"
+      "demangled_name": "ReturnPlayerToTrackedNode"
      }
     },
     {
@@ -44564,7 +44560,7 @@
      "address": "12424",
      "metadata": {
       "virtual_address": "2054112",
-      "demangled_name": "OfferTrackedNodeLaunch"
+      "demangled_name": "PrepareTrackedNodeHit"
      }
     },
     {
@@ -52445,7 +52441,7 @@
      "address": "4352",
      "metadata": {
       "virtual_address": "2145952",
-      "demangled_name": "LoadIpuQuantiserMatrix"
+      "demangled_name": "LoadIpuQuantizerMatrix"
      }
     },
     {
@@ -53055,7 +53051,7 @@
      "address": "6304",
      "metadata": {
       "virtual_address": "2160520",
-      "demangled_name": "ReadSliceQuantiser"
+      "demangled_name": "ReadSliceQuantizer"
      }
     },
     {
@@ -53135,7 +53131,7 @@
      "address": "8024",
      "metadata": {
       "virtual_address": "2162240",
-      "demangled_name": "ReadQuantiserMatrixExtension"
+      "demangled_name": "ReadQuantizerMatrixExtension"
      }
     },
     {
@@ -53275,7 +53271,7 @@
      "address": "12056",
      "metadata": {
       "virtual_address": "2166272",
-      "demangled_name": "ConvertSmallPictureColours"
+      "demangled_name": "ConvertSmallPictureColors"
      }
     },
     {
@@ -53285,7 +53281,7 @@
      "address": "12336",
      "metadata": {
       "virtual_address": "2166552",
-      "demangled_name": "ContinueColourConversionOutput"
+      "demangled_name": "ContinueColorConversionOutput"
      }
     },
     {
@@ -53295,7 +53291,7 @@
      "address": "12712",
      "metadata": {
       "virtual_address": "2166928",
-      "demangled_name": "ConvertLargePictureColours"
+      "demangled_name": "ConvertLargePictureColors"
      }
     },
     {
@@ -53305,7 +53301,7 @@
      "address": "13144",
      "metadata": {
       "virtual_address": "2167360",
-      "demangled_name": "ContinueColourConversionInput"
+      "demangled_name": "ContinueColorConversionInput"
      }
     },
     {
@@ -53315,7 +53311,7 @@
      "address": "13408",
      "metadata": {
       "virtual_address": "2167624",
-      "demangled_name": "ConvertPictureColours"
+      "demangled_name": "ConvertPictureColors"
      }
     }
    ],

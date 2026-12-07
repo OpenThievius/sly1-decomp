@@ -23,7 +23,7 @@
 
 #define LINKER_REMNANT(NAME) INCLUDE_ASM(NAME)
 
-// A remnant that sits, in retail, between the static initialiser GCC generates at the end of a
+// A remnant that sits, in retail, between the static initializer GCC generates at the end of a
 // file and its _GLOBAL_$I$ (the linker left it of a function written out there). GCC emits a
 // file-scope asm where it reads it, before those two, so tools/compile.py moves a block marked
 // this way to just before _GLOBAL_$I$.

@@ -89,7 +89,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   a0 to vf1 and vf3 before each use). Copying the value through a Vu0::Vec
   local and normalizing the Vec values, `n.q = FromFloats(...); *(Vec*)&stick
   = n; *(Vec*)&stick = NormalizeOr(Vec::Of(stick), Vec::Of(g_unitXVector))`
-  (world5_boss.cpp's form), gives the pseudo equal costs (`TI_REGS` in the
+  (clockwerk_boss.cpp's form), gives the pseudo equal costs (`TI_REGS` in the
   .lreg dump), global-alloc puts it in a0, and no reload needs a0. The .greg
   dump's `Spilling for insn N. / Spilling reg R.` lines list every insn's
   spill registers: one `Spilling reg 4` in a function shows where a0 came
@@ -115,7 +115,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   registers and its order (the slot store in the branch's delay slot).
 - **What the rotation shows when the final code is the same.** In the same function's vertex
   loop the three Length cases' qmfc2 reloads are v0, v1, a0 in ours and v1, a0, v0 in retail
-  (a1, holding `&obj->v140` across the loop, is skipped), and every reload after the loop is
+  (a1, holding `&obj->worldPos` across the loop, is skipped), and every reload after the loop is
   one step behind too (mesh in a1 for v1, obj in v0 for a1). Before them ours and retail agree
   (the loop head's mfc1 a0). An offset of exactly one with v0 free means retail allocated one
   more GPR reload, landing on v0, between the loop head and case 1, and no instruction of the
@@ -126,7 +126,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   case (ToFloat, ToFloatMoved, ToFloatNow, ToFloatViaBits: one helper for all three changes
   nothing, mixing them is not plausible), the weight stored once after the switch, default
   apart from case -1, the matrix read as rows, `Vec::Of(p)`, `d` declared outside the loop, and
-  the mode read into a local before the loop (it takes a1 and moves &obj->v140).
+  the mode read into a local before the loop (it takes a1 and moves &obj->worldPos).
 - **The hidden reload was a case that cross-jumping deleted (func_001F2840, matched
   2026-11-09).** Reload allocates every block that exists when it runs, and jump2's
   cross-jumping (jump.c, after reload) deletes a block whose insns, registers included, equal
@@ -222,9 +222,9 @@ Read further with tools/globalalloc.py, tools/sched1.py, reload1.c and `-dR` sch
   (and with every conversion as ToFloatMoved).
 
 
-### A second spill register from a rematerialised constant (func_0014C858)
+### A second spill register from a rematerialized constant (func_0014C858)
 
-GaugeManager's agent placement (src/main/gauge_manager.cpp), read from `-dL -dS -dl -dg` dumps
+ChickenHuntManager's agent placement (src/main/chicken_hunt.cpp), read from `-dL -dS -dl -dg` dumps
 (2026-11-10):
 
 - **The sign: four reloads in v1 where ours has v0.** Retail's posp output reload, the first
@@ -237,9 +237,9 @@ GaugeManager's agent placement (src/main/gauge_manager.cpp), read from `-dL -dS 
   `li 20` is a block-local pseudo that dies in the multiply and local-alloc ties the product to
   it. loop.c would not hoist it: life 1 (expand_binop forces the constant right before the
   mult) in an outer loop of 158 insns (144 in pass 2), so 80 < insns. A named stride
-  (`s32 slotSize = sizeof(GaugeSlot);` before the loop, `(u8*)self->slots + best * slotSize`,
+  (`s32 slotSize = sizeof(ChickenHuntSpawn);` before the loop, `(u8*)self->slots + best * slotSize`,
   as DrawTrailRibbon keeps `u32 size = sizeof(TrailPoint)`) is a pseudo live over the loop with
-  no free saved register; reload rematerialises its REG_EQUIV 20 before the multiply, and the
+  no free saved register; reload rematerializes its REG_EQUIV 20 before the multiply, and the
   product, a local pseudo in v0, is live after the insn, so the reload spills v1. From then on
   the rotation is retail's everywhere after the prologue.
 - **The prologue's order.** With two spill registers, retail's posp v1, wait v0, rotp v0 is the

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x14-byte record at D_00269990 (memory_card.cpp defines it as zeros), read by func_0018B5C0,
-// func_0018B600 (memory_card.cpp) and func_001943E8, func_00195958 (pause_menu.cpp). Written for
+// The 0x14-byte record at g_backgroundJob (memory_card.cpp defines it as zeros), read by InitBackgroundJob,
+// RunBackgroundJob (memory_card.cpp) and UpdatePauseMenu, ActivatePauseMenuSelection (pause_menu.cpp). Written for
 // this project from what retail's code does (globals.tsv). The size is the label's (0x14).
 //
-// A job that runs on a thread of its own: func_0018B670 stores the job and its argument and
-// starts a thread at func_0018B600, which calls the job, keeps its result and clears the thread.
+// A job that runs on a thread of its own: StartBackgroundJob stores the job and its argument and
+// starts a thread at RunBackgroundJob, which calls the job, keeps its result and clears the thread.
 #ifndef BACKGROUND_JOB_H
 #define BACKGROUND_JOB_H
 

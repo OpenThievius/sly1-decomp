@@ -1,7 +1,7 @@
 symbol	name	evidence
-func_0016E0B8	InitPadSystem	calls UpdatePadSelection, func_002040E8(0) and InitPadRecord on D_00262C70 with ports 0, 0
-func_0016E0F0	SetPadSelectFlags	ORs its bits into D_00262C6C and runs UpdatePadSelection
-func_0016E118	ClearPadSelectFlags	clears its bits in D_00262C6C and runs UpdatePadSelection
+func_0016E0B8	InitPadSystem	calls UpdatePadRouting, func_002040E8(0) and InitPadRecord on D_00262C70 with ports 0, 0
+func_0016E0F0	SetPadSelectFlags	ORs its bits into D_00262C6C and runs UpdatePadRouting
+func_0016E118	ClearPadSelectFlags	clears its bits in D_00262C6C and runs UpdatePadRouting
 func_0016E148	UpdatePadRouting	sets g_padRouting from g_padSelectFlags: 0 with flag 0x80 or 4, 5 with flag 1, 4 with flag 2, else 7 (InitPadSystem, SetPadSelectFlags and ClearPadSelectFlags call it)
 func_0016E1A0	InitPadRecord	zero-fills a 0xC4-byte pad record, sets connection state (1, 0), stores two port arguments at +4 and +8, allocates a 0x140-byte buffer aligned to 0x40 and a 0x20-byte one, and sets +0xC0 to 1
 func_0016E238	UpdatePadConnection	per frame polls the pad port (func_00204590) and steps the connection state machine (mode at +0x14, stage at +0x18) through the port query functions, calling PollPadInput in mode 3 and SetPadConnectionState with the result
@@ -18,7 +18,7 @@ func_0016F188	AddButtonCode	links a button-code record into the list D_00262DFC 
 func_0016F1F8	ResetButtonCodes	sets every listed button-code record's position back to 0 (RunCompletedButtonCode calls it after each run)
 func_0016F238	AdvanceButtonCodes	on a pad button change, moves each listed record's position on when the pressed mask is its next one and back to 0 when not
 func_0016F2E0	RunCompletedButtonCode	once the delay AdvanceButtonCodes set has passed, unlinks the records marked for removal, runs the callback of the completed record with the longest sequence, then resets every position
-func_0016F408	ClearButtonCodeFlags	button-code callback: sets D_00262C64 to 0 and calls func_001E5278(0)
-func_0016F430	SetButtonCodeFlags	button-code callback: ORs its argument without bit 0x4000 into D_00262C64 and calls func_001E5278(0) when bit 0x4000 was set
-func_0016F478	ShowPasswordMessage	button-code callback: when two game-state fields have the expected values, decodes the string D_002483B8 by xor 0x23, formats 'The password is: %s' and shows it through slots 8 and 14 of the text object D_0026EC70 for 10 seconds
+func_0016F408	DisableButtonCodes	the button code ending in Start (players' "reload + disable cheats"): clears g_buttonCodeFlags and reloads the level (ReloadLevel(0))
+func_0016F430	SetButtonCodeFlags	the callback of the codes that turn an effect on (ending in Circle, Right and Left): ORs its ButtonCodeFlag bits into g_buttonCodeFlags, and for BUTTON_CODE_FLAG_RELOAD reloads the level (ReloadLevel(0)) instead of keeping that bit
+func_0016F478	ShowPasswordMessage	the code ending in Square, Square, Square: in level 0x400 with completion mask bits 2 and 4, 99 coins and 0 lives, decodes g_scrambledPassword (xor 0x23: "chetkido") into "The password is: %s" and shows it on g_buttonHintElement for 10 seconds
 func_0016F588	RegisterButtonCodes	adds the nine static button-code records D_00262A80 .. D_00262C48 to the list, one AddButtonCode each

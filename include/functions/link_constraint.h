@@ -6,15 +6,15 @@
 
 #include "common.h"
 
-struct C35;
-struct C52;
+struct DrawForwardingCollider;
+struct DrawForwardingObject;
 struct PlacedObject;
 struct TransformObject;
 
-void InitC76Object(void* a0);
-void LoadC76Object(TransformObject* self, void* stream);
-void DrawC35Collider(C35* self, void* arg1, void* arg2);
-void DrawC52Object(C52* self, void* arg1, void* arg2);
+void InitHookSpot(void* object);
+void LoadHookSpot(TransformObject* self, void* stream);
+void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, void* quads);
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, void* quads);
 void ApplyLinkConstraint(PlacedObject* self);
 
 #endif

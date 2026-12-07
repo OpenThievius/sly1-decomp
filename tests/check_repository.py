@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""The pre-commit check: no game data or proprietary material, licence headers present.
+"""The pre-commit check: no game data or proprietary material, license headers present.
 
     python3 tests/check_repository.py
 

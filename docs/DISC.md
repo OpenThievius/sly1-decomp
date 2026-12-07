@@ -99,7 +99,7 @@ little-endian reads:
 | level sound bank | a disc record, loaded by the sound driver | 0x138550, 0x1BEB10 |
 | textures | CLUTs, images, shaders and a short list, each counted by a u16 | 0x1B3040 |
 | objects | an s16 count, then per object its class, id and value index and the class's own data; objects hold their children the same way | 0x11ECB8 |
-| texture data | at the next multiple of 16: CLUT colours and pixels, addressed by offset from the texture tables | 0x1DBA38 |
+| texture data | at the next multiple of 16: CLUT colors and pixels, addressed by offset from the texture tables | 0x1DBA38 |
 
 The texture data starts at the multiple of 16 after the objects; the file ends with 26 to
 747 bytes, a copy of the bytes 0x1FFF before them, that the game never reads. When a level
@@ -129,14 +129,14 @@ how the GS draws it. Each table is counted by a u16:
 
 | Table | Format | Reader |
 | --- | --- | --- |
-| CLUTs | 12 bytes: u32 load class; u16 colour count; u16 GS blocks; u32 offset in the data | 0x1B2B50 |
+| CLUTs | 12 bytes: u32 load class; u16 color count; u16 GS blocks; u32 offset in the data | 0x1B2B50 |
 | images | 20 bytes: u16 width, height; u32 load class; u8 PSM; u8 buffer width (TBW); u16 GS blocks; u32 byte size; u32 offset in the data | 0x1B2CA8 |
-| shaders | a u16 count of animated ones, then per shader 20 bytes (u8 type 0–10, u8 flags, s16 id, two RGBA colours, u32 load class, s16 id of the shader whose textures a type-0 shader's third pass takes, u8 never read, u8 set count), a texture animation (0x1B4A10) and its texture sets: u16 never read, u16 clamp bits, u8 image count, u8 CLUT count, then u16 image and CLUT indices | 0x1B3040, 0x1B2F00 |
+| shaders | a u16 count of animated ones, then per shader 20 bytes (u8 type 0–10, u8 flags, s16 id, two RGBA colors, u32 load class, s16 id of the shader whose textures a type-0 shader's third pass takes, u8 never read, u8 set count), a texture animation (0x1B4A10) and its texture sets: u16 never read, u16 clamp bits, u8 image count, u8 CLUT count, then u16 image and CLUT indices | 0x1B3040, 0x1B2F00 |
 | fonts | 16 bytes: u16 image, u16 CLUT, u8 never read, u8 advance of a character the font lacks, u8 line height, u8 slot, f32 scale, u16 glyph count; per glyph u16 character, x, y, width | 0x15D8A8 |
 
 Images are 4-bit (PSMT4, 11,003), 8-bit (PSMT8, 2,570) or 32-bit (41), of powers of two
 from 8 to 1,024 texels, their pixels in GS rows, low nibble first. A CLUT holds RGBA
-colours with alpha up to 0x80; up to 16 colours serve a 4-bit image, more an 8-bit one,
+colors with alpha up to 0x80; up to 16 colors serve a 4-bit image, more an 8-bit one,
 stored in the GS's CSM1 order. The code builds each TEX0 from these fields (TBW, PSM,
 TW and TH as log2, CBP and TBP0 from its own GS memory allocator, CPSM 32-bit, CLD 1),
 and a shader's pass ORs the image's TEX0 with its CLUT's. Type-0 shaders, most of them,
@@ -151,7 +151,7 @@ IMAGE GIFtag and a DMA reference to its bytes.
 
 A standalone parser written from this reads the texture tables of the 46 US levels
 (215,790 reads) exactly as retail's loader does, read for read; every index lies within
-its CLUT's colours, every offset and size within the data, every glyph within its image.
+its CLUT's colors, every offset and size within the data, every glyph within its image.
 
 ### Objects
 
@@ -190,7 +190,7 @@ entries, each either an instance of an earlier entry or a set of meshes:
 | --- | --- |
 | header | u8 skinned (drawn on the dynamic, lit path; the loader also sets it for bones or morphs); u8 never read; u8 count of s16 bones; u8 count of f32 morph weights (channels); u16 entry count |
 | entry | u16 flags; for 0x1 an s16 entry index and a 4×3 matrix (an instance); the fields the other flags select (below); a bounding sphere; s16 never read; u8 billboard (faces the camera when nonzero); u8 draw kind; u8 lighting mask (the light kinds that reach it) |
-| meshes | u16 count; each a bounding sphere, five u8 counts (positions, normals, colours, UVs, vertex records), then at a multiple of 4 the positions (3 f32), normals (3 f32), RGBA colours, UVs (2 f32) and four-byte vertex records; u16 shader; u8 a 0–255 value the lit conversion scales to 0x7FA6 in its VIF header; u8 count of bone indices and their weights (f32 per position and bone); with channels, morph target positions and normals and per vertex u16 indices into them |
+| meshes | u16 count; each a bounding sphere, five u8 counts (positions, normals, colors, UVs, vertex records), then at a multiple of 4 the positions (3 f32), normals (3 f32), RGBA colors, UVs (2 f32) and four-byte vertex records; u16 shader; u8 a 0–255 value the lit conversion scales to 0x7FA6 in its VIF header; u8 count of bone indices and their weights (f32 per position and bone); with channels, morph target positions and normals and per vertex u16 indices into them |
 | line meshes | u16 count; each positions (3 f32), four-byte records of position indices, bones and weights, and morph targets |
 
 An entry's flags select, in order: 0x2 a u32 never read; 0x4 an f32 sort depth, stored
@@ -202,8 +202,8 @@ then three u8, the first sizing the extra positions); 0x200 an f32 scale of its 
 the lights' sphere tests. A draw kind of 3, 4, 7 or 8 becomes 0xD while the object fades,
 5 or 9 becomes 0xE.
 
-A vertex record holds the indices of its position, normal, UV (0xFF none) and colour
-(0x7F none), and in the colour byte's top bit the start of a triangle strip. The shader's
+A vertex record holds the indices of its position, normal, UV (0xFF none) and color
+(0x7F none), and in the color byte's top bit the start of a triangle strip. The shader's
 first byte chooses between a lit conversion, which uses the normals, and an unlit one.
 Line meshes are drawn as GS lines. Instances (36,578 of 65,446 entries) read nothing
 after their sphere and bytes. The file holds plain arrays: the loader builds the VIF
@@ -220,7 +220,7 @@ Class 0x03 and the classes under it read a collision prefix before the common bl
 | Part | Format |
 | --- | --- |
 | flag | u8: the meshes are used in place (class 0x04, the scenery) or copied per object |
-| collision mesh | f32 radius; u16 count of vertices (3 f32); u16 face count; u16 link count; per face three u16 vertex indices (its plane), a bounding sphere (f32 radius, 3 f32 centre) and a u8 count of links {u16, u16 the shared edge's two vertices, u16 the other face} |
+| collision mesh | f32 radius; u16 count of vertices (3 f32); u16 face count; u16 link count; per face three u16 vertex indices (its plane), a bounding sphere (f32 radius, 3 f32 center) and a u8 count of links {u16, u16 the shared edge's two vertices, u16 the other face} |
 | its tree | u16 node count, u16 (the same count), per node u16 face, u16 back child, u16 front child (0xFFFF none) |
 | mass | f32 mass, 3×3 inertia tensor, 3 f32 offset |
 | groups | u16 count of {s16, u16 geometry entry}, runs that each start at an s16 of 0 or more; u32 count (0 or the node count) of s16 node groups, per tree node the run it starts |

@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
+#include "game_clock.h"
+#include "hit_kind.h"
+#include "object_event.h"
+#include "player_state.h"
+#include "game_progress.h"
 #include "asm_func.h"
 #include "list_walk.h"
 #include "scaled_transform.h"
@@ -7,6 +13,7 @@
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/path_follower.h"
 #include "functions/player.h"
@@ -15,11 +22,10 @@
 #include "functions/switched_collider.h"
 #include "functions/timed_object.h"
 #include "functions/world.h"
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
-struct NodeQuery;
-
+#include "functions/collider_span.h"
+#include "functions/warp_menu.h"
+#include "functions/effect_spawner.h"
+#include "functions/placed_object.h"
 #include "list_iter.h"
 #include "timed_object.h"
 #include "switched_collider.h"
@@ -27,201 +33,229 @@ struct NodeQuery;
 #include "globals.h"
 #include "object_link.h"
 #include "state_trigger.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "vu0.h"
 #include "path_curve.h"
-struct BufferedStream;
-struct EffectSpawner;
+#include "cursor_animator.h"
 
+// The effect spawner of this id is pinned to a beam's cut only by objects carrying
+// COLLIDER_FLAG_LOCKED_TO_BODY; the others by anything [inference].
+#define TIMED_GROUP_FLAGGED_SPAWNER_ID 0x289
 
-TrackPlayer* FindTrackPlayer(PlacedObject* node);
+// A timed group looks along its beams once per step of 1/30 s, the groups staggered over it.
+#define TIMED_GROUP_STEP_TIME (1.0f / 30.0f)
 
-ObjectLink g_timedGroupLinks[2] = { { 2, 0x28A, 0xAE4 }, { 2, 0x28B, 0xAE8 } };
+// The sounds the objects start (StartSoundEffect ids).
+#define TIMED_SOUND_GROUP_HUM 0x1A
+#define TIMED_SOUND_SEQUENCED_BEAM 0x1B
+#define TIMED_SOUND_BLINK_ARMED 15
+#define TIMED_SOUND_BLINK_REPEAT_ARMED 27
 
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
+// A trigger that fired less than this long before an end request keeps the object off.
+#define TIMED_TRIGGER_HOLD_TIME 0.2f
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
+// The world's keyed object that draws beams when an object names none of its own.
+#define TIMED_KEYED_BEAM_OBJECT 11
 
-extern f32 g_gameClock[];
-s32 g_groupStaggerDirty = 0;
+// SetColliderAnchors' mode for an anchor that allows no motion (collider.cpp's ANCHOR_LOCKED).
+#define TIMED_ANCHOR_LOCKED 3
 
+// A sequenced object's thinnest cross-section (its scale) and the width of its beam.
+#define SEQUENCED_THINNEST 0.1f
+#define SEQUENCED_BEAM_WIDTH 10.0f
 
-void StartPlacedObject(PlacedObject* self);
+// FrameRange::mode: how a blink object's frame range is stepped through.
+#define FRAME_RANGE_LOOP 0
+#define FRAME_RANGE_PING_PONG 1
 
-
-extern f32 g_gameTime[];
-
-ObjectLink g_sequencedObjectLinks[2] = {
-    { 2, 0x28C, 0x5D0 },
-    { 2, 0x28D, 0x5D4 },
-};
-
-// The record at PlacedObject::aimAttachment of these objects: its word at 0x44 is cleared at start and
-// set to 4 or 0 as the sequence enters state 0 or 2.
+// The record at PlacedObject::aimAttachment of these objects (an AimAttachment): its near key is
+// cleared at start, set to 4 as the shrink begins and cleared again as the object grows back.
 struct TimedAimRecord {
     u8 pad0[0x44];
-    s32 f44;
+    s32 nearKey;            // 0x44: AimAttachment::nearKey
 };
 
+// The curve object at 0x34 of a path curve object.
+struct GroupCurveObject {
+    u8 pad00[0x34];
+    PathCurve* curve;       // 0x34
+};
 
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
+struct DrawPoints {
+    u8 pad0[0xC];
+    s32 count;
+    u8 pad10[0x18 - 0x10];
+    Vec4* points;
+};
 
+struct SequencedTransform {
+    Quad16 rows[4];
+    f32 outerFade;
+    f32 innerFade;
+    u8 pad48[8];
+};
 
-struct AnimCursor;
+ObjectLink g_timedGroupLinks[2] = {
+    { 2, 0x28A, offsetof(TimedGroup, firstBeamObject) },
+    { 2, 0x28B, offsetof(TimedGroup, secondBeamObject) },
+};
 
+s32 g_groupStaggerDirty = 0;
 
-// Initialiser of the timed object: a collider that does not repeat, with no state yet (-1).
-void InitTimedObject(TimedObject* a0) {
-    InitCollider(a0);
-    a0->repeating = 0;
-    a0->state = -1;
-}
+ObjectLink g_sequencedObjectLinks[2] = {
+    { 2, 0x28C, offsetof(SequencedObject, phaseObject) },
+    { 2, 0x28D, offsetof(SequencedObject, beamObject) },
+};
 
-void SetTimedObjectTarget(TimedObject* self, void* value)
+// Initializer of the timed object: a collider that does not repeat, with no state yet.
+void InitTimedObject(TimedObject* self)
 {
-    self->trigger = (StateTrigger*)value;
+    InitCollider(self);
+    self->repeating = 0;
+    self->state = TIMED_STATE_NONE;
 }
 
-// Sets a timed object's state and time; moving from 1 to 2 first resets the trigger (which may
-// keep the state at 1) and sends the object script event 2.
+// Slot 76: sets the state trigger the timed object resets when it trips.
+void SetTimedObjectTarget(TimedObject* self, void* trigger)
+{
+    self->trigger = (StateTrigger*)trigger;
+}
+
+// Slot 77 of class 0x30, the end of every subclass's: sets the state and the time it was
+// entered. Tripping (armed to tripped) first resets the trigger, which may send the object back
+// to another state (kept), and sends the object's script the tripped event.
 void EnterTimedObjectState(TimedObject* self, s32 state)
 {
     if (self->state == state) return;
-    if (self->state == 1 && state == 2) {
+    if (self->state == TIMED_STATE_ARMED && state == TIMED_STATE_TRIPPED) {
         if (self->trigger != 0) {
             SetStateTriggerStateFromMessage(self->trigger, 0);
-            if (self->state != 1) state = self->state;
+            if (self->state != TIMED_STATE_ARMED) state = self->state;
         }
-        TriggerScriptEvent(self, 2, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     self->state = state;
-    self->stateStartTime = g_gameTime[0];
+    self->stateStartTime = g_gameClock.time;
 }
 
-// Whether a timed object takes value: always when it accepts everything, otherwise when value is
-// not excluded and matches one of the accepted ids or accepted classes.
-s32 IsObjectInAcceptLists(TimedObject* self, void* value)
+// Whether a timed object reacts to an object: always when it accepts everything, otherwise when
+// the object is not excluded and matches one of the accepted ids or accepted classes.
+s32 IsObjectInAcceptLists(TimedObject* self, void* object)
 {
-
     if (self->acceptsAll != 0) {
         return 1;
     }
-    if (IsObjectExcluded(self, value) != 0) {
+    if (IsObjectExcluded(self, object) != 0) {
         return 0;
     }
-    for (s32 i = 0; i < self->ids564.count; i++) {
-        if (MatchesObjectId((BaseObject*)value, self->ids564.items[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedObjectIds.count; i++) {
+        if (MatchesObjectId((BaseObject*)object, self->acceptedObjectIds.items[i]) != 0) {
             return 1;
         }
     }
-    for (s32 i = 0; i < self->ids58C.count; i++) {
-        if (IsObjectOfKind((BaseObject*)value, self->ids58C.items[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedClassIds.count; i++) {
+        if (IsObjectOfKind((BaseObject*)object, self->acceptedClassIds.items[i]) != 0) {
             return 1;
         }
     }
     return 0;
 }
 
-// Whether key matches one of the timed object's excluded ids or excluded classes.
-s32 IsObjectExcluded(TimedObject* self, void* key)
+// Whether an object matches one of the timed object's excluded ids or excluded classes.
+s32 IsObjectExcluded(TimedObject* self, void* object)
 {
-    for (s32 i = 0; i < self->ids578.count; i++) {
-        if (MatchesObjectId((BaseObject*)key, self->ids578.items[i]) != 0) {
+    for (s32 i = 0; i < self->excludedObjectIds.count; i++) {
+        if (MatchesObjectId((BaseObject*)object, self->excludedObjectIds.items[i]) != 0) {
             return 1;
         }
     }
-    for (s32 i = 0; i < self->ids5A0.count; i++) {
-        if (IsObjectOfKind((BaseObject*)key, self->ids5A0.items[i]) != 0) {
+    for (s32 i = 0; i < self->excludedClassIds.count; i++) {
+        if (IsObjectOfKind((BaseObject*)object, self->excludedClassIds.items[i]) != 0) {
             return 1;
         }
     }
     return 0;
 }
 
-// Whether p is the only thing the timed object accepts: exactly one accepted id, no accepted
-// classes, no accept-all, and p matches it.
-s32 IsSoleAcceptedObject(TimedObject* o, void* p)
+// Whether an object is the only thing the timed object accepts: exactly one accepted id, no
+// accepted classes, no accept-all, and the object matches it (a timed group asks this of the
+// player, to test its beams against him alone).
+s32 IsSoleAcceptedObject(TimedObject* self, void* object)
 {
-    if (p == 0) return 0;
-    if (o->acceptsAll == 0 && o->ids564.count == 1 && o->ids58C.count == 0 && MatchesObjectId((BaseObject*)p, o->ids564.items[0]) != 0) return 1;
+    if (object == 0) return 0;
+    if (self->acceptsAll == 0 && self->acceptedObjectIds.count == 1 && self->acceptedClassIds.count == 0
+        && MatchesObjectId((BaseObject*)object, self->acceptedObjectIds.items[0]) != 0) {
+        return 1;
+    }
     return 0;
 }
 
-// Takes the object's track player node (if it has one), holding its f18 value and zeroing the
-// node's; UpdateTimedObject gives the value back.
+// Run when the object has hurt the player: stops the track the object rides (if it has one),
+// keeping its speed so that UpdateTimedObject can give it back once the player recovers.
 void StopTrackPlayer(TimedObject* self)
 {
-    TrackPlayer* node = FindTrackPlayer(self);
+    TrackPlayer* track = (TrackPlayer*)FindTrackPlayer(self);
 
-    if (node != 0) {
-        self->heldValue = node->f18.f;
-        node->f18.w = 0;
-        self->heldTrack = node;
+    if (track != 0) {
+        self->heldValue = track->speed.f;
+        track->speed.w = 0;
+        self->heldTrack = track;
     }
 }
 
-// Per-frame update of a timed object: the collider's, and once the player leaves state 4 it gives
-// back the track value it was holding.
+// Per-frame update of a timed object: the collider's, and once the player is no longer hurt the
+// track it stopped (StopTrackPlayer) gets its speed back.
 void UpdateTimedObject(TimedObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    TrackPlayer* sink = self->heldTrack;
-    if (sink != 0) {
-        Player* g = g_player;
-        if (g != 0) {
-            if (g->state != 4) {
-                sink->f18.f = self->heldValue;
+    TrackPlayer* track = self->heldTrack;
+    if (track != 0) {
+        Player* player = g_player;
+        if (player != 0) {
+            if (player->state != PLAYER_STATE_HURT) {
+                track->speed.f = self->heldValue;
                 self->heldTrack = 0;
-                *(s32*)&self->heldValue = 0;
+                self->heldValue = 0.0f;
             }
         }
     }
 }
 
-// Adds an id to the list of four accepted object ids (ignored when full).
-void AddTimedObjectAcceptedObjectId(TimedObject* self, s32 value)
+// Adds an id to one of the timed object's four-entry id lists (ignored when full).
+static inline void AddToIdList(ObjectIdList* list, s32 id)
 {
-    u32 n = self->ids564.count;
-    if (n < 4) {
-        self->ids564.items[n] = value;
-        self->ids564.count = n + 1;
+    u32 count = list->count;
+    if (count < sizeof(list->items) / sizeof(list->items[0])) {
+        list->items[count] = id;
+        list->count = count + 1;
     }
 }
 
-// Adds an id to the list of four excluded object ids (ignored when full).
-void AddTimedObjectExcludedObjectId(TimedObject* self, s32 item)
+// Adds an object id the timed object accepts.
+void AddTimedObjectAcceptedObjectId(TimedObject* self, s32 id)
 {
-    s32 n = self->ids578.count;
-    if ((u32)n < 4) {
-        self->ids578.items[n] = item;
-        self->ids578.count = n + 1;
-    }
+    AddToIdList(&self->acceptedObjectIds, id);
 }
 
-// Adds a class to the list of four accepted classes (ignored when full).
-void AddTimedObjectAcceptedClassId(TimedObject* self, s32 item)
+// Adds an object id the timed object ignores.
+void AddTimedObjectExcludedObjectId(TimedObject* self, s32 id)
 {
-    s32 n = self->ids58C.count;
-    if ((u32)n < 4) {
-        self->ids58C.items[n] = item;
-        self->ids58C.count = n + 1;
-    }
+    AddToIdList(&self->excludedObjectIds, id);
 }
 
-// Adds a class to the list of four excluded classes (ignored when full).
-void AddTimedObjectExcludedClassId(TimedObject* q, u32 value)
+// Adds a class the timed object accepts.
+void AddTimedObjectAcceptedClassId(TimedObject* self, s32 classId)
 {
-    u32 n = q->ids5A0.count;
-    if (n < 4) {
-        q->ids5A0.items[n] = value;
-        q->ids5A0.count = n + 1;
-    }
+    AddToIdList(&self->acceptedClassIds, classId);
 }
 
-// Initialiser of the timed group: the timed object's, at fade 1.
+// Adds a class the timed object ignores.
+void AddTimedObjectExcludedClassId(TimedObject* self, u32 classId)
+{
+    AddToIdList(&self->excludedClassIds, classId);
+}
+
+// Initializer of the timed group: the timed object's, at fade 1.
 void InitTimedGroup(TimedGroup* self)
 {
     InitTimedObject(self);
@@ -237,7 +271,6 @@ void LoadTimedGroup(TimedGroup* self, BufferedStream* stream)
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link.
-
 template <class T> struct NextInList {
     static T* Of(ListFrame* it)
     {
@@ -247,607 +280,572 @@ template <class T> struct NextInList {
     }
 };
 
-void PostLoadPlacedObject(PlacedObject* self);
-struct ValueListObject;
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
-void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out);
-
-// The curve object at 0x34 of a path curve object.
-struct GroupCurveObject {
-    u8 pad00[0x34];
-    PathCurve* curve;       // 0x34
-};
-
-// Collects the path curves and the 0x50 objects among the group's children, and widens the
-// reach (f2A8) of the group and of its parents to cover them.
+// Slot 15 of class 0x31, after loading: sorts the group's children. Each path curve of kind 0
+// becomes a beam (the group's child groups, up to 16), its length the beam's full length; each
+// effect spawner becomes an entry of the first beam (up to four), stopped until a beam is cut.
+// The group's reach then widens to cover every beam point, and its parents' to cover it.
 void PostLoadTimedGroup(TimedGroup* self)
 {
     ListFrame frame;
     Vec4 point;
     PostLoadPlacedObject(self);
     BeginListWalk::Of(&frame, &self->children);
-    BaseObject* node;
-    while ((node = NextInList<BaseObject>::Of(&frame)) != 0) {
-        if (IsObjectOfKind(node, 0x6E) != 0) {
-            if ((u32)self->groupCount < 16) {
-                PathCurve* curve = ((GroupCurveObject*)node)->curve;
+    BaseObject* child;
+    while ((child = NextInList<BaseObject>::Of(&frame)) != 0) {
+        if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT) != 0) {
+            if ((u32)self->groupCount < sizeof(self->groups) / sizeof(self->groups[0])) {
+                PathCurve* curve = ((GroupCurveObject*)child)->curve;
                 if (curve->kind == 0) {
-                    s32 n = self->groupCount;
-                    self->groupCount = n + 1;
-                    // a field access here changes retail's code: groups[n] is addressed from self with the index scaled
-                    TimedGroupChild* g = (TimedGroupChild*)((u8*)self + n * 0x50 + 0x5E0);
-                    g->child = node;
-                    g->riseScale = curve->lengths[curve->count - 1];
-                    s32* widest = &self->widestCurveCount;
-                    s32 w = *widest;
-                    if (!(curve->count < w)) {
-                        w = curve->count;
+                    s32 index = self->groupCount++;
+                    self->groups[index].child = child;
+                    self->groups[index].riseScale = curve->lengths[curve->count - 1];
+                    // The point buffers of DrawTimedGroup and ChooseTimedGroupState hold the
+                    // longest curve
+                    s32 widest = self->widestCurveCount;
+                    if (curve->count >= widest) {
+                        widest = curve->count;
                     }
-                    *widest = w;
+                    self->widestCurveCount = widest;
                     for (s32 i = 0; i < curve->count; i++) {
-                        TransformPointBetweenFrames(self, 0, (Vec4*)((u8*)curve->points + i * 16), &point);
-                        f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(point))));
-                        if (self->boundRadius < d) {
-                            self->boundRadius = d;
+                        TransformPointBetweenFrames(self, 0, &curve->points[i], &point);
+                        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(point))));
+                        if (self->boundRadius < distance) {
+                            self->boundRadius = distance;
                         }
                     }
                 }
             }
-        } else if (IsObjectOfKind(node, 0x50) != 0) {
+        } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER) != 0) {
             if ((u32)self->groups[0].count < 4) {
-                TimedGroupEntry* e = &self->groups[0].items[self->groups[0].count++];
-                e->obj = node;
-                e->value = node->id == 0x289;
-                SetEffectSpawnerActiveForever((EffectSpawner*)node);
+                TimedGroupEntry* entry = &self->groups[0].items[self->groups[0].count++];
+                entry->obj = child;
+                entry->value = child->id == TIMED_GROUP_FLAGGED_SPAWNER_ID;
+                StopEffectSpawner((EffectSpawner*)child);
             }
         }
     }
-    if ((self->flags & 0x3000000) != 0x2000000) {
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->boundRadius, (u128*)&self->v140, &self->visibilityMask);
+    // The wider reach changes the visibility mask, here and up through the parents (those whose
+    // mask is not asked for every frame: visibilityMaskMode 2)
+    if (self->visibilityMaskMode != 2) {
+        QueryValueListMask(self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
     }
-    PlacedObject* o = self;
-    if (o->parent != 0) {
+    PlacedObject* object = self;
+    if (object->parent != 0) {
         do {
-            f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Q(o->pos))) + o->boundRadius;
-            PlacedObject* up = (PlacedObject*)o->parent;
-            if (reach <= up->boundRadius) {
+            f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Q(object->pos))) + object->boundRadius;
+            PlacedObject* parent = (PlacedObject*)object->parent;
+            if (reach <= parent->boundRadius) {
                 break;
             }
-            up->boundRadius = reach;
-            if ((up->flags & 0x3000000) != 0x2000000) {
-                QueryValueListMask((ValueListObject*)up->world->valueListObject, reach, (u128*)&up->v140, &up->visibilityMask);
+            parent->boundRadius = reach;
+            if (parent->visibilityMaskMode != 2) {
+                QueryValueListMask(parent->world->valueListObject, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
             }
-            o = (PlacedObject*)o->parent;
-        } while (o->parent != 0);
+            object = (PlacedObject*)object->parent;
+        } while (object->parent != 0);
     }
     g_activeListFrames = frame.prev;
 }
 
-// Starts the object, then for each child group calls its method 3 and, for every group but the
-// first, makes copies of the first group's entries (objects created from them, with their values)
-// for it. Finally records whether the player is the only accepted object and sets the initial
-// state.
+// Slot 16 of class 0x31, at start: takes each beam's path curve out of the children and gives
+// every beam but the first its own copies of the first beam's effect spawners (created, loaded
+// and started like the originals). Then records whether the group looks for the player alone and
+// enters the initial state.
 void CloneTimedGroupEntries(TimedGroup* self)
 {
-    TimedGroupChild* src = &self->groups[0];
+    TimedGroupChild* first = &self->groups[0];
     StartPlacedObject(self);
     for (s32 i = 0; i < self->groupCount; i++) {
-        TimedGroupChild* g = &self->groups[i];
-        BaseObject* c = g->child;
-        c->desc->m03(c);
+        TimedGroupChild* beam = &self->groups[i];
+        BaseObject* curveObject = beam->child;
+        curveObject->desc->removeFromParent(curveObject);
         if (i != 0) {
-            {
-                s32 j;
-                for (j = 0; j < src->count; j++) {
-                    TimedGroupEntry* s = src->items + j;
-                    TimedGroupEntry* d = g->items + j;
-                    BaseObject* o = (BaseObject*)CreateObjectCopy(s->obj, self->world, self);
-                    d->obj = o;
-                    if (o->desc->m0F != 0) {
-                        o->desc->m0F(o);
-                    }
-                    o = d->obj;
-                    o->desc->m10(o);
-                    d->value = s->value;
+            for (s32 j = 0; j < first->count; j++) {
+                TimedGroupEntry* original = first->items + j;
+                TimedGroupEntry* copy = beam->items + j;
+                BaseObject* spawner = (BaseObject*)CreateObjectCopy(original->obj, self->world, self);
+                copy->obj = spawner;
+                if (spawner->desc->postLoad != 0) {
+                    spawner->desc->postLoad(spawner);
                 }
+                spawner = copy->obj;
+                spawner->desc->start(spawner);
+                copy->value = original->value;
             }
-            g->count = src->count;
+            beam->count = first->count;
         }
     }
     self->playerAccepted = IsSoleAcceptedObject(self, (void*)g_player);
-    self->desc30()->m4D(self, self->initialState);
+    self->desc30()->enterState(self, self->initialState);
 }
 
-// Spreads the next-step times of the world's timed groups (those not in state 8) evenly over one
-// 1/30 s step, so they do not all update in the same frame; clears the dirty flag.
+// Spreads the next-step times of the world's timed groups that are not off evenly over one step,
+// so that they do not all look along their beams in the same frame; clears the dirty flag.
 void StaggerGroupOffsets()
 {
-    ListFrame frame;
+    ListFrame unused;
     s32 count = 0;
-    TimedGroup* n = (TimedGroup*)g_currentWorld->list1CA8.head;
-    while (n != 0) {
-        s32 t = count + 1;
-        count = (n->state != 8) ? t : count;
-        n = n->listNext;
+    TimedGroup* group = (TimedGroup*)g_currentWorld->timedGroups.head;
+    while (group != 0) {
+        if (group->state != TIMED_STATE_OFF) {
+            count++;
+        }
+        group = group->listNext;
     }
     if (count != 0) {
-        s32 idx = 0;
-        n = (TimedGroup*)g_currentWorld->list1CA8.head;
-        while (n != 0) {
-            if (n->state != 8) {
-                n->nextStepTime = g_gameClock[1] + (0.03333333507180214f / (f32)count) * (f32)idx;
-                idx++;
+        s32 index = 0;
+        group = (TimedGroup*)g_currentWorld->timedGroups.head;
+        while (group != 0) {
+            if (group->state != TIMED_STATE_OFF) {
+                group->nextStepTime = g_gameClock.time + (TIMED_GROUP_STEP_TIME / (f32)count) * (f32)index;
+                index++;
             }
-            n = n->listNext;
+            group = group->listNext;
         }
     }
     g_groupStaggerDirty = 0;
 }
 
-// Per-frame update of the timed group: moves its fade toward 0..1 by fadeRate, refreshes the
-// staggered offsets when dirty, and advances the state by the durations (0 to 1 after
-// beginDuration, 4 to 5, 3 to 8 or back to 4 depending on repeating, 7 to 8 after
-// repeatEndDuration), letting method 0x48 change it, then passes the result to method 0x4D.
-void UpdateTimedGroup(TimedGroup* self, f32 amount)
+// Lets the object's class change the state the update picked (slot 72, when it has one).
+static inline void ChooseNextTimedState(TimedObject* self, s32* state)
 {
-    s32 cmd;
-    f32 v;
-    f32 hi;
-    f32 lo;
+    if (self->desc30()->chooseNextState) {
+        self->desc30()->chooseNextState(self, state);
+    }
+}
 
-    UpdateTimedObject(self, amount);
-    v = self->fade + amount * self->fadeRate;
-    hi = 1.0f;
-    lo = 0.0f;
-    if (v < lo)
-        v = lo;
-    else if (hi < v)
-        v = hi;
-    self->fade = v;
+// Clamps a value to lo..hi.
+static inline f32 ClampRange(f32 value, f32 lo, f32 hi)
+{
+    if (value < lo) {
+        return lo;
+    }
+    if (hi < value) {
+        return hi;
+    }
+    return value;
+}
+
+// Slot 17 of class 0x31, every frame: moves the fade by its rate (within 0..1), re-staggers the
+// groups when asked, and steps the state machine: begin turns armed after beginDuration, tripped
+// turns ending at once, ending turns off (or begins again when repeating) after endDuration, and
+// repeat-ending turns off after repeatEndDuration. In every state but off (and those two
+// endings' time-outs) the class may change the result, which is then entered.
+void UpdateTimedGroup(TimedGroup* self, f32 dt)
+{
+    s32 state;
+
+    UpdateTimedObject(self, dt);
+    self->fade = ClampRange(self->fade + dt * self->fadeRate, 0.0f, 1.0f);
     if (g_groupStaggerDirty)
         StaggerGroupOffsets();
-    cmd = self->state;
-    switch (cmd) {
-    case 0:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime)
-            cmd = 1;
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+    state = self->state;
+    switch (state) {
+    case TIMED_STATE_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime)
+            state = TIMED_STATE_ARMED;
+        ChooseNextTimedState(self, &state);
         break;
-    case 2:
-        cmd = 3;
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+    case TIMED_STATE_TRIPPED:
+        state = TIMED_STATE_ENDING;
+        ChooseNextTimedState(self, &state);
         break;
-    case 3:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) {
+    case TIMED_STATE_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
             if (self->repeating == 0) {
-                cmd = 8;
+                state = TIMED_STATE_OFF;
                 break;
             }
             if (self->repeating != 1)
                 break;
-            cmd = 4;
-            if (self->desc30()->m48)
-                self->desc30()->m48(self, &cmd);
+            state = TIMED_STATE_REPEAT_BEGIN;
+            ChooseNextTimedState(self, &state);
             break;
         }
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        ChooseNextTimedState(self, &state);
         break;
-    case 4:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime)
-            cmd = 5;
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+    case TIMED_STATE_REPEAT_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime)
+            state = TIMED_STATE_REPEAT_ARMED;
+        ChooseNextTimedState(self, &state);
         break;
-    case 1:
-    case 5:
-    case 6:
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+    case TIMED_STATE_ARMED:
+    case TIMED_STATE_REPEAT_ARMED:
+    case TIMED_STATE_REPEAT_TRIPPED:
+        ChooseNextTimedState(self, &state);
         break;
-    case 7:
-        if (self->repeatEndDuration < g_gameTime[0] - self->stateStartTime)
-            cmd = 8;
-        else if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+    case TIMED_STATE_REPEAT_ENDING:
+        if (self->repeatEndDuration < g_gameClock.time - self->stateStartTime)
+            state = TIMED_STATE_OFF;
+        else
+            ChooseNextTimedState(self, &state);
         break;
-    case 8:
+    case TIMED_STATE_OFF:
         break;
     }
-    self->desc30()->m4D(self, cmd);
+    self->desc30()->enterState(self, state);
 }
 
 // Freezes or unfreezes a timed group's collider and keeps it on the world's list of staggered
 // groups (off the list while frozen); the stagger is recomputed next time.
-void SetStaggeredColliderFrozen(TimedGroup* self, s32 p)
+void SetStaggeredColliderFrozen(TimedGroup* self, s32 frozen)
 {
-    SetColliderFrozen(self, p);
-    if (p != 0) {
-        if (self->flagAF8 != 0) {
-            RemoveFromList(&self->world->list1CA8, self);
-            self->flagAF8 = 0;
+    SetColliderFrozen(self, frozen);
+    if (frozen != 0) {
+        if (self->inList != 0) {
+            RemoveFromList(&self->world->timedGroups, self);
+            self->inList = 0;
         }
     } else {
-        AppendToList(&self->world->list1CA8, self);
-        self->flagAF8 = 1;
+        AppendToList(&self->world->timedGroups, self);
+        self->inList = 1;
     }
     g_groupStaggerDirty = 1;
 }
 
-struct DrawPoints {
-    u8 pad0[0xC];
-    s32 count;
-    u8 pad10[0x18 - 0x10];
-    Vec4* points;
-};
-
-void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* b, Vec4* p, Vec4* q, f32 sx, f32 sy);
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-Vec4* AllocateBackMemory(s32 size);
-
-// Draws the group's collider and, in states 0 to 7, for each child group a chain of beam segments
-// through its points (in this object's frame), cut off at the length ComputeTimedGroupRamp gives;
-// records the drawn length in fallScale for the states that use it. The beam object comes from one
-// of two fields by state, or the world's default.
-
-void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
+// Slot 37 of class 0x31, when drawn: the collider, then (unless off) each beam: its path in the
+// world, cut where it hit an object, drawn segment by segment with the beam object up to the
+// ramp's length (ComputeTimedGroupRamp). The begin, armed and tripped states record the length
+// drawn (fallScale), from which the ending states shrink the beam. The beam object is the
+// group's first or second by state, or the world's default.
+void DrawTimedGroup(TimedGroup* self, void* camera, void* transform)
 {
-    DrawCollider(self, a1, a2);
-    s32 st = self->state;
-    if (st == 8 || st < 0) return;
-    void* fp;
-    if (st < 4) {
-        fp = self->firstBeamObject;
-    } else if (st < 8) {
-        fp = self->secondBeamObject;
+    DrawCollider(self, camera, transform);
+    s32 state = self->state;
+    if (state == TIMED_STATE_OFF || state < 0) return;
+    PlacedObject* beamObject;
+    if (state < TIMED_STATE_REPEAT_BEGIN) {
+        beamObject = self->firstBeamObject;
+    } else if (state < TIMED_STATE_OFF) {
+        beamObject = self->secondBeamObject;
     } else {
         return;
     }
-    if (fp == 0) {
-        fp = (void*)self->world->defaultBeamObject;
-        if (fp == 0) return;
+    if (beamObject == 0) {
+        beamObject = (PlacedObject*)self->world->keyedObjects[TIMED_KEYED_BEAM_OBJECT];
+        if (beamObject == 0) return;
     }
-    s32 i = 0;
     PushBackMemoryMark();
-    Vec4* buf = AllocateBackMemory(self->widestCurveCount << 4);
-    while (i < self->groupCount) {
-        TimedGroupChild* g = &self->groups[i];
-        f32 acc = 0.0f;
-        DrawPoints* src = (DrawPoints*)((GroupCurveObject*)g->child)->curve;
-        s32 n = src->count;
-        f32 total = ComputeTimedGroupRamp(self, g);
-        if (g->fC != 0) {
-            s32 lim = g->hitSegment + 2;
-            if (lim < n) n = lim;
+    Vec4* points = (Vec4*)AllocateBackMemory(self->widestCurveCount * sizeof(Vec4));
+    for (s32 i = 0; i < self->groupCount; i++) {
+        TimedGroupChild* beam = &self->groups[i];
+        f32 drawnLength = 0.0f;
+        DrawPoints* curve = (DrawPoints*)((GroupCurveObject*)beam->child)->curve;
+        s32 pointCount = curve->count;
+        f32 rampLength = ComputeTimedGroupRamp(self, beam);
+        // A beam that hit something ends at the hit point
+        if (beam->hit != 0) {
+            s32 cutCount = beam->hitSegment + 2;
+            if (cutCount < pointCount) pointCount = cutCount;
         }
-        s32 next = i + 1;
         s32 k;
-        for (k = 0; k < n; k++) {
-            TransformPointBetweenFrames(self, 0, &src->points[k], &buf[k]);
+        for (k = 0; k < pointCount; k++) {
+            TransformPointBetweenFrames(self, 0, &curve->points[k], &points[k]);
         }
-        if (g->fC != 0) {
-            buf[g->hitSegment + 1] = g->hitPoint;
+        if (beam->hit != 0) {
+            points[beam->hitSegment + 1] = beam->hitPoint;
         }
-        for (k = 0; k < n - 1; k++) {
-            u128 d = Vu0::Sub(Vu0::Q(buf[k]), Vu0::Q(buf[k + 1]));
-            f32 len = Vu0::ToFloat(Vu0::Sqrt(Vu0::Dot(d, d)));
-            f32 rest = total - acc;
-            if (rest < len) {
-                f32 t = rest / len;
-                u128 ws = Vu0::Scalar(1.0f - t);
-                u128 p0 = Vu0::Q(buf[k]);
-                u128 wt = Vu0::Scalar(t);
-                u128 p1 = Vu0::Q(buf[k + 1]);
-                Vu0::Q(buf[k + 1]) = Vu0::MulXSum(p0, ws, p1, wt);
+        for (k = 0; k < pointCount - 1; k++) {
+            u128 step = Vu0::Sub(Vu0::Q(points[k]), Vu0::Q(points[k + 1]));
+            f32 segmentLength = Vu0::ToFloat(Vu0::Sqrt(Vu0::Dot(step, step)));
+            f32 remaining = rampLength - drawnLength;
+            // The segment the ramp ends in stops partway: its end moves back to that point
+            if (remaining < segmentLength) {
+                f32 t = remaining / segmentLength;
+                u128 startWeight = Vu0::Scalar(1.0f - t);
+                u128 start = Vu0::Q(points[k]);
+                u128 endWeight = Vu0::Scalar(t);
+                u128 end = Vu0::Q(points[k + 1]);
+                Vu0::Q(points[k + 1]) = Vu0::MulXSum(start, startWeight, end, endWeight);
             }
-            DrawBeamBetweenPoints((PlacedObject*)fp, (PlacedObject*)a1, &buf[k], &buf[k + 1], 1.0f, a2 != 0 ? ((ScaledTransform*)a2)->outerFade : 1.0f);
-            acc += len;
-            if (total < acc) break;
+            DrawBeamBetweenPoints(beamObject, (PlacedObject*)camera, &points[k], &points[k + 1], 1.0f, transform != 0 ? ((ScaledTransform*)transform)->outerFade : 1.0f);
+            drawnLength += segmentLength;
+            if (rampLength < drawnLength) break;
         }
         switch (self->state) {
-        case 0:
-        case 1:
-        case 2:
-        case 4:
-        case 5:
-        case 6:
-            g->fallScale = acc;
+        case TIMED_STATE_BEGIN:
+        case TIMED_STATE_ARMED:
+        case TIMED_STATE_TRIPPED:
+        case TIMED_STATE_REPEAT_BEGIN:
+        case TIMED_STATE_REPEAT_ARMED:
+        case TIMED_STATE_REPEAT_TRIPPED:
+            beam->fallScale = drawnLength;
             break;
         }
-        i = next;
     }
     PopBackMemoryMark();
 }
 
-// Whether a collider may be taken by a timed group: not one with bit 43 set, the group's own
-// root or an excluded object, and not the player while it is in state 6 and target mode 3 with
-// certain save world bits set (0x12000); the last test is the collider's own flag being clear.
-s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
+// The filter of a timed group's sphere query: whether a collider can cut its beams. Not a part
+// left out of queries, one of the group's own body or one the group ignores; not invisible Sly
+// when he has the vault's invisibility rewards; and only with bit 32 of its flags clear.
+s32 IsTimedGroupCandidate(TimedObject* self, Collider* collider)
 {
-    u64 m = 0x8000;
-    m <<= 28;
-    if ((a1->flags538 & m) != 0 || a1->root == a0->root || IsObjectExcluded(a0, a1) != 0) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
     }
-    if ((void*)a1 == (void*)g_player && ((Player*)a1)->state == 6 && ((Player*)a1)->targetMode == 3) {
-        if ((MaskWorldBitsBySave() & 0x12000) != 0) {
+    if ((void*)collider == (void*)g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
+        if ((GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) != 0) {
             return 0;
         }
     }
-    s64 t = (s64)a1->flagsHi;
-    return ((s32)t ^ 1) & 1;
-
+    s64 highFlags = collider->flagsHi;
+    return ((s32)highFlags & 1) == 0;
 }
 
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
-void* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-void SetEffectSpawnerInactive(EffectSpawner* self);
-
-// Slot 72 of class 0x31: walks each group's points (its child's curve, in the world) in pieces,
-// looks for the nearest object across each piece that is in view (the player first when the
-// group follows it, else those near the piece's middle), and when one is reached within the
-// group's ramp, keeps where and tells it, or the player, of the new state; the group's spawners
-// are then moved to the place or let run.
+// Slot 72 of class 0x31, from UpdateTimedGroup: once per step (staggered across the groups),
+// walks each beam's path in the world segment by segment up to the ramp's length and looks for
+// the nearest object crossing each segment. A group after the player alone tests him on the
+// segments in view (invisible Sly with the vault's rewards slips through); otherwise every
+// candidate near the segment is tested. The first hit within the ramp cuts the beam there; an
+// accepted object trips the group, and the repeat-tripped beam burns the player. A cut beam of
+// the repeating states holds its effect spawners at the cut, the others' are stopped.
 void ChooseTimedGroupState(TimedGroup* self, s32* state)
 {
     ColliderSpan span;
-    Vec4 p0;
-    Vec4 p1;
-    Vec4 mid;
-    if (g_gameTime[0] < self->nextStepTime) {
+    Vec4 start;
+    Vec4 end;
+    Vec4 middle;
+    if (g_gameClock.time < self->nextStepTime) {
         return;
     }
-    s32 i = 0;
-    self->nextStepTime = g_gameTime[0] + 0.033333335f;
+    self->nextStepTime = g_gameClock.time + TIMED_GROUP_STEP_TIME;
     PushBackMemoryMark();
-    Vec4* pts = AllocateBackMemory(self->widestCurveCount << 4);
-    while (i < self->groupCount) {
-        TimedGroupChild* g = &self->groups[i];
-        f32 acc = 0.0f;
+    Vec4* points = (Vec4*)AllocateBackMemory(self->widestCurveCount * sizeof(Vec4));
+    for (s32 i = 0; i < self->groupCount; i++) {
+        TimedGroupChild* beam = &self->groups[i];
+        f32 walkedLength = 0.0f;
         s32 k;
-        s32 next = i + 1;
-        s32 active = 0;
-        f32 total = ComputeTimedGroupRamp(self, g);
-        DrawPoints* src = (DrawPoints*)((GroupCurveObject*)g->child)->curve;
-        s32 n = src->count;
-        g->hit = 0;
-        for (k = 0; k < n; k++) {
-            TransformPointBetweenFrames(self, 0, &src->points[k], &pts[k]);
+        s32 holdSpawners = 0;
+        f32 rampLength = ComputeTimedGroupRamp(self, beam);
+        DrawPoints* curve = (DrawPoints*)((GroupCurveObject*)beam->child)->curve;
+        s32 pointCount = curve->count;
+        beam->hit = 0;
+        for (k = 0; k < pointCount; k++) {
+            TransformPointBetweenFrames(self, 0, &curve->points[k], &points[k]);
         }
-        for (k = 0; k < n - 1; k++) {
-            s32 look = 1;
+        for (k = 0; k < pointCount - 1; k++) {
+            s32 searchAround = 1;
             Collider* hit = 0;
-            Vu0::Q(p0) = Vu0::Q(pts[k]);
-            Vu0::Q(p1) = Vu0::Q(pts[k + 1]);
-            Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(p0), Vu0::Scalar(0.5f), Vu0::Q(p1), Vu0::Scalar(0.5f));
-            f32 len = Vu0::Distance(p0, p1);
-            f32 radius = len * 0.5f;
+            Vu0::Q(start) = Vu0::Q(points[k]);
+            Vu0::Q(end) = Vu0::Q(points[k + 1]);
+            Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(start), Vu0::Scalar(0.5f), Vu0::Q(end), Vu0::Scalar(0.5f));
+            f32 segmentLength = Vu0::Distance(start, end);
+            f32 radius = segmentLength * 0.5f;
             if (self->playerAccepted != 0) {
-                Camera* cam = g_camera;
+                // Only a segment whose sphere is inside the camera's side planes is looked at
+                Camera* camera = g_camera;
                 u128 ones = Vu0::Ones();
-                u128 v = Vu0::Sub(Vu0::Q(mid), Vu0::Q(cam->position));
-                u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), v, ones, Vu0::Scalar(radius)) ^ 0xF0;
-                look = signs == 0;
-                if (look && g_player != 0 && self->f5D0 == 1) {
-                    if (g_player->state != 6 || g_player->targetMode != 3 || (MaskWorldBitsBySave() & 0x12000) == 0) {
-                        hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, 1, (Collider**)&g_player, &span);
-                        look = 0;
+                u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(camera->position));
+                u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ 0xF0;
+                searchAround = outside == 0;
+                if (searchAround && g_player != 0 && self->sensesPlayer == 1) {
+                    if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
+                        hit = (Collider*)FindNearestSpanObject(0, &start, &end, 1, (Collider**)&g_player, &span);
+                        searchAround = 0;
                     }
                 }
             }
-            if (look) {
+            if (searchAround) {
                 s32 count;
                 Collider** list;
                 PushBackMemoryMark();
-                GatherCollidersInSphere(self->world, 0, radius, &mid, (s32 (*)(void*, Collider*))IsTimedGroupCandidate, self, &count, &list);
-                hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, count, list, &span);
+                GatherCollidersInSphere(self->world, 0, radius, &middle, (s32 (*)(void*, Collider*))IsTimedGroupCandidate, self, &count, &list);
+                hit = (Collider*)FindNearestSpanObject(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
             if (hit != 0) {
-                s32 near = acc + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(p0), Vu0::Vec::Of(span.q[0])))) < total;
-                if (near) {
-                    Vu0::Q(g->hitPoint) = Vu0::Q(span.q[0]);
-                    g->hitSegment = k;
-                    g->hit = hit;
-                    if (*state < 8) {
-                        active = *state >= 4;
+                s32 withinRamp = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.q[0])))) < rampLength;
+                if (withinRamp) {
+                    Vu0::Q(beam->hitPoint) = Vu0::Q(span.q[0]);
+                    beam->hitSegment = k;
+                    beam->hit = hit;
+                    if (*state < TIMED_STATE_OFF) {
+                        holdSpawners = *state >= TIMED_STATE_REPEAT_BEGIN;
                     }
                     if (IsObjectInAcceptLists(self, hit) != 0) {
                         switch (*state) {
-                        case 1:
-                            *state = 2;
+                        case TIMED_STATE_ARMED:
+                            *state = TIMED_STATE_TRIPPED;
                             break;
-                        case 5:
-                            *state = 6;
-                        case 4:
-                        case 6:
-                        case 7:
-                            if (*state == 6 && hit == (Collider*)g_player) {
-                                OwnerMessage buf;
-                                InitOwnerMessage(&buf, 2, self);
-                                if (g_player->desc06()->m4C(g_player, &buf) != 0) {
+                        case TIMED_STATE_REPEAT_ARMED:
+                            *state = TIMED_STATE_REPEAT_TRIPPED;
+                            // fall through: the trip burns at once
+                        case TIMED_STATE_REPEAT_BEGIN:
+                        case TIMED_STATE_REPEAT_TRIPPED:
+                        case TIMED_STATE_REPEAT_ENDING:
+                            if (*state == TIMED_STATE_REPEAT_TRIPPED && hit == (Collider*)g_player) {
+                                HitRequest burn;
+                                InitHitRequest(&burn, HIT_KIND_BURN, self);
+                                if (g_player->desc06()->applyHit(g_player, &burn) != 0) {
                                     StopTrackPlayer(self);
                                 }
                             }
                             break;
                         }
-                        self->desc30()->m4D(self, *state);
+                        self->desc30()->enterState(self, *state);
                     }
                     break;
                 }
             }
-            acc += len;
-            if (total < acc) {
+            walkedLength += segmentLength;
+            if (rampLength < walkedLength) {
                 break;
             }
         }
-        for (s32 j = 0; j < g->count; j++) {
-            TimedGroupEntry* e = &g->items[j];
-            Collider* h;
-            u64 m = 0x8000;
-            m <<= 41;
-            if (active && (h = g->hit) != 0 && ((h->flags538 & m) != 0 || e->value == 0)) {
-                Quad16* rec = (Quad16*)GetOwnSpawnRecord((EffectSpawner*)e->obj, 1);
-                rec[6] = span.q[2];
-                TransformPointBetweenFrames(0, self, (Vec4*)&span.q[0], &p0);
-                ((void (*)(BaseObject*, Vec4*))((void**)e->obj->desc)[33])(e->obj, &p0);
-                SetEffectSpawnerInactive((EffectSpawner*)e->obj);
+        // A cut beam of the repeating states holds its spawners at the cut, but the spawner
+        // flagged at load only for a hit object that pins it
+        for (s32 j = 0; j < beam->count; j++) {
+            TimedGroupEntry* entry = &beam->items[j];
+            Collider* hit;
+            if (holdSpawners && (hit = beam->hit) != 0 && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->value == 0)) {
+                // the record's direction (at 0x60) takes the surface normal at the cut
+                Vec4* record = (Vec4*)GetOwnSpawnRecord((EffectSpawner*)entry->obj, 1);
+                record[6] = span.q[2];
+                TransformPointBetweenFrames(0, self, &span.q[0], &start);
+                PlacedObject* spawner = (PlacedObject*)entry->obj;
+                spawner->desc02()->setPosition(spawner, &start);
+                ResumeEffectSpawner((EffectSpawner*)entry->obj);
             } else {
-                SetEffectSpawnerActiveForever((EffectSpawner*)e->obj);
+                StopEffectSpawner((EffectSpawner*)entry->obj);
             }
         }
-        i = next;
     }
     PopBackMemoryMark();
 }
 
-// Sets whether the group repeats and enters state 5 (repeating) or 1.
-void SetTimedGroupMode(TimedGroup* self, s32 flag)
+// Slot 73 of class 0x31: sets whether the group repeats and arms it (repeat-armed when it does).
+void SetTimedGroupMode(TimedGroup* self, s32 repeating)
 {
-    s32 m = 5;
-    self->repeating = flag;
-    if (!flag) {
-        m = 1;
+    s32 state = TIMED_STATE_REPEAT_ARMED;
+    self->repeating = repeating;
+    if (!repeating) {
+        state = TIMED_STATE_ARMED;
     }
-    self->desc30()->m4D(self, m);
+    self->desc30()->enterState(self, state);
 }
 
-// Asks a timed group to end: state 3 (7 when it repeats) unless it is in state 8.
+// Slot 74 of class 0x31: asks a group that is not off to end (repeat-ending when it repeats).
 void RequestTimedGroupEnd(TimedGroup* self)
 {
-    if (self->state == 8) {
+    if (self->state == TIMED_STATE_OFF) {
         return;
     }
-    s32 m = 7;
+    s32 state = TIMED_STATE_REPEAT_ENDING;
     if (!self->repeating) {
-        m = 3;
+        state = TIMED_STATE_ENDING;
     }
-    self->desc30()->m4D(self, m);
+    self->desc30()->enterState(self, state);
 }
 
-// Marks a timed group as repeating and sends it to state 3 if it is still in a state below 3.
+// Slot 75 of class 0x31: a group in its first run (begin, armed or tripped) ends; from now on
+// it repeats.
 void FinishTimedGroup(TimedGroup* self)
 {
-    if (self->state < 3) {
-        if (self->state >= 0) {
-            self->desc30()->m4D(self, 3);
+    if (self->state < TIMED_STATE_ENDING) {
+        if (self->state >= TIMED_STATE_BEGIN) {
+            self->desc30()->enterState(self, TIMED_STATE_ENDING);
         }
     }
     self->repeating = 1;
 }
 
-// Enters a new state of the group (nothing if unchanged): starting from -1 or 8 it plays the
-// group's sound 0x1A, states 3 and 7 set each child's effect spawners active for ever, and state 8
-// fades the sound out over the end duration (in ms), calls method 3 and marks the stagger dirty.
-void EnterTimedGroupState(TimedGroup* self, s32 s)
+// Slot 77 of class 0x31: a group coming on (from no state or off) starts its hum; the ending
+// states stop every beam's effect spawners; turning off fades the hum out over the end duration,
+// takes the group out of its parent and re-staggers the groups. Then the common state change.
+void EnterTimedGroupState(TimedGroup* self, s32 state)
 {
-    s32 st = self->state;
-    if (st == s) return;
-    if (st == -1 || st == 8) {
-        f32 z = 0.0f;
-        f32 a = 1000.0f, c = 100.0f, d = 0.4f;
-        StartSoundEffect(0x1A, (PlayingSound**)&self->sound, self, 0, a, c, d, z, z, 0, 0);
+    s32 oldState = self->state;
+    if (oldState == state) return;
+    if (oldState == TIMED_STATE_NONE || oldState == TIMED_STATE_OFF) {
+        StartSoundEffect(TIMED_SOUND_GROUP_HUM, (PlayingSound**)&self->sound, self, 0, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, 0, 0);
     }
-    switch (s) {
-    case 3:
-    case 7:
+    switch (state) {
+    case TIMED_STATE_ENDING:
+    case TIMED_STATE_REPEAT_ENDING:
         for (s32 i = 0; i < self->groupCount; i++) {
-            TimedGroupChild* e = &self->groups[i];
-            for (s32 j = 0; j < e->count; j++) SetEffectSpawnerActiveForever((EffectSpawner*)e->items[j].obj);
+            TimedGroupChild* beam = &self->groups[i];
+            for (s32 j = 0; j < beam->count; j++) StopEffectSpawner((EffectSpawner*)beam->items[j].obj);
         }
         break;
-    case 8: {
-        f32 v;
-        if (self->repeating == 0) v = self->endDuration; else v = self->repeatEndDuration;
-        StopSoundRecord((PlayingSound*)self->sound, (s32)v * 1000);
-        self->desc->m03(self);
+    case TIMED_STATE_OFF: {
+        f32 endDuration;
+        if (self->repeating == 0) endDuration = self->endDuration; else endDuration = self->repeatEndDuration;
+        // in milliseconds, from whole seconds
+        StopSoundRecord(self->sound, (s32)endDuration * 1000);
+        self->desc->removeFromParent(self);
         g_groupStaggerDirty = 1;
         break;
     }
     default:
         break;
     }
-    EnterTimedObjectState(self, s);
+    EnterTimedObjectState(self, state);
 }
 
-// Gives the length that the group's chain of beams should have for a child: the child's riseScale
-// (or fallScale in the ending states 3 and 7) times a fraction by state: rising with time over
-// beginDuration in states 0 and 4, the group's fade in 1, 2, 5 and 6, falling over the end duration
-// in 3 and 7, and 0 in 8.
-f32 ComputeTimedGroupRamp(TimedGroup* o, TimedGroupChild* c)
+// The length a beam reaches now: its full length times a fraction by state. It grows over
+// beginDuration in the begin states and stands at the group's fade while armed or tripped (the
+// fade caps the growth too); in the ending states it shrinks from the length last drawn
+// (fallScale) over the end duration; off it is 0.
+f32 ComputeTimedGroupRamp(TimedGroup* self, TimedGroupChild* beam)
 {
-    f32 s = c->riseScale;
-    f32 r;
-    f32 m;
-    f32 t;
-    switch (o->state) {
-    case 0:
-    case 4: {
-        f32 t0 = o->beginDuration;
-        if (t0 == 0.0f) {
-            r = o->fade;
+    f32 length = beam->riseScale;
+    f32 fraction;
+    f32 endDuration;
+    switch (self->state) {
+    case TIMED_STATE_BEGIN:
+    case TIMED_STATE_REPEAT_BEGIN: {
+        f32 beginDuration = self->beginDuration;
+        if (beginDuration == 0.0f) {
+            fraction = self->fade;
         } else {
-            f32 q = (g_gameTime[0] - o->stateStartTime) / t0;
-            m = o->fade;
-            if (q < 0.0f)
-                r = 0.0f;
-            else if (m < q)
-                r = m;
-            else
-                r = q;
+            fraction = ClampRange((g_gameClock.time - self->stateStartTime) / beginDuration, 0.0f, self->fade);
         }
         break;
     }
-    case 1:
-    case 2:
-    case 5:
-    case 6:
-        r = o->fade;
+    case TIMED_STATE_ARMED:
+    case TIMED_STATE_TRIPPED:
+    case TIMED_STATE_REPEAT_ARMED:
+    case TIMED_STATE_REPEAT_TRIPPED:
+        fraction = self->fade;
         break;
-    case 3:
-    case 7:
-        t = o->repeating == 0 ? o->endDuration : o->repeatEndDuration;
-        if (t == 0.0f) {
-            r = 0.0f;
+    case TIMED_STATE_ENDING:
+    case TIMED_STATE_REPEAT_ENDING:
+        endDuration = self->repeating == 0 ? self->endDuration : self->repeatEndDuration;
+        if (endDuration == 0.0f) {
+            fraction = 0.0f;
         } else {
-            f32 m = o->fade;
-            r = 1.0f - (g_gameTime[0] - o->stateStartTime) / t;
-            if (r < 0.0f)
-                r = 0.0f;
-            else if (m < r)
-                r = m;
+            fraction = ClampRange(1.0f - (g_gameClock.time - self->stateStartTime) / endDuration, 0.0f, self->fade);
         }
-        s = c->fallScale;
+        length = beam->fallScale;
         break;
-    case 8:
-        r = 0.0f;
+    case TIMED_STATE_OFF:
+        fraction = 0.0f;
         break;
     }
-    return s * r;
+    return length * fraction;
 }
 
-// Sets the fade rate so that the group fades out in x seconds.
-void SetTimedGroupFadeOutTime(TimedGroup* self, f32 x)
+// Sets the fade rate so that the group fades out in the given number of seconds.
+void SetTimedGroupFadeOutTime(TimedGroup* self, f32 seconds)
 {
-    self->fadeRate = -1.0f / x;
+    self->fadeRate = -1.0f / seconds;
 }
 
-// Sets the fade rate so that the group fades in in x seconds.
-void SetTimedGroupFadeInTime(TimedGroup* p, f32 x) { p->fadeRate = 1.0f / x; }
+// Sets the fade rate so that the group fades in in the given number of seconds.
+void SetTimedGroupFadeInTime(TimedGroup* self, f32 seconds) { self->fadeRate = 1.0f / seconds; }
 
-// Initialiser of the sequenced object: the timed object's, with its second state unset (-1).
-void InitSequencedObject(SequencedObject* o)
+// Initializer of the sequenced object: the timed object's, with no substate yet.
+void InitSequencedObject(SequencedObject* self)
 {
-    InitTimedObject(o);
-    o->state5D8 = -1;
+    InitTimedObject(self);
+    self->substate = SEQUENCED_SUBSTATE_NONE;
 }
 
-// Start of a sequenced object: resolves its links, defaults its phase object to itself and its
-// beam object to the world's, sets bit 43 and collider anchors and enters its initial state.
+// Slot 16 of class 0x32, at start: resolves its two links, draws itself in the repeating states
+// unless a phase object was named and its beam with the world's default unless one was, clears
+// its aim attachment's key, leaves its parts out of collider queries, holds still (both anchors
+// locked) and enters its initial state.
 void SetupSequencedObject(SequencedObject* self)
 {
     StartPlacedObject(self);
@@ -856,387 +854,370 @@ void SetupSequencedObject(SequencedObject* self)
         self->phaseObject = self;
     }
     if (self->beamObject == 0) {
-        self->beamObject = self->world->defaultBeamObject;
+        self->beamObject = (PlacedObject*)self->world->keyedObjects[TIMED_KEYED_BEAM_OBJECT];
     }
     if (self->aimAttachment != 0) {
-        ((TimedAimRecord*)self->aimAttachment)->f44 = 0;
+        ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
     }
-    u64 m = 0x8000;
-    m <<= 28;
-    self->flags538 |= m;
-    SetColliderAnchors(self, 3, 0, 3, 0);
-    self->desc30()->m4D(self, self->initialState);
+    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    SetColliderAnchors(self, TIMED_ANCHOR_LOCKED, 0, TIMED_ANCHOR_LOCKED, 0);
+    self->desc30()->enterState(self, self->initialState);
 }
 
-// Per-frame state update: advances the state by the durations (0 to 1 after beginDuration, 3 and 7
-// to 8 after endDuration, 4 to 5, 2 to 3), lets method 0x48 change it in 1 and 5, restarts from 0
-// or 4 in 8 once the trigger is not held, and in 6 steps its substates (wait for the player, 1,
-// then 2, then state 5). The result goes to method 0x4D.
-void UpdateSequencedObject(SequencedObject* self, f32 dt) {
-    s32 st;
-    s32 s1;
+// Slot 17 of class 0x32, every frame: steps the state machine. Begin turns armed after
+// beginDuration, tripped turns ending at once, the endings turn off after endDuration; the
+// armed states ask the class (ChooseSequencedObjectState); off begins again once the trigger is
+// not held. The repeat-tripped state runs its substates: shrink, then burn the player (straight
+// to growing back when he is immune), the beam, growing back, then repeat-armed again.
+void UpdateSequencedObject(SequencedObject* self, f32 dt)
+{
+    s32 state;
+    s32 substate;
     UpdateTimedObject(self, dt);
-    st = self->state;
+    state = self->state;
     switch (self->state) {
-    case 0:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) st = 1;
+    case TIMED_STATE_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_ARMED;
         break;
-    case 2:
-        st = 3;
+    case TIMED_STATE_TRIPPED:
+        state = TIMED_STATE_ENDING;
         break;
-    case 3:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) st = 8;
+    case TIMED_STATE_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_OFF;
         break;
-    case 4:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) st = 5;
+    case TIMED_STATE_REPEAT_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_REPEAT_ARMED;
         break;
-    case 1:
-    case 5:
-        if (self->desc30()->m48) {
-            self->desc30()->m48(self, &st);
+    case TIMED_STATE_ARMED:
+    case TIMED_STATE_REPEAT_ARMED:
+        if (self->desc30()->chooseNextState) {
+            self->desc30()->chooseNextState(self, &state);
         }
-        goto tail;
-    case 6:
-        s1 = self->state5D8;
-        switch (s1) {
-        case 0:
-            if (g_player && g_player->desc06()->m4B(g_player, 2)) {
-                s1 = 2;
-            } else if (self->substate0Duration < g_gameTime[0] - self->substateStartTime) {
+        break;
+    case TIMED_STATE_REPEAT_TRIPPED:
+        substate = self->substate;
+        switch (substate) {
+        case SEQUENCED_SUBSTATE_SHRINK:
+            if (g_player && g_player->desc06()->isImmuneToHit(g_player, HIT_KIND_BURN)) {
+                substate = SEQUENCED_SUBSTATE_GROW;
+            } else if (self->substate0Duration < g_gameClock.time - self->substateStartTime) {
                 if (g_player) {
-                    u8 buf[16];
-                    InitOwnerMessage((OwnerMessage*)buf, 2, self);
-                    if (g_player->desc06()->m4C(g_player, buf)) {
-                        s1 = 1;
+                    HitRequest burn;
+                    InitHitRequest(&burn, HIT_KIND_BURN, self);
+                    if (g_player->desc06()->applyHit(g_player, &burn)) {
+                        substate = SEQUENCED_SUBSTATE_BEAM;
                         StopTrackPlayer(self);
                     }
                 } else {
-                    s1 = 1;
+                    substate = SEQUENCED_SUBSTATE_BEAM;
                 }
             }
             break;
-        case 1:
-            if (self->substate1Duration < g_gameTime[0] - self->substateStartTime) s1 = 2;
+        case SEQUENCED_SUBSTATE_BEAM:
+            if (self->substate1Duration < g_gameClock.time - self->substateStartTime) substate = SEQUENCED_SUBSTATE_GROW;
             break;
-        case 2:
-            if (self->substate2Duration < g_gameTime[0] - self->substateStartTime) {
-                s1 = -1;
-                st = 5;
+        case SEQUENCED_SUBSTATE_GROW:
+            if (self->substate2Duration < g_gameClock.time - self->substateStartTime) {
+                substate = SEQUENCED_SUBSTATE_NONE;
+                state = TIMED_STATE_REPEAT_ARMED;
             }
             break;
         }
-        EnterSequencedSubstate(self, s1);
-        goto tail;
-    case 7:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) st = 8;
+        EnterSequencedSubstate(self, substate);
         break;
-    case 8:
+    case TIMED_STATE_REPEAT_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_OFF;
+        break;
+    case TIMED_STATE_OFF:
         if (self->triggerHeld == 0) {
             switch (self->repeating) {
-            case 0: st = 0; break;
-            case 1: st = 4; break;
+            case 0: state = TIMED_STATE_BEGIN; break;
+            case 1: state = TIMED_STATE_REPEAT_BEGIN; break;
             }
         }
-        goto tail;
+        break;
     }
-tail:
-    self->desc30()->m4D(self, st);
+    self->desc30()->enterState(self, state);
 }
 
-struct SequencedTransform {
-    Quad16 rows[4];
-    f32 outerFade;
-    f32 innerFade;
-    u8 pad48[8];
-};
-void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
-void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* b, Vec4* p, Vec4* q, f32 sx, f32 sy);
-
-static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
-// Draws the sequenced object unless in state 8: the object's draw with a scale by state: growing 0
-// to 1 over beginDuration in 0 and 4, shrinking over endDuration in 3 and 7, 1 in 1, 2 and 5, and
-// in 6 by its substate (ramp down to 0.1, a beam to the player, growth back to 1). States 0 to 3
-// draw the object, 4 to 7 its phase object.
-void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
+// Slot 37 of class 0x32, when drawn (not when off): the object, or in the repeating states its
+// phase object, drawn at its place with its cross-section (y and z) scaled by state: growing
+// from 0 over beginDuration, shrinking to 0 over endDuration, whole while armed or tripped. In
+// the repeat-tripped substates it shrinks to its thinnest, sends its beam out to the player
+// over substate1Duration while thin, then grows back.
+void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
 {
     Vec4 scale;
-    SequencedTransform tmp;
-    Collider* tgt;
-    if (self->state != 8) {
-        BuildPlacedObjectTransform(self, a2, (ScaledTransform*)&tmp);
+    SequencedTransform drawTransform;
+    Collider* drawn;
+    if (self->state != TIMED_STATE_OFF) {
+        BuildPlacedObjectTransform(self, transform, (ScaledTransform*)&drawTransform);
         switch (self->state) {
-        case 0:
-        case 4: {
-            f32 t;
+        case TIMED_STATE_BEGIN:
+        case TIMED_STATE_REPEAT_BEGIN: {
+            f32 grown;
             if (self->beginDuration == 0.0f) {
-                t = 1.0f;
+                grown = 1.0f;
             } else {
-                t = (g_gameTime[0] - self->stateStartTime) / self->beginDuration;
-                t = ClampRange(t, 0.0f, 1.0f);
+                grown = ClampRange((g_gameClock.time - self->stateStartTime) / self->beginDuration, 0.0f, 1.0f);
             }
-            Vu0::Q(scale) = Vu0::Splat(t);
+            Vu0::Q(scale) = Vu0::Splat(grown);
             scale.x = 1.0f;
             break;
         }
-        case 3:
-        case 7: {
-            f32 t;
+        case TIMED_STATE_ENDING:
+        case TIMED_STATE_REPEAT_ENDING: {
+            f32 left;
             if (self->endDuration == 0.0f) {
-                t = 0.0f;
+                left = 0.0f;
             } else {
-                t = 1.0f - (g_gameTime[0] - self->stateStartTime) / self->endDuration;
-                t = ClampRange(t, 0.0f, 1.0f);
+                left = ClampRange(1.0f - (g_gameClock.time - self->stateStartTime) / self->endDuration, 0.0f, 1.0f);
             }
-            Vu0::Q(scale) = Vu0::Splat(t);
+            Vu0::Q(scale) = Vu0::Splat(left);
             scale.x = 1.0f;
             break;
         }
-        case 1:
-        case 2:
-        case 5:
+        case TIMED_STATE_ARMED:
+        case TIMED_STATE_TRIPPED:
+        case TIMED_STATE_REPEAT_ARMED:
             Vu0::Q(scale) = Vu0::Splat(1.0f);
             break;
-        case 6: {
-            f32 r;
+        case TIMED_STATE_REPEAT_TRIPPED: {
+            f32 width;
             scale.x = 1.0f;
-            switch (self->state5D8) {
-            case 0:
+            switch (self->substate) {
+            case SEQUENCED_SUBSTATE_SHRINK:
                 if (self->substate0Duration == 0.0f) {
-                    r = 0.1f;
+                    width = SEQUENCED_THINNEST;
                 } else {
-                    r = 1.0f - (g_gameTime[0] - self->substateStartTime) / self->substate0Duration;
-                    if (r < 0.1f) {
-                        r = 0.1f;
-                        scale.z = scale.y = r;
+                    width = 1.0f - (g_gameClock.time - self->substateStartTime) / self->substate0Duration;
+                    // below the thinnest the object stays at it
+                    if (width < SEQUENCED_THINNEST) {
+                        width = SEQUENCED_THINNEST;
+                        scale.z = scale.y = width;
                         break;
                     }
-                    r = ClampRange(r, 0.1f, 1.0f);
+                    width = ClampRange(width, SEQUENCED_THINNEST, 1.0f);
                 }
-                scale.z = scale.y = r;
+                scale.z = scale.y = width;
                 break;
-            case 1:
+            case SEQUENCED_SUBSTATE_BEAM:
                 if (g_player != 0 && self->beamObject != 0) {
-                    f32 w;
+                    // The beam's tail runs from the object to the player
+                    f32 reached;
                     if (self->substate1Duration == 0.0f) {
-                        w = 1.0f;
+                        reached = 1.0f;
                     } else {
-                        w = ClampRange((g_gameTime[0] - self->substateStartTime) / self->substate1Duration, 0.0f, 1.0f);
+                        reached = ClampRange((g_gameClock.time - self->substateStartTime) / self->substate1Duration, 0.0f, 1.0f);
                     }
-                    Vec4 blend;
-                    Vu0::Q(blend) = Vu0::MulXSum(Vu0::Q(self->v140), Vu0::Scalar(1.0f - w), Vu0::Q(((Collider*)g_player)->v140), Vu0::Scalar(w));
-                    DrawBeamBetweenPoints((PlacedObject*)self->beamObject, (PlacedObject*)a1, &blend, &(g_player)->v140, 10.0f, tmp.outerFade);
+                    Vec4 tail;
+                    Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(reached));
+                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)camera, &tail, &(g_player)->worldPos, SEQUENCED_BEAM_WIDTH, drawTransform.outerFade);
                 }
-                r = 0.1f;
-                scale.z = scale.y = r;
+                width = SEQUENCED_THINNEST;
+                scale.z = scale.y = width;
                 break;
-            case 2:
+            case SEQUENCED_SUBSTATE_GROW:
                 if (self->substate2Duration == 0.0f) {
-                    r = 1.0f;
+                    width = 1.0f;
                 } else {
-                    r = (g_gameTime[0] - self->substateStartTime) / self->substate2Duration;
-                    r = ClampRange(r, 0.1f, 1.0f);
+                    width = (g_gameClock.time - self->substateStartTime) / self->substate2Duration;
+                    width = ClampRange(width, SEQUENCED_THINNEST, 1.0f);
                 }
-                scale.z = scale.y = r;
+                scale.z = scale.y = width;
                 break;
             }
             break;
         }
         }
         if (self->state >= 0) {
-            if (self->state < 4) {
-                tgt = self;
-            } else if (self->state < 8) {
-                tgt = self->phaseObject;
+            if (self->state < TIMED_STATE_REPEAT_BEGIN) {
+                drawn = self;
+            } else if (self->state < TIMED_STATE_OFF) {
+                drawn = self->phaseObject;
             }
         }
-        BuildScaledTransformMatrix((f32*)&self->v140, (f32 (*)[4])&self->m110, (f32*)&scale, (f32 (*)[4])&tmp);
-        tgt->desc02()->m26(tgt, a1, &tmp);
+        BuildScaledTransformMatrix((f32*)&self->worldPos, (f32 (*)[4])&self->worldRot, (f32*)&scale, (f32 (*)[4])&drawTransform);
+        drawn->desc02()->queueModelParts(drawn, camera, &drawTransform);
     }
 }
 
+// Slot 56 of class 0x32: a sequenced object may contact anything.
 s32 TestSequencedObjectMayContact() { return 1; }
 
-// Whether a collider may be taken by a sequenced object: not one with bit 43 set, the active
-// switched collider, the object's own root or an excluded object (and its own flag clear).
-s32 IsSequencedObjectCandidate(TimedObject* self, Collider* other)
+// The filter of a sequenced object's box query: whether a collider stands between it and the
+// player. Not a part left out of queries, the body the player switched into, the object's own
+// body or one it ignores; and only with bit 32 of its flags clear.
+s32 IsSequencedObjectCandidate(TimedObject* self, Collider* collider)
 {
-    if ((other->flags538 & (1UL << 43)) != 0 || (void*)other->root == GetActiveSwitchedCollider() || other->root == self->root || IsObjectExcluded(self, other) != 0) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || (void*)collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
     }
-    s64 t = (s64)other->flagsHi;
-    return ((s32)t ^ 1) & 1;
+    s64 highFlags = collider->flagsHi;
+    return ((s32)highFlags & 1) == 0;
 }
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
-extern const Vec4 g_unitXVector;
-
-// Slot 72 of class 0x32: picks the state from the player's place (inside the object or not, and
-// which way it faces by the mode), writing 2 or 6 into state when nothing stands between.
+// Slot 72 of class 0x32, from the armed states: trips the object when it sees the player inside
+// it with nothing standing between them. A player immune to burns is ignored; invisible Sly is
+// never seen, a sneaking one only from behind his back (by which way the sneak faces), and one
+// in a barrel only while it moves.
 void ChooseSequencedObjectState(TimedObject* self, s32* state)
 {
-    Vec4 delta;
+    Vec4 toPlayer;
     Collider** list;
     s32 count;
     if (g_player == 0) {
         return;
     }
-    if (((s32 (*)(Player*, s32))((void**)g_player->desc)[79])(g_player, 2) != 0) {
+    if (g_player->desc06()->isImmuneToHit(g_player, HIT_KIND_BURN) != 0) {
         return;
     }
-    Player* pl = g_player;
-    if (IsPointInsideCollider(self, &pl->v140) == 0) {
+    Player* player = g_player;
+    if (IsPointInsideCollider(self, &player->worldPos) == 0) {
         return;
     }
-    if (pl == g_player && pl->state == 6) {
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pl->v140), Vu0::Q(self->v140));
-        delta.z = 0.0f;
-        Vu0::Q(delta) = Vu0::NormalizeOr(Vu0::Q(delta), Vu0::Q(g_unitXVector));
-        switch (g_player->targetMode) {
-        case 3:
+    if (player == g_player && player->state == PLAYER_STATE_CONTEXT) {
+        // The flat direction from the object to the player, against the way he faces
+        Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(self->worldPos));
+        toPlayer.z = 0.0f;
+        Vu0::Q(toPlayer) = Vu0::NormalizeOr(Vu0::Q(toPlayer), Vu0::Q(g_unitXVector));
+        switch (g_player->contextMode) {
+        case PLAYER_CONTEXT_MODE_INVISIBLE:
             return;
-        case 0:
-            if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->m110.r[0])))) {
+        case PLAYER_CONTEXT_MODE_SNEAK:
+            if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(toPlayer), Vu0::Q(g_player->worldRot.r[0])))) {
                 return;
             }
             break;
-        case 1:
-            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->m110.r[0]))) < 0.0f) {
+        case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(toPlayer), Vu0::Q(g_player->worldRot.r[0]))) < 0.0f) {
                 return;
             }
             break;
-        case 2:
-            if (g_player->subState == 0x10) {
+        case PLAYER_CONTEXT_MODE_BARREL:
+            if (g_player->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
                 return;
             }
             break;
         }
     }
+    // Trip when nothing stands between the object and the player
     PushBackMemoryMark();
-    Vec4* at = &pl->v140;
-    GatherCollidersInBox(self->world, 0, at, &self->root->v140, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
-    if (FindNearestSpanObject(1, &self->v140, at, count, list, 0) == 0) {
-        *state = self->repeating == 0 ? 2 : 6;
+    Vec4* playerPos = &player->worldPos;
+    GatherCollidersInBox(self->world, 0, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
+    if (FindNearestSpanObject(1, &self->worldPos, playerPos, count, list, 0) == 0) {
+        *state = self->repeating == 0 ? TIMED_STATE_TRIPPED : TIMED_STATE_REPEAT_TRIPPED;
     }
     PopBackMemoryMark();
 }
 
-// Sets whether the object repeats and enters state 5 (repeating) or 1.
-void SetSequencedObjectMode(SequencedObject* self, s32 value)
+// Slot 73 of class 0x32: sets whether the object repeats and arms it (repeat-armed when it does).
+void SetSequencedObjectMode(SequencedObject* self, s32 repeating)
 {
-    s32 m = 5;
-    self->repeating = value;
-    if (!value) {
-        m = 1;
+    s32 state = TIMED_STATE_REPEAT_ARMED;
+    self->repeating = repeating;
+    if (!repeating) {
+        state = TIMED_STATE_ARMED;
     }
-    self->desc30()->m4D(self, m);
+    self->desc30()->enterState(self, state);
 }
 
-// Asks a sequenced object to end: goes to state 3 (or 7 when it repeats) unless it is in state 8,
-// and remembers a trigger that fired less than 0.2 s ago as held.
+// Slot 74 of class 0x32: an object that is not off ends (repeat-ending when it repeats); a
+// trigger that fired just now keeps it off until the trigger lets go.
 void RequestSequencedObjectEnd(SequencedObject* self)
 {
-    if (self->state != 8) {
-        self->desc30()->m4D(self, self->repeating == 0 ? 3 : 7);
+    if (self->state != TIMED_STATE_OFF) {
+        self->desc30()->enterState(self, self->repeating == 0 ? TIMED_STATE_ENDING : TIMED_STATE_REPEAT_ENDING);
     }
-    StateTrigger* r = self->trigger;
-    if (r != 0) {
-        if (r->state == 1) {
-            if (__builtin_fabsf(g_gameTime[0] - r->stateTime) < 0.2f) {
-                self->triggerHeld = r->state;
+    StateTrigger* trigger = self->trigger;
+    if (trigger != 0) {
+        if (trigger->state == 1) {
+            if (__builtin_fabsf(g_gameClock.time - trigger->stateTime) < TIMED_TRIGGER_HOLD_TIME) {
+                self->triggerHeld = trigger->state;
             }
         }
     }
 }
 
-// Marks a sequenced object as repeating and sends it to state 3, unless it is in state 8.
-void FinishSequencedObject(SequencedObject* o)
+// Slot 75 of class 0x32: the first time, the object turns repeating and ends (unless off).
+void FinishSequencedObject(SequencedObject* self)
 {
-    if (o->repeating == 0) {
-        o->repeating = 1;
-        if (o->state != 8) {
-            o->desc30()->m4D(o, 3);
+    if (self->repeating == 0) {
+        self->repeating = 1;
+        if (self->state != TIMED_STATE_OFF) {
+            self->desc30()->enterState(self, TIMED_STATE_ENDING);
         }
     }
 }
 
-// State change of a sequenced object: leaving state 6 ends its substate, leaving 8 drops the held
-// trigger, entering 6 starts substate 0; then the common EnterTimedObjectState.
-void EnterSequencedObjectState(SequencedObject* self, s32 s)
+// Slot 77 of class 0x32: leaving repeat-tripped ends its substates, leaving off lets go of the
+// held trigger, entering repeat-tripped starts the shrink; then the common state change.
+void EnterSequencedObjectState(SequencedObject* self, s32 state)
 {
-    if (self->state != s) {
+    if (self->state != state) {
         switch (self->state) {
-        case -1: case 0: case 1: case 2: case 3: case 4: case 5: case 7:
+        case TIMED_STATE_NONE: case TIMED_STATE_BEGIN: case TIMED_STATE_ARMED: case TIMED_STATE_TRIPPED:
+        case TIMED_STATE_ENDING: case TIMED_STATE_REPEAT_BEGIN: case TIMED_STATE_REPEAT_ARMED: case TIMED_STATE_REPEAT_ENDING:
             break;
-        case 6:
-            EnterSequencedSubstate(self, -1);
+        case TIMED_STATE_REPEAT_TRIPPED:
+            EnterSequencedSubstate(self, SEQUENCED_SUBSTATE_NONE);
             break;
-        case 8:
+        case TIMED_STATE_OFF:
             self->triggerHeld = 0;
             break;
         }
-        switch (s) {
-        case 6:
-            EnterSequencedSubstate(self, 0);
+        switch (state) {
+        case TIMED_STATE_REPEAT_TRIPPED:
+            EnterSequencedSubstate(self, SEQUENCED_SUBSTATE_SHRINK);
             break;
-        case 0: case 1: case 2: case 3: case 4: case 5: case 7: case 8:
+        case TIMED_STATE_BEGIN: case TIMED_STATE_ARMED: case TIMED_STATE_TRIPPED: case TIMED_STATE_ENDING:
+        case TIMED_STATE_REPEAT_BEGIN: case TIMED_STATE_REPEAT_ARMED: case TIMED_STATE_REPEAT_ENDING: case TIMED_STATE_OFF:
             break;
         }
-        EnterTimedObjectState(self, s);
+        EnterTimedObjectState(self, state);
     }
 }
 
-// Switches the sequenced object's substate (state 6's parts: 0 waiting, 1 the beam, 2 the end):
-// leaving 1 stops its sound; entering 0 or 2 sets the aim attachment's mode to 4 or 0, entering 1
-// starts sound 0x1B; records the time.
-void EnterSequencedSubstate(SequencedObject* self, s32 arg)
+// Switches the sequenced object's substate and records when: the beam's sound stops when the
+// beam ends and starts with it; the shrink sets the aim attachment's near key to 4 and growing
+// back clears it [inference: the object turns to aim at the player while it fires].
+void EnterSequencedSubstate(SequencedObject* self, s32 substate)
 {
-    if (self->state5D8 == arg) return;
-    switch (self->state5D8) {
-    case -1:
+    if (self->substate == substate) return;
+    switch (self->substate) {
+    case SEQUENCED_SUBSTATE_NONE:
         break;
-    case 0:
+    case SEQUENCED_SUBSTATE_SHRINK:
         break;
-    case 1:
-        StopSoundRecord((PlayingSound*)self->sound, 0);
+    case SEQUENCED_SUBSTATE_BEAM:
+        StopSoundRecord(self->sound, 0);
         break;
-    case 2:
-        break;
-    }
-    switch (arg) {
-    case -1:
-        break;
-    case 0:
-        if (self->aimAttachment != 0) {
-            ((TimedAimRecord*)self->aimAttachment)->f44 = 4;
-        }
-        break;
-    case 1:
-        StartSoundEffect(0x1B, (PlayingSound**)&self->sound, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        break;
-    case 2:
-        if (self->aimAttachment != 0) {
-            ((TimedAimRecord*)self->aimAttachment)->f44 = 0;
-        }
+    case SEQUENCED_SUBSTATE_GROW:
         break;
     }
-    self->state5D8 = arg;
-    self->substateStartTime = g_gameTime[0];
+    switch (substate) {
+    case SEQUENCED_SUBSTATE_NONE:
+        break;
+    case SEQUENCED_SUBSTATE_SHRINK:
+        if (self->aimAttachment != 0) {
+            ((TimedAimRecord*)self->aimAttachment)->nearKey = 4;
+        }
+        break;
+    case SEQUENCED_SUBSTATE_BEAM:
+        StartSoundEffect(TIMED_SOUND_SEQUENCED_BEAM, (PlayingSound**)&self->sound, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        break;
+    case SEQUENCED_SUBSTATE_GROW:
+        if (self->aimAttachment != 0) {
+            ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
+        }
+        break;
+    }
+    self->substate = substate;
+    self->substateStartTime = g_gameClock.time;
 }
 
-// Initialiser of the blink object: the timed object's, with its animation ranges and frame
-// unset (-1).
+// Initializer of the blink object: the timed object's, with its three frame ranges and its
+// blink frame unset (-1).
 void InitBlinkObject(BlinkObject* self)
 {
     InitTimedObject(self);
@@ -1249,25 +1230,26 @@ void InitBlinkObject(BlinkObject* self)
     self->blinkFrame = -1;
 }
 
-// Start of a blink object: finds its blink element (the first of kind 1 with f14 set) and enters
-// its initial state.
+// Slot 16 of class 0x33, at start: takes the first of its animators that runs through frames
+// (with its record bound) as the one it animates, and enters its initial state.
 void SetupBlinkObject(BlinkObject* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->elemCount; i++) {
-        PlacedObjectElement* it = self->elems[i];
-        if (it->kind == 1 && it->f14 != 0) {
-            self->blinkElem = it;
+        CursorAnimator* animator = (CursorAnimator*)self->elems[i];
+        if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.record != 0) {
+            self->blinkAnimator = animator;
             break;
         }
     }
-    self->desc30()->m4D(self, self->initialState);
+    self->desc30()->enterState(self, self->initialState);
 }
 
-// Per-frame state update of the blink object: moves between begin, active, blink (3 and 7) and end
-// states by their durations (active turns to blink after blinkDuration if not negative), lets
-// method 0x48 change the state, restarts after restartDelay when the trigger is not held, passes
-// the state to method 0x4D and sets the frame.
+// Slot 17 of class 0x33, every frame: steps the state machine and shows the state's frame.
+// Begin turns armed after beginDuration; armed turns ending (where it blinks) after
+// blinkDuration unless that is negative, and asks the class otherwise
+// (ChooseBlinkObjectState); ending turns off after endDuration; off begins again after
+// restartDelay once the trigger is not held.
 void UpdateBlinkObject(BlinkObject* self, f32 dt)
 {
     s32 state;
@@ -1275,244 +1257,228 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
     UpdateTimedObject(self, dt);
     state = self->state;
     switch (state) {
-    case 0:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) {
-            state = 1;
+    case TIMED_STATE_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+            state = TIMED_STATE_ARMED;
         }
         break;
-    case 1:
+    case TIMED_STATE_ARMED:
         if (0.0f <= self->blinkDuration) {
-            if (self->blinkDuration < g_gameTime[0] - self->stateStartTime) {
-                state = 3;
+            if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
+                state = TIMED_STATE_ENDING;
                 break;
             }
         }
-        if (self->desc30()->m48 != 0) {
-            self->desc30()->m48(self, &state);
+        ChooseNextTimedState(self, &state);
+        break;
+    case TIMED_STATE_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+            state = TIMED_STATE_OFF;
         }
         break;
-    case 3:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) {
-            state = 8;
+    case TIMED_STATE_REPEAT_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+            state = TIMED_STATE_REPEAT_ARMED;
         }
         break;
-    case 4:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) {
-            state = 5;
-        }
-        break;
-    case 5:
+    case TIMED_STATE_REPEAT_ARMED:
         if (0.0f <= self->blinkDuration) {
-            if (self->blinkDuration < g_gameTime[0] - self->stateStartTime) {
-                state = 7;
+            if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
+                state = TIMED_STATE_REPEAT_ENDING;
                 break;
             }
         }
-        if (self->desc30()->m48 != 0) {
-            self->desc30()->m48(self, &state);
+        ChooseNextTimedState(self, &state);
+        break;
+    case TIMED_STATE_REPEAT_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+            state = TIMED_STATE_OFF;
         }
         break;
-    case 7:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) {
-            state = 8;
-        }
-        break;
-    case 8:
+    case TIMED_STATE_OFF:
         if (self->triggerHeld == 0) {
-            if (self->restartDelay < g_gameTime[0] - self->stateStartTime) {
+            if (self->restartDelay < g_gameClock.time - self->stateStartTime) {
                 switch (self->repeating) {
                 case 0:
-                    state = 0;
+                    state = TIMED_STATE_BEGIN;
                     break;
                 case 1:
-                    state = 4;
+                    state = TIMED_STATE_REPEAT_BEGIN;
                     break;
                 }
             }
         }
         break;
     }
-    self->desc30()->m4D(self, state);
+    self->desc30()->enterState(self, state);
     SetBlinkObjectFrame(self);
 }
 
-struct TouchQuery;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// The 0x40-byte request frame FindNodeForQuery is handed for an object that is not the player:
-// the object, what touched it, where that is and the direction (the unit z).
-struct TouchQuery {
-    void Init(BlinkObject* s, Collider* o, const Vec4* k);
-    void* self;
-    void* tgt;
-    s32 pad8[6];
-    Vec4 q20;
-    Vec4 q30;
-};
-
-inline void TouchQuery::Init(BlinkObject* s, Collider* o, const Vec4* k)
+// The event a blinking object sends an object other than the player that touched it: itself as
+// source, the toucher as target at its position, and the unit z as velocity.
+inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* blinker, Collider* toucher, const Vec4* velocity)
 {
-    FillMemory(this, 0, 0x40);
-    tgt = o;
-    self = s;
-    q20 = o->v140;
-    q30 = *k;
+    FillMemory(ev, 0, sizeof(ObjectEvent));
+    ev->target = toucher;
+    ev->source = blinker;
+    ev->pos = toucher->worldPos;
+    ev->velocity = *velocity;
 }
 
-
-// Looks through the owner's contacts for those whose part is this object and whose other body is
-// accepted by its accept lists; unless it is resuming, sets the new state to 2 (or 6 when
-// repeating) and, for those states, notifies the player (and stops the track player when it
-// accepts) or sends a touch query for another object.
-void ChooseBlinkObjectState(BlinkObject* self, s32* out)
+// Slot 72 of class 0x33, from the armed states: for each contact of the object's body in which
+// this object is the touched part and the other body is one it accepts, trips the object (unless
+// it already did: it stays armed, EnterBlinkObjectState) and, in the repeating states, shocks
+// the player (stopping the track it rides) or sends any other toucher an event.
+void ChooseBlinkObjectState(BlinkObject* self, s32* state)
 {
-    OwnerMessage buf;
-    TouchQuery req;
-    Collider* owner = (Collider*)self->root;
-    s32 lastSide = 1;       // a contact has two ends: end[lastSide - x] is the other one
-    ContactRow03* l = owner->contacts->head;
-    if (l != 0) {
+    HitRequest shock;
+    ObjectEvent touch;
+    Collider* body = (Collider*)self->root;
+    s32 lastSide = 1;       // a contact has two ends: end[lastSide - side] is the other one
+    ContactRow* row = body->contacts->head;
+    if (row != 0) {
         do {
-            BodyContact* n = l->head;
-            if (n != 0) {
+            BodyContact* contact = row->head;
+            if (contact != 0) {
                 do {
-                    s32 x = owner != n->end[0].body;
-                    ContactEnd03* b = &n->end[lastSide - x];
-                    ContactEnd03* a = &n->end[x];
-                    Collider* o = b->body;
-                    if (a->part == self && IsObjectInAcceptLists(self, o) != 0) {
+                    s32 side = body != contact->end[0].body;
+                    ContactEnd* other = &contact->end[lastSide - side];
+                    ContactEnd* own = &contact->end[side];
+                    Collider* toucher = other->body;
+                    if (own->part == self && IsObjectInAcceptLists(self, toucher) != 0) {
                         if (self->resuming == 0) {
-                            *out = self->repeating == 0 ? 2 : 6;
+                            *state = self->repeating == 0 ? TIMED_STATE_TRIPPED : TIMED_STATE_REPEAT_TRIPPED;
                         }
-                        if ((u32)(*out - 5) < 2) {
-                            if (o == g_player) {
-                                InitOwnerMessage(&buf, 1, self);
-                                if (g_player->desc05()->m4C(g_player, &buf) != 0) {
+                        if (*state == TIMED_STATE_REPEAT_ARMED || *state == TIMED_STATE_REPEAT_TRIPPED) {
+                            if (toucher == g_player) {
+                                InitHitRequest(&shock, HIT_KIND_SHOCK, self);
+                                if (g_player->desc05()->applyHit(g_player, &shock) != 0) {
                                     StopTrackPlayer(self);
                                 }
                             } else {
-                                req.Init(self, o, &g_unitZVector);
-                                FindNodeForQuery((NodeQuery*)&req, 0, 0);
+                                InitTouchEvent(&touch, self, toucher, &g_unitZVector);
+                                DeliverObjectEvent(&touch, 0, 0);
                             }
                         }
                     }
-                    n = n->next;
-                } while (n != 0);
+                    contact = contact->next;
+                } while (contact != 0);
             }
-            l = l->next;
-        } while (l != 0);
+            row = row->next;
+        } while (row != 0);
     }
 }
 
-// Sets whether the object repeats and enters state 5 (repeating) or 1.
-void SetBlinkObjectMode(BlinkObject* self, s32 mode)
+// Slot 73 of class 0x33: sets whether the object repeats and arms it (repeat-armed when it does).
+void SetBlinkObjectMode(BlinkObject* self, s32 repeating)
 {
-    self->repeating = mode;
-    self->desc30()->m4D(self, mode == 0 ? 1 : 5);
+    self->repeating = repeating;
+    self->desc30()->enterState(self, repeating == 0 ? TIMED_STATE_ARMED : TIMED_STATE_REPEAT_ARMED);
 }
 
-// Same as RequestSequencedObjectEnd, for a blink object.
+// Slot 74 of class 0x33: the same as RequestSequencedObjectEnd, for a blink object.
 void RequestBlinkObjectEnd(BlinkObject* self)
 {
-    if (self->state != 8) {
-        self->desc30()->m4D(self, self->repeating == 0 ? 3 : 7);
+    if (self->state != TIMED_STATE_OFF) {
+        self->desc30()->enterState(self, self->repeating == 0 ? TIMED_STATE_ENDING : TIMED_STATE_REPEAT_ENDING);
     }
-    StateTrigger* r = self->trigger;
-    if (r != 0) {
-        if (r->state == 1) {
-            if (__builtin_fabsf(g_gameTime[0] - r->stateTime) < 0.2f) {
-                self->triggerHeld = r->state;
+    StateTrigger* trigger = self->trigger;
+    if (trigger != 0) {
+        if (trigger->state == 1) {
+            if (__builtin_fabsf(g_gameClock.time - trigger->stateTime) < TIMED_TRIGGER_HOLD_TIME) {
+                self->triggerHeld = trigger->state;
             }
         }
     }
 }
 
-// Marks a blink object as repeating; with a negative blink duration it also leaves state 1 for 3
-// or state 5 for 7.
+// Slot 75 of class 0x33: the object turns repeating; one without a blink time of its own (a
+// negative blinkDuration) now leaves its armed state for the ending.
 void FinishBlinkObject(BlinkObject* self)
 {
     self->repeating = 1;
     if (self->blinkDuration < 0.0f) {
         self->resuming = 0;
         switch (self->state) {
-        case 1:
-            self->desc30()->m4D(self, 3);
+        case TIMED_STATE_ARMED:
+            self->desc30()->enterState(self, TIMED_STATE_ENDING);
             break;
-        case 5:
-            self->desc30()->m4D(self, 7);
+        case TIMED_STATE_REPEAT_ARMED:
+            self->desc30()->enterState(self, TIMED_STATE_REPEAT_ENDING);
             break;
         }
     }
 }
 
-// Enters a new state of the blink object (nothing if unchanged): leaving 1 or 5 it stops the sound
-// and saves the start time, leaving 8 clears the trigger; entering 1 or 5 starts its sound (15 or
-// 27), and 2 or 6 mark it as resuming, in which case the state becomes 1 or 5 with the saved start
-// time.
-void EnterBlinkObjectState(BlinkObject* self, s32 n)
+// Slot 77 of class 0x33: leaving an armed state stops its sound and keeps its start time;
+// leaving off lets go of the trigger and the trip. The armed states start their sound. A trip
+// marks the object as tripped (resuming) and then puts it straight back into the armed state it
+// came from, with that state's start time, so that its timing goes on.
+void EnterBlinkObjectState(BlinkObject* self, s32 state)
 {
-    if (self->state == n) return;
+    if (self->state == state) return;
     switch (self->state) {
-    case 1:
-    case 5:
-        StopSoundRecord((PlayingSound*)self->sound, 0);
+    case TIMED_STATE_ARMED:
+    case TIMED_STATE_REPEAT_ARMED:
+        StopSoundRecord(self->sound, 0);
         self->savedStartTime = self->stateStartTime;
         break;
-    case 8:
+    case TIMED_STATE_OFF:
         self->triggerHeld = 0;
         self->resuming = 0;
         break;
     }
-    switch (n) {
-    case 1:
-        StartSoundEffect(15, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    switch (state) {
+    case TIMED_STATE_ARMED:
+        StartSoundEffect(TIMED_SOUND_BLINK_ARMED, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
-    case 2:
-    case 6:
+    case TIMED_STATE_TRIPPED:
+    case TIMED_STATE_REPEAT_TRIPPED:
         self->resuming = 1;
         break;
-    case 3:
-    case 4:
-    case 7:
+    case TIMED_STATE_ENDING:
+    case TIMED_STATE_REPEAT_BEGIN:
+    case TIMED_STATE_REPEAT_ENDING:
         break;
-    case 5:
-        StartSoundEffect(27, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case TIMED_STATE_REPEAT_ARMED:
+        StartSoundEffect(TIMED_SOUND_BLINK_REPEAT_ARMED, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
     }
-    EnterTimedObjectState(self, n);
-    if (self->resuming != 0 && (n == 2 || n == 6)) {
-        self->state = (n == 2) ? 1 : 5;
+    EnterTimedObjectState(self, state);
+    if (self->resuming != 0 && (state == TIMED_STATE_TRIPPED || state == TIMED_STATE_REPEAT_TRIPPED)) {
+        self->state = (state == TIMED_STATE_TRIPPED) ? TIMED_STATE_ARMED : TIMED_STATE_REPEAT_ARMED;
         self->stateStartTime = self->savedStartTime;
     }
 }
 
-// Chooses the frame of the blink object's element from its state: one of the three animation ranges
-// (A for states 0, 4 and 8, B for 1, C for 5), looping or ping-ponging over its duration; in states
-// 3 and 7 it blinks, alternating at blinkRate per second between the range and the fixed
-// blinkFrame.
+// Shows the frame of the object's element for its state: range A in begin and off, B while
+// armed, C while repeat-armed, stepped over the range's time from when the state began. The
+// endings blink, blinkRate times a second, between the fixed blinkFrame and the armed state's
+// range (timed from when that state began).
 void SetBlinkObjectFrame(BlinkObject* self)
 {
     s32 first, last, mode, frame;
     f32 duration, start;
 
     switch (self->state) {
-    case 0:
-    case 4:
-    case 8:
+    case TIMED_STATE_BEGIN:
+    case TIMED_STATE_REPEAT_BEGIN:
+    case TIMED_STATE_OFF:
         first = self->animA.first;
         last = self->animA.last;
         duration = self->animA.duration;
         mode = self->animA.mode;
         start = self->stateStartTime;
         break;
-    case 1:
+    case TIMED_STATE_ARMED:
         first = self->animB.first;
         last = self->animB.last;
         duration = self->animB.duration;
         mode = self->animB.mode;
         start = self->stateStartTime;
         break;
-    case 3:
-        frame = (s32)((g_gameTime[0] - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
+    case TIMED_STATE_ENDING:
+        frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
             first = self->animB.first;
             last = self->animB.last;
@@ -1524,8 +1490,8 @@ void SetBlinkObjectFrame(BlinkObject* self)
             last = first;
         }
         break;
-    case 7:
-        frame = (s32)((g_gameTime[0] - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
+    case TIMED_STATE_REPEAT_ENDING:
+        frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
             first = self->animC.first;
             last = self->animC.last;
@@ -1537,7 +1503,7 @@ void SetBlinkObjectFrame(BlinkObject* self)
             last = first;
         }
         break;
-    case 5:
+    case TIMED_STATE_REPEAT_ARMED:
         first = self->animC.first;
         last = self->animC.last;
         duration = self->animC.duration;
@@ -1546,24 +1512,25 @@ void SetBlinkObjectFrame(BlinkObject* self)
         break;
     }
 
+    // Step through the range over its duration: around and around, or forth and back (where a
+    // period of 2 * count - 2 steps visits the ends once)
     s32 count = last - first + 1;
     if (count == 1 || duration <= 0.0f) {
         frame = first;
     } else {
         switch (mode) {
-        case 0:
-            frame = (s32)((g_gameTime[0] - start) / (duration / (f32)count)) % count;
+        case FRAME_RANGE_LOOP:
+            frame = (s32)((g_gameClock.time - start) / (duration / (f32)count)) % count;
             break;
-        case 1: {
+        case FRAME_RANGE_PING_PONG: {
             s32 period = count * 2 - 2;
-            frame = (s32)((g_gameTime[0] - start) / (duration / (f32)period)) % period;
+            frame = (s32)((g_gameClock.time - start) / (duration / (f32)period)) % period;
             if (frame >= count)
-                frame -= (frame - count + 1) * 2;
+                frame -= (frame - count + 1) * 2;   // on the way back
             break;
         }
         }
         frame += first;
     }
-    // the cursor at 0x10 of the element overlaps PlacedObjectElement::f14 (no field of PlacedObjectElement covers it)
-    SetCursorFrame((AnimCursor*)((u8*)self->blinkElem + 0x10), frame);
+    SetCursorFrame(&self->blinkAnimator->cursor, frame);
 }

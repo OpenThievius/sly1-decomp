@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x54 (descriptor D_0021C4C8, 0x2E0 bytes), a camera-positioned object: a placed object
+// Class 0x54 (descriptor g_cameraPositionedObjectClass, 0x2E0 bytes), a camera-positioned object: a placed object
 // that each update moves itself to the camera's position (MoveObjectToCamera), keeping its own
 // height unless its one field of its own, at 0x2D0, is set. Written for this project from what
 // retail's code does (config/us/classes.tsv).
@@ -20,6 +20,6 @@ typedef char check_CameraPositionedObject[sizeof(CameraPositionedObject) == 0x2E
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void StartCameraPositionedObject(CameraPositionedObject* self);   // 0x54 slot 16
-void MoveObjectToCamera(CameraPositionedObject* self, f32 dt);   // 0x54 slot 17
+void MoveObjectToCamera(CameraPositionedObject* self, f32 dt);    // 0x54 slot 17
 
 #endif

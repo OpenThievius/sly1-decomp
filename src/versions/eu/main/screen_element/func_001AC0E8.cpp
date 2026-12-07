@@ -1,112 +1,72 @@
-
-struct PacketWriter;
 // SPDX-License-Identifier: CC0-1.0
-// PAL: draws a gauge box (dark frame, a bar fading from red to grey), then one glyph over it that shakes while the timer runs.
+#include "pal_screen_element.h"
+// PAL: draws a gauge box (dark frame, a bar fading from red to gray), then the gauge's letter over
+// it that shakes while the timer runs; the fields sit 0x310 later and the layout has a fourth word
+// (func_eu_001374E0).
 
-struct Rgba_eu_1ACEE0 { u8 c[4]; };
-struct Rect_eu_1ACEE0 { f32 x; f32 y; f32 w; f32 h; s32 f10; s32 f14; s32 f18; s32 f1C; };
-struct VEnt_eu_1ACEE0 { s16 delta; s16 index; void (*fn)(void* self, f32 x, f32 y, s32 a, s32 b, void* c); };
-struct Text_eu_1ACEE0 { u8 pad[0x4C]; VEnt_eu_1ACEE0* vtbl; };
-struct Self_eu_1ACEE0 {
-    u8 pad0[4]; Text_eu_1ACEE0* text;
-    u8 pad1[0x51C - 8]; f32 f51C;
-    u8 pad2[0x52C - 0x520]; f32 f52C; f32 f530;
-    u8 pad3[0x57C - 0x534]; u8 f57C;
-    u8 pad4[0x584 - 0x57D]; f32 f584; f32 f588; f32 f58C; f32 f590; f32 f594; f32 f598; f32 f59C; f32 f5A0; f32 f5A4;
-};
-struct Q3_eu_1ACEE0;
-struct Clock_eu_1ACEE0 { f32 f0; f32 f4; f32 f8; f32 fC; f32 f10; };
-struct Col_eu_1ACEE0 { s32 v[4]; };
+void SetTextLayoutVerticalPlacement(PalTextBoxLayout* layout, s32 flag);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
-extern Q3_eu_1ACEE0 D_eu_0027DB10;
-
-void SetTextLayoutVerticalPlacement(Rect_eu_1ACEE0* out, s32 flag);
-void WriteColoredSpritePacket(s32 r, s32 g, s32 b, s32 a, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* p);
-void PushFontScale(Text_eu_1ACEE0* handle, f32 a, f32 b);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
-void PopFontScale(Text_eu_1ACEE0* handle);
-f32 Sine(f32 x);
-extern "C" f32 Cosine(f32 x);
-
-struct Lerp_eu_1ACEE0 {
-    static u8 Of(s32 a, s32 b, f32 t)
-    {
-        if (a == b) return b;
-        if (a < b) return a + (s32)(t * ((f32)b + 0.999f - (f32)a));
-        return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
-    }
-};
-
-struct LerpRgba_eu_1ACEE0 {
-    static void Do(Rgba_eu_1ACEE0* out, Rgba_eu_1ACEE0* a, Rgba_eu_1ACEE0* b, f32 t)
-    {
-        Rgba_eu_1ACEE0 r;
-        r.c[0] = Lerp_eu_1ACEE0::Of(a->c[0], b->c[0], t);
-        r.c[1] = Lerp_eu_1ACEE0::Of(a->c[1], b->c[1], t);
-        r.c[2] = Lerp_eu_1ACEE0::Of(a->c[2], b->c[2], t);
-        r.c[3] = Lerp_eu_1ACEE0::Of(a->c[3], b->c[3], t);
-        *out = r;
-    }
-};
-
-void DrawGauge(Self_eu_1ACEE0* self)
+void DrawGauge(PalGaugeBar* self)
 {
-    Rect_eu_1ACEE0 out;
-    f32 t = 0.0f;
-    s32 flag = 0;
-    if (self->f58C != t) {
-        f32 d = ((Clock_eu_1ACEE0*)&g_gameClock)->f4 - self->f58C;
-        if (d < 0.5f) t = 1.0f - (d + d);
-        flag = d < 0.75f;
+    PalTextBoxLayout layout;
+    // For a moment after a change the fill flashes and the letter shakes
+    f32 flash = 0.0f;  // 1 at the change, falling to 0 over half a second
+    s32 shaking = 0;
+    if (self->changedAt != flash) {
+        f32 sinceChange = g_gameClock.time - self->changedAt;
+        if (sinceChange < 0.5f) flash = 1.0f - (sinceChange + sinceChange);
+        shaking = sinceChange < 0.75f;
     }
-    u32 grey = 0xFF808080;
-    self->f584 = ApproachValueWithRamp(self->f584, self->f588, ((Clock_eu_1ACEE0*)&g_gameClock)->f8, (RampProfile*)&D_eu_0027DB10, 0);
-    f32 y = self->f59C;
-    f32 h = self->f584 * y;
-    y -= h;
-    f32 w = self->f598;
-    ((TextBoxLayout*)&out)->Pos(self->f52C + self->f590, self->f530 + self->f594);
-    ((TextBoxLayout*)&out)->Size(w, y);
+    u32 gray = 0xFF808080;
+    // The dark bar, then the fill rising from its bottom, flashing from red to gray
+    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, 0);
+    f32 emptyHeight = self->barH;
+    f32 fillHeight = self->fill * emptyHeight;
+    emptyHeight -= fillHeight;
+    f32 barWidth = self->barW;
+    layout.Pos(self->x + self->barX, self->y + self->barY);
+    layout.Size(barWidth, emptyHeight);
     {
-        Col_eu_1ACEE0 tmp;
-        tmp.v[0] = grey;
-        ((TextBoxLayout*)&out)->Color((s32*)&tmp);
+        Quad4 colorWord;
+        colorWord.w[0] = gray;
+        layout.Color(colorWord.w);
     }
-    ((TextBoxLayout*)&out)->SetF14(0);
-    ((TextBoxLayout*)&out)->SetF18(0);
-    SetTextLayoutVerticalPlacement(&out, 0);
+    layout.SetHorizontalAlign(0);
+    layout.SetVerticalAlign(0);
+    SetTextLayoutVerticalPlacement(&layout, 0);
     {
-    Rgba_eu_1ACEE0 col;
-    col.c[0] = 0x20; col.c[1] = 0x20; col.c[2] = 0x20; col.c[3] = 0xC0;
-    WriteColoredSpritePacket(0x20, 0x20, 0x20, 0xC0, out.x, out.y, out.x + out.w, out.y + out.h, (PacketWriter*)&g_gsPacketWriter);
+    Rgba4 fillColor;
+    fillColor.r = 0x20; fillColor.g = 0x20; fillColor.b = 0x20; fillColor.a = 0xC0;
+    WriteColoredSpritePacket(0x20, 0x20, 0x20, 0xC0, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
     {
-        out.x = self->f52C + self->f590;
-        out.y = self->f530 + self->f594 + y;
-        out.w = self->f598;
-        out.h = h;
-        Rgba_eu_1ACEE0 a, b;
-        a.c[0] = 0x60; a.c[1] = 0; a.c[2] = 0; a.c[3] = 0xC0;
-        b.c[0] = 0xC0; b.c[1] = 0xC0; b.c[2] = 0xC0; b.c[3] = 0xFF;
-        LerpRgba_eu_1ACEE0::Do(&col, &a, &b, t);
+        layout.x = self->x + self->barX;
+        layout.y = self->y + self->barY + emptyHeight;
+        layout.w = self->barW;
+        layout.h = fillHeight;
+        Rgba4 settled, flashed;
+        settled.r = 0x60; settled.g = 0; settled.b = 0; settled.a = 0xC0;
+        flashed.r = 0xC0; flashed.g = 0xC0; flashed.b = 0xC0; flashed.a = 0xFF;
+        LerpRgba4::Do(&fillColor, &settled, &flashed, flash);
     }
-    WriteColoredSpritePacket(col.c[0], col.c[1], col.c[2], col.c[3], out.x, out.y, out.x + out.w, out.y + out.h, (PacketWriter*)&g_gsPacketWriter);
+    WriteColoredSpritePacket(fillColor.r, fillColor.g, fillColor.b, fillColor.a, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
     }
-    PushFontScale(self->text, self->f51C, self->f51C);
-    VEnt_eu_1ACEE0* ve = &self->text->vtbl[8];
-    ve->fn((u8*)self->text + ve->delta, self->f52C, self->f530, 0x7A, out.f10, (u8*)&g_gsPacketWriter);
+    // The gauge's icon, then its letter, shaking after a change
+    PushFontScale(self->font, self->scale, self->scale);
+    self->font->DrawTurned(self->x, self->y, GAUGE_GLYPH_ICON, layout.color.value, &g_gsPacketWriter);
     f32 dx = 0.0f;
     f32 dy = dx;
-    if (flag) {
-        dx = Sine(((Clock_eu_1ACEE0*)&g_gameClock)->f10 * 40.0f) * 8.0f;
-        dy = Cosine(((Clock_eu_1ACEE0*)&g_gameClock)->f10 * 15.0f) * 4.0f;
+    if (shaking) {
+        dx = Sine(g_gameClock.elapsed * 40.0f) * 8.0f;
+        dy = Cosine(g_gameClock.elapsed * 15.0f) * 4.0f;
     }
-    out.x = self->f52C + self->f5A0 + dx;
-    out.y = self->f530 + self->f5A4 + dy;
-    out.w = 0.0f;
-    out.h = 0.0f;
-    out.f18 = 1;
-    out.f1C = 1;
-    char str[2] = { self->f57C + 0x72, 0 };
-    DrawFontString((Font*)self->text, str, (StringLayout*)&out, 0, (PacketWriter*)&g_gsPacketWriter);
-    PopFontScale(self->text);
+    layout.x = self->x + self->letterX + dx;
+    layout.y = self->y + self->letterY + dy;
+    layout.w = 0.0f;
+    layout.h = 0.0f;
+    layout.verticalAlign = TEXT_ALIGN_CENTER;
+    layout.palVerticalAlign = TEXT_ALIGN_CENTER;
+    char letter[2] = { self->letter + GAUGE_GLYPH_FIRST_LETTER, 0 };
+    DrawFontString(self->font, letter, &layout, 0, &g_gsPacketWriter);
+    PopFontScale(self->font);
 }

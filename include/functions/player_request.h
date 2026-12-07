@@ -6,47 +6,45 @@
 
 #include "common.h"
 
-struct BlendAnimationView;
 struct BlendSlot;
 struct DeferredRequest;
+struct HitRequest;
 struct PlacedObject;
 struct Player;
 struct PlayerBlendItem;
-struct PlayerMessageRecord;
 struct Point2;
 struct RingAnchor;
 struct RingEntry;
 struct RingParams;
-struct TurnBlendRecords;
+struct RuntimeAnimation;
 struct TurningCollider;
 struct Vec4;
-struct WeightedRow;
 
-void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView** out);
-void SumBlendEntryVectors(s32 n, WeightedRow* rows, f32* scale, Vec4* out);
+void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation** out);
+void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, f32* scale, Vec4* out);
 s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
-s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...);
-void UpdateSixEntryBlendWeights(TurningCollider* p, void* e, BlendAnimationView* g, void* a3);
-void SetPlayerBlendWeights(f32 f12, f32 f13, TurningCollider* a0, TurnBlendRecords* a1, BlendAnimationView* a2);
-void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimationView** gr);
-void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimationView* gr);
-void SetPlayerVelocityFromHeading(Player* self, const Vec4* basis, BlendAnimationView* blend, f32 heading, f32 speed);
+s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, ...);
+void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend, void* player);
+void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend);
+void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnimation** out);
+void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, RuntimeAnimation* blend);
+void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, RuntimeAnimation* blend, f32 heading, f32 speed);
 void ResolvePlayerTableObjects(Player* self);
-void StepPlayerRequestState(Player* self);
-void UpdatePlayerRequestSubState(Player* self);
+void StepPlayerHurt(Player* self);
+void UpdatePlayerHurt(Player* self);
 void SetPlayerCallback(Player* self, void (*value)(Player* self));
 void RunPlayerCallback(Player* self);
-s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg);
-void ContinuePlayerRequestKind0(Player* self);
-void ContinuePlayerRequestKind6(Player* self);
-void ContinuePlayerSubState2A(Player* self);
-void ContinuePlayerRequestKind1Or2(Player* self);
-s32 IsPlayerRequestBlocked(Player* self, s32 n);
-void EndPlayerRequestState(void* self);
+s32 ApplyHitToPlayer(Player* self, HitRequest* msg);
+void ContinueAfterPlayerKnockback(Player* self);
+void ContinueAfterPlayerKnockdown(Player* self);
+void RecoverPlayerOrDie(Player* self);
+void RestorePlayerMotionAfterHold(Player* self);
+s32 IsPlayerImmuneToHit(Player* self, s32 kind);
+void FinishPlayerDeath(void* self);
 s32 CompareSortedTargets(RingEntry* a, RingEntry* b);
 void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
-void DrawPlayerMarkerRing1(DeferredRequest* request);
-void DrawPlayerMarkerRing2(DeferredRequest* request);
-void DrawPlayerMarkerRing3(DeferredRequest* request);
+void DrawPlayerShockRing(DeferredRequest* request);
+void DrawPlayerBurnRing(DeferredRequest* request);
+void DrawPlayerElectricRollRing(DeferredRequest* request);
 
 #endif

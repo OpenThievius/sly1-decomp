@@ -1,17 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: thread body that loops forever, stepping the frame state and running a three-phase update, with every third pass skipping the final one.
-struct Glob_eu_18EBE8 {
-    u8 pad0[0x128];
-    void* uploadPacket;     // 0x128: the GS packet that uploads a picture
-    void* drawPacket;       // 0x12C: the GS packet that draws it
-    u8 pad130[0x144 - 0x130];
-    s32 f144;
-    volatile s32 f148;  // state word another thread reads
-};
-
-extern Glob_eu_18EBE8 D_eu_0026AC60;
+// The decode thread's loop (RunMovieDecodeThread in movie_player.cpp). PAL: the thread counts its
+// pictures and shows a picture for a second frame on two pictures of every three only: 25
+// pictures a second become 50 frames as 2, 2, 1 [inference: the movies run at 25 pictures].
 struct DmaChannel;
-extern DmaChannel* D_eu_0026321C;
+extern DmaChannel* g_gifChannel;
 extern "C" s32 AwaitSemaphore(s32 sema);
 void SendGsPacketAndWait(DmaChannel* channel, void* b);
 void ApplyPendingDisplayFlip(void);
@@ -19,20 +11,20 @@ void FlipDisplayFrame(void);
 
 void RunMovieDecodeThread(void)
 {
-    s32 i = 0;
-    Glob_eu_18EBE8* g = &D_eu_0026AC60;
+    s32 pictures = 0;
+    MoviePlayer* player = &g_moviePlayer;
     for (;;) {
-        i++;
-        g->f148 = 0;
-        AwaitSemaphore(g->f144);
-        g->f148 = 1;
-        SendGsPacketAndWait(D_eu_0026321C, g->uploadPacket);
-        g->f148 = 2;
+        pictures++;
+        player->threadStep = MOVIE_THREAD_IDLE;
+        AwaitSemaphore(player->frameSemaphore);
+        player->threadStep = MOVIE_THREAD_UPLOADING;
+        SendGsPacketAndWait(g_gifChannel, player->uploadPacket);
+        player->threadStep = MOVIE_THREAD_DRAWING;
         ApplyPendingDisplayFlip();
-        SendGsPacketAndWait(D_eu_0026321C, g->drawPacket);
+        SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
-        if (i % 3 != 0) {
-            SendGsPacketAndWait(D_eu_0026321C, g->drawPacket);
+        if (pictures % 3 != 0) {
+            SendGsPacketAndWait(g_gifChannel, player->drawPacket);
             FlipDisplayFrame();
         }
     }

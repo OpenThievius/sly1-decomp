@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Kind t2195: the attachments of a placed object (class 0x02, c02.h): a record that gives the
+// The attachments of a placed object (class 0x02, placed_object.h): a record that gives the
 // object a position, an orientation and values of its own, or takes them from somewhere else
 // (another object, a track of an animation, an aim). Written for this project from what
 // retail's code does (config/us/tables.tsv, docs/DISC.md "Objects").
 //
-// The records come from the world's pool at World::pool1B20 (func_00121228 takes one, stores the
-// table at +0 and calls its slot 0; func_00121358, slot 2, gives it back). An object keeps its
-// attachments in the list at PlacedObject::list1E0 (the link at +8), and the ones that give its position
-// and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (D_00219560 ...) of ten slots make
+// The records come from the world's pool at World::attachmentPool (CreatePoseSource takes one, stores the
+// table at +0 and calls its slot 0; ReleasePoseSource, slot 2, gives it back). An object keeps its
+// attachments in the list at PlacedObject::attachments (the link at +8), and the ones that give its position
+// and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (g_ownerPoseSourceMethods ...) of ten slots make
 // eight variants; they share this base, up to +0x17, and each adds fields from there.
 // Every field line ends with its offset. The size of a record is the pool's, which no code here
 // shows (the largest variant reaches 0xC8), so the variants have no sizeof check.
@@ -16,24 +16,27 @@
 
 #include "placed_object.h"
 #include "shapes.h"   // Quad16
+#include "value_range.h"
+struct PlayingSound;    // playing_sound.h
 
-struct Animation;     // an animation (c83.h)
-struct QueuedCall; // a callback record (queued_call.h)
+struct Animation;     // an animation (animation.h)
+struct AnimEvent;     // an animation event (animation.h)
+struct QueuedCall;    // a callback record (queued_call.h)
 struct Attachment;
 
 // The table. Slots 4 and 5 give the position and the orientation (each with a vector next to
 // it), slot 6 a float and its slope, slot 7 a matrix, slot 8 a float by index.
-struct T2195_Vt {
-    void (*init)(Attachment* self, PlacedObject* owner);                              // 0x00: set up for an owner
-    void (*copy)(Attachment* self, Attachment* src);                              // 0x04: copy src's record, keeping the owner and the link
+struct AttachmentMethods {
+    void (*init)(Attachment* self, PlacedObject* owner);                     // 0x00: set up for an owner
+    void (*copy)(Attachment* self, Attachment* src);                         // 0x04: copy src's record, keeping the owner and the link
     void (*release)(Attachment* self, s32 flags);                            // 0x08: out of the owner's list, back to the pool
-    void (*update)(Attachment* self, f32 dt);                           // 0x0C: every frame, when set (func_00124FC0)
-    void (*getPos)(Attachment* self, f32 t, Vec4* pos, Vec4* vec);         // 0x10
-    void (*getRot)(Attachment* self, f32 t, Mat3* rot, Vec4* vec);         // 0x14
+    void (*update)(Attachment* self, f32 dt);                                // 0x0C: every frame, when set (UpdatePlacedObject)
+    void (*getPos)(Attachment* self, f32 t, Vec4* pos, Vec4* vec);           // 0x10
+    void (*getRot)(Attachment* self, f32 t, Mat3* rot, Vec4* vec);           // 0x14
     void (*getValue)(Attachment* self, f32* value, f32* slope);              // 0x18
-    void (*getMatrix)(Attachment* self, Mat3* out);                         // 0x1C
+    void (*getMatrix)(Attachment* self, Mat3* out);                          // 0x1C
     f32 (*getIndexed)(Attachment* self, s32 index);                          // 0x20
-    void* m9;                                                           // 0x24
+    void* m9;                                                                // 0x24
 };
 
 // The types of the table's slots, to define a table with.
@@ -47,176 +50,239 @@ typedef void (*AttachGetValue)(Attachment* self, f32* value, f32* slope);
 typedef void (*AttachGetMatrix)(Attachment* self, Mat3* out);
 typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 
-// The link in the owner's list (an unaligned doubleword, as PlacedObject::link40 and the others).
-struct __attribute__((packed)) Link2195 {
+// The table of the attachments that take their pose from the owner itself (GetOwnerPosition,
+// GetOwnerRotation, ...; class_descriptors.cpp defines it).
+extern const AttachmentMethods g_ownerPoseSourceMethods;
+
+// The link in the owner's list (an unaligned doubleword, as PlacedObject::pendingStartLink and the others).
+struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;            // 0x00
     Attachment* prev;            // 0x04
 };
 
 struct Attachment {
-    const T2195_Vt* vt;     // 0x00
-    PlacedObject* owner;             // 0x04: set by slot 0
-    Link2195 link;          // 0x08: in PlacedObject::list1E0
-    s8 mode0;               // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, func_001226D8)
-    s8 mode1;               // 0x11: the same for the orientation (0 ends the chain of func_00122C48)
-    s8 mode2;               // 0x12
-    s8 mode3;               // 0x13
-    s32 key;                // 0x14: the list is kept in descending key order (func_001299E0, func_00129A58)
+    const AttachmentMethods* vt; // 0x00
+    PlacedObject* owner;    // 0x04: set by slot 0
+    AttachmentListLink link; // 0x08: in PlacedObject::attachments
+    s8 positionMode;        // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, SettlePoseSourceModes)
+    s8 rotationMode;        // 0x11: the same for the orientation (0 ends the chain of GetNextPoseSourceValue)
+    s8 matrixMode;          // 0x12
+    s8 valueMode;           // 0x13
+    s32 key;                // 0x14: the list is kept in descending key order (InsertAttachment, SortAttachments)
 };
 
-// The 0xC0-byte record the owner points to at PlacedObject::linkRecord (func_00128C10 reads it from the
+// LinkRecord::flags: which parts LoadFollowRecord read from the stream, and LINK_RESOLVED once
+// ResolveFollowRecordObjects has turned the stored ids into objects.
+enum LinkRecordFlag {
+    LINK_FIRST_OFFSET = 0x1,      // m[0] is a fixed rotation applied to the owner's pose
+    LINK_SECOND_OFFSET = 0x2,     // m[1] is a fixed rotation applied to the pose and its offset
+    LINK_FOLLOW_POSITION = 0x4,   // the owner's position sits in followed's frame, not its parent's
+    LINK_FOLLOW_ROTATION = 0x8,   // the owner's rotation sits in followed's frame, not its parent's
+    LINK_FOLLOWS_FRAME = 0xC,     // either of the two (followed is read by LoadFollowRecord)
+    LINK_FOLLOW = 0x10,           // followed is constrained to (by index until resolved)
+    LINK_TWO_SEGMENT_CHAIN = 0x20, // the owner poses a two-segment chain ending at chainEnd (angle)
+    LINK_PAIR = 0x40,             // followed and second
+    LINK_OWN_DRAW_QUADS = 0x80,   // the record keeps the draw matrix (quads; unscaleByParent read with it)
+    LINK_RESOLVED = 0x8000,
+};
+
+// LinkRecord::linkFlags bits ApplyLinkConstraint reads (LINK_CHAIN_LIMIT_REACH is the one
+// SetTurningColliderLinkFlag toggles).
+enum LinkChainFlag {
+    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
+    LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
+};
+
+// The 0xC0-byte record the owner points to at PlacedObject::linkRecord (LoadFollowRecord reads it from the
 // stream by the flag bits at +0xB0): two matrices, then either the objects it follows (ids until
-// func_00128DB8 resolves them) or, with flag 0x80, four quadwords of its own (func_001261C0).
-struct Rec2195_224 {
+// ResolveFollowRecordObjects resolves them) or, with flag 0x80, four quadwords of its own (DrawPlacedObject).
+struct LinkRecord {
     union {
         u8 pad00[0x60];
         Mat3 m[2];         // 0x00: two matrices (flags 1 and 2), each the identity at first
     };
     union {
-        Quad16 q60[4];      // 0x60: flag 0x80, given by func_001261C0
+        Quad16 quads[4];      // 0x60: flag 0x80, given by DrawPlacedObject
         struct {
-            BaseObject* p60;    // 0x60: the object followed (flags 4 and 8, 0x10, 0x40)
-            BaseObject* p64;    // 0x64: the second one (flag 0x40)
+            BaseObject* followed; // 0x60: the object followed (flags 4 and 8, 0x10, 0x40): the frame
+                                  // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
+            BaseObject* second; // 0x64: the second one (flag 0x40); with flag 0x10 a mark instead,
+                                // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
+                                // ApplyPlacedObjectTransform set it, ApplyLinkConstraint clears it)
             u8 pad68[0x80 - 0x68]; // 0x68
-            s32 linkParent;     // 0x80: the parent of p84 (flag 0x20)
-            BaseObject* p84;    // 0x84: flag 0x20
-            void* p88;          // 0x88: the ancestor the owner shares with f80
+            s32 linkParent;     // 0x80: the parent of chainEnd (flag 0x20)
+            BaseObject* chainEnd; // 0x84: flag 0x20: the lower segment of the two-segment chain
+                                  // ApplyLinkConstraint poses, under linkParent
+            PlacedObject* chainTop; // 0x88: the ancestor the owner shares with linkParent, above the chain
             f32 initialAngle;   // 0x8C: the angle the link started at
-            f32 angle;          // 0x90: func_00120AA8
-            f32 angleSlope;     // 0x94: copied with f90 (func_001276C0)
-            s32 linkFlags;      // 0x98: 0 with flag 0x20 (func_00128C10); bit 2 set or cleared by func_001C4578 when fB0 has 0x20
+            f32 angle;          // 0x90: EvaluateAngleBlendCurve
+            f32 angleSlope;     // 0x94: copied with angle (CopyPlacedObjectFrame)
+            s32 linkFlags;      // 0x98: 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetTurningColliderLinkFlag when flags has 0x20
         };
     };
-    s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (func_00125C90)
-    s32 hasDrawQuads;       // 0xA4: whether q60 is set (func_001261C0)
+    s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)
+    s32 hasDrawQuads;       // 0xA4: whether quads is set (DrawPlacedObject)
     u8 padA8[0xB0 - 0xA8];  // 0xA8
     s32 flags;              // 0xB0: the flags; bit 0x20 gives the value at +0x8C
 };
 
-// The player an animation track attachment follows (D_002197C0): it holds the animation, a
+// The player an animation track attachment follows (g_trackPoseSourceMethods): it holds the animation, a
 // time and a speed, the attachment it drives (+0x28) and the list of the ones that follow it
-// (+0x44). func_0012E9E0 keeps the time (+0x14) and the speed (+0x18) within the length.
-// It is a 0xEC-byte record of the world's pool at World::pool1B58 (func_0012D3F8 takes one,
-// stores the table D_002197B8 at +0, makes the list at +0x44 with offset 0x20 and points +0x60
+// (+0x44). ApplyAnimationLoopMode keeps the time (+0x14) and the speed (+0x18) within the length.
+// It is a 0xEC-byte record of the world's pool at World::animationPlayerPool (NewAnimationPlayer takes one,
+// stores the table g_animationPlayerMethods at +0, makes the list at +0x44 with offset 0x20 and points +0x60
 // at its own +0x64).
 struct AnimationPlayer {
-    const void* vt;         // 0x00: D_002197B8
-    u8 pad04[0x08 - 0x04]; // 0x04
-    Animation* anim;              // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
-    void* object;           // 0x0C: an object func_0012F760 tells first (its slot 14, BaseObjectDescriptor::m0E)
+    const void* vt;         // 0x00: g_animationPlayerMethods
+    u8 pad04[0x08 - 0x04];  // 0x04
+    Animation* anim;        // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
+    BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its slot 14, BaseObjectDescriptor::sendNotification)
     f32 delay;              // 0x10: the time left before the player runs
     f32 time;               // 0x14
     f32 speed;              // 0x18
-    f32 speedScale;         // 0x1C: a scale of the speed (func_0012F6B0, func_0012F6D0; func_0012C288 sets it)
-    s32 nextEventIndex;     // 0x20: the next timed entry (func_0012E4E0, func_0012D5D0)
-    s8 state24;             // 0x24: func_0012D448
-    u8 pad25[0x28 - 0x25]; // 0x25
-    Attachment* driven;          // 0x28
-    void* positionFalloff;  // 0x2C: func_0012D5D0
-    void* rotationFalloff;  // 0x30: func_0012D5D0
-    AnimationPlayer* next;  // 0x34: the link in World's list at 0x1B64 or 0x1B70 (offset 0x34, func_001D62E0)
-    u8 pad38[0x3C - 0x38]; // 0x38
-    AnimationPlayer* animNext; // 0x3C: in its animation's list at Animation::props6C (func_0012C808)
-    u8 pad40[0x44 - 0x40]; // 0x40
-    ObjectList list44;          // 0x44: the attachments that follow it (offset 0x20)
+    f32 speedScale;         // 0x1C: a scale of the speed (SetAnimationPlayerSpeed, SetAnimationPlayerSpeedScale; CreateAnimationPlayer sets it)
+    s32 nextEventIndex;     // 0x20: the next timed entry (RunSeekAnimationEvents, RunAnimationEvent)
+    s8 padSelect;           // 0x24: SetAnimationPlayerPadSelect
+    u8 pad25[0x28 - 0x25];  // 0x25
+    Attachment* driven;     // 0x28
+    AnimEvent* positionFalloff; // 0x2C: the drive event slowing the player by the driven object's distance (RunAnimationEvent)
+    AnimEvent* rotationFalloff; // 0x30: the drive event slowing it by the driven object's angle (RunAnimationEvent)
+    AnimationPlayer* next;  // 0x34: the link in World's list at 0x1B64 or 0x1B70 (offset 0x34, QueuePlayerEffectRingDraw)
+    u8 pad38[0x3C - 0x38];  // 0x38
+    AnimationPlayer* animNext; // 0x3C: in its animation's list at Animation::players (FindAnimationPlayerByScope)
+    u8 pad40[0x44 - 0x40];  // 0x40
+    ObjectList followers;   // 0x44: the attachments that follow it (offset 0x20)
     union {
-        s32 soundHandle;    // 0x50: its address goes to func_001BF718 (func_0012E760)
-        void* p50;          // 0x50: an object func_0012D5D0 calls through
+        s32 soundHandle;    // 0x50: its address goes to ClearSoundRecordHandle (StopAnimationPlayer)
+        PlayingSound* sound; // 0x50: the PlayingSound its sound effect plays as (RunAnimationEvent starts it
+                            // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord)
     };
-    u8 f54[8];              // 0x54: handed to func_0015F9A0 (func_0012E760)
-    s32 rootCount;          // 0x5C: the number of f60 entries (func_0012C288)
-    void* roots;            // 0x60: its own +0x64 at set-up (func_0012D3F8)
-    u8 pad64[0xE4 - 0x64]; // 0x64
-    QueuedCall* callbacks;     // 0xE4: its callbacks, records of World::pool1B14 (func_0012F760 calls each, func_0012E760 gives them back)
-    u8 padE8[0xEC - 0xE8]; // 0xE8
+    u8 rootGroup[8];        // 0x54: the head of a FoundList whose count and objects are rootCount and
+                            // roots: RegisterObjectGroup takes it (CreateAnimationPlayer), UnregisterObjectGroup
+                            // (UnregisterObjectGroup) gives it back (StopAnimationPlayer)
+    s32 rootCount;          // 0x5C: the number of roots entries (CreateAnimationPlayer)
+    PlacedObject** roots;   // 0x60: rootStore at set-up (NewAnimationPlayer)
+    PlacedObject* rootStore[32]; // 0x64: the roots, one per object tree the player drives (CreateAnimationPlayer)
+    QueuedCall* callbacks;  // 0xE4: its callbacks, records of World::queuedCallPool (NotifyAnimationPlayerCallbacks calls each, StopAnimationPlayer gives them back)
+    u8 padE8[0xEC - 0xE8];  // 0xE8
 };
 
-typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   // the pool's records (func_001DB4C8)
+typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   // the pool's records (InitWorldPools)
 
-struct __attribute__((packed)) Pk8_2195 { u64 v; };
-struct __attribute__((packed)) Pair2195 { s32 lo; s32 hi; };
+// The table every animation player's vt points at (class_descriptors.cpp defines it): the root
+// class and id 0x92, a class head with no methods.
+extern const ClassHead g_animationPlayerMethods;
 
-// D_00219588: a copy of the owner's position, matrix and values, taken when it is set up.
+// Two words read and written as one unaligned doubleword (TrackFollowAttachment's playerLink).
+struct __attribute__((packed)) S32PairP { s32 lo; s32 hi; };
+
+// g_snapshotPoseSourceMethods: a copy of the owner's position, matrix and values, taken when it is set up.
 struct OwnerSnapshotAttachment : Attachment {
-    f32 time18;             // 0x18: the time of the snapshot (the player compares it with the game clock)
-    u8 pad1C[0x20 - 0x1C]; // 0x1C
-    Vec4 pos;              // 0x20: PlacedObject::v190
-    Vec4 vec;              // 0x30
-    Mat3 rot;              // 0x40: PlacedObject::m1A0
-    Vec4 v70;              // 0x70
-    f32 f80;                // 0x80: the value at Rec2195_224::initialAngle, when its flag is set
-    f32 f84;                // 0x84
-    u8 pad88[0x90 - 0x88]; // 0x88
-    Mat3 m90;              // 0x90: the identity
-    s32 countC0;            // 0xC0: PlacedObject::valueCount
-    f32* valuesC4;          // 0xC4: the owner's values (+0x274)
+    f32 time;               // 0x18: the time of the snapshot (the player compares it with the game clock)
+    u8 pad1C[0x20 - 0x1C];  // 0x1C
+    Vec4 pos;               // 0x20: PlacedObject::initialPos
+    Vec4 vec;               // 0x30
+    Mat3 rot;               // 0x40: PlacedObject::initialRot
+    Vec4 rotVec;            // 0x70: the vector getRot gives with rot (GetSnapshotRotation); a pose source
+                            // on another adds it to the rotated one (GetNextPoseSourceRotation)
+    f32 value;              // 0x80: the value getValue gives (GetSnapshotValue): LinkRecord::initialAngle,
+                            // when its flag is set
+    f32 slope;              // 0x84: and its slope (GetSnapshotValue)
+    u8 pad88[0x90 - 0x88];  // 0x88
+    Mat3 matrix;            // 0x90: the identity; the matrix getMatrix gives (GetSnapshotMatrix)
+    s32 valueCount;         // 0xC0: PlacedObject::valueCount
+    f32* values;            // 0xC4: the owner's values (+0x274)
 };
 
-// D_002195B0: pointers into the owner's own fields.
+// g_linkedPoseSourceMethods: pointers into the owner's own fields.
 struct OwnerPointerAttachment : Attachment {
-    u8 pad18[0x1C - 0x18]; // 0x18
-    Vec4* pos;             // 0x1C: &PlacedObject::v190
-    Vec4* vec;             // 0x20: D_00248D30
-    Mat3* rot;             // 0x24: &PlacedObject::m1A0
-    Vec4* vec2;            // 0x28: D_00248D30
-    f32* p2C;               // 0x2C: &Rec2195_224::initialAngle, when its flag is set
-    f32* p30;               // 0x30: D_00248D30
-    Mat3* ident;           // 0x34: D_002483D0
+    u8 pad18[0x1C - 0x18];  // 0x18
+    Vec4* pos;              // 0x1C: &PlacedObject::initialPos
+    Vec4* vec;              // 0x20: g_zeroVector
+    Mat3* rot;              // 0x24: &PlacedObject::initialRot
+    Vec4* rotVec;           // 0x28: g_zeroVector
+    f32* value;             // 0x2C: the value getValue gives (GetLinkedValue): &LinkRecord::initialAngle,
+                            // when its flag is set
+    f32* slope;             // 0x30: and its slope: g_zeroVector
+    Mat3* ident;            // 0x34: g_identityMatrix
     s32* count;             // 0x38: &PlacedObject::valueCount
     f32* values;            // 0x3C: the owner's values (+0x274)
 };
 
-// D_002195D8: two matrices of its own.
+// g_identityPoseSourceMethods: two matrices of its own.
 struct IdentityMatrixAttachment : Attachment {
     u8 pad18[0x40 - 0x18]; // 0x18
-    Mat3 m40;              // 0x40: the identity
+    Mat3 rot;              // 0x40: the identity, where OwnerSnapshotAttachment keeps its rot
     u8 pad70[0x90 - 0x70]; // 0x70
-    Mat3 m90;              // 0x90: the identity
+    Mat3 matrix;           // 0x90: the identity, the matrix GetIdentityPoseMatrix composes with
 };
 
-// D_00219600: a value of its own.
+// g_aimPoseSourceBases: a value of its own.
 struct TiltValueAttachment : Attachment {
-    u8 pad18[0x1C - 0x18]; // 0x18
+    u8 pad18[0x1C - 0x18];  // 0x18
     f32 tiltScale;          // 0x1C: 1.0
     f32 sampleTime;         // 0x20: 0.25
 };
 
-// D_002197C0: follows a track of an animation: the animation's player drives it (slots 4 to 8
+// g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it (slots 4 to 8
 // ask the track's curves).
 struct TrackFollowAttachment : Attachment {
     f32 endTime;            // 0x18
-    AnimationPlayer* player;     // 0x1C
-    Pair2195 w20;           // 0x20: kept by slot 1
+    AnimationPlayer* player; // 0x1C
+    S32PairP playerLink;    // 0x20: kept by slot 1
     s32 index;              // 0x28: the track
 };
 
-// D_0021A790: an aim at a target.
-struct AimAttachment : Attachment {
-    u8 pad18[0x1C - 0x18]; // 0x18
-    s32 hasTarget;          // 0x1C
-    s32 targetId;           // 0x20: -1
-    void* target;           // 0x24
-    u8 pad28[0x30 - 0x28]; // 0x28
-    Vec4 point;            // 0x30
-    f32 aimRange;           // 0x40: 800.0; the aim range, the distance that picks f44 or f48 (func_00185498)
-    s32 nearKey;            // 0x44: 1; the key taken when the target is within f40
-    s32 farKey;             // 0x48: -1; the key taken when the target is beyond f40
-    s32 hold;               // 0x4C: while set, func_00185538 hands back the owner's own matrix
-    Vec4 v50;              // 0x50: the quadratic (a, b, c) applied to the yaw toward the target
-    Pk8_2195 p60;           // 0x60: the low and high the yaw is clamped to
-    u8 pad68[0x70 - 0x68]; // 0x68
-    Vec4 v70;              // 0x70: the same for the pitch
+// One axis of an aim (AimAttachment::yaw at +0x50, pitch at +0x70): a quadratic applied to the angle
+// toward the target and the range the result is clamped to. GetAimRotation gives both axes the same
+// code, one inline per axis.
+struct AimAxis {
+    Vec4 curve;             // 0x00: the quadratic's coefficients, constant first (x + t * (y + t * z))
     union {
-        Pk8_2195 p80;       // 0x80: the low and high the pitch is clamped to
-        struct {
-            s32 f80;        // 0x80: 0 (func_001B6F50)
-            s32 f84;        // 0x84: 0 (func_001B6F50)
-        };
+        ValueRange limits;  // 0x10: the low and high the result is clamped to
+        U64P limitPair;     // 0x10: the same, as the setters and getters copy it (one unaligned doubleword)
+        s32 limitWords[2];  // 0x10: the same, cleared as integers (ResolveFlashlightGuardObjects)
     };
+    u8 pad18[0x20 - 0x18];  // 0x18
+
+    f32 Apply(f32 t) { return limits.Limit(curve.x + t * (curve.y + t * curve.z)); }
 };
 
-typedef char check_Rec2195_224[sizeof(Rec2195_224) == 0xC0 ? 1 : -1];
+// g_aimSwitchPoseSourceMethods: an aim at a target.
+struct AimAttachment : Attachment {
+    u8 pad18[0x1C - 0x18];  // 0x18
+    s32 hasTarget;          // 0x1C
+    s32 targetId;           // 0x20: -1
+    BaseObject* target;     // 0x24
+    u8 pad28[0x30 - 0x28];  // 0x28
+    Vec4 point;             // 0x30
+    f32 aimRange;           // 0x40: 800.0; the aim range, the distance that picks nearKey or farKey (SwitchAimByTargetDistance)
+    s32 nearKey;            // 0x44: 1; the key taken when the target is within aimRange
+    s32 farKey;             // 0x48: -1; the key taken when the target is beyond aimRange
+    s32 hold;               // 0x4C: while set, GetAimRotation hands back the owner's own matrix
+    AimAxis yaw;            // 0x50: g_defaultAimYawCurve and g_defaultAimYawLimits at set-up
+    AimAxis pitch;          // 0x70: g_defaultAimPitchCurve and g_defaultAimPitchLimits at set-up
+};
+
+typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
+typedef char check_AimAttachment[sizeof(AimAttachment) == 0x90 ? 1 : -1];
+
+typedef char check_LinkRecord[sizeof(LinkRecord) == 0xC0 ? 1 : -1];
 typedef char check_Attachment[sizeof(Attachment) == 0x18 ? 1 : -1];
-typedef char check_T2195_Vt[sizeof(T2195_Vt) == 0x28 ? 1 : -1];
+typedef char check_AttachmentMethods[sizeof(AttachmentMethods) == 0x28 ? 1 : -1];
+
+// Pose source modes (Attachment::positionMode, rotationMode, matrixMode, valueMode): how the owner
+// follows what its pose source gives, once per frame (ApplyPoseSourcePosition, ApplyPoseSourceRotation).
+enum PoseSourceMode {
+    POSE_SOURCE_MODE_UNSET = -1,       // not given here: look further down the attachment chain
+    POSE_SOURCE_MODE_END_OF_CHAIN = 0,   // stop looking down the chain: the owner's own pose
+    POSE_SOURCE_MODE_SPRING = 1,       // pulled toward the source by a damped spring
+    POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
+    POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
+    POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
+    POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
+    POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
+    POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled
+};
 
 #endif

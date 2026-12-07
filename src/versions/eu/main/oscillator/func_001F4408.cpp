@@ -1,45 +1,32 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL picks the element D_eu_00263710 (32 bytes each) of the table at D_00247AD0 + 0x80 for the first call.
-extern s32 D_eu_00263710;
-void BeginLevelExit(s32 flag, s32 n)
+#include "pal_language.h"
+// PAL's hideout has a level key per language: the 32-byte keys from g_hideoutLevelKey, the
+// language being played picking one.
+// Leaves the level, as US's BeginLevelExit; the hideout's key is the language's.
+void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 {
-    GameProgress* ctx = g_saveData;
-    LevelRecordWord78* o;
-    ObjectSubGroup* v;
-    LevelFadeEntry* k;
-    FadeRequest args;
-    if (ctx->levelIndex == 5) {
-        goto lm1;
+    GameProgress* progress = g_saveData;
+    if (progress->episodeIndex == EPISODE_LAST
+        || (progress->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
+        StartLevelFade((IdentityKey*)(g_hideoutLevelKey + g_languageIndex * 32), -1, fadeStyle);
+    } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
+        IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
+        StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
+    } else {
+        ObjectSubGroup* activeExit = FindActiveObjectSubGroup();
+        if (activeExit != 0) {
+            if (skipAnimations != 0) {
+                activeExit->count = 0;
+            }
+            StartObjectSubGroupFinish(activeExit);
+        } else {
+            FadeRequest reload;
+            reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+            reload.key = &g_loadedLevelKey;
+            reload.arrivalKeyA = -1;
+            reload.arrivalKeyB = -1;
+            reload.flags = 0;
+            StartScreenFade(&g_screenFade, &reload, fadeStyle);
+        }
     }
-    if (ctx->entryIndex != 0) {
-        goto l4490;
-    }
-    o = (LevelRecordWord78*)g_currentLevelRecord;
-    if ((o->flags & 1) != 0) {
-        goto l4470;
-    }
-lm1:
-    StartObjectFade((IdentityKey*)(g_objectFadeIn + 0x80 + D_eu_00263710 * 32), -1, n);
-    return;
-l4470:
-    k = LookupEntryById((ctx->levelIndex << 8) | 1);
-    StartObjectFade((IdentityKey*)k, 0x1BD, n);
-    return;
-l4490:
-    v = (ObjectSubGroup*)FindActiveObjectSubGroup();
-    if (v == 0) {
-        goto larg;
-    }
-    if (flag != 0) {
-        v->count = 0;
-    }
-    StartObjectSubGroupFinish(v);
-    return;
-larg:
-    args.kind = 1;
-    args.key = &D_00275B04;
-    args.f08 = -1;
-    args.f0C = -1;
-    args.flags = 0;
-    StartScreenFade(&g_screenFade, &args, n);
 }

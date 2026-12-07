@@ -1,38 +1,41 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: case 3 calls func_eu_001387C8 (a 16-bit string reader) instead of func_001384A0.
+// PAL: a line's text is a 16-bit string (func_eu_001387C8) instead of ReadBufferedString's.
 void ReadBufferedWideString(BufferedStream* r, void* out);
 
-void ReadSequenceSteps(void* unused, BufferedStream* rd, s32* outCount, SequenceStep** outArr)
+// Reads a step list from the stream: a count byte, then each step's type byte and the fields
+// that type has (SequenceMessage names them).
+void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr)
 {
-    s32 i = 0;
-    *outCount = ReadBufferedS8(rd);
-    *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * 0x28);
-    for (i = 0; i < *outCount; i++) {
-        SequenceStep* e = (SequenceStep*)((u8*)*outArr + i * 0x28);
-        e->type = ReadBufferedS8(rd);
-        switch (e->type) {
-        case 0:
-        case 7:
-            ReadOptionalBufferedBlock(rd, (u8**)&e->w4);
+    *outCount = ReadBufferedS8(stream);
+    *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * sizeof(SequenceMessage));
+    for (s32 i = 0; i < *outCount; i++) {
+        SequenceMessage* step = &((SequenceMessage*)*outArr)[i];
+        step->type = ReadBufferedS8(stream);
+        switch (step->type) {
+        case STEP_OPEN_KEY_RECORD:
+        case STEP_MOVIE:
+            ReadOptionalBufferedBlock(stream, (u8**)&step->arg1.p);
             break;
-        case 1:
-        case 2:
-            e->w4 = ReadBufferedS16(rd);
-            e->w8 = ReadBufferedS16(rd);
+        case STEP_LEFT_SPEAKER:
+        case STEP_RIGHT_SPEAKER:
+            // The speaker's id and its partner's.
+            step->arg1.i = ReadBufferedS16(stream);
+            step->arg2.i = ReadBufferedS16(stream);
             break;
-        case 3:
-            *(f32*)&e->w4 = ReadBufferedFloat(rd);
-            *(f32*)&e->w8 = ReadBufferedFloat(rd);
-            e->wC = ReadBufferedU8(rd);
-            e->w10 = ReadBufferedU8(rd);
-            e->w18 = ReadBufferedS16(rd);
-            e->w1C = ReadBufferedS16(rd);
-            e->w20 = ReadBufferedS16(rd);
-            e->w24 = ReadBufferedS16(rd);
-            ReadBufferedWideString(rd, e->w14);
+        case STEP_LINE:
+            step->arg1.f = ReadBufferedFloat(stream);
+            step->arg2.f = ReadBufferedFloat(stream);
+            step->waitsForKey = ReadBufferedU8(stream);
+            step->waitKey = ReadBufferedU8(stream);
+            step->speakerId = ReadBufferedS16(stream);
+            step->animationId = ReadBufferedS16(stream);
+            step->subjectId = ReadBufferedS16(stream);
+            step->anchorId = ReadBufferedS16(stream);
+            ReadBufferedWideString(stream, &step->text);
             break;
-        case 4:
-            e->w4 = ReadBufferedS16(rd);
+        case STEP_SCRIPT_EVENT:
+            // The event's payload.
+            step->arg1.i = ReadBufferedS16(stream);
             break;
         }
     }

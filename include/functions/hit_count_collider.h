@@ -9,26 +9,26 @@
 struct BaseObject;
 struct BodyContact;
 struct HitCountCollider;
-struct OwnerMessage;
+struct HitRequest;
 struct PadRecord;
 struct PlacedObject;
 
 void InitHitCountCollider(HitCountCollider* self);
 void StartHitCountCollider(HitCountCollider* self);
-void UpdateHitCountCollider(HitCountCollider* self, f32 t);
+void UpdateHitCountCollider(HitCountCollider* self, f32 dt);
 void ShowHitCountColliderCounters();
-void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt);
+void ControlHitCountCollider(HitCountCollider* self, PadRecord* pad, f32 dt);
 void StepHitCountCollider(HitCountCollider* self, f32 dt);
-void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end);
-void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end);
-s32 IsHitCountColliderRequestBlocked(HitCountCollider* self);
-s32 AcceptHitCountColliderRequest(HitCountCollider* self, OwnerMessage* arg);
+void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end);
+void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end);
+s32 IsHitCountColliderImmuneToHit(HitCountCollider* self);
+s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* request);
 s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self);
 void FinishHitCountCollider(HitCountCollider* self);
-void PushRequesterAwayFromSender(void* c, void* receiver);
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value);
+void PushRequesterAwayFromSender(void* context, void* receiver);
+void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
-void AddHitCountColliderId(HitCountCollider* self, BaseObject* value);
-void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* obj);
+void AddHitCountColliderId(HitCountCollider* self, BaseObject* point);
+void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* item);
 
 #endif

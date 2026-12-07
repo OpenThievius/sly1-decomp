@@ -4,34 +4,36 @@
  * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 
-typedef unsigned long long u64_t;
-typedef long long s64_t;
+/* 1 / 2^32: takes a double's high word down to the units. */
+#define DOUBLE_HIGH_WORD_SCALE (1.0 / 4294967296.0)
 
 u32 ConvertDoubleToU32(double a);
-double ConvertS64ToDouble(s64_t x);
+double ConvertS64ToDouble(s64 x);
 
 /* A double converted to an unsigned 64-bit integer: 0 for a negative; otherwise the high word
  * from a / 2^32, then the remainder corrected in a second step through ConvertS64ToDouble, so the
  * result is exact for large values. */
-u64_t ConvertDoubleToU64(double a)
+u64 ConvertDoubleToU64(double a)
 {
-    double t;
-    u64_t v;
+    double highPart;
+    u64 result;
 
     if (a < 0)
         return 0;
-    v = ConvertDoubleToU32(a * (1.0 / 4294967296.0));
-    v <<= 32;
-    if ((s64_t)v >= 0) {
-        t = ConvertS64ToDouble(v);
+    result = ConvertDoubleToU32(a * DOUBLE_HIGH_WORD_SCALE);
+    result <<= 32;
+    /* The high word back as a double (halved and doubled when its top bit is set, as the signed
+     * conversion needs), then the rest of a added or taken off. */
+    if ((s64)result >= 0) {
+        highPart = ConvertS64ToDouble(result);
     } else {
-        t = ConvertS64ToDouble((v & 1) | (v >> 1));
-        t = t + t;
+        highPart = ConvertS64ToDouble((result & 1) | (result >> 1));
+        highPart = highPart + highPart;
     }
-    a -= t;
+    a -= highPart;
     if (a < 0)
-        v -= ConvertDoubleToU32(-a);
+        result -= ConvertDoubleToU32(-a);
     else
-        v += ConvertDoubleToU32(a);
-    return v;
+        result += ConvertDoubleToU32(a);
+    return result;
 }

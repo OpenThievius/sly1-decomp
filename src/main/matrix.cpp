@@ -6,56 +6,51 @@
 #include "shapes.h"
 #include "vu0.h"
 #include "placed_object.h"
+#include "globals.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/warp_menu.h"
-struct HomogeneousMatrix;
-struct Mat3;
-struct Vec4;
-
+#include "math_constants.h"
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
 // many of them VU0 assembly.
 
-extern u8 g_unitZVector[];
+// A 4x4 matrix as ResetMatrixHomogeneous writes it: the last word of the first three rows, then the
+// fourth row as one quadword.
+struct HomogeneousMatrix {
+    u8 pad0[0xC];  s32 row0W;
+    u8 pad1[0xC];  s32 row1W;
+    u8 pad2[0xC];  s32 row2W;
+    Quad16 row3;
+};
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arcsine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void PushBackMemoryMark(void);
-void* AllocateBackMemory(s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
-void PopBackMemoryMark(void);
+extern "C" f32 Arccosine(f32 x);
 
-// A 4x4 matrix as func_001884C0 writes it: the last word of the first three rows, then the
-// fourth row as one quadword.
-struct HomogeneousMatrix {
-    u8 pad0[0xC];  s32 f0C;
-    u8 pad1[0xC];  s32 f1C;
-    u8 pad2[0xC];  s32 f2C;
-    Quad16 q30;
-};
 // The fourth row of a 4x4 matrix: 0 0 0 1.
 extern const Quad16 g_unitWQuad = { { 0, 0, 0, 0x3F800000 } };
 
 // Clears the w of the first three rows and sets the fourth row to the unit w quad (0, 0, 0, 1).
 void ResetMatrixHomogeneous(HomogeneousMatrix* self)
 {
-    self->f0C = 0;
-    self->f1C = 0;
-    self->f2C = 0;
-    self->q30 = g_unitWQuad;
+    self->row0W = 0;
+    self->row1W = 0;
+    self->row2W = 0;
+    self->row3 = g_unitWQuad;
 }
 
 // Copies the first three rows of a matrix and resets the homogeneous parts; returns the
 // destination.
 void* CopyRotationMatrix(Quad16* destination, const Quad16* source)
 {
-	destination[0] = source[0];
-	destination[1] = source[1];
-	destination[2] = source[2];
-	ResetMatrixHomogeneous((HomogeneousMatrix*)destination);
-	return destination;
+    destination[0] = source[0];
+    destination[1] = source[1];
+    destination[2] = source[2];
+    ResetMatrixHomogeneous((HomogeneousMatrix*)destination);
+    return destination;
 }
 
 ASM_FUNC(func_00188520);
@@ -63,7 +58,7 @@ ASM_FUNC(func_00188520);
 // Sets a 4x4 matrix to the identity.
 void InitIdentityMatrix(Mat4* self)
 {
-    FillMemory(self, 0, 0x40);
+    FillMemory(self, 0, sizeof(*self));
     self->m[3][3] = 1.0f;
     self->m[2][2] = 1.0f;
     self->m[1][1] = 1.0f;
@@ -73,8 +68,7 @@ void InitIdentityMatrix(Mat4* self)
 ASM_FUNC(func_00188628);
 
 // in times m, row by row: each row of in through m (TransformMatrixByObject's product). The
-// matrix is returned by value: the caller passes the address of its result in a0 and gets it
-// back in v0, and each row goes to the result (g++'s named return value) as soon as it is made.
+// matrix is returned by value, each row stored to the result as soon as it is made.
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b) return out
 {
     const Quad16* m = (const Quad16*)&a;
@@ -94,7 +88,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b) return out
     ((Quad16*)&out)[3] = r[3];
 }
 
-
 LINKER_REMNANT(func_001886F8);
 
 // The point v through m, with w as its fourth coordinate.
@@ -113,11 +106,13 @@ void CopyTransposedMatrix(Quad16* src, Quad16* dst)
     dst[2] = src[2];
     dst[3] = src[3];
     f32 (*m)[4] = (f32 (*)[4])dst;
+    // Swap each element above the diagonal with its mirror below it
     for (s32 i = 0; i < 3; i++) {
         for (s32 j = i + 1; j < 4; j++) {
-            f32 tmp = m[i][j];
-            m[i][j] = *((f32*)((i * 4) + (u32)dst + j * 16));
-            *((f32*)((i * 4) + (u32)dst + j * 16)) = tmp;
+            f32 swapped = m[i][j];
+            f32* mirror = &((f32*)dst)[j * 4 + i];
+            m[i][j] = *mirror;
+            *mirror = swapped;
         }
     }
 }
@@ -125,18 +120,16 @@ void CopyTransposedMatrix(Quad16* src, Quad16* dst)
 // out = a + b, element by element, for 16 floats.
 void AddMatrices(f32* a, f32* b, f32* out)
 {
-	s32 count = 15;
-	do {
-		*out++ = *a++ + *b++;
-	} while (--count >= 0);
+    s32 count = 15;
+    do {
+        *out++ = *a++ + *b++;
+    } while (--count >= 0);
 }
 
 LINKER_REMNANT(func_00188848);
 
 // Builds the rotation matrix about the unit axis v by angle radians (Rodrigues' formula) into the
 // 3x3 part of out.
-// The floats stand among the other parameters where retail's callers evaluate them: the EE passes
-// them in their own registers, so only a caller's code shows their place.
 void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
 {
     const f32* axis = &v->x;
@@ -148,6 +141,8 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
     f32 t;
 
     ComputeSinCos(angle, &s, &c);
+    // Rodrigues: (1 - cos) times the axis's outer product, plus cos on the diagonal, plus sin times
+    // the axis's cross-product matrix
     t = 1.0f - c;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
@@ -157,6 +152,7 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
     for (i = 0; i < 3; i++) {
         m[i][i] += c;
     }
+    // The sine terms, of opposite signs on each side of the diagonal
     t = s * axis[2];
     m[0][1] += t;
     m[1][0] -= t;
@@ -170,22 +166,20 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
 
 struct __attribute__((aligned(16))) Matrix3x4 { f32 f[3][4]; };
 
-extern Matrix3x4 g_identityMatrix;
-
 // Rotation about the vector's direction by its length in radians, or the identity when the vector
 // is shorter than 0.0001.
 void BuildRotationFromVector(Vec4* v, Mat3* mat)
 {
-    u128 q = Vu0::Q(*v);
-    f32 len = Vu0::ToFloat(Vu0::Length(q));
-    if (0.0001f < len) {
+    u128 rotationVector = Vu0::Q(*v);
+    f32 angle = Vu0::ToFloat(Vu0::Length(rotationVector));
+    if (0.0001f < angle) {
         Vec4 axis;
-        Vec4 k;
-        Vu0::Q(k) = Vu0::FromFloat(1.0f / len);
-        Vu0::Q(axis) = Vu0::MulX(q, Vu0::Q(k));
-        BuildAxisAngleMatrix(&axis, len, mat);
+        Vec4 inverseLength;
+        Vu0::Q(inverseLength) = Vu0::FromFloat(1.0f / angle);
+        Vu0::Q(axis) = Vu0::MulX(rotationVector, Vu0::Q(inverseLength));
+        BuildAxisAngleMatrix(&axis, angle, mat);
     } else {
-        *(Matrix3x4*)mat = g_identityMatrix;
+        *mat = g_identityMatrix;
     }
 }
 
@@ -215,25 +209,25 @@ void BuildEulerRotationMatrix(f32* in, f32* out)
 // Builds a 4x4 transform from a rotation (rows with w 0) and a position (fourth row, w 1).
 void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out)
 {
-    const Quad16* a = (const Quad16*)pos;
-    const Quad16* b = (const Quad16*)rot;
+    const Quad16* translation = (const Quad16*)pos;
+    const Quad16* rows = (const Quad16*)rot;
     Quad16* dst = (Quad16*)out;
-    dst[0] = b[0];
-    dst[1] = b[1];
-    dst[2] = b[2];
-    dst[3] = *a;
-    dst[0].w[3] = 0;
-    dst[1].w[3] = 0;
-    dst[2].w[3] = 0;
-    *(f32*)&dst[3].w[3] = 1.0f;
+    dst[0] = rows[0];
+    dst[1] = rows[1];
+    dst[2] = rows[2];
+    dst[3] = *translation;
+    out->m[0][3] = 0.0f;
+    out->m[1][3] = 0.0f;
+    out->m[2][3] = 0.0f;
+    out->m[3][3] = 1.0f;
 }
 
 // Inverse of a rigid transform given as a translation and a rotation: the transposed rotation, with
 // the translation rotated by it and negated as the fourth row (w 1).
-void InvertRigidTransform(void* a, void* b, Quad16* out)
+void InvertRigidTransform(void* position, void* rotation, Quad16* out)
 {
-    *(Vu0::Rows*)out = Vu0::Transpose(*(Vu0::Rows*)b);
-    Vu0::Q(out[3]) = Vu0::RotateTransposed(*(Vu0::Rows*)b, Vu0::Q(*(Quad16*)a));
+    *(Vu0::Rows*)out = Vu0::Transpose(*(Vu0::Rows*)rotation);
+    Vu0::Q(out[3]) = Vu0::RotateTransposed(*(Vu0::Rows*)rotation, Vu0::Q(*(Quad16*)position));
     Vu0::Q(out[3]) = Vu0::MulX(Vu0::Q(out[3]), Vu0::Scalar(-1.0f));
     out[0].w[3] = 0;
     out[1].w[3] = 0;
@@ -263,12 +257,10 @@ void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[
 LINKER_REMNANT(func_00188CC8);
 
 // The cosine of the matrix's rotation angle: (trace - 1) / 2, limited to -1..1.
-f32 GetMatrixRotationCosine(f32* p)
+f32 GetMatrixRotationCosine(f32* m)
 {
-	return ClampToMagnitude((p[0] + p[5] + p[10] - 1.0f) * 0.5f, 1.0f);
+    return ClampToMagnitude((m[0] + m[5] + m[10] - 1.0f) * 0.5f, 1.0f);
 }
-
-extern "C" f32 Arccosine(f32 x);
 
 // Converts a rotation matrix to an angle in radians (*angle, 0 to pi) and a unit axis: the angle
 // from the trace, the axis components from the diagonal, signed by the off-diagonal differences.
@@ -284,20 +276,22 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
         Vu0::Q(*axis) = Vu0::FromFloats(1.0f, *angle, *angle);
         return;
     }
+    // Each squared axis component is (diagonal - cos) / (1 - cos); the last takes what is left of 1
     f32 rem = 1.0f;
-    f32 k = rem - c;
+    f32 oneMinusCos = rem - c;
     s32 i;
     for (i = 0; i < 2; i++) {
-        f32 d = (e[i][i] - c) / k;
-        f32 a = __builtin_fabsf(d);
-        if (rem < a) a = rem;
-        else if (a < 0.0f) a = 0.0f;
-        v[i] = Fpu::Sqrt(a);
-        rem -= a;
+        f32 ratio = (e[i][i] - c) / oneMinusCos;
+        f32 squared = __builtin_fabsf(ratio);
+        if (rem < squared) squared = rem;
+        else if (squared < 0.0f) squared = 0.0f;
+        v[i] = Fpu::Sqrt(squared);
+        rem -= squared;
     }
     v[2] = Fpu::Sqrt(rem);
+    // A half turn: the off-diagonal elements of the largest component's row give the others' signs
     if (c < -0.9999f) {
-        *angle = 3.1415927f;
+        *angle = PI;
         f32 x = v[0];
         f32 y = v[1];
         f32 z = v[2];
@@ -317,6 +311,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
             if (e[2][1] < 0.0f) v[1] = -v[1];
         }
     } else {
+        // Otherwise the antisymmetric part gives the signs
         *angle = Arccosine(c);
         if (e[1][0] > e[0][1]) v[2] = -v[2];
         if (e[2][0] < e[0][2]) v[1] = -v[1];
@@ -330,11 +325,11 @@ LINKER_REMNANT(func_00188FD0);
 // others from arctangents; at the singular pitch (about +-pi/2) the first angle is 0.
 void MatrixToEulerAngles(Mat4* self, Vec3* out)
 {
-    f32 k = 1.57069635f;
-    f32 r = Arcsine(-self->m[0][2]);
-    out->y = r;
-    if (r < k) {
-        if (-k < r) {
+    f32 nearQuarterTurn = 1.57069635f; // just under pi/2: beyond it the pitch is singular
+    f32 pitch = Arcsine(-self->m[0][2]);
+    out->y = pitch;
+    if (pitch < nearQuarterTurn) {
+        if (-nearQuarterTurn < pitch) {
             out->x = ArctangentOfRatio(self->m[1][2], self->m[2][2]);
             out->z = ArctangentOfRatio(self->m[0][1], self->m[0][0]);
         } else {
@@ -357,25 +352,23 @@ void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
     *out = t;
 }
 
-// Multiplies the matrix arg by the inverse of the object's rigid transform and writes the result to
+// Multiplies matrix by the inverse of the object's rigid transform and writes the result to
 // out.
-void TransformMatrixByObject(u8* self, void* arg, Quad16* out)
+void TransformMatrixByObject(Mat4A* frame, Mat4A* matrix, Quad16* out)
 {
-    Quad16 tmp[4];
+    Quad16 inverse[4];
 
-    InvertRigidTransform(self + 0x30, self, tmp);
-    *(Mat4A*)out = MultiplyMatrices(*(Mat4A*)arg, *(Mat4A*)tmp);
+    InvertRigidTransform(frame->m[3], frame, inverse);
+    *(Mat4A*)out = MultiplyMatrices(*matrix, *(Mat4A*)inverse);
 }
 
 // The angle of a vector in the xy plane and its elevation, in radians, written through the two out
 // pointers.
-void VectorToAngles(Vec3* v, f32* a1, f32* a2)
+void VectorToAngles(const Vec4* v, f32* heading, f32* elevation)
 {
-    *a1 = ArctangentOfRatio(v->y, v->x);
-    *a2 = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
+    *heading = ArctangentOfRatio(v->y, v->x);
+    *elevation = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
 }
-
-extern u8 g_unitYVector[];
 
 // The product a b of two rotations into out: b's rows each rotated by a.
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
@@ -398,40 +391,39 @@ void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out)
 {
     Mat3 a;
     Mat3 b;
-    BuildAxisAngleMatrix((const Vec4*)g_unitZVector, yaw, &a);
-    BuildAxisAngleMatrix((const Vec4*)g_unitYVector, -pitch, &b);
+    BuildAxisAngleMatrix(&g_unitZVector, yaw, &a);
+    BuildAxisAngleMatrix(&g_unitYVector, -pitch, &b);
     MulRotation(out, a, b);
 }
 
 // Builds a rotation basis whose x axis is x, taking up (z) as the hint for the other axes.
 void BuildBasisFromX(Vec4* x, Mat3* out)
 {
-    BuildBasisFromXAndZHint(x, (const Vec4*)g_unitZVector, out);
+    BuildBasisFromXAndZHint(x, &g_unitZVector, out);
 }
-
 
 // Builds the rotation that turns the matrix's third row onto the up (z) axis, into scratch when
 // given, and writes the matrix rotated by it to out when given.
 void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
 {
-    Mat3 local;
-    Mat3 m;
-    Mat3 t;
-    Mat3* z = scratch ? scratch : &local;
-    BuildShortestArcRotation(&self->r[2], (const Vec4*)g_unitZVector, z);
+    Mat3 rotation;
+    Mat3 rotated;
+    Mat3 product;
+    Mat3* upright = scratch ? scratch : &rotation;
+    BuildShortestArcRotation(&self->r[2], &g_unitZVector, upright);
     if (out) {
-        u128 x0 = Vu0::RotateUntied(*z, Vu0::Q(self->r[0]));
-        u128 x1 = Vu0::RotateUntied(*z, Vu0::Q(self->r[1]));
-        u128 x2 = Vu0::RotateUntied(*z, Vu0::Q(self->r[2]));
-        Vu0::Q(t.r[0]) = x0;
-        Vu0::Q(m.r[0]) = x0;
-        Vu0::Q(t.r[1]) = x1;
-        Vu0::Q(m.r[1]) = x1;
-        Vu0::Q(t.r[2]) = x2;
-        Vu0::Q(m.r[2]) = x2;
-        Vu0::Q(out->r[0]) = x0;
-        Vu0::Q(out->r[1]) = x1;
-        Vu0::Q(out->r[2]) = x2;
+        u128 row0 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[0]));
+        u128 row1 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[1]));
+        u128 row2 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[2]));
+        Vu0::Q(product.r[0]) = row0;
+        Vu0::Q(rotated.r[0]) = row0;
+        Vu0::Q(product.r[1]) = row1;
+        Vu0::Q(rotated.r[1]) = row1;
+        Vu0::Q(product.r[2]) = row2;
+        Vu0::Q(rotated.r[2]) = row2;
+        Vu0::Q(out->r[0]) = row0;
+        Vu0::Q(out->r[1]) = row1;
+        Vu0::Q(out->r[2]) = row2;
     }
 }
 
@@ -447,7 +439,8 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
     f32* m = (f32*)AllocateBackMemory(size);
     CopyMemory(m, a, size);
     s32 i, j, k;
-    f32 r;
+    f32 value;
+    // b starts as the identity
     for (i = 0; i < n; i++) {
         for (j = 0; j < n; j++) {
             f32* p = &b[i * n + j];
@@ -455,48 +448,53 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
             else *p = 0;
         }
     }
+    // Forward elimination: pick the largest pivot of each row, swap columns, clear the entries
+    // right of the diagonal
     for (i = 0; i < n; i++) {
-        s32 piv = i;
+        s32 pivot = i;
         s32 row = i * n;
-        f32 mx = __builtin_fabsf(m[row + i]);
+        f32 pivotSize = __builtin_fabsf(m[row + i]);
         for (k = i + 1; k < n; k++) {
-            r = __builtin_fabsf(m[row + k]);
-            if (mx < r) {
-                piv = k;
-                mx = r;
+            value = __builtin_fabsf(m[row + k]);
+            if (pivotSize < value) {
+                pivot = k;
+                pivotSize = value;
             }
         }
-        if (mx == 0.0f) goto done;
-        if (piv != i) {
+        // A zero pivot column: the matrix is singular
+        if (pivotSize == 0.0f) goto done;
+        if (pivot != i) {
             for (k = 0; k < n; k++) {
-                f32 t = m[k * n + i];
-                m[k * n + i] = m[k * n + piv];
-                m[k * n + piv] = t;
-                f32 u = b[k * n + i];
-                b[k * n + i] = b[k * n + piv];
-                b[k * n + piv] = u;
+                f32 swapM = m[k * n + i];
+                m[k * n + i] = m[k * n + pivot];
+                m[k * n + pivot] = swapM;
+                f32 swapB = b[k * n + i];
+                b[k * n + i] = b[k * n + pivot];
+                b[k * n + pivot] = swapB;
             }
         }
         for (j = i + 1; j < n; j++) {
-            r = m[i * n + j] / m[i * n + i];
+            value = m[i * n + j] / m[i * n + i];
             for (k = 0; k < n; k++) {
-                m[k * n + j] -= r * m[k * n + i];
-                b[k * n + j] -= r * b[k * n + i];
+                m[k * n + j] -= value * m[k * n + i];
+                b[k * n + j] -= value * b[k * n + i];
             }
         }
     }
+    // Backward elimination: clear the entries left of the diagonal
     for (i = n - 1; i >= 0; i--) {
         for (j = 0; j < i; j++) {
-            r = m[i * n + j] / m[i * n + i];
+            value = m[i * n + j] / m[i * n + i];
             for (k = 0; k < n; k++) {
-                m[k * n + j] -= r * m[k * n + i];
-                b[k * n + j] -= r * b[k * n + i];
+                m[k * n + j] -= value * m[k * n + i];
+                b[k * n + j] -= value * b[k * n + i];
             }
         }
     }
+    // Divide by the diagonal that is left
     for (i = 0; i < n; i++) {
-        r = m[i * n + i];
-        for (j = 0; j < n; j++) b[j * n + i] /= r;
+        value = m[i * n + i];
+        for (j = 0; j < n; j++) b[j * n + i] /= value;
     }
     ok = 1;
 done:
@@ -511,54 +509,59 @@ s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
 {
     Matrix3x4 m;
     s32 i, j, k;
-    f32 t;
+    f32 value;
     s32 ok = 0;
     m = *in;
-    *out = g_identityMatrix;
+    *(Mat3*)out = g_identityMatrix;
+    // Forward elimination: pick the largest pivot of each row, swap columns, clear the entries
+    // right of the diagonal
     for (i = 0; i < 3; i++) {
         j = i;
         f32 best = __builtin_fabsf(m.f[i][j]);
         for (k = i + 1; k < 3; k++) {
-            t = __builtin_fabsf(m.f[i][k]);
-            if (best < t) {
-                best = t;
+            value = __builtin_fabsf(m.f[i][k]);
+            if (best < value) {
+                best = value;
                 j = k;
             }
         }
+        // A zero pivot column: the matrix is singular
         if (best == 0.0f) goto done;
         if (j != i) {
             for (k = 0; k < 3; k++) {
-                f32 a = m.f[k][j];
-                f32 b = out->f[k][j];
-                f32 c = m.f[k][i];
-                f32 d = out->f[k][i];
-                m.f[k][i] = a;
-                out->f[k][i] = b;
-                m.f[k][j] = c;
-                out->f[k][j] = d;
+                f32 pivotM = m.f[k][j];
+                f32 pivotOut = out->f[k][j];
+                f32 diagonalM = m.f[k][i];
+                f32 diagonalOut = out->f[k][i];
+                m.f[k][i] = pivotM;
+                out->f[k][i] = pivotOut;
+                m.f[k][j] = diagonalM;
+                out->f[k][j] = diagonalOut;
             }
         }
         for (j = i + 1; j < 3; j++) {
-            t = m.f[i][j] / m.f[i][i];
+            value = m.f[i][j] / m.f[i][i];
             for (k = 0; k < 3; k++) {
-                m.f[k][j] -= t * m.f[k][i];
-                out->f[k][j] -= t * out->f[k][i];
+                m.f[k][j] -= value * m.f[k][i];
+                out->f[k][j] -= value * out->f[k][i];
             }
         }
     }
+    // Backward elimination: clear the entries left of the diagonal
     for (i = 2; i >= 0; i--) {
         for (j = 0; j < i; j++) {
-            t = m.f[i][j] / m.f[i][i];
+            value = m.f[i][j] / m.f[i][i];
             for (k = 0; k < 3; k++) {
-                m.f[k][j] -= t * m.f[k][i];
-                out->f[k][j] -= t * out->f[k][i];
+                m.f[k][j] -= value * m.f[k][i];
+                out->f[k][j] -= value * out->f[k][i];
             }
         }
     }
+    // Divide by the diagonal that is left
     for (i = 0; i < 3; i++) {
-        t = m.f[i][i];
+        value = m.f[i][i];
         for (j = 0; j < 3; j++) {
-            out->f[j][i] /= t;
+            out->f[j][i] /= value;
         }
     }
     ok = 1;
@@ -567,24 +570,22 @@ done:
 }
 
 // Inverts a 4x4 matrix (InvertSquareMatrix with size 4).
-s32 InvertMatrix4x4(void* a0, void* a1)
+s32 InvertMatrix4x4(void* src, void* dst)
 {
-	return InvertSquareMatrix(4, (f32*)a0, (f32*)a1);
+    return InvertSquareMatrix(4, (f32*)src, (f32*)dst);
 }
 
-extern const Vec4 g_unitXVector;
-
-// Builds a rotation basis whose x row is the direction x (normalised) and whose z row is
+// Builds a rotation basis whose x row is the direction x (normalized) and whose z row is
 // perpendicular to both it and the hint, so that the y row lies as near the hint as the x row
 // allows. When the hint is parallel to x, an arbitrary perpendicular is used.
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
 {
-    Vec4 c;
+    Vec4 perpendicular;
     out->r[0] = *x;
     Vu0::Q(out->r[0]) = Vu0::NormalizeOr(Vu0::Q(out->r[0]), Vu0::Q(g_unitXVector));
     u128 cr = Vu0::Cross(Vu0::Q(out->r[0]), Vu0::Q(*hint));
     Vu0::Q(out->r[2]) = cr;
-    Vu0::Q(c) = cr;
+    Vu0::Q(perpendicular) = cr;
     u128 len = Vu0::Length(cr);
     Vu0::Q(out->r[2]) = Vu0::DivX(cr, len);
     if (Vu0::ToFloat(len) < 0.0001f) {
@@ -593,17 +594,17 @@ void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
     Vu0::Q(out->r[1]) = Vu0::Cross(Vu0::Q(out->r[2]), Vu0::Q(out->r[0]));
 }
 
-// Builds a rotation basis whose x row is the direction x (normalised) and whose y row is
+// Builds a rotation basis whose x row is the direction x (normalized) and whose y row is
 // perpendicular to both it and the hint, so that the z row lies as near the hint (the up direction)
 // as the x row allows. When the hint is parallel to x, an arbitrary perpendicular is used.
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
 {
-    Vec4 c;
+    Vec4 perpendicular;
     out->r[0] = *x;
     Vu0::Q(out->r[0]) = Vu0::NormalizeOrMoved(Vu0::Q(out->r[0]), Vu0::Q(g_unitXVector));
     u128 cr = Vu0::Cross(Vu0::Q(*hint), Vu0::Q(out->r[0]));
     Vu0::Q(out->r[1]) = cr;
-    Vu0::Q(c) = cr;
+    Vu0::Q(perpendicular) = cr;
     u128 len = Vu0::Length(cr);
     Vu0::Q(out->r[1]) = Vu0::DivX(cr, len);
     if (Vu0::ToFloat(len) < 0.0001f) {
@@ -614,17 +615,14 @@ void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
 
 // The rotation that turns the direction of from into that of to: about their cross product, by
 // the angle whose cosine is their dot (both made unit, or +z when too short). When the two are
-// parallel the axis is x cross from, or y cross from. The axis is written at its own address
-// (*(u128*)&axis): through Vu0::Q or Set its address would stay in a saved register for the last
-// call, where retail forms it again. Its length is a float the compiler keeps in the GPR of its
-// qmfc2, which the divide's Scalar moves back with qmtc2.
+// parallel the axis is x cross from, or y cross from.
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 {
     Vec4 a = *from;
     Vec4 b = *to;
     Vec4 axis;
-    Vu0::Q(a) = Vu0::NormalizeOr(Vu0::Q(a), Vu0::Q(*(Vec4*)g_unitZVector));
-    u128 bn = Vu0::NormalizeOr(Vu0::Q(b), Vu0::Q(*(Vec4*)g_unitZVector));
+    Vu0::Q(a) = Vu0::NormalizeOr(Vu0::Q(a), Vu0::Q(g_unitZVector));
+    u128 bn = Vu0::NormalizeOr(Vu0::Q(b), Vu0::Q(g_unitZVector));
     Vu0::Set(b, bn);
     *(u128*)&axis = Vu0::Cross(Vu0::Q(a), bn);
     f32 len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
@@ -632,7 +630,7 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
         *(u128*)&axis = Vu0::Cross(Vu0::Q(g_unitXVector), Vu0::Q(a));
         len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
         if (len < 0.0001f) {
-            *(u128*)&axis = Vu0::Cross(Vu0::Q(*(Vec4*)g_unitYVector), Vu0::Q(a));
+            *(u128*)&axis = Vu0::Cross(Vu0::Q(g_unitYVector), Vu0::Q(a));
             len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
         }
     }
@@ -643,30 +641,27 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 }
 
 // Fills a projection matrix from six floats: x and y scales, x and y offsets, and the depth terms
-// from the near and far values e and f.
-void BuildProjectionMatrix(Mat4* self, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f)
+// from the near and far values nearValue and farValue.
+void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue)
 {
-    FillMemory(self, 0, 0x40);
-    f32 value = (e + f) / (e - f);
-    self->m[0][0] = a;
-    self->m[2][0] = c;
-    self->m[1][1] = b;
-    self->m[2][1] = d;
+    FillMemory(self, 0, sizeof(*self));
+    f32 value = (nearValue + farValue) / (nearValue - farValue);
+    self->m[0][0] = scaleX;
+    self->m[2][0] = offsetX;
+    self->m[1][1] = scaleY;
+    self->m[2][1] = offsetY;
     self->m[2][2] = value;
-    self->m[3][2] = e * (1.0f - value);
+    self->m[3][2] = nearValue * (1.0f - value);
     self->m[2][3] = 1.0f;
 }
 
-
 // Builds the transform that scales by s on all axes about a point, without rotation.
-void BuildUniformScaleAboutPoint(void* point, void* out, f32 s)
+void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor)
 {
     Quad16 scale;
-    Vu0::Q(scale) = Vu0::Splat(s);
+    Vu0::Q(scale) = Vu0::Splat(factor);
     BuildScaleAboutFrame((Vec4*)point, 0, (f32*)&scale, (Mat4A*)out);
 }
-
-extern u8 g_zeroVector[];
 
 // A matrix of zeros.
 static inline void ClearMatrix(Mat4A* m)
@@ -684,7 +679,7 @@ void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out)
     Mat4A step;
 
     if (pos == 0)
-        pos = (Vec4*)g_zeroVector;
+        pos = (Vec4*)&g_zeroVector;
     if (rot == 0)
         rot = (Mat3*)&g_identityMatrix;
     BuildMatrixFromRotationAndTranslation(pos, rot, &frame);
@@ -700,50 +695,49 @@ void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out)
 
 // The rotation that turns a into the direction of b, about their cross product made unit (x
 // when the two are parallel), by the angle whose sine and cosine are the cross product's length
-// and the dot over the lengths' product; the identity when either is shorter than 1e-4. The
-// cross product's length is read twice: for the test by ToFloat (an asm qmfc2) and for the sine
-// by ToFloatMoved, whose qmfc2 is the compiler's own copy, a VU0-unit insn sched2 issues after
-// the two lqc2 of the dot, where retail has the loop counter's move.
+// and the dot over the lengths' product; the identity when either is shorter than 1e-4.
 void BuildRotationBetweenVectors(Vec4* a, Vec4* b, f32* m)
 {
     Vec4 axis;
-    f32 la = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*a)));
-    f32 lb = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*b)));
-    if (la < 0.0001f || lb < 0.0001f) {
-        *(Matrix3x4*)m = g_identityMatrix;
+    f32 lengthA = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*a)));
+    f32 lengthB = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*b)));
+    if (lengthA < 0.0001f || lengthB < 0.0001f) {
+        *(Mat3*)m = g_identityMatrix;
         return;
     }
-    u128 c = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
-    u128 lc = Vu0::Length(c);
+    u128 cross = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
+    u128 crossLength = Vu0::Length(cross);
     const Vec4* fallback = &g_unitXVector;
-    Vu0::Q(axis) = c;
-    if (Vu0::ToFloat(lc) < 0.0001f) {
+    Vu0::Q(axis) = cross;
+    if (Vu0::ToFloat(crossLength) < 0.0001f) {
         axis = *fallback;
     } else {
-        Vu0::Q(axis) = Vu0::DivX(c, lc);
+        Vu0::Q(axis) = Vu0::DivX(cross, crossLength);
     }
-    f32 prod = la * lb;
-    f32 sinv = Vu0::ToFloatMoved(lc) / prod;
-    f32 cosv = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*a), Vu0::Q(*b))) / prod;
-    f32 (*mm)[4] = (f32 (*)[4])m;
-    f32 t = 1.0f - cosv;
+    // Then Rodrigues' formula, as BuildAxisAngleMatrix builds it, with the sine and cosine of the
+    // angle between the two
+    f32 lengths = lengthA * lengthB;
+    f32 sine = Vu0::ToFloatMoved(crossLength) / lengths;
+    f32 cosine = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*a), Vu0::Q(*b))) / lengths;
+    f32 (*rot)[4] = (f32 (*)[4])m;
+    f32 t = 1.0f - cosine;
     s32 i;
     s32 j;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            mm[i][j] = t * ((f32*)&axis)[i] * ((f32*)&axis)[j];
+            rot[i][j] = t * ((f32*)&axis)[i] * ((f32*)&axis)[j];
         }
     }
     for (i = 0; i < 3; i++) {
-        mm[i][i] += cosv;
+        rot[i][i] += cosine;
     }
-    t = sinv * axis.z;
-    mm[0][1] += t;
-    mm[1][0] -= t;
-    t = sinv * axis.y;
-    mm[0][2] -= t;
-    mm[2][0] += t;
-    t = sinv * axis.x;
-    mm[1][2] += t;
-    mm[2][1] -= t;
+    t = sine * axis.z;
+    rot[0][1] += t;
+    rot[1][0] -= t;
+    t = sine * axis.y;
+    rot[0][2] -= t;
+    rot[2][0] += t;
+    t = sine * axis.x;
+    rot[1][2] += t;
+    rot[2][1] -= t;
 }

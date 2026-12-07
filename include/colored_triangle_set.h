@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8E (descriptor D_00218650, 0xA0 bytes), a direct child of 0x01: a single object
-// (setup stores it in D_002640A4) that loads a list of points, two ranges and five lists of
-// index triples with a colour each (func_0017FEC0). Written for this project from what
+// Class 0x8E (descriptor g_coloredTriangleSetClass, 0xA0 bytes), a direct child of 0x01: a single object
+// (setup stores it in g_coloredTriangleSet) that loads a list of points, two ranges and five lists of
+// index triples with a color each (LoadColoredTriangles). Written for this project from what
 // retail's code does (config/us/classes.tsv).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
@@ -11,7 +11,7 @@
 
 #include "base_object.h"
 
-struct Stream8E;  // the level stream (func_00137BE0, func_00137DF8)
+struct BufferedStream;
 
 // A point: x and the negated y from the stream, w 1.
 struct TrianglePoint { f32 x; f32 y; f32 z; f32 w; };
@@ -21,11 +21,11 @@ struct TriangleIndices { s32 a; s32 b; s32 c; };
 
 struct TriangleColor { u8 c[4]; };
 
-// One list: its colour (from func_001B4688, halved, or grey), the count and the triples.
+// One list: its color (from FindAnimRecord, halved, or gray), the count and the triples.
 struct TriangleList {
     TriangleColor col;      // 0x00
     s32 count;              // 0x04
-    TriangleIndices* triangles;     // 0x08
+    TriangleIndices* triangles; // 0x08
 };
 
 struct ColoredTriangleSet : BaseObject {
@@ -35,11 +35,11 @@ struct ColoredTriangleSet : BaseObject {
     f32 minX;               // 0x40
     f32 minY;               // 0x44
     u8 pad48[0x4C - 0x48];
-    f32 f4C;                // 0x4C: 1.0
+    f32 minW;               // 0x4C: 1.0: the w of the low corner (minX, minY, -, minW), as each point's
     f32 maxX;               // 0x50
     f32 maxY;               // 0x54
     u8 pad58[0x5C - 0x58];
-    f32 f5C;                // 0x5C: 1.0
+    f32 maxW;               // 0x5C: 1.0: the w of the high corner
     f32 width;              // 0x60: maxX - minX
     TriangleList lists[5];  // 0x64
 };
@@ -49,6 +49,6 @@ typedef char check_TriangleList[sizeof(TriangleList) == 0x0C ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitColoredTriangles(ColoredTriangleSet* self);                       // 0x8E slot 0
-void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* stream);     // 0x8E slot 10
+void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* stream); // 0x8E slot 10
 
 #endif

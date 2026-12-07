@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
+#include "hit_kind.h"
+#include "button_code.h"
+#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "id_linked_object.h"
 #include "asm_func.h"
@@ -10,7 +15,7 @@
 #include "screen_element.h"
 #include "attachment.h"
 #include "animation.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "pad_record.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
@@ -26,45 +31,74 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
-struct Vec4;
+#include "functions/warp_menu.h"
+#include "class_id.h"
+#include "math_constants.h"
 
-struct MemberObject;
+// The collider's states (SetHitCountColliderState); -1 before the first.
+enum HitCountColliderState {
+    HIT_COUNT_STATE_NONE = -1,
+    HIT_COUNT_STATE_IDLE = 0,       // stateAnims[0]; no code of this file enters it
+    HIT_COUNT_STATE_DRIVING = 1,    // the player steers and aims with the sticks
+    HIT_COUNT_STATE_SAVED = 2,      // a lucky charm took the hit; finishHit returns to driving
+    HIT_COUNT_STATE_FAILED = 3,     // hit with no charm: the fail animation
+    HIT_COUNT_STATE_TRY_AGAIN = 4,  // the try-again page over the fail animation's last frame
+};
 
-struct Mat3;
-struct Vec4;
-
-
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
+// The hits it shrugs off at the start and after a lucky charm saved it.
+#define HIT_COUNT_START_HITS 5
+#define HIT_COUNT_REFILL_HITS 3
+// The id of the objects it collects (NoteHitCountColliderContact).
+#define HIT_COUNT_COLLECTIBLE_ID 0x52F
+// The keys of the state walker while the right stick aims and while it does not [inference: its
+// firing and idle states].
+#define HIT_COUNT_WALKER_AIMING 0x485
+#define HIT_COUNT_WALKER_IDLE 0x484
+// How long the accepted mark lasts once the saved state ends, in seconds.
+#define HIT_COUNT_MARK_DURATION 2.0f
+// The tint (an RGBA word): green, and the red the accepted mark pulses toward.
+#define HIT_COUNT_TINT_NORMAL 0x8010FF00
+#define HIT_COUNT_TINT_ALERT 0x800000FF
 
 // A quadratic in t (c[0] + t * (c[1] + t * c[2])), on 16 bytes: the file's four start on a
 // 16-byte line, so 0x274A48 is padding after the float before the first.
 struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
 
-// The file's .data, in retail's order.
+extern f32 g_stepScale;
+// g_hitCountCaptionB's shown word, under its own label (PAL's caption is longer, so the word
+// lies at another offset there).
+extern s32 g_hitCountCaptionBShown;
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+extern "C" f32 Cosine(f32 x);
+void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
+void SetHitCountColliderState(HitCountCollider* self, s32 state);
+void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
+
+// The file's .data.
 s32 g_hitCountColliderLinks[36] = { 4, 1317, 1632, 4, 1320, 1580, 2, 354, 1420, 2, 355, 1424, 6, 352, 1412, 0, 1319, 1636, 0, 1321, 1560, 0, 1322, 1564, 0, 1323, 1568, 0, 1324, 1572, 0, 1325, 1652, 0, 1326, 1656 };
-char D_00274A40[4] = "\r";
+s32 g_hitCountCollectTotal = 13;
 f32 g_hitCountHitRadius = 150.0f;
-PaddedQuadratic D_00274A50 = { { 0.2f, 0.0f, 0.0f } };
+PaddedQuadratic g_hitCountStepScaleCurve = { { 0.2f, 0.0f, 0.0f } };
 f32 g_hitCountRotationRamp[3] = { 40.0f, 0.0f, 0.3f };
-PaddedQuadratic D_00274A70 = { { 1.0f, 0.0f, -0.75f } };
-PaddedQuadratic D_00274A80 = { { 0.7f, 0.3f, 0.0f } };
+PaddedQuadratic g_hitCountAlertFadeCurve = { { 1.0f, 0.0f, -0.75f } };
+PaddedQuadratic g_hitCountAlertPulseCurve = { { 0.7f, 0.3f, 0.0f } };
 f32 g_hitCountStickSpeedScale[2] = { 1200.0f, 1.0f };
 f32 g_hitCountMinSpeedLimit = 0.25f;
 f32 g_hitCountAccelLimit = 3000.0f;
-f32 D_00274AA0 = 0.1f;
+f32 g_hitCountMinStickGain = 0.1f;
 f32 g_hitCountTurnRamp[3] = { 20.0f, 0.0f, 0.3f };
 f32 g_hitCountPushSpeed = 1000.0f;
 f32 g_hitCountItemSpeedRange[2] = { 0.0f, 300.0f };
 PaddedQuadratic g_hitCountItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
 
-
-// Initialises a hit-count collider: the switched collider's defaults, state -1 and 5 hits left.
+// Initializes a hit-count collider: the switched collider's defaults, no state yet and the
+// starting hits.
 void InitHitCountCollider(HitCountCollider* self)
 {
     InitSwitchedCollider(self);
-    self->state = -1;
-    self->hitsLeft = 5;
+    self->state = HIT_COUNT_STATE_NONE;
+    self->hitsLeft = HIT_COUNT_START_HITS;
 }
 
 // Two floats (+0x2DC, +0x2E0 of f62C) copied as one unaligned doubleword, and a pointer stored
@@ -72,440 +106,420 @@ void InitHitCountCollider(HitCountCollider* self)
 struct __attribute__((packed)) UnalignedFloatPair { u64 v; };
 struct __attribute__((packed)) UnalignedPointer { void* p; };
 
-
-struct StateGraph;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
 // Start of the collider: starts the placed object, keeps its radius as the base radius, resolves
-// its links, creates the state walker, and records its heading and its aim object's heading; it
-// also points the two caption elements at its collected count and hits left.
+// its links, creates the state walker, and records its heading and its aim object's heading and
+// the driven object's base values; it points the two counter captions at its collected count (out
+// of g_hitCountCollectTotal) and its hits left, becomes the world's active follower, counts itself
+// among its items and starts driving.
 void StartHitCountCollider(HitCountCollider* self)
 {
     StartPlacedObject(self);
-    self->baseRadius = self->radius3CC;
-    ResolveObjectLinks(self, 0xC, (ObjectLink*)g_hitCountColliderLinks);
-    self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
+    self->baseRadius = self->sphereRadius;
+    ResolveObjectLinks(self, sizeof(g_hitCountColliderLinks) / sizeof(g_hitCountColliderLinks[0]) / 3, (ObjectLink*)g_hitCountColliderLinks);
+    self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    PlacedObject* v = self->aimObject;
-    self->aimHeading = ArctangentOfRatio(v->rot.r[0].y, v->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->f2DC;
-    CounterCaption* g1 = &g_hitCountCaptionA;
-    ((UnalignedPointer*)&g1->target)->p = (u8*)&self->collectedCount;
-    CounterCaption* g2 = &g_hitCountCaptionB;
-    ((UnalignedPointer*)&g2->target)->p = (u8*)&self->hitsLeft;
-    *(void**)&g1->limit = D_00274A40;
-    g2->rate = 4.0f;
+    PlacedObject* aim = self->aimObject;
+    self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
+    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&self->drivenObject->arcBoxU;
+    CounterCaption* collectedCaption = &g_hitCountCaptionA;
+    ((UnalignedPointer*)&collectedCaption->target)->p = &self->collectedCount;
+    CounterCaption* hitsCaption = &g_hitCountCaptionB;
+    ((UnalignedPointer*)&hitsCaption->target)->p = &self->hitsLeft;
+    collectedCaption->limit = &g_hitCountCollectTotal;
+    hitsCaption->rate = 4.0f;
     SetWorldActiveFollower(self->world, self);
-    s32 c = self->itemCount;
-    self->items[c] = self;
-    self->itemCount = c + 1;
-    SetHitCountColliderState(self, 1);
+    self->items[self->itemCount++] = self;
+    SetHitCountColliderState(self, HIT_COUNT_STATE_DRIVING);
 }
 
-extern f32 g_gameTime[];
-extern f32 g_stepScale;
-extern f32 g_gameClock[];
-extern s32 D_0026E228[8];
-
-struct Vec4;
-struct RampProfile;
-struct Mat3;
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit, Mat3* outRot, Vec4* outSpin);
-extern "C" f32 Cosine(f32 x);
-
-// Per-frame update of the hit-count collider: updates it as a switched collider, handles a
-// collected or touched object, plays the hit clip (each hit uses one of hitsLeft) and sets the step
-// scale and radius from the clip's progress. The accepted mark clears 2 s after it was set.
-void UpdateHitCountCollider(HitCountCollider* self, f32 t)
+// Per-frame update of the hit-count collider (dt the frame time): updates it as a switched
+// collider; counts a collected object and is knocked back by one that touched it; plays the hit clip
+// (each hit uses one of hitsLeft) and, while it plays, slows the game's step and grows the radius
+// toward the hit radius; clears the accepted mark HIT_COUNT_MARK_DURATION after it was set; turns
+// the aim object toward the aim heading; tints itself (pulsing toward red while the accepted mark
+// lasts) and drives the linked object by the stick.
+void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
 {
-    f32 buf[12];
-    f32 buf2[12];
-    u32 ca[4];
-    u32 cb[4];
-    UpdateSwitchedCollider(self, t);
+    f32 aimTurn[12];
+    f32 aimRotation[12];
+    u32 tint[4];
+    u32 alertTint[4];
+    UpdateSwitchedCollider(self, dt);
+    // A collected object is counted, its group object told, and it leaves the world.
     if (self->collectedObject) {
-        void* h = FindFirstObjectByIdGathered(self->world, 0x101, 0x77, self->collectedObject);
-        if (h) SendEmptyMessage((MemberObject*)h);
+        void* group = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
+        if (group) SendEmptyMessage((MemberObject*)group);
         self->collectedCount = self->collectedCount + 1;
-        self->collectedObject->desc->m03(self->collectedObject);
+        self->collectedObject->desc->removeFromParent(self->collectedObject);
         self->collectedObject = 0;
     }
     if (self->touchedObject) {
         SendHitCountColliderRequest(self, self->touchedObject);
         self->touchedObject = 0;
     }
+    // The hit clip: started by a pending hit (one of hitsLeft), stopped once it has run out.
     if (self->hitPlayer) {
         if (self->hitPlayer->speed == 0.0f) {
             StopAnimationPlayer(self->hitPlayer);
             self->hitPlayer = 0;
         }
     } else if (self->hitPending) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
+        CreateAnimationPlayerWithoutPresetTargets(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft = self->hitsLeft - 1;
-        D_0026E228[0] = -1;
+        g_hitCountCaptionBShown = -1; // redraw the hits caption at once
     }
     self->hitPending = 0;
-    f32 u;
+    // While it plays, the step scale follows a curve of its progress (clamped to 0..1) and the
+    // radius grows toward the hit radius.
+    f32 progress;
     if (self->hitPlayer) {
-        f32* lim = &g_unitRange.lo;
-        f32 r = self->hitPlayer->time / self->hitPlayer->anim->length;
-        f32* pp = D_00274A50.c;
-        f32 lo = lim[0];
-        f32 hi = lim[1];
-        f32 v = pp[0] + r * (pp[1] + r * pp[2]);
-        if (v < lo) v = lo;
-        else if (hi < v) v = hi;
-        g_stepScale = v;
-        u = r;
-    } else {
-        g_stepScale = 1.0f;
-        u = 0.0f;
-    }
-    f32 w = u * g_hitCountHitRadius + (1.0f - u) * self->baseRadius;
-    self->radius3D0 = w;
-    self->radius3CC = w;
-    if (self->acceptedMark) {
-        if (g_gameTime[0] - self->markStartTime > 2.0f) self->acceptedMark = 0;
-    }
-    f32 ang = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - ang, (Mat3*)buf);
-    ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)buf, (RampProfile*)g_hitCountRotationRamp, t, (Mat3*)buf2, 0);
-    self->aimObject->desc02()->m1E(self->aimObject, (Mat3*)buf2);
-    ca[0] = 0x8010FF00;
-    cb[0] = 0x800000FF;
-    if (self->acceptedMark) {
-        f32 q;
-        if (self->state != 2) q = (g_gameClock[1] - self->stateTime) * 0.5f;
-        else q = 0.0f;
-        f32 z = Cosine((g_gameClock[1] - self->acceptedTime) * 10.0f);
-        f32 x0 = D_00274A70.c[0] + q * (D_00274A70.c[1] + q * D_00274A70.c[2]);
+        f32 clipProgress = self->hitPlayer->time / self->hitPlayer->anim->length;
+        f32* curve = g_hitCountStepScaleCurve.c;
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
-        f32 x = x0 < lo ? lo : (hi < x0 ? hi : x0);
-        f32 y = D_00274A80.c[0] + z * (D_00274A80.c[1] + z * D_00274A80.c[2]);
-        f32 lo2 = g_unitRange.lo;
-        f32 hi2 = g_unitRange.hi;
-        if (y < lo2) y = lo2;
-        else if (hi2 < y) y = hi2;
-        f32 m = x * y;
-        f32 n = 1.0f - m;
-        f32 r0 = n * ((u8*)ca)[0] + m * ((u8*)cb)[0];
-        f32 r1 = n * ((u8*)ca)[1] + m * ((u8*)cb)[1];
-        f32 r2 = n * ((u8*)ca)[2] + m * ((u8*)cb)[2];
-        ((u8*)ca)[0] = (s32)r0;
-        ((u8*)ca)[2] = (s32)r2;
-        ((u8*)ca)[1] = (s32)r1;
+        f32 stepScale = curve[0] + clipProgress * (curve[1] + clipProgress * curve[2]);
+        if (stepScale < lo) stepScale = lo;
+        else if (hi < stepScale) stepScale = hi;
+        g_stepScale = stepScale;
+        progress = clipProgress;
+    } else {
+        g_stepScale = 1.0f;
+        progress = 0.0f;
     }
-    SetObjectTreeRecordValue(self, ca[0]);
-    ((IdLinkedObject*)self->drivenObject)->f2DC = self->stickGain * self->drivenBaseX;
-    ((IdLinkedObject*)self->drivenObject)->f2E0 = self->stickGain * self->drivenBaseY;
-    ((IdLinkedObject*)self->drivenObject)->linkId = 0;
+    f32 radius = progress * g_hitCountHitRadius + (1.0f - progress) * self->baseRadius;
+    self->outerRadius = radius;
+    self->sphereRadius = radius;
+    if (self->acceptedMark) {
+        if (g_gameClock.time - self->markStartTime > HIT_COUNT_MARK_DURATION) self->acceptedMark = 0;
+    }
+    // Turn the aim object toward the aim heading.
+    f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - heading, (Mat3*)aimTurn);
+    ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)aimTurn, (RampProfile*)g_hitCountRotationRamp, dt, (Mat3*)aimRotation, 0);
+    self->aimObject->desc02()->setRotation(self->aimObject, (Mat3*)aimRotation);
+    // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
+    // state goes on (held at full in the saved state).
+    tint[0] = HIT_COUNT_TINT_NORMAL;
+    alertTint[0] = HIT_COUNT_TINT_ALERT;
+    if (self->acceptedMark) {
+        f32 stateAge;
+        if (self->state != HIT_COUNT_STATE_SAVED) stateAge = (g_gameClock.time - self->stateTime) * 0.5f;
+        else stateAge = 0.0f;
+        f32 pulse = Cosine((g_gameClock.time - self->acceptedTime) * 10.0f);
+        f32 fadeCurve = g_hitCountAlertFadeCurve.c[0] + stateAge * (g_hitCountAlertFadeCurve.c[1] + stateAge * g_hitCountAlertFadeCurve.c[2]);
+        f32 lo = g_unitRange.lo;
+        f32 hi = g_unitRange.hi;
+        f32 fade = fadeCurve < lo ? lo : (hi < fadeCurve ? hi : fadeCurve);
+        f32 pulseLevel = g_hitCountAlertPulseCurve.c[0] + pulse * (g_hitCountAlertPulseCurve.c[1] + pulse * g_hitCountAlertPulseCurve.c[2]);
+        f32 pulseLo = g_unitRange.lo;
+        f32 pulseHi = g_unitRange.hi;
+        if (pulseLevel < pulseLo) pulseLevel = pulseLo;
+        else if (pulseHi < pulseLevel) pulseLevel = pulseHi;
+        // Mix the two colors by the faded pulse.
+        f32 alert = fade * pulseLevel;
+        f32 normal = 1.0f - alert;
+        f32 red = normal * ((u8*)tint)[0] + alert * ((u8*)alertTint)[0];
+        f32 green = normal * ((u8*)tint)[1] + alert * ((u8*)alertTint)[1];
+        f32 blue = normal * ((u8*)tint)[2] + alert * ((u8*)alertTint)[2];
+        ((u8*)tint)[0] = (s32)red;
+        ((u8*)tint)[2] = (s32)blue;
+        ((u8*)tint)[1] = (s32)green;
+    }
+    SetObjectTreeRecordValue(self, tint[0]);
+    // Drive the linked object by the stick.
+    self->drivenObject->arcBoxU = self->stickGain * self->drivenBaseX;
+    self->drivenObject->arcBoxV = self->stickGain * self->drivenBaseY;
+    self->drivenObject->linkId = 0;
 }
 
-s32 AreMenusAndFadeClear();
-
-// Shows the two counter captions (method 0x14) while the menus and fade are clear and hides them
-// (method 0x15) otherwise.
+// Shows the two counter captions while the menus and fade are clear and hides them otherwise.
 void ShowHitCountColliderCounters()
 {
     if (AreMenusAndFadeClear()) {
-        g_hitCountCaptionA.vt->m14(&g_hitCountCaptionA);
-        g_hitCountCaptionB.vt->m14(&g_hitCountCaptionB);
+        g_hitCountCaptionA.vt->show(&g_hitCountCaptionA);
+        g_hitCountCaptionB.vt->show(&g_hitCountCaptionB);
     } else {
-        g_hitCountCaptionA.vt->m15(&g_hitCountCaptionA);
-        g_hitCountCaptionB.vt->m15(&g_hitCountCaptionB);
+        g_hitCountCaptionA.vt->hide(&g_hitCountCaptionA);
+        g_hitCountCaptionB.vt->hide(&g_hitCountCaptionB);
     }
 }
 
-
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
-// Per-frame control while the player drives the collider: with an object in f628 that has run out
-// (its value at 0x18 is 0) it calls m50 in state 2 or moves 3 to 4; outside state 1 it resets its
-// movement vector and handles the pad input.
-void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
+// Per-frame control while the player drives the collider (pad the frame's pad record): once the
+// state's clip has run out, a saved state ends (finishHit, slot 80) and a failed one shows the
+// try-again page; outside the driving state it stands still, while driving the left stick steers
+// and sets the speed and the right stick aims.
+void ControlHitCountCollider(HitCountCollider* self, PadRecord* pad, f32 dt)
 {
-    AnimationPlayer* obj = self->animPlayer;
-    if (obj != 0 && obj->speed == 0.0f) {
+    AnimationPlayer* stateClip = self->animPlayer;
+    if (stateClip != 0 && stateClip->speed == 0.0f) {
         switch (self->state) {
-        case 2:
-            self->desc05()->m50(self);
+        case HIT_COUNT_STATE_SAVED:
+            self->desc05()->finishHit(self);
             break;
-        case 3:
-            SetHitCountColliderState(self, 4);
+        case HIT_COUNT_STATE_FAILED:
+            SetHitCountColliderState(self, HIT_COUNT_STATE_TRY_AGAIN);
             break;
         }
     }
-    if (self->state != 1) {
+    if (self->state != HIT_COUNT_STATE_DRIVING) {
         self->speedLimit = g_hitCountMinSpeedLimit;
         self->desiredVelocity = g_zeroVector;
     } else {
-        if (0.0f < ev->stickMagnitude) {
-            ComputeCameraRelativeStickHeading(g_camera, ev, 0, &self->heading);
+        // The left stick: the heading (camera-relative), the speed and the driven object's gain.
+        if (0.0f < pad->stickMagnitude) {
+            ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->heading);
         }
-        f32 k = g_hitCountStickSpeedScale[0];
-        f32 m = g_hitCountMinSpeedLimit;
-        m = m >? ev->stickMagnitude;
-        self->speedLimit = m;
-        ComputePolarOffset((Vec3*)&self->desiredVelocity, self->heading, k * ev->stickMagnitude, 0.0f);
-        self->stickGain = (D_00274AA0 >? ev->stickMagnitude);
-        if (0.0f < ev->secondStickMagnitude) {
-            ComputeCameraRelativeStickHeading(g_camera, ev, 1, &self->aimHeading);
+        f32 speedScale = g_hitCountStickSpeedScale[0];
+        f32 speedLimit = g_hitCountMinSpeedLimit;
+        speedLimit = speedLimit >? pad->stickMagnitude;
+        self->speedLimit = speedLimit;
+        ComputePolarOffset((Vec3*)&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
+        self->stickGain = (g_hitCountMinStickGain >? pad->stickMagnitude);
+        // The right stick: the aim heading, and the walker's aiming key while it is pushed.
+        if (0.0f < pad->secondStickMagnitude) {
+            ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->aimHeading);
             if (self->walker != 0) {
-                SetStateWalkerTarget((StateWalker*)self->walker, 0x485);
+                SetStateWalkerTarget(self->walker, HIT_COUNT_WALKER_AIMING);
             }
         } else if (self->walker != 0) {
-            SetStateWalkerTarget((StateWalker*)self->walker, 0x484);
+            SetStateWalkerTarget(self->walker, HIT_COUNT_WALKER_IDLE);
         }
     }
-    HandleStepSequenceSkipButtons(self, ev);
+    HandleStepSequenceSkipButtons(self, pad);
     ClearRootTries(self);
 }
 
-
-void ClampVectorLength(Vec4* v, Vec4* out, f32 max);
-
 // Per-frame step: steps the collider, turns it toward its heading (yaw only) with the turn ramp,
-// and applies a force that pulls its velocity toward the target velocity at 0x650, limited to a
-// maximum acceleration, divided by dt.
+// and applies a force that pulls its velocity toward the desired velocity, limited to a maximum
+// acceleration, divided by dt.
 void StepHitCountCollider(HitCountCollider* self, f32 dt)
 {
-    Mat3 rot;
+    Mat3 facing;
     Vec4 accel;
-    Vec4 t;
+    Vec4 dtVector;
     StepCollider(self, dt);
-    BuildYawPitchMatrix(self->heading, 0.0f, &rot);
-    TurnColliderTowardRotation(self, dt, &rot, g_hitCountTurnRamp);
-    Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->v150));
+    BuildYawPitchMatrix(self->heading, 0.0f, &facing);
+    TurnColliderTowardRotation(self, dt, &facing, g_hitCountTurnRamp);
+    Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->velocity));
     ClampVectorLength(&accel, &accel, g_hitCountAccelLimit * self->speedLimit * dt);
-    Vu0::Q(t) = Vu0::FromFloat(dt);
-    Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Q(t));
+    Vu0::Q(dtVector) = Vu0::FromFloat(dt);
+    Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Q(dtVector));
     AddColliderForce(self, &accel);
 }
 
-
-// Contact method: notes what touched the collider (the other end of the contact): a kind-0x21 body
-// sets hitPending while hits are left, else is kept as touchedObject unless hitPlayer is set; a
-// body with id 0x52F is kept as collectedObject.
-void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end)
+// Contact method: notes what touched the collider (the other end of the contact, the collider at
+// end): a player-flagged collider is a hit, taken by one of hitsLeft (hitPending) or, with none
+// left and no hit clip playing, kept as touchedObject (a knockback, UpdateHitCountCollider);
+// a collectible is kept as collectedObject.
+void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end)
 {
-    ContactEnd03* e = &c->end[1 - end];
-    if (IsObjectOfKind(e->body, 0x21)) {
+    ContactEnd* other = &contact->end[1 - end];
+    if (IsObjectOfKind(other->body, CLASS_PLAYER_FLAGGED_COLLIDER)) {
         if (self->hitsLeft > 0) {
             self->hitPending = 1;
             return;
         }
-        if (self->hitPlayer == 0) self->touchedObject = e->body;
+        if (self->hitPlayer == 0) self->touchedObject = other->body;
         return;
     }
-    if (MatchesObjectId(e->body, 0x52F)) self->collectedObject = e->body;
+    if (MatchesObjectId(other->body, HIT_COUNT_COLLECTIBLE_ID)) self->collectedObject = other->body;
 }
 
-// The velocity is read first, and each of the three references to the end takes its address
-// again through Q (docs/toolchain/reloads-and-stores.md, "Three adds of one address").
-void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end)
+// Contact method: while the hit clip plays and the radius grows, the contact point at end moves
+// outward from the center at the growth speed, added to its velocity.
+void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end)
 {
-    AnimationPlayer* p = self->hitPlayer;
-    if (p != 0) {
-        u128 vel = Vu0::Q(c->end[end].v30);
-        u128 k = Vu0::Scalar((g_hitCountHitRadius - self->baseRadius) / p->anim->length);
-        u128 d = Vu0::Sub(Vu0::Q(c->end[end].point), Vu0::Q(self->v140));
-        Vu0::Q(c->end[end].v30) = Vu0::MulAddX(vel, Vu0::DivX(d, Vu0::Length(d)), k);
+    AnimationPlayer* hitPlayer = self->hitPlayer;
+    if (hitPlayer != 0) {
+        u128 velocity = Vu0::Q(contact->end[end].velocity);
+        u128 growthSpeed = Vu0::Scalar((g_hitCountHitRadius - self->baseRadius) / hitPlayer->anim->length);
+        u128 outward = Vu0::Sub(Vu0::Q(contact->end[end].point), Vu0::Q(self->worldPos));
+        Vu0::Q(contact->end[end].velocity) = Vu0::MulAddX(velocity, Vu0::DivX(outward, Vu0::Length(outward)), growthSpeed);
     }
 }
 
-extern s32 g_buttonCodeFlags;
-
-// A request is blocked while button-code flag bit 1 is set or the pad-select flag is held.
-s32 IsHitCountColliderRequestBlocked(HitCountCollider* self)
-{ if ((g_buttonCodeFlags & 1) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
-
-// What slot 76 tells its own slot 14 (kind 0x17) when it is hit: itself and the message's owner.
-struct OwnerNotice { void* sender; void* owner; };
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
-// Handles a request to take over the collider: refused when m4B says so, replies to a mode 0
-// request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
-// with a spare available, it goes to state 2 and sets the accepted mark.
-s32 AcceptHitCountColliderRequest(HitCountCollider* self, OwnerMessage* arg)
+// A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
+s32 IsHitCountColliderImmuneToHit(HitCountCollider* self)
 {
-    OwnerNotice local;
-    s32 m;
-    if (self->desc05()->m4B(self, arg->mode)) return 0;
-    if (arg->mode == 0) {
-        if (arg->reply != 0) arg->reply(arg->c, self);
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1;
+    return 0;
+}
+
+// Takes a hit (slot applyHit): refused when isImmuneToHit (slot 75) says so; a knockback request
+// gets its reply (the push away). While a hit is already being played out (saved, failed or try
+// again) or the accepted mark lasts, the hit is only reported taken; otherwise a lucky charm saves
+// the collider (the saved state and the accepted mark), or it fails, and it notifies itself.
+s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* request)
+{
+    HitNotice notice;
+    s32 state;
+    if (self->desc05()->isImmuneToHit(self, request->kind)) return 0;
+    if (request->kind == HIT_KIND_KNOCKBACK) {
+        if (request->onHit != 0) request->onHit(request->context, self);
     }
-    m = self->state;
-    if (m < 5) {
-        if (!(m < 2)) return 1;
+    state = self->state;
+    if (state <= HIT_COUNT_STATE_TRY_AGAIN) {
+        if (state >= HIT_COUNT_STATE_SAVED) return 1;
     }
     if (self->acceptedMark != 0) return 1;
-    if (HasSpareCount()) {
-        SetHitCountColliderState(self, 2);
+    if (HasLuckyCharm()) {
+        SetHitCountColliderState(self, HIT_COUNT_STATE_SAVED);
         self->acceptedMark = 1;
-        self->acceptedTime = g_gameTime[0];
+        self->acceptedTime = g_gameClock.time;
     } else {
-        SetHitCountColliderState(self, 3);
+        SetHitCountColliderState(self, HIT_COUNT_STATE_FAILED);
     }
-    local.sender = self;
-    local.owner = arg->owner;
-    self->desc->m0E(self, 0x17, &local);
+    notice.receiver = self;
+    notice.source = request->source;
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     return 1;
 }
 
-// True while in states 2 to 4 or once the accepted mark is set.
-s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self) { if (self->state < 5) { if (self->state >= 2) return 1; } return self->acceptedMark != 0; }
+// True while a hit is being played out (saved, failed or try again) or the accepted mark lasts.
+s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self)
+{
+    if (self->state <= HIT_COUNT_STATE_TRY_AGAIN) {
+        if (self->state >= HIT_COUNT_STATE_SAVED) return 1;
+    }
+    return self->acceptedMark != 0;
+}
 
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-
-// Finishes the switched collider and enters state 1.
+// Ends a saved hit (slot finishHit): finishes the switched collider and drives again.
 void FinishHitCountCollider(HitCountCollider* self)
 {
     FinishSwitchedCollider(self);
-    SetHitCountColliderState(self, 1);
+    SetHitCountColliderState(self, HIT_COUNT_STATE_DRIVING);
 }
 
-// The reply of a hit-count collider's request: pushes the receiver away from the sender,
-// horizontally (z dropped), with a fixed speed, by calling the receiver's method 0x20; with no
-// distance it pushes along the x axis.
-void PushRequesterAwayFromSender(void* c, void* receiver)
+// The reply of a hit-count collider's knockback request (context the object that touched it,
+// receiver the collider): pushes the collider away from that object, horizontally (z dropped), at
+// g_hitCountPushSpeed (setVelocity); with no distance between them it pushes along the x axis.
+void PushRequesterAwayFromSender(void* context, void* receiver)
 {
-    PlacedObject* from = (PlacedObject*)c;
+    PlacedObject* from = (PlacedObject*)context;
     PlacedObject* to = (PlacedObject*)receiver;
-    Vec4 d;
-    Vec4 v;
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(from->v140));
-    d.z = 0.0f;
-    u128 s = Vu0::ScalarAt(g_hitCountPushSpeed);
-    Vu0::Set(v, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_unitXVector)), s));
-    to->desc02()->m20(to, &v);
+    Vec4 away;
+    Vec4 velocity;
+    Vu0::Q(away) = Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(from->worldPos));
+    away.z = 0.0f;
+    u128 speed = Vu0::ScalarAt(g_hitCountPushSpeed);
+    Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(away), Vu0::Q(g_unitXVector)), speed));
+    to->desc02()->setVelocity(to, &velocity);
 }
 
-
-// Sends the collider a request message from value, with PushRequesterAwayFromSender as its reply,
-// through the collider's method 0x4C.
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
+// Hits the collider with a knockback request from requester (its applyHit), whose reply
+// (PushRequesterAwayFromSender) pushes the collider away from requester.
+void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester)
 {
-    OwnerMessage local;
-    InitOwnerMessage(&local, 0, value);
-    local.c = value;
-    local.reply = PushRequesterAwayFromSender;
-    self->desc05()->m4C(self, (void*)&local);
+    HitRequest request;
+    InitHitRequest(&request, HIT_KIND_KNOCKBACK, requester);
+    request.context = requester;
+    request.onHit = PushRequesterAwayFromSender;
+    self->desc05()->applyHit(self, (void*)&request);
 }
 
-extern f32 g_gameClock[];
-extern s32 D_0026E228[8];
-extern u8 g_scatterController[];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-f32 WrapAngle(f32 a);
-struct ScatterController;
-f32 ApproachAngleWithRamp(f32 a, f32 b, f32 c, void* self, f32* out);
-void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
-
-// Changes the collider's state (the value at +0x610). Leaving state 2 records the time and sets a
-// mark; entering state 2 or 3 stores the opposite of the heading as the facing angle, and each new
-// state sets the state walker's target and its own values.
+// Changes the collider's state (a no-op for the current one). Leaving the saved state refills the
+// hits and starts the accepted mark's timer; a hit (saved or failed) turns it to face away from its
+// motion, spinning toward that heading, and empties the hits (a failure also tells the assist
+// controller); each state plays its own animation, the try-again state showing its page over the
+// failed state's last frame.
 void SetHitCountColliderState(HitCountCollider* self, s32 state)
 {
-    Animation* s2;
-    f32 f12;
+    Animation* anim;
+    f32 startTime;
     if (state == self->state) return;
-    if (self->state == 2) {
-        f32 t = g_gameClock[1];
-        self->hitsLeft = 3;
-        self->markStartTime = t;
+    if (self->state == HIT_COUNT_STATE_SAVED) {
+        f32 now = g_gameClock.time;
+        self->hitsLeft = HIT_COUNT_REFILL_HITS;
+        self->markStartTime = now;
     }
-    *(s32*)&self->stickGain = 0;
-    if (state < 4) if (state >= 2) {
-        Vec4 q;
-        f32 a = ArctangentOfRatio(self->v150.y, self->v150.x);
-        f32 b = WrapAngle(a + 3.14159274f);
-        self->heading = b;
-        self->aimHeading = b;
-        q = g_zeroVector;
-        f32 r = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-        ApproachAngleWithRamp(r, self->heading, 0.0f, g_hitCountTurnRamp, &q.z);
-        self->desc02()->m21(self, (Vec4*)&q);
+    self->stickGain = 0.0f;
+    if (state <= HIT_COUNT_STATE_FAILED) if (state >= HIT_COUNT_STATE_SAVED) {
+        Vec4 spin;
+        f32 motionHeading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
+        f32 awayHeading = WrapAngle(motionHeading + PI);
+        self->heading = awayHeading;
+        self->aimHeading = awayHeading;
+        spin = g_zeroVector;
+        f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+        ApproachAngleWithRamp(facing, self->heading, 0.0f, g_hitCountTurnRamp, &spin.z);
+        self->desc02()->setSpin(self, (Vec4*)&spin);
         self->hitsLeft = 0;
-        D_0026E228[0] = -1;
-        if (state == 3) RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+        g_hitCountCaptionBShown = -1; // redraw the hits caption at once
+        if (state == HIT_COUNT_STATE_FAILED) RaiseAssistForFailure(&g_assistController, 1.0f);
     }
-    f12 = 0.0f;
+    startTime = 0.0f;
     switch (state) {
-    case 0: s2 = self->stateAnims[0]; break;
-    case 1: s2 = self->stateAnims[1]; break;
-    case 2: s2 = self->stateAnims[2]; self->markStartTime = 3.4028235e+38f; break;
-    case 3: s2 = self->stateAnims[3]; break;
-    case 4:
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x1A);
-        s2 = self->stateAnims[3];
-        f12 = s2->length;
+    case HIT_COUNT_STATE_IDLE: anim = self->stateAnims[0]; break;
+    case HIT_COUNT_STATE_DRIVING: anim = self->stateAnims[1]; break;
+    case HIT_COUNT_STATE_SAVED:
+        anim = self->stateAnims[2];
+        self->markStartTime = F32_MAX; // the mark lasts until the state ends
+        break;
+    case HIT_COUNT_STATE_FAILED: anim = self->stateAnims[3]; break;
+    case HIT_COUNT_STATE_TRY_AGAIN:
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
+        anim = self->stateAnims[3];
+        startTime = anim->length;
         break;
     }
-    ReplaceAnimationPlayer(s2, self, 1, &self->animPlayer, f12, 1.0f);
+    ReplaceAnimationPlayer(anim, self, 1, &self->animPlayer, startTime, 1.0f);
     self->state = state;
-    self->stateTime = g_gameClock[1];
+    self->stateTime = g_gameClock.time;
 }
 
-// Appends value to the collider's list of place points.
-void AddHitCountColliderId(HitCountCollider* self, BaseObject* value)
+// Appends a place point (an object the script gives) to the collider's list.
+void AddHitCountColliderId(HitCountCollider* self, BaseObject* point)
 {
-    s32 n = self->placePointCount;
-    self->placePoints[n] = value;
-    self->placePointCount = n + 1;
+    self->placePoints[self->placePointCount++] = point;
 }
-
-f32 RandomFloatInRange(f32 a, f32 b);
 
 // Puts an item object back into play: when it is not attached, picks the place point farthest from
-// the attached items (in x and y), fades the item in there and, for a class 0x21 item, gives it a
-// random velocity and spin; the item is kept in the collider's item array.
-void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* obj)
+// the attached items (in x and y), fades the item in there and, for a player-flagged collider,
+// gives it a random heading, speed and spin; the item is kept in the collider's item array.
+void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* item)
 {
-    s32 i;
-    for (i = 0; i < self->itemCount; i++) {
-        if (self->items[i] == obj) {
+    s32 slot;
+    // The item's slot in the array, or the next one.
+    for (slot = 0; slot < self->itemCount; slot++) {
+        if (self->items[slot] == item) {
             break;
         }
     }
-    s32 n = i + 1;
-    if (!IsObjectAttached(obj)) {
-        Vec4 p;
+    s32 countWithSlot = slot + 1;
+    if (!IsObjectAttached(item)) {
+        // The place point farthest from every attached item.
+        Vec4 point;
         Vec4 best;
         best = g_zeroVector;
-        f32 bestDist = 0.0f;
-        for (s32 j = 0; j < self->placePointCount; j++) {
-            ConvertPositionToWorld(self->placePoints[j], &p);
-            f32 nearest = 3.40282347e+38f;
-            for (s32 k = 0; k < self->itemCount; k++) {
-                PlacedObject* o = (PlacedObject*)self->items[k];
-                if (IsObjectAttached(o)) {
-                    u128 d = Vu0::Sub(Vu0::Q(p), Vu0::Q(o->pos));
-                    nearest = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d))) <? nearest;
+        f32 bestDistance = 0.0f;
+        for (s32 i = 0; i < self->placePointCount; i++) {
+            ConvertPositionToWorld(self->placePoints[i], &point);
+            f32 nearest = F32_MAX;
+            for (s32 j = 0; j < self->itemCount; j++) {
+                PlacedObject* other = self->items[j];
+                if (IsObjectAttached(other)) {
+                    u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(other->pos));
+                    nearest = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) <? nearest;
                 }
             }
-            if (bestDist < nearest) {
-                bestDist = nearest;
-                best = p;
+            if (bestDistance < nearest) {
+                bestDistance = nearest;
+                best = point;
             }
         }
-        FadeInPlacedObject((Collider*)obj, 1.0f);
-        best.z = obj->pos.z;
-        obj->desc02()->m1D(obj, &best);
-        if (IsObjectOfKind(obj, 0x21)) {
-            Vec4 vel;
+        FadeInPlacedObject((Collider*)item, 1.0f);
+        best.z = item->pos.z;
+        item->desc02()->setPosition(item, &best);
+        if (IsObjectOfKind(item, CLASS_PLAYER_FLAGGED_COLLIDER)) {
+            Vec4 velocity;
             Vec4 spin;
-            ComputePolarOffset((Vec3*)&vel, RandomFloatInRange(-3.1415927f, 3.1415927f), RandomFloatInRange(g_hitCountItemSpeedRange[0], g_hitCountItemSpeedRange[1]), 0.0f);
-            obj->desc02()->m20(obj, &vel);
+            ComputePolarOffset((Vec3*)&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hitCountItemSpeedRange[0], g_hitCountItemSpeedRange[1]), 0.0f);
+            item->desc02()->setVelocity(item, &velocity);
             Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hitCountItemSpinRange.c[0], g_hitCountItemSpinRange.c[1])));
-            obj->desc02()->m21(obj, &spin);
+            item->desc02()->setSpin(item, &spin);
         }
     }
-    self->items[i] = obj;
-    self->itemCount = n >? self->itemCount;
+    self->items[slot] = item;
+    self->itemCount = countWithSlot >? self->itemCount;
 }

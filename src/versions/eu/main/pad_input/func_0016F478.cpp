@@ -1,26 +1,29 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the decoded string is formatted with a PAL-only function and handed to func_eu_001AB238, then the object's size is set and its virtual at 0x38 called.
-extern u8 D_eu_0024AFF8[];
+// PAL: the message is set on the button hint as 8-bit text (SetScreenElementByteText) where US
+// calls the element's setText.
 void SetScreenElementByteText(void* self, const char* s);
 
+// As US: the code ending in Square, Square, Square shows "The password is: chetkido" in A
+// Perilous Ascent (PASSWORD_LEVEL) once the story is done and every vault opened, with 99 coins
+// and no lives left.
 void ShowPasswordMessage(void)
 {
     char text[0x40];
-    u8 buf[0x10];
+    u8 password[0x10];
 
-    if ((g_saveData->levelIndex << 8 | g_saveData->entryIndex) == 0x400) {
-        if ((ComputeCompletionMask() & 6) == 6) {
-            if (g_saveData->pickupCount == 99 && g_saveData->reserveCount == 0) {
-                u8* p = buf;
-                CopyString((char*)p, (const char*)D_eu_0024AFF8);
-                while (*p != 0) {
-                    *p ^= 0x23;
-                    p++;
+    if ((g_saveData->episodeIndex << 8 | g_saveData->levelIndex) == PASSWORD_LEVEL) {
+        if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
+            if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
+                u8* letter = password;
+                CopyString((char*)letter, g_scrambledPassword);
+                while (*letter != 0) {
+                    *letter ^= PASSWORD_SCRAMBLE;
+                    letter++;
                 }
-                FormatToString(text, (const char*)g_passwordMessageFormat, buf);
+                FormatToString(text, g_passwordMessageFormat, password);
                 SetScreenElementByteText(&g_buttonHintElement, text);
-                SetScreenElementHoldTime(&g_buttonHintElement, 10.0f);
-                g_buttonHintElement.vt->m14(&g_buttonHintElement);
+                SetScreenElementHoldTime(&g_buttonHintElement, PASSWORD_MESSAGE_TIME);
+                g_buttonHintElement.vt->show(&g_buttonHintElement);
             }
         }
     }

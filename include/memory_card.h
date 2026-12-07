@@ -1,18 +1,36 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x4F50-byte record at D_00264A40 (memory_card.cpp defines it as zeros): the state of the
-// memory-card functions of memory_card.cpp (func_0018B670 .. func_0018D0A0), which take it as their
-// first parameter, and of func_001943E8, func_00195958 and func_001E9108, which name it.
+// The 0x4F50-byte record at g_memoryCard (memory_card.cpp defines it as zeros): the state of the
+// memory-card functions of memory_card.cpp (StartBackgroundJob .. PollMemoryCard), which take it as their
+// first parameter, and of UpdatePauseMenu, ActivatePauseMenuSelection and UpdateElementStack, which name it.
 // Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g2213).
 //
 // The size is the label's (0x4F50 to the next one), which memory_card.cpp's definition spans.
 //
-// func_0018BDC8 runs every frame: when its job thread is idle it polls the card
-// (func_0018D0A0) at nextPollTime, or moves `state` to `targetState` (func_0018C028).
+// UpdateMemoryCard runs every frame: when its job thread is idle it polls the card
+// (PollMemoryCard) at nextPollTime, or moves `state` to `targetState` (SetMemoryCardState).
 #ifndef MEMORY_CARD_H
 #define MEMORY_CARD_H
 
 #include "common.h"
 #include "game_progress.h"
+
+// MemoryCard::state and targetState: what the last poll or job found on the card.
+enum MemoryCardState {
+    MEMORY_CARD_STATE_NONE = -1,        // InitMemoryCard: no state entered yet
+    MEMORY_CARD_STATE_CHECKING = 0,     // a poll job is asking the card for its info
+    MEMORY_CARD_STATE_NO_CARD = 1,      // no card in the slot
+    MEMORY_CARD_STATE_UNFORMATTED = 2,  // a card that is not formatted
+    MEMORY_CARD_STATE_FORMATTED = 3,    // a formatted card; entering it loads the save slots
+    MEMORY_CARD_STATE_FULL = 4,         // no save directory and too little space to make one
+    MEMORY_CARD_STATE_SLOTS_LOADED = 5  // the save directory's three slots are read
+};
+
+// MemoryCard::displayMode, as the pause menu sets it (SetMemoryCardDisplayMode).
+enum MemoryCardDisplayMode {
+    MEMORY_CARD_DISPLAY_OFF = 0,
+    MEMORY_CARD_DISPLAY_REPORT = 1,     // UpdateMemoryCard opens the card dialog page for the card's state
+    MEMORY_CARD_DISPLAY_DISMISSED = 2   // the player closed the dialog; the slot wanting a save is forgotten
+};
 
 // One save file as the card keeps it: the image and its file information (0x5C bytes).
 struct CardSlot {
@@ -20,7 +38,8 @@ struct CardSlot {
         GameProgress data;  // 0x0000
         struct {
             u8 pad0[0xC];
-            f32 f0C;        // 0x000C: 0 for an empty slot (func_0018C028)
+            f32 totalTime;  // 0x000C: data.totalTime, read here: 0.0 for an empty slot (SetMemoryCardState, the
+                            // pause menu's slot pages)
         };
     };
     u8 info[0x5C];          // 0x1A00
@@ -29,32 +48,39 @@ struct CardSlot {
 typedef char check_CardSlot[sizeof(CardSlot) == 0x1A5C ? 1 : -1];
 
 struct MemoryCard {
-    s32 f00;                // 0x00: func_0018D0A0
-    s32 port;               // 0x04: func_0018C250, func_0018D0A0 (first argument of the card query)
-    s32 slot;               // 0x08: func_0018C250, func_0018D0A0 (second argument of the card query)
-    s32 state;              // 0x0C: func_0018BDC8, func_0018C028, func_001E9108
-    f32 stateTime;          // 0x10: func_0018BDC8, func_0018C028 (the clock when state was set)
-    s32 targetState;        // 0x14: func_0018BDC8, func_0018C1A8, func_0018C250, func_0018D0A0
-    s32 displayMode;        // 0x18: func_0018BDC8, func_0018C178, func_001E9108
-    f32 displayModeTime;    // 0x1C: func_0018BDC8, func_0018C178
-    f32 nextPollTime;       // 0x20: func_0018BDC8, func_0018D0A0
-    s32 f24;                // 0x24: func_0018D0A0
-    s32 freeBlocks;         // 0x28: func_0018C250 (compared with the blocks a save needs), func_0018D0A0
-    s32 formatted;          // 0x2C: func_0018D0A0
-    CardSlot slots[3];      // 0x30: the three save files read from the card (func_0018C420)
+    s32 f00;                // 0x00: PollMemoryCard
+    s32 port;               // 0x04: CreateMemoryCardSaveFiles, PollMemoryCard (first argument of the card query)
+    s32 slot;               // 0x08: CreateMemoryCardSaveFiles, PollMemoryCard (second argument of the card query)
+    s32 state;              // 0x0C: UpdateMemoryCard, SetMemoryCardState, UpdateElementStack
+    f32 stateTime;          // 0x10: UpdateMemoryCard, SetMemoryCardState (the clock when state was set)
+    s32 targetState;        // 0x14: UpdateMemoryCard, RunMemoryCardFormatJob, CreateMemoryCardSaveFiles, PollMemoryCard
+    s32 displayMode;        // 0x18: UpdateMemoryCard, SetMemoryCardDisplayMode, UpdateElementStack
+    f32 displayModeTime;    // 0x1C: UpdateMemoryCard, SetMemoryCardDisplayMode
+    f32 nextPollTime;       // 0x20: UpdateMemoryCard, PollMemoryCard
+    s32 cardType;           // 0x24: the card's type, GetCardInfo's first output (PollMemoryCard; PAL's tests it against 2)
+    s32 freeBlocks;         // 0x28: CreateMemoryCardSaveFiles (compared with the blocks a save needs), PollMemoryCard
+    s32 formatted;          // 0x2C: PollMemoryCard
+    CardSlot slots[3];      // 0x30: the three save files read from the card (LoadMemoryCardSaveSlots)
     union {
-        GameProgress* image;     // 0x4F44: the block func_0018C568 writes (Data_18C568, 0x1A00 bytes)
-        u8* p4F44;          // 0x4F44: func_0018C638
-        void* f4F44;        // 0x4F44: func_001943E8, func_00195958
-        s32 i4F44;          // 0x4F44: func_0018BDC8, func_0018C178, func_0018C7F8, func_001E9108
+        GameProgress* image; // 0x4F44: the save slot's image, which ApplyMemoryCardImage loads
+        u8* saveSlotBytes;  // 0x4F44: the save slot, which SaveGameToMemoryCardSlot fills from the save
+                            // data and writes (its number from its place in slots)
+        CardSlot* saveSlot; // 0x4F44: the slot the game in play is saved to: set by the pause menu
+                            // when a slot is loaded or a new game started in it (UpdatePauseMenu,
+                            // ActivatePauseMenuSelection); a save happens only while it is set
+        s32 saveSlotBits;   // 0x4F44: UpdateMemoryCard, SetMemoryCardDisplayMode, StartMemoryCardSave, UpdateElementStack
     };
     union {
-        void* f4F48;        // 0x4F48: func_0018C028 (an array of 0x1A5C-byte entries, Elem_18C028)
-        s32 i4F48;          // 0x4F48: func_001E9108
+        CardSlot* newestSlot; // 0x4F48: the used slot with the latest time, picked by SetMemoryCardState
+                            // in state 5 and cleared on leaving it; UpdateElementStack loads it as the
+                            // save slot
+        s32 newestSlotBits; // 0x4F48: UpdateElementStack
     };
     union {
-        void* f4F4C;        // 0x4F4C: func_001943E8, func_00195958
-        s32 i4F4C;          // 0x4F4C: func_0018C770
+        CardSlot* pickedSlot; // 0x4F4C: the slot picked on the pause menu's save page (ActivatePauseMenuSelection),
+                            // made the save slot once an overwrite is confirmed; the erase job
+                            // writes it (WriteSelectedMemoryCardSlot)
+        s32 pickedSlotBits; // 0x4F4C: WriteSelectedMemoryCardSlot
     };
 };
 

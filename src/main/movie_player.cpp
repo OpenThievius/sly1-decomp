@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
+#include "crc32.h"
+#include "ee_registers.h"
+#include "game_clock.h"
+#include "screen_fade.h"
+#include "movie.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -18,6 +24,8 @@
 #include "thread_params.h"
 #include "packet_writer.h"
 #include "list_iter.h"
+#include "list_walk.h"
+#include "gs_registers.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -39,20 +47,219 @@
 #include "functions/sound_system.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
-struct BufferedStream;
-struct MpegHandle;
-struct Outer_20AE40;
+#include "functions/game_progress.h"
 
-struct Mat3;
-struct Vec4;
+// A transfer to the IOP's memory, as StartIopDma takes it.
+struct IopDmaTransfer {
+    s32 src;    // the EE address
+    s32 dest;   // the IOP address
+    s32 size;
+    s32 attr;
+};
 
+// A block of data the decoder hands a stream callback.
+struct MovieDataBlock { u8 pad0[8]; u8* data; s32 size; };
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ScaledTransform;
+// What ApplyContactListAttachments works with: what the attachments give, the transform built
+// from them and the object's own transform.
+struct AttachedTransformFrame {
+    Vec4 position;          // 0x00: the position attachment's position (the origin without one)
+    Vec4 positionVector;    // 0x10: the vector it gives with it
+    Vec4 rotationVector;    // 0x20: the vector the orientation attachment gives with its rotation
+    Mat3 rotation;          // 0x30: its rotation (the identity without one)
+    Mat4A attachedTransform; // 0x60: rotation and position as one matrix
+    Mat4A objectTransform;  // 0xA0: the object's own transform, then the combined one
+    u8 padE0[0xF0 - 0xE0];
+    Mat4A combined;         // 0xF0: attachedTransform applied to objectTransform
+};
+typedef char check_AttachedTransformFrame[sizeof(AttachedTransformFrame) == 0x130 ? 1 : -1];
 
-ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, 0x6B0 } };
+// The decode thread's step (MoviePlayer::threadStep): StepMovieFrame decodes the next picture
+// while the thread uploads one and waits for it to be idle before posting the next.
+enum MovieThreadStep {
+    MOVIE_THREAD_IDLE = 0,      // waiting for the frame semaphore
+    MOVIE_THREAD_UPLOADING = 1, // sending the picture to GS memory (the picture buffer is busy)
+    MOVIE_THREAD_DRAWING = 2,   // flipping and drawing the picture
+};
+
+#define MOVIE_DECODE_THREAD_STACK_SIZE 0x1000
+#define MOVIE_DECODE_THREAD_PRIORITY 2
+
+// The buttons that skip a movie watched before: L1, L2, R1, R2, triangle, select and start.
+#define MOVIE_SKIP_BUTTONS (PAD_BUTTON_L2 | PAD_BUTTON_R2 | PAD_BUTTON_L1 | PAD_BUTTON_R1 \
+                            | PAD_BUTTON_TRIANGLE | PAD_BUTTON_SELECT | PAD_BUTTON_START)
+// The screen owner a playing movie holds (SetScreenOwner).
+#define MOVIE_SCREEN_OWNER 4
+// The disc check's state while the disc reads fine (StepDiscSectorCheck, disc_access.cpp).
+#define DISC_SECTOR_CHECK_READY 3
+// The decoder's stream kinds the movie registers handlers for [inference: libmpeg's stream
+// types, 0 the MPEG-2 video and 2 the PCM audio].
+#define MOVIE_STREAM_VIDEO 0
+#define MOVIE_STREAM_AUDIO 2
+// The sound played when a movie's stream cannot be opened.
+#define MOVIE_ERROR_SOUND 0x7B
+
+// PAL only: a stream of kind IOP_RING_KIND_COLUMNS goes to the IOP in interleaved columns, a
+// kilobyte block per column (IopRingSink::kind, InitIopRingSinkByKind); the second channel PAL
+// turns down; its bigger data ring; and what its FeedMovieDecoder reports.
+#define IOP_RING_KIND_COLUMNS 0x10
+#define IOP_RING_COLUMN_BLOCK 0x400
+#define PAL_MOVIE_OTHER_CHANNEL 0x10
+#define PAL_MOVIE_DATA_RING_SIZE 0x20000
+#define MOVIE_STREAM_ID_UNKNOWN -1
+enum PalMovieFeedResult {
+    PAL_MOVIE_FEED_TAKEN = 0,       // the decoder took data (or there is none yet, not waiting)
+    PAL_MOVIE_FEED_RINGS_FULL = 1,  // it took none: a ring is short of room and must drain
+    PAL_MOVIE_FEED_END = 2,         // the reader is at its end (or nothing is taken with room)
+};
+
+// The movie audio stream's states (MovieStream::state).
+enum MovieStreamState {
+    MOVIE_STREAM_CLOSED = 0,
+    MOVIE_STREAM_HEADER = 1,    // filling the header ring
+    MOVIE_STREAM_FILLING = 2,   // filling the IOP's ring before it starts playing
+    MOVIE_STREAM_PLAYING = 3,   // the IOP plays; the ring is topped up as it drains
+};
+
+// The IOP ring the movie's audio plays from, and the volumes of the two IOP channels meanwhile.
+#define MOVIE_IOP_RING_SIZE 0x6000
+#define MOVIE_IOP_RING_SPARE 0x400  // kept free between the IOP's read position and the write position
+#define MOVIE_IOP_RING_BLOCK 0x400  // the sink writes whole blocks of this size
+#define MOVIE_SOUND_CHANNEL 2       // IOP volume channel 2: the movie's audio [inference]
+#define MOVIE_SOUND_VOLUME 0x400
+#define MOVIE_OTHER_CHANNEL 8       // IOP volume channel 8, turned down meanwhile
+#define MOVIE_OTHER_VOLUME 0x200
+#define IOP_ALL_VOICES 0xFFFFFFFF
+#define MOVIE_HEADER_SIZE 0x28
+#define MOVIE_DATA_RING_SIZE 0xC000
+#define MOVIE_VIDEO_RING_SIZE 0x30000
+#define UNCACHED_ADDRESS(address) ((s32)(address) | 0x20000000)
+#define MOVIE_DECODER_WORK_SIZE 0x152F68
+#define MOVIE_MAX_MACROBLOCKS 0x4B0 // DecodeMpegPicture's limit: 40 x 30 macroblocks, 640 x 480 [inference]
+// What FlushMovieToIpu gathers in the video ring before draining it to the IPU, the most one
+// IPU transfer takes, and the zeros that end the data.
+#define MOVIE_IPU_CHUNK 0x1000
+#define MOVIE_IPU_PADDING 0x40
+
+// GS primitive coordinates: 12.4 fixed point around the drawing offset (2048, 2048).
+#define MOVIE_GS_COORD(pixel) ((2048 + (pixel)) << 4)
+// The decoded picture's place in GS memory and the texture it is drawn from (640 pixels wide).
+#define MOVIE_PICTURE_GS_BLOCK 0x1E00
+#define MOVIE_PICTURE_GS_WIDTH 10   // in 64-pixel units
+// The size of the image transfer of one 16x16 macroblock: 16 * 16 32-bit pixels in quadwords.
+#define MOVIE_BLOCK_QWORDS 0x40
+#define MOVIE_BLOCK_BYTES 0x400
+// The packets' buffer sizes (UsePacketBufferMemory).
+#define MOVIE_UPLOAD_PACKET_SIZE 0x1C28
+#define MOVIE_DRAW_PACKET_SIZE 0x12
+
+// AdvanceCodeChecksum's range: the executable's code, from just after its first words.
+#define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
+
+extern u8 g_movieDataRingBuffer[];
+extern DmaChannel* g_gifChannel;
+extern u8 g_movieCrcTable[];
+extern s32 g_fieldOffsetMode;
+extern const u32 g_movieKeys[128];
+extern u8 g_packetBufferMemory[];
+extern s32 g_discSectorCheckState;
+extern u8 g_movieDecodeThreadStack[];
+extern u8 g_globalPointer[];
+extern s32 g_movieDecodeThread;
+extern u8 g_movieDecoderWork[];
+extern u8 g_moviePictureBuffer[];
+extern u8 g_movieVideoRingBuffer[];
+extern u8 g_movieUploadPacket[];
+extern u8 g_movieDrawPacket[];
+extern u8 g_moviePlayerChecksumEnd[];
+
+extern "C" void SyncDataCache(s32 mode);
+extern "C" void* StartIopDma(IopDmaTransfer* span, s32 count);
+extern "C" s32 GetIopDmaStatus(void* transfer);
+extern "C" s32 AwaitSemaphore(s32 sema);
+extern "C" s32 PostSemaphore(s32 sema);
+extern "C" void* FillMemory(void* dest, s32 value, s32 size);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+s32 MakeThread(ThreadParams* params);
+
+// This file's functions.
+void LaunchContactListObject(ContactListObject* self);
+s32 FindKeyIndex(IdentityKey* key);
+const char* GetMovieTitle(s32 index);
+void QueueMovieByIndex(s32 movie);
+void QueueMovieWithSuccessor(s32 movie, u32 nextMovie);
+void RunMovieDecodeThread(void);
+void CreateMovieDecodeThread(void);
+void InitIopRingSink(IopRingSink* self, s32 capacity, s32 iopBase);
+void ResetIopRingSink(IopRingSink* self);
+s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data);
+void UpdateIopRingSink(IopRingSink* self);
+s32 StartMovieStream(MovieStream* self);
+void ResetMovieStream(MovieStream* self);
+void StopMovieStream(MovieStream* self);
+s32 FeedMovieStream(MovieStream* self, s32 size, u8* data);
+void UpdateMovieStream(MovieStream* self);
+s32 AcceptMovieDataIntoRing(void* decoder, MovieDataBlock* block, MoviePlayer* player);
+s32 PassMovieDataToStream(void* decoder, MovieDataBlock* block, MoviePlayer* player);
+s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self);
+s32 FeedMovieDecoderWithoutWaiting(void* decoder, s32 message, MoviePlayer* player);
+s32 AcceptMovieDecoderEvent(void);
+void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height);
+void DrawMovieFrame(void* packetMemory, s32 width, s32 height);
+void QueueMovie(MoviePlayer* self, void* key);
+void PlayQueuedMovies(MoviePlayer* self);
+void PlayMovie(MoviePlayer* self, IdentityKey* key);
+void InitMoviePlayback(MoviePlayer* self, void* reader);
+void AdvanceCodeChecksum(MoviePlayer* self);
+void StepMovieFrame(MoviePlayer* self);
+void FinishMovie(MoviePlayer* self);
+s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
+
+// Whether two movie keys name the same movie: the same key, or keys whose words 2 and 6 fold to
+// the same value.
+struct SameMovieKey {
+    static s32 Of(IdentityKey* a, const IdentityKey* b)
+    {
+        if (a == b) return 1;
+        if (!a) return 0;
+        if (!b) return 0;
+        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
+    }
+};
+
+// Fills keyId with the disc file id of a movie key (words 1 and 7, and 0 and 5, folded);
+// whether the key gives one.
+struct KeyIdOfMovie {
+    static s32 Of(KeyId* keyId, IdentityKey* key)
+    {
+        ClearKeyId(keyId);
+        if (!key) {
+            return 0;
+        }
+        u32 high = key->words[1] ^ key->words[7];
+        keyId->k1 = high;
+        keyId->k0 = key->words[0] ^ key->words[5];
+        return high != 0;
+    }
+};
+
+// Whether the reader has used all the data it holds.
+struct ReaderEmpty {
+    static bool Of(StreamReaderWindow* reader) { return reader->readyLength == reader->usedLength; }
+};
+
+// Whether every component of a vector is within 0.0001 of zero (too short to face along).
+static inline s32 IsNearlyZeroVector(const Vec4& v)
+{
+    return __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(v))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
+}
+
+ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, offsetof(ContactListObject, animation) } };
 f32 g_movieFrameLookahead = 0.5f;
-const char* g_movieTitles[16] = {
+// Each movie's title (movie.h), shown by the hideout's movie selector.
+const char* g_movieTitles[MOVIE_COUNT] = {
     "The Secret Police File",
     "The Tokyo Police File",
     "The Making Of Sly Cooper",
@@ -74,243 +281,62 @@ MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
 s32 g_keyedMovieWatched;
 
-extern u8 g_gameClock[];
-
-
-
-
-
-// A transfer to the IOP's memory, as StartIopDma takes it.
-struct IopDmaTransfer {
-    s32 src;    // the EE address
-    s32 dest;   // the IOP address
-    void* size;
-    s32 attr;
-};
-
-extern "C" void SyncDataCache(s32 a);
-extern "C" void* StartIopDma(IopDmaTransfer* span, s32 n);
-extern "C" s32 GetIopDmaStatus(void* obj);
-
-
-
-
-
-
-
-extern u8 g_movieDataRingBuffer[];
-
-
-
-
-// A block of data the decoder hands a stream callback.
-struct MovieDataBlock { u8 pad0[8]; u8* data; s32 size; };
-
-
-
-void* InitGifPacket(PacketWriter* self);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void AddGifUvEntry(PacketWriter* self,s32 a,s32 b);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void EndGifPacket(PacketWriter* self);
-void AddGifImageTag(PacketWriter* self, s32 count);
-
-struct AttachedTransformFrame {
-    Vec4 q00;
-    Vec4 q10;
-    Vec4 q20;
-    Mat3 tbl30;
-    Vec4 q60;
-    u8 pad70[0xA0 - 0x70];
-    Mat4A blkA0;
-    u8 padE0[0xF0 - 0xE0];
-    Mat4A blkF0;
-};
-
-
-
-
-
-
-struct DmaChannel;
-extern DmaChannel* g_gifChannel;
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-
-extern u8 g_movieCrcTable[];
-
-extern s32 g_fieldOffsetMode;
-
-
-
-
-extern const u32 g_movieKeys[128];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-struct SameMovieKey {
-    static s32 Of(IdentityKey* a, const IdentityKey* b)
-    {
-        if (a == b) return 1;
-        if (!a) return 0;
-        if (!b) return 0;
-        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
-    }
-};
-struct KeyIdOfMovie {
-    static s32 Of(KeyId* p, IdentityKey* key)
-    {
-        ClearKeyId(p);
-        s32 ok;
-        if (!key) {
-            ok = 0;
-        } else {
-            u32 t = key->words[1] ^ key->words[7];
-            p->k1 = t;
-            p->k0 = key->words[0] ^ key->words[5];
-            ok = t != 0;
-        }
-        return ok;
-    }
-};
-
-extern u8 g_packetBufferMemory[];
-extern u8 g_screenFade[];
-extern s32 g_discSectorCheckState;
-
-struct GameClock;
-struct ScreenFade;
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-extern u8 g_movieDecodeThreadStack[];
-extern u8 g_globalPointer[];
-extern s32 g_movieDecodeThread;
-
-s32 MakeThread(ThreadParams* p);
-
-
-
-struct ReaderEmpty {
-    static bool Of(StreamReaderWindow* b) { return b->readyLength == b->usedLength; }
-};
-
-
-extern "C" s32 PostSemaphore(s32 sema);
-
-
-extern u8 g_movieDecoderWork[];
-extern u8 g_moviePictureBuffer[];
-extern u8 g_movieVideoRingBuffer[];
-extern u8 g_movieUploadPacket[];
-extern u8 g_movieDrawPacket[];
-extern u8 g_moviePlayerChecksumEnd[];
-
-
-s32 FindKeyIndex(IdentityKey* key);
-u8* GetMovieTitle(s32 index);
-void QueueMovieByIndex(s32 idx);
-void QueueMovieWithSuccessor(s32 idx, u32 n);
-void RunMovieDecodeThread(void);
-void CreateMovieDecodeThread(void);
-void InitIopRingSink(IopRingSink* self, s32 a1, s32 a2);
-void ResetIopRingSink(IopRingSink* c);
-s32 WriteIopRingBlock(IopRingSink* p, s32 size, u8* buf);
-void UpdateIopRingSink(IopRingSink* self);
-s32 StartMovieStream(MovieStream* self);
-void ResetMovieStream(MovieStream* self);
-void StopMovieStream(MovieStream* self);
-s32 FeedMovieStream(MovieStream* self, s32 left, u8* right);
-void UpdateMovieStream(MovieStream* self);
-s32 AcceptMovieDataIntoRing(void* a0, MovieDataBlock* a1, MoviePlayer* a2);
-s32 PassMovieDataToStream(void* a0, MovieDataBlock* a1, MoviePlayer* a2);
-s32 FlushMovieToIpu(void* u0, void* u1, MoviePlayer* self);
-s32 FeedMovieDecoderWithoutWaiting(void* a0, s32 a1, MoviePlayer* a2);
-s32 AcceptMovieDecoderEvent(void);
-void UploadMovieFrame(void* p, u8* addr, s32 w, s32 h);
-void DrawMovieFrame(void* self, s32 a1, s32 a2);
-void QueueMovie(MoviePlayer* self, void* p);
-void PlayQueuedMovies(MoviePlayer* self);
-void PlayMovie(MoviePlayer* self, IdentityKey* key);
-void InitMoviePlayback(MoviePlayer* self, void* v);
-void AdvanceCodeChecksum(MoviePlayer* self);
-void StepMovieFrame(MoviePlayer* self);
-void FinishMovie(MoviePlayer* self);
-s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
-
-// Initialises the child group object and marks it ready.
+// Slot 0: initializes the child group object and marks it ready (to face its velocity).
 void InitContactListObject(ContactListObject* self)
 {
     InitChildGroupObject(self);
     self->ready = 1;
 }
 
-// Loads the child group object, resolves its links and sets flag bit 40 (clearing bit 41).
+// Slot 10: loads the child group object, resolves its links and sets flag bit 40, clearing
+// bit 41.
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
 {
-    u64 mask = (u64)(s64)-0x301;
-    u64 set = 0x8000;
     LoadChildGroupObject(self, stream);
     ResolveObjectLinks(self, 1, g_contactListObjectLinks);
-    mask <<= 16;
-    mask |= 0xFFFF;
-    mask <<= 16;
-    mask |= 0xFFFF;
-    set <<= 25;
-    self->flags = (self->flags & mask) | set;
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
-// Unregisters the collider and stops its animation player.
+// Slot 7: unregisters the collider and stops its animation player.
 void UnregisterContactListObject(ContactListObject* self)
 {
     UnregisterCollider(self);
-    void* p = self->animationPlayer;
-    if (p != 0) {
-        StopAnimationPlayer((AnimationPlayer*)p);
+    if (self->animationPlayer != 0) {
+        StopAnimationPlayer(self->animationPlayer);
         self->animationPlayer = 0;
     }
 }
 
-// Moves the collider with its position and orientation attachments set aside for the move,
-// after rebuilding its basis from its velocity when it is ready.
-void MoveContactListObject(ContactListObject* self, s32 flag, f32 x)
+// Slot 27: moves the collider with its position and orientation attachments set aside for the
+// move, after rebuilding its basis from its velocity when it is ready.
+void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt)
 {
     if (self->ready != 0) {
-        BuildBasisFromX(&self->v150, &self->rot);
+        BuildBasisFromX(&self->velocity, &self->rot);
     }
-    s32 s1 = (s32)self->positionAttachment;
-    s32 s0 = (s32)self->orientationAttachment;
+    Attachment* savedPosition = self->positionAttachment;
+    Attachment* savedOrientation = self->orientationAttachment;
     self->positionAttachment = 0;
     self->orientationAttachment = 0;
-    MoveCollider(self, x, flag);
-    self->positionAttachment = (Attachment*)s1;
-    self->orientationAttachment = (Attachment*)s0;
+    MoveCollider(self, dt, flag);
+    self->positionAttachment = savedPosition;
+    self->orientationAttachment = savedOrientation;
 }
-
 
 // Attaches the object to an anchor object at an offset, starts its animation player if it has an
 // animation, and, when it is ready and moving, turns it to face its velocity.
-void LaunchContactListObject(ContactListObject* self, PlacedObject* a, Vec4* v)
+void LaunchContactListObject(ContactListObject* self, PlacedObject* anchor, Vec4* offset)
 {
-    self->anchorObject = a;
-    self->anchorOffset = *v;
+    self->anchorObject = anchor;
+    self->anchorOffset = *offset;
     if (self->animation != 0) {
         CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->animationPlayer);
     }
     if (self->ready != 0) {
-        s32 still = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v150))) < 0.0001f) {
-            still = 1;
-        }
-        if (!still) {
-            Mat3 m;
-            BuildBasisFromX(&self->v150, &m);
-            self->desc02()->m1E(self, &m);
+        if (!IsNearlyZeroVector(self->velocity)) {
+            Mat3 facing;
+            BuildBasisFromX(&self->velocity, &facing);
+            self->desc02()->setRotation(self, &facing);
         }
     }
 }
@@ -318,374 +344,325 @@ void LaunchContactListObject(ContactListObject* self, PlacedObject* a, Vec4* v)
 // Applies the object's transform to the camera: directly when it has no attachments, otherwise the
 // position and orientation attachment's values (the origin or the identity where one is missing)
 // are combined with the object's own transform first. Skipped when the object has flag bit 32 set.
-void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2)
+void ApplyContactListAttachments(ContactListObject* self, void* camera, void* parentTransform)
 {
     AttachedTransformFrame f;
 
-    if ((self->flags & 0x100000000ULL) == 0) {
+    if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
         if (self->positionAttachment == 0 && self->orientationAttachment == 0) {
-            ApplyPlacedObjectTransform(self, (Camera*)in1, (ScaledTransform*)in2);
+            ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)parentTransform);
         } else {
+            // What the attachments give, or the origin and the identity in their place.
             if (self->positionAttachment != 0) {
-                self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &f.q00, &f.q10);
+                self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &f.position, &f.positionVector);
             } else {
-                f.q00 = g_zeroVector;
+                f.position = g_zeroVector;
             }
             if (self->orientationAttachment != 0) {
-                self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &f.tbl30, &f.q20);
-
+                self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &f.rotation, &f.rotationVector);
             } else {
-                f.tbl30 = g_identityMatrix;
+                f.rotation = g_identityMatrix;
             }
-            BuildPlacedObjectTransform(self, (Quad16*)in2, (ScaledTransform*)&f.blkA0);
-            BuildMatrixFromRotationAndTranslation((const Vec4*)&f, &f.tbl30, (Mat4A*)&f.q60);
-            // retail's call passes the frame's own block as the result's place, which an
-            // assignment of the returned matrix does not
-            ((void (*)(Mat4A*, Mat4A*, Vec4*))MultiplyMatrices)(&f.blkF0, &f.blkA0, &f.q60);
-            f.blkA0 = f.blkF0;
-            ApplyPlacedObjectTransform(self, (Camera*)in1, (ScaledTransform*)&f.blkA0);
+            // The object's transform, then the attachments' transform applied to it.
+            BuildPlacedObjectTransform(self, (Quad16*)parentTransform, (ScaledTransform*)&f.objectTransform);
+            BuildMatrixFromRotationAndTranslation(&f.position, &f.rotation, &f.attachedTransform);
+            ((void (*)(Mat4A*, Mat4A*, Mat4A*))MultiplyMatrices)(&f.combined, &f.objectTransform, &f.attachedTransform);
+            f.objectTransform = f.combined;
+            ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)&f.objectTransform);
         }
     }
 }
 
-// Whether the object may touch key: its own f6E4 object, anything matching one of its listed
-// ids or kinds, or whatever the base collider test allows.
-s32 TestContactListMayContact(ContactListObject* self, void* key)
+// Slot 56: whether the object may touch other: its allowedContact object, anything matching one
+// of its listed ids or kinds, or whatever the base collider test allows.
+s32 TestContactListMayContact(ContactListObject* self, void* other)
 {
-    if (key == self->f6E4) {
+    if (other == self->allowedContact) {
         return 1;
     }
-    for (s32 i = 0; i < self->count6BC; i++) {
-        if (MatchesObjectId((BaseObject*)key, self->items6C0[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedIdCount; i++) {
+        if (MatchesObjectId((BaseObject*)other, self->acceptedIds[i]) != 0) {
             return 1;
         }
     }
-    for (s32 j = 0; j < self->count6D0; j++) {
-        if (IsObjectOfKind((BaseObject*)key, self->items6D4[j]) != 0) {
+    for (s32 j = 0; j < self->acceptedKindCount; j++) {
+        if (IsObjectOfKind((BaseObject*)other, self->acceptedKinds[j]) != 0) {
             return 1;
         }
     }
-    return TestCollidersMayContact(self, (Collider*)key);
+    return TestCollidersMayContact(self, (Collider*)other);
 }
 
 // Adds an object id to the object's list of 4 ids it may contact.
-void AddContactListId(ContactListObject* self, s32 item)
+void AddContactListId(ContactListObject* self, s32 id)
 {
-    u32 n = self->count6BC;
-    if (n < 4) {
-        self->items6C0[n] = item;
-        self->count6BC = n + 1;
+    u32 count = self->acceptedIdCount;
+    if (count < 4) {
+        self->acceptedIds[count] = id;
+        self->acceptedIdCount = count + 1;
     }
 }
 
 // Adds a kind to the object's list of 4 kinds it may contact.
-void AddContactListKind(ContactListObject* self, s32 value)
+void AddContactListKind(ContactListObject* self, s32 kind)
 {
-    s32 n = self->count6D0;
-    if ((u32)n < 4) {
-        self->items6D4[n] = value;
-        self->count6D0 = n + 1;
+    s32 count = self->acceptedKindCount;
+    if ((u32)count < 4) {
+        self->acceptedKinds[count] = kind;
+        self->acceptedKindCount = count + 1;
     }
 }
 
-
-// Initialises the contact list object and sets its gravity to a fixed constant.
+// Slot 0 of class 0x3D: initializes the contact list object without gravity.
 void InitContactListObjectWithoutGravity(ContactListObject* self)
 {
     InitContactListObject(self);
     self->gravity = g_zeroVector;
 }
 
-// Launches the object as the base does, then sets its target velocity to the unit X direction
-// of its velocity scaled by its speed.
+// Launches the object as the base does, then sets the velocity it keeps to glideSpeed along its
+// velocity's direction (along X when it has none).
 void LaunchContactListObjectWithoutGravity(ContactListGlider* self, PlacedObject* target, Vec4* offset)
 {
     LaunchContactListObject(self, target, offset);
-    u128 speed = Vu0::ScalarAt(self->speed6F0);
-    Vu0::Q(self->v700) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->v150), Vu0::Q(g_unitXVector)), speed);
+    u128 speed = Vu0::ScalarAt(self->glideSpeed);
+    Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
-// Steps the collider, then adds a force that pulls its velocity toward the target velocity
-// within one step, its length clamped to the object's rate limit.
+// Steps the collider, then adds a force that pulls its velocity to the velocity it keeps within
+// one step, its length clamped to turnRate.
 void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
 {
     Vec4 accel;
-    Vec4 t;
+    Vec4 dtVector;
     StepCollider(self, dt);
-    Vu0::Q(t) = Vu0::FromFloat(dt);
-    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v700), Vu0::Q(self->v150)), Vu0::Q(t));
-    ClampVectorLength(&accel, &accel, self->rate6F4);
+    Vu0::Q(dtVector) = Vu0::FromFloat(dt);
+    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->goalVelocity), Vu0::Q(self->velocity)), Vu0::Q(dtVector));
+    ClampVectorLength(&accel, &accel, self->turnRate);
     AddColliderForce(self, &accel);
 }
 
-void LaunchContactListObject(ContactListObject* self);
-extern f32 g_gameTime;
-
 // Launches the object like LaunchContactListObject and sets the time at which it should reach the
-// anchor: speed6F0 seconds from now when that is positive, otherwise computed from the distance to
-// where the anchor will be and rate6F4 (at most four seconds).
+// anchor: glideSpeed seconds from now when that is positive, otherwise computed from the distance to
+// where the anchor will be and turnRate (at most four seconds).
 void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target, Vec4* offset)
 {
     Mat3 rot;
-    Vec4 d;
-    Vec4 e;
+    Vec4 halfBack;
+    Vec4 reach;
     Vec4 pos;
     ColliderSpan hit;
     LaunchContactListObject(self, target, offset);
-    f32 speed = self->speed6F0;
+    f32 speed = self->glideSpeed;
     if (0.0f < speed) {
-        self->time6FC = g_gameTime + speed;
+        self->arrivalTime = g_gameTime + speed;
     } else {
+        // Where the anchor point will be a moment from now.
         ComputeObjectFrameAtTime(self->anchorObject, 0, g_movieFrameLookahead, &pos, &rot, 0, 0);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
-        Vu0::Q(d) = Vu0::MulX(Vu0::Q(self->v150), Vu0::Scalar(-0.5f));
-        ClampVectorLength(&d, &d, self->rate6F4 * 0.75f);
-        Vu0::Q(e) = Vu0::MulAddX(Vu0::Q(d), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));
-        FindSegmentSphereSpan((Vec4*)&g_zeroVector, &d, &e, self->rate6F4, 1, &hit);
-        f32 x = hit.time[1];
-        f32 m = 0.25f;
-        m = m >? x;
-        self->time6FC = g_gameTime + 1.0f / m;
+        // The rate of the trip there: when a step of turnRate from minus half the velocity
+        // reaches 1.5 times the gap plus that (at least a quarter: four seconds at most).
+        Vu0::Q(halfBack) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
+        ClampVectorLength(&halfBack, &halfBack, self->turnRate * 0.75f);
+        Vu0::Q(reach) = Vu0::MulAddX(Vu0::Q(halfBack), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));
+        FindSegmentSphereSpan(&g_zeroVector, &halfBack, &reach, self->turnRate, 1, &hit);
+        f32 exitTime = hit.time[1];
+        f32 rate = 0.25f;
+        rate = rate >? exitTime;
+        self->arrivalTime = g_gameTime + 1.0f / rate;
     }
 }
 
-struct GliderListFrame {
-    void* base;
-    void* cur;
-    s32 off;
-    GliderListFrame* prev;
-    GliderListFrame(ObjectList* l)
-    {
-        cur = l;
-        base = l;
-        GliderListFrame* p = (GliderListFrame*)g_activeListFrames;
-        off = l->offset;
-        g_activeListFrames = (ListFrame*)this;
-        prev = p;
-    }
-    ~GliderListFrame() { g_activeListFrames = (ListFrame*)prev; }
-};
-
-
-// Moves the glider-like contact list object one step of dt: until its end time it follows a Hermite
-// curve to the anchor object's position a short time ahead, afterwards it coasts. Once ready it
-// faces its velocity with up from gravity; then it steps its flagged children and calls method 12
-// unless hold is set.
+// Slot 27 of the timed glider: moves it one step of dt: until its arrival time it follows a
+// Hermite curve to the anchor object's position a short time ahead, afterwards it coasts. Once
+// ready it faces its velocity with up from gravity; then it moves its flagged children and
+// recomputes its frame unless hold is set.
 void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
 {
     Vec4 accel;
-    f32 now = *(f32*)(g_gameClock + 4);
-    if (now < self->time6FC) {
+    f32 now = g_gameClock.time;
+    if (now < self->arrivalTime) {
+        // Until arrival: a Hermite step toward the anchor's point a moment ahead, arriving with
+        // the goal velocity (or one from the remaining gap when none is set).
         Vec4 pos;
         Vec4 vel;
         Mat3 rot;
-        f32 remain = self->time6FC - now + dt;
+        f32 remain = self->arrivalTime - now + dt;
         ComputeObjectFrameAtTime(self->anchorObject, 0, g_movieFrameLookahead <? remain, &pos, &rot, 0, 0);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
-        s32 still = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v700))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v700))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v700))) < 0.0001f) {
-            still = 1;
-        }
-        if (still) {
-            Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->v150), Vu0::Scalar(-0.5f));
+        if (IsNearlyZeroVector(self->goalVelocity)) {
+            Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         } else {
-            vel = self->v700;
+            vel = self->goalVelocity;
         }
         Vec4 outPos;
         Vec4 outVel;
-        EvaluateHermiteVectorSegment(remain, dt, 1.0f, &self->pos, &self->v150, &pos, &vel, &outPos, &outVel, &accel);
+        EvaluateHermiteVectorSegment(remain, dt, 1.0f, &self->pos, &self->velocity, &pos, &vel, &outPos, &outVel, &accel);
         self->pos = outPos;
-        self->v150 = outVel;
+        self->velocity = outVel;
     } else {
         accel = g_zeroVector;
-        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v150), Vu0::Scalar(dt));
+        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     }
+    // Face the velocity, banked by the sideways part of the acceleration against gravity.
     if (self->ready != 0) {
-        s32 still = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v150))) < 0.0001f) {
-            still = 1;
-        }
-        if (!still) {
+        if (!IsNearlyZeroVector(self->velocity)) {
             Vec4 dir;
-            Vec4 rest;
-            Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->v150), Vu0::Q(g_unitXVector)));
-            SplitVectorAlongAxis(&accel, &self->rot.r[0], 0, &rest);
-            u128 s = Vu0::Scalar(-1.0f);
-            u128 b = Vu0::Q(rest);
-            u128 a = Vu0::Q(g_currentWorld->gravity);
-            u128 t = Vu0::ScalarAt(self->f6F8);
-            Vu0::Q(rest) = Vu0::MulXSum(a, s, b, t);
-            BuildBasisFromXAndZHint(&self->v150, &rest, &self->rot);
+            Vec4 upHint;
+            Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
+            SplitVectorAlongAxis(&accel, &self->rot.r[0], 0, &upHint);
+            u128 upFromGravity = Vu0::Scalar(-1.0f);
+            u128 sideways = Vu0::Q(upHint);
+            u128 gravity = Vu0::Q(g_currentWorld->gravity);
+            u128 bank = Vu0::ScalarAt(self->bankScale);
+            Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
+            BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
         }
     }
-    GliderListFrame f(&self->children);
-    void* n;
-    void* t = *(void**)f.base;
-    f.cur = (u8*)t + f.off;
-    n = t;
-    if (n != 0) {
-        do {
-            if (((PlacedObject*)n)->desc->flags & 1) {
-                ((PlacedObject*)n)->desc->step((PlacedObject*)n, dt, 1);
-            }
-            void* c = f.cur;
-            s32 o = f.off;
-            void* a = *(void**)c;
-            f.cur = (u8*)a + o;
-            n = a;
-        } while (n != 0);
+    // Move the children that move with it, then let the class rebuild the frame.
+    ListWalk walk(&self->children);
+    for (PlacedObject* child = (PlacedObject*)walk.First(); child != 0; child = (PlacedObject*)walk.Next()) {
+        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+            child->desc->move(child, dt, 1);
+        }
     }
     if (hold == 0) {
-        if (self->desc->m12 != 0) {
-            self->desc->m12(self);
+        if (self->desc->recomputeFrame != 0) {
+            self->desc->recomputeFrame(self);
         }
     }
 }
 
-// The index (0 to 15) of the movie key equal to key, or -1.
+// The index in g_movieKeys (a Movie) of the movie key naming the same movie as key, or -1.
 s32 FindKeyIndex(IdentityKey* key)
 {
-    IdentityKey* p = (IdentityKey*)(u8*)g_movieKeys;
-    s32 i = 0;
-    s32 m;
-
-    do {
-        if (p == key) {
-            m = 1;
-        } else if (p == 0 || key == 0) {
-            m = 0;
-        } else {
-            m = ((p->signedWords[2] ^ p->signedWords[6]) ^ (key->signedWords[2] ^ key->signedWords[6])) == 0;
-        }
-        if (!m) {
-            i++;
-            p++;
-        } else {
+    IdentityKey* movieKey = (IdentityKey*)g_movieKeys;
+    for (s32 i = 0; i < MOVIE_COUNT; i++, movieKey++) {
+        if (SameMovieKey::Of(movieKey, key)) {
             return i;
         }
-    } while (i < 16);
+    }
     return -1;
 }
 
-// The title string of movie index (0 to 15), "Nil" for -1, otherwise "(unknown)".
-u8* GetMovieTitle(s32 index)
+// The title of a movie (Movie), "Nil" for MOVIE_NONE, otherwise "(unknown)".
+const char* GetMovieTitle(s32 index)
 {
-    if ((u32)index < 16) {
-        return (u8*)g_movieTitles[index];
+    if ((u32)index < MOVIE_COUNT) {
+        return g_movieTitles[index];
     }
-    if (index == -1) {
-        return (u8*)"Nil";
+    if (index == MOVIE_NONE) {
+        return "Nil";
     }
-    return (u8*)"(unknown)";
+    return "(unknown)";
 }
 
-// Queues the movie with key number idx.
-void QueueMovieByIndex(s32 idx)
+// Queues a movie (Movie) to play.
+void QueueMovieByIndex(s32 movie)
 {
-    QueueMovie(&g_moviePlayer, (u8*)g_movieKeys + (idx << 5));
+    QueueMovie(&g_moviePlayer, (IdentityKey*)g_movieKeys + movie);
 }
 
-// Queues movie idx to play, with movie n queued to play right after it, and marks movie n as
-// seen in the save's movie bits.
-void QueueMovieWithSuccessor(s32 idx, u32 n)
+// Queues a movie to play, with nextMovie queued to play right after it, and unlocks nextMovie
+// for the hideout's movie selector (QueueMovie unlocks the first).
+void QueueMovieWithSuccessor(s32 movie, u32 nextMovie)
 {
-    GameProgress* dev;
-    s32 m;
-
-    QueueMovieByIndex(idx);
-    g_moviePlayer.queuedNext = (IdentityKey*)((u8*)g_movieKeys + (n << 5));
-    if (n >= 16) { m = 0; } else { m = 1 << n; }
-    dev = g_saveData;
-    dev->u19F4 |= m;
+    QueueMovieByIndex(movie);
+    g_moviePlayer.queuedNext = (IdentityKey*)g_movieKeys + nextMovie;
+    s32 bit;
+    if (nextMovie >= MOVIE_COUNT) {
+        bit = 0;
+    } else {
+        bit = MOVIE_BIT(nextMovie);
+    }
+    g_saveData->unlockedMovies |= bit;
 }
 
-// The decode thread's loop: wait for a frame, send the upload packet to the GS, apply the
-// pending display flip, then send the draw packet and flip twice (once per field or buffer).
+// The decode thread's loop: wait for StepMovieFrame's frame, send the upload packet to the GS,
+// apply the pending display flip, then send the draw packet and flip twice (each picture shows
+// for two frames: the movies run at 30 pictures a second).
 void RunMovieDecodeThread(void)
 {
-    MoviePlayer* t = &g_moviePlayer;
+    MoviePlayer* player = &g_moviePlayer;
 
     for (;;) {
-        t->threadStep = 0;
-        AwaitSemaphore(t->frameSemaphore);
-        t->threadStep = 1;
-        SendGsPacketAndWait(g_gifChannel, t->uploadPacket);
-        t->threadStep = 2;
+        player->threadStep = MOVIE_THREAD_IDLE;
+        AwaitSemaphore(player->frameSemaphore);
+        player->threadStep = MOVIE_THREAD_UPLOADING;
+        SendGsPacketAndWait(g_gifChannel, player->uploadPacket);
+        player->threadStep = MOVIE_THREAD_DRAWING;
         ApplyPendingDisplayFlip();
-        SendGsPacketAndWait(g_gifChannel, t->drawPacket);
+        SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
-        SendGsPacketAndWait(g_gifChannel, t->drawPacket);
+        SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
     }
 }
 
-// Creates the frame semaphore and starts the movie decode thread (priority 2, 0x1000-byte
-// stack) running RunMovieDecodeThread.
+// Creates the frame semaphore and starts the movie decode thread running RunMovieDecodeThread
+// (at start-up).
 void CreateMovieDecodeThread(void)
 {
-    ThreadParams l;
-    s32 v;
+    ThreadParams params;
 
     g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
     g_moviePlayer.reader = 0;
-    (void)FillMemory(&l, 0, sizeof(l));
-    l.entry = RunMovieDecodeThread;
-    l.stack = g_movieDecodeThreadStack;
-    l.gp = g_globalPointer;
-    l.stackSize = 0x1000;
-    l.priority = 2;
-    v = MakeThread(&l);
-    g_movieDecodeThread = v;
-    RunThread(v, 0);
+    FillMemory(&params, 0, sizeof(params));
+    params.entry = RunMovieDecodeThread;
+    params.stack = g_movieDecodeThreadStack;
+    params.gp = g_globalPointer;
+    params.stackSize = MOVIE_DECODE_THREAD_STACK_SIZE;
+    params.priority = MOVIE_DECODE_THREAD_PRIORITY;
+    g_movieDecodeThread = MakeThread(&params);
+    RunThread(g_movieDecodeThread, 0);
 }
 
 // Sets the sink's capacity and IOP base address, and resets it.
-void InitIopRingSink(IopRingSink* self, s32 a1, s32 a2)
+void InitIopRingSink(IopRingSink* self, s32 capacity, s32 iopBase)
 {
-    self->iopBase = a2;
-    self->capacity = a1;
+    self->iopBase = iopBase;
+    self->capacity = capacity;
     ResetIopRingSink(self);
 }
 
 // Marks the sink empty: all of its capacity free, nothing used, positions at 0.
-void ResetIopRingSink(IopRingSink* c)
+void ResetIopRingSink(IopRingSink* self)
 {
-    c->freeBytes = c->capacity;
-    c->usedBytes = 0;
-    c->readPosition = 0;
-    c->writePosition = 0;
-    c->totalWritten = 0;
+    self->freeBytes = self->capacity;
+    self->usedBytes = 0;
+    self->readPosition = 0;
+    self->writePosition = 0;
+    self->totalWritten = 0;
 }
 
-s32 IopRingSink::Put(s32 count, u8* dst)
+// Data sink of the movie's audio: writes up to count bytes of data (whole kilobytes, at most the
+// free space) into the IOP ring, wrapping at its end; with count 0 or less, all the free space
+// up to the ring's end. Gives how many bytes it wrote.
+s32 IopRingSink::Put(s32 count, u8* data)
 {
-    s32 n = count;
     s32 total = 0;
-    s32 left = n;
-    s32 r;
+    s32 left = count;
 
-    if (left <= 0 || freeBytes < left) {
+    // How much: the free space when count is 0 or less or too large, in whole blocks.
+    if (count <= 0 || freeBytes < count) {
         left = freeBytes;
     }
-    left &= -0x400;
+    left &= -MOVIE_IOP_RING_BLOCK;
+    // Write up to the ring's end each time, wrapping the write position.
     while (left != 0) {
-        s32 avail = capacity - writePosition;
-        r = WriteIopRingBlock(this, left < avail ? left : avail, dst + total);
-        if (r == 0) {
+        s32 toEnd = capacity - writePosition;
+        s32 written = WriteIopRingBlock(this, left < toEnd ? left : toEnd, data + total);
+        if (written == 0) {
             break;
         }
-        total += r;
-        left -= r;
-        writePosition += r;
+        total += written;
+        left -= written;
+        writePosition += written;
         writePosition = writePosition % capacity;
-        usedBytes += r;
-        freeBytes -= r;
-        totalWritten += r;
-        if (n <= 0) {
+        usedBytes += written;
+        freeBytes -= written;
+        totalWritten += written;
+        if (count <= 0) {
             break;
         }
     }
@@ -694,135 +671,147 @@ s32 IopRingSink::Put(s32 count, u8* dst)
 
 // Copies size bytes to the sink's IOP ring at the write position by DMA and waits for the
 // transfer to finish.
-s32 WriteIopRingBlock(IopRingSink* p, s32 size, u8* buf)
+s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
 {
     IopDmaTransfer span;
-    void* obj;
-
-    span.src = (s32)buf;
-    span.dest = p->iopBase + p->writePosition;
-    span.size = (void*)size;
+    span.src = (s32)data;
+    span.dest = sink->iopBase + sink->writePosition;
+    span.size = size;
     span.attr = 0;
     SyncDataCache(0);
-    obj = StartIopDma(&span, 1);
-    while (GetIopDmaStatus(obj) >= 0) {
+    void* transfer = StartIopDma(&span, 1);
+    while (GetIopDmaStatus(transfer) >= 0) {
     }
     return size;
 }
 
-// Reads the IOP ring's position and recomputes the sink's free bytes (keeping 0x400 spare),
-// used bytes and read position, all modulo the capacity.
-void UpdateIopRingSink(IopRingSink* self) { s32 raw = GetIopRingPosition(); s32 x = (raw & 0xFFFFFF) - self->iopBase; x = x - self->writePosition; x = x - 0x400; x = x + self->capacity; self->freeBytes = x; self->freeBytes = x % self->capacity; s32 d = self->capacity - self->freeBytes; self->usedBytes = d; s32 y = self->writePosition - d; y += self->capacity; self->readPosition = y; self->readPosition = y % self->capacity; }
+// Reads where the IOP plays in its ring and recomputes the sink's free bytes (keeping
+// MOVIE_IOP_RING_SPARE spare), used bytes and read position, all modulo the capacity.
+void UpdateIopRingSink(IopRingSink* self)
+{
+    s32 iopPosition = GetIopRingPosition();
+    s32 freeBytes = (iopPosition & 0xFFFFFF) - self->iopBase;   // the IOP address's 24 bits
+    freeBytes = freeBytes - self->writePosition;
+    freeBytes = freeBytes - MOVIE_IOP_RING_SPARE;
+    freeBytes = freeBytes + self->capacity;
+    self->freeBytes = freeBytes;
+    self->freeBytes = freeBytes % self->capacity;
+    s32 usedBytes = self->capacity - self->freeBytes;
+    self->usedBytes = usedBytes;
+    s32 readPosition = self->writePosition - usedBytes;
+    readPosition += self->capacity;
+    self->readPosition = readPosition;
+    self->readPosition = readPosition % self->capacity;
+}
 
+// Data sink: the IOP ring is never idle.
 s32 IopRingSink::Idle()
 {
     return 0;
 }
 
-s32 IpuDmaSink::Put(s32 size, u8* buf)
+// Data sink of the video: starts an IPU input DMA of up to MOVIE_IPU_CHUNK bytes (whole
+// quadwords) from data, with the DMA channels held while it is set up; gives the bytes sent.
+s32 IpuDmaSink::Put(s32 size, u8* data)
 {
-    s32 n = size & 0xFFFFFFF0;
-    if (n > 0x1000) n = 0x1000;
-    u32 old = *(volatile u32*)0x1000F590;
-    *(volatile u32*)0x1000F590 = 0x10000;
-    *(volatile u32*)0x1000B420 = (u32)n >> 4;
-    u32 addr = (u32)buf & 0x0FFFFFFF;
-    *(volatile u32*)0x1000B410 = addr;
-    *(volatile u32*)0x1000B400 = 0x101;
-    *(volatile u32*)0x1000F590 = old;
-    return n;
+    s32 bytes = size & 0xFFFFFFF0;
+    if (bytes > MOVIE_IPU_CHUNK) bytes = MOVIE_IPU_CHUNK;
+    u32 savedEnable = EE_REGISTER(DMA_ENABLEW);
+    EE_REGISTER(DMA_ENABLEW) = DMA_ENABLE_SUSPEND;
+    EE_REGISTER(DMA_TO_IPU_QWC) = (u32)bytes >> 4;
+    u32 physical = (u32)data & EE_PHYSICAL_MASK;
+    EE_REGISTER(DMA_TO_IPU_MADR) = physical;
+    EE_REGISTER(DMA_TO_IPU_CHCR) = DMA_CHCR_STR | DMA_CHCR_FROM_MEMORY;
+    EE_REGISTER(DMA_ENABLEW) = savedEnable;
+    return bytes;
 }
 
+// Data sink: the IPU is always idle.
 s32 IpuDmaSink::Idle()
 {
     return 1;
 }
 
-// Declared to return a value it never sets. Retail's code sets no result: v0 is 1 on the failed
-// path (the delay slot's store value of the other branch) and InitIopRingSink's result on the
-// other. Its one caller, func_0018F448 (InitMoviePlayback), ignores the result, but only a
-// declaration with one matches it: the call is then a call_value setting v0, and declared void
-// the next call (InitMpegLibrary) gets output dependences on the earlier calls instead, which
-// changes the priorities of the second scheduling pass and swaps `sw v0,0x58(s1)` and
-// `lui a1,0x3` before InitRingBuffer (cc1plus -dR -dS dumps, 2026-11-21). Falling off the end
-// of a non-void function is undefined in C++: a port must make this void or return a value.
+// Opens the movie's audio stream (InitMoviePlayback): silences the game's sounds, waits for the
+// IOP and the disc to settle, saves and sets the two channel volumes, then opens the IOP ring
+// and sets up the header and data rings and the sink; the stream stays closed when the ring
+// cannot be opened.
+// Declared to return a value it never sets; its one caller, InitMoviePlayback, ignores it.
 s32 StartMovieStream(MovieStream* self)
 {
-    s32 r;
-    SuspendIopVoices(0xFFFFFFFF);
+    s32 ringBase;
+    SuspendIopVoices(IOP_ALL_VOICES);
     PushIopChannel2Setting(g_currentWorld, 0, 0);
     StopAllIopSounds();
     while (PollIopCommands() != 0) {
     }
     WaitForIopSoundStop(1);
     SyncDiscRead(0);
-    self->savedVolume2 = GetIopVolumeChannel(2);
-    self->savedVolume8 = GetIopVolumeChannel(8);
-    SetIopVolumeChannel(2, 0x400);
-    SetIopVolumeChannel(8, 0x200);
-    r = OpenIopRing(0x6000, 0x400, 0, 2, 2);
-    if (r < 0) {
-        self->state = 0;
+    self->savedVolume2 = GetIopVolumeChannel(MOVIE_SOUND_CHANNEL);
+    self->savedVolume8 = GetIopVolumeChannel(MOVIE_OTHER_CHANNEL);
+    SetIopVolumeChannel(MOVIE_SOUND_CHANNEL, MOVIE_SOUND_VOLUME);
+    SetIopVolumeChannel(MOVIE_OTHER_CHANNEL, MOVIE_OTHER_VOLUME);
+    ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0x400, 0, 2, 2);
+    if (ringBase < 0) {
+        self->state = MOVIE_STREAM_CLOSED;
     } else {
-        self->state = 1;
-        InitRingBuffer(&self->headerRing, 0x28, self->header);
-        InitRingBuffer(&self->dataRing, 0xC000, g_movieDataRingBuffer);
-        InitIopRingSink(&self->sink, 0x6000, r);
+        self->state = MOVIE_STREAM_HEADER;
+        InitRingBuffer(&self->headerRing, MOVIE_HEADER_SIZE, self->header);
+        InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_movieDataRingBuffer);
+        InitIopRingSink(&self->sink, MOVIE_IOP_RING_SIZE, ringBase);
     }
 }
 
-// Resets a running movie stream to state 1: the IOP ring, both rings and the sink.
+// Resets an open movie stream to read its header again: the IOP ring, both rings and the sink.
 void ResetMovieStream(MovieStream* self)
 {
-    if (self->state != 0) {
+    if (self->state != MOVIE_STREAM_CLOSED) {
         ResetIopRing();
-        self->state = 1;
+        self->state = MOVIE_STREAM_HEADER;
         ResetRingBuffer(&self->headerRing);
         ResetRingBuffer(&self->dataRing);
         ResetIopRingSink(&self->sink);
     }
 }
 
-// Stops the movie audio stream: state 0, stops the IOP stream, restores the two saved channel
-// volumes and the channel 2 setting and resumes all IOP voices.
+// Closes the movie audio stream: stops the IOP stream, restores the two saved channel volumes
+// and the channel 2 setting and resumes all IOP voices.
 void StopMovieStream(MovieStream* self)
 {
-    self->state = 0;
+    self->state = MOVIE_STREAM_CLOSED;
     StopIopMovieStream();
-    SetIopVolumeChannel(2, self->savedVolume2);
-    SetIopVolumeChannel(8, self->savedVolume8);
+    SetIopVolumeChannel(MOVIE_SOUND_CHANNEL, self->savedVolume2);
+    SetIopVolumeChannel(MOVIE_OTHER_CHANNEL, self->savedVolume8);
     PopIopChannel2Setting(g_currentWorld);
-    ResumeIopVoices(0xFFFFFFFF);
+    ResumeIopVoices(IOP_ALL_VOICES);
 }
 
-// Takes one block of movie data (after a 4-byte header): state 1 fills the header ring first,
-// then the data ring; 0 when the data ring has no room for it yet.
-s32 FeedMovieStream(MovieStream* self, s32 left, u8* right)
+// Takes one block of movie audio data (after its 4-byte header): the header ring is filled
+// first, the rest goes to the data ring; 0 when the data ring has no room for it yet (or the
+// stream is closed), otherwise 1.
+s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
 {
-    s32 n;
+    s32 taken;
 
-    if (self->state == 0) {
-        goto zero;
+    if (self->state == MOVIE_STREAM_CLOSED) {
+        return 0;
     }
-    left -= 4;
-    right += 4;
-    if (self->state == 1) {
-        n = FillRingBufferFromMemory(&self->headerRing, left, right);
-        left -= n;
-        right += n;
+    size -= 4;
+    data += 4;
+    if (self->state == MOVIE_STREAM_HEADER) {
+        taken = FillRingBufferFromMemory(&self->headerRing, size, data);
+        size -= taken;
+        data += taken;
         if (self->headerRing.space > 0) {
-            goto one;
+            goto accepted;
         }
-        self->state = 2;
+        self->state = MOVIE_STREAM_FILLING;
     }
-    if (self->dataRing.space >= left) {
-        goto call;
+    if (self->dataRing.space < size) {
+        return 0;
     }
-zero:
-    return 0;
-call:
-    FillRingBufferFromMemory(&self->dataRing, left, right);
-one:
+    FillRingBufferFromMemory(&self->dataRing, size, data);
+accepted:
     return 1;
 }
 
@@ -832,50 +821,50 @@ one:
 void UpdateMovieStream(MovieStream* self)
 {
     switch (self->state) {
-    case 2:
+    case MOVIE_STREAM_FILLING:
         DrainRingBuffer(&self->dataRing, self->sink.freeBytes, &self->sink);
         if (self->sink.freeBytes != 0) {
             break;
         }
         UpdateIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
-        self->state = 3;
+        self->state = MOVIE_STREAM_PLAYING;
         break;
-    case 3: {
-        IopRingSink* s0 = &self->sink;
-        UpdateIopRingSink(s0);
-        DrainRingBuffer(&self->dataRing, self->sink.freeBytes, s0);
+    case MOVIE_STREAM_PLAYING: {
+        IopRingSink* sink = &self->sink;
+        UpdateIopRingSink(sink);
+        DrainRingBuffer(&self->dataRing, self->sink.freeBytes, sink);
         break;
     }
     }
 }
 
-// Puts a block of movie data into the video ring if it has room; 1 when it did, otherwise 0.
-s32 AcceptMovieDataIntoRing(void* a0, MovieDataBlock* a1, MoviePlayer* a2)
+// Stream callback of the video: puts a block of movie data into the video ring if it has room;
+// 1 when it did, otherwise 0.
+s32 AcceptMovieDataIntoRing(void* decoder, MovieDataBlock* block, MoviePlayer* player)
 {
-    if ((u32)a2->videoRing.space >= (u32)a1->size) {
-        FillRingBufferFromMemory(&a2->videoRing, a1->size, a1->data);
+    if ((u32)player->videoRing.space >= (u32)block->size) {
+        FillRingBufferFromMemory(&player->videoRing, block->size, block->data);
         return 1;
     }
     return 0;
 }
 
-// Hands a block of movie data to the movie stream (FeedMovieStream).
-s32 PassMovieDataToStream(void* a0, MovieDataBlock* a1, MoviePlayer* a2)
+// Stream callback of the audio: hands a block of movie data to the movie stream.
+s32 PassMovieDataToStream(void* decoder, MovieDataBlock* block, MoviePlayer* player)
 {
-    return FeedMovieStream(&a2->stream, a1->size, a1->data);
+    return FeedMovieStream(&player->stream, block->size, block->data);
 }
 
-// Decoder callback: feeds the decoder until the video ring holds 0x1000 bytes, padding the ring
-// with zeros if the data runs out, then drains the ring to the IPU by DMA.
-s32 FlushMovieToIpu(void* u0, void* u1, MoviePlayer* self)
+// Decoder callback 1 (the IPU wants data): feeds the decoder until the video ring holds
+// MOVIE_IPU_CHUNK bytes, ending the data with zeros (up to a 32-byte boundary, and 32 more) when
+// the stream runs out, then drains the ring to the IPU by DMA.
+s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
 {
-    s32 total = 0x40;
-    while (self->videoRing.filled < 0x1000) {
+    while (self->videoRing.filled < MOVIE_IPU_CHUNK) {
         if (FeedMovieDecoder(self, 1) == 0) {
-            u8 zero[0x40];
-            FillMemory(zero, 0, 0x40);
-            s32 k = self->videoRing.filled;
-            FillRingBufferFromMemory(&self->videoRing, total - (k % 32), zero);
+            u8 zero[MOVIE_IPU_PADDING];
+            FillMemory(zero, 0, MOVIE_IPU_PADDING);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
             break;
         }
     }
@@ -887,99 +876,109 @@ s32 FlushMovieToIpu(void* u0, void* u1, MoviePlayer* self)
     return 1;
 }
 
-// Feeds the decoder once without waiting for data; always 1.
-s32 FeedMovieDecoderWithoutWaiting(void* a0, s32 a1, MoviePlayer* a2)
+// Decoder callback 4: feeds the decoder once without waiting for data; always 1.
+s32 FeedMovieDecoderWithoutWaiting(void* decoder, s32 message, MoviePlayer* player)
 {
-    FeedMovieDecoder(a2, 0);
+    FeedMovieDecoder(player, 0);
     return 1;
 }
 
+// Decoder callback 0: accepts every event.
 s32 AcceptMovieDecoderEvent(void)
 {
     return 1;
 }
 
-// Builds the packet that copies a decoded picture of w by h pixels from main memory (addr) into GS
-// memory in 16x16 blocks of 0x40 quadwords each, then a flush register write.
-void UploadMovieFrame(void* p, u8* addr, s32 w, s32 h)
+// Builds the packet that copies a decoded picture of width by height pixels from main memory
+// (picture, one 16x16 macroblock after another, column by column) into the GS memory of the
+// movie's texture, a macroblock per image transfer, then waits for the uploads to finish.
+void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
 {
-    s32 ny = w / 16;
-    s32 nx = h / 16;
-    s32 x;
-    s32 y;
-    PacketWriter f;
+    s32 columns = width / 16;
+    s32 rows = height / 16;
+    s32 row;
+    s32 column;
+    PacketWriter packet;
 
-    InitGifPacket(&f);
-    UsePacketBufferMemory(&f, 0x1C28, p);
-    BeginDmaTag(&f);
-    BeginGifTag(&f, 0, 1, 0xE);
-    AddGifRegisterWrite(&f, 0x50, (u64)0xA1E0 << 36);
-    AddGifRegisterWrite(&f, 0x52, ((u64)0x10 << 32) | 0x10);
-    for (y = 0; y < ny; y++) {
-        for (x = 0; x < nx; x++) {
-            BeginGifTag(&f, 0, 1, 0xE);
-            AddGifRegisterWrite(&f, 0x51, ((u64)(y << 4) << 32) | ((u64)(x << 4) << 48));
-            AddGifRegisterWrite(&f, 0x53, 0);
-            AddGifImageTag(&f, 0x40);
-            AddDmaRefTag(&f, 0x40, DMA_PHYSICAL_ADDRESS(addr));
-            addr += 0x400;
+    // The transfers' destination buffer and size.
+    InitGifPacket(&packet);
+    UsePacketBufferMemory(&packet, MOVIE_UPLOAD_PACKET_SIZE, packetMemory);
+    BeginDmaTag(&packet);
+    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_BITBLTBUF, GS_BITBLTBUF_DEST(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32));
+    AddGifRegisterWrite(&packet, GS_TRXREG, GS_TRXREG(16, 16));
+    // One image transfer per macroblock, its pixels referenced where the decoder put them.
+    for (column = 0; column < columns; column++) {
+        for (row = 0; row < rows; row++) {
+            BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+            AddGifRegisterWrite(&packet, GS_TRXPOS, GS_TRXPOS_DEST(column << 4, row << 4));
+            AddGifRegisterWrite(&packet, GS_TRXDIR, GS_TRXDIR_HOST_TO_LOCAL);
+            AddGifImageTag(&packet, MOVIE_BLOCK_QWORDS);
+            AddDmaRefTag(&packet, MOVIE_BLOCK_QWORDS, DMA_PHYSICAL_ADDRESS(picture));
+            picture += MOVIE_BLOCK_BYTES;
         }
     }
-    BeginGifTag(&f, 0, 1, 0xE);
-    AddGifRegisterWrite(&f, 0x3F, 0);
-    AddGifRegisterWrite(&f, 0x61, 0);
-    EndGifPacket(&f);
-    AddDmaEndTag(&f);
-    DetachPacketBuffer(&f, 0, 0);
+    // Finish with a texture flush.
+    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
+    AddGifRegisterWrite(&packet, GS_FINISH, 0);
+    EndGifPacket(&packet);
+    AddDmaEndTag(&packet);
+    DetachPacketBuffer(&packet, 0, 0);
 }
 
-// Builds the packet that draws the decoded movie picture as one textured sprite across the screen
-// area (0x6C00,0x7900 to 0x9400,0x8700 in GS units), with texture coordinates up to the picture's
-// width a1 and height a2.
-void DrawMovieFrame(void* self, s32 a1, s32 a2)
+// Builds the packet that draws the decoded movie picture as one textured sprite across the
+// screen (640 by 224 pixels around the center), from the movie's texture with linear filtering,
+// its texture coordinates (at texel centers) up to the picture's width and height.
+void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 {
-    PacketWriter buf;
-    InitGifPacket(&buf);
-    UsePacketBufferMemory(&buf, 0x12, self);
-    BeginDmaTag(&buf);
-    BeginGifTag(&buf, 6, 1, 0xE);
-    AddGifRegisterWrite(&buf, 6, 0x0AA8029E00ULL);
-    AddGifRegisterWrite(&buf, 0x14, 0x61);
-    AddGifRegisterWrite(&buf, 8, 5);
-    AddGifRegisterWrite(&buf, 0x42, 0x44);
-    AddGifRegisterWrite(&buf, 0x47, 0x31001);
-    BeginGifTag(&buf, 0x116, 5, 0xE4343);
-    AddGifUvEntry(&buf, 8, 8);
-    AddGifXyzfEntry(&buf, 0x6C00, 0x7900, 0, 0);
-    AddGifUvEntry(&buf, (a1 << 4) | 8, (a2 << 4) | 8);
-    AddGifXyzfEntry(&buf, 0x9400, 0x8700, 0, 0);
-    AddGifRegisterWrite(&buf, 0x61, 0);
-    EndGifPacket(&buf);
-    AddDmaEndTag(&buf);
-    DetachPacketBuffer(&buf, 0, 0);
+    PacketWriter packet;
+    InitGifPacket(&packet);
+    UsePacketBufferMemory(&packet, MOVIE_DRAW_PACKET_SIZE, packetMemory);
+    BeginDmaTag(&packet);
+    // The texture and how it is drawn: clamped, filtered, blended, with no depth test.
+    BeginGifTag(&packet, GS_PRIM_SPRITE, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_TEX0_1,
+                        GS_TEX0(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32, 10, 10, 0, GS_TFX_DECAL));
+    AddGifRegisterWrite(&packet, GS_TEX1_1, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
+    AddGifRegisterWrite(&packet, GS_CLAMP_1, GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP));
+    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    // The sprite, then a FINISH.
+    BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV, 5,
+                GIF_REGS5(GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_AD));
+    AddGifUvEntry(&packet, 8, 8);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(-320), MOVIE_GS_COORD(-112), 0, 0);
+    AddGifUvEntry(&packet, (width << 4) | 8, (height << 4) | 8);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(320), MOVIE_GS_COORD(112), 0, 0);
+    AddGifRegisterWrite(&packet, GS_FINISH, 0);
+    EndGifPacket(&packet);
+    AddDmaEndTag(&packet);
+    DetachPacketBuffer(&packet, 0, 0);
 }
 
-// Queues a movie (a key) to play unless one is queued already, and marks it in the save's movie
-// bits.
-void QueueMovie(MoviePlayer* self, void* p)
+// Queues a movie (a key in g_movieKeys) to play unless one is queued already, and unlocks it for
+// the hideout's movie selector.
+void QueueMovie(MoviePlayer* self, void* key)
 {
-    s32 m;
-    s32 v;
+    s32 bit;
+    s32 movie;
 
     if (self->queued != 0) {
         return;
     }
-    self->queued = (IdentityKey*)p;
-    v = FindKeyIndex((IdentityKey*)p);
-    if ((u32)v >= 16) {
-        m = 0;
+    self->queued = (IdentityKey*)key;
+    movie = FindKeyIndex((IdentityKey*)key);
+    if ((u32)movie >= MOVIE_COUNT) {
+        bit = 0;
     } else {
-        m = 1 << v;
+        bit = MOVIE_BIT(movie);
     }
-    g_saveData->u19F4 |= m;
+    g_saveData->unlockedMovies |= bit;
 }
 
-// Plays the queued movie and then the one queued after it, clearing both.
+// Plays the queued movie and then the one queued after it, clearing both (main_loop.cpp, when
+// a movie is queued).
 void PlayQueuedMovies(MoviePlayer* self)
 {
     IdentityKey* pending = self->queuedNext;
@@ -993,133 +992,138 @@ void PlayQueuedMovies(MoviePlayer* self)
 }
 
 // Plays one movie to the end or until skipped: opens its sector stream, starts the decoder and
-// steps frames (clock, pad, disc check) until it finishes. Skipping (buttons 0x91F or a fade
-// request) is allowed only for a movie watched before (its bit in the save's movie bits); plays
-// sound 0x7B if the stream cannot be opened. Holds screen owner 4.
+// steps frames (clock, pad, disc check) until it finishes. Skipping (MOVIE_SKIP_BUTTONS or a fade
+// request) is allowed only for a movie watched before (GameProgress::watchedMovies, or the keyed
+// movie once seen); plays MOVIE_ERROR_SOUND if the stream cannot be opened.
 void PlayMovie(MoviePlayer* self, IdentityKey* key)
 {
-    StreamReader loc;
-    KeyId pr;
-    SetScreenOwner(4);
+    StreamReader reader;
+    KeyId fileId;
+    SetScreenOwner(MOVIE_SCREEN_OWNER);
     self->movieIndex = FindKeyIndex(key);
-    InitStreamReader(&loc, g_packetBufferMemory);
-    if (KeyIdOfMovie::Of(&pr, key) && OpenSectorStreamRange(&loc, &pr)) {
-        InitMoviePlayback(self, &loc);
+    // Open the movie's sectors and set up the decoder; a missing stream gives an error sound.
+    InitStreamReader(&reader, g_packetBufferMemory);
+    if (KeyIdOfMovie::Of(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
+        InitMoviePlayback(self, &reader);
+        // Step the decoder a frame at a time; a movie watched before may be skipped.
         while (!GetMpegDecoderStatus((MpegHandle*)&self->decoder)) {
-            AdvanceGameClockElapsed((GameClock*)g_gameClock);
+            AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
-            s32 flag = 0;
-            if (SameMovieKey::Of(key, &g_watchedMovieKey)) flag = g_keyedMovieWatched != 0;
-            u32 m;
-            if (self->movieIndex >= 16) m = 0;
-            else m = 1u << self->movieIndex;
-            if (g_saveData->movieBits & m) flag = 1;
-            if (flag) {
-                if (RestoreFadeRequest((ScreenFade*)g_screenFade, &g_padRecord, 2)) break;
-                if (g_padRecord.flags & 0x91F) {
-                    ClearPadPressedBits(&g_padRecord, 0x91F);
+            s32 maySkip = 0;
+            if (SameMovieKey::Of(key, &g_watchedMovieKey)) maySkip = g_keyedMovieWatched != 0;
+            u32 watchedBit;
+            if (self->movieIndex >= MOVIE_COUNT) watchedBit = 0;
+            else watchedBit = 1u << self->movieIndex;
+            if (g_saveData->watchedMovies & watchedBit) maySkip = 1;
+            if (maySkip) {
+                if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) break;
+                if (g_padRecord.flags & MOVIE_SKIP_BUTTONS) {
+                    ClearPadPressedBits(&g_padRecord, MOVIE_SKIP_BUTTONS);
                     break;
                 }
             }
+            // Stop when the disc check finds a problem.
             StepDiscSectorCheck();
-            if (g_discSectorCheckState != 3) break;
+            if (g_discSectorCheckState != DISC_SECTOR_CHECK_READY) break;
             StepMovieFrame(self);
         }
         if (SameMovieKey::Of(key, &g_watchedMovieKey)) g_keyedMovieWatched = 1;
         FinishMovie(self);
-        CloseStreamReader(&loc);
+        CloseStreamReader(&reader);
     } else {
-        StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(MOVIE_ERROR_SOUND, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
-    ClearScreenOwner(4);
-    DestroyStreamReader(&loc, 2);
+    ClearScreenOwner(MOVIE_SCREEN_OWNER);
+    DestroyStreamReader(&reader, 2);
 }
 
-// Prepares the player to play from reader v: buffers, the video ring (0x30000 bytes, uncached), the
-// MPEG decoder with its stream and decoder callbacks (fed until it stops asking), the upload and
-// draw packets, and the 256-entry CRC-32 table (0xEDB88320) used by AdvanceCodeChecksum.
-void InitMoviePlayback(MoviePlayer* self, void* v)
+// Prepares the player to play from a stream reader (PlayMovie): buffers, the video ring
+// (uncached), the audio stream, the MPEG decoder with its stream and decoder callbacks (fed
+// until it stops asking), the upload and draw packets, and the CRC-32 table of
+// AdvanceCodeChecksum.
+void InitMoviePlayback(MoviePlayer* self, void* reader)
 {
-    s32 i;
-
-    self->reader = (StreamReaderWindow*)v;
+    // Buffers, rings and the audio stream.
+    self->reader = (StreamReaderWindow*)reader;
     self->decoderWork = g_movieDecoderWork;
     self->picture = g_moviePictureBuffer;
-    InitRingBuffer(&self->videoRing, 0x30000, (u8*)((s32)g_movieVideoRingBuffer | 0x20000000));
+    InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED_ADDRESS(g_movieVideoRingBuffer));
     StartMovieStream(&self->stream);
+    // The decoder and its callbacks, fed until it stops asking for data.
     InitMpegLibrary();
-    CreateMpegDecoder((MpegHandle*)&self->decoder, self->decoderWork, 0x152F68);
-    SetStreamCallback((MpegHandle*)&self->decoder, 0, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
-    SetStreamCallback((MpegHandle*)&self->decoder, 2, 0, (MpegStreamFn)PassMovieDataToStream, self);
-    SetMpegCallback((MpegHandle*)&self->decoder, 1, (void*)FlushMovieToIpu, self);
-    SetMpegCallback((MpegHandle*)&self->decoder, 4, (void*)FeedMovieDecoderWithoutWaiting, self);
-    SetMpegCallback((MpegHandle*)&self->decoder, 0, (void*)AcceptMovieDecoderEvent, self);
+    CreateMpegDecoder((MpegHandle*)&self->decoder, self->decoderWork, MOVIE_DECODER_WORK_SIZE);
+    SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_VIDEO, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
+    SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO, 0, (MpegStreamFn)PassMovieDataToStream, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_STALL, (void*)FlushMovieToIpu, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_ERROR, (void*)AcceptMovieDecoderEvent, self);
     while (FeedMovieDecoder(self, 1) != 0) {
     }
+    // The two GS packets, and the CRC-32 table of the code checksum over the executable.
     self->uploadPacket = g_movieUploadPacket;
     self->drawPacket = g_movieDrawPacket;
     g_fieldOffsetMode = 0;
-    g_moviePlayer.cur = (u8*)0x100010;
+    g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.remain = (s32)g_moviePlayerChecksumEnd;
-    g_moviePlayer.crc = 0xFFFFFFFF;
-    u8* tb = g_movieCrcTable;
-    i = 0;
-    s32 j;
+    g_moviePlayer.crc = CRC32_INITIAL;
+    // Each entry: its index shifted through the polynomial bit by bit.
+    u8* table = g_movieCrcTable;
+    s32 i = 0;
+    s32 next;
     do {
-        u32 c = i;
-        s32 k;
-        s32 off = c * 4;
-        j = c + 1;
-        for (k = 7; k >= 0; k--) {
-            if (c & 1) c = (c >> 1) ^ 0xEDB88320; else c = c >> 1;
+        u32 crc = i;
+        s32 offset = crc * 4;
+        next = crc + 1;
+        for (s32 bit = 7; bit >= 0; bit--) {
+            if (crc & 1) crc = (crc >> 1) ^ CRC32_POLYNOMIAL; else crc = crc >> 1;
         }
-        *(u32*)(tb + off) = c;
-        i = j;
-    } while (j < 256);
+        *(u32*)(table + offset) = crc;
+        i = next;
+    } while (next < 256);
 }
 
-// Folds the next four bytes of the player's data (a range starting at the address stored in cur)
-// into a running CRC-32; when the whole range has been read and the result is not zero it sets the
-// checksum-failed flag.
+// Folds the next four bytes of the executable's code (from cur) into the running CRC-32, a word
+// each frame while a movie plays (StepMovieFrame); when the whole range has been read and the
+// result is not zero, the code was changed: it sets g_movieChecksumFailed.
 void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->remain > 0) {
-        s32 n = self->remain - 4;
-        u32* tab = (u32*)g_movieCrcTable;
-        u8* p = self->cur;
-        u8* nxt = p + 4;
-        u32 c0 = self->crc;
-        u32 c1, c2, c3;
+        s32 remain = self->remain - 4;
+        const u8* table = g_movieCrcTable;
+        u8* bytes = self->cur;
+        u8* next = bytes + 4;
+        u32 crc0 = self->crc;
+        u32 crc1, crc2, crc3;
 
-        c1 = tab[(c0 ^ p[0]) & 0xff] ^ (c0 >> 8);
-        self->crc = c1;
-        c2 = tab[(c1 ^ p[1]) & 0xff] ^ (c1 >> 8);
-        self->crc = c2;
-        self->remain = n;
-        c3 = tab[(c2 ^ p[2]) & 0xff] ^ (c2 >> 8);
-        self->crc = c3;
-        u32 t = tab[(c3 ^ p[3]) & 0xff];
-        self->cur = nxt;
-        u32 c = t ^ (c3 >> 8);
-        self->crc = c;
-        if (n == 0 && c != 0) {
+        crc1 = Crc32AddByte(table, crc0, bytes[0]);
+        self->crc = crc1;
+        crc2 = Crc32AddByte(table, crc1, bytes[1]);
+        self->crc = crc2;
+        self->remain = remain;
+        crc3 = Crc32AddByte(table, crc2, bytes[2]);
+        self->crc = crc3;
+        u32 entry = *(u32*)(table + (((crc3 ^ bytes[3]) & 0xFF) << 2));
+        self->cur = next;
+        u32 crc = entry ^ (crc3 >> 8);
+        self->crc = crc;
+        if (remain == 0 && crc != 0) {
             g_movieChecksumFailed = 1;
         }
     }
 }
 
-// Plays one movie frame: lets the decoder consume until its thread step is done, decodes a picture,
-// and (unless the decoder says not to) uploads and draws it; then feeds the stream and updates the
-// code checksum until the thread step is 0, posts the frame semaphore and updates the movie stream.
+// Plays one movie frame (PlayMovie): feeds the decoder while the decode thread still uploads the
+// last picture, decodes the next one and (unless the decoder says to skip it) builds its upload
+// and draw packets; then, while the thread is still busy, feeds the decoder and advances the
+// code checksum; finally hands the picture to the thread and tops up the audio stream.
 void StepMovieFrame(MoviePlayer* self)
 {
-    MovieStream* s1;
-    if (self->threadStep == 1) {
+    if (self->threadStep == MOVIE_THREAD_UPLOADING) {
         do {
-            (void)FeedMovieDecoder(self, 0);
-        } while (self->threadStep == 1);
+            FeedMovieDecoder(self, 0);
+        } while (self->threadStep == MOVIE_THREAD_UPLOADING);
     }
-    if (DecodeMpegPicture((MpegHandle*)&self->decoder, self->picture, 0x4B0) < 0) {
+    if (DecodeMpegPicture((MpegHandle*)&self->decoder, self->picture, MOVIE_MAX_MACROBLOCKS) < 0) {
         return;
     }
     if (self->decoder.skipPicture == 0) {
@@ -1127,41 +1131,40 @@ void StepMovieFrame(MoviePlayer* self)
         DrawMovieFrame(self->drawPacket, self->decoder.width, self->decoder.height);
         SyncDataCache(0);
     }
-    s1 = &self->stream;
-    if (self->threadStep != 0) {
+    if (self->threadStep != MOVIE_THREAD_IDLE) {
         do {
-            (void)FeedMovieDecoder(self, 0);
+            FeedMovieDecoder(self, 0);
             AdvanceCodeChecksum(self);
-        } while (self->threadStep != 0);
+        } while (self->threadStep != MOVIE_THREAD_IDLE);
     }
     PostSemaphore(self->frameSemaphore);
-    UpdateMovieStream(s1);
+    UpdateMovieStream(&self->stream);
 }
 
-// Ends a movie: stops and resets the stream and the MPEG decoder, waits for the decode thread
-// to go idle, resends the resident images and records the movie as seen (bit of its index,
-// below 16) in the save's movie bits.
+// Ends a movie (PlayMovie): stops and resets the stream and the MPEG decoder, waits for the
+// decode thread to go idle, resends the resident images and records the movie as watched (so
+// it may be skipped from now on).
 void FinishMovie(MoviePlayer* self)
 {
-    s32 mask;
+    s32 bit;
 
     self->reader = 0;
     ResetMovieStream(&self->stream);
     StopMovieStream(&self->stream);
     ResetMpegDecoder((MpegHandle*)&self->decoder);
-    (void)DeleteMpegDecoder((MpegHandle*)&self->decoder);
-    if (self->threadStep != 0) {
+    DeleteMpegDecoder((MpegHandle*)&self->decoder);
+    if (self->threadStep != MOVIE_THREAD_IDLE) {
         do {
-        } while (self->threadStep != 0);
+        } while (self->threadStep != MOVIE_THREAD_IDLE);
     }
     g_fieldOffsetMode = 3;
     SendResidentImages();
-    if (self->movieIndex >= 16) {
-        mask = 0;
+    if (self->movieIndex >= MOVIE_COUNT) {
+        bit = 0;
     } else {
-        mask = 1 << self->movieIndex;
+        bit = MOVIE_BIT(self->movieIndex);
     }
-    g_saveData->movieBits |= mask;
+    g_saveData->watchedMovies |= bit;
 }
 
 // Pumps the stream reader until data is there (returning 0 instead of waiting when wait is 0),
@@ -1174,11 +1177,11 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         if (ReaderEmpty::Of(self->reader) && !wait) return 0;
     }
     SyncDataCache(0);
-    StreamReaderWindow* buffer = self->reader;
-    s32 count = buffer->readyLength - buffer->usedLength;
-    s32 result = DemultiplexBuffer((MpegHandle*)&self->decoder, buffer->readyStart + buffer->usedLength, count);
-    ConsumeStreamBytes(self->reader, result);
-    return result;
+    StreamReaderWindow* window = self->reader;
+    s32 count = window->readyLength - window->usedLength;
+    s32 taken = DemultiplexBuffer((MpegHandle*)&self->decoder, window->readyStart + window->usedLength, count);
+    ConsumeStreamBytes(self->reader, taken);
+    return taken;
 }
 
 LINKER_REMNANT(func_0018F938);

@@ -105,8 +105,12 @@ def definitions(text):
         # A class's own constructor or method (`Node::Node()`) is named by the compiler: a whole
         # file's takes retail's name from config/us/generated.tsv.
         member = text[:m.start(1)].endswith("::") and not address
-        # A C file's static inline helper (src/lib/divide.c) is compiled into its callers only.
-        helper = m.group(0).startswith("static inline ") and not address
+        # An inline helper (static inline in a C file such as src/lib/divide.c, inline in C++) is
+        # compiled into its callers only.
+        helper = m.group(0).startswith(("static inline ", "static __inline__ ", "inline ")) and not address
+        # A template's parameter list (`template <s32 (*Call)(s32)>`) is not a function.
+        if line.startswith("template"):
+            continue
         # An `extern "C"` routine under the name the compiler calls it by (__dynamic_cast) takes
         # retail's name from config/us/generated.tsv, as a member does.
         runtime = m.group(0).startswith('extern "C" ') and not address
@@ -185,13 +189,15 @@ def source_of(addr):
 
 
 def generated():
-    """{function name: source file} of the functions the compiler makes for a file, which
-    config/us/generated.tsv names (tools/compile.py gives them those names)."""
+    """{function name: source file} of the US functions the compiler makes for a file, which
+    config/us/generated.tsv names (tools/compile.py gives them those names). A function only one
+    version has (a PAL constructor) is that version's own definition's (tools/version_src.py)."""
     path = ROOT / "config" / "us" / "generated.tsv"
     if not path.exists():
         return {}
     rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l]
-    return {func: ROOT / f for f, _sym, func in rows if (ROOT / f).exists()}
+    return {func: ROOT / f for f, _sym, func in rows
+            if (ROOT / f).exists() and not re.match(r"^func_[a-z]+_[0-9A-F]{8}$", func)}
 
 
 def finished():

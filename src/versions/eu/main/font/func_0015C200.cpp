@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL takes the key as an unsigned 16-bit value and also matches it against a second table of u16 keys.
-extern s32 g_glyphUOffset;
+// PAL takes the key as an unsigned 16-bit value and also matches it against the wide form of each
+// escape key (g_fontEscapeWideKeys).
+extern u16 g_fontEscapeWideKeys[];
 
-Font* FindFontByKeyChar(s32 a0)
+Font* FindFontByKeyChar(s32 keyChar)
 {
-    u16 key = (u16)a0;
-    s32 i = 0;
-    while (i < 5 && key != (u8)g_fontEscapeKeys[i] && key != ((u16*)&g_glyphUOffset)[i]) {
-        i++;
+    u16 key = (u16)keyChar;
+    s32 slot = 0;
+    while (slot < FONT_SLOT_COUNT && key != (u8)g_fontEscapeKeys[slot] && key != g_fontEscapeWideKeys[slot]) {
+        slot++;
     }
-    if (i < 5) {
-        return g_fonts[i];
+    if (slot < FONT_SLOT_COUNT) {
+        return g_fonts[slot];
     }
     return 0;
 }

@@ -1,66 +1,59 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the fields of self are at 0x560, 0x570, 0x58C and 0x590 (US 0x250, 0x260, 0x27C, 0x280).
-struct Obj_1F1A08_eu {
-    u8 pad0[0x560];
-    s32 f560;
-    u8 pad1[0x570 - 0x564];
-    WarpPage* f570;
-    u8 pad2[0x58C - 0x574];
-    f32 f58C;
-    f32 f590;
-};
+#include "pal_screen_element.h"
+// PAL: the list's mode, page and scales are at 0x560, 0x570, 0x58C and 0x590 (US 0x250, 0x260, 0x27C, 0x280).
 
-void HandleWarpMenuInput(Obj_1F1A08_eu* self, PadRecord* t)
+// Slot 4 (handlePad): the map's input while it is open on a page, as US's.
+void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* pad)
 {
-    s32 loc[2];
-    s32 s3;
-    s32 s2;
-    s32 v1;
+    s32 place[2];   // the cursor entry's episode and level
+    s32 available;
+    s32 stepX;
+    s32 stepY;
 
-    if (self->f570 == 0) return;
-    if (self->f570->mode != 2) return;
-    if (self->f570->warpChosen != 0) return;
-    if ((t->flags & 0x910) != 0 || t->connectionMode == 1) {
+    if (self->current == 0) return;
+    if (self->current->mode != WARP_PAGE_BROWSING) return;
+    if (self->current->warpChosen != 0) return;
+    if ((pad->flags & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == 1) {
         PopStackElement(&g_elementStack);
-        ClearPadPressedBits(&g_padRecord, 0x910);
+        ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;
     }
-    if (self->f560 != self->f570->mode) return;
+    if (self->mode != self->current->mode) return;
 
-    s3 = IsWarpEntryAvailable(self->f570, self->f570->cursor, &loc[0], &loc[1]);
-    s2 = GetPadHorizontalStep(t);
-    v1 = GetPadVerticalStep(t);
-    t->nextStepTimeX = g_gameClock.elapsed + t->stepDelayX;
-    t->nextStepTimeY = g_gameClock.elapsed + t->stepDelayY;
+    available = IsWarpEntryAvailable(self->current, self->current->cursor, &place[0], &place[1]);
+    stepX = GetPadHorizontalStep(pad);
+    stepY = GetPadVerticalStep(pad);
+    pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
+    pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
-    if (v1 < 0) {
-        MoveWarpCursor(self->f570, 0);
-    } else if (v1 > 0) {
-        MoveWarpCursor(self->f570, 1);
-    } else if (s2 < 0) {
-        MoveWarpCursor(self->f570, 2);
-    } else if (s2 > 0) {
-        MoveWarpCursor(self->f570, 3);
-    } else if ((t->flags & 0x40) != 0) {
-        ClearPadPressedBits(&g_padRecord, 0x40);
-        if (self->f570->cursor != GetCurrentWarpEntry()) {
-            if (s3 != 0) {
-                IdentityKey* v = LookupEntryById((loc[0] << 8) | loc[1]);
-                self->f570->warpChosen = 1;
+    if (stepY < 0) {
+        MoveWarpCursor(self->current, WARP_CURSOR_UP);
+    } else if (stepY > 0) {
+        MoveWarpCursor(self->current, WARP_CURSOR_DOWN);
+    } else if (stepX < 0) {
+        MoveWarpCursor(self->current, WARP_CURSOR_LEFT);
+    } else if (stepX > 0) {
+        MoveWarpCursor(self->current, WARP_CURSOR_RIGHT);
+    } else if ((pad->flags & PAD_BUTTON_CROSS) != 0) {
+        ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
+        if (self->current->cursor != GetCurrentWarpEntry()) {
+            if (available != 0) {
+                IdentityKey* levelKey = (IdentityKey*)LookupLevelInfo((place[0] << 8) | place[1]);
+                self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
-                StartObjectFade(v, -1, 2);
+                StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);
             } else {
-                StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(WARP_SOUND_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         } else {
             PopStackElement(&g_elementStack);
         }
     }
 
-    if (s3 != 0) {
-        self->f590 = 1.0f;
+    if (available != 0) {
+        self->scaleTarget = 1.0f;
     } else {
-        self->f590 = g_scaleTargetSmall;
+        self->scaleTarget = g_scaleTargetSmall;
     }
-    self->f58C = ApproachValueWithRamp(self->f58C, self->f590, g_gameClock.step, (RampProfile*)g_warpLevelRampKind2, 0);
+    self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, (RampProfile*)g_warpLevelRampKind2, 0);
 }

@@ -22,7 +22,7 @@ s32 GetChannelWord(s32 index);
 void InitCommandChannel(void);
 void ShutDownCommandChannel(void);
 extern "C" void ClearCommandHandler(s32 cmd);
-s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* obj, s32 size, void* data, s32 addr, s32 count);
+s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* data, s32 addr, s32 count);
 s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
 s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
 s32 HandleCommandInterrupt(s32 cause);

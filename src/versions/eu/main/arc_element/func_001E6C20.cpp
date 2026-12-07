@@ -1,73 +1,70 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: fields 0x310 further on (0x920 for the tail), and PAL's screen scale and centre.
-struct Elem_1E6C20 { f32 f0; f32 f4; f32 f8; f32 fC; u8 pad[0x2C - 0x10]; };
-struct Self_eu_1E6C20 {
-    u8 pad0[0x52C]; f32 f52C; f32 f530;
-    u8 pad1[0x570 - 0x534]; s32 f570; f32 f574;
-    u8 pad2[0x590 - 0x578]; Elem_1E6C20 elems[69];
-    f32 f116C; f32 f1170; f32 f1174;
-};
+#include "pal_screen_element.h"
+// PAL: fields 0x310 further on (0x520 for the tail), and PAL's screen scale and center.
 
-void GetArcVisibleRange(Self_eu_1E6C20* self, s32* first, s32* last);
+#define PAL_ARC_RADIUS 63.152542f
 
-#define SX_eu_1E6C20(x) ((s32)(((x) + 1728.0f) * 16.0f))
-#define SY_eu_1E6C20(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
-
-void WriteArcTickVertices(Self_eu_1E6C20* self, PacketWriter* buf)
+// Writes the arc's ticks: one blended strip, its color g_binocucomBlue toward
+// g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
+// first visible point, a tick pointing out from each visible point, to a cap past the last.
+void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
-    Rgba4 c;
-    f32 t;
-    switch (self->f570) {
-    case 0:
-        t = FadeClamp::Of((g_elapsedTime - self->f574) * 5.0f, 0.0f, 1.0f);
+    Rgba4 tickColor;
+    f32 amount;
+    switch (self->fade) {
+    case ARC_FADE_IN:
+        amount = FadeClamp::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
-    case 1:
-        t = FadeClamp::Of(1.0f - (g_elapsedTime - self->f574) * 5.0f, 0.0f, 1.0f);
+    case ARC_FADE_OUT:
+        amount = FadeClamp::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
-    BeginGifTag(buf, 0, 1, 1);
+    BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
     {
-        Rgba4 a = g_arcTickColorFrom;
-        Rgba4 b = g_arcTickColorTo;
-        Rgba4 r;
-        r.r = ColorLerp::Of(a.r, b.r, t);
-        r.g = ColorLerp::Of(a.g, b.g, t);
-        r.b = ColorLerp::Of(a.b, b.b, t);
-        r.a = ColorLerp::Of(a.a, b.a, t);
-        c = r;
+        Rgba4 from = g_binocucomBlue;
+        Rgba4 to = g_binocucomDarkBlue;
+        Rgba4 mixed;
+        mixed.r = ColorLerp::Of(from.r, to.r, amount);
+        mixed.g = ColorLerp::Of(from.g, to.g, amount);
+        mixed.b = ColorLerp::Of(from.b, to.b, amount);
+        mixed.a = ColorLerp::Of(from.a, to.a, amount);
+        tickColor = mixed;
     }
-    AddGifRgbaEntry(buf, *(u32*)&c);
-    BeginGifTag(buf, 0x44, 1, 4);
-    f32 x0 = self->f52C + self->f116C;
-    f32 y0 = self->f530 + 63.152542f;
-    f32 xe = self->f52C + self->f1170;
+    AddGifRgbaEntry(buf, *(u32*)&tickColor);
+    BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
+    f32 centerX = self->x + self->edgeFrom;
+    f32 centerY = self->y + PAL_ARC_RADIUS;
+    f32 edgeX = self->x + self->edgeTo;
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
-    Elem_1E6C20* e = &self->elems[first];
-    f32 len = self->f1174;
-    f32 xa = x0 + e->f0 * 63.152542f;
-    f32 xb = x0 + (len + 63.152542f) * e->f0;
-    f32 ya = y0 + e->f8 * 63.152542f;
-    f32 yb = ya - len;
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xe), SY_eu_1E6C20(ya), 0, 0);
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xe), SY_eu_1E6C20(yb), 0, 0);
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xa), SY_eu_1E6C20(ya), 0, 0);
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xb), SY_eu_1E6C20(yb), 0, 0);
+    // The first cap: from the edge to the first point, as tall as a tick
+    SparklePoint* point = &self->pts[first];
+    f32 tickLength = self->lineLen;
+    f32 innerX = centerX + point->x * PAL_ARC_RADIUS;
+    f32 outerX = centerX + (tickLength + PAL_ARC_RADIUS) * point->x;
+    f32 innerY = centerY + point->y * PAL_ARC_RADIUS;
+    f32 outerY = innerY - tickLength;
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
+    // A tick from each point straight out from the center
     for (s32 i = first; i < last; i++) {
-        e = &self->elems[i];
-        xa = x0 + e->f0 * 63.152542f;
-        ya = y0 + e->f8 * 63.152542f;
-        xb = x0 + (self->f1174 + 63.152542f) * e->f0;
-        yb = y0 + (self->f1174 + 63.152542f) * e->f8;
-        AddGifXyzfEntry(buf, SX_eu_1E6C20(xa), SY_eu_1E6C20(ya), 0, 0);
-        AddGifXyzfEntry(buf, SX_eu_1E6C20(xb), SY_eu_1E6C20(yb), 0, 0);
+        point = &self->pts[i];
+        innerX = centerX + point->x * PAL_ARC_RADIUS;
+        innerY = centerY + point->y * PAL_ARC_RADIUS;
+        outerX = centerX + (self->lineLen + PAL_ARC_RADIUS) * point->x;
+        outerY = centerY + (self->lineLen + PAL_ARC_RADIUS) * point->y;
+        AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
+        AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
     }
-    xa = x0 + e->f4 * 63.152542f;
-    ya = y0 + e->fC * 63.152542f;
-    yb = ya + self->f1174;
-    xb = x0 + (self->f1174 + 63.152542f) * e->f4;
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xa), SY_eu_1E6C20(ya), 0, 0);
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xb), SY_eu_1E6C20(yb), 0, 0);
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xe), SY_eu_1E6C20(ya), 0, 0);
-    AddGifXyzfEntry(buf, SX_eu_1E6C20(xe), SY_eu_1E6C20(yb), 0, 0);
+    // The last cap: from the place after the last point back to the edge
+    innerX = centerX + point->nextX * PAL_ARC_RADIUS;
+    innerY = centerY + point->nextY * PAL_ARC_RADIUS;
+    outerY = innerY + self->lineLen;
+    outerX = centerX + (self->lineLen + PAL_ARC_RADIUS) * point->nextX;
+    AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(outerY), 0, 0);
 }

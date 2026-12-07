@@ -1,84 +1,98 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the %c argument as an unsigned byte (lbu where US has lb)
-void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* fmt, s32 len) {
-    u64 v;
-    switch (sp->conv) {
+// PAL reads the %c argument as an unsigned byte.
+// Writes one parsed conversion of a printf-style format: %% and %c directly, %s via
+// FormatStringArg, %p as hex with precision 8, b d i o u x via FormatIntegerArg, e f g via
+// FormatFloatArg (vectors and matrices as braces, one row per line, where vectorCount is set), %n
+// stores the count, an unknown conversion is copied as text. Arguments are 8-byte slots.
+void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength)
+{
+    u64 integer;
+    switch (spec->conv) {
     case '%':
-        AppendToOutputBuffer(c, (void*)&sp->conv, 1);
+        AppendToOutputBuffer(sink, (void*)&spec->conv, 1);
         return;
     case 'c': {
-        signed char buf[16];
-        u8* p = *va;
-        *va = p + 8;
-        s32 ch = *(u8*)p;
-        buf[0] = ch;
-        AppendToOutputBuffer(c, (void*)buf, 1);
+        signed char scratch[16];
+        s32 ch = *(u8*)TakeArgSlot(va);
+        scratch[0] = ch;
+        AppendToOutputBuffer(sink, (void*)scratch, 1);
         return;
     }
-    case 's': {
-        u8* p = *va;
-        *va = p + 8;
-        FormatStringArg(sp, (PaddedOutput*)c, *(const char**)p);
+    case 's':
+        FormatStringArg(spec, (PaddedOutput*)sink, *(const char**)TakeArgSlot(va));
         return;
-    }
+    // A pointer prints as 8 hex digits
     case 'p':
-        sp->prec = 8;
-        sp->conv = 'x';
-        sp->length = 0;
+        spec->prec = 8;
+        spec->conv = 'x';
+        spec->length = FORMAT_LENGTH_INT;
+        // fall through
     case 'b': case 'd': case 'i': case 'o': case 'u': case 'x':
-        switch (sp->length) {
-        case 0: case 1: { u8* p = *va; *va = p + 8; v = *(u32*)p; break; }
-        case 2: { u8* p = *va; *va = p + 8; v = *(u64*)p; break; }
+        // A short is read as its whole 32-bit slot; ExtractIntegerSign narrows it
+        switch (spec->length) {
+        case FORMAT_LENGTH_INT:
+        case FORMAT_LENGTH_SHORT:
+            integer = *(u32*)TakeArgSlot(va);
+            break;
+        case FORMAT_LENGTH_LONG:
+            integer = *(u64*)TakeArgSlot(va);
+            break;
         }
-        FormatIntegerArg(sp, c, v);
+        FormatIntegerArg(spec, sink, integer);
         return;
     case 'e': case 'f': case 'g':
-        if (sp->vectorCount != 0) {
-            const char* s4 = "\n";
-            u8* a = *va;
-            const char* s8 = ",\n";
-            const char* s7 = "{ ";
-            *va = a + 8;
-            const char* s5 = ", ";
-            const char* s6 = " }";
-            f32* fp = *(f32**)a;
-            if (sp->matrixRows >= 2) {
-                AppendToOutputBuffer(c, (void*)s4, GetStringLength(s4));
+        // A vector or matrix: a pointer to floats, printed as rows in braces
+        if (spec->vectorCount != 0) {
+            const char* newline = "\n";
+            u8* slot = TakeArgSlot(va);
+            const char* rowSeparator = ",\n";
+            const char* rowOpen = "{ ";
+            const char* separator = ", ";
+            const char* rowClose = " }";
+            f32* element = *(f32**)slot;
+            if (spec->matrixRows >= 2) {
+                AppendToOutputBuffer(sink, (void*)newline, GetStringLength(newline));
             }
-            for (s32 i = 0; i < sp->matrixRows; ) {
-                s32 next;
-                if (i != 0) {
-                    AppendToOutputBuffer(c, (void*)s8, GetStringLength(s8));
+            for (s32 row = 0; row < spec->matrixRows; row++) {
+                if (row != 0) {
+                    AppendToOutputBuffer(sink, (void*)rowSeparator, GetStringLength(rowSeparator));
                 }
-                next = i + 1;
-                AppendToOutputBuffer(c, (void*)s7, GetStringLength(s7));
-                for (s32 j = 0; j < sp->vectorCount; j++) {
-                    if (j != 0) {
-                        AppendToOutputBuffer(c, (void*)s5, GetStringLength(s5));
+                AppendToOutputBuffer(sink, (void*)rowOpen, GetStringLength(rowOpen));
+                for (s32 column = 0; column < spec->vectorCount; column++) {
+                    if (column != 0) {
+                        AppendToOutputBuffer(sink, (void*)separator, GetStringLength(separator));
                     }
-                    FormatFloatArg(sp, c, ConvertFloatToDouble(*fp++));
+                    FormatFloatArg(spec, sink, ConvertFloatToDouble(*element++));
                 }
-                AppendToOutputBuffer(c, (void*)s6, GetStringLength(s6));
-                i = next;
+                AppendToOutputBuffer(sink, (void*)rowClose, GetStringLength(rowClose));
             }
-            if (sp->matrixRows >= 2) {
-                AppendToOutputBuffer(c, (void*)s4, GetStringLength(s4));
+            if (spec->matrixRows >= 2) {
+                AppendToOutputBuffer(sink, (void*)newline, GetStringLength(newline));
             }
         } else {
-            u8* p = *va;
-            *va = p + 8;
-            FormatFloatArg(sp, c, *(double*)p);
+            u8* slot = TakeArgSlot(va);
+            FormatFloatArg(spec, sink, *(double*)slot);
         }
         return;
+    // Stores the count of characters written so far
     case 'n':
-        switch (sp->length) {
-        case 0: { u8* p = *va; *va = p + 8; **(s32**)p = c->count; break; }
-        case 1: { u8* p = *va; *va = p + 8; s16* q = *(s16**)p; s32 n = c->count; *q = n; break; }
-        case 2: { u8* p = *va; *va = p + 8; **(s64**)p = c->count; break; }
+        switch (spec->length) {
+        case FORMAT_LENGTH_INT:
+            **(s32**)TakeArgSlot(va) = sink->count;
+            break;
+        case FORMAT_LENGTH_SHORT: {
+            s16* target = *(s16**)TakeArgSlot(va);
+            s32 count = sink->count;
+            *target = count;
+            break;
+        }
+        case FORMAT_LENGTH_LONG:
+            **(s64**)TakeArgSlot(va) = sink->count;
+            break;
         }
         return;
     default:
-        AppendToOutputBuffer(c, (void*)fmt, len);
+        AppendToOutputBuffer(sink, (void*)conversion, conversionLength);
         return;
     }
 }

@@ -1,34 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sets up an object: kind 1, the table D_0024A220 at +0x64, the pointer that func_eu_001DDAB0 returns at +0x4, two fields, four 0xFF808080 colours, then runs RewindTextReader.
+#include "pal_text_reader.h"
+// Sets a text reader up on the text of an id (func_eu_001DDAB0): kind 1, the default font, the
+// plain flag and every color 0xFF808080; then rewinds it.
 const char* GetTextTableEntry(s32 id);
-void RewindTextReader(TextReader* self);
+void RewindTextReader(PalTextReader* self);
 
-struct Obj_eu_0015DD18 {
-    s32 f0;
-    const char* f4;
-    u8 pad8[0x8];
-    s32 f10;
-    u8 pad14[0x50];
-    void* vt64;
-    u8 pad68[0x3C];
-    s32 fA4;
-    s32 fA8;
-    s32 fAC;
-    s32 fB0;
-    s32 fB4;
-};
-
-void* InitTextReaderFromTextTable(Obj_eu_0015DD18* self, s32 id, s32 a, s32 b)
+PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(1)
 {
-    self->f0 = 1;
-    self->vt64 = (void*)&g_fontMethods;
-    self->f4 = GetTextTableEntry(id);
-    self->f10 = a;
-    self->fB4 = b;
-    self->fB0 = 0xFF808080;
-    self->fAC = 0xFF808080;
-    self->fA8 = 0xFF808080;
-    self->fA4 = 0xFF808080;
-    RewindTextReader((TextReader*)self);
-    return self;
+    start = (u8*)GetTextTableEntry(id);
+    defaultFont = font;
+    plain = plainText;
+    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
+    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
+    *(u32*)&baseColor = TEXT_READER_START_COLOR;
+    *(u32*)&color = TEXT_READER_START_COLOR;
+    RewindTextReader(this);
 }

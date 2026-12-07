@@ -1,19 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: stores a 16-bit value through a pointer, byte or half by the object's mode.
-struct Writer_eu_15DEE0 {
-    s32 mode;
-    u8 pad4[4];
-    void* target;
-};
-
-void StoreTextReaderChar(Writer_eu_15DEE0* self, u16 v)
+#include "pal_text_reader.h"
+// Only in PAL: stores a character at the reader's cursor, a byte or a halfword by the reader's kind.
+void StoreTextReaderChar(PalTextReader* self, u16 ch)
 {
-    switch (self->mode) {
+    switch (self->kind) {
     case 0:
-        *(u8*)self->target = (u8)v;
+        *self->cur = (u8)ch;
         break;
     case 1:
-        *(u16*)self->target = v;
+        *(u16*)self->cur = ch;
         break;
     }
 }

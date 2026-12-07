@@ -1,33 +1,35 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL starts the counter at 0x1D and calls func_00193288 only while D_eu_0026321C is non-zero.
+// Runs the startup initializers behind a load-progress display (RunStartupInitializers in
+// main_loop.cpp). PAL starts the steps left at 29 (every initializer counted) and updates the bar
+// only once the GIF channel is set up (g_gifChannel non-zero).
 struct DmaChannel;
-extern DmaChannel* D_eu_0026321C;
+extern DmaChannel* g_gifChannel;
 void RunStartupInitializers(void)
 {
-    ProgressFrame fr;
+    ProgressFrame frame;
     u32 i;
-    s32 idx;
-    StartupFn* tbl;
+    s32 stepsLeft;
 
-    fr.w[12] = 0x7F0000;
-    fr.w[16] = 0x3F3F3F;
-    fr.w[20] = 0x3F3F;
-    fr.w[24] = 0x3F;
-    (void)InitLoadProgress((LoadProgress*)&fr, (U32P*)&fr.w[12], (U32P*)&fr.w[16], (U32P*)&fr.w[20], (U32P*)&fr.w[24]);
-    idx = 0x1D;
-    SetScreenOwner(1);
-    BeginLoadProgress((LoadProgress*)&fr);
-    tbl = (StartupFn*)g_startupInitializers;
+    // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
+    // and red as updates stall.
+    frame.barColor.rgb = 0x7F0000;
+    frame.color0.rgb = 0x3F3F3F;
+    frame.color1.rgb = 0x3F3F;
+    frame.color2.rgb = 0x3F;
+    InitLoadProgress(&frame.progress, (U32P*)&frame.barColor, (U32P*)&frame.color0, (U32P*)&frame.color1, (U32P*)&frame.color2);
+    stepsLeft = STARTUP_INITIALIZER_COUNT;
+    SetScreenOwner(SCREEN_OWNER_STARTUP);
+    BeginLoadProgress(&frame.progress);
     i = 0;
     do {
-        if (D_eu_0026321C != 0) {
-            UpdateLoadProgress((LoadProgress*)&fr, idx);
+        if (g_gifChannel != 0) {
+            UpdateLoadProgress(&frame.progress, stepsLeft);
         }
-        tbl[i]();
+        g_startupInitializers[i]();
         i++;
-        idx--;
-    } while (i < 0x1D);
-    UpdateLoadProgress((LoadProgress*)&fr, 0);
-    EndLoadProgress((LoadProgress*)&fr);
-    ClearScreenOwner(1);
+        stepsLeft--;
+    } while (i < STARTUP_INITIALIZER_COUNT);
+    UpdateLoadProgress(&frame.progress, 0);
+    EndLoadProgress(&frame.progress);
+    ClearScreenOwner(SCREEN_OWNER_STARTUP);
 }

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "power_up.h"
 #include "vu0.h"
 #include "asm_func.h"
 #include "counted_collider.h"
 #include "switched_collider.h"
+#include "child_group_object.h"
 #include "globals.h"
 #include "game_progress.h"
 #include "pad_record.h"
@@ -12,7 +14,10 @@
 #include "game_clock.h"
 #include "vu0.h"
 #include "object_finder.h"
-#include "state_notifier.h"
+#include "pickup.h"
+#include "object_event.h"
+#include "hit_request.h"
+#include "class_id.h"
 #include "functions/base_object.h"
 #include "functions/collider_contact.h"
 #include "functions/effect_spawner.h"
@@ -24,214 +29,195 @@
 #include "functions/switched_collider.h"
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
-struct MemberObject;
-struct PlacedObject;
-struct World;
+#include "functions/collider.h"
 
-struct Mat3;
+extern f32 g_stepScale;
+extern f32 g_frameStep;
 
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
+void SetStunActive(Player* self, s32 active);
+void SelectPowerUp(s32 powerUp);
+s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, u128 position, Mat3* rotation);
 
-// Types other files define, named by the parameters of their functions declared here.
-struct ObjectLink;
-
-s32 g_modeMasks[8] = { 0x12, 0x404, 0x1008, 0x40, 0x80, 0x200, 0x8000, 0 };
-const char* g_modeLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
-s32 g_currentMode = -1;
-float g_stepScaleRamp[3] = {2.0f, 0.0f, 0.100000001f};
-float g_stepScaleFast = 1.5f;
-float g_stepScaleSlow[2] = {0.25f, 0.0f};
+// The vault rewards that make each power-up usable (any of them), and its label under Triangle.
+s32 g_powerUpRewards[8] = {
+    VAULT_REWARD_DIVE | VAULT_REWARD_DIVE_COLLECTION,
+    VAULT_REWARD_ROLL | VAULT_REWARD_ELECTRIC_ROLL,
+    VAULT_REWARD_SLOW_MOTION | VAULT_REWARD_PERPETUAL_SLOW,
+    VAULT_REWARD_MINE,
+    VAULT_REWARD_FAST,
+    VAULT_REWARD_DECOY,
+    VAULT_REWARD_STUN,
+    0,
+};
+const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
+s32 g_selectedPowerUp = POWER_UP_NONE;
+float g_fastTimeRamp[3] = {2.0f, 0.0f, 0.100000001f};
+float g_fastTimeScale = 1.5f;
+float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
-struct ContactObject;
+// The agents the stun reaches at most.
+#define STUN_AGENT_LIMIT 0x100
+// SeekAnimationPlayer's mode: the time is added to the player's current time.
+#define ANIMATION_SEEK_RELATIVE 1
 
-struct ContactEvent {
-    ContactObject* ref;
-    u8 pad0[0xC - 4];
-    s32 flags;
-};
+// The counted collider's sound.
+#define COUNTED_SOUND_SPENT 0x67        // played when the last touch is taken
+// Beyond this distance from the player the counted collider is spent at once.
+#define COUNTED_RELEASE_DISTANCE 2000.0f
 
-
-
-struct ObjectEvent;
-s32 HandleObjectEvent(Collider* self, ObjectEvent* shape);
-
-void ExtractContactsByPartMode(Collider* self, BodyContact** out);
-
-
-struct CountedTouchMessage {
-    void* self;
-    void* v;
-};
-
-struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-struct AnimatedObject105 { u8 pad[0x7E0]; void* obj; };
-
-
-
-
-void StepCollider(Collider* self, f32 t);
-void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* pull, Vec4* aim, f32* turn, f32 limit);
-
-
-struct PooledContact;
-
-
-struct PlayerHeldObject;
-extern f32 g_stepScale;
-
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
-void SeekObjects105Animations(Player* self, s32 value);
-
-void ShowModeLabel(s32 mode);
-s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* table);
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
-s32 HandleCountedColliderEvent(CountedCollider* a0, ContactEvent* a1);
-void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
-
-// Changes to mode and shows its label: ends what the old mode was doing (releases a held or touched
-// object, resets the player's state for modes 1 and 3) and sets the new mode when the player is the
-// active controlled object, then shows the label (the hint element with g_modeLabels[mode]) unless
-// it was the last one shown.
-void ShowModeLabel(s32 mode)
+// Selects a power-up (POWER_UP_NONE for none) and shows its label under Triangle. First it ends what
+// the old one was doing: a roll stops, a mine fades out, the decoy is let go, the game's
+// speed and the stun go back to normal. The selection is stored only while the player is the
+// active collider. The label is shown unless it was the last shown (GameProgress::lastPowerUp, kept
+// in the save so the selection comes back after a load).
+void SelectPowerUp(s32 powerUp)
 {
-    switch (g_currentMode) {
-    case 1:
-        if (g_player == 0)
-            goto tail;
-        if (g_player->state == 0xD)
-            SetPlayerState(g_player, 0, -1);
+    // End what the old power-up was doing: a roll stops, a mine fades out
+    switch (g_selectedPowerUp) {
+    case POWER_UP_ROLL:
+        if (g_player != 0 && g_player->state == PLAYER_STATE_ROLL)
+            SetPlayerState(g_player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
         break;
-    case 3:
-        if (g_player == 0)
-            goto tail;
-        if (((PlayerHeldObject*)g_player->f1518) != 0) {
-            if (IsObjectAttached((BaseObject*)g_player->f1518) != 0)
-                FadeOutPlacedObject((Collider*)((g_player->f1518)), 0.5f);
+    case POWER_UP_MINE:
+        if (g_player != 0 && g_player->mine != 0) {
+            if (IsObjectAttached(g_player->mine) != 0)
+                FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
     }
+    // The game's speed back to normal, the decoy let go, the stun off
     if (g_player != 0) {
         g_stepScale = 1.0f;
-        if (((PlayerHeldObject*)g_player->contactOwner) != 0) {
-            if (IsObjectAttached((BaseObject*)g_player->contactOwner) != 0)
-                TakeCountedColliderTouch((CountedCollider*)g_player->contactOwner, g_player, 1);
+        if (g_player->decoy != 0) {
+            if (IsObjectAttached(g_player->decoy) != 0)
+                TakeCountedColliderTouch(g_player->decoy, g_player, 1);
         }
-        SeekObjects105Animations(g_player, 0);
+        SetStunActive(g_player, 0);
+        // Only the player in control keeps a selection
         if (g_player != 0) {
             if ((void*)g_player == GetActiveSwitchedCollider())
-                g_currentMode = mode;
+                g_selectedPowerUp = powerUp;
         }
     }
-tail:
-    if (mode != g_saveData->lastHintMode && (u32)mode < 7) {
+    // Show the new label under Triangle, longer when Sly is not in control
+    if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
         SetScreenElementHoldTime(&g_buttonHintElement, (g_player != 0 && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
-        g_buttonHintElement.vt->m08(&g_buttonHintElement, g_modeLabels[mode]);
-        g_buttonHintElement.vt->m14(&g_buttonHintElement);
-        g_saveData->lastHintMode = mode;
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, g_powerUpLabels[powerUp]);
+        g_buttonHintElement.vt->show(&g_buttonHintElement);
+        g_saveData->lastPowerUp = powerUp;
     }
 }
 
-extern f32 g_frameStep;
-extern s32 g_padSelectFlags;
-void ShowModeLabel(s32 mode);
-struct RampProfile;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-// Per-frame handling of the player's mode selection (g_currentMode, -1 for none; modes 0 to 6):
-// drops the mode label when the mode's mask no longer fits the save, checks whether the current
-// mode can be left or changed, and on the pad flags 3 shows the label for the next mode
-// (ShowModeLabel) and on button 0x10 runs the current mode's action.
-void UpdateModeSelection(Player* self, PadRecord* pad)
+// The power-ups each frame: drops the selection when the world no longer allows it, lets L2 and R2
+// step to the next usable one unless the current one is busy (a roll, a dive, a decoy, the stun
+// or the hat still at work, the player dying, a text box open), and runs the selected one on
+// Triangle: Fast eases the game's speed up while held, Slow slows it, and Roll, Decoy, Stun and
+// Mine put the player in their states.
+void UpdatePowerUps(Player* self, PadRecord* pad)
 {
-    s32 ok;
-    if (g_currentMode >= 0) {
-        if ((g_modeMasks[g_currentMode] & MaskWorldBitsBySave()) == 0) {
-            ShowModeLabel(-1);
-            g_saveData->lastHintMode = -1;
+    s32 idle;
+    // Drop a selection the world no longer allows
+    if (g_selectedPowerUp >= 0) {
+        if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+            SelectPowerUp(POWER_UP_NONE);
+            g_saveData->lastPowerUp = POWER_UP_NONE;
         }
     }
-    switch (g_currentMode) {
-    case -1:
-        ok = 1;
+    // Whether the selected power-up is idle, so that the selection may change
+    switch (g_selectedPowerUp) {
+    case POWER_UP_NONE:
+        idle = 1;
         break;
-    case 2:
-    case 4:
-        ok = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
+    case POWER_UP_SLOW:
+    case POWER_UP_FAST:
+        // Idle once the game's speed is back to normal
+        idle = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
-    case 1:
-        ok = 0;
-        if (g_player == 0 || g_player->state != 13) {
-            ok = 1;
+    case POWER_UP_ROLL:
+        idle = 0;
+        if (g_player == 0 || g_player->state != PLAYER_STATE_ROLL) {
+            idle = 1;
         }
         break;
-    case 0:
-        ok = 0;
+    case POWER_UP_DIVE:
+        idle = 0;
         if (g_player == 0) {
-            ok = 1;
+            idle = 1;
             break;
         }
         {
+            // Busy diving, on the ground or in the air to collect
             s32 state = g_player->state;
-            if (state == 10) {
+            if (state == PLAYER_STATE_DIVE) {
                 break;
             }
-            if (state == 2 && g_player->subState == 8) {
+            if (state == PLAYER_STATE_AIR && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 break;
             }
         }
-        ok = 1;
+        idle = 1;
         break;
-    case 5:
-        ok = g_player->state != 14;
+    case POWER_UP_DECOY:
+        idle = g_player->state != PLAYER_STATE_DECOY;
         break;
-    case 6:
-        ok = 0;
-        if (g_player->state != 15) {
-            ok = g_player->animSeekValue == 0;
+    case POWER_UP_STUN:
+        idle = 0;
+        if (g_player->state != PLAYER_STATE_STUN) {
+            idle = g_player->stunActive == 0;
         }
         break;
-    case 3:
-        ok = g_player->state != 16;
+    case POWER_UP_MINE:
+        idle = g_player->state != PLAYER_STATE_MINE;
         break;
     }
-    if (g_player != 0 && g_player->state == 4) {
-        ok = 0;
+    // Nothing changes while Sly is hurt or a text box is open
+    if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
+        idle = 0;
     }
-    if (g_typedTextCaptionBox.mode != 0) {
-        ok = 0;
+    if (g_binocucomScreen.mode != 0) {
+        idle = 0;
     }
-    if (ok && (pad->flags & 3)) {
-        s32 m = FindNextTableIndexMatchingMask(pad, g_currentMode, 7, g_modeMasks);
-        g_saveData->lastHintMode = -1;
-        ShowModeLabel(m);
+    // L2 and R2 step to the next usable power-up
+    if (idle && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
+        s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
+        g_saveData->lastPowerUp = POWER_UP_NONE;
+        SelectPowerUp(next);
     }
-    switch (g_currentMode) {
-    case 4:
-        if (g_typedTextCaptionBox.state == 3) {
+    // Run the selected power-up on Triangle
+    switch (g_selectedPowerUp) {
+    // Held Triangle runs the game fast; let go, the speed eases back to normal
+    case POWER_UP_FAST:
+        if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->speedUpAmount = 0.0f;
-        } else if (pad->buttons & 0x10) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_stepScaleRamp, 0);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_fastTimeRamp, 0);
         }
-        g_stepScale = self->speedUpAmount * g_stepScaleFast + (1.0f - self->speedUpAmount);
+        g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
-    case 2:
-        if (g_padSelectFlags & 3) {
+    // A press in the air slows the game until Sly is out of the air; on the ground, holding
+    // Triangle slows it only with the perpetual slow reward
+    case POWER_UP_SLOW:
+        // Not while a menu or a scene has the pad
+        if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_CONTROLS_ONLY)) {
             self->slowDownHeld = 0;
-        } else if (g_typedTextCaptionBox.state == 3) {
+        } else if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowDownHeld = 0;
-        } else if (self->state == 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+        } else if (self->state == PLAYER_STATE_AIR) {
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowDownHeld = 1;
             }
-        } else if (pad->buttons & 0x10) {
-            if (MaskWorldBitsBySave() & 0x1000) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
+            if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                 self->slowDownHeld = 1;
             } else {
                 self->slowDownHeld = 0;
@@ -240,74 +226,76 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
             self->slowDownHeld = 0;
         }
         if (self->slowDownHeld != 0) {
-            g_stepScale = g_stepScaleSlow[0];
+            g_stepScale = g_slowTimeScale[0];
         } else {
             g_stepScale = 1.0f;
         }
         break;
-    case 1:
+    // Triangle rolls from standing, running or the air
+    case POWER_UP_ROLL:
         switch (self->state) {
-        case 0:
-        case 1:
-        case 2:
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+        case PLAYER_STATE_STAND:
+        case PLAYER_STATE_RUN:
+        case PLAYER_STATE_AIR:
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
-                    SetPlayerState(self, 13, 0x37);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL);
                 } else {
-                    SetPlayerState(self, 13, 0x36);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_AIRBORNE);
                 }
             }
         }
         break;
-    case 5:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->contactOwner != 0) {
-            ClearPadPressedBits(pad, 0x10);
-            SetPlayerState(self, 14, -1);
+    case POWER_UP_DECOY:
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->decoy != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
         break;
-    case 6:
-        if ((u32)self->state < 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
-                SetPlayerState(self, 15, -1);
+    case POWER_UP_STUN:
+        if ((u32)self->state < PLAYER_STATE_AIR) {
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+                SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
             }
         }
-        if (self->animSeekValue != 0 && 3.0f < g_gameClock.time - self->animSeekTime) {
-            SeekObjects105Animations(self, 0);
+        // The stun wears off after 3 seconds
+        if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
+            SetStunActive(self, 0);
         }
         break;
-    case 3:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->f1518 != 0) {
-            ClearPadPressedBits(pad, 0x10);
-            if (IsObjectAttached((BaseObject*)self->f1518)) {
-                Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
-                self->heading = ArctangentOfRatio(d.y, d.x);
+    case POWER_UP_MINE:
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            // With a mine out, Triangle turns Sly toward it and sets it off; else it drops one
+            if (IsObjectAttached(self->mine)) {
+                Vec4 offset;
+                Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
+                self->heading = ArctangentOfRatio(offset.y, offset.x);
                 TurnColliderTowardHeading(self);
-                SetPlayerState(self, 16, 0x3A);
+                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
             } else {
-                SetPlayerState(self, 16, 0x39);
+                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DROP);
             }
         }
         break;
     }
 }
 
-// Steps an index through the table (backward when pad flag bit 0 is set, forward otherwise,
-// wrapping) to the next entry that shares a bit with the current world mask; returns start when the
-// pad flags ask for no step or nothing matches.
-s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* table)
+// Steps the selection back (L2) or forward (R2), wrapping, to the next power-up whose rewards
+// (table) Sly has and the world allows; returns start when no step is asked for or none is usable.
+s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
 {
     s32 step;
     s32 left;
     s32 idx;
 
-    if ((self->flags & 3) == 0) {
+    if ((self->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
         return start;
     }
-    step = (self->flags & 1) ? -1 : 1;
-    ClearPadPressedBits(self, 3);
+    step = (self->flags & PAD_BUTTON_L2) ? -1 : 1;
+    ClearPadPressedBits(self, PAD_BUTTON_L2 | PAD_BUTTON_R2);
     idx = start;
     left = count;
     do {
@@ -320,60 +308,61 @@ s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* t
         } else if (idx >= count) {
             idx = 0;
         }
-    } while (!(MaskWorldBitsBySave() & table[idx]));
+    } while (!(GetUsableVaultRewards() & table[idx]));
     return idx;
 }
 
-// Seeks the animation of every object with id 0x105 in the player's world to its start (value
-// nonzero) or end (value 0) once per change of value, and records the value and the time.
-void SeekObjects105Animations(Player* self, s32 value)
+// Turns the stun on (active nonzero) or off, once per change: the state animation of every agent
+// in the world (attached or not, up to STUN_AGENT_LIMIT) stops where it is, or runs on again, and
+// the time is stamped. While it is on, guards keep their state (SettleAgentState) [inference: the
+// Stun page freezing them]; UpdatePowerUps turns it off after 3 seconds.
+void SetStunActive(Player* self, s32 active)
 {
-    void* buf[0x100];
-    if (value == self->animSeekValue) {
+    void* agents[STUN_AGENT_LIMIT];
+    if (active == self->stunActive) {
         return;
     }
-    s32 n = GatherObjectsById(self->world, 0x105, 8, 0, 0x100, buf);
-    for (s32 i = 0; i < n; i++) {
-        AnimatedObject105* item = (AnimatedObject105*)buf[i];
-        if (item->obj != 0) {
-            SeekAnimationPlayer((AnimationPlayer*)item->obj, 1, 0.0f, value != 0 ? 0.0f : 1.0f);
+    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_AGENT, 0, STUN_AGENT_LIMIT, agents);
+    for (s32 i = 0; i < count; i++) {
+        Agent* agent = (Agent*)agents[i];
+        if (agent->statePlayer != 0) {
+            // Stay at the current time, stopped (speed 0) or running again (speed 1)
+            SeekAnimationPlayer(agent->statePlayer, ANIMATION_SEEK_RELATIVE, 0.0f, active != 0 ? 0.0f : 1.0f);
         }
     }
-    self->animSeekValue = value;
-    self->animSeekTime = g_gameClock.time;
+    self->stunActive = active;
+    self->stunTime = g_gameClock.time;
 }
 
-// Slot 16 of the counted collider: starts the placed object, resolves its link and calls its slot
-// 3.
+// Slot 16 of the counted collider: starts the placed object, resolves its link and takes it out of
+// its parent's list (slot 3).
 void StartCountedCollider(CountedCollider* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, (ObjectLink*)g_countedColliderLinkIds);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
-// Counts a touch: unless forced (flag set) it sends message 0x17 and counts one off, returning
-// while touches are left; otherwise it notifies its target, plays sound 0x67, raises script event 2
-// and calls its slot 3.
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag)
+// Counts a touch: unless forced it sends message 0x17 and counts one off, returning while touches
+// are left; otherwise it notifies its target, plays sound 0x67, raises script event 2 and takes the
+// object out of its parent's list (slot 3).
+void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
 {
-    if (flag == 0) {
-        CountedTouchMessage msg;
-        msg.v = v;
-        msg.self = self;
-        self->desc->m0E(self, 0x17, &msg);
+    if (forced == 0) {
+        HitNotice notice;
+        notice.source = (PlacedObject*)toucher;
+        notice.receiver = self;
+        self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
         self->touchesLeft = self->touchesLeft - 1;
         if (self->touchesLeft > 0) {
             return;
         }
     }
-    SendEmptyMessage((MemberObject*)self->target);
-    StartSoundEffect(0x67, 0, 0, &self->v140, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-    TriggerScriptEvent(self, 2, 0, 0);
-    self->desc->m03(self);
+    SendEmptyMessage(self->target);
+    StartSoundEffect(COUNTED_SOUND_SPENT, 0, 0, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+    self->desc->removeFromParent(self);
 }
-
-void UpdateCollider(Collider* self, f32 dt);
 
 // Per-frame update of a counted collider: updates it as a collider, then counts a touch by the
 // player when the player is more than 2000 units away, or by the first object in its contacts when
@@ -381,13 +370,14 @@ void UpdateCollider(Collider* self, f32 dt);
 void UpdateCountedCollider(CountedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (g_player != 0 && 2000.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(g_player->v140))))) {
+    if (g_player != 0 && COUNTED_RELEASE_DISTANCE < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
         TakeCountedColliderTouch(self, g_player, 1);
     } else if (self->parent == 0) {
-        BodyContact* c = (BodyContact*)self->contacts;
-        if (c != 0) {
-            s32 i = self->root == c->end[0].body;
-            TakeCountedColliderTouch(self, c->end[i].part, 0);
+        BodyContact* contact = self->contacts;
+        if (contact != 0) {
+            // The contact's other end
+            s32 other = self->root == contact->end[0].body;
+            TakeCountedColliderTouch(self, contact->end[other].part, 0);
         }
     }
     FreePooledContactChain(self->world, self->contacts);
@@ -396,48 +386,48 @@ void UpdateCountedCollider(CountedCollider* self, f32 dt)
 
 // Slot 28 of the counted collider: steps the collider and, without a parent, steers it toward its
 // upright rotation.
-void StepCountedCollider(CountedCollider* self, f32 t)
+void StepCountedCollider(CountedCollider* self, f32 dt)
 {
-    u8 buf[0x30];
-
-    StepCollider(self, t);
+    StepCollider(self, dt);
     if (self->parent == 0) {
-        RotateMatrixUpright(&self->rot, 0, (Mat3*)buf);
-        SteerColliderTowardRotation(self, (Mat3*)buf, (f32*)self->p214, (Vec4*)&g_zeroVector, (f32*)self->p218, t);
+        Mat3 upright;
+        RotateMatrixUpright(&self->rot, 0, &upright);
+        SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
     }
 }
 
+// Slot 63 (collectContacts) of the counted collider: sorts its body's contacts by the other part's
+// mode into its contact chain (ExtractContactsByPartMode).
 void CollectCountedColliderContacts(CountedCollider* self)
 {
-    ExtractContactsByPartMode(self, (BodyContact**)&self->contacts);
+    ExtractContactsByPartMode(self, &self->contacts);
 }
 
-// Slot 45 of the counted collider: handles the object event and, for a contact (flag 0x20), takes a
-// touch from the other object (forced when that is the player) and frees its contact chain.
-s32 HandleCountedColliderEvent(CountedCollider* a0, ContactEvent* a1)
+// Slot 45 of the counted collider: handles the object event and, when it does damage
+// (OBJECT_EVENT_FLAG_DAMAGE), takes a touch from its source (forced when the source's root is the
+// player) and frees its contact chain.
+s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev)
 {
-    s32 r = HandleObjectEvent(a0, (ObjectEvent*)a1);
-    if (r != 0 && (a1->flags & 0x20)) {
-        ContactObject* a2 = a1->ref;
-        s32 v1;
-        if (a2->vtbl[2] & 1) {
-            v1 = a2->root;
+    s32 handled = HandleObjectEvent(self, ev);
+    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
+        PlacedObject* source = ev->source;
+        PlacedObject* root;
+        // The source's own root, or its parent's when it is not a placed object
+        if (source->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+            root = source->root;
         } else {
-            v1 = a2->parent->root;
+            root = ((PlacedObject*)source->parent)->root;
         }
-        TakeCountedColliderTouch(a0, a1->ref, (v1 ^ (s32)g_player) == 0);
-        FreePooledContactChain(a0->world, a0->contacts);
-        a0->contacts = 0;
+        TakeCountedColliderTouch(self, ev->source, root == g_player);
+        FreePooledContactChain(self->world, self->contacts);
+        self->contacts = 0;
     }
-    return r;
+    return handled;
 }
 
 struct FrameDescHolder;
 struct FrameSourceDesc { u8 pad00[0x1C]; void (*getFrame)(FrameDescHolder* self, Mat3* out); };
 struct FrameDescHolder { FrameSourceDesc* desc; };
-typedef u64 Qword128 __attribute__((mode(TI)));
-void ComputeColliderWorldFrame(Collider* self);
-void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
 
 // Slot 19 of the counted collider: with a matrix attachment, rotates the attached frame by its own
 // and transforms its mesh into world space; without one, the plain collider frame.
@@ -451,19 +441,19 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         ComputePlacedObjectWorldFrame(self);
         FrameDescHolder* src = (FrameDescHolder*)self->matrixAttachment;
         src->desc->getFrame(src, &frame);
-        u128 r0 = Vu0::RotateUntied(self->m110, Vu0::Q(frame.r[0]));
-        u128 r1 = Vu0::RotateUntied(self->m110, Vu0::Q(frame.r[1]));
-        u128 r2 = Vu0::RotateUntied(self->m110, Vu0::Q(frame.r[2]));
-        Vu0::Q(copyB.r[0]) = r0;
-        Vu0::Q(copyA.r[0]) = r0;
-        Vu0::Q(copyB.r[1]) = r1;
-        Vu0::Q(copyA.r[1]) = r1;
-        Vu0::Q(copyB.r[2]) = r2;
-        Vu0::Q(copyA.r[2]) = r2;
-        Vu0::Q(world.r[0]) = r0;
-        Vu0::Q(world.r[1]) = r1;
-        Vu0::Q(world.r[2]) = r2;
-        TransformMeshToWorld(&self->mesh, &self->meshCopy, *(Qword128*)&self->v140, &world);
+        u128 row0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
+        u128 row1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
+        u128 row2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
+        Vu0::Q(copyB.r[0]) = row0;
+        Vu0::Q(copyA.r[0]) = row0;
+        Vu0::Q(copyB.r[1]) = row1;
+        Vu0::Q(copyA.r[1]) = row1;
+        Vu0::Q(copyB.r[2]) = row2;
+        Vu0::Q(copyA.r[2]) = row2;
+        Vu0::Q(world.r[0]) = row0;
+        Vu0::Q(world.r[1]) = row1;
+        Vu0::Q(world.r[2]) = row2;
+        TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Q(self->worldPos), &world);
     } else {
         ComputeColliderWorldFrame(self);
     }
@@ -474,7 +464,7 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
 void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == 10) {
-        CreatePooledContact(self, (void*)msg->kind, &self->v140, (void*)&g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
+        CreatePooledContact(self, (Collider*)msg->kind, &self->worldPos, &g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
     }
 }

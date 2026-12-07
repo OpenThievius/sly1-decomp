@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: mode250 sits at 0x560 and f274 at 0x584 (not 0x250 and 0x274).
-struct Ctl_194F00_eu { u8 pad[0x560]; s32 mode560; u8 pad2[0x20]; s32 f584; };
+#include "pal_screen_element.h"
+// PAL: the mode sits at 0x560 and the queued flag at 0x584 (not 0x250 and 0x274).
 
-void ShowPauseMenu(Ctl_194F00_eu* self)
+// Slot 14 (show): ignored while a queued page waits for the slide out.
+void ShowPauseMenu(PalPauseMenu* self)
 {
-    if (self->mode560 == 3 && self->f584 != 0) return;
+    if (self->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && self->queued != 0) return;
     ShowScreenElement((ScreenElement*)self);
 }

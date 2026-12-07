@@ -20,6 +20,10 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
+A version's own definitions (src/versions/, docs/VERSIONS.md) are checked in the unit the version
+builds for their shared file, with VERSION_EU defined; `#line` directives point each error at its
+own file.
+
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
 so the rest of each file is still checked: the minimum and maximum operators (`a <? b`,
 `a >? b`, and `a >?= b`), and named return values (`T F(args) return r { ... }`, which retail's matrix
@@ -60,6 +64,28 @@ def units():
     out = []
     for d in ("src/main", "src/lib", "src/libm"):
         out += sorted(str(p.relative_to(ROOT)) for p in (ROOT / d).glob("*.c*"))
+    return out
+
+
+def version_units(tmp):
+    """The units each version builds for the shared files it defines something of its own in,
+    written from the mirror in tmp under versions/<key>/, as paths relative to tmp."""
+    import version_src
+    out = []
+    for key in sorted(p.name for p in version_src.VERSIONS.iterdir() if p.is_dir()):
+        mine = {}
+        for name, path in version_src.overrides(key).items():
+            shared = version_src.version_of(path)[1]
+            mine.setdefault(shared, {})[name] = Path(tmp) / path.relative_to(ROOT)
+        for unit in units():
+            shared = ROOT / unit
+            if shared not in mine and "VERSION_%s" % key.upper() not in shared.read_text():
+                continue
+            text = version_src.unit_text(Path(tmp) / unit, mine.get(shared, {}), key, lines_root=Path(tmp))
+            dst = Path("versions") / key / unit
+            (Path(tmp) / dst).parent.mkdir(parents=True, exist_ok=True)
+            (Path(tmp) / dst).write_text(text)
+            out.append(str(dst))
     return out
 
 
@@ -164,8 +190,9 @@ def compile_unit(clang, tmp, unit):
 def run(clang):
     with tempfile.TemporaryDirectory(prefix="sly1-modern-") as tmp:
         run.named = mirror(tmp)
+        all_units = units() + version_units(tmp)
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
-            results = list(ex.map(lambda u: compile_unit(clang, tmp, u), units()))
+            results = list(ex.map(lambda u: compile_unit(clang, tmp, u), all_units))
     # An error in a header shows once per unit that includes it: count it once.
     seen, out = set(), []
     for errs in results:

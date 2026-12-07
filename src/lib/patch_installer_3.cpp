@@ -1,12 +1,24 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's third patch installer, its own object from 0x1FA890 to 0x1FA9B0, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
-// (func_001FA890, func_001FA8D8, func_001FA8E8, original assembly: config/us/original_asm.tsv),
-// which only func_001FA8F8 calls; the word copy func_001FA8A0 that the table D_00277D30 hands
-// the kernel; and the installer func_001FA8F8, which copies the code D_002779C0 to 0x80075000
-// and sets the handlers D_00277D30 lists. Its .data is the code and the table.
+// (CopyKernelWordsSyscallThirdPatch, RunSyscall5BThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: config/us/original_asm.tsv),
+// which only InstallThirdKernelPatch calls; the word copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands
+// the kernel; and the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to 0x80075000
+// and sets the handlers g_thirdKernelPatchHandlers lists. Its .data is the code and the table.
 #include "common.h"
 #include "asm_func.h"
+
+// The file's system call stubs (original assembly, below), and the cache flush it calls.
+void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
+u32 RunSyscall5BThirdPatch(u32 call);
+void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
+extern "C" void SyncDataCache(s32 mode);
+
+#define THIRD_PATCH_CODE_ADDRESS 0x80075000 // kernel memory the patch code is copied to
+#define THIRD_PATCH_CODE_BYTES 0x328        // the code part of g_thirdKernelPatchCode
+#define CACHE_WRITE_BACK_DATA 0             // SyncDataCache modes (the kernel's FlushCache)
+#define CACHE_INVALIDATE_INSTRUCTIONS 2
+#define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_thirdKernelPatchHandlers
 
 ASM_FUNC(func_001FA890);
 
@@ -14,13 +26,10 @@ ASM_FUNC(func_001FA890);
 // system call 0x5A and copies its code through it.
 s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
 {
-    s32* d = dst;
-    s32* s = src;
-    u32 n = bytes >> 2;
+    u32 words = bytes >> 2;
     u32 i;
-    for (i = 0; i < n; i++) {
-        s32 v = *s++;
-        *d++ = v;
+    for (i = 0; i < words; i++) {
+        *dst++ = *src++;
     }
     return 0;
 }
@@ -60,30 +69,24 @@ u32 g_thirdKernelPatchCode[220] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000
 };
 
-struct Blk_1FA8F8;
 u32 g_thirdKernelPatchHandlers[16] = { 0x5A, 0x1FA8A0, 0x5B, 0x80075000, 0x54, 0x1FAC40, 0x55, 0, 0x56, 0, 0x57, 0, 0x58, 0, 0x59, 0 };
-u32 RunSyscall5BThirdPatch(Blk_1FA8F8* a);
-void SetSystemCallHandlerThirdPatch(Blk_1FA8F8* a, u32 b);
-void CopyKernelWordsSyscallThirdPatch(Blk_1FA8F8* a, void* b, s32 c);
-extern "C" void SyncDataCache(s32 a);
 
-// Copies g_thirdKernelPatchCode to 0x80075000 and sets the system calls that
+// Copies g_thirdKernelPatchCode to THIRD_PATCH_CODE_ADDRESS and sets the system calls that
 // g_thirdKernelPatchHandlers lists; InitKernelLibrary calls it.
-void InstallThirdKernelPatch() {
-    u32* s0 = g_thirdKernelPatchHandlers;
-    u32* s1;
-    u32 k = 3;
-    SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s0[0], s0[1]);
-    CopyKernelWordsSyscallThirdPatch((Blk_1FA8F8*)0x80075000, g_thirdKernelPatchCode, 0x328);
-    SyncDataCache(0);
-    SyncDataCache(2);
-    SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s0[2], s0[3]);
-    SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s0[4], s0[5]);
-    s1 = s0 + 6;
-    do {
-        k++;
-        u32 v = RunSyscall5BThirdPatch((Blk_1FA8F8*)s1[0]);
-        SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s1[0], v);
-        s1 += 2;
-    } while (k < 8);
+void InstallThirdKernelPatch()
+{
+    u32* handlers = g_thirdKernelPatchHandlers;
+    // The word copy first, as system call 0x5A, to copy the code into the kernel.
+    SetSystemCallHandlerThirdPatch(handlers[0], handlers[1]);
+    CopyKernelWordsSyscallThirdPatch(THIRD_PATCH_CODE_ADDRESS, g_thirdKernelPatchCode, THIRD_PATCH_CODE_BYTES);
+    SyncDataCache(CACHE_WRITE_BACK_DATA);
+    SyncDataCache(CACHE_INVALIDATE_INSTRUCTIONS);
+    SetSystemCallHandlerThirdPatch(handlers[2], handlers[3]);
+    SetSystemCallHandlerThirdPatch(handlers[4], handlers[5]);
+    // Each remaining call (0x55 to 0x59) gets the handler system call 0x5B finds for it in the
+    // copied code's table.
+    u32* pair = handlers + 6;
+    for (u32 slot = 3; slot < THIRD_PATCH_HANDLER_SLOTS; slot++, pair += 2) {
+        SetSystemCallHandlerThirdPatch(pair[0], RunSyscall5BThirdPatch(pair[0]));
+    }
 }

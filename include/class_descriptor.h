@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A class descriptor (tools/classes.py, config/us/classes.tsv): the parent's descriptor, the class
 // id, its flags, the size of its objects, then its N method slots, each its own method, one it
-// inherits, or zero. The descriptors are in src/main/class_descriptors.cpp; D_00247448
+// inherits, or zero. The descriptors are in src/main/class_descriptors.cpp; g_classDescriptorTable
 // (src/main/global_tables.cpp) lists them by class id.
 #ifndef CLASS_DESCRIPTOR_H
 #define CLASS_DESCRIPTOR_H

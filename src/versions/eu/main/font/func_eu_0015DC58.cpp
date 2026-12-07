@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sets up an object's fields from four arguments, points its vtable at D_eu_0024CA50, runs RewindTextReader and returns the object.
-extern u8 D_eu_0024CA50[];
-void RewindTextReader(TextReader* self);
-void* InitByteTextReader(void* self, s32 a1, s32 a2, s32 a3)
+#include "pal_text_reader.h"
+// Sets a text reader up on a byte string: kind 0, the text, the default font, every color
+// 0xFF808080 and the plain flag; then rewinds it.
+void RewindTextReader(PalTextReader* self);
+PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(0)
 {
-    *(s32*)((u8*)self + 0x0) = 0;
-    *(void**)((u8*)self + 0x64) = D_eu_0024CA50;
-    *(s32*)((u8*)self + 0x4) = a1;
-    *(s32*)((u8*)self + 0x10) = a2;
-    *(s32*)((u8*)self + 0xB0) = (s32)0xFF808080;
-    *(s32*)((u8*)self + 0xAC) = (s32)0xFF808080;
-    *(s32*)((u8*)self + 0xA8) = (s32)0xFF808080;
-    *(s32*)((u8*)self + 0xA4) = (s32)0xFF808080;
-    *(s32*)((u8*)self + 0xB4) = a3;
-    RewindTextReader((TextReader*)self);
-    return self;
+    start = string;
+    defaultFont = font;
+    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
+    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
+    *(u32*)&baseColor = TEXT_READER_START_COLOR;
+    *(u32*)&color = TEXT_READER_START_COLOR;
+    plain = plainText;
+    RewindTextReader(this);
 }

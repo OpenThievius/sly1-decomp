@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: f234 and f238 sit 784 (0x310) bytes further on than in US.
-struct Obj_001AAB20_eu {
-    u8 pad[0x234 + 0x310];
-    f32 f234;
-    f32 f238;
-};
+#include "pal_screen_element.h"
+// PAL: w and h sit 784 (0x310) bytes further on than in US.
+void PlaceScreenElement(PalScreenElement* self);
 
-void PlaceScreenElement(Obj_001AAB20_eu* self);
-
-void SetScreenElementSize(Obj_001AAB20_eu* self, f32 x, f32 y) {
-    if (0.0f <= x) {
-        self->f234 = x;
+// Sets the element's width and height (a negative value leaves that one as it is) and places it
+// again.
+void SetScreenElementSize(PalScreenElement* self, f32 width, f32 height)
+{
+    if (0.0f <= width) {
+        self->w = width;
     }
-    if (0.0f <= y) {
-        self->f238 = y;
+    if (0.0f <= height) {
+        self->h = height;
     }
     PlaceScreenElement(self);
 }

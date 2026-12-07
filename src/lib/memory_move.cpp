@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C library's overlapping memory copy, its own object from 0x1F5B08 to 0x1F5C0C
-// (config/us/files.tsv): one original assembly function (config/us/original_asm.tsv), word for
-// word a member of the toolchain's libc.a assembled from a .S source. No data of its own.
+// The C library's overlapping memory copy (MoveMemory): copies n bytes from source to
+// destination front to back or back to front, so the two ranges may overlap. Hand-written
+// assembly from the toolchain's libc, kept as its bytes (include/asm_func.h). No data of its own.
 #include "asm_func.h"
 
 ASM_FUNC(func_001F5B08);

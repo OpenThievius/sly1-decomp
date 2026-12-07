@@ -4,6 +4,10 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
+/* 2^-27: below it x^3 is lost against x. */
+#define SINE_TINY_BITS 0x32000000
+
 static const f32 g_half = 0.5f;
 static const f32 g_sinX3 = -1.6666667163e-01f;
 static const f32 g_sinX5 = 8.3333337680e-03f;
@@ -20,8 +24,8 @@ f32 SineKernel(s32 hasTail, f32 x, f32 y)
     f32 x2, x3, poly;
 
     FLOAT_TO_BITS(bits, x);
-    magnitude = bits & 0x7FFFFFFF;
-    if (magnitude <= 0x31FFFFFF && (s32)x == 0)
+    magnitude = bits & FLOAT_ABS_MASK;
+    if (magnitude < SINE_TINY_BITS && (s32)x == 0)
         return x;
     x2 = x * x;
     x3 = x2 * x;

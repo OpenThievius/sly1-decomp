@@ -8,10 +8,10 @@
 
 struct IpuDmaState;
 
-void StartIpuOutputTransfer(u32 value);
-void StartIpuInputTransfer(u32 value);
+void StartIpuOutputTransfer(u32 control);
+void StartIpuInputTransfer(u32 control);
 void SaveIpuDmaChannels(IpuDmaState* out);
-void RestoreIpuDmaChannels(IpuDmaState* s0);
-u32 SyncIpu(s32 mode, s32 unused1);
+void RestoreIpuDmaChannels(IpuDmaState* state);
+u32 SyncIpu(s32 mode, s32 unused);
 
 #endif

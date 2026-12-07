@@ -10,9 +10,9 @@ struct MpegDecoder;
 struct MpegMotionVector;
 struct MpegPicture;
 
-s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 code, MpegMotionVector* vec, s32* sel, s32* base);
+s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flags, s32 motionType, MpegMotionVector* vec, s32* sel, s32* base);
 void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);
 void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
-void AddMacroblockResiduals(MpegDecoder* d, s32 n);
+void AddMacroblockResiduals(MpegDecoder* self, s32 index);
 
 #endif

@@ -6,30 +6,16 @@
 #include "common.h"
 #include "model_build.h"
 
-struct RefItem { u8 pad[0x38]; void* ref; u8 rest[0x70 - 0x3C]; };
 struct RefOwner
 {
     u8 pad0[0xC];
     s32 count;
-    RefItem* items;
+    ModelPart* parts;
     u8 pad1[0x50 - 0x14];
     s32 capacity;
     void** refs;
 };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct MorphTargetHeader
-{
-    u16* p;
-    s32 count;
-};
-struct ColorWord
-{
-    union {
-        struct { u8 r, g, b, a; };
-        u32 rgba;
-    };
-    ColorWord(u32 v) { rgba = v; }
-};
 struct QuadClear
 {
     static void Clear(u32* q)
@@ -37,12 +23,14 @@ struct QuadClear
         FillMemory(q, 0, 0x10);
     }
 };
+// A vertex as the vertex batch builds it (VertexBatch from x at 0xFC; AddVertex appends it): the
+// same 0x28 bytes as an UnlitVertex, held as words to be copied whole.
 struct __attribute__((packed)) BatchVertexWords {
-    u64 q0;
-    u64 q8;
-    u64 q10;
-    u64 q18;
-    s32 f20;
+    u64 posXY;              // 0x00: x and y (SetVertexPosition)
+    u64 posZ;               // 0x08: z, then an unused word
+    u64 unused10;           // 0x10
+    u64 colorTexU;          // 0x18: the color (SetVertexColor), then texture u (SetVertexTexCoord)
+    s32 texV;               // 0x20: texture v
     s32 value;
     BatchVertexWords() {}
 };
@@ -67,41 +55,42 @@ typedef AnimCursor* (*CursorHookFn)(CursorHook* self, StripMesh* mesh);
 struct CursorHook {
     CursorHookFn* vt;
 };
+// The VU addresses a strip's packets unpack to (ModelStrip::unpack): off[0] to off[1] the lit
+// data (BuildPartVifPackets), off[2] the bone matrices and off[3] the skin words (DrawModelPart),
+// and strip[] the frames of the mesh's strips.
 struct StripUnpack {
     u16 off[4];
     u16 strip[4];
-    u16 f10;
-    u16 f12;
+    u16 vertexStride;   // 0x10: 3 for the plain strip builder, 4 for the lit one: the factor of the
+                        //       vertex count in off[1] each builder writes (BuildStripMeshPacket,
+                        //       BuildLitStripMeshPacket) [inference: the quadwords of a vertex]
+    u16 litScale;       // 0x12: the lit builder's ModelStrip::litScale scaled from 0..255 to 0..0x7FA6
     u16 pad14[2];
 };
-struct StripHeader {
-    u8 pad00[0x14];
-    u32 f14;
-    u8 pad18[0x1C - 0x18];
-    StripUnpack* p;
-    StripExtra* extra;
-    s32 count;
-};
-typedef void (*AttachmentHandlerFn)(void* self);
-struct AttachmentHandler { AttachmentHandlerFn* vtbl; };
-struct QuadMatrix { Quad16 q[4]; };
-struct TargetObject { u8 pad0[0x110]; u8 sub110[0x30]; u8 sub140[0x40]; };
-struct AttachmentTarget { TargetObject* p0; u8 pad0[0xC]; QuadMatrix m; u8 tail[0x90 - 0x50]; };
+struct TargetObject { u8 pad0[0x110]; u8 worldRot[0x30]; u8 worldPos[0x40]; };
+struct AttachmentTarget { TargetObject* target; u8 pad0[0xC]; Mat4A m; u8 tail[0x90 - 0x50]; };
+typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
 struct AttachmentTargets { s32 count; AttachmentTarget* elems; s32* keys; };
 struct AnimatorOwner {
     u8 pad0[0x4C];
-    AnimatorStep* head4C;
+    AnimatorStep* firstStep;
 };
-struct PartRange { u16 lo; u16 hi; };
-struct AttachmentPartInfo { u8 pad[0x10]; u32 flags; };
-struct AttachmentPart { u8 pad[0x38]; AttachmentPartInfo* a; u8 pad3C[0x18]; void* b; };
-struct AttachmentCopy { s32 n0; void* p4; u8 pad8[4]; s32 count; AttachmentPart* recs; void* p14; u8 pad18[0x28]; s32 n40; void* p44; u8 pad48[4]; AttachmentLink* head; s32 f50; };
+// A model (PlacedObject::model) as CopyAttachmentBlock copies it, the same record as
+// placed_object_model.cpp's ModelRecord: targets (0x04) targetCount 0x90-byte AttachmentTarget records,
+// poses (0x14) the parts' 0x28-byte records, weights (0x44) weightCount words, animatorCount (0x50) the
+// parts with an animator (CopyAttachmentPart counts them).
+struct AttachmentCopy { s32 targetCount; void* targets; u8 pad8[4]; s32 count; ModelPart* parts; void* poses; u8 pad18[0x28]; s32 weightCount; void* weights; u8 pad48[4]; ModelLink* head; s32 animatorCount; };
 struct FramedObject;
 typedef void (*FramedObjectFn)(FramedObject* self);
 struct FramedObjectVt { u8 pad[0xC0]; FramedObjectFn f; };
-struct FrameLinkConstraint { u8 pad0[0x60]; QuadMatrix m60; u8 pad[4]; s32 a4; u8 pad2[8]; u32 flags; };
-struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 sub110[0x30]; u8 sub140[0x40]; u8 pad180[0xA4]; FrameLinkConstraint* link; };
-struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Quad16 q10[4]; QuadMatrix m50;  };
+struct LinkRecord;     // attachment.h
+// A placed object as UpdateAttachmentFrames reads it: its link record at 0x224 is PlacedObject::linkRecord.
+struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 worldRot[0x30]; u8 worldPos[0x40]; u8 pad180[0xA4]; LinkRecord* link; };
+// An entry of a model's links (ModelRecord::links, 0x90 bytes): the object found by id, a matrix
+// (0x10), and ownerSpaceMatrix (0x50), the object's frame in the owner's space times that matrix,
+// written by UpdateAttachmentFrames.
+struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
+typedef char check_FramedAttachment[sizeof(FramedAttachment) == 0x90 ? 1 : -1];
 struct FramedAttachmentList { s32 count; FramedAttachment* items; };
 struct PacketSlot {
     u8 pad[0x24];

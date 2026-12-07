@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: stores a float argument at 0x51C of its object.
-struct Obj_eu_1AB550 {
-    u8 pad0[0x51C];
-    f32 f51C;
-};
-
-void SetScreenElementScale(Obj_eu_1AB550* self, f32 v)
+#include "pal_screen_element.h"
+// PAL: the scale is at 0x51C (US 0x20C).
+// Sets the scale the element's text is measured and drawn at.
+void SetScreenElementScale(PalScreenElement* self, f32 scale)
 {
-    self->f51C = v;
+    self->scale = scale;
 }

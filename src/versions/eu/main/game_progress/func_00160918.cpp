@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object is element D_eu_00263710 (32 bytes each) of the table at D_00247AB0
-extern s32 D_eu_00263710;
+#include "pal_language.h"
+// Resets the whole game session and fades to the title level. PAL: the title level's key is the
+// one of the language being played, 32 bytes each from g_titleLevelKey.
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
-    StartObjectFade((IdentityKey*)((u8*)&g_sessionFadeKey + D_eu_00263710 * 32), -1, 0);
+    StartLevelFade((IdentityKey*)&g_titleLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_QUICK);
 }

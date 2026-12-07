@@ -1,36 +1,34 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL's fallback key is entry D_eu_00263710 of a table of 0x20-byte keys, not the first one.
-extern s32 D_eu_00263710;
+#include "pal_language.h"
+// Resumes the game at the saved level (ResumeAtSavedLevel in game_progress.cpp). PAL's fallback
+// key is the one of the language being played among the title's 0x20-byte keys, not the first one.
 
 void ResumeAtSavedLevel(void)
 {
-    SessionKey* k = (SessionKey*)LookupEntryById((g_saveData->levelIndex << 8) | g_saveData->entryIndex);
-    if (k == 0) {
-        k = (SessionKey*)((u8*)&g_sessionFadeKey + D_eu_00263710 * 0x20);
+    // The saved level's key, the title level's when there is none.
+    SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
+    if (key == 0) {
+        key = (SessionKey*)((IdentityKey*)&g_titleLevelKey + g_languageIndex);
     }
-    ClearTwoWords(D_002623D8);
-    if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&D_00275B04)) {
-        StartObjectFade(k, -1, 1);
-    } else if (g_elementStack.resumeState == 1) {
-        if (g_resumeSoundSetupDone == 0) {
-            SilenceVolumeChannel3(g_saveData->optionFlags & 0x80);
-            ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
-            Animation* r = (Animation*)FindFirstObjectById(g_currentWorld, 0x105, 0x494, 0);
-            if (r != 0) {
-                PlayerListWalk frame((AnimationPlayerList*)r->props6C);
-                void* head = *(void**)r->props6C;
-                frame.cursor = (u8*)head + frame.next_off;
-                void* node = head;
-                if (node != 0) {
-                    do {
-                        StopAnimationPlayer((AnimationPlayer*)node);
-                        node = frame.Next();
-                    } while (node != 0);
+    ClearTwoWords(g_activeStateTriggerCounter);
+    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
+        StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
+    } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
+        // Already in the saved level with no time played: once no fade runs, restore the sound
+        // options, stop the animations of object 0x494 and resume play.
+        if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
+            SilenceVolumeChannel3(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
+            ApplySoundOptionFlag(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, 0);
+            if (animation != 0) {
+                PlayerListWalk walk(&animation->players);
+                for (void* player = walk.Next(); player != 0; player = walk.Next()) {
+                    StopAnimationPlayer((AnimationPlayer*)player);
                 }
             }
-            g_elementStack.resumeState = -1;
-            SetElementStackState(&g_elementStack, 3);
+            g_elementStack.resumeState = ELEMENT_STACK_NO_RESUME;
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         }
     }
 }

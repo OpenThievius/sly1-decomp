@@ -1,43 +1,43 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's own definition: restores the mode, resets the camera sub-object and sets the mode's music/state.
+// PAL's own definition of SelectPowerUp: the label is the text table's entry (GetTextTableEntry)
+// for the id g_powerUpLabels holds, where US holds the text itself.
 const char* GetTextTableEntry(s32 id);
 
-void ShowModeLabel(s32 mode)
+void SelectPowerUp(s32 powerUp)
 {
-    switch (g_currentMode) {
-    case 1:
-        if ((*(Player**)&g_player) == 0)
-            goto tail;
-        if ((*(Player**)&g_player)->state == 0xD)
-            SetPlayerState((*(Player**)&g_player), 0, -1);
+    // End what the old power-up was doing: a roll stops, a mine fades out
+    switch (g_selectedPowerUp) {
+    case POWER_UP_ROLL:
+        if (g_player != 0 && g_player->state == PLAYER_STATE_ROLL)
+            SetPlayerState(g_player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
         break;
-    case 3:
-        if ((*(Player**)&g_player) == 0)
-            goto tail;
-        if (((PlayerHeldObject*)(*(Player**)&g_player)->f1518) != 0) {
-            if (IsObjectAttached((BaseObject*)(*(Player**)&g_player)->f1518) != 0)
-                FadeOutPlacedObject((Collider*)(((PlayerHeldObject*)(*(Player**)&g_player)->f1518)), 0.5f);
+    case POWER_UP_MINE:
+        if (g_player != 0 && g_player->mine != 0) {
+            if (IsObjectAttached(g_player->mine) != 0)
+                FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
     }
-    if ((*(Player**)&g_player) != 0) {
+    // The game's speed back to normal, the decoy let go, the stun off
+    if (g_player != 0) {
         g_stepScale = 1.0f;
-        if (((PlayerHeldObject*)(*(Player**)&g_player)->contactOwner) != 0) {
-            if (IsObjectAttached((BaseObject*)(*(Player**)&g_player)->contactOwner) != 0)
-                TakeCountedColliderTouch((CountedCollider*)(*(Player**)&g_player)->contactOwner, (*(Player**)&g_player), 1);
+        if (g_player->decoy != 0) {
+            if (IsObjectAttached(g_player->decoy) != 0)
+                TakeCountedColliderTouch(g_player->decoy, g_player, 1);
         }
-        SeekObjects105Animations((*(Player**)&g_player), 0);
-        if ((*(Player**)&g_player) != 0) {
-            if ((void*)(*(Player**)&g_player) == GetActiveSwitchedCollider())
-                g_currentMode = mode;
+        SetStunActive(g_player, 0);
+        // Only the player in control keeps a selection
+        if (g_player != 0) {
+            if ((void*)g_player == GetActiveSwitchedCollider())
+                g_selectedPowerUp = powerUp;
         }
     }
-tail:
-    if (mode != g_saveData->lastHintMode && (u32)mode < 7) {
-        SetScreenElementHoldTime(&g_buttonHintElement, ((*(Player**)&g_player) != 0 && (void*)(*(Player**)&g_player) == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
+    // Show the new label under Triangle, longer when Sly is not in control
+    if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
+        SetScreenElementHoldTime(&g_buttonHintElement, (g_player != 0 && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
-        g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry((s32)g_modeLabels[mode]));
-        g_buttonHintElement.vt->m14(&g_buttonHintElement);
-        g_saveData->lastHintMode = mode;
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry((s32)g_powerUpLabels[powerUp]));
+        g_buttonHintElement.vt->show(&g_buttonHintElement);
+        g_saveData->lastPowerUp = powerUp;
     }
 }

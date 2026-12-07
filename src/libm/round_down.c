@@ -4,43 +4,48 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
+
 static const f32 g_tenTo30 = 1.0e30f;
 
 /* The float rounded toward minus infinity (floor), by masking the fraction bits; values with no
  * fraction, infinities and NaNs come back unchanged (NaN as x + x). */
 f32 RoundDown(f32 x)
 {
-    s32 bits = *(s32*)&x;
-    s32 exponent = ((bits >> 23) & 0xff) - 0x7f;
-    s32 fractionMask;
+    s32 bits, exponent, fractionMask;
 
-    if (exponent < 0x17) {
+    FLOAT_TO_BITS(bits, x);
+    exponent = ((bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX) - FLOAT_EXPONENT_BIAS;
+
+    if (exponent < FLOAT_MANTISSA_BITS) {
+        /* |x| under 1: 0 for a positive x, -1 for a negative one (the addition raises inexact) */
         if (exponent < 0) {
             if (g_tenTo30 + x > 0.0f) {
                 if (bits >= 0) {
                     bits = 0;
-                } else if ((bits & 0x7fffffff) != 0) {
-                    bits = 0xbf800000;
+                } else if ((bits & FLOAT_ABS_MASK) != 0) {
+                    bits = FLOAT_MINUS_ONE_BITS;
                 }
             }
         } else {
-            fractionMask = 0x7fffff >> exponent;
+            /* Clear the fraction bits, after stepping a negative value one unit away from zero */
+            fractionMask = FLOAT_MANTISSA_MASK >> exponent;
             if ((bits & fractionMask) == 0) {
                 return x;
             }
             if (g_tenTo30 + x > 0.0f) {
                 if (bits < 0) {
-                    bits += 0x800000 >> exponent;
+                    bits += FLOAT_MIN_NORMAL_BITS >> exponent;
                 }
                 bits &= ~fractionMask;
             }
         }
     } else {
-        if (exponent == 0x80) {
+        /* No fraction bits: unchanged, a NaN or infinity as x + x */
+        if (exponent == FLOAT_EXPONENT_FIELD_MAX - FLOAT_EXPONENT_BIAS) {
             return x + x;
         }
         return x;
     }
-    *(s32*)&x = bits;
+    BITS_TO_FLOAT(x, bits);
     return x;
 }

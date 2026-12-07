@@ -1,26 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: sets up two words of the movie object, clears a 0x30-byte record, fills it with a callback and two tables, and registers it.
-struct Head_eu_18ECA8 { u8 pad0[0xC]; s32 f0C; };
-
-extern u8 D_eu_002CC280[];
-extern u8 D_eu_0028CA70[];
-extern s32 D_eu_0027F0DC;
+// Creates the frame semaphore and starts the movie decode thread (CreateMovieDecodeThread in
+// movie_player.cpp), with PAL's stack, global pointer and thread id.
 void RunMovieDecodeThread(void);
 
 void CreateMovieDecodeThread(void)
 {
-    ThreadParams l;
-    s32 v;
+    ThreadParams params;
 
-    D_eu_0026AC60.f144 = CreateLockSemaphore(0, 1);
-    ((Head_eu_18ECA8*)&D_eu_0026AC60)->f0C = 0;
-    (void)FillMemory(&l, 0, sizeof(l));
-    l.entry = RunMovieDecodeThread;
-    l.stack = D_eu_002CC280;
-    l.gp = D_eu_0028CA70;
-    l.stackSize = 0x1000;
-    l.priority = 2;
-    v = MakeThread(&l);
-    D_eu_0027F0DC = v;
-    RunThread(v, 0);
+    g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
+    g_moviePlayer.reader = 0;
+    FillMemory(&params, 0, sizeof(params));
+    params.entry = RunMovieDecodeThread;
+    params.stack = g_movieDecodeThreadStack;
+    params.gp = g_globalPointer;
+    params.stackSize = MOVIE_DECODE_THREAD_STACK_SIZE;
+    params.priority = MOVIE_DECODE_THREAD_PRIORITY;
+    g_movieDecodeThread = MakeThread(&params);
+    RunThread(g_movieDecodeThread, 0);
 }

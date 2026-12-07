@@ -16,11 +16,11 @@ void DrawPlacedObjectParts(DeferredRequest* self);
 void InitActiveSetSolver(ActiveSetSolver* self, s32 count);
 void ResetActiveSetSolver(ActiveSetSolver* self);
 void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item);
-void BuildContactItemRows(ActiveSetSolver* self, s32 a1, ActiveSetItem* n, s32 a3, BodyContact** contacts, s32* sizes, void** lists);
-void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* x);
-void RunActiveSetSolver(ActiveSetSolver* self, s32 a1, s32 a3, BodyContact** contacts, s32* sizes, void** lists);
-void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 a1, s32 n, BodyContact** contacts, s32* sizes, void** lists, f32 dt);
-void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng);
-void SolveActiveSetSystem(s32 count, u8* data, f32* values, f32* out);
+void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists);
+void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering);
+void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists);
+void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists, f32 dt);
+void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng);
+void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out);
 
 #endif

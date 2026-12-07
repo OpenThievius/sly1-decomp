@@ -1,94 +1,105 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: D_002701F8's mode and state are at 0x560 and 0x570 (US 0x250 and 0x260).
-struct CaptionBox_1D2BB8_eu { u8 pad0[0x560]; s32 mode; u8 pad564[0x570 - 0x564]; s32 state; };
+#include "pal_screen_element.h"
+// PAL: the Binocucom screen's mode and state are at 0x560 and 0x570 (US 0x250 and 0x260).
 
-void UpdateModeSelection(Player* self, PadRecord* pad)
+void UpdatePowerUps(Player* self, PadRecord* pad)
 {
-    s32 ok;
-    if (g_currentMode >= 0) {
-        if ((g_modeMasks[g_currentMode] & MaskWorldBitsBySave()) == 0) {
-            ShowModeLabel(-1);
-            g_saveData->lastHintMode = -1;
+    s32 idle;
+    // Drop a selection the world no longer allows
+    if (g_selectedPowerUp >= 0) {
+        if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+            SelectPowerUp(POWER_UP_NONE);
+            g_saveData->lastPowerUp = POWER_UP_NONE;
         }
     }
-    switch (g_currentMode) {
-    case -1:
-        ok = 1;
+    // Whether the selected power-up is idle, so that the selection may change
+    switch (g_selectedPowerUp) {
+    case POWER_UP_NONE:
+        idle = 1;
         break;
-    case 2:
-    case 4:
-        ok = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
+    case POWER_UP_SLOW:
+    case POWER_UP_FAST:
+        // Idle once the game's speed is back to normal
+        idle = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
-    case 1:
-        ok = 0;
-        if (g_player == 0 || g_player->state != 13) {
-            ok = 1;
+    case POWER_UP_ROLL:
+        idle = 0;
+        if (g_player == 0 || g_player->state != PLAYER_STATE_ROLL) {
+            idle = 1;
         }
         break;
-    case 0:
-        ok = 0;
+    case POWER_UP_DIVE:
+        idle = 0;
         if (g_player == 0) {
-            ok = 1;
+            idle = 1;
             break;
         }
         {
+            // Busy diving, on the ground or in the air to collect
             s32 state = g_player->state;
-            if (state == 10) {
+            if (state == PLAYER_STATE_DIVE) {
                 break;
             }
-            if (state == 2 && g_player->subState == 8) {
+            if (state == PLAYER_STATE_AIR && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 break;
             }
         }
-        ok = 1;
+        idle = 1;
         break;
-    case 5:
-        ok = g_player->state != 14;
+    case POWER_UP_DECOY:
+        idle = g_player->state != PLAYER_STATE_DECOY;
         break;
-    case 6:
-        ok = 0;
-        if (g_player->state != 15) {
-            ok = g_player->animSeekValue == 0;
+    case POWER_UP_STUN:
+        idle = 0;
+        if (g_player->state != PLAYER_STATE_STUN) {
+            idle = g_player->stunActive == 0;
         }
         break;
-    case 3:
-        ok = g_player->state != 16;
+    case POWER_UP_MINE:
+        idle = g_player->state != PLAYER_STATE_MINE;
         break;
     }
-    if (g_player != 0 && g_player->state == 4) {
-        ok = 0;
+    // Nothing changes while Sly is hurt or a text box is open
+    if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
+        idle = 0;
     }
-    if (((CaptionBox_1D2BB8_eu*)&g_typedTextCaptionBox)->mode != 0) {
-        ok = 0;
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->mode != 0) {
+        idle = 0;
     }
-    if (ok && (pad->flags & 3)) {
-        s32 m = FindNextTableIndexMatchingMask(pad, g_currentMode, 7, g_modeMasks);
-        g_saveData->lastHintMode = -1;
-        ShowModeLabel(m);
+    // L2 and R2 step to the next usable power-up
+    if (idle && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
+        s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
+        g_saveData->lastPowerUp = POWER_UP_NONE;
+        SelectPowerUp(next);
     }
-    switch (g_currentMode) {
-    case 4:
-        if (((CaptionBox_1D2BB8_eu*)&g_typedTextCaptionBox)->state == 3) {
+    // Run the selected power-up on Triangle
+    switch (g_selectedPowerUp) {
+    // Held Triangle runs the game fast; let go, the speed eases back to normal
+    case POWER_UP_FAST:
+        if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->speedUpAmount = 0.0f;
-        } else if (pad->buttons & 0x10) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_stepScaleRamp, 0);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_fastTimeRamp, 0);
         }
-        g_stepScale = self->speedUpAmount * g_stepScaleFast + (1.0f - self->speedUpAmount);
+        g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
-    case 2:
-        if (g_padSelectFlags & 3) {
+    // A press in the air slows the game until Sly is out of the air; on the ground, holding
+    // Triangle slows it only with the perpetual slow reward
+    case POWER_UP_SLOW:
+        // Not while a menu or a scene has the pad
+        if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_CONTROLS_ONLY)) {
             self->slowDownHeld = 0;
-        } else if (((CaptionBox_1D2BB8_eu*)&g_typedTextCaptionBox)->state == 3) {
+        } else if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowDownHeld = 0;
-        } else if (self->state == 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+        } else if (self->state == PLAYER_STATE_AIR) {
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowDownHeld = 1;
             }
-        } else if (pad->buttons & 0x10) {
-            if (MaskWorldBitsBySave() & 0x1000) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
+            if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                 self->slowDownHeld = 1;
             } else {
                 self->slowDownHeld = 0;
@@ -97,54 +108,57 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
             self->slowDownHeld = 0;
         }
         if (self->slowDownHeld != 0) {
-            g_stepScale = g_stepScaleSlow[0];
+            g_stepScale = g_slowTimeScale[0];
         } else {
             g_stepScale = 1.0f;
         }
         break;
-    case 1:
+    // Triangle rolls from standing, running or the air
+    case POWER_UP_ROLL:
         switch (self->state) {
-        case 0:
-        case 1:
-        case 2:
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+        case PLAYER_STATE_STAND:
+        case PLAYER_STATE_RUN:
+        case PLAYER_STATE_AIR:
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
-                    SetPlayerState(self, 13, 0x37);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL);
                 } else {
-                    SetPlayerState(self, 13, 0x36);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_AIRBORNE);
                 }
             }
         }
         break;
-    case 5:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->contactOwner != 0) {
-            ClearPadPressedBits(pad, 0x10);
-            SetPlayerState(self, 14, -1);
+    case POWER_UP_DECOY:
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->decoy != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
         break;
-    case 6:
-        if ((u32)self->state < 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
-                SetPlayerState(self, 15, -1);
+    case POWER_UP_STUN:
+        if ((u32)self->state < PLAYER_STATE_AIR) {
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+                SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
             }
         }
-        if (self->animSeekValue != 0 && 3.0f < g_gameClock.time - self->animSeekTime) {
-            SeekObjects105Animations(self, 0);
+        // The stun wears off after 3 seconds
+        if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
+            SetStunActive(self, 0);
         }
         break;
-    case 3:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->f1518 != 0) {
-            ClearPadPressedBits(pad, 0x10);
-            if (IsObjectAttached((BaseObject*)self->f1518)) {
-                Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
-                self->heading = ArctangentOfRatio(d.y, d.x);
+    case POWER_UP_MINE:
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            // With a mine out, Triangle turns Sly toward it and sets it off; else it drops one
+            if (IsObjectAttached(self->mine)) {
+                Vec4 offset;
+                Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
+                self->heading = ArctangentOfRatio(offset.y, offset.x);
                 TurnColliderTowardHeading(self);
-                SetPlayerState(self, 16, 0x3A);
+                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
             } else {
-                SetPlayerState(self, 16, 0x39);
+                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DROP);
             }
         }
         break;

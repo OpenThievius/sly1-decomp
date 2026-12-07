@@ -1,25 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
-// Calls PAL-only UpdateScreenElementSlide on the object, then its virtual slot 14 when its field 0x570 is set, the global D_00262E10 is not in state 6 and D_00275BC0 holds 3 with its field at 0x2C below 2; otherwise its virtual slot 15.
-typedef void (*VFnE_eu_001AE468)(void* self);
-struct Obj_eu_001AE468_hdr { VFnE_eu_001AE468* vtbl; u8 pad[0x570 - 4]; s32 f570; };
-struct Ctx_eu_001AE468 { u8 pad[0x2220]; s32 f2220; };
-struct Mgr_eu_001AE468 { s32 f0; s32 f4; u8 pad[0x2C - 8]; s32 f2C; };
+#include "pal_screen_element.h"
+// PAL's UpdateHintGlyphElement: shown while its flag (0x570) is set, during play with no menu over
+// it, and while Sly is not in a Circle move on a target, hidden otherwise.
+void UpdateScreenElementSlide(PalScreenElement* self);
 
-void UpdateScreenElementSlide(void* self);
-
-void UpdateHintGlyphElement(void* p)
+void UpdateHintGlyphElement(PalHintGlyphElement* self)
 {
-    Obj_eu_001AE468_hdr* self = (Obj_eu_001AE468_hdr*)p;
-    UpdateScreenElementSlide(p);
-    if (self->f570 != 0) {
-        Ctx_eu_001AE468* c = (Ctx_eu_001AE468*)g_player;
-        if (c == 0 || c->f2220 != 6) {
-            Mgr_eu_001AE468* m = (Mgr_eu_001AE468*)&g_elementStack;
-            if (m->f4 == 3 && m->f2C < 2) {
-                self->vtbl[14](p);
+    UpdateScreenElementSlide(self);
+    if (self->flag != 0) {
+        Player* player = g_player;
+        if (player == 0 || player->state != PLAYER_STATE_CONTEXT) {
+            ElementStack* stack = &g_elementStack;
+            if (stack->state == ELEMENT_STACK_PLAY && stack->count < 2) {
+                self->vt->show((ScreenElement*)self);
                 return;
             }
         }
     }
-    self->vtbl[15](p);
+    self->vt->hide((ScreenElement*)self);
 }

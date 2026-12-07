@@ -1,43 +1,47 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's copy of LoadWorld (US func_001DCEA0, src/main/path_follower.cpp): it also reads the text table
-// (func_eu_001DDA10) after SkipBufferedBlocks and the 14 entries of D_eu_0027EEA0 after f1D74,
-// and finds the map screen's current page at 0x570 (US 0x260).
-extern const char* D_eu_0027EEA0[];
-void LoadTextTable(void* a0);
-struct MapScreen_eu { u8 pad0[0x570]; WarpPage* current; };
+#include "pal_screen_element.h"
+// PAL's LoadWorld (US LoadWorld, src/main/world.cpp): it also reads the text table
+// (LoadTextTable) after SkipBufferedBlocks and the 14 key records after the staged bank, and finds
+// the map screen's current page in PAL's layout (PalWarpPageList).
+extern const char* g_loadedKeyRecords[];
+void LoadTextTable(void* stream);
 
-void LoadWorld(World* self, BufferedStream* s)
+void LoadWorld(World* self, BufferedStream* stream)
 {
-    Rgba4 color;
-    ListFrame walk;
+    Rgba4 clearColor;
+    ListFrame unusedFrame;
     ListFrame frame;
     s32 i;
-    ResetScatterController((ScatterController*)g_scatterController);
+    // 1. Script state and the stream's header
+    ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
-    g_scriptStreamExtras = ReadBufferedU8(s);
-    self->soundBank = ReadBufferedS16(s);
-    SkipBufferedBlocks(s);
-    LoadTextTable(s);
-    g_camera = (Camera*)CreateTypedRecord(0x6D, self, 0, 4, -1);
+    g_scriptStreamExtras = ReadBufferedU8(stream);
+    self->soundBank = ReadBufferedS16(stream);
+    SkipBufferedBlocks(stream);
+    LoadTextTable(stream);
+    // 2. The camera and the pooled helper records
+    g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, 0, 4, -1);
     for (i = 0; i < 10; i++) {
-        BaseObject* o = (BaseObject*)CreateTypedRecord(0x1E, self, 0, 0xA, -1);
-        o->desc->m03(o);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_EFFECT_OWNER, self, 0, 0xA, -1);
+        pooled->desc->removeFromParent(pooled);
     }
     for (i = 0; i < 0x28; i++) {
-        BaseObject* o = (BaseObject*)CreateTypedRecord(0x4D, self, 0, 0xB, -1);
-        o->desc->m03(o);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_WORLD_LISTED_OBJECT, self, 0, 0xB, -1);
+        pooled->desc->removeFromParent(pooled);
     }
-    LoadScriptEntryTable(self, s);
-    ReadPropertyRecords(self, s);
-    ReadOptionalBufferedBlock(s, (u8**)&self->commentaryRecord);
-    ReadBufferedString(s, (u8**)&self->creditsText);
-    ReadOptionalBufferedBlock(s, (u8**)&self->stagedBank);
+    // 3. The world's data
+    LoadScriptEntryTable(self, stream);
+    ReadPropertyRecords(self, stream);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->commentaryRecord);
+    ReadBufferedString(stream, (u8**)&self->creditsText);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->stagedBank);
     for (s32 k = 0; k < 14; k++) {
-        ReadOptionalBufferedBlock(s, (u8**)&D_eu_0027EEA0[k]);
+        ReadOptionalBufferedBlock(stream, (u8**)&g_loadedKeyRecords[k]);
     }
-    LoadScreenResources(s);
-    ReadSlotObjects(self, 0, s);
-    ReadBufferedBlockBody(s);
+    LoadScreenResources(stream);
+    ReadSlotObjects(self, 0, stream);
+    ReadBufferedBlockBody(stream);
+    // 4. Sounds and the resident images
     if (self->soundBank >= 0) {
         EnsureSoundBankLoaded(self->soundBank);
     }
@@ -46,42 +50,47 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     RequestStagedBank(self->stagedBank);
     SendResidentImages();
-    if (IsListEmpty(&self->list1BE8) != 0) {
+    // 5. Cone volumes and lighting defaults
+    if (IsListEmpty(&self->coneVolumes) != 0) {
         CreateConeVolumes(self);
     }
     self->fillAlpha = 0x80;
-    color = self->color1D64;
-    FillScreenColor(g_screenClearPacketA, &color, 0);
-    self->lightingParamB *= 0.003921569f;
-    self->lightingParamA *= 0.003921569f;
+    clearColor = self->fillColor;
+    FillScreenColor(g_screenClearPacketA, &clearColor, 0);
+    // the two lighting parameters are stored as 0 to 255
+    self->lightingParamB *= 1.0f / 255.0f;
+    self->lightingParamA *= 1.0f / 255.0f;
+    // 6. Set every object up and start it, running the calls each step queues
     SpawnListedObjectCopies(self);
     RunQueuedCalls(self);
-    for (BaseObject* o = (BaseObject*)self->list48.head; o != 0; o = o->next) {
-        if (o->desc->m0F != 0) {
-            o->desc->m0F(o);
+    for (BaseObject* object = (BaseObject*)self->rootObjects.head; object != 0; object = object->next) {
+        if (object->desc->postLoad != 0) {
+            object->desc->postLoad(object);
         }
     }
     RunQueuedCalls(self);
-    ObjectList* list = &self->list48;
+    // Start every object, walking under a list frame so that the list may change meanwhile
+    ObjectList* list = &self->rootObjects;
     frame.list = list;
     frame.offset = list->offset;
     frame.prev = g_activeListFrames;
     g_activeListFrames = &frame;
     BaseObject* head = *(BaseObject**)frame.list;
     frame.link = (u8*)head + frame.offset;
-    BaseObject* h = head;
-    while (h != 0) {
-        h->desc->m10(h);
-        BaseObject* nx = *(BaseObject**)frame.link;
-        frame.link = (u8*)nx + frame.offset;
-        h = nx;
+    BaseObject* object = head;
+    while (object != 0) {
+        object->desc->start(object);
+        BaseObject* next = *(BaseObject**)frame.link;
+        frame.link = (u8*)next + frame.offset;
+        object = next;
     }
     g_activeListFrames = frame.prev;
     RunQueuedCalls(self);
-    UpdateScatterLevelLimits((ScatterController*)g_scatterController);
+    // 7. and 8. The assist level, the element stack, the camera and the world's sounds
+    ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
-    if (((MapScreen_eu*)&g_mapScreenList)->current == 0 && g_saveData->levelIndex != 0) {
-        AllocateZeroedFrontMemory(0x80000);
+    if (((PalWarpPageList*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {
+        AllocateZeroedFrontMemory(0x80000);  // 512 KiB, zeroed, for the level's use [inference]
     }
     UpdateCameraLocation(g_camera);
     UpdateWorldContacts(self, 0);

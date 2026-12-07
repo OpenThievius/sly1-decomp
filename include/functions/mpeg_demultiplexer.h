@@ -13,11 +13,11 @@ struct MpegHandle;
 struct PackHeaderInfo;
 struct PacketHeader;
 
-u64 GetStreamId(u32 idx, s32 key);
-s32 DemultiplexPacks(MpegHandle* ctx, s32 a1, s32 count, s32 a3, s32 a4);
-s32 DemultiplexBuffer(MpegHandle* ctx, s32 a, s32 b);
-MpegStreamFn SetStreamCallback(MpegHandle* self, s32 idx, s32 key, MpegStreamFn handler, void* arg);
-s32 ParsePackHeader(BitReader* r, PackHeaderInfo* o);
+u64 GetStreamId(u32 kind, s32 number);
+s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ringSize);
+s32 DemultiplexBuffer(MpegHandle* ctx, s32 data, s32 size);
+MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStreamFn handler, void* arg);
+s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info);
 s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
 s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr);
 

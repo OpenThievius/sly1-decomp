@@ -1,343 +1,319 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: menu fields 0x310 further on, menu 15 joins the closing group, a per-language title string, and two new menus (33, 34); the entry table sits at 0x255538, which the tools cannot pair with US's D_002542D8.
-struct Menu_195958_eu {
-    u8 pad0[0x570];
-    s32 f260;
-    s32 f264;
-    s32 f268;
-    u8 pad1[0x27C - 0x26C];
-    s32 f27C;
-    s32 f280;
-};
-struct Sub_195958_eu {
-    u8 pad0[0x570];
-    s32 f260;
-};
-
-extern u8 D_eu_00249050[][32];
-extern s32 D_eu_00263710;
+#include "pal_screen_element.h"
+#include "pal_language.h"
+// PAL: menu fields 0x310 further on, menu 15 joins the closing group, a per-language title string, and two new menus (33, 34).
 extern s32 D_eu_00263624;
-extern CardSlot D_eu_00255538[];
+#define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
+#define PAL_LANGUAGE_CHOICE_COUNT 7 // the language choices that follow US's choices [inference]
 
-void CancelPauseMenuPage(Menu_195958_eu* self);
-void SetPauseMenuLayerPage(Menu_195958_eu* self, s32 a, s32 b);
-void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2);
-void BuildPauseMenuPage(Menu_195958_eu* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
-u8* LookupEntryById(s32 a);
 
-void ActivatePauseMenuSelection(Menu_195958_eu* self)
+// Carries out the highlighted choice of the page on view, as US's, with PAL's language page and
+// its page 34; the "save failed" notice closes like the others.
+void ActivatePauseMenuSelection(PalPauseMenu* self)
 {
-    s32 sel = g_pauseMenuPages[self->f260].items ? g_pauseMenuPages[self->f260].items[self->f264] : -1;
-    if (sel == 0x11) {
+    s32 choice = g_pauseMenuPages[self->page].items ? g_pauseMenuPages[self->page].items[self->cursor] : -1;
+    if (choice == PAUSE_MENU_CHOICE_BACK) {
         CancelPauseMenuPage(self);
         return;
     }
-    switch (self->f260) {
-    case 0:
-        switch (sel) {
-        case 3:
-            SetPauseMenuLayerPage(self, 0, -1);
+    switch (self->page) {
+    case PAUSE_MENU_PAGE_PAUSED:
+        switch (choice) {
+        case PAUSE_MENU_CHOICE_RETURN_TO_GAME:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             return;
-        case 4: {
-            Sub_195958_eu* s = (Sub_195958_eu*)&g_mapScreenList;
-            if (s->f260 != 0) {
-                SetPauseMenuLayerPage(self, 0, -1);
-                PushStackElement(&g_elementStack, (ScreenElement*)s);
+        // The map opens over the game once a map page exists.
+        case PAUSE_MENU_CHOICE_VIEW_MAP: {
+            PalWarpPageList* map = (PalWarpPageList*)&g_mapScreenList;
+            if (map->current != 0) {
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+                PushStackElement(&g_elementStack, (ScreenElement*)map);
                 return;
             }
-            StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             return;
         }
-        case 18: {
-            s32 v;
-            void* s2 = (void*)FindObject42CStateWalker();
-            void* s0 = GetActiveSwitchedCollider();
-            if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
-                GetStateWalkerCurrentKey((StateWalker*)s2, &v);
-                if (v < 0x431) {
-                    if (v >= 0x42F) {
-                        RecordPathFollowerProgress((PathFollower*)s0);
-                        TeleportStateWalker((StateWalker*)s2, 0x42E);
+        // While the race is on, the vehicle goes back to its last progress point and the race
+        // walker back to the start.
+        case PAUSE_MENU_CHOICE_RESTART_RACE: {
+            s32 raceKey;
+            StateWalker* race = FindRaceStateWalker();
+            void* vehicle = GetActiveSwitchedCollider();
+            if (race != 0 && vehicle != 0 && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER) != 0) {
+                GetStateWalkerCurrentKey(race, &raceKey);
+                // Only while racing or after the rival has finished.
+                if (raceKey < RACE_KEY_LOST) {
+                    if (raceKey >= RACE_KEY_RACING) {
+                        RecordPathFollowerProgress((PathFollower*)vehicle);
+                        TeleportStateWalker(race, RACE_KEY_START);
                     }
                 }
             }
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             return;
         }
-        case 19:
-        case 20:
-            ExitLevelFromPauseMenu((PauseMenu*)self, 1, 1);
+        case PAUSE_MENU_CHOICE_RESTART_SPRINT:
+        case PAUSE_MENU_CHOICE_RESTART_LEVEL:
+            ExitLevelFromPauseMenu((PauseMenu*)self, 1, SCREEN_FADE_STYLE_SLOW);
             return;
-        case 21:
-            SetPauseMenuLayerPage(self, 0, -1);
-            BeginLevelExit(1, 2);
+        case PAUSE_MENU_CHOICE_EXIT_LEVEL:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+            BeginLevelExit(1, SCREEN_FADE_STYLE_MAP);
             return;
-        case 22:
-            SetPauseMenuLayerPage(self, 0, -1);
-            StartObjectFade((IdentityKey*)D_eu_00249050[D_eu_00263710], -1, 2);
+        case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+            StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
             return;
-        case 9:
-            SetPauseMenuLayerPage(self, 0, 2);
+        case PAUSE_MENU_CHOICE_QUIT:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_CONFIRM_QUIT);
             return;
-        case 5:
-            SetPauseMenuLayerPage(self, 0, 0x17);
+        case PAUSE_MENU_CHOICE_OPTIONS:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
             return;
-        case 23:
-            SetPauseMenuLayerPage(self, 0, 0x1F);
+        case PAUSE_MENU_CHOICE_CONTROLS:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_CONTROLS);
             return;
         }
         return;
-    case 23:
-        switch (sel) {
-        case 6:
-            SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetPauseMenuLayerPage(self, 0, 0x10);
+    // Options: the card pages (which start reporting the card's state) and the toggles.
+    case PAUSE_MENU_PAGE_OPTIONS:
+        switch (choice) {
+        case PAUSE_MENU_CHOICE_NEW_GAME:
+            SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NEW_GAME);
             return;
-        case 7:
-            SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetPauseMenuLayerPage(self, 0, 0x11);
+        case PAUSE_MENU_CHOICE_LOAD_GAME:
+            SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_LOAD_GAME);
             return;
-        case 8:
-            SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetPauseMenuLayerPage(self, 0, 0xB);
+        case PAUSE_MENU_CHOICE_SAVE_GAME:
+            SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_SAVE_GAME);
             return;
-        case 13:
+        case PAUSE_MENU_CHOICE_VIBRATION:
             TogglePadPatternSetting(g_saveData);
-            {
-                s32 keep;
-                keep = self->f264;
-                BuildPauseMenuPage(self);
-                self->f264 = keep;
-            }
+            RebuildPauseMenuPageInPlace::Do(self);
             return;
-        case 15: {
-            GameProgress* g = g_saveData;
-            g->u19EC ^= 0x80;
-            SilenceVolumeChannel3(g->u19EC & 0x80);
-            {
-                s32 keep;
-                keep = self->f264;
-                BuildPauseMenuPage(self);
-                self->f264 = keep;
-            }
+        case PAUSE_MENU_CHOICE_MUSIC: {
+            g_saveData->optionBits ^= GAME_OPTION_MUSIC_OFF;
+            SilenceVolumeChannel3(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF);
+            RebuildPauseMenuPageInPlace::Do(self);
             return;
         }
-        case 16: {
-            GameProgress* g = g_saveData;
-            g->u19EC ^= 0x40;
-            ApplySoundOptionFlag(g->u19EC & 0x40);
-            {
-                s32 keep;
-                keep = self->f264;
-                BuildPauseMenuPage(self);
-                self->f264 = keep;
-            }
+        case PAUSE_MENU_CHOICE_SPEAKERS: {
+            g_saveData->optionBits ^= GAME_OPTION_SPEAKERS_MONO;
+            ApplySoundOptionFlag(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO);
+            RebuildPauseMenuPageInPlace::Do(self);
             return;
         }
-        case 14:
-            SetPauseMenuLayerPage(self, 0, 0x18);
+        case PAUSE_MENU_CHOICE_CENTER_SCREEN:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_SCREEN_POSITION);
             return;
-        case 23:
-            SetPauseMenuLayerPage(self, 0, 0x1F);
+        case PAUSE_MENU_CHOICE_CONTROLS:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_CONTROLS);
             return;
         }
         return;
-    case 27:
-        if ((ComputeCompletionMask() & 8) != 0) {
-            FadeOutAndQueueMovie(8);
+    // Sprint beaten: play the goal movie once every goal is done, else leave to the map.
+    case PAUSE_MENU_PAGE_SPRINT_BEATEN:
+        if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
+            FadeOutToGoalMovie(LEVEL_FLAG_SPRINT);
             return;
         }
-        ExitLevelFromPauseMenu((PauseMenu*)self, 0, 2);
+        ExitLevelFromPauseMenu((PauseMenu*)self, 0, SCREEN_FADE_STYLE_MAP);
         return;
-    case 1:
-    case 26:
-    case 28:
-    case 29:
-    case 30:
-        ExitLevelFromPauseMenu((PauseMenu*)self, (u32)sel < 1, 1);
+    // Game over and the sprint's "try again" pages: Yes restarts the level, No leaves it.
+    case PAUSE_MENU_PAGE_GAME_OVER:
+    case PAUSE_MENU_PAGE_TRY_AGAIN_2:
+    case PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED:
+    case PAUSE_MENU_PAGE_SPRINT_NEW_BEST:
+    case PAUSE_MENU_PAGE_SPRINT_NOT_BEST:
+        ExitLevelFromPauseMenu((PauseMenu*)self, choice == PAUSE_MENU_CHOICE_YES, SCREEN_FADE_STYLE_SLOW);
         return;
-    case 25: {
-        s32 a = self->f280;
-        self->f280 = 0;
-        SetStateWalkerTarget((StateWalker*)a, sel == 0 ? 0x434 : 0x435);
-        SetPauseMenuLayerPage(self, 0, -1);
+    // The race's "try again": the walker that opened the page goes on to Yes's or No's key.
+    case PAUSE_MENU_PAGE_TRY_AGAIN: {
+        s32 walker = self->walker;
+        self->walker = 0;
+        SetStateWalkerTarget((StateWalker*)walker, choice == PAUSE_MENU_CHOICE_YES ? RACE_KEY_RETRY : RACE_KEY_GIVE_UP);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         return;
     }
-    case 2:
-        if (sel == 0) {
-            MemoryCard* b = &g_memoryCard;
-            if (b->f4F44 != 0) {
-                self->f27C = 2;
-                if ((g_saveData->u19EC & 0x100) == 0) {
-                    SetPauseMenuLayerPage(self, 1, 0x14);
+    // Really quit: save first (after the autosave notice the first time) when a slot is in use;
+    // the save's end (UpdatePauseMenu) then fades out to the title.
+    case PAUSE_MENU_PAGE_CONFIRM_QUIT:
+        if (choice == PAUSE_MENU_CHOICE_YES) {
+            if (g_memoryCard.saveSlot != 0) {
+                self->stage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
+                if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+                    SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
-                    SetPauseMenuLayerPage(self, 1, 0xC);
-                    StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, b);
+                    SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
+                    StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);
                 }
             } else {
                 StartPauseMenuExitFade();
             }
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             return;
         }
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         return;
-    case 31:
-        switch (sel) {
-        case 0x18: {
-            g_saveData->u19EC ^= 0x200;
-            s32 keep = self->f264;
-            BuildPauseMenuPage(self);
-            self->f264 = keep;
+    // Controls: the three up/down inversions.
+    case PAUSE_MENU_PAGE_CONTROLS:
+        switch (choice) {
+        case PAUSE_MENU_CHOICE_LOOK_CONTROL:
+            g_saveData->optionBits ^= GAME_OPTION_INVERT_LOOK;
+            RebuildPauseMenuPageInPlace::Do(self);
             return;
-        }
-        case 0x19: {
-            g_saveData->u19EC ^= 0x400;
-            s32 keep = self->f264;
-            BuildPauseMenuPage(self);
-            self->f264 = keep;
+        case PAUSE_MENU_CHOICE_TURRET_CONTROL:
+            g_saveData->optionBits ^= GAME_OPTION_INVERT_TURRET;
+            RebuildPauseMenuPageInPlace::Do(self);
             return;
-        }
-        case 0x1A: {
-            g_saveData->u19EC ^= 0x800;
-            s32 keep = self->f264;
-            BuildPauseMenuPage(self);
-            self->f264 = keep;
+        case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
+            g_saveData->optionBits ^= GAME_OPTION_INVERT_JET_PACK;
+            RebuildPauseMenuPageInPlace::Do(self);
             return;
-        }
         }
         return;
-    case 33:
-        SetPauseMenuLayerPage(self, 0, -1);
-        if (sel >= 0x22) {
+    // PAL's language page: a language choice (numbered after US's choices) switches the language
+    // and reloads through level info 3.
+    case PAL_PAUSE_MENU_PAGE_LANGUAGE:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+        if (choice >= PAUSE_MENU_CHOICE_COUNT + PAL_LANGUAGE_CHOICE_COUNT) {
             break;
         }
-        if (sel < 0x1B) {
+        if (choice < PAUSE_MENU_CHOICE_COUNT) {
             return;
         }
-        SelectLanguage(sel - 0x1B);
-        StartObjectFade((IdentityKey*)(LookupEntryById(3)), 0x1BE, 1);
+        SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
+        StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
         return;
+    // PAL's page 34: closes and sets D_eu_00263624 (what that flag gates is not known).
     case 34:
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         D_eu_00263624 = 1;
         return;
-    case 14:
-        if (sel == 0) {
-            goto c6030;
+    // Overwrite? Yes saves to the picked slot, as the save page does for a free one.
+    case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
+        if (choice == PAUSE_MENU_CHOICE_YES) {
+            goto saveToPickedSlot;
         }
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         return;
-    case 4:
-        if (sel == 0) {
+    // Unformatted card, no save file: Yes formats it or creates the file; No, like the notices,
+    // closes the card dialog.
+    case PAUSE_MENU_PAGE_CARD_UNFORMATTED:
+        if (choice == PAUSE_MENU_CHOICE_YES) {
             StartBackgroundJob(&g_backgroundJob, (void*)RunMemoryCardFormatJob, &g_memoryCard);
-            SetPauseMenuLayerPage(self, 1, 5);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_FORMATTING);
             return;
         }
-        goto c5EC0;
-    case 7:
-        if (sel == 0) {
+        goto closeCardDialog;
+    case PAUSE_MENU_PAGE_NO_SAVE_FILE:
+        if (choice == PAUSE_MENU_CHOICE_YES) {
             StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
-            SetPauseMenuLayerPage(self, 1, 8);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             return;
         }
-        goto c5EC0;
-    case 3:
-    case 6:
-    case 9:
-    case 10:
-    case 15:
-    case 21:
-    case 32:
-    c5EC0: {
-        s32 v;
-        SetPauseMenuLayerPage(self, 1, -1);
-        SetMemoryCardDisplayMode(&g_memoryCard, 2);
-        v = self->f268;
-        if (v == 0xB) {
-            goto c5F08;
-        }
-        if (v < 0xB) {
-            return;
-        }
-        if (v >= 0x12) {
-            return;
-        }
-        if (v < 0x10) {
+        goto closeCardDialog;
+    // The notices: close the card dialog and stop reporting; from the save, new and load
+    // pages, which need the card, go back to options.
+    case PAUSE_MENU_PAGE_NO_MEMORY_CARD:
+    case PAUSE_MENU_PAGE_FORMAT_FAILED:
+    case PAUSE_MENU_PAGE_CREATE_FAILED:
+    case PAUSE_MENU_PAGE_CARD_FULL:
+    case PAUSE_MENU_PAGE_SAVE_FAILED:
+    case PAUSE_MENU_PAGE_CARD_REMOVED:
+    case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
+    closeCardDialog: {
+        s32 menuPage;
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
+        SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_DISMISSED);
+        menuPage = self->want[PAUSE_MENU_LAYER_MENU];
+        switch (menuPage) {
+        case PAUSE_MENU_PAGE_SAVE_GAME:
+        case PAUSE_MENU_PAGE_NEW_GAME:
+        case PAUSE_MENU_PAGE_LOAD_GAME:
+            break;
+        default:
             return;
         }
     }
-    case 24:
-    c5F08:
-        SetPauseMenuLayerPage(self, 0, 0x17);
+    // Screen position accepted (the picture stays where it was moved).
+    case PAUSE_MENU_PAGE_SCREEN_POSITION:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         return;
-    case 16: {
-        CardSlot* e = &D_eu_00255538[sel];
-        if (e->f0C == 0.0f) {
-            SetPauseMenuLayerPage(self, 0, -1);
-            g_memoryCard.f4F44 = e;
+    // New game: only a free slot starts one there.
+    case PAUSE_MENU_PAGE_NEW_GAME: {
+        CardSlot* slot = &g_cardSlots[choice];
+        if (slot->totalTime == 0.0f) {
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+            g_memoryCard.saveSlot = slot;
             ApplyMemoryCardImage(&g_memoryCard);
             ResumeAtSavedLevel();
             return;
         }
-        StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
-    case 17:
-        SetPauseMenuLayerPage(self, 0, -1);
-        g_memoryCard.f4F44 = &D_eu_00255538[sel];
+    case PAUSE_MENU_PAGE_LOAD_GAME:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+        g_memoryCard.saveSlot = &g_cardSlots[choice];
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
-    case 11: {
-        CardSlot* e;
-        u32 p;
-        p = sel * sizeof(CardSlot);
-        p += (u32)D_eu_00255538;
-        e = (CardSlot*)p;
-        g_memoryCard.f4F4C = e;
-        if (e->f0C == 0.0f) {
-        c6030:
-            MemoryCard* b;
-            b = &g_memoryCard;
-            b->f4F44 = b->f4F4C;
-            self->f27C = 0xB;
-            if ((g_saveData->u19EC & 0x100) == 0) {
-                SetPauseMenuLayerPage(self, 1, 0x14);
+    // Save game: a free slot saves at once, a used one asks to overwrite.
+    case PAUSE_MENU_PAGE_SAVE_GAME: {
+        CardSlot* slot;
+        u32 address;
+        address = choice * sizeof(CardSlot);
+        address += (u32)g_cardSlots;
+        slot = (CardSlot*)address;
+        g_memoryCard.pickedSlot = slot;
+        if (slot->totalTime == 0.0f) {
+        saveToPickedSlot:
+            MemoryCard* card;
+            card = &g_memoryCard;
+            card->saveSlot = card->pickedSlot;
+            self->stage = PAUSE_MENU_PAGE_SAVE_GAME;
+            if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
-                SetPauseMenuLayerPage(self, 1, 0xC);
-                StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, b);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
+                StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, card);
             }
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             return;
         }
-        SetPauseMenuLayerPage(self, 1, 0xE);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_OVERWRITE);
         return;
     }
-    case 18:
-        if (sel == 0) {
+    // Erase? Yes erases the slot.
+    case PAUSE_MENU_PAGE_CONFIRM_ERASE:
+        if (choice == PAUSE_MENU_CHOICE_YES) {
             StartBackgroundJob(&g_backgroundJob, (void*)WriteSelectedMemoryCardSlot, &g_memoryCard);
-            SetPauseMenuLayerPage(self, 1, 0x13);
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_ERASING);
             return;
         }
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         return;
-    case 13:
-        SetPauseMenuLayerPage(self, 1, -1);
+    case PAUSE_MENU_PAGE_GAME_SAVED:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         return;
-    case 20: {
-        g_saveData->u19EC |= 0x100;
-        s32 v = self->f27C;
-        switch (v) {
-        case 2:
-        case 0xB:
-            SetPauseMenuLayerPage(self, 1, 0xC);
+    // The autosave notice is seen: save now, for whichever page asked (`stage`; none for the
+    // memory card's own autosave, which shows the saving icon instead of the page).
+    case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE: {
+        g_saveData->optionBits |= GAME_OPTION_AUTOSAVE_NOTICE_SEEN;
+        switch (self->stage) {
+        case PAUSE_MENU_PAGE_CONFIRM_QUIT:
+        case PAUSE_MENU_PAGE_SAVE_GAME:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
             break;
-        case -1:
-            SetPauseMenuLayerPage(self, 1, -1);
-            g_cyclingGlyphElement.vt->m14(&g_cyclingGlyphElement);
+        case PAUSE_MENU_PAGE_NONE:
+            SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
+            g_cyclingGlyphElement.vt->show(&g_cyclingGlyphElement);
             break;
         }
         StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);

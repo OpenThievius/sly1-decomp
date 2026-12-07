@@ -4,7 +4,7 @@ address	size	align	before
 0024C5AC	4	8	src/main/ring_buffer.cpp .rodata
 0024C644	4	8	src/main/disc_access.cpp .rodata
 0024C6C4	12	16	src/main/camera_controller.cpp .rodata
-0024C714	12	16	src/main/gauge_manager.cpp .rodata
+0024C714	12	16	src/main/chicken_hunt.cpp .rodata
 0024C804	12	16	src/main/pooled_object.cpp .rodata
 0024C944	12	16	src/main/effect_spawner.cpp .rodata
 0024C9B4	12	16	src/main/object_cycler.cpp .rodata
@@ -51,7 +51,7 @@ address	size	align	before
 0025157B	5	8	src/lib/mpeg_macroblock.cpp .rodata
 00251619	7	8	src/lib/mpeg_ipu_decode.cpp .rodata
 0026261C	4	16	src/main/child_group_object.cpp .data
-00262C94	12	16	src/main/state_notifier.cpp .data
+00262C94	12	16	src/main/pickup.cpp .data
 00262EE8	8	16	src/main/camera_controller.cpp .data
 00262FC4	4	8	src/main/pooled_object.cpp .data
 00263228	8	16	src/main/active_set_solver.cpp .data

@@ -93,7 +93,7 @@ allowed.
 
 assign_stack_temp_for_type takes the smallest free slot of the mode that is big enough, splits
 off the rest of a BLKmode slot, and otherwise makes a new slot at the frame's end; freed
-neighbours are combined at each block's end (combine_temp_slots, always at -O2). So the
+neighbors are combined at each block's end (combine_temp_slots, always at -O2). So the
 offsets of a block's locals depend on how far earlier, finished blocks pushed the frame's end,
 not only on their own sizes and order: with earlier blocks reaching 0x120, a block declaring
 an 80-byte ScaledTransform, a 64-byte Mat4A and an 80-byte one gets 0x50, 0xA0 and a new
@@ -178,7 +178,7 @@ Read again from stmt.c, function.c and cse.c (2026-11-12, w37):
   if it is modified before its uses or its uses are behind a join. Neither was found in a form
   that keeps the frame (an input tied to an output forces a slot through its reference).
 
-Read again with the brace initialiser's CLOBBER (2026-11-12, w40-fa):
+Read again with the brace initializer's CLOBBER (2026-11-12, w40-fa):
 
 - **A CLOBBER between the store and the cull keeps the load.** cse's invalidate treats a
   `(clobber (mem:BLK frame))` as a store of unknown size, so it drops every frame MEM's
@@ -258,28 +258,28 @@ the `-dr -ds` dumps of UpdateObjectCreator (src/main/pair_controller.cpp, 2026-1
 
 ### One layout helper for three layouts, and what each difference was (func_001366A0)
 
-DrawTextPanel (src/main/text_panel.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
+DrawBinocucomScreen (src/main/binocucom.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
 with its registers off in every block. Each difference had its own cause, found from the bytes
 and the `-dr -ds -dG -dl -dg` dumps:
 
 - **The size: an inline layout helper.** Retail rebuilds the layout's address (`addiu a0,sp,N`)
-  before each of the five setter calls and passes the colour buffer from a fresh `addiu a1`.
+  before each of the five setter calls and passes the color buffer from a fresh `addiu a1`.
   Written out at each layout, our `&box` stayed in a saved register (18 insns more over three
-  layouts). One inline helper, `PanelLayout::Set(l, x, y, w, h, color)` (Pos, Size, the colour
+  layouts). One inline helper, `PlacedLayout::Set(l, x, y, w, h, color)` (Pos, Size, the color
   through a four-word buffer, the two words cleared; as PAL func_001316E8's ScreenLayout::Reset),
   substitutes the unchanged pointer parameter at each use ("Integration: an inline function's
   parameters and results"). The glyph's layout, whose two words are then set to 1 through the
   pointer retail keeps in v0 (`addiu v0,sp,80; sw v1,24(v0)`), takes the helper's result:
-  `TextBoxLayout* l = PanelLayout::Set(&at, ...)`.
-- **A constant colour defeats the substitution.** The glyph's call passed `0xFF808080` as a
-  literal; the colour store `col.w[0] = color` cannot take that immediate, so try_constants's
+  `TextBoxLayout* l = PlacedLayout::Set(&at, ...)`.
+- **A constant color defeats the substitution.** The glyph's call passed `0xFF808080` as a
+  literal; the color store `col.w[0] = color` cannot take that immediate, so try_constants's
   group fails for the insn and the inline frame's base pseudo stays its address; CSE then makes
   that pseudo the buffer's canonical register and it lives in s1 across the calls (retail's s1
-  is the font). A variable (`s32 glyphColor = 0xFF808080;`, as the box's `grey`) keeps every
+  is the font). A variable (`s32 glyphColor = 0xFF808080;`, as the box's `gray`) keeps every
   substitution: the same mechanism as func_001A7800's record, from the other side.
 - **The %hi of a pointer passed to an inline is live across the block before it.** The style's
   box (`drawBox` through the style's first word) written in place left the `lwl/lwr` copies of
-  the colours (movstrsi with four scratches) choosing their scratches from {v0 .. a2}: retail
+  the colors (movstrsi with four scratches) choosing their scratches from {v0 .. a2}: retail
   uses a3 for several copies and a1/a0 for the style's, so a3 is one of retail's spill registers.
   The file's StyleDrawer::Draw (the inline other files use, `Draw(Font** h, out, tbl)`), called
   as `StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
@@ -303,7 +303,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
 - **Constants the near miss had wrong.** The glyph's x in state 4 is 532.0 (`lui at,0x4405`), not
   533, and the cursor's string (D_00249D58) is `"&.~ffffff|"` with six f's: read both from the
   bytes (the `.word`s of a string are little-endian). The glyph's byte is a `char` (`lb` for the
-  test), CaptionBox::f2F8 in include/screen_element.h.
+  test), BinocucomScreen::f2F8 in include/screen_element.h.
 
 ### Reading a frame's slots back to the declarations (func_0019B378)
 
@@ -334,7 +334,7 @@ retail's layout once its rules are applied:
   other case's block (`b .L0019B76C`, past its speed and lift) is that merge.
 - **What was left.** A clamp of a cosine to 0..1 with both bounds named (`f32 lo = 0.0f;
   f32 hi = 1.0f;`): retail loads 1.0 before the first test and branches on both. And the
-  position named before the weighted sum that reads it (`u128 pos = Q(act->v140);`), so its
+  position named before the weighted sum that reads it (`u128 pos = Q(act->worldPos);`), so its
   `lqc2` comes before the Scalar's slot store (the two-pass argument rule, func_00191570). A
   method called through desc02() rather than a cast table, and an `if (any != 0)` written in
   retail's block order, finished it.
@@ -393,7 +393,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
 - **Two copies of one address: an argument read first.** Retail's `addu a0,s3,s2; move a1,a0`
   (loads through a0, the store through a1) is the address expanded inside each memory reference
   (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].v10);` at the
-  block's top; `ContactEnd03* end = &c->end[e]` gives `addu a0,s2,s3` and one register. The read
+  block's top; `ContactEnd* end = &c->end[e]` gives `addu a0,s2,s3` and one register. The read
   first also puts the load before the weight's computation, which gives the block's VU0
   registers.
 - **A store of a vector's x from a GPR of reload's choosing.** The separation stored as bits:
@@ -433,8 +433,8 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   float), and has three dependents (its slot store, the sum, and an anti dependence on the
   end->v30 store, as parameters may alias) against the -push qmtc2's two, so it takes the free
   slot in the fourth cycle. The emulator wants it after the dot and before the end->v30 load.
-  Passing m110.r[2] as a plain `*(const u128*)&` argument (evaluated after the weights' inline
-  calls) lets the -push qmtc2 go first, but then `self` dies at m110's load, which wins the
+  Passing worldRot.r[2] as a plain `*(const u128*)&` argument (evaluated after the weights' inline
+  calls) lets the -push qmtc2 go first, but then `self` dies at worldRot's load, which wins the
   sixth cycle on weight; the f63C weight takes vf4 and its reload takes s1 (17 lines). Naming
   the weights as Vec locals changes the frame (224 bytes).
 
@@ -468,7 +468,7 @@ combine statistics" line says why:
   its test at the top and jump.c copies the whole exit test to the bottom (retail: both tests
   at the bottom, no jump into the loop); the do-while left a `b` into the second test (4 bytes).
 - **The increments' order is the bivs' order.** `i++; k++;` (the counter of the inputs first)
-  puts i's givs' initialisations first in the preheader, so `i * 16` reuses the `lw v1` of the
+  puts i's givs' initializations first in the preheader, so `i * 16` reuses the `lw v1` of the
   entry test as retail's does; `k++; i++;` reloads i.
 - **`x & 0xFFFFFFFE` is `lui; ori`.** An unsigned constant above 0x7FFFFFFF is not a SMALL_INT
   here; `~1` gives `li -2`.
@@ -478,12 +478,12 @@ combine statistics" line says why:
 
 ### A running sum crossing calls is a spilled u128, loaded at each use (func_0017E088)
 
-- **Retail's sign.** An edge-group case adds vectors in two call loops and normalises the sum:
+- **Retail's sign.** An edge-group case adds vectors in two call loops and normalizes the sum:
   `sq v0,272(sp)` (the zero vector copied through a GPR), `lqc2 vf2` then `lqc2 vf3` from
-  272(sp) in the two loops, and in the normalisation `lqc2 vf4,272(sp)` for the length and
+  272(sp) in the two loops, and in the normalization `lqc2 vf4,272(sp)` for the length and
   `lqc2 vf2,272(sp)` again in the divide's arm (bc1f's delay slot).
 - **Why.** As a Vec4 local read and written through Q, the sum is memory that CSE reads once at
-  the normalisation (one register for both uses). As a `u128` variable it is a pseudo living
+  the normalization (one register for both uses). As a `u128` variable it is a pseudo living
   across every call of both loops, which no VU register survives: global-alloc leaves it
   unallocated, reload gives it a slot after the locals and loads it at each use into the spill
   register of the moment, separately in the length's block and the divide's arm.

@@ -12,9 +12,10 @@
 
 // The tag an allocation that must not throw takes: an empty object.
 struct NoThrow {};
-extern const NoThrow g_noThrow = {};
 
 typedef void (*NewHandler)(void);
+
+extern const NoThrow g_noThrow = {};
 
 // What an allocation calls when it runs out of memory.
 NewHandler g_newHandler = 0;

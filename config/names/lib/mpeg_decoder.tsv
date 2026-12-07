@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0020ADA0	InitMpegLibrary	the MPEG library's initialisation: resets the IPU (ResetIpu) (InitMoviePlayback calls it)
+func_0020ADA0	InitMpegLibrary	the MPEG library's initialization: resets the IPU (ResetIpu) (InitMoviePlayback calls it)
 func_0020AE40	CreateMpegDecoder	sets up a decoder in a work area, reporting "The size of work area is too small" when it is, with its ring buffer and DMA hooks (InitMoviePlayback calls it)
 func_0020B048	DeleteMpegDecoder	returns 1 (FinishMovie calls it)
 func_0020B058	DecodeMpegPicture	sets the output address and size of a decoder and runs its picture loop (StepMovieFrame calls it)
@@ -29,9 +29,9 @@ func_0020B9D0	SetPictureDimensions	stores a width and height and the same divide
 func_0020B9F0	ReadSequenceHeader	reads a sequence header and its extensions (ParseMpegHeaders calls it on the start code 0x1B3)
 func_0020BB18	AllocatePictureBuffers	original assembly: after a sequence header, when the width or height in macroblocks changed, rewinds the ring, allocates three 64-byte aligned picture buffers from it, fills the pictures' plane addresses with SetUpPictureBufferAddresses and sets each plane's dimensions
 func_0020BDC0	SetUpPictureBufferAddresses	fills the addresses of a picture's luma and two chroma planes for both halves from three buffer addresses, the second half starting at a macroblock count times 0x180 into each, as uncached addresses
-func_0020BEA0	LoadIpuQuantiserMatrix	runs the callback with kinds 2 and 3 around a DMA of a 64-byte matrix to the IPU through channel 4 followed by a command (0x50000000 or 0x58000000 from the caller), waiting for the IPU each step (ReadSequenceHeader calls it for the default matrices)
+func_0020BEA0	LoadIpuQuantizerMatrix	runs the callback with kinds 2 and 3 around a DMA of a 64-byte matrix to the IPU through channel 4 followed by a command (0x50000000 or 0x58000000 from the caller), waiting for the IPU each step (ReadSequenceHeader calls it for the default matrices)
 func_0020BF78	ReadSequenceExtension	reads the sequence extension: the profile and level (reporting "Unsupported profile/level"), the chroma format (it must be 420) and the high bits of the width, height and bit rate
-func_0020C0A8	ReadSequenceDisplayExtension	reads the sequence display extension: a 3-bit format, an optional colour description of three bytes, and two 14-bit display sizes
+func_0020C0A8	ReadSequenceDisplayExtension	reads the sequence display extension: a 3-bit format, an optional color description of three bytes, and two 14-bit display sizes
 func_0020C138	RejectSequenceScalableExtension	reports "_sequenceScalableExtension() is not implemented"
 func_0020C148	RejectUnknownExtension	reports "Unknown Extension"
 func_0020C158	RejectSpatialScalableExtension	reports "_pictureSpatialScalableExtension is not supported"

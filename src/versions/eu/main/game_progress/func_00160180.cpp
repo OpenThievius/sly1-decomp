@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's lookup advances the pointer from FindEntryById by D_eu_00263710 32-byte entries, or 0.
-extern s32 D_eu_00263710;
+#include "pal_language.h"
+// The level's key for the language being played. PAL: a level has one 32-byte key per language,
+// and the lookup advances the pointer from FindLevelInfo by g_languageIndex of them; 0 for no level.
 
-void* LookupEntryById(s32 id)
+void* LookupLevelInfo(s32 id)
 {
-    u8* p = (u8*)FindEntryById(id);
-    if (p == 0) {
+    u8* level = (u8*)FindLevelInfo(id);
+    if (level == 0) {
         return 0;
     }
-    return p + (D_eu_00263710 << 5);
+    return level + g_languageIndex * sizeof(IdentityKey);  // PalLevelInfo::keys[language]
 }

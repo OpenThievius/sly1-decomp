@@ -9,17 +9,17 @@
 struct FileCommandCall;
 
 void CreateFileTableLock(void);
-s32 FindFileHandle(s32 a0);
+s32 FindFileHandle(s32 fd);
 void HandleFileReply(void);
 void CreateFileRequestLock(void);
-s32 LockFileRequests(s32 unused);
+s32 LockFileRequests(s32 request);
 void UnlockFileRequests();
 void RunFileClientCallback(void* packet, FileCommandCall* call);
 s32 OpenFileClient(void);
 s32 ForgetFileClient(void);
-s32 CloseFile(s32 a0);
+s32 CloseFile(s32 fd);
 s32 ReadFile(s32 fd, void* buf, s32 size);
 s32 WriteFile(s32 fd, void* buf, s32 size);
-s32 ControlFile(s32 a0, s32 mode, u32* out);
+s32 ControlFile(s32 fd, s32 mode, u32* out);
 
 #endif

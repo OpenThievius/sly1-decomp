@@ -1,52 +1,42 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: toggles a screen's mode (offsets 0x56C/0x570 in PAL).
-struct Obj_1940E8_eu {
-    void** vtbl;
-    u8 pad_004[0x56C - 4];
-    s32 f56C;
-    s32 f570;
-};
-typedef void (*VFn_1940E8_eu)(Obj_1940E8_eu* self);
-void SetElementStackState(Obj_1940E8_eu* self, s32 mode);
-void ChangePauseMenuPage(Obj_1940E8_eu* self, s32 a, s32 b);
-
-void SetPauseMenuOpen(Obj_1940E8_eu* self, s32 mode) {
-    if (self->f56C == mode) return;
-    if (mode != 0) {
-        s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;
-        if (key == 0x308) {
+#include "pal_screen_element.h"
+// PAL: opens or closes the pause menu (its open flag and page at 0x56C and 0x570 in PAL), as US's.
+void SetPauseMenuOpen(PalPauseMenu* self, s32 open)
+{
+    if (self->open == open) return;
+    if (open != 0) {
+        s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+        if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             PauseStagedBankVoice();
-            SetElementStackState((Obj_1940E8_eu*)&g_elementStack, 5);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_activeStepSequence != 0) {
-            SetElementStackState((Obj_1940E8_eu*)&g_elementStack, 5);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else {
-            u8* base = (u8*)&g_elementStack;
-            if (((s32*)base)[1] == 3) {
-                SetElementStackState((Obj_1940E8_eu*)base, 4);
+            if (g_elementStack.state == ELEMENT_STACK_PLAY) {
+                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
             } else {
-                SetElementStackState((Obj_1940E8_eu*)base, 5);
+                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
             }
         }
-        ChangePauseMenuPage(self, -1, self->f570);
-        ((VFn_1940E8_eu)self->vtbl[14])(self);
-        SetPadSelectFlags((PadSelectBits)1);
+        ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
+        self->vt->show((ScreenElement*)self);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;
-        if (key == 0x308) {
+        s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+        if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             ResumeStagedBankVoice();
-            SetElementStackState((Obj_1940E8_eu*)&g_elementStack, 3);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (g_activeStepSequence != 0) {
-            SetElementStackState((Obj_1940E8_eu*)&g_elementStack, 3);
-        } else if (self->f570 != 0) {
-            SetElementStackState((Obj_1940E8_eu*)&g_elementStack, 3);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
+        } else if (self->page != PAUSE_MENU_PAGE_PAUSED) {
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else {
-            SetElementStackState((Obj_1940E8_eu*)&g_elementStack, 6);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_UNPAUSING);
         }
-        ChangePauseMenuPage(self, self->f570, -1);
-        ((VFn_1940E8_eu)self->vtbl[15])(self);
-        ClearPadSelectFlags((PadSelectBits)1);
+        ChangePauseMenuPage(self, self->page, PAUSE_MENU_PAGE_NONE);
+        self->vt->hide((ScreenElement*)self);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
     }
-    self->f56C = mode;
+    self->open = open;
 }
-

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two floats of the global are at 0x584 and 0x588 (US 0x274, 0x278).
-struct Glob_1EC528_eu { u8 pad0[0x584]; f32 f584; f32 f588; };
+#include "pal_screen_element.h"
+// PAL: the gauge's fill and its target are at 0x584 and 0x588 (US 0x274, 0x278).
 
-void DecrementWorld3BossGauge(World3Boss* self)
+// Called by a script built-in: lowers the gauge bar's count, sets the boss's hits left to 2 and
+// snaps the bar's fill to its target.
+void DecrementMzRubyBossGauge(MzRubyBoss* self)
 {
-    Glob_1EC528_eu* g = (Glob_1EC528_eu*)&g_gaugeBarElement;
-    DecrementGaugeCount((GaugeBar*)&g_gaugeBarElement);
+    PalGaugeBar* gauge = (PalGaugeBar*)&g_gaugeBarElement;
+    DecrementGaugeCount(&g_gaugeBarElement);
     self->hitsLeft = 2;
-    g->f584 = g->f588;
+    gauge->fill = gauge->fillTarget;
 }

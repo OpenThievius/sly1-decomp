@@ -16,17 +16,17 @@ struct LookSource;
 struct Mat3;
 struct Mat4A;
 struct RangeRecord;
-struct TreeNode03;
+struct FaceTreeNode;
 struct Vec4;
-struct World5ModeCollider;
+struct Jetpack;
 
 // main/script_machine.cpp's window (0x118D30): a quadword scaled by another.
 u128 ScaleQuadword(u128 a, u128 b);
 // The plane tree's node a point falls in.
-s32 FindPlaneTreeNodeForPoint(Vec4* pos, TreeNode03* nodes);
+s32 FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* nodes);
 // Fills the look-direction block out from its source.
 void FillLookDirectionBlock(void* out, LookSource* src);
-void ComputeWorld5ModeColliderAnchors(World5ModeCollider* self, Vec4* a, Vec4* b);
+void ComputeJetpackAnchor(Jetpack* self, Vec4* a, Vec4* b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 s32 ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
 u128 TransformVector4(void* m, u128 v);
@@ -35,7 +35,7 @@ void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out);
 void AddColliderForce(Collider* self, Vec4* force);
 void AddColliderTorque(Collider* self, Vec4* torque);
 void ComputeColliderPointVelocity(Collider* body, Vec4* point, ImpulseRow* row, Vec4* out);
-s32 IsPointInsideFaceTree(TreeNode03* self, FacePoint* value);
+s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value);
 f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* rest);
 void BuildPerpendicularPair(Vec4* in, Vec4* out, const Vec4* a, const Vec4* b);
 

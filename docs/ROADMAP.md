@@ -35,29 +35,36 @@ splits are taken from other projects or from the prototype
 
 ## Next
 
-What is still open, on 2026-11-14 (the README's table and `tools/progress.py` have the counts):
+What is still open, on 2026-12-06 (the README's table and `tools/progress.py` have the counts):
 
-1. **Data from C.** US: 99.97% of data counts (430,919 of 431,059 bytes). PAL: its data is checked at its counterparts
-   (`tools/version_check.py`, `tools/data_check.py`, `config/eu/c_data_status.tsv`): 231 of the
-   273 globals match (85.8% of PAL's data counts), 25 are absent (`.bss`, no bytes in the file) and 17 differ, each for a cause
+1. **Data from C.** US: 99.97% of data counts (430,959 of 431,059 bytes). PAL: its data is checked at its counterparts
+   (`tools/version_check.py`, `tools/data_check.py`, `config/eu/c_data_status.tsv`): 232 of the
+   273 globals match (85.8% of PAL's data counts), 25 are absent (`.bss`, no bytes in the file) and 16 differ, each for a cause
    docs/VERSIONS.md lists (a PAL function with no C, a global C++ cannot write, tables PAL grew past
    US's labels, included labels, the hash tables of `global_tables.cpp`).
 2. **Names and types.** Ours, from what the code does (docs/NAMING.md). Done: every C function has
    a readable name (the 151 left with their address names are the linker's leftovers of stripped
-   functions, which have no role and keep them by rule); 6,243 symbols are named in
-   `config/names/`, 1,125 globals among them since 2026-11-14; 1,639 fields named by role that
-   day; the libraries' per-function views made into one type per object (the MPEG decoder, the
-   IOP clients, the exception runtime, `include/mpeg_decoder.h`, `include/mpeg_bit_reader.h`).
+   functions, which have no role and keep them by rule; `ScriptValue`'s constructors, destructor
+   and assignment are C++ members); 6,874 symbols are named in `config/names/`, PAL's own globals
+   among them (`D_eu_XXXXXXXX`); every global and field the sources use has been read for a role;
+   the libraries' per-function views made into one type per object (the MPEG decoder, the IOP
+   clients, the exception runtime, `include/mpeg_decoder.h`, `include/mpeg_bit_reader.h`); class-id
+   and size names replaced by role names, and views folded into their classes.
    Left:
-   - about 770 globals used in the source still named by address: float constants and vectors
-     whose only role is their value, flags and buffers no reader explains, the per-class property
-     lists (a name would only restate the class id), and the 108 globals only PAL has
-     (`D_eu_XXXXXXXX`), which `tools/names.py` does not take yet;
-   - 486 fields of `include/` and 303 of the sources' local types still named by offset, where
-     the code shows no role, and PAL's per-function copies of local types (`src/versions/eu/`);
-   - local view types named by role with an address suffix (`ModelBone`), 97 in game code:
-     views of a class kept for a stated reason or a type still to share;
-   - two class headers by id, `c35.h` and `c52.h`, whose classes only forward their draw slot.
+   - 59 globals still named by address, each with its reason in `config/unnamed.tsv`: 48 never
+     read, 8 whose role the code does not show, 3 whose only role is their value;
+   - 67 fields of `include/` and 57 of the sources' local types still named by offset, listed the
+     same way (92 never read, 31 whose role the code does not show, 1 whose only role is its
+     value);
+   - types still defined locally rather than shared in `include/`: 524 in game code and 25 PAL
+     per-function copies (`src/versions/eu/`), among them views of a class kept for a stated
+     reason;
+   - 136 fields of `include/` still typed `void*`: method slots; unions and generic arguments that
+     hold several kinds; fields a function serving several kinds fills through a `void**`
+     (FindOrBuildMemberGroup, ReadMeshTables); fields seen only through a local view type; a few
+     whose stores and reads disagree; and fields no code reads. The casts to byte pointers left
+     in the sources are the lists' link arithmetic, DMA packets, strings, memory copies and
+     strided records, not fields reached by offset.
 3. **The disc's data**, each format from the code that reads it ([DISC.md](DISC.md)). How the
    game finds its data is described, and a level's textures, objects, geometry, collision,
    animations and events, PAL's data, and since 2026-11-14 (#150) every level field's role

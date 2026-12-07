@@ -3,6 +3,7 @@
 s32 NormalizeDiscPath(s8* path)
 {
     u8* p = (u8*)path;
+    // Upper-case the path and give a file name the version suffix ";1"
     UppercaseString((char*)path);
     s32 len = GetStringLength((const char*)path);
     if (len != 0) {
@@ -16,47 +17,53 @@ s32 NormalizeDiscPath(s8* path)
     u8* out = p;
     u8* in = p;
     s32 count = 0;
-    s32 n = 0;
-    s32 max = 8;
+    s32 componentLength = 0;
+    s32 componentLimit = 8;
+    // Copy each component back in place, cut to 8 characters before its dot and 3 after it
     while (in < end) {
         switch (*in) {
+        // A separator ends a component that has characters
         case '/':
         case '\\':
-            if (n != 0) {
+            if (componentLength != 0) {
                 *out++ = 0;
-                n = 0;
-                max = 8;
+                componentLength = 0;
+                componentLimit = 8;
                 count++;
             }
             break;
+        // The first dot of a component starts its extension
         case '.':
-            if (n != 0 && max == 8) {
+            if (componentLength != 0 && componentLimit == 8) {
                 *out++ = *in;
-                n = 0;
-                max = 3;
+                componentLength = 0;
+                componentLimit = 3;
             }
             break;
+        // The ";1" at the very end is copied whole; any other ';' falls through to be replaced
         case ';':
-            if (n != 0 && in == end - 2 && in[1] == '1') {
+            if (componentLength != 0 && in == end - 2 && in[1] == '1') {
                 *out++ = *in++;
                 *out++ = *in;
-                n += 2;
+                componentLength += 2;
                 break;
             }
+        // Any other character counts toward the limit, as '_' when not a letter or a digit
         default:
-            if (n < max) {
+            if (componentLength < componentLimit) {
                 if ((*in >= 'A' && *in <= 'Z') || (*in >= '0' && *in <= '9')) {
                     *out++ = *in;
                 } else {
                     *out++ = '_';
                 }
-                n++;
+                componentLength++;
             }
             break;
         }
         in++;
     }
-    if (n != 0) {
+    // End the last component
+    if (componentLength != 0) {
         *out = 0;
         count++;
     }

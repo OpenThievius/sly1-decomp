@@ -1,24 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// SIZE 68/60, checked 2026-11-01
-// NEAR (only in PAL): python3 tools/check.py nonmatching/eu/func_eu_0015DF18.cpp func_eu_0015DF18 --unit src/main/font.cpp
-// Still differs: Adds n or 2n to the word at +8 by kind (0 or 1), else returns 1 (switch form); only the return-1 path differs: ours branches to a shared epilogue, retail has its own jr ra.
-// Adds n (kind 0) or 2n (kind 1) to the position at +8 and returns it; any other kind returns 1.
-struct Step_eu_0015DF18 {
-    s32 kind;
-    s32 pad04;
-    s32 pos;
-};
-
-s32 AdvanceTextReader(Step_eu_0015DF18* self, s32 n)
+#include "pal_text_reader.h"
+// Moves the reader's cursor n characters (n bytes for kind 0, 2n for kind 1) and returns it; any
+// other kind returns 1.
+u8* AdvanceTextReader(PalTextReader* self, s32 n)
 {
-    s32 r = 1;
+    u8* cursor = (u8*)1;
     switch (self->kind) {
     case 0:
-        r = self->pos += n;
+        cursor = self->cur += n;
         break;
     case 1:
-        r = self->pos += n * 2;
+        cursor = self->cur += n * 2;
         break;
     }
-    return r;
+    return cursor;
 }

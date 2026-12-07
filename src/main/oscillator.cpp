@@ -11,6 +11,7 @@
 #include "asm_functions.h"
 #include "warp_page.h"
 #include "oscillator.h"
+#include "object_event.h"
 #include "camera.h"
 #include "game_clock.h"
 #include "list_iter.h"
@@ -33,6 +34,9 @@
 #include "hit_target.h"
 #include "value_range.h"
 #include "common.h"
+#include "class_id.h"
+#include "hit_kind.h"
+#include "player_state.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "functions/buffered_stream.h"
@@ -44,204 +48,111 @@
 #include "functions/on_off_object.h"
 #include "functions/path_follower.h"
 #include "functions/placed_object.h"
+#include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
-struct PlacedObject;
-struct World;
+#include "functions/base_object.h"
+#include "functions/game_progress.h"
+#include "functions/heap.h"
+#include "functions/matrix.h"
+#include "functions/oscillator.h"
+#include "functions/player.h"
+#include "min_of.h"
+#include "mesh_collision.h"
+#include "math_constants.h"
 
-struct VectorList4;
+// What an oscillator entry does (OscillatorEntry::kind).
+enum OscillatorEntryKind {
+    OSC_ENTRY_KIND_WAVE = 0,            // a sine wave along a direction
+    OSC_ENTRY_KIND_WOBBLE = 1           // a turn by noisy angles
+};
 
+// How a part weighs its vertices (OscPart::mode): by the distance from its pivot, in all three
+// axes or in a plane, or by the coordinate along one axis; none gives every vertex weight 1.
+enum OscillatorPartMode {
+    OSC_PART_MODE_NONE = -1,
+    OSC_PART_MODE_DISTANCE = 0,
+    OSC_PART_MODE_DISTANCE_XY = 1,
+    OSC_PART_MODE_DISTANCE_XZ = 2,
+    OSC_PART_MODE_DISTANCE_YZ = 3,
+    OSC_PART_MODE_ALONG_X = 4,
+    OSC_PART_MODE_ALONG_Y = 5,
+    OSC_PART_MODE_ALONG_Z = 6
+};
 
-// Types other files define, named by the parameters of their functions declared here.
-struct TargetArcSource;
-struct TargetHit;
-struct NodeQuery;
+// The most entries a vector list (VectorList4), a tracker's keys and its nodes hold.
+#define VECTOR_LIST_CAPACITY 4
+#define TRACKER_CAPACITY 32
+// The most objects a gather in this file looks at.
+#define GATHER_CAPACITY 0x40
 
-struct NoiseOctave { f32 w; f32 x; f32 y; f32 z; };
-struct NoiseBlend { f32 lo; f32 hi; f32 scale; s32 count; NoiseOctave items[1]; };
+// One octave of a noise blend: its weight in the blend and SampleSmoothNoise's three arguments.
+struct NoiseOctave { f32 weight; f32 frequency; f32 offset; f32 damping; };
+// A blend of noise octaves mapped into lo..hi, bent by the bias curve of `bias` (0.5 is straight).
+struct NoiseBlend { f32 lo; f32 hi; f32 bias; s32 count; NoiseOctave octaves[1]; };
 
-f32 SampleSmoothNoise(f32 a, f32 b, f32 c);
-f32 ApplyBiasCurve(f32 a, f32 b);
+struct VectorListItem { f32 x; f32 y; f32 z; f32 w; };
+struct VectorList4 { u8 pad[0xC]; u32 count; VectorListItem items[VECTOR_LIST_CAPACITY]; };
 
-struct VectorListItem { f32 a; f32 b; f32 c; f32 d; };
-struct VectorList4 { u8 pad[0xC]; u32 count; VectorListItem items[4]; };
+// The wave number (the reciprocal of the wavelength) of an oscillator entry.
+struct OscillatorEntryScale { u8 pad[0x64]; f32 waveNumber; };
 
-void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag);
-
-// The scale (the reciprocal of the period) of an oscillator entry.
-struct OscillatorEntryScale { u8 pad[0x64]; f32 scale; };
-
-void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode);
-
-
-void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode);
-
-void* GetOscillatorEntryForVectors(void* self, s32 mode);
-void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
-
-void* GetOscillatorEntryForVectors(void* self, s32 mode);
-void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
-
-struct BufferedStream;
-void ReadPropertyRecords(void* a, void* b);
-
-void ReparentObject(BaseObject* self, BaseObject* parent);
-
-
-
-void InitObject(void* self);
-
-struct OwnedNode { u8 pad0[0xC]; void* owner0C; u8 pad1[0x84 - 0x10]; OwnedNode* next84; };
-struct OwnerSlot { s32 link; u8 pad0[0x3C]; };
+// A model part as AttachNodeToOwner reads it (ModelPart, model_part.h): its link record, which the
+// oscillator takes as its part, and its strips (ModelStrip) with their pointers into the packets
+// (StripExtra) that are set to the oscillator's frames.
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
-struct AttachmentElement { u8 pad0[0x20]; SlotPointers* sub20; u8 pad1[0x2C]; };
-struct NodeAttachment { u8 pad0[0x54]; OwnedNode* node54; s32 count58; AttachmentElement* elems5C; };
-struct NodeOwner { u8 pad0[0x3C]; s32 count3C; u8 pad1[0x6E0 - 0x40]; OwnerSlot items6E0[4]; OwnerSlot items7E0[1]; u8 pad2[0x8E0 - 0x820]; OwnedNode* head8E0; };
+struct AttachmentElement { u8 pad0[0x20]; SlotPointers* extra; u8 pad1[0x2C]; };
+struct NodeAttachment { u8 pad0[0x54]; OscPart* link; s32 stripCount; AttachmentElement* strips; };
 
-
-void ReadPropertyRecords(void* a, void* b);
-void* AllocateFrontMemory(int size);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-struct BufferedStream;
-
-
-void StartObject(BaseObject* self);
-void ResolveAndStartObject(BaseObject* self);
-
-void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag);
-
-
+// A wave entry as AddOscillatorXEntry sets it up (OscillatorEntry).
 struct OscillatorAxisEntry {
     s32 kind;
     s32 frame;
     u8 pad8[0x8];
-    Quad16 q10;
+    Quad16 waveAxis;
     u8 pad20[0x40];
     s32 row;
 };
 
-void InitObject(BaseObject* self);
-
-// NEAR: the two counter increments (0x38 and 0x6D0) are computed in the reverse
-// order of retail (addiu v0 before addiu v1); no statement order tried changed it.
-
+// A wobble entry as AddOscillatorYZEntry sets it up (OscillatorEntry): its axes and the bias of
+// each noise blend (NoiseBlend::bias).
 struct OscillatorPlaneEntry {
-    s32 a;
+    s32 kind;
     u8 pad0[0x0C];
-    Quad16 q10;
-    Quad16 q20;
+    Quad16 turnAxis;
+    Quad16 tiltAxis;
     u8 pad1[0x08];
-    f32 secondBlendScale;
+    f32 angleNoiseBias;     // 0x38
     u8 pad2[0x4C];
-    f32 firstBlendScale;
+    f32 tiltNoiseBias;      // 0x88
 };
 
-void CopyObjectData(BaseObject* self, BaseObject* src);
-BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
-
-extern f32 g_gameTime;
-
-f32 HashToUnitFloat(s32 i);
-
-
-
-#include "min_of.h"
-
-extern s32 (*g_warpCursorTables[6])[4];
-
-
-
-#include "common.h"
-struct KeyedEntry;
-struct TrackedNodeOffer;
-struct ScaledTransform;
-struct Mat3;
-struct Vec4;
-
-
-struct ContactTrackerRecord;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out);
+// A value property with a set flag: its setter StoreValueAndMarkSet.
 struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
 
-
-
-
-
-struct ZoneTargetEntry;
-void FillTrackedNodes(ContactTrackerRecord* self);
-
-
-
-HoldingMember* FindArrivalPoint(s32 id, s32 parent);
-void PlaceAtArrivalPoint(TransformSet* self);
-
-// NEAR: only the vtbl[19] load differs: retail loads it into $v1 (lw v1,76(v1)), we use $v0 for the test and the call.
-
-
-
-extern f32 g_gameTime;
-
-s32 GetEntryIdByKey(KeyedEntry* key);
-s32 GetLevelEntryWord(s32 a0);
-
-
-
-
-
-
-
-
-// The offer func_001F57E0 fills: the tracker's word, the tracker, and the launch to call.
-struct TrackedNodeOffer { s32 f0; s32 f4; ContactTrackerRecord* tracker; void* launch; };
-
-void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
-
-void CopyMemory(void* dst, void* src, u32 size);
-
-extern u8 g_objectFadeIn[];
-
-// The word at 0x78 of the current level's record (G27C230): bit 0 picks the level's own fade.
-struct LevelRecordWord78 {
-    u8 pad00[0x78];
-    s32 flags;
-};
-
-// What StartObjectFade (func_001F0428) fades: the entry LookupEntryById gives for a level.
-struct LevelFadeEntry { s32 unused; };
-LevelFadeEntry* LookupEntryById(s32 k);
-void StartObjectSubGroupFinish(ObjectSubGroup* self);
-
+// A tracker's record (ContactTrackerRecord) as the callback of its hit reads it.
 struct TrackedTargetChoice {
     u8 pad00[0x0C];
-    s32 cnt;            // 0x0C
+    s32 dropsPlayer;    // 0x0C: nonzero: the player is set down at the target and falls; zero: he
+                        // is tossed to it
     u8 pad10[0x84];
-    s32 s94;            // 0x94
-    BaseObject* bestTarget; // 0x98: the best candidate ChooseBestTargetCandidate finds
+    s32 candidateCount; // 0x94: the record's nodes, the candidates ChooseBestTargetCandidate weighs
+    BaseObject* bestTarget; // 0x98: the first of them; the best one ChooseBestTargetCandidate finds
 };
+
+// ReturnPlayerToTrackedNode's frame: the target chosen, where the player lands and how he is
+// turned, and the target's distance.
 struct TargetLaunchFrame {
-    s32 a[4];           // 0x00
+    s32 target[4];      // 0x00: a TargetHit
     u8 pad10[0x10];
-    s32 b[4];           // 0x20
-    s32 c[4];           // 0x30
+    s32 landing[4];     // 0x20: the arc's end (ComputeTargetArc)
+    s32 rotation[4];    // 0x30: a Mat3, to 0x60
     u8 pad40[0x20];
     f32 distance;       // 0x60: the distance of the best target candidate
 };
-
-
-void ChooseBestTargetCandidate(Player* self, s32 n, BaseObject** items, TargetHit* out, f32* outf);
-void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
-void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
-void SetPlayerState(Player* self, s32 a, s32 b);
-void LaunchPlayerAtTarget(Player* self, TargetHit* s2, f32 f);
-
-struct BufferedStream;
-void ReadPropertyRecords(void* a, void* b);
-void* AllocateFrontMemory(s32 size);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-
 
 struct NextListed {
     static BaseObject* Of(ListFrame* it)
@@ -252,46 +163,37 @@ struct NextListed {
     }
 };
 
+// The most contacts a contact tracker holds (ContactTracker::slots).
+#define TRACKER_CONTACT_CAPACITY 10
 
-void AddTrackedNode(ContactTrackerRecord* self, BaseObject* n);
-
-
-s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
-
-struct GathererQuery {
-    ContactTracker* self;
-    ObjectGatherer* obj;
-    u8 pad[0x18];
-    Vec4 q20;
-    Vec4 q30;
-};
-
+// Holds a contact with a gatherer (its point and normal) in the tracker's slots, unless they are
+// full or the gatherer is caught.
 struct AddGathererContact {
-    static void Of(ContactTracker* self, ObjectGatherer* p, Vec4* a, Vec4* b)
+    static void Of(ContactTracker* self, ObjectGatherer* gatherer, Vec4* point, Vec4* normal)
     {
-        s32 c = self->count;
-        if ((u32)c < 10) {
-            if (p->state != 3) {
-                HeldContact* s = &self->slots[c];
-                self->count = c + 1;
-                s->obj = (Collider*)p;
-                s->point = *a;
-                s->normal = *b;
+        s32 count = self->count;
+        if ((u32)count < TRACKER_CONTACT_CAPACITY) {
+            if (gatherer->state != GATHERER_STATE_CAUGHT) {
+                HeldContact* slot = &self->slots[count];
+                self->count = count + 1;
+                slot->obj = (Collider*)gatherer;
+                slot->point = *point;
+                slot->normal = *normal;
             }
         }
     }
 };
 
+extern u8 g_hideoutLevelKey[];
+extern s32 g_mapScreenListOpen;
+extern s32 g_pauseMenuOpen;
+extern s32 g_copiedTextCaptionMode;
 
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-s32 GetEntryIdByKey(KeyedEntry* key);
-void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
-void BeginLevelExit(s32 flag, s32 n);
-void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
-
-// Initialiser of the oscillator: no pending id, no entry current and no last time.
+// Initializer of the oscillator (class slot 0): no frame id waiting for a second wave, no entry
+// current and no time evaluated yet.
 void InitOscillator(Oscillator* self)
 {
     InitObject(self);
@@ -300,46 +202,29 @@ void InitOscillator(Oscillator* self)
     self->currentEntry = -1;
 }
 
-// Links a node into the owner's node list and points each element's slot pointers (two lists) at
-// the owner's matching item arrays.
-void AttachNodeToOwner(NodeOwner* self, void* unused, NodeAttachment* ctx)
+// Attaches a model part to the oscillator: links the part into the oscillator's part list and
+// points each strip's frame pointers (one list for frames A, one for frames B) at the
+// oscillator's matching frames, so that the strips draw with the oscillator's motion.
+void AttachNodeToOwner(Oscillator* self, void* object, NodeAttachment* attachment)
 {
-    OwnedNode* node = ctx->node54;
-    node->next84 = self->head8E0;
-    self->head8E0 = node;
-    node->owner0C = self;
-    for (s32 i = 0; i < ctx->count58; i++) {
-        AttachmentElement* elem = ctx->elems5C + i;
-        SlotPointers* sub = elem->sub20;
-        for (s32 j = 0; j < self->count3C; j++) {
-            if (sub->listA[j]) {
-                *(void**)sub->listA[j] = &self->items6E0[j];
+    OscPart* part = attachment->link;
+    part->next = self->partList;
+    self->partList = part;
+    part->owner = self;
+    for (s32 i = 0; i < attachment->stripCount; i++) {
+        AttachmentElement* strip = attachment->strips + i;
+        SlotPointers* framePointers = strip->extra;
+        for (s32 frame = 0; frame < self->nextId; frame++) {
+            if (framePointers->listA[frame]) {
+                *(void**)framePointers->listA[frame] = &self->framesA[frame];
             }
-            if (sub->listB[j]) {
-                *(void**)sub->listB[j] = &self->items7E0[j];
+            if (framePointers->listB[frame]) {
+                *(void**)framePointers->listB[frame] = &self->framesB[frame];
             }
         }
     }
 }
 
-// A part an oscillator moves (the list at +0x8E0, AttachNodeToOwner): the object, its mesh, how
-// the vertices' weights are taken (f20: -1 all 1, 0 to 3 the distance from the part's frame with
-// an axis left out, 4 to 6 one axis), the distances between which the weight goes from f30 to f28
-// (f2C and f24), and the frame (m40).
-struct OscPart {
-    PlacedObject* obj;      // 0x00
-    struct OscMesh* mesh;   // 0x04
-    u8 pad08[0x20 - 0x08];
-    s32 mode;               // 0x20
-    f32 endDistance;        // 0x24: the distance at which the vertex weight is endWeight
-    f32 endWeight;          // 0x28: the weight at endDistance
-    f32 startDistance;      // 0x2C: the distance at which the vertex weight is startWeight
-    f32 startWeight;        // 0x30: the weight at startDistance
-    u8 pad34[0x40 - 0x34];
-    Vec4 m40[4];           // 0x40
-    u8 pad80[0x84 - 0x80];
-    OscPart* next;          // 0x84
-};
 // A block of a mesh's vertices: the range of the vertex data and its stride (u16s).
 struct OscVertexRange { u16 start; u16 end; u8 pad04[0x10 - 0x04]; u16 stride; };
 // The vertex data and, for each oscillator entry's output, a pointer to the four floats a vertex.
@@ -348,145 +233,151 @@ struct OscOut { f32 f[4]; };
 struct OscVertexData { Vec4* verts; u8 pad04[0x24 - 0x04]; OscOut* outs[1]; };
 struct OscBlock { u8 pad00[0x1C]; OscVertexRange* range; OscVertexData* data; u8 pad24[0x50 - 0x24]; };
 struct OscMesh { u8 pad00[0x58]; s32 blockCount; OscBlock* blocks; u8 pad60[0x68 - 0x60]; void* matrix; };
-// An oscillator entry as func_001F2840 reads it (0xD0 bytes from +0x50).
+// An oscillator entry as RefreshOscillatorFrames reads it (0xD0 bytes from +0x50).
 struct OscEntry { s32 mode; s32 out; u8 pad08[0x10 - 0x08]; Vec4 axis; u8 pad20[0x60 - 0x20]; s32 index; f32 rate; u8 pad68[0xD0 - 0x68]; };
 struct Mat4R { Vec4 r[4]; };
 
-static inline f32 MinA(f32 a, f32 b) { return a <? b; }
-static inline f32 MinB(f32 a, f32 b) { return b <? a; }
-static inline f32 MaxA(f32 a, f32 b) { return a >? b; }
-static inline f32 MaxB(f32 a, f32 b) { return b >? a; }
-void InitIdentityMatrix(Mat4* self);
-s32 InvertMatrix4x4(void* a0, void* a1);
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out);
+// The smaller and the larger of two floats (GCC's <? and >?, second operand first).
+static inline f32 Lesser(f32 a, f32 b) { return b <? a; }
+static inline f32 Greater(f32 a, f32 b) { return b >? a; }
 
-// Rebuilds the oscillator's per-vertex tables after its parts or entries changed (framesDirty):
-// each vertex of a part's mesh blocks gets a weight (1, or a ramp of its distance along the
-// part's axis), and each entry stores its weighted phase terms (cos and sin) or weighted offset
-// from a pivot for EvaluateOscillator.
+// The point halfway between a part's ramp ends along an axis.
+static inline u128 RampMiddleAlong(OscPart* part, const Vec4& axis)
+{
+    return Vu0::MulX(Vu0::Q(axis), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
+}
+
+// Rebuilds the oscillator's per-vertex tables after its parts or entries changed (framesDirty;
+// EvaluateOscillator calls it): each vertex of a part's mesh blocks gets a weight (1, or the
+// part's ramp of its distance from the pivot), and each entry stores, per vertex, its weighted
+// phase terms (a wave's cosine and sine) or its weighted offset from the pivot.
 void RefreshOscillatorFrames(Oscillator* self)
 {
-    for (OscPart* part = (OscPart*)self->partList; part != 0; part = part->next) {
+    for (OscPart* part = self->partList; part != 0; part = part->next) {
         PlacedObject* obj = part->obj;
         OscMesh* mesh = part->mesh;
-        Mat4R m;
-        TimePolynomial poly;
-        ValueRange range;
-        u128 dir;
-        if (part->mode == -1) {
-            InitIdentityMatrix((Mat4*)&m);
-            dir = Vu0::Q(g_zeroVector);
+        Mat4R toPart;
+        TimePolynomial ramp;
+        ValueRange rampClamp;
+        u128 pivotInPart;
+        // The part's weight ramp: its clamp, the line from start to end weight over distance, and
+        // the pivot (the middle of the ramp on its axis) in the part's frame.
+        if (part->mode == OSC_PART_MODE_NONE) {
+            InitIdentityMatrix((Mat4*)&toPart);
+            pivotInPart = Vu0::Q(g_zeroVector);
         } else {
-            m = *(Mat4R*)part->m40;
-            range.lo = MinB(part->endWeight, part->startWeight);
-            range.hi = MaxB(part->endWeight, part->startWeight);
-            poly.y = (part->endWeight - part->startWeight) / (part->endDistance - part->startDistance);
-            poly.x = part->endWeight - poly.y * part->endDistance;
-            poly.z = 0.0f;
+            toPart = *(Mat4R*)part->frame;
+            rampClamp.lo = Lesser(part->endWeight, part->startWeight);
+            rampClamp.hi = Greater(part->endWeight, part->startWeight);
+            ramp.y = (part->endWeight - part->startWeight) / (part->endDistance - part->startDistance);
+            ramp.x = part->endWeight - ramp.y * part->endDistance;
+            ramp.z = 0.0f;
+            // The pivot: halfway between the ramp's ends along its axis (the origin for the
+            // distance modes).
             switch (part->mode) {
-            case 4:
-                dir = Vu0::MulX(Vu0::Q(g_unitXVector), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
+            case OSC_PART_MODE_ALONG_X:
+                pivotInPart = RampMiddleAlong(part, g_unitXVector);
                 break;
-            case 5:
-                dir = Vu0::MulX(Vu0::Q(g_unitYVector), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
+            case OSC_PART_MODE_ALONG_Y:
+                pivotInPart = RampMiddleAlong(part, g_unitYVector);
                 break;
-            case 6:
-                dir = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
+            case OSC_PART_MODE_ALONG_Z:
+                pivotInPart = RampMiddleAlong(part, g_unitZVector);
                 break;
             default:
-                dir = Vu0::Q(g_zeroVector);
+                pivotInPart = Vu0::Q(g_zeroVector);
                 break;
             }
-            Mat4R inv;
-            InvertMatrix4x4(&m, &inv);
-            dir = Vu0::TransformRows(Vu0::Q(inv.r[0]), Vu0::Q(inv.r[1]), Vu0::Q(inv.r[2]), Vu0::Q(inv.r[3]), dir, 1.0f);
+            Mat4R fromPart;
+            InvertMatrix4x4(&toPart, &fromPart);
+            pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]), Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
             if (mesh->matrix != 0) {
-                *(Mat4A*)&m = MultiplyMatrices(*(Mat4A*)part->m40, *(Mat4A*)mesh->matrix);
+                *(Mat4A*)&toPart = MultiplyMatrices(*(Mat4A*)part->frame, *(Mat4A*)mesh->matrix);
             }
         }
         for (s32 i = 0; i < mesh->blockCount; i++) {
             OscBlock* block = &mesh->blocks[i];
             OscVertexData* data = block->data;
-            OscVertexRange* r = block->range;
+            OscVertexRange* vertexRange = block->range;
             Vec4 verts[0x100];
             f32 weights[0x100];
-            s32 n = (r->end - r->start) / r->stride;
-            Vec4* end = verts + n;
-            CopyMemory(verts, data->verts, n * sizeof(Vec4));
-            Vec4* v;
-            f32* w = weights;
-            for (v = verts; v < end; v++, w++) {
-                Vec4 p;
-                f32 weight;
-                f32 d;
-                Vu0::Q(p) = Vu0::Transform(m, Vu0::Q(*v), 1.0f);
+            s32 vertexCount = (vertexRange->end - vertexRange->start) / vertexRange->stride;
+            Vec4* end = verts + vertexCount;
+            CopyMemory(verts, data->verts, vertexCount * sizeof(Vec4));
+            Vec4* vert;
+            f32* weight = weights;
+            // Each vertex's weight from its distance (whole, or in a plane, or along an axis).
+            for (vert = verts; vert < end; vert++, weight++) {
+                Vec4 inPart;
+                f32 distance;
+                Vu0::Q(inPart) = Vu0::Transform(toPart, Vu0::Q(*vert), 1.0f);
                 switch (part->mode) {
-                case -1:
+                case OSC_PART_MODE_NONE:
                 default:
-                    weight = 1.0f;
+                    *weight = 1.0f;
+                    continue;
+                case OSC_PART_MODE_DISTANCE:
+                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
                     break;
-                case 0:
-                    d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(p)));
-                    goto curve;
-                case 1:
-                    p.z = 0.0f;
-                    d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(p)));
-                    goto curve;
-                case 2:
-                    p.y = 0.0f;
-                    d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(p)));
-                    goto curve;
-                case 3:
-                    p.x = 0.0f;
-                    d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(p)));
-                    goto curve;
-                case 4:
-                    d = p.x;
-                    goto curve;
-                case 5:
-                    d = p.y;
-                    goto curve;
-                case 6:
-                    d = p.z;
-                curve:
-                    weight = range.Clamp(poly.Eval(d));
+                case OSC_PART_MODE_DISTANCE_XY:
+                    inPart.z = 0.0f;
+                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    break;
+                case OSC_PART_MODE_DISTANCE_XZ:
+                    inPart.y = 0.0f;
+                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    break;
+                case OSC_PART_MODE_DISTANCE_YZ:
+                    inPart.x = 0.0f;
+                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    break;
+                case OSC_PART_MODE_ALONG_X:
+                    distance = inPart.x;
+                    break;
+                case OSC_PART_MODE_ALONG_Y:
+                    distance = inPart.y;
+                    break;
+                case OSC_PART_MODE_ALONG_Z:
+                    distance = inPart.z;
                     break;
                 }
-                *w = weight;
+                *weight = rampClamp.Clamp(ramp.Eval(distance));
             }
-            Mat4R mat;
-            BuildMatrixFromRotationAndTranslation(&obj->v140, &obj->m110, (Mat4A*)&mat);
+            // The part's world matrix (and its mesh's), and the pivot in the world.
+            Mat4R toWorld;
+            BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, (Mat4A*)&toWorld);
             if (mesh->matrix != 0) {
-                *(Mat4A*)&mat = MultiplyMatrices(*(Mat4A*)&mat, *(Mat4A*)mesh->matrix);
+                *(Mat4A*)&toWorld = MultiplyMatrices(*(Mat4A*)&toWorld, *(Mat4A*)mesh->matrix);
             }
-            u128 pivot = Vu0::Add(Vu0::Q(obj->v140), Vu0::RotateUntied(obj->m110, dir));
+            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateUntied(obj->worldRot, pivotInPart));
+            // For each entry, each vertex's weighted terms: a wave's cosine and sine at the
+            // vertex's phase, or a wobble's offset from the pivot.
             for (s32 j = 0; j < self->entryCount; j++) {
-                OscEntry* ent = &((OscEntry*)self->entries)[j];
-                OscOut* out = data->outs[ent->out];
-                w = weights;
-                for (v = verts; v < end; v++, out++, w++) {
-                    u128 q = Vu0::TransformRows(Vu0::Q(mat.r[0]), Vu0::Q(mat.r[1]), Vu0::Q(mat.r[2]), Vu0::Q(mat.r[3]), Vu0::Q(*v), 1.0f);
-                    u128 qc = Vu0::Copy(q);
-                    switch (ent->mode) {
-                    case 0: {
+                OscEntry* entry = &((OscEntry*)self->entries)[j];
+                OscOut* out = data->outs[entry->out];
+                weight = weights;
+                for (vert = verts; vert < end; vert++, out++, weight++) {
+                    u128 world = Vu0::TransformRows(Vu0::Q(toWorld.r[0]), Vu0::Q(toWorld.r[1]), Vu0::Q(toWorld.r[2]), Vu0::Q(toWorld.r[3]), Vu0::Q(*vert), 1.0f);
+                    u128 worldCopy = Vu0::Copy(world);
+                    switch (entry->mode) {
+                    case OSC_ENTRY_KIND_WAVE: {
                         f32 sn, cs;
-                        s32 k;
-                        Vu0::Vec qv; qv.q = qc;
-                        f32 a = Vu0::ToFloatMoved(Vu0::Dot(qv, Vu0::Vec::Of(ent->axis))) * (ent->rate * 6.2831855f);
-                        k = ent->index;
-                        ComputeSinCos(a, &sn, &cs);
-                        out->f[k++] = cs * *w;
-                        out->f[k] = sn * *w;
+                        s32 slot;
+                        Vu0::Vec worldVec; worldVec.q = worldCopy;
+                        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->axis))) * (entry->rate * TWO_PI);
+                        slot = entry->index;
+                        ComputeSinCos(phase, &sn, &cs);
+                        out->f[slot++] = cs * *weight;
+                        out->f[slot] = sn * *weight;
                         break;
                     }
-                    case 1: {
-                        Vec4 d;
-                        Vu0::Vec qv, pv; qv.q = q; pv.q = pivot;
-                        Vu0::Q(d) = Vu0::Sub(qv, pv).q;
-                        out->f[0] = *w * d.x;
-                        out->f[1] = *w * d.y;
-                        out->f[2] = *w * d.z;
+                    case OSC_ENTRY_KIND_WOBBLE: {
+                        Vec4 offset;
+                        Vu0::Vec worldVec, pivotVec; worldVec.q = world; pivotVec.q = pivot;
+                        Vu0::Q(offset) = Vu0::Sub(worldVec, pivotVec).q;
+                        out->f[0] = *weight * offset.x;
+                        out->f[1] = *weight * offset.y;
+                        out->f[2] = *weight * offset.z;
                         out->f[3] = 1.0f;
                         break;
                     }
@@ -498,180 +389,194 @@ void RefreshOscillatorFrames(Oscillator* self)
     self->framesDirty = 0;
 }
 
+// A wave entry as ComputeOscillatorDisplacement and ComputeOscillatorMaxDisplacement read it (the
+// first set of vectors of OscillatorEntry).
 struct OscillatorSweepEntry {
-    s32 kind;               // 0x00: 0 for an axis entry
+    s32 kind;               // 0x00: OscillatorEntryKind
     u8 pad04[0x10 - 0x04];
-    Vec4 v10;              // 0x10: the axis
-    Vec4 v20;              // 0x20
+    Vec4 waveAxis;          // 0x10: the axis along which the point's position adds to the phase
+    Vec4 cosineA;           // 0x20: the amplitude of the cosine term (OscillatorEntry::cosineA)
     u8 pad30[0x40 - 0x30];
-    Vec4 v40;              // 0x40
+    Vec4 sineA;             // 0x40: and of the sine term
     u8 pad50[0x64 - 0x50];
-    f32 scale;              // 0x64
+    f32 waveNumber;         // 0x64: the waves per unit along waveAxis, the reciprocal of the
+                            // wavelength (SetOscillatorEntryPeriod)
     f32 frequency;          // 0x68: how fast the phase advances with the game clock
     f32 phaseOffset;        // 0x6C: the phase added to the clock term
     u8 pad70[0xD0 - 0x70];
 };
 
-
 // A weight already in a VU0 register, stored to a slot of its own as Scalar's is.
 static inline Vu0::Vec WeightOf(u128 w)
 {
-    Vu0::Slot t;
-    Vu0::Q(t) = w;
+    Vu0::Slot slot;
+    Vu0::Q(slot) = w;
     Vu0::Vec r;
-    r.q = Vu0::Q(t);
+    r.q = Vu0::Q(slot);
     return r;
 }
 
-// Gives where the oscillator's wave entries (kind 0) move a point at the current game time: outA
-// gets the moved point, outB the matching second vector (the derivative), and outDeltas the
-// displaced copies of three offset vectors relative to it. Entries whose period is shorter than
-// time are skipped.
-void ComputeOscillatorDisplacement(Oscillator* self, f32 time, Vec4* in, Vec4* deltas, Vec4* outA, Vec4* outDeltas, Vec4* outB)
+// Where the oscillator's waves move a world point now, for the objects that ride a moving
+// surface (colliders, effects, path followers and the skiff call it with minWavelength 50):
+// outPoint gets the moved point, outSlope the waves' rate of change with the phase, and outAxes
+// the three axes (each from point to point + axes[k]) as the waves bend them. Waves shorter than
+// minWavelength are left out.
+void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* point, Vec4* axes, Vec4* outPoint, Vec4* outAxes, Vec4* outSlope)
 {
-    Vu0::Vec pos = Vu0::Vec::Of(*in);
-    Vu0::Vec other = Vu0::Vec::Of(g_zeroVector);
-    Vu0::Vec base = pos;
+    Vu0::Vec moved = Vu0::Vec::Of(*point);
+    Vu0::Vec slope = Vu0::Vec::Of(g_zeroVector);
+    Vu0::Vec start = moved;
+    // Sum the waves at the point.
     for (s32 i = 0; i < self->entryCount; i++) {
-        OscillatorSweepEntry* e = (OscillatorSweepEntry*)self->entries + i;
-        if (e->kind != 0) {
+        OscillatorSweepEntry* wave = (OscillatorSweepEntry*)self->entries + i;
+        if (wave->kind != OSC_ENTRY_KIND_WAVE) {
             continue;
         }
-        f32 period = e->scale == 0.0f ? 0.0f : 1.0f / e->scale;
-        f32 scale = e->scale;
-        if (period < time) {
+        f32 wavelength = wave->waveNumber == 0.0f ? 0.0f : 1.0f / wave->waveNumber;
+        if (wavelength < minWavelength) {
             continue;
         }
-        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(base, Vu0::Vec::Of(e->v10))) * scale + g_gameClock.time * e->frequency + e->phaseOffset;
+        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
         f32 sn, cs;
-        ComputeSinCos(phase * 6.2831855f, &sn, &cs);
-        u128 c = Vu0::FromFloatAt(cs);
-        pos = Vu0::MulAddX2(pos, Vu0::Vec::Of(e->v20), WeightOf(c), Vu0::Vec::Of(e->v40), Vu0::Vec::Scalar(sn));
-        if (outB != 0) {
-            other = Vu0::MulAddX2(other, Vu0::Vec::Of(e->v20), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->v40), WeightOf(c));
+        ComputeSinCos(phase * TWO_PI, &sn, &cs);
+        u128 cosine = Vu0::FromFloatAt(cs);
+        moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->cosineA), WeightOf(cosine), Vu0::Vec::Of(wave->sineA), Vu0::Vec::Scalar(sn));
+        if (outSlope != 0) {
+            slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->cosineA), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(wave->sineA), WeightOf(cosine));
         }
     }
-    if (outA != 0) {
-        Vu0::Q(*outA) = pos.q;
+    if (outPoint != 0) {
+        Vu0::Q(*outPoint) = moved.q;
     }
-    if (outB != 0) {
-        Vu0::Q(*outB) = other.q;
+    if (outSlope != 0) {
+        Vu0::Q(*outSlope) = slope.q;
     }
-    if (deltas != 0 && outDeltas != 0) {
+    // The axes' far ends, moved the same way, less the moved point.
+    if (axes != 0 && outAxes != 0) {
         for (s32 k = 0; k < 3; k++) {
-            Vec4 t;
-            Vu0::Set(t, Vu0::Add(Vu0::Q(*in), Vu0::Q(deltas[k])));
-            ComputeOscillatorDisplacement(self, time, &t, 0, &t, 0, 0);
-            Vu0::Q(outDeltas[k]) = Vu0::Sub(Vu0::Q(t), pos.q);
+            Vec4 axisEnd;
+            Vu0::Set(axisEnd, Vu0::Add(Vu0::Q(*point), Vu0::Q(axes[k])));
+            ComputeOscillatorDisplacement(self, minWavelength, &axisEnd, 0, &axisEnd, 0, 0);
+            Vu0::Q(outAxes[k]) = Vu0::Sub(Vu0::Q(axisEnd), moved.q);
         }
     }
 }
 
-// The kind-0 (sine) entries' amplitudes, per axis: a noise blend (kind 1) adds no fixed bound.
+// The farthest the oscillator's waves can move a point, per axis: the sum of each wave's
+// amplitude, sqrt(cosine^2 + sine^2); a wobble adds no fixed bound.
 void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
 {
     Vec4 sum;
-    Vec4 span;
+    Vec4 amplitude;
     sum = g_zeroVector;
     for (s32 i = 0; i < self->entryCount; i++) {
-        OscillatorSweepEntry* e = (OscillatorSweepEntry*)self->entries + i;
-        switch (e->kind) {
-        case 0: {
-            f32* d = &span.x;
-            f32* a = &e->v20.x;
-            f32* b = &e->v40.x;
-            for (s32 k = 0; k < 3; k++) {
-                d[k] = Fpu::Sqrt(a[k] * a[k] + b[k] * b[k]);
+        OscillatorSweepEntry* wave = (OscillatorSweepEntry*)self->entries + i;
+        switch (wave->kind) {
+        case OSC_ENTRY_KIND_WAVE: {
+            f32* axisAmplitude = &amplitude.x;
+            f32* cosine = &wave->cosineA.x;
+            f32* sine = &wave->sineA.x;
+            for (s32 axis = 0; axis < 3; axis++) {
+                axisAmplitude[axis] = Fpu::Sqrt(cosine[axis] * cosine[axis] + sine[axis] * sine[axis]);
             }
-            Vu0::Q(sum) = Vu0::Add(Vu0::Q(sum), Vu0::Q(span));
+            Vu0::Q(sum) = Vu0::Add(Vu0::Q(sum), Vu0::Q(amplitude));
             break;
         }
-        case 1:
+        case OSC_ENTRY_KIND_WOBBLE:
             break;
         }
     }
     *out = sum;
 }
 
+// The integer hash's multipliers and offset, and 1 / 2^31, which takes its 31 bits to [0, 1).
+#define NOISE_HASH_SQUARE_FACTOR 0x3D73
+#define NOISE_HASH_LINEAR_FACTOR 0xC0AE5
+#define NOISE_HASH_OFFSET 0x5208DD0D
+#define NOISE_HASH_TO_UNIT 4.656612873077393e-10f
+
 // A pseudo-random float in [0, 1) from an integer, by a fixed integer hash.
-f32 HashToUnitFloat(s32 a0)
+f32 HashToUnitFloat(s32 seed)
 {
-    s32 n = a0;
-    n ^= n << 13;
-    n = n * (n * n * 0x3D73 + 0xC0AE5) + 0x5208DD0D & 0x7FFFFFFF;
-    return (f32)n * 4.656612873077393e-10f;
+    seed ^= seed << 13;
+    seed = seed * (seed * seed * NOISE_HASH_SQUARE_FACTOR + NOISE_HASH_LINEAR_FACTOR) + NOISE_HASH_OFFSET & 0x7FFFFFFF;
+    return (f32)seed * NOISE_HASH_TO_UNIT;
 }
 
-// One-dimensional smooth noise of the game time: hashes the integers on each side of t = 2x *
-// time + y and blends them with a smoothstep; z (0 to 1) scales the amplitude, alternating which
-// of the two neighbours is damped.
-f32 SampleSmoothNoise(f32 x, f32 y, f32 z)
+// Smooth noise of the game time: hashes the integers on each side of t = 2 * frequency * time +
+// offset and blends them with a smoothstep. damping (0 to 1) scales the swing, pulling the odd
+// integers' values toward 0 and the even ones' toward 1.
+f32 SampleSmoothNoise(f32 frequency, f32 offset, f32 damping)
 {
-    f32 t = (x + x) * g_gameTime + y;
-    s32 i = (s32)t;
-    f32 a = HashToUnitFloat(i);
-    f32 b = HashToUnitFloat(i + 1);
-    if (i & 1) {
-        a = a * z;
-        b = z * (b - 1.0f) + 1.0f;
+    f32 t = (frequency + frequency) * g_gameTime + offset;
+    s32 below = (s32)t;
+    f32 low = HashToUnitFloat(below);
+    f32 high = HashToUnitFloat(below + 1);
+    if (below & 1) {
+        low = low * damping;
+        high = damping * (high - 1.0f) + 1.0f;
     } else {
-        b = b * z;
-        a = z * (a - 1.0f) + 1.0f;
+        high = high * damping;
+        low = damping * (low - 1.0f) + 1.0f;
     }
-    f32 u = t - (f32)i;
-    u = (u * u) * (3.0f - (u + u));
-    return a + u * (b - a);
+    f32 fraction = t - (f32)below;
+    fraction = (fraction * fraction) * (3.0f - (fraction + fraction));
+    return low + fraction * (high - low);
 }
 
-// Bends a 0..1 value by a bias curve: value / (1 + (1/b - 2) * (1 - value)), which maps 0 to 0
-// and 1 to 1, and 0.5 to b.
-f32 ApplyBiasCurve(f32 value, f32 denominator)
+// Bends a 0..1 value by a bias curve: value / (1 + (1/bias - 2) * (1 - value)), which maps 0 to 0,
+// 1 to 1 and 0.5 to bias.
+f32 ApplyBiasCurve(f32 value, f32 bias)
 {
-    return value / (1.0f + (1.0f / denominator - 2.0f) * (1.0f - value));
+    return value / (1.0f + (1.0f / bias - 2.0f) * (1.0f - value));
 }
 
-// A weighted blend of smooth-noise samples (one per octave record), shaped by the bias curve and
-// mapped into the object's lo..hi range.
-f32 EvaluateNoiseBlend(NoiseBlend* obj)
+// A noise blend's value now: the weighted mean of its octaves' smooth noise, bent by its bias
+// curve and mapped into lo..hi.
+f32 EvaluateNoiseBlend(NoiseBlend* blend)
 {
-    f32 num = 0.0f;
-    f32 den = 0.0f;
-    for (s32 i = 0; i < obj->count; i++) {
-        NoiseOctave* e = &obj->items[i];
-        f32 r = SampleSmoothNoise(e->x, e->y, e->z);
-        num += e->w * r;
-        den += e->w;
+    f32 weightedSum = 0.0f;
+    f32 totalWeight = 0.0f;
+    for (s32 i = 0; i < blend->count; i++) {
+        NoiseOctave* octave = &blend->octaves[i];
+        f32 noise = SampleSmoothNoise(octave->frequency, octave->offset, octave->damping);
+        weightedSum += octave->weight * noise;
+        totalWeight += octave->weight;
     }
-    f32 t = ApplyBiasCurve(num / den, obj->scale);
-    return obj->lo + t * (obj->hi - obj->lo);
+    f32 t = ApplyBiasCurve(weightedSum / totalWeight, blend->bias);
+    return blend->lo + t * (blend->hi - blend->lo);
 }
 
-// An entry of the oscillator (0xD0 bytes at +0x50): a sine (kind 0) turns the frame rows it owns
-// by the sine and cosine of the clock times f68 plus f6C; a noise blend (kind 1) sets its frame
-// to an axis-angle matrix of two noise values, less the identity.
+// An entry of the oscillator (0xD0 bytes at +0x50): a wave writes two rows of its frames A and
+// B, the offset and the rate of change at its phase; a wobble writes its frame A's matrix (less
+// the identity), a turn by one noisy angle about an axis tilted by another.
 struct OscillatorEntry {
-    s32 kind;               // 0x00: 0 a sine, 1 a noise blend
+    s32 kind;               // 0x00: OscillatorEntryKind
     s32 frame;              // 0x04: the frames it writes (Oscillator's framesA and framesB)
     u8 pad08[0x10 - 0x08];
-    Vec4 v10;              // 0x10: kind 1: the axis turned by the first matrix
-    Vec4 v20;              // 0x20: kind 1: the first matrix's axis
-    Vec4 v30;              // 0x30: kind 1: a NoiseBlend (the second angle)
-    Vec4 v40;              // 0x40
-    Vec4 v50;              // 0x50
-    s32 row;                // 0x60: kind 0: the first of the two rows it writes
-    f32 scale;              // 0x64
+    Vec4 turnAxis;          // 0x10: wobble: the axis it turns about, before the tilt
+    union {
+        Vec4 cosineA;       // 0x20: wave: the cosine term's vector of the frames A rows
+        Vec4 tiltAxis;      // 0x20: wobble: the axis the tilt turns turnAxis about
+    };
+    union {
+        Vec4 cosineB;       // 0x30: wave: the cosine term's vector of the frames B rows
+        Vec4 angleNoise;    // 0x30: wobble: a NoiseBlend, the turn's angle
+    };
+    Vec4 sineA;             // 0x40: wave: the sine term's vector of the frames A rows
+    Vec4 sineB;             // 0x50: wave: the sine term's vector of the frames B rows
+    s32 row;                // 0x60: wave: the first of the two rows it writes
+    f32 waveNumber;         // 0x64: wave: the reciprocal of its wavelength
     f32 frequency;          // 0x68: how fast the phase advances with the game clock
     f32 phaseOffset;        // 0x6C: the phase added to the clock term
     u8 pad70[0x80 - 0x70];
-    u8 blend80[0xD0 - 0x80]; // 0x80: kind 1: a NoiseBlend (the first angle)
+    u8 tiltNoise[0xD0 - 0x80]; // 0x80: wobble: a NoiseBlend, the tilt's angle
 };
 
-void RefreshOscillatorFrames(Oscillator* self);
-
-// Per-frame evaluation of the oscillator (once per game time): for each entry fills its frame
-// rows, either from a sine/cosine of the phase (frequency times the game time plus an offset)
-// along two vectors, or from a rotation matrix built from two noise-blended angles; the rows are
-// stored as the difference from identity.
+// Brings the oscillator's frames up to the game time (once per clock time; the parts that ride it
+// draw from the frames): a wave writes two rows of each of its frames, its offset and its rate of
+// change at its phase; a wobble writes its frame's turn matrix less the identity. Rebuilds the
+// per-vertex tables first when an entry changed.
 void EvaluateOscillator(Oscillator* self)
 {
     if (g_gameClock.time == self->lastTime) {
@@ -681,54 +586,57 @@ void EvaluateOscillator(Oscillator* self)
         RefreshOscillatorFrames(self);
     }
     for (s32 i = 0; i < self->entryCount; i++) {
-        OscillatorEntry* e = (OscillatorEntry*)self->entries + i;
-        OscillatorFrame* fa = &self->framesA[e->frame];
-        OscillatorFrame* fb = &self->framesB[e->frame];
-        switch (e->kind) {
-        case 0: {
-            f32 phase = g_gameClock.time * e->frequency + e->phaseOffset;
+        OscillatorEntry* entry = (OscillatorEntry*)self->entries + i;
+        OscillatorFrame* frameA = &self->framesA[entry->frame];
+        OscillatorFrame* frameB = &self->framesB[entry->frame];
+        switch (entry->kind) {
+        // A wave: its offset (cos * cosine + sin * sine) and its rate of change (-sin * cosine +
+        // cos * sine) at the phase, into two rows of each frame (only x and y in frames B).
+        case OSC_ENTRY_KIND_WAVE: {
+            f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
             f32 sn, cs;
-            ComputeSinCos(phase * 6.2831855f, &sn, &cs);
-            u128 c = Vu0::FromFloatAt(cs);
-            Vec4 a;
-            Vec4 b;
-            s32 row = e->row;
-            Vu0::Set(a, Vu0::MulXSum(Vu0::Vec::Of(e->v20), WeightOf(c), Vu0::Vec::Of(e->v40), Vu0::Vec::Scalar(sn)).q);
-            fa->r[row].x = a.x;
-            fa->r[row].y = a.y;
-            fa->r[row].z = a.z;
-            Vu0::Set(a, Vu0::MulXSum(Vu0::Vec::Of(e->v20), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->v40), WeightOf(c)).q);
-            fa->r[row + 1].x = a.x;
-            fa->r[row + 1].y = a.y;
-            fa->r[row + 1].z = a.z;
-            Vu0::Set(b, Vu0::MulXSum(Vu0::Vec::Of(e->v30), WeightOf(c), Vu0::Vec::Of(e->v50), Vu0::Vec::Scalar(sn)).q);
-            fb->r[row].x = b.x;
-            fb->r[row].y = b.y;
-            Vu0::Vec p = Vu0::Vec::Of(e->v30);
-            Vu0::Vec w = WeightOf(c);
-            Vu0::Set(b, Vu0::MulXSum(p, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->v50), w).q);
-            fb->r[row + 1].x = b.x;
-            fb->r[row + 1].y = b.y;
+            ComputeSinCos(phase * TWO_PI, &sn, &cs);
+            u128 cosine = Vu0::FromFloatAt(cs);
+            Vec4 rowA;
+            Vec4 rowB;
+            s32 row = entry->row;
+            Vu0::Set(rowA, Vu0::MulXSum(Vu0::Vec::Of(entry->cosineA), WeightOf(cosine), Vu0::Vec::Of(entry->sineA), Vu0::Vec::Scalar(sn)).q);
+            frameA->r[row].x = rowA.x;
+            frameA->r[row].y = rowA.y;
+            frameA->r[row].z = rowA.z;
+            Vu0::Set(rowA, Vu0::MulXSum(Vu0::Vec::Of(entry->cosineA), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->sineA), WeightOf(cosine)).q);
+            frameA->r[row + 1].x = rowA.x;
+            frameA->r[row + 1].y = rowA.y;
+            frameA->r[row + 1].z = rowA.z;
+            Vu0::Set(rowB, Vu0::MulXSum(Vu0::Vec::Of(entry->cosineB), WeightOf(cosine), Vu0::Vec::Of(entry->sineB), Vu0::Vec::Scalar(sn)).q);
+            frameB->r[row].x = rowB.x;
+            frameB->r[row].y = rowB.y;
+            Vu0::Vec cosineB = Vu0::Vec::Of(entry->cosineB);
+            Vu0::Vec cosineWeight = WeightOf(cosine);
+            Vu0::Set(rowB, Vu0::MulXSum(cosineB, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->sineB), cosineWeight).q);
+            frameB->r[row + 1].x = rowB.x;
+            frameB->r[row + 1].y = rowB.y;
             break;
         }
-        case 1: {
-            f32 angle = EvaluateNoiseBlend((NoiseBlend*)&e->v30);
-            Mat3 m;
+        // A wobble: a turn by a noisy angle about a noisily tilted axis.
+        case OSC_ENTRY_KIND_WOBBLE: {
+            f32 angle = EvaluateNoiseBlend((NoiseBlend*)&entry->angleNoise);
             Mat3 turn;
+            Mat3 tilt;
             Vec4 axis;
-            f32 tilt = EvaluateNoiseBlend((NoiseBlend*)e->blend80);
-            BuildAxisAngleMatrix(&e->v20, tilt, &turn);
-            Vu0::Set(axis, Vu0::Rotate(turn, Vu0::Vec::Of(e->v10)).q);
-            BuildAxisAngleMatrix(&axis, angle, &m);
-            fa->r[0].x = m.r[0].x - 1.0f;
-            fa->r[0].y = m.r[0].y;
-            fa->r[0].z = m.r[0].z;
-            fa->r[1].x = m.r[1].x;
-            fa->r[1].y = m.r[1].y - 1.0f;
-            fa->r[1].z = m.r[1].z;
-            fa->r[2].x = m.r[2].x;
-            fa->r[2].y = m.r[2].y;
-            fa->r[2].z = m.r[2].z - 1.0f;
+            f32 tiltAngle = EvaluateNoiseBlend((NoiseBlend*)entry->tiltNoise);
+            BuildAxisAngleMatrix(&entry->tiltAxis, tiltAngle, &tilt);
+            Vu0::Set(axis, Vu0::Rotate(tilt, Vu0::Vec::Of(entry->turnAxis)).q);
+            BuildAxisAngleMatrix(&axis, angle, &turn);
+            frameA->r[0].x = turn.r[0].x - 1.0f;
+            frameA->r[0].y = turn.r[0].y;
+            frameA->r[0].z = turn.r[0].z;
+            frameA->r[1].x = turn.r[1].x;
+            frameA->r[1].y = turn.r[1].y - 1.0f;
+            frameA->r[1].z = turn.r[1].z;
+            frameA->r[2].x = turn.r[2].x;
+            frameA->r[2].y = turn.r[2].y;
+            frameA->r[2].z = turn.r[2].z - 1.0f;
             break;
         }
         }
@@ -736,143 +644,138 @@ void EvaluateOscillator(Oscillator* self)
     self->lastTime = g_gameClock.time;
 }
 
-// Appends an entry (0xD0 bytes) with the X axis to the oscillator, taking an id (pending ids
-// first) for its frame, and makes it current.
-void AddOscillatorXEntry(Oscillator* o)
+// Adds a wave entry along the X axis (a script call) and makes it current. Two wave entries share
+// a frame: the first takes a new frame id and rows 0 and 1, the second the same id and rows 2 and
+// 3.
+void AddOscillatorXEntry(Oscillator* self)
 {
-    s32 n = o->entryCount;
-    s32 off;
-    OscillatorAxisEntry* node;
+    s32 index = self->entryCount;
+    OscillatorAxisEntry* entry;
 
-    o->entryCount = n + 1;
-    o->currentEntry = o->currentEntry + 1;
-    off = n * 0xD0;
-    off += 0x50;
-    // address arithmetic over a variable index
-    node = (OscillatorAxisEntry*)((u8*)o + off);
-    node->kind = 0;
-    node->q10 = *(Quad16*)&g_unitXVector;
-    if (o->pendingId >= 0) {
-        node->frame = o->pendingId;
-        o->pendingId = -1;
-        node->row = 2;
+    self->entryCount = index + 1;
+    self->currentEntry = self->currentEntry + 1;
+    entry = (OscillatorAxisEntry*)((OscillatorEntry*)self->entries + index);
+    entry->kind = OSC_ENTRY_KIND_WAVE;
+    entry->waveAxis = *(Quad16*)&g_unitXVector;
+    if (self->pendingId >= 0) {
+        entry->frame = self->pendingId;
+        self->pendingId = -1;
+        entry->row = 2;
     } else {
-        s32 v = o->nextId;
-        node->frame = v;
-        v++;
-        o->nextId = v;
-        o->pendingId = node->frame;
-        node->row = 0;
+        entry->frame = self->nextId++;
+        self->pendingId = entry->frame;
+        entry->row = 0;
     }
 }
 
-// Appends an entry with the Y and Z axes and blend scales of 0.5, and makes it current.
+// Adds a wobble entry (a script call), turning about Y with its tilt about Z and both noise
+// blends straight (bias 0.5), and makes it current; it takes a frame id of its own.
 void AddOscillatorYZEntry(Oscillator* self)
 {
-    s32 n6 = self->currentEntry;
-    s32 idx = self->entryCount;
-    // address arithmetic over a variable index
-    OscillatorPlaneEntry* e = (OscillatorPlaneEntry*)(self->entries + 0xD0 * idx);
-    n6 = n6 + 1;
-    idx = idx + 1;
-    self->entryCount = idx;
-    self->currentEntry = n6;
-    e->a = 1;
-    e->q10 = *(Quad16*)&g_unitYVector;
-    e->q20 = *(Quad16*)&g_unitZVector;
-    e->secondBlendScale = 0.5f;
-    e->firstBlendScale = 0.5f;
+    s32 current = self->currentEntry;
+    s32 index = self->entryCount;
+    OscillatorPlaneEntry* entry = (OscillatorPlaneEntry*)((OscillatorEntry*)self->entries + index);
+    current = current + 1;
+    index = index + 1;
+    self->entryCount = index;
+    self->currentEntry = current;
+    entry->kind = OSC_ENTRY_KIND_WOBBLE;
+    entry->turnAxis = *(Quad16*)&g_unitYVector;
+    entry->tiltAxis = *(Quad16*)&g_unitZVector;
+    entry->angleNoiseBias = 0.5f;
+    entry->tiltNoiseBias = 0.5f;
     self->nextId = self->nextId + 1;
 }
 
-// The oscillator's current entry (0 when it has none); a value of 1 also marks its frames dirty.
-void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag)
+// The oscillator's current entry (0 when it has none). forWrite 1 means the caller will change
+// it, so the per-vertex tables are rebuilt at the next evaluation.
+void* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
 {
-    if (obj->entryCount == 0) {
+    if (self->entryCount == 0) {
         return 0;
     }
-    if (value == 1) {
-        obj->framesDirty = value;
+    if (forWrite == 1) {
+        self->framesDirty = forWrite;
     }
-    // address arithmetic over a variable index
-    return (u8*)obj + (obj->currentEntry * 0xD0 + 0x50);
+    return (OscillatorEntry*)self->entries + self->currentEntry;
 }
 
-// The entry that the period functions work on (the current one, in mode 1).
-void* GetOscillatorEntryForPeriod(Oscillator* self, s32 mode)
+// The current entry, for the period's property functions.
+void* GetOscillatorEntryForPeriod(Oscillator* self, s32 forWrite)
 {
-    return GetOscillatorCurrentEntry(self, mode, 0);
+    return GetOscillatorCurrentEntry(self, forWrite, 0);
 }
 
-// The entry that the vector list functions work on (the current one, in mode 1).
-void* GetOscillatorEntryForVectors(void* self, s32 mode)
+// The current entry, for the noise blends' octave functions.
+void* GetOscillatorEntryForVectors(void* self, s32 forWrite)
 {
-    return GetOscillatorCurrentEntry((Oscillator*)self, mode, 1);
+    return GetOscillatorCurrentEntry((Oscillator*)self, forWrite, 1);
 }
 
-// Sets the current entry's rate to the reciprocal of period x (0 when x is 0).
-void SetOscillatorEntryPeriod(void* self, f32 x)
+// The setter of the current entry's period property: its wave number is the reciprocal of the
+// wavelength (0 for 0).
+void SetOscillatorEntryPeriod(void* self, f32 wavelength)
 {
-    OscillatorEntryScale* s = (OscillatorEntryScale*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
-    if (x == 0.0f) s->scale = 0.0f;
-    else s->scale = 1.0f / x;
+    OscillatorEntryScale* entry = (OscillatorEntryScale*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
+    if (wavelength == 0.0f) entry->waveNumber = 0.0f;
+    else entry->waveNumber = 1.0f / wavelength;
 }
 
-// The period of the oscillator's current entry (the reciprocal of its stored rate; 0 when the
-// rate is 0).
+// The getter of the current entry's period property: the reciprocal of its wave number (0 for 0).
 void GetOscillatorEntryPeriod(void* self, f32* out)
 {
-    OscillatorEntryScale* s = (OscillatorEntryScale*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
-    f32 v = s->scale;
-    if (v == 0.0f) *out = 0.0f;
-    else *out = 1.0f / v;
+    OscillatorEntryScale* entry = (OscillatorEntryScale*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
+    f32 waveNumber = entry->waveNumber;
+    if (waveNumber == 0.0f) *out = 0.0f;
+    else *out = 1.0f / waveNumber;
 }
 
-// Appends (x, y, z, w) to a list of at most four vectors.
-void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w)
+// Appends the octave (weight, frequency, offset, damping) to a noise blend's octaves, of which
+// there are at most four.
+void AppendVector4ToBuffer(VectorList4* blend, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    u32 n = buf->count;
-    if (n < 4) {
-        VectorListItem* e = &buf->items[n];
-        buf->count = n + 1;
-        e->a = x;
-        e->b = y;
-        e->c = z;
-        e->d = w;
+    u32 count = blend->count;
+    if (count < VECTOR_LIST_CAPACITY) {
+        VectorListItem* octave = &blend->items[count];
+        blend->count = count + 1;
+        octave->x = weight;
+        octave->y = frequency;
+        octave->z = offset;
+        octave->w = damping;
     }
 }
 
-// The entry of a kind that keeps two lists of vectors (0xD0 bytes, from +0x50 of the oscillator).
+// A wobble entry's two noise blends as the octave functions see them (OscillatorEntry).
 struct OscillatorListEntry {
     u8 pad00[0x30];
-    VectorList4 listA;      // 0x30
-    VectorList4 listB;      // 0x80
+    VectorList4 listA;      // 0x30: the turn angle's blend (OscillatorEntry::angleNoise)
+    VectorList4 listB;      // 0x80: the tilt angle's blend (OscillatorEntry::tiltNoise)
 };
 
-// Appends the vector (a, b, c, d) to the first vector list (at +0x30) of the current entry.
-void AddOscillatorEntryVectorA(void* self, f32 a, f32 b, f32 c, f32 d)
+// Adds an octave to the current wobble entry's turn-angle noise (a script call).
+void AddOscillatorEntryVectorA(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorListEntry* p = (OscillatorListEntry*)GetOscillatorEntryForVectors(self, 1);
-    AppendVector4ToBuffer(&p->listA, a, b, c, d);
+    OscillatorListEntry* entry = (OscillatorListEntry*)GetOscillatorEntryForVectors(self, 1);
+    AppendVector4ToBuffer(&entry->listA, weight, frequency, offset, damping);
 }
 
-// Appends the vector (a, b, c, d) to the second vector list (at +0x80) of the current entry.
-void AddOscillatorEntryVectorB(void* self, f32 a, f32 b, f32 c, f32 d)
+// Adds an octave to the current wobble entry's tilt-angle noise (a script call).
+void AddOscillatorEntryVectorB(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorListEntry* p = (OscillatorListEntry*)GetOscillatorEntryForVectors(self, 1);
-    AppendVector4ToBuffer(&p->listB, a, b, c, d);
+    OscillatorListEntry* entry = (OscillatorListEntry*)GetOscillatorEntryForVectors(self, 1);
+    AppendVector4ToBuffer(&entry->listB, weight, frequency, offset, damping);
 }
 
-// Initialiser of the transform object: the identity rotation.
+// Initializer of the transform object (class 0x73 slot 0): the identity rotation.
 void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
-    Mat3_73* dst = &self->rot;
-    *dst = *(Mat3_73*)&g_identityMatrix;
+    Mat3* rotation = &self->rot;
+    *rotation = g_identityMatrix;
 }
 
-// Reads a transform object from the level data: a rotation, a position, then the property
-// records.
+// Reads a transform object from the level data (slot 10): a rotation, a position, then the
+// property records.
 void ReadTransformObject(TransformObject* self, void* stream)
 {
     ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
@@ -881,367 +784,359 @@ void ReadTransformObject(TransformObject* self, void* stream)
 }
 
 // Moves the object under another parent, converting its position and rotation from the old
-// parent's frame to the new one's so it stays where it is.
-void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other)
+// parent's frame to the new one's so that it stays where it is.
+void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)other, (Vec4*)&self->pos, (Vec4*)&self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)other, (Mat3*)&self->rot, (Mat3*)&self->rot);
-    ReparentObject(self, other);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)newParent, &self->pos, &self->pos);
+    TransformRotationBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)newParent, &self->rot, &self->rot);
+    ReparentObject(self, newParent);
 }
 
-// Converts the object's position and rotation from other's frame to world coordinates (in
+// Converts the object's position and rotation from frame's coordinates to the world's (in
 // place).
-void TransformObjectIntoFrame(TransformObject* self, BaseObject* other)
+void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame)
 {
-    TransformPointBetweenFrames((PlacedObject*)other, 0, (Vec4*)&self->pos, (Vec4*)&self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)other, 0, (Mat3*)&self->rot, (Mat3*)&self->rot);
+    TransformPointBetweenFrames((PlacedObject*)frame, 0, &self->pos, &self->pos);
+    TransformRotationBetweenFrames((PlacedObject*)frame, 0, &self->rot, &self->rot);
 }
 
-// The world point p in the object's own frame: into its parent's frame, less the position,
-// through the transpose of the rotation.
-void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* p, Vec4* out)
+// A world point in the object's own frame: into its parent's frame, less the position, through
+// the transpose of the rotation.
+void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
 {
-    Vec4 t;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, p, &t);
-    Vu0::Q(t) = Vu0::Sub(Vu0::Q(t), Vu0::Q(self->pos));
-    Vu0::Q(*out) = Vu0::RotateTransposed(self->rot, Vu0::Q(t));
+    Vec4 inParent;
+    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, point, &inParent);
+    Vu0::Q(inParent) = Vu0::Sub(Vu0::Q(inParent), Vu0::Q(self->pos));
+    Vu0::Q(*out) = Vu0::RotateTransposed(self->rot, Vu0::Q(inParent));
 }
 
-// The object's position (at +0x40) converted from its parent's frame to world coordinates.
+// The transform object's position in world coordinates.
 void GetObjectWorldPosition(BaseObject* self, Vec4* out)
 {
     TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&((TransformObject*)self)->pos, out);
 }
 
-// The object's rotation (at +0x50) converted from its parent's frame to world coordinates.
+// The transform object's rotation in world coordinates.
 void GetObjectWorldRotation(BaseObject* self, Mat3* out)
 {
     TransformRotationBetweenFrames((PlacedObject*)self->parent, 0, (Mat3*)&((TransformObject*)self)->rot, out);
 }
 
-// Looks up the arrival point for an id: first the object of class 0x101 with that id under the
-// given parent, otherwise among the objects of kind 0x74 the one with the same id, or else one
-// picked while a screen fade of style 2 is running, or any that has a record.
-HoldingMember* FindArrivalPoint(s32 id, s32 parent)
+// The arrival point where a level loaded by a screen fade puts the player (its arrival keys):
+// the object with the id under the object with the scope id; otherwise, among the level's
+// arrival points, the one with the id, else one meant for a fade from the map while such a fade
+// runs, else a fallback one.
+TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
 {
-    HoldingMember* found = 0;
-    HoldingMember* buf[64];
-    HoldingMember* other;
-    HoldingMember* any;
-    s32 n;
+    TransformSet* found = 0;
+    TransformSet* points[GATHER_CAPACITY];
+    TransformSet* mapArrival;
+    TransformSet* fallback;
+    s32 count;
     s32 i;
 
     if (id != -1) {
-        found = (HoldingMember*)FindFirstObjectById(g_currentWorld, 0x101, id, FindFirstObjectById(g_currentWorld, 0x101, parent, 0));
+        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, scopeId, 0);
+        found = (TransformSet*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, id, scope);
     }
     if (found == 0) {
-        any = 0;
-        other = 0;
-        n = GatherObjectsById(g_currentWorld, 0x205, 0x74, 0, 0x100, buf);
-        n = MinOf::Of(n, 0x40);
-        for (i = 0; i < n; i++) {
-            HoldingMember* e = buf[i];
-            if (id != -1 && id == e->idB0) {
-                found = e;
+        fallback = 0;
+        mapArrival = 0;
+        count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, 0, 0x100, points);
+        count = MinOf::Of(count, GATHER_CAPACITY);
+        for (i = 0; i < count; i++) {
+            TransformSet* point = points[i];
+            if (id != -1 && id == point->arrivalId) {
+                found = point;
                 break;
             }
-            if (g_screenFade.mode != 0 && g_screenFade.style == 2 && e->id94 != 0) {
-                other = e;
+            if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE && g_screenFade.style == SCREEN_FADE_STYLE_MAP && point->isMapArrival != 0) {
+                mapArrival = point;
             }
-            if (e->rec != 0) {
-                any = e;
+            if (point->isFallback != 0) {
+                fallback = point;
             }
         }
         if (found == 0) {
-            found = other;
+            found = mapArrival;
         }
         if (found == 0) {
-            found = any;
+            found = fallback;
         }
     }
     return found;
 }
 
-// Reads an arrival point from a stream: rotation, position, its property records, the objects to
-// create (a type and two ids each, loaded with slot 10) and the list of ids of objects to start
-// on arrival.
-void LoadArrivalPoint(TransformSet* self, void* other)
+// Reads an arrival point from the level data (class 0x74 slot 10): rotation, position, its
+// property records, the animations it plays (each created from a class and two ids, then loaded)
+// and the ids of the objects it starts.
+void LoadArrivalPoint(TransformSet* self, void* stream)
 {
-    ReadBufferedRotation3((BufferedStream*)other, &self->rot);
-    ReadBufferedVector3((BufferedStream*)other, &self->pos);
-    ReadPropertyRecords(self, other);
-    self->count = ReadBufferedS16((BufferedStream*)other);
+    ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
+    ReadBufferedVector3((BufferedStream*)stream, &self->pos);
+    ReadPropertyRecords(self, stream);
+    self->count = ReadBufferedS16((BufferedStream*)stream);
     self->objects = (BaseObject**)AllocateFrontMemory(self->count << 2);
     for (s32 i = 0; i < self->count; i++) {
-        s32 a = ReadBufferedS16((BufferedStream*)other);
-        s32 b = ReadBufferedS16((BufferedStream*)other);
-        s32 c = ReadBufferedS16((BufferedStream*)other);
-        BaseObject* it = (BaseObject*)CreateTypedRecord(a, self->world, 0, b, c);
-        self->objects[i] = it;
-        it->desc->m0A(it, other);
+        s32 classId = ReadBufferedS16((BufferedStream*)stream);
+        s32 id = ReadBufferedS16((BufferedStream*)stream);
+        s32 secondId = ReadBufferedS16((BufferedStream*)stream);
+        BaseObject* object = (BaseObject*)CreateTypedRecord(classId, self->world, 0, id, secondId);
+        self->objects[i] = object;
+        object->desc->load(object, stream);
     }
-    SkipBufferedBlock((BufferedStream*)other);
-    self->idCount = ReadBufferedS16((BufferedStream*)other);
+    SkipBufferedBlock((BufferedStream*)stream);
+    self->idCount = ReadBufferedS16((BufferedStream*)stream);
     self->ids = (s32*)AllocateFrontMemory(self->idCount << 2);
     for (s32 i = 0; i < self->idCount; i++) {
-        self->ids[i] = ReadBufferedS16((BufferedStream*)other);
+        self->ids[i] = ReadBufferedS16((BufferedStream*)stream);
     }
 }
 
-// Copy for an arrival point: copies the object data, then makes its own copy of each object it
+// Copies an arrival point (slot 9): the object's data, then a copy of its own of each object it
 // holds.
-void CopyArrivalPoint(TransformSet* self, TransformSet* other)
+void CopyArrivalPoint(TransformSet* self, TransformSet* source)
 {
-    CopyObjectData(self, other);
+    CopyObjectData(self, source);
     self->objects = (BaseObject**)AllocateFrontMemory(self->count << 2);
     for (s32 i = 0; i < self->count; i++) {
-        self->objects[i] = CreateObjectCopy(other->objects[i], self->world, 0);
+        self->objects[i] = CreateObjectCopy(source->objects[i], self->world, 0);
     }
 }
 
-// Start of an arrival point: starts the object itself and then each object it holds (after
-// giving it the arrival point's parent).
+// Starts an arrival point (slot 16): the object itself, then each object it holds, under the
+// point's parent.
 void StartArrivalPoint(TransformSet* self)
 {
     StartObject(self);
     for (s32 i = 0; i < self->count; i++) {
-        BaseObject* item = self->objects[i];
-        item->desc->m15(item, self->parent);
-        ResolveAndStartObject(item);
+        BaseObject* object = self->objects[i];
+        object->desc->reparent(object, self->parent);
+        ResolveAndStartObject(object);
     }
 }
 
-// The player-like object func_001F4008 hands the arrival point's pose to (class 0x16's slots 34
-// to 37 take a direction, a velocity, a position and a spin).
+// The player as PlaceAtArrivalPoint hands it the arrival point's pose (class 0x16's slots 34 to
+// 37 take a rotation, a velocity, a position and a spin).
 struct ArrivingObject {
     struct Vt {
         u8 pad0[0x88];
-        void (*getDir)(ArrivingObject* self, void* out);        // 0x88
+        void (*setRotation)(ArrivingObject* self, void* rotation); // 0x88
         u8 pad8C[4];
-        void (*setVel)(ArrivingObject* self, void* in);         // 0x90
-        void (*setSpin)(ArrivingObject* self, void* in);        // 0x94
+        void (*setVelocity)(ArrivingObject* self, void* velocity); // 0x90
+        void (*setSpin)(ArrivingObject* self, void* spin);         // 0x94
     };
     const Vt* vt;
     u8 pad04[0x538 - 4];
-    u64 flags538;
+    u64 colliderFlags;      // 0x538: Collider::colliderFlags
 };
+// An object an arrival point starts (slot 7).
 struct ArrivalWatcher {
     struct Vt { u8 pad0[0x1C]; void (*start)(ArrivalWatcher* self); };
     const Vt* vt;
 };
 
-void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+// How far behind the arrival point the camera stands when there is no player.
+#define ARRIVAL_CAMERA_DISTANCE 300.0f
 
-// Moves the player (or just the camera, when there is no player) to the arrival point: places it
-// clear of contacts with the point's direction, zero spin and its velocity, starts the animations
-// and watchers of the point, resets sub groups, snaps the camera behind it and sends script event
-// 2.
+// Puts the player at an arrival point (a level's start, a fade's arrival, a script's move): sets
+// him down at the point, turned as it is, with its velocity and no spin; plays its animations,
+// sets its walker targets and starts the objects it names; sends every sub-group not finished
+// back to its first state; snaps the camera behind him (to the point's heading when it has one)
+// and sends the point's activated event. Without a player only the camera goes there.
 void PlaceAtArrivalPoint(TransformSet* self)
 {
     Vec4 pos;
     Mat3 rot;
-    Vec4 look;
-    Vec4 k;
-    ArrivalWatcher* found[0x40];
-    f32 angle;
-    ArrivingObject* who = (ArrivingObject*)GetCurrentSwitchedCollider();
+    Vec4 cameraPos;
+    Vec4 distance;
+    ObjectSubGroup* subGroups[GATHER_CAPACITY];
+    f32 heading;
+    ArrivingObject* player = (ArrivingObject*)GetCurrentSwitchedCollider();
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
-    if (who == 0) {
-        Vu0::Q(k) = Vu0::FromFloat(-300.0f);
-        Vu0::Q(look) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(k));
-        PlaceCameraLookingAt(g_camera, &look, &pos);
+    // No player: only the camera goes there, behind the point and looking along it.
+    if (player == 0) {
+        Vu0::Q(distance) = Vu0::FromFloat(-ARRIVAL_CAMERA_DISTANCE);
+        Vu0::Q(cameraPos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(distance));
+        PlaceCameraLookingAt(g_camera, &cameraPos, &pos);
         RequestCameraSnap(g_camera, 0);
         return;
     }
-    who->vt->getDir(who, &rot);
-    PlaceColliderClearOfContacts((Collider*)who, &pos, (Vec4*)&g_unitZVector);
-    who->vt->setVel(who, &self->arrivalVelocity);
-    who->vt->setSpin(who, (void*)&g_zeroVector);
-    ActivateSwitchedCollider(who);
+    // Set the player down and wake what the point starts.
+    player->vt->setRotation(player, &rot);
+    PlaceColliderClearOfContacts((Collider*)player, &pos, (Vec4*)&g_unitZVector);
+    player->vt->setVelocity(player, &self->arrivalVelocity);
+    player->vt->setSpin(player, (void*)&g_zeroVector);
+    ActivateSwitchedCollider(player);
     for (s32 i = 0; i < self->count; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], 0, 0.0f, 1.0f, 0, 0);
     }
     SetGatheredWalkerTargets(self->world, self->keyedCount, (ZoneTargetEntry*)self->keyed, self, 1);
     for (s32 i = 0; i < self->idCount; i++) {
-        ArrivalWatcher* w = (ArrivalWatcher*)FindFirstObjectById(self->world, 0x104, self->ids[i], self);
-        if (w != 0) {
-            w->vt->start(w);
+        ArrivalWatcher* watcher = (ArrivalWatcher*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self);
+        if (watcher != 0) {
+            watcher->vt->start(watcher);
         }
     }
-    s32 n = GatherObjectsById(self->world, 0x205, 0x7D, 0, 0x40, found);
-    n = MinOf::Of(n, 0x40);
+    // Every sub-group not finished goes back to its first state.
+    s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_OBJECT_SUB_GROUP, 0, GATHER_CAPACITY, subGroups);
+    n = MinOf::Of(n, GATHER_CAPACITY);
     for (n = n - 1; n >= 0; n--) {
-        if (((ObjectSubGroup*)found[n])->state != 2) {
-            SetObjectSubGroupState((ObjectSubGroup*)found[n], 0);
+        if (subGroups[n]->state != OBJECT_SUB_GROUP_STATE_FINISHED) {
+            SetObjectSubGroupState(subGroups[n], OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
         }
     }
-    if (who->flags538 & (0x8000ULL << 30)) {
+    // The camera snaps behind the player, to the point's heading when it has one.
+    if (player->colliderFlags & COLLIDER_FLAG_ACTIVE_SWITCHED) {
         if (self->hasHeading != 0) {
-            angle = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
-            RequestCameraSnap(g_camera, &angle);
+            heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
+            RequestCameraSnap(g_camera, &heading);
         } else {
             RequestCameraSnap(g_camera, 0);
         }
     }
-    TriggerScriptEvent(self, 2, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }
 
-// Adds or updates one of the object's four keyed values (UpsertKeyedEntry).
-s32 SetTransformObjectKeyedValue(TransformObject* self, s32 flag, s32 k1, s32 k2, s32 val) { return UpsertKeyedEntry((ZoneTargetEntry*)((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, flag, k1, k2, val); }
+// Adds or updates one of the arrival point's four keyed values (UpsertKeyedEntry).
+s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry((ZoneTargetEntry*)((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
 
-// Stores value and marks it as set (state 1).
+// Stores a value and marks it as set (state 1).
 void StoreValueAndMarkSet(TimedValue* self, f32 value) { self->value = value; self->state = 1; }
 
-// Places the player at the arrival point (a, b) if there is one; otherwise, when no switched
-// collider is active, activates the current one.
-void FindOrActivateSwitchedCollider(World* unused, s32 a, s32 b)
+// Puts the player at the arrival point (id, scope id) if there is one; otherwise, when no
+// switched collider is in play, activates the current one where it is.
+void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
 {
-    void* r = FindArrivalPoint(a, b);
-    if (r != 0) {
-        PlaceAtArrivalPoint((TransformSet*)r);
+    TransformSet* arrivalPoint = FindArrivalPoint(id, scopeId);
+    if (arrivalPoint != 0) {
+        PlaceAtArrivalPoint(arrivalPoint);
     } else if (GetActiveSwitchedCollider() == 0) {
-        r = GetCurrentSwitchedCollider();
-        if (r != 0) {
-            ActivateSwitchedCollider(r);
+        void* current = GetCurrentSwitchedCollider();
+        if (current != 0) {
+            ActivateSwitchedCollider(current);
         }
     }
 }
 
-// The first object sub-group (class 0x7D, up to 64 gathered) whose selected field is set, or
-// null.
+// The first exit (object sub-group) marked as the level's active one, or null.
 ObjectSubGroup* FindActiveObjectSubGroup(void)
 {
-    void* arr[64];
-    ObjectSubGroup* found = 0;
-    s32 n = GatherObjectsById(g_currentWorld, 0x205, 0x7D, 0, 0x100, arr);
-    s32 cap = 0x40;
-    s32 lim = 0x3F;
-    n = (lim < n) ? cap : n;
-    for (s32 i = 0; i < n; i++) {
-        ObjectSubGroup* o = (ObjectSubGroup*)arr[i];
-        if (o->selected != 0) {
-            found = o;
+    void* found[GATHER_CAPACITY];
+    ObjectSubGroup* active = 0;
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_OBJECT_SUB_GROUP, 0, 0x100, found);
+    count = MinOf::Of(count, GATHER_CAPACITY);
+    for (s32 i = 0; i < count; i++) {
+        ObjectSubGroup* group = (ObjectSubGroup*)found[i];
+        if (group->selected != 0) {
+            active = group;
             break;
         }
     }
-    return found;
+    return active;
 }
 
-// Starts leaving the level: depending on the current level and entry it starts a fade-out to the
-// entry (StartObjectFade), finishes the active sub group (clearing its object count when flag is
-// set) or starts the screen fade with a default request. n is passed on to the fade as its
-// argument.
-void BeginLevelExit(s32 flag, s32 n)
+// The arrival point in the hub that an episode's intro level leads to (BeginLevelExit).
+#define HUB_ARRIVAL_FROM_INTRO 0x1BD
+
+// Leaves the level (the pause menu's Exit Level, a script): the last episode, and an intro
+// level while its hub is not visited yet, lead back to the hideout; an intro level otherwise
+// leads to the hub; elsewhere the player leaves through the active exit (without its animations
+// when skipAnimations is set), or the level reloads. The fade is in fadeStyle.
+void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 {
-    GameProgress* ctx = g_saveData;
-    LevelRecordWord78* o;
-    ObjectSubGroup* v;
-    LevelFadeEntry* k;
-    FadeRequest args;
-    if (ctx->levelIndex == 5) {
-        goto lm1;
+    GameProgress* progress = g_saveData;
+    if (progress->episodeIndex == EPISODE_LAST
+        || (progress->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
+        StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, fadeStyle);
+    } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
+        IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
+        StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
+    } else {
+        ObjectSubGroup* activeExit = FindActiveObjectSubGroup();
+        if (activeExit != 0) {
+            if (skipAnimations != 0) {
+                activeExit->count = 0;
+            }
+            StartObjectSubGroupFinish(activeExit);
+        } else {
+            FadeRequest reload;
+            reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+            reload.key = &g_loadedLevelKey;
+            reload.arrivalKeyA = -1;
+            reload.arrivalKeyB = -1;
+            reload.flags = 0;
+            StartScreenFade(&g_screenFade, &reload, fadeStyle);
+        }
     }
-    if (ctx->entryIndex != 0) {
-        goto l4490;
-    }
-    o = (LevelRecordWord78*)g_currentLevelRecord;
-    if ((o->flags & 1) != 0) {
-        goto l4470;
-    }
-lm1:
-    StartObjectFade((IdentityKey*)g_objectFadeIn, -1, n);
-    return;
-l4470:
-    k = LookupEntryById((ctx->levelIndex << 8) | 1);
-    StartObjectFade((IdentityKey*)k, 0x1BD, n);
-    return;
-l4490:
-    v = (ObjectSubGroup*)FindActiveObjectSubGroup();
-    if (v == 0) {
-        goto larg;
-    }
-    if (flag != 0) {
-        v->count = 0;
-    }
-    StartObjectSubGroupFinish(v);
-    return;
-larg:
-    args.kind = 1;
-    args.key = &D_00275B04;
-    args.f08 = -1;
-    args.f0C = -1;
-    args.flags = 0;
-    StartScreenFade(&g_screenFade, &args, n);
 }
 
-// Reads an object sub group from a stream: its entries and keys, rotation, position, mesh tables
-// and property records, then creates and loads each of its child objects (with slot 3 called on
-// each).
-void LoadObjectSubGroup(ObjectSubGroup* self, void* s3)
+// Reads an exit (object sub-group, class 0x7D slot 10) from the level data: the level entry it
+// leads to and its alternative, rotation and position, its zone's mesh tables and its property
+// records, then creates and loads each of its animations, outside any parent until it plays.
+void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream)
 {
-    ReadOptionalBufferedBlock((BufferedStream*)s3, (u8**)&self->levelEntry);
-    ReadOptionalBufferedBlock((BufferedStream*)s3, (u8**)&self->flaggedFadeText);
-    ReadBufferedRotation3((BufferedStream*)s3, &self->rot);
-    ReadBufferedVector3((BufferedStream*)s3, &self->pos);
-    void (*f)(BaseObject* self) = self->desc->m12;
-    if (f != 0) {
-        f(self);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->levelEntry);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->flaggedFadeText);
+    ReadBufferedRotation3(stream, &self->rot);
+    ReadBufferedVector3(stream, &self->pos);
+    void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;
+    if (recomputeFrame != 0) {
+        recomputeFrame(self);
     }
-    self->state = 0;
-    ReadMeshTables(s3, &self->f2EC, &self->f2F0, &self->f2F4, &self->faceTree);
-    s32 i = 0;
-    ReadPropertyRecords(self, s3);
-    s32 n = ReadBufferedS16((BufferedStream*)s3);
-    self->count = n;
-    self->items = (BaseObject**)AllocateFrontMemory(n * 4);
-    while (i < self->count) {
-        s32 a = ReadBufferedS16((BufferedStream*)s3);
-        s32 b = ReadBufferedS16((BufferedStream*)s3);
-        s32 c = ReadBufferedS16((BufferedStream*)s3);
-        BaseObject* o = (BaseObject*)CreateTypedRecord(a, self->world, self->parent, b, c);
-        self->items[i++] = o;
-        o->desc->m0A(o, s3);
-        o->desc->m03(o);
+    self->state = OBJECT_SUB_GROUP_STATE_STARTED_INSIDE;
+    ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
+    ReadPropertyRecords(self, stream);
+    s32 count = ReadBufferedS16(stream);
+    self->count = count;
+    self->items = (BaseObject**)AllocateFrontMemory(count * 4);
+    for (s32 i = 0; i < self->count; i++) {
+        s32 classId = ReadBufferedS16(stream);
+        s32 id = ReadBufferedS16(stream);
+        s32 secondId = ReadBufferedS16(stream);
+        BaseObject* item = (BaseObject*)CreateTypedRecord(classId, self->world, self->parent, id, secondId);
+        self->items[i] = item;
+        item->desc->load(item, stream);
+        item->desc->removeFromParent(item);
     }
 }
 
-// Starts an object sub group: starts each of its items (slots 15 and 16) and, when f2D4 is set
-// and the current entry's flag 2 is clear, calls slot 3 on the top object of its tree.
+// Starts an exit (slot 16): each of its animations (their post-load and start slots); an exit
+// that needs the level's treasure key takes its whole tree out of play while the key is not found.
 void StartObjectSubGroup(ObjectSubGroup* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->count; i++) {
-        BaseObject* e = self->items[i];
-        const BaseObjectDescriptor* vt = e->desc;
-        if (vt->m0F != 0) {
-            vt->m0F(e);
+        BaseObject* item = self->items[i];
+        const BaseObjectDescriptor* desc = item->desc;
+        if (desc->postLoad != 0) {
+            desc->postLoad(item);
         }
-        BaseObject* e2 = self->items[i];
-        e2->desc->m10(e2);
+        // The item read again after its post-load, which may replace it.
+        BaseObject* started = self->items[i];
+        started->desc->start(started);
     }
-    if (self->f2D4 != 0) {
-        s32* g = (s32*)(void*)g_currentEntry;
-        if ((g[0] & 2) == 0) {
-            BaseObject* a = self;
-            while (a->parent != 0) {
-                a = a->parent;
+    if (self->requiresKey != 0) {
+        if ((g_currentLevel->flags & LEVEL_FLAG_KEY) == 0) {
+            BaseObject* root = self;
+            while (root->parent != 0) {
+                root = root->parent;
             }
-            a->desc->m03(a);
+            root->desc->removeFromParent(root);
         }
     }
 }
 
-// Changes the sub-group's state (and stamps the time): leaving state 4 for anything but 5 runs the
-// copied caption's slot 0x15; entering state 5 sets a flag bit and acquires the pad select flag.
+// Moves the exit to a new state and stamps the time: leaving the announcement for anything but
+// leaving hides the caption; leaving sets the flag bits at 40 and takes the pad's select flag.
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
 {
     if (state != self->state) {
-        if (self->state == 4 && state != 5)
-            g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
-        if (state == 5) {
-            self->flags = (self->flags & ~0x30000000000ULL) | 0x10000000000ULL;
+        if (self->state == OBJECT_SUB_GROUP_STATE_ANNOUNCING && state != OBJECT_SUB_GROUP_STATE_LEAVING)
+            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+        if (state == OBJECT_SUB_GROUP_STATE_LEAVING) {
+            self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
             AcquirePadSelectFlag(self->world);
             self->state = state;
         } else {
@@ -1251,486 +1146,497 @@ void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
     }
 }
 
-// Finishes a sub group when the player reaches it: ends a best-time run if the timer is running,
-// or exits the level (BeginLevelExit) when it is an exit, otherwise removes the camera
-// controllers, starts its objects' animations and sets the fade time for state 5; sends script
-// event 2.
+// The player reaches an exit: a running Master Thief Sprint ends there when it is the sprint's
+// finish (an exit that finishes it, needs the key, or leads from the intro level to the hub);
+// otherwise a sprint under way is lost, and the exit either leaves the level at once or plays
+// its animations and times the fade (the leaving state). Sends the exit's activated event.
 void StartObjectSubGroupFinish(ObjectSubGroup* self)
 {
-    BaseObject* key;
-    s32 i;
-    s32 found = 0;
-    s32 next;
-    Animation* it;
-
-    key = (BaseObject*)GetActiveSwitchedCollider();
-    if (g_timerCaption.state == 2
-        && (self->finishesTimedRun != 0 || self->f2D4 != 0
-            || (g_saveData->entryIndex == 0 && (u8)GetEntryIdByKey(self->levelEntry) == 1))) {
+    BaseObject* player = (BaseObject*)GetActiveSwitchedCollider();
+    s32 fadeByEvent = 0;
+    if (g_timerCaption.state == SPRINT_CAPTION_STATE_RUNNING
+        && (self->finishesTimedRun != 0 || self->requiresKey != 0
+            || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->levelEntry) == LEVEL_INDEX_HUB))) {
         FinishBestTimeRun(&g_timerCaption);
-        SetObjectSubGroupState(self, 2);
-        goto tail;
-    }
-    if (g_timerCaption.state >= 2) {
-        SetBestTimeState(&g_timerCaption, 4);
-    }
-    if (self->exitsLevel != 0) {
-        BeginLevelExit(1, self->exitTarget);
-        SetObjectSubGroupState(self, 0);
-        return;
-    }
-    if (key == 0 || IsObjectOfKind(key, 0x16) == 0) {
-        RemoveCameraControllers(g_camera, 2, 0, &g_camera->ctl460, 0, 0);
-    }
-    SetObjectSubGroupState(self, 5);
-    for (i = 0; i < self->count; i++) {
-        it = (Animation*)self->items[i];
-        CreateAnimationPlayerWithoutPresetTargets(it, 0, 0.0f, 1.0f, 0, 0);
-        next = 0;
-        if (found != 0 || HasAnimationEventKind19(it) != 0) {
-            next = 1;
+        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_FINISHED);
+    } else {
+        if (g_timerCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
+            SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
         }
-        found = next;
-    }
-    if (found == 0) {
-        if (self->fadeDelay > 0.0f) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + self->fadeDelay;
-        } else if (self->count > 0) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + ((Animation*)self->items[0])->length;
-        } else {
-            self->fadeTime = ((f32*)&g_gameTime)[0];
+        // An exit that leaves the level at once.
+        if (self->exitsLevel != 0) {
+            BeginLevelExit(1, self->exitFadeStyle);
+            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
+            return;
+        }
+        // Otherwise play the exit's animations (the camera stops following anyone but the
+        // player); without an animation that starts the fade with an event, it starts after the
+        // delay, or after the first animation.
+        if (player == 0 || IsObjectOfKind(player, CLASS_PLAYER_LINKED_COLLIDER) == 0) {
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
+        }
+        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_LEAVING);
+        for (s32 i = 0; i < self->count; i++) {
+            Animation* animation = (Animation*)self->items[i];
+            CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);
+            s32 next = 0;
+            if (fadeByEvent != 0 || HasAnimationScreenFade(animation) != 0) {
+                next = 1;
+            }
+            fadeByEvent = next;
+        }
+        if (fadeByEvent == 0) {
+            if (self->fadeDelay > 0.0f) {
+                self->fadeTime = g_gameTime + self->fadeDelay;
+            } else if (self->count > 0) {
+                self->fadeTime = g_gameTime + ((Animation*)self->items[0])->length;
+            } else {
+                self->fadeTime = g_gameTime;
+            }
         }
     }
-tail:
-    TriggerScriptEvent(self, 2, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }
 
-// Starts the screen fade of an object sub-group (to its exit target): the text and value pair
-// used is chosen by whether a level entry flag (bit 1 of the entry word, by f304) is set.
+// Starts the exit's fade to the level it leads to: with its level's treasure key found (the
+// destination's or the current level's, by flagSource), to the alternative entry and arrival.
 void StartObjectSubGroupFade(ObjectSubGroup* self)
 {
-    FadeRequest m;
-    s32 ok = 0;
-    m.kind = 1;
+    FadeRequest request;
+    s32 keyFound = 0;
+    request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     switch (self->flagSource) {
-    case 0: ok = GetLevelEntryWord(GetEntryIdByKey(self->levelEntry)) >> 1; goto fin;
-    case 1: ok = g_currentEntry->flags >> 1;
-    fin: ok &= 1;
+    case 0:
+        keyFound = (GetLevelRecordFlags(GetLevelIdByKey(self->levelEntry)) & LEVEL_FLAG_KEY) != 0;
+        break;
+    case 1:
+        keyFound = (g_currentLevel->flags & LEVEL_FLAG_KEY) != 0;
+        break;
     }
-    if (ok) {
-        m.text = (u8*)self->flaggedFadeText;
-        m.f08 = self->flaggedFadeValue;
+    if (keyFound) {
+        request.text = (u8*)self->flaggedFadeText;
+        request.arrivalKeyA = self->flaggedFadeValue;
     } else {
-        m.text = (u8*)self->levelEntry;
-        m.f08 = self->defaultFadeValue;
+        request.text = (u8*)self->levelEntry;
+        request.arrivalKeyA = self->defaultFadeValue;
     }
-    m.f0C = -1;
-    m.flags = 0;
-    StartScreenFade(&g_screenFade, &m, self->exitTarget);
+    request.arrivalKeyB = -1;
+    request.flags = 0;
+    StartScreenFade(&g_screenFade, &request, self->exitFadeStyle);
 }
 
-extern s32 D_0026FA64;
-extern s32 D_002701C4;
-extern s32 D_0026F388;
-extern CopiedTextCaption g_copiedTextCaption;
-extern CaptionBox g_typedTextCaptionBox;
-s32 GetEntryIdByKey(KeyedEntry* key);
-struct TreeNode03;
-struct FacePoint;
-void StartObjectSubGroupFinish(ObjectSubGroup* self);
+// The zone around an exit where the player counts as near: within this distance across and this
+// height above or below; and the radius of the exit seen by the camera to announce it.
+#define EXIT_NEAR_DISTANCE 1000.0f
+#define EXIT_NEAR_HEIGHT 300.0f
+#define EXIT_VIEW_RADIUS 100.0f
+// PlaneSigns' result when the sphere is inside all four planes of the view (camera.cpp's).
+#define CAMERA_ALL_PLANES_INSIDE 0xF0
 
-// Per-frame update of a sub group, a state machine on where the player is relative to its face
-// tree: state 5 waits for fadeTime and starts the fade, state 4 shows the entry's caption, 3
-// finishes when the player is inside, 1 times out toward 3, 0 goes to 1 once the player is
-// outside.
+// Per-frame update of an exit (slot 17): a leaving exit starts its fade when its time comes; an
+// announcing one shows its destination's caption unless a text box is in the way. Then, from where
+// the player stands (inside its zone, or near it), it moves through its states: out of the zone
+// after starting inside, armed after a while out, announcing when near and in view, and finished
+// (StartObjectSubGroupFinish) when he enters while armed or announcing.
 void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
 {
     Vec4 local;
     Vec4 radius;
     UpdatePlacedObject(self, dt);
     switch (self->state) {
-    case 5: {
-        f32 t = self->fadeTime;
-        f32 zero = 0.0f;
-        if (zero < t) {
-            if (t < g_gameClock.time) {
-                StartObjectSubGroupFade(self);
-                self->fadeTime = zero;
-            }
+    case OBJECT_SUB_GROUP_STATE_LEAVING:
+        if (0.0f < self->fadeTime && self->fadeTime < g_gameClock.time) {
+            StartObjectSubGroupFade(self);
+            self->fadeTime = 0.0f;
         }
         return;
-    }
-    case 4:
-        if (D_0026FA64 == 0) {
-            if (D_002701C4 != 0 || g_typedTextCaptionBox.state == 1 || g_typedTextCaptionBox.state == 2
-                || (g_typedTextCaptionBox.state == 3 && g_typedTextCaptionBox.text[0] != 0)) {
-                g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+    // Announcing: the caption shows (while the map screen is closed) unless the pause menu, the
+    // Binocucom or a conversation's text box is up; then on as the other states.
+    case OBJECT_SUB_GROUP_STATE_ANNOUNCING:
+        if (g_mapScreenListOpen == 0) {
+            if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+                || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
+                g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetEntryIdByKey(self->levelEntry));
+                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->levelEntry));
                 g_copiedTextCaption.announce = 0;
-                g_copiedTextCaption.vt->m14(&g_copiedTextCaption);
+                g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
         }
-    case 0:
-    case 1:
-    case 3:
+    case OBJECT_SUB_GROUP_STATE_STARTED_INSIDE:
+    case OBJECT_SUB_GROUP_STATE_STEPPED_OUT:
+    case OBJECT_SUB_GROUP_STATE_ARMED:
         break;
     default:
         return;
     }
+    // Where the player is, in the exit's frame: inside the zone, or near it.
     Collider* player = (Collider*)GetActiveSwitchedCollider();
     if (player == 0) {
         return;
     }
-    TransformPointBetweenFrames(0, self, &player->v140, &local);
-    s32 inside = IsPointInsideFaceTree((TreeNode03*)self->faceTree, (FacePoint*)&local);
+    TransformPointBetweenFrames(0, self, &player->worldPos, &local);
+    s32 inside = IsPointInsideFaceTree((FaceTreeNode*)self->faceTree, (FacePoint*)&local);
     s32 near = 0;
-    if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < 300.0f) {
-        if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(local), Vu0::Q(local)))) <= 1000.0f) {
+    if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < EXIT_NEAR_HEIGHT) {
+        if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(local), Vu0::Q(local)))) <= EXIT_NEAR_DISTANCE) {
             near = 1;
         }
     }
     switch (self->state) {
-    case 3:
+    // Armed: entering leaves; coming near with the exit in view (while the copied-text caption is
+    // hidden) announces.
+    case OBJECT_SUB_GROUP_STATE_ARMED:
         if (inside != 0) {
             StartObjectSubGroupFinish(self);
         } else if (near != 0) {
-            if (D_0026F388 == 0) {
-                Camera* c = g_camera;
-                u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(c->position));
+            if (g_copiedTextCaptionMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+                Camera* camera = g_camera;
+                u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
                 u128 ones = Vu0::Ones();
-                Vu0::Q(radius) = Vu0::FromFloat(100.0f);
-                if ((Vu0::PlaneSigns(Vu0::Q(c->planes[0]), Vu0::Q(c->planes[1]), Vu0::Q(c->planes[2]), d, ones, Vu0::Q(radius)) ^ 0xF0) == 0) {
-                    SetObjectSubGroupState(self, 4);
+                Vu0::Q(radius) = Vu0::FromFloat(EXIT_VIEW_RADIUS);
+                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Q(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+                    SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_ANNOUNCING);
                 }
             }
         }
         break;
-    case 4:
+    // Announcing: entering leaves; going away arms it again.
+    case OBJECT_SUB_GROUP_STATE_ANNOUNCING:
         if (inside != 0) {
             StartObjectSubGroupFinish(self);
         } else if (near == 0) {
-            SetObjectSubGroupState(self, 3);
+            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_ARMED);
         }
         break;
-    case 1:
+    // Just stepped out: stepping back in starts over; after a while outside it arms.
+    case OBJECT_SUB_GROUP_STATE_STEPPED_OUT:
         if (inside != 0) {
-            SetObjectSubGroupState(self, 0);
+            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
         } else if (self->nearWaitTime < g_gameClock.time - self->stateStartTime) {
-            SetObjectSubGroupState(self, 3);
+            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_ARMED);
         }
         break;
-    case 0:
+    // Started inside (the player arrived in the zone): wait until he steps out.
+    case OBJECT_SUB_GROUP_STATE_STARTED_INSIDE:
         if (inside == 0) {
-            SetObjectSubGroupState(self, 1);
+            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STEPPED_OUT);
         }
         break;
     }
 }
 
-// Initialiser of the lookup object: no id yet.
+// Initializer of the lookup object (class 0x4E slot 0): no id yet.
 void InitLookupObject(LookupObject* self) { InitPlacedObject(self); self->id = -1; }
 
-// Start of the lookup object: finds the object it names by id and keeps it in one of two fields
-// according to what it is (found2D8 when the descriptor's flag bit 0 is set, found2D4 for class
-// 0x7E).
+// Starts the lookup object (slot 16): finds the object its id names and keeps it as what the
+// camera looks at: a placed object, or a point (class 0x7E).
 void StartLookupObject(LookupObject* self)
 {
     StartPlacedObject(self);
     if (self->id != -1) {
-        BaseObject* c = FindFirstObjectById(self->world, 0x104, self->id, self);
-        if (c) {
-            if (c->desc->flags & 1) {
-                self->found2D8 = c;
-            } else if (IsObjectOfKind(c, 0x7E)) {
-                self->found2D4 = c;
+        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->id, self);
+        if (found) {
+            if (found->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+                self->lookObject = (PlacedObject*)found;
+            } else if (IsObjectOfKind(found, CLASS_POINT_OBJECT)) {
+                self->lookPoint = found;
             }
         }
     }
 }
 
-// Pushes camera controller 7 for the object if it has not pushed one yet (flag at +0x310).
-// the object's class is not known
-void PushObjectCameraController(void* self) { if (!*(s32*)((u8*)self + 0x310)) { PushCameraController(g_camera, 7, &g_camera->ctl510, 0, self); *(s32*)((u8*)self + 0x310) = 1; } }
+// The camera's stack key of a lookup object's value controller (kind 7, UpdateValueCameraController).
+#define CAMERA_KEY_LOOKUP_OBJECT 7
 
-// Removes the camera controller that PushObjectCameraController pushed, if it did.
-// the object's class is not known
-void RemoveObjectCameraController(void* self) { if (*(s32*)((u8*)self + 0x310)) { RemoveCameraControllers(g_camera, 0xB, 7, &g_camera->ctl510, 0, self); *(s32*)((u8*)self + 0x310) = 0; } }
+// Lets the lookup object place the camera (a script call): pushes the camera's value controller
+// for it, once.
+void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, 0, self); self->cameraPushed = 1; } }
 
-void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
+// Gives the camera back: removes the controller PushObjectCameraController pushed, if it did.
+void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, 0, self); self->cameraPushed = 0; } }
 
-// Initialiser of the contact tracker: a collider whose tracked-node record points back to it,
-// with part mode 1 and a set of flag bits.
+// Collider::partMode values (collider.cpp's ExtractContactsByPartMode): a copy of each contact
+// is handed out, or the contact itself.
+#define PART_MODE_COPY 1
+#define PART_MODE_MOVE 4
+
+// Initializer of the contact tracker (class 0x36 slot 0): a collider whose tracked-node record
+// points back to it, handing out copies of its contacts.
 void InitContactTracker(ContactTracker* self)
 {
     InitCollider(self);
     InitTrackedNodes(&self->rec, self);
-    self->partMode = 1;
-    self->flags538 = (self->flags538 & ~0xF000000000ULL) | 0x2000000000ULL;
+    self->partMode = PART_MODE_COPY;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
 }
 
-// Fills the tracker's list of nodes (at most 32): the owner's children of class 0x7E or 0x6E,
-// then the objects found by the tracker's list of keys.
+// Starts the contact tracker (slot 16): fills its list of nodes (FillTrackedNodes).
 void StartContactTracker(ContactTracker* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
 
-// Per-frame update of a contact tracker: collects the objects of kind 0x41 that touch it or its
-// children (with the contact point and normal), then queries a node for each.
-void CollectTouchingObjects(ContactTracker* self, f32 dt) {
-    GathererQuery tmp;
-    ObjectGatherer* p;
+// Per-frame update of a contact tracker (slot 17): holds the gatherers (class 0x41) its body
+// touches with it or its children (the contact's point and normal), then sends each an event.
+void CollectTouchingObjects(ContactTracker* self, f32 dt)
+{
+    ObjectEvent event;
+    ObjectGatherer* gatherer;
     UpdateCollider(self, dt);
     self->count = 0;
-    Collider* owner = self->root03();
-    for (ContactRow03* g = owner->contacts->head; g; g = g->next) {
-        for (BodyContact* it = g->head; it; it = it->next) {
-            s32 side = (owner != it->end[0].body);
-            Collider* near = it->end[side].part;
-            if (IsObjectDescendantOf(near, self)) {
-                ContactEnd03* far = &it->end[1 - side];
-                Collider* o = far->part;
-                if (IsObjectOfKind(o, 0x41)) {
-                    p = (ObjectGatherer*)o; AddGathererContact::Of(self, p, &far->point, &it->normal);
+    Collider* body = self->root03();
+    for (ContactRow* row = body->contacts->head; row; row = row->next) {
+        for (BodyContact* contact = row->head; contact; contact = contact->next) {
+            s32 side = (body != contact->end[0].body);
+            Collider* ownPart = contact->end[side].part;
+            if (IsObjectDescendantOf(ownPart, self)) {
+                ContactEnd* other = &contact->end[1 - side];
+                Collider* otherPart = other->part;
+                if (IsObjectOfKind(otherPart, CLASS_OBJECT_GATHERER)) {
+                    gatherer = (ObjectGatherer*)otherPart;
+                    AddGathererContact::Of(self, gatherer, &other->point, &contact->normal);
                 }
             }
         }
     }
-    FillMemory(&tmp, 0, 0x40);
+    FillMemory(&event, 0, sizeof(event));
     for (s32 i = 0; i < self->count; i++) {
-        HeldContact* s = &self->slots[i];
-        p = (ObjectGatherer*)s->obj;
-        tmp.self = self;
-        tmp.obj = p;
-        tmp.q20 = p->v140;
-        tmp.q30 = p->v150;
-        FindNodeForQuery((NodeQuery*)&tmp, 0, 0);
+        HeldContact* held = &self->slots[i];
+        gatherer = (ObjectGatherer*)held->obj;
+        event.source = self;
+        event.target = gatherer;
+        event.pos = gatherer->worldPos;
+        event.velocity = gatherer->velocity;
+        DeliverObjectEvent(&event, 0, 0);
     }
 }
 
-// Copy of a contact tracker: copies the collider and points the tracked-node record at the
+// Copies a contact tracker (slot 9): the collider, with the tracked-node record pointing at the
 // copy.
-void CopyContactTracker(ContactTracker* self, ContactTracker* src) { CopyCollider(self, src); self->rec.owner = self; }
+void CopyContactTracker(ContactTracker* self, ContactTracker* source) { CopyCollider(self, source); self->rec.owner = self; }
 
+// The contact tracker's transform (slot 36): the placed object's.
 void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf) { ApplyPlacedObjectTransform(self, cam, xf); }
 
-// The tracker's reply to a launch request: OfferTrackedNodeLaunch, giving 1.
-int RequestContactTrackerLaunch(ContactTracker* self, void* source, TrackedNodeOffer* offer) { OfferTrackedNodeLaunch(&self->rec, source, offer); return 1; }
+// Prepares the tracker's hit (slot 71): its tracked nodes' (PrepareTrackedNodeHit), giving 1.
+int PrepareContactTrackerHit(ContactTracker* self, void* source, HitRequest* offer) { PrepareTrackedNodeHit(&self->rec, source, offer); return 1; }
 
+// The tracker's tracked-node record.
 void* GetContactTrackerRecord(void* self) { return &((ContactTracker*)self)->rec; }
 
 // Forgets all the tracker's found nodes.
 void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
 
-// Initialiser of class 0x37: the contact tracker's, one more flag bit and collider anchors
-// (3, 0, 3, 0).
-void InitC37(OverlapTracker* o) {
-    InitContactTracker(o);
-    o->flags538 |= ((u64)0x8000 << 28);
-    SetColliderAnchors(o, 3, 0, 3, 0);
+// The anchor mode both of an overlap tracker's anchors take (SetColliderAnchors).
+#define OVERLAP_TRACKER_ANCHOR_MODE 3
+
+// Initializer of the overlap tracker (class 0x37 slot 0): the contact tracker's, left out of the
+// world's unfiltered queries, with both anchors in mode 3.
+void InitOverlapTracker(OverlapTracker* self)
+{
+    InitContactTracker(self);
+    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    SetColliderAnchors(self, OVERLAP_TRACKER_ANCHOR_MODE, 0, OVERLAP_TRACKER_ANCHOR_MODE, 0);
 }
 
+// UpdateOverlapTracker's frame, a hit request and, over it, the scratch of the pit's tests.
 struct TrackerHit {
     u8 pad00[0x30];
-    u8 span[0x50];
-    s32 f80;
-    s32 f84;
+    u8 span[0x50];          // 0x30: a ColliderSpan's first 0x50 bytes (CollectTreeNodeSpans)
+    s32 spanEntryFace;      // 0x80: the span's entry face, 0 when the edge starts inside
+    s32 spanExitFace;       // 0x84: the span's exit face, 0 when the edge ends inside
     u8 pad88[0x18];
 };
 
-typedef s32 (*TargetHitFn)(Collider* self, s32 kind);
-typedef void (*TargetNotifyFn)(Collider* self, TrackerHit* hit);
-struct FaceRef;
-struct CollisionMesh;
-struct MeshHitEntry;
-struct PooledContact;
-struct OwnerMessage;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out);
-struct TreeNode03;
-
-// Per-frame update of a collider that reacts to the active switched collider overlapping it (part
-// mode 1 or 4): checks that the bounding spheres overlap, then tests the other's mesh or point
-// against its own tree and builds the contacts (sphere-sphere, mesh, or mesh pair). Returns early
-// when nothing touches.
-void UpdateC37(OverlapTracker* self, f32 dt)
+// Per-frame update of the overlap tracker (slot 17): hits the player (the switched collider in
+// play) with its kind when he overlaps it and is not immune. A pit takes him only when he is
+// falling or at rest and wholly inside it; another kind when his center is inside, or a contact
+// between the two exists (sphere and sphere, sphere and mesh, or mesh and mesh).
+void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
 {
     TrackerHit hit;
-    PooledContact* result;
+    BodyContact* contacts;
     UpdateCollider(self, dt);
-    Collider* target = (Collider*)GetActiveSwitchedCollider();
-    if (target == 0) {
+    Collider* player = (Collider*)GetActiveSwitchedCollider();
+    if (player == 0) {
         return;
     }
-    if (self->partMode != 1 && self->partMode != 4) {
+    if (self->partMode != PART_MODE_COPY && self->partMode != PART_MODE_MOVE) {
         return;
     }
-    if (((SwitchedCollider*)target)->desc05()->m4B((SwitchedCollider*)target, self->rec.f04) != 0) {
+    if (((SwitchedCollider*)player)->desc05()->isImmuneToHit((SwitchedCollider*)player, self->rec.hitKind) != 0) {
         return;
     }
-    s32 far = 1;
-    f32 r = self->radius3CC;
-    f32 sum = r + target->radius3CC;
-    Vec4* pos = &target->v140;
-    u128 mine = Vu0::Q(self->v140);
-    u128 gap = Vu0::Sub(mine, Vu0::Q(target->v140));
-    if (!(sum * sum < Vu0::ToFloatMoved(Vu0::Dot(gap, gap)))) {
-        far = 0;
+    // Nothing unless the two bounding spheres meet.
+    s32 apart = 1;
+    f32 radius = self->sphereRadius;
+    f32 reach = radius + player->sphereRadius;
+    Vec4* playerPos = &player->worldPos;
+    u128 ownPos = Vu0::Q(self->worldPos);
+    u128 gap = Vu0::Sub(ownPos, Vu0::Q(player->worldPos));
+    if (!(reach * reach < Vu0::ToFloatMoved(Vu0::Dot(gap, gap)))) {
+        apart = 0;
     }
-    if (far != 0) {
+    if (apart != 0) {
         return;
     }
-    result = 0;
-    if (self->rec.f04 == 5) {
-        if (0.0f < target->v150.z) {
+    contacts = 0;
+    // A pit: it takes only a player falling or at rest wholly inside it (his sphere, or every
+    // edge of his mesh).
+    if (self->rec.hitKind == HIT_KIND_PIT) {
+        if (0.0f < player->velocity.z) {
             return;
         }
-        if (FindPlaneTreeNodeForPoint((Vec4*)pos, self->tree.nodes) == 0) {
+        if (FindPlaneTreeNodeForPoint((Vec4*)playerPos, self->tree.nodes) == 0) {
             return;
         }
-        if ((target->flags538 & ((u64)0x8000 << 25)) != 0) {
-            if (CollectMeshHits(pos, target->radius3CC, (s32)self->tree.count2, (FaceRef*)self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
+        if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.count2, self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
                 return;
             }
         } else {
-            for (s32 i = 0; i < target->meshCopy.edgeCount; i++) {
-                // address arithmetic over a variable index
-                s16* edge = (s16*)((u8*)target->meshCopy.edges + i * 16);
-                Quad16* verts = (Quad16*)target->meshCopy.verts;
-                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge[0]], (Vec4*)&verts[edge[1]], 0, 1, (ColliderSpan*)hit.span) == 0) {
+            for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
+                MeshEdge* edge = player->meshCopy.edges + i;
+                Quad16* verts = (Quad16*)player->meshCopy.verts;
+                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], 0, 1, (ColliderSpan*)hit.span) == 0) {
                     return;
                 }
-                if (hit.f80 != 0) {
+                if (hit.spanEntryFace != 0) {
                     return;
                 }
-                if (hit.f84 != 0) {
+                if (hit.spanExitFace != 0) {
                     return;
                 }
             }
         }
     } else {
+        // Anything else: a player whose center is outside needs a real contact with it.
         s32 inside;
-        if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-            u128 d = Vu0::Sub(Vu0::Q(target->v140), mine);
+        if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+            u128 fromCenter = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
             inside = 1;
-            if (!(Vu0::ToFloat(Vu0::Length(d)) < r)) {
+            if (!(Vu0::ToFloat(Vu0::Length(fromCenter)) < radius)) {
                 inside = 0;
             }
         } else {
-            inside = FindPlaneTreeNodeForPoint((Vec4*)pos, self->tree.nodes);
+            inside = FindPlaneTreeNodeForPoint((Vec4*)playerPos, self->tree.nodes);
         }
         if (inside == 0) {
-            if ((target->flags538 & ((u64)0x8000 << 25)) != 0) {
-                if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-                    AddSphereSphereContact(target, self, &result);
+            if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+                if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+                    AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddMeshContacts(target, target->radius3CC, pos, self, self->tree.count2, (FaceRef*)self->tree.nodes, 0, &result);
+                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.count2, self->tree.nodes, 0, &contacts);
                 }
-            } else if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-                AddMeshContacts(self, self->radius3CC, &self->v140, target, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &result);
+            } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.count2, player->tree.nodes, 0, &contacts);
             } else {
-                FaceRef* nodes = (FaceRef*)self->tree.nodes;
+                FaceTreeNode* nodes = self->tree.nodes;
                 if (nodes != 0) {
-                    CreateMeshPairContacts(target, self, self->tree.count2, nodes, (u8*)nodes, &result);
+                    CreateMeshPairContacts(player, self, self->tree.count2, nodes, nodes, &contacts);
                 }
             }
-            if (result == 0) {
+            if (contacts == 0) {
                 return;
             }
         }
     }
-    InitOwnerMessage((OwnerMessage*)&hit, self->rec.f04, self);
-    OfferTrackedNodeLaunch(&self->rec, (void*)result, (TrackedNodeOffer*)&hit);
-    ((SwitchedCollider*)target)->desc05()->m4C((SwitchedCollider*)target, &hit);
-    FreePooledContactChain((World*)self->world, (BodyContact*)result);
+    // Hit the player with the tracker's kind.
+    InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
+    PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
+    ((SwitchedCollider*)player)->desc05()->applyHit((SwitchedCollider*)player, &hit);
+    FreePooledContactChain((World*)self->world, contacts);
 }
 
-// Initialises the tracked-node record: its owner, f04 = 0 and f08 = 150.
-void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b) { a->owner = b; a->f04 = 0; a->f08 = 150.0f; }
+// Sets up a tracker's record: its owner, a knockback hit kind and f08 = 150.
+void InitTrackedNodes(ContactTrackerRecord* record, ContactTracker* owner) { record->owner = owner; record->hitKind = HIT_KIND_KNOCKBACK; record->f08 = 150.0f; }
 
-// Fills the tracker's node list: the owner's children of class 0x7E or 0x6E, then the objects
-// found by each stored key (AddTrackedNode filters those). Called when the tracker starts.
+// Fills the tracker's node list when it starts: its owner's children that are points or path
+// curves, then the objects its ids name (AddTrackedNode takes those of the accepted classes).
 void FillTrackedNodes(ContactTrackerRecord* self)
 {
-    ListFrame it;
-    BaseObject* n;
+    ListFrame walk;
+    BaseObject* node;
     s32 i;
 
-    BeginListWalk::Of(&it, &self->owner->children);
-    while ((n = NextListed::Of(&it)) != 0) {
-        s32 t = n->desc->id;
-        if (t == 0x7E || t == 0x6E) {
-            if (self->found < 0x20) {
-                self->nodes[self->found++] = n;
+    BeginListWalk::Of(&walk, &self->owner->children);
+    while ((node = NextListed::Of(&walk)) != 0) {
+        s32 classId = node->desc->id;
+        if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
+            if (self->found < TRACKER_CAPACITY) {
+                self->nodes[self->found++] = node;
             }
         }
     }
     for (i = 0; i < self->count; i++) {
-        n = FindFirstObjectById(self->owner->world, 0x104, self->keys[i], self->owner);
-        if (n != 0) {
-            AddTrackedNode(self, n);
+        node = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->keys[i], self->owner);
+        if (node != 0) {
+            AddTrackedNode(self, node);
         }
     }
-    g_activeListFrames = it.prev;
+    g_activeListFrames = walk.prev;
 }
 
-// Launches the player at the best target of a tracked choice: when the choice has candidates it
-// computes the arc (ComputeTargetArc), places the player there with zero velocity and spin and
-// the heading, and sets player state 2/2; otherwise it launches at the target
-// (LaunchPlayerAtTarget).
-void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self)
+// The callback of a hit a tracker or a water body prepared (PrepareTrackedNodeHit): puts the player
+// back at the best of the record's nodes. A record that drops the player sets him down at the
+// end of the arc to it (ComputeTargetArc) with no velocity or spin, turned to his heading, and
+// lets him fall; otherwise he is tossed to it (TossPlayerAtTarget).
+void ReturnPlayerToTrackedNode(TrackedTargetChoice* record, Player* player)
 {
-    TargetLaunchFrame f;
-    ChooseBestTargetCandidate(self, ctx->s94, &ctx->bestTarget, (TargetHit*)f.a, &f.distance);
-    if (ctx->cnt != 0) {
-        ComputeTargetArc(self, (TargetArcSource*)f.a, 0.0f, 0, (Vec4*)f.b, 0);
-        self->desc02()->m1D(self, (Vec4*)f.b);
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
-        BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->heading, (Mat3*)f.c);
-        self->desc02()->m1E(self, (Mat3*)f.c);
-        SetPlayerState(self, 2, 2);
+    TargetLaunchFrame frame;
+    ChooseBestTargetCandidate(player, record->candidateCount, &record->bestTarget, (TargetHit*)frame.target, &frame.distance);
+    if (record->dropsPlayer != 0) {
+        ComputeTargetArc(player, (TargetArcSource*)frame.target, 0.0f, 0, (Vec4*)frame.landing, 0);
+        player->desc02()->setPosition(player, (Vec4*)frame.landing);
+        player->desc02()->setVelocity(player, &g_zeroVector);
+        player->desc02()->setSpin(player, &g_zeroVector);
+        BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, player->heading, (Mat3*)frame.rotation);
+        player->desc02()->setRotation(player, (Mat3*)frame.rotation);
+        SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {
-        LaunchPlayerAtTarget(self, (TargetHit*)f.a, f.distance);
+        TossPlayerAtTarget(player, (TargetHit*)frame.target, frame.distance);
     }
 }
 
-// Fills out with the tracker record, its f04 value and the launch routine
-// (LaunchPlayerAtTrackedNode), and sends the owner script event 2.
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out)
+// Fills in a tracker's hit: its own kind, the record as the callback's context and
+// ReturnPlayerToTrackedNode as the callback; sends the owner its activated event.
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out)
 {
     GetActiveSwitchedCollider();
-    s32 v = self->f04;
-    out->tracker = self;
-    out->f0 = v;
-    out->launch = (void*)LaunchPlayerAtTrackedNode;
-    TriggerScriptEvent(self->owner, 2, 0, 0);
+    s32 kind = self->hitKind;
+    out->context = self;
+    out->kind = kind;
+    out->callback = (void (*)(void))ReturnPlayerToTrackedNode;
+    TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }
 
-// Adds the key entry to the tracker's list of up to 32 keys (resolved by FillTrackedNodes).
-void AddTrackedKey(ContactTrackerRecord* self, s32 entry) { u32 n = self->count; if (n < 32) { self->keys[n] = entry; self->count = n + 1; } }
+// Adds an id to the tracker's list of ids (FillTrackedNodes finds their objects), if it has room.
+void AddTrackedKey(ContactTrackerRecord* self, s32 id) { u32 count = self->count; if (count < TRACKER_CAPACITY) { self->keys[count] = id; self->count = count + 1; } }
 
-// Adds e to the tracker's list of up to 32 nodes when it is one of the six accepted classes
-// (0x7E, 0x6E, 0x76, 0x70, 0x71, 0x81).
-void AddTrackedNode(ContactTrackerRecord* self, BaseObject* e) {
-    if (self->found < 0x20) {
-        if (IsObjectOfKind(e, 0x7E) || IsObjectOfKind(e, 0x6E) || IsObjectOfKind(e, 0x76) ||
-            IsObjectOfKind(e, 0x70) || IsObjectOfKind(e, 0x71) || IsObjectOfKind(e, 0x81)) {
-            self->nodes[self->found++] = e;
+// Adds an object to the tracker's nodes, if it has room and the object is a place the player can
+// be put back at: a point (or a listed point), a path curve (a target vector or a rail) or a hook.
+void AddTrackedNode(ContactTrackerRecord* self, BaseObject* object)
+{
+    if (self->found < TRACKER_CAPACITY) {
+        if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT) || IsObjectOfKind(object, CLASS_HOOK_SPOT) ||
+            IsObjectOfKind(object, CLASS_TARGET_VECTOR) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_LISTED_POINT_OBJECT)) {
+            self->nodes[self->found++] = object;
         }
     }
 }
 
-// Removes the node value from the tracker's list (shifting the rest down), if it is there.
-void RemoveTrackedNode(ContactTrackerRecord* self, s32 value)
+// Removes an object from the tracker's nodes (moving the rest down), if it is there.
+void RemoveTrackedNode(ContactTrackerRecord* self, s32 object)
 {
     s32 i;
+    // The count is unsigned in the record; the walk compares it signed.
     for (i = 0; i < (s32)self->found; i++) {
-        if ((s32)self->nodes[i] == value) {
+        if (self->nodes[i] == (void*)object) {
             break;
         }
     }
     if (i < (s32)self->found) {
-        s32* p = (s32*)&self->nodes[i];
-        CopyMemory(p, p + 1, ((s32)self->found - i - 1) * 4);
+        BaseObject** slot = &self->nodes[i];
+        CopyMemory(slot, slot + 1, ((s32)self->found - i - 1) * sizeof(BaseObject*));
         self->found = (s32)self->found - 1;
     }
 }

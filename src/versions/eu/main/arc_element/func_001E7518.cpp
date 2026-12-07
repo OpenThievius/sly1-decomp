@@ -1,48 +1,41 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: sets the object's state (0 to 3); 69 elements, fields 0x310 further on, tail 0x520 further on.
-struct Elem_1E7518_eu { u8 pad00[0x18]; f32 f18; f32 f1C; f32 f20; f32 f24; f32 f28; };
-struct Obj_1E7518_eu;
-void ApplyArcTarget(Obj_1E7518_eu* self);
-struct Obj_1E7518_eu
-{
-    u8 pad000[0x578];
-    s32 f578;
-    f32 f57C;
-    u8 pad580[0x10];
-    Elem_1E7518_eu elems[69];
-    u8 pad_tail[0x1190 - 0x590 - 69 * 0x2C];
-    f32 f1190;
-};
+#include "pal_screen_element.h"
+// PAL: sets the arc's phase (0 to 3); 69 points, fields 0x310 further on, tail 0x520 further on.
 
-void SetArcPhase(Obj_1E7518_eu* self, s32 mode)
+#define PAL_ARC_POINT_COUNT 69
+
+// Changes the arc's phase and notes when. Growing plays its sound and flares every point (full
+// level, easing toward a faint random target at fixed speeds); shrinking plays its sound; full
+// sets the size to 1; gone sets it to 0 and takes hold of the target.
+void SetArcPhase(PalHeldItemSparkle* self, s32 phase)
 {
-    if (mode == self->f578) {
+    if (phase == self->phase) {
         return;
     }
-    switch (mode) {
-    case 0: {
-        StartSoundEffect(0x8C, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        for (s32 i = 0; i < 69; i++) {
-            Elem_1E7518_eu* e = &self->elems[i];
-            e->f18 = 1.0f;
-            e->f1C = RandomFloatInRange(0.0f, 0.05f);
-            e->f20 = 1.0f;
-            e->f24 = 0.6f;
-            e->f28 = 0.2f;
+    switch (phase) {
+    case ARC_PHASE_GROWING: {
+        StartSoundEffect(ARC_SOUND_GROW, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        for (s32 i = 0; i < PAL_ARC_POINT_COUNT; i++) {
+            SparklePoint* point = &self->pts[i];
+            point->level = 1.0f;
+            point->target = RandomFloatInRange(0.0f, 0.05f);
+            point->rateA = 1.0f;
+            point->rateB = 0.6f;
+            point->rateC = 0.2f;
         }
         break;
     }
-    case 2:
-        StartSoundEffect(0x8D, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case ARC_PHASE_SHRINKING:
+        StartSoundEffect(ARC_SOUND_SHRINK, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
-    case 1:
-        self->f1190 = 1.0f;
+    case ARC_PHASE_FULL:
+        self->size = 1.0f;
         break;
-    case 3:
-        self->f1190 = 0.0f;
+    case ARC_PHASE_GONE:
+        self->size = 0.0f;
         ApplyArcTarget(self);
         break;
     }
-    self->f578 = mode;
-    self->f57C = g_gameClock[4];
+    self->phase = phase;
+    self->phaseSince = g_gameClock.elapsed;
 }

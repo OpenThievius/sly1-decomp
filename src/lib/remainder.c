@@ -1,28 +1,29 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The signed remainder (__moddi3), with the sign of the dividend. One of the toolchain runtime's division files, each its
- * own object in retail with its own table (include/divide.h). C, built by the Linux cc1 of
- * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
- * code. */
+/* The signed remainder (__moddi3 in config/us/libcalls.tsv), with the sign of the dividend. One
+ * of the toolchain runtime's division files, each its own object in retail with its own table
+ * (include/divide.h). C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
+ * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+#include "names.h"
 #include "divide.h"
 
-/* Signed 64-bit remainder (the compiler's __moddi3): the remainder of the magnitudes from
- * divide(), negated when the dividend is negative, so it takes the dividend's sign. */
-s64 func_001FB790(s64 num, s64 den)
+/* Signed 64-bit remainder: the remainder of the magnitudes from divide(), negated when the
+ * dividend is negative, so it takes the dividend's sign. */
+s64 RemainderSigned64(s64 numerator, s64 denominator)
 {
-    int neg = 0;
-    Halves nn, dd;
-    s64 rem;
+    int negative = 0;
+    Halves num, den;
+    u64 remainder;
 
-    nn.all = num;
-    dd.all = den;
-    if (nn.h.hi < 0) {
-        neg = ~neg;
-        nn.all = negate(nn.all);
+    num.all = numerator;
+    den.all = denominator;
+    if (num.h.hi < 0) {
+        negative = ~negative;
+        num.all = negate(num.all);
     }
-    if (dd.h.hi < 0)
-        dd.all = negate(dd.all);
-    divide(nn.all, dd.all, (u64*)&rem);
-    if (neg)
-        rem = negate(rem);
-    return rem;
+    if (den.h.hi < 0)
+        den.all = negate(den.all);
+    divide(num.all, den.all, &remainder);
+    if (negative)
+        remainder = negate(remainder);
+    return remainder;
 }

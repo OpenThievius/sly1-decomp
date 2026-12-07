@@ -9,9 +9,9 @@
 struct PathFollower;
 
 void EmitPathFollowerWheelParticles(PathFollower* self);
-void CountDownPathFollowerLap(PathFollower* self);
+void UseNitro(PathFollower* self);
 void RecordPathFollowerProgress(PathFollower* self);
-void AdvancePathFollowerEntry(PathFollower* self, s32 v);
+void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed );
 void UpdatePathFollowerSound(PathFollower* self, f32 dt);
 
 #endif

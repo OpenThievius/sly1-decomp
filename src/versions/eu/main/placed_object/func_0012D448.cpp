@@ -1,19 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the state byte unsigned (lbu).
-struct Obj_12D448_eu {
-    u8 pad0[0x24];
-    u8 state;
-};
-
-void SetAnimationPlayerPadSelect(Obj_12D448_eu* self, s32 v)
+// PAL compares the state as an unsigned byte.
+void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 on)
 {
-    if (v == self->state) {
+    if (on == (u8)self->padSelect) {
         return;
     }
-    if (v != 0) {
-        AcquirePadSelectFlag((World*)(*(void**)&g_currentWorld));
+    if (on != 0) {
+        AcquirePadSelectFlag(g_currentWorld);
     } else {
-        ReleasePadSelectFlag((World*)(*(void**)&g_currentWorld));
+        ReleasePadSelectFlag(g_currentWorld);
     }
-    self->state = (s8)v;
+    self->padSelect = (s8)on;
 }

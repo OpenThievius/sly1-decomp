@@ -15,13 +15,14 @@ name (tools/symbols.py).
 A function's row is in the table of the source file that holds it (config/us/files.tsv):
 src/main/value.cpp's in config/names/main/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
 in the table of the shared file its own definition under src/versions/eu/ is built in. A global's
-row is in config/names/data.tsv.
+row is in config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
+which no US global is the counterpart of).
 `header` moves each row to its table and sorts every table by symbol, so a row may be added to any
 of them first.
 
 `apply` rewrites the address names of named symbols to their readable names in src/, nonmatching/
 and include/ (or in the files it is given): definitions, prototypes, extern declarations, bodies,
-initialisers. It keeps the markers (INCLUDE_ASM and the others), comments, strings and #include
+initializers. It keeps the markers (INCLUDE_ASM and the others), comments, strings and #include
 lines as they are, changes a file only from the point where it has seen names.h, and reports a
 name that is also another identifier in a file instead of converting it there. It is idempotent,
 and the objects are byte for byte the same. The tools find a definition under either name
@@ -46,10 +47,13 @@ OTHER_TABLE = TABLES / "other.tsv"
 HEADER = ROOT / "include" / "names.h"
 COLUMNS = ["symbol", "name", "evidence"]
 
-SYMBOL = re.compile(r"^(func(_[a-z]+)?|D)_[0-9A-F]{8}$")
+SYMBOL = re.compile(r"^(func|D)(_[a-z]+)?_[0-9A-F]{8}$")
 # A function only one version has (func_eu_XXXXXXXX, tools/version_src.py): its table is the shared
 # file's its own definition is built in, or the one of the closest function before it both have.
 OWN = re.compile(r"^func_([a-z]+)_([0-9A-F]{8})$")
+# A global only one version has (D_eu_XXXXXXXX): its address is the version's, and its row is in
+# data.tsv with the others.
+OWN_DATA = re.compile(r"^D_([a-z]+)_([0-9A-F]{8})$")
 FUNC_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*$")        # PascalCase: RegisterButtonCodes
 DATA_NAME = re.compile(r"^g_[a-z][A-Za-z0-9]*$")      # g_ and camelCase: g_buttonCodes
 # The original developers wrote a Hungarian prefix on every identifier (a pointer p, an array a, a
@@ -185,6 +189,12 @@ def known_functions():
     return {r.split("\t")[0] for r in rows if r} | {name for _, name, _ in own_functions()}
 
 
+def own_keys():
+    """The versions that can have data of their own (D_<key>_XXXXXXXX): those paired with US by a
+    config/<key>/map.tsv."""
+    return {path.parent.name for path in (ROOT / "config").glob("*/map.tsv")}
+
+
 def identifiers_in_sources():
     """{identifier: first file} of every identifier in src/, include/ and nonmatching/ (names.h aside)."""
     found = {}
@@ -202,9 +212,10 @@ def _where(r):
     return "%s:%d" % (r.get("table", "config/names"), r["line"])
 
 
-def problems(rows, functions=None, idents=None, header=None, files=None, own=None):
+def problems(rows, functions=None, idents=None, header=None, files=None, own=None, keys=None):
     """What is wrong with the tables, and with names.h against them: a list of messages."""
     functions = known_functions() if functions is None else functions
+    keys = own_keys() if keys is None else keys
     if files is not None and own is None and any(OWN.match(r["symbol"]) for r in rows):
         own = own_tables(files)
     errs = []
@@ -213,8 +224,11 @@ def problems(rows, functions=None, idents=None, header=None, files=None, own=Non
         where = _where(r)
         sym, name = r["symbol"], r["name"]
         if not SYMBOL.match(sym):
-            errs.append("%s: %s is not an address name (func_XXXXXXXX, func_eu_XXXXXXXX or D_XXXXXXXX)"
-                        % (where, sym))
+            errs.append("%s: %s is not an address name (func_XXXXXXXX, func_eu_XXXXXXXX, D_XXXXXXXX or "
+                        "D_eu_XXXXXXXX)" % (where, sym))
+        elif OWN_DATA.match(sym) and OWN_DATA.match(sym).group(1) not in keys:
+            errs.append("%s: %s does not name a version with data of its own (%s)"
+                        % (where, sym, ", ".join(sorted(keys)) or "none"))
         elif OWN.match(sym) and sym not in functions:
             errs.append("%s: %s is not a function only that version has (config/%s/map.tsv)"
                         % (where, sym, OWN.match(sym).group(1)))

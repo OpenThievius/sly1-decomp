@@ -32,7 +32,7 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 }
 
 // The same with a's rows loaded once as values (Vu0::RotateRows), and the last row's two
-// stores as one chained assignment (func_00128150, func_00128E88's first product).
+// stores as one chained assignment (TransformRotationBetweenFrames, ApplyObjectFrameOffsetToPose's first product).
 static inline void MulRotationRows(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -51,7 +51,7 @@ static inline void MulRotationRows(Mat3* out, const Mat3& a, const Mat3& b)
     *out = r;
 }
 
-// The same with each row's two stores in the other order (func_00128E88's second product).
+// The same with each row's two stores in the other order (ApplyObjectFrameOffsetToPose's second product).
 static inline void MulRotationRowsX(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -73,7 +73,7 @@ static inline void MulRotationRowsX(Mat3* out, const Mat3& a, const Mat3& b)
 // loaded at b's offset from the object and the other two at 0x10 and 0x20 from that register
 // (`lqc2 0xD0(s0); addiu v0, s0, 0xD0; lqc2 0x10(v0)`), each after the stores of the row before.
 // Q's reference parameter is a pseudo of its own, whose address CSE folds into the object's
-// offset; an address written in the load stays as it is (func_001225D0, GetPlacedObjectRotationAt).
+// offset; an address written in the load stays as it is (GetPlacedObjectRotationAt).
 static inline void MulRotationRowsIndexed(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -113,7 +113,7 @@ static inline void MulRotationRowsXIndexed(Mat3* out, const Mat3& a, const Mat3&
 
 // MulRotationRowsIndexed into an object's own matrix, written through the object (o->rot = r):
 // the result rows are stored at the object's offset, where a Mat3* to the matrix stores them
-// through a register of its own (func_00125440, MovePlacedObject; func_001B8148).
+// through a register of its own (MovePlacedObject; ApplyColliderPendingImpulseHalfStep).
 template <class O> static inline void MulRotationIntoRot(O* o, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -154,7 +154,7 @@ template <class O> static inline void MulRotationIntoRotX(O* o, const Mat3& a, c
 }
 
 // The product with a's rows as values, written straight into out's rows (no matrix local), each
-// result row stored to its vector local and to out's row: the first product of func_001A0DF0
+// result row stored to its vector local and to out's row: the first product of DrawCameraSpaceEffect
 // (DrawCameraSpaceEffect), whose frame has no third matrix for it.
 static inline void MulRotationRowsInto(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -171,7 +171,7 @@ static inline void MulRotationRowsInto(Mat3* out, const Mat3& a, const Mat3& b)
 }
 
 // MulRotationRowsInto with b's rows read by index (MulRotationRowsIndexed) and each row stored
-// to its vector local before out's row (func_001A0DF0's second product).
+// to its vector local before out's row (DrawCameraSpaceEffect's second product).
 static inline void MulRotationRowsIntoIndexed(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -225,7 +225,7 @@ static inline void SetRows(Mat3& m, const s128& x, const s128& y, const s128& z)
 }
 
 // The product a b with a's rows loaded once as values and the three result rows put in the
-// matrix local by SetRows, then copied to out (GetIdentityPoseRotation, func_00122B30).
+// matrix local by SetRows, then copied to out (GetIdentityPoseRotation).
 static inline void MulRotationSetRows(Mat3* out, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
@@ -254,7 +254,7 @@ static inline void SetRowsFrom(Mat3& m, const u128& x, const u128& y, const u128
 // alive together; each is stored before its row of r, as retail's last row shows (the slot's
 // store and r's tie at the block's end, and the earlier insn goes first). b's rows as structure
 // members never wait for the slots' stores (fixed_scalar_and_varying_struct_p), only for r's
-// (func_00172078, OrientPlayerSpinPart's second product; docs/TOOLCHAIN.md, "A rotation
+// (OrientPlayerSpinPart's second product; docs/TOOLCHAIN.md, "A rotation
 // product's last two stores").
 static inline void MulRotationCopiedVia(Mat3* out, Mat3& r, const Mat3& a, const Mat3& b)
 {
@@ -268,7 +268,7 @@ static inline void MulRotationCopiedVia(Mat3* out, Mat3& r, const Mat3& a, const
 }
 
 // MulRotationCopiedVia with the matrix local its own (UpdateFrameCameraController,
-// func_0014A8F8; func_001721B0's spin part).
+// UpdateFrameCameraController; BlendPlayerPose's spin part).
 static inline void MulRotationCopied(Mat3* out, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
@@ -282,7 +282,7 @@ static inline void MulRotationCopied(Mat3* out, const Mat3& a, const Mat3& b)
 }
 
 // The product a b with the three rows computed first and then set into out by SetRowsFrom
-// through their casts' copies, three slots of the one call (func_00172078's first product).
+// through their casts' copies, three slots of the one call (OrientPlayerSpinPart's first product).
 static inline void MulRotationThenCopy(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;

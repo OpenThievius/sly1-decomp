@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BufferedStream;
 struct CameraController;
 struct CameraPlacement;
 struct OnOffCameraController;
@@ -17,32 +18,32 @@ struct WorldKeyBlock;
 struct WorldLoadRequest;
 
 void* GetOnOffObjectBlock(OnOffObject* self);
-void BlendOnOffCameraPoint(void* block, CameraPlacement* eye, Vec4* out, OnOffObject* object);
+void BlendOnOffCameraPoint(void* block, CameraPlacement* placement, Vec4* out, OnOffObject* object);
 void InitOnOffObject(OnOffObject* self);
 void UnregisterOnOffObject(OnOffObject* self);
-void LoadOnOffObject(OnOffObject* self, void* a1);
+void LoadOnOffObject(OnOffObject* self, BufferedStream* stream);
 void StartOnOffObject(OnOffObject* self);
 void SetOnOffObjectState(void* selfv, s32 state);
 void SetOnOffObjectForcedState(void* selfv, s32 value);
-void UpdateOnOffObjectState(OnOffObject* self, s32 unused1, s32 unused2);
+void UpdateOnOffObjectState(OnOffObject* self, s32 ignoredA, s32 ignoredB);
 void UpdateOnOffObject(OnOffObject* self, f32 dt);
-void DrawOnOffObject(OnOffObject* self, void* arg1, void* arg2);
-void SetOnOffObjectFrozen(OnOffObject* self, s32 p);
+void DrawOnOffObject(OnOffObject* self, void* camera, void* matrix);
+void SetOnOffObjectFrozen(OnOffObject* self, s32 frozen);
 void SetOnOffObjectBlockValue(OnOffObject* self, f32 value);
 void PlaceOnOffCameraFrame(OnOffObject* self, Vec4* eye, Vec4* out, Vec4* dir);
 void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32* poly, f32* range, s32 mode, Vec4* out);
 void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* object);
 void DeactivateOnOffCameraController(OnOffCameraController* self);
-void NoteOnOffCameraControllerPushed(OnOffCameraController* self, s32 arg);
-void NoteOnOffCameraControllerRemoved(OnOffCameraController* self, s32 arg);
-void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* eye);
-void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* eye, PadRecord* pad, f32 dt);
+void NoteOnOffCameraControllerPushed(OnOffCameraController* self, s32 ignored);
+void NoteOnOffCameraControllerRemoved(OnOffCameraController* self, s32 ignored);
+void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* placement);
+void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center);
-f32 GetSpanCandidateValue(void* a0, void* a1, void* a2, SpanCandidate* a3);
-void FindFreeOnOffCameraAngle(CameraController* self, Vec4* p, Vec4* q, Vec4* out);
-void ReadMeshTables(void* stream, void* nOut, void* pointsOut, void* mOut, void* linksOut);
-void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 a2, s32 a3, s32 flags);
+f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate);
+void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
+void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut);
+void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
-void RequestWorldLoadByMode(s32 mode);
+void ReloadLevel(s32 mode);
 
 #endif

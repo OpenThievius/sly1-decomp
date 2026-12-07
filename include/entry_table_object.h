@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x64 (descriptor D_0021EF88, 0x340 bytes), a placed object with a table of up to
+// Class 0x64 (descriptor g_entryTableObjectClass, 0x340 bytes), a placed object with a table of up to
 // sixteen entries and seven tuning values. Written for this project from what retail's code
 // does (config/us/classes.tsv).
 //
@@ -11,20 +11,22 @@
 #include "placed_object.h"
 struct BufferedStream;
 
-// 0x64: func_0016DD10 sets the tuning values; func_0016DD90 loads the table (the entries
-// func_0015A4F0 finds for the object, at most 0x10 of them) after the common load.
+// 0x64: InitEntryTableObject sets the tuning values; LoadEntryTable loads the table (the entries
+// GatherObjectsById finds for the object, at most 0x10 of them) after the common load.
 struct EntryTableObject : PlacedObject {
-    u8 entries[0x310 - 0x2D0];  // 0x2D0: sixteen 32-bit entries
+    u8 entries[0x310 - 0x2D0]; // 0x2D0: sixteen 32-bit entries
     s32 entryCount;         // 0x310: how many were found (at most 0x10)
-    s32 mode314;            // 0x314: 0 picks the entry nearest to the active collider, 1 a random one (func_0016DE20)
-    s32 mode318;            // 0x318: 0, 1 or other: which state the follower goes to (func_0016DAC0)
-    f32 tune31C;            // 0x31C
-    f32 tune320;            // 0x320
-    f32 tune324;            // 0x324
-    f32 tune328;            // 0x328
-    f32 tune32C;            // 0x32C
-    f32 tune330;            // 0x330
-    f32 tune334;            // 0x334
+    s32 pickMode;           // 0x314: 0 picks the entry nearest to the active collider, 1 a random one (ChooseEntryTableObject)
+    s32 followerMode;       // 0x318: 0, 1 or other: which state the follower goes to (SetTargetFollowerMode); also the
+                            // launch pool's entry a target follower picks (SetFollowedObject)
+    // The launch tuning a target follower that follows it reads (LaunchPoolItemAtTarget):
+    f32 launchInterval;     // 0x31C: 2.25, the delay before the next launch
+    f32 flightTime;         // 0x320: 2, how long a launched item takes to reach the target
+    f32 speedChangeFraction; // 0x324: 0.8, the fraction of the flight over which a glider's speed changes
+    f32 endSpeedRatio;      // 0x328: 4, a glider's end speed over its initial speed
+    f32 launchAngle;        // 0x32C: 0.5, the angle of a ballistic launch
+    f32 launchSpeed;        // 0x330: 1000, the speed along Z a timed shot (class 0x3E) is launched at
+    f32 dropSpeed;          // 0x334: 2000, the speed down Z a timed shot keeps (its v700) [inference: the name]
     u8 pad338[0x340 - 0x338];
 };
 
@@ -32,7 +34,7 @@ typedef char check_EntryTableObject[sizeof(EntryTableObject) == 0x340 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitEntryTableObject(EntryTableObject* self);                       // 0x64 slot 0
-void LoadEntryTable(EntryTableObject* self, BufferedStream* stream);                       // 0x64 slot 10
-void StartEntryTableObject(EntryTableObject* self);                       // 0x64 slot 16
+void LoadEntryTable(EntryTableObject* self, BufferedStream* stream);     // 0x64 slot 10
+void StartEntryTableObject(EntryTableObject* self);                      // 0x64 slot 16
 
 #endif

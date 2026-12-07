@@ -12,26 +12,26 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x);
  * unless the error mode is -1. */
 f32 ArctangentOfRatio(f32 y, f32 x)
 {
-    MathError e;
+    MathError report;
     f32 value = ArctangentOfRatioKernel(y, x);
 
-    if (g_mathErrorMode == -1 || IsNotANumber(x) || IsNotANumber(y)) {
+    if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x) || IsNotANumber(y)) {
         return value;
     }
     if (x == 0.0f && y == 0.0f) {
-        e.firstArg = (double)y;
-        e.secondArg = (double)x;
-        e.kind = 1;
-        e.function = "atan2f";
-        e.result = 0.0;
-        e.errorCode = 0;
-        if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
-            *GetErrorNumberAddress() = 0x21;
+        report.firstArg = (double)y;
+        report.secondArg = (double)x;
+        report.kind = MATH_ERROR_DOMAIN;
+        report.function = "atan2f";
+        report.result = 0.0;
+        report.errorCode = 0;
+        if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&report)) {
+            *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (report.errorCode != 0) {
+            *GetErrorNumberAddress() = report.errorCode;
         }
-        return (f32)e.result;
+        return (f32)report.result;
     }
     return value;
 }

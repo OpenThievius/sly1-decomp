@@ -5,6 +5,13 @@
 #include "common.h"
 #include "float_bits.h"
 
+f32 AbsoluteValue(f32 x);
+
+/* 2^-28: below it tan x is x. */
+#define TANGENT_TINY_BITS 0x31800000
+/* About 0.6744: above it tan x comes from tan(pi/4 - x). */
+#define TANGENT_FOLD_BITS 0x3F2CA13F
+
 static const f32 g_one = 1.0f;
 static const f32 g_quarterPiHead = 7.8539812565e-01f;
 static const f32 g_quarterPiTail = 3.7748947079e-08f;
@@ -15,8 +22,6 @@ static const f32 g_tanCoefficients[] = {
     2.5907305826e-05f,
 };
 
-f32 AbsoluteValue(f32 x);
-
 /* Tangent of x + y for |x| up to about pi/4 (sign = 1), or minus the reciprocal for the odd
  * quadrants (sign = -1), from a polynomial of degree 13 in x squared. */
 f32 TangentKernel(f32 x, f32 y, s32 sign)
@@ -25,8 +30,9 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
     f32 x2, x4, poly, polyOdd, x3, negRecip, recipHead;
 
     FLOAT_TO_BITS(bits, x);
-    magnitude = bits & 0x7FFFFFFF;
-    if (magnitude <= 0x317FFFFF) {
+    magnitude = bits & FLOAT_ABS_MASK;
+    /* Tiny x: tan x is x (or -1 / x). */
+    if (magnitude < TANGENT_TINY_BITS) {
         if ((s32)x == 0) {
             if ((magnitude | (sign + 1)) == 0) {
                 return g_one / AbsoluteValue(x);
@@ -37,7 +43,7 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
             return x;
         }
     }
-    if (magnitude > 0x3F2CA13F) {
+    if (magnitude > TANGENT_FOLD_BITS) {
         if (bits < 0) {
             x = -x;
             y = -y;
@@ -47,6 +53,7 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
         x = x2 + x4;
         y = 0.0f;
     }
+    /* The odd polynomial in x, its even and odd terms in x^4 summed apart. */
     x2 = x * x;
     x4 = x2 * x2;
     poly = g_tanCoefficients[1] + x4 * (g_tanCoefficients[3] + x4 * (g_tanCoefficients[5] + x4 * (g_tanCoefficients[7] + x4 * (g_tanCoefficients[9] + x4 * g_tanCoefficients[11]))));
@@ -54,8 +61,10 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
     x3 = x2 * x;
     poly = y + x2 * (x3 * (poly + polyOdd) + y);
     poly += g_tanCoefficients[0] * x3;
+    /* Above 0.6744: tan from tan(pi/4 - x); otherwise the result, or minus its
+     * reciprocal with a split head for accuracy. */
     x4 = x + poly;
-    if (magnitude > 0x3F2CA13F) {
+    if (magnitude > TANGENT_FOLD_BITS) {
         polyOdd = (f32)sign;
         return (f32)(1 - ((bits >> 30) & 2)) * (polyOdd - 2.0f * (x - (x4 * x4 / (x4 + polyOdd) - poly)));
     }
@@ -63,11 +72,11 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
         return x4;
     }
     FLOAT_TO_BITS(chopBits, x4);
-    BITS_TO_FLOAT(x2, chopBits & 0xFFFFF000);
+    BITS_TO_FLOAT(x2, chopBits & FLOAT_HIGH_HALF_MASK);
     polyOdd = poly - (x2 - x);
     negRecip = -g_one / x4;
     FLOAT_TO_BITS(chopBits, negRecip);
-    BITS_TO_FLOAT(recipHead, chopBits & 0xFFFFF000);
+    BITS_TO_FLOAT(recipHead, chopBits & FLOAT_HIGH_HALF_MASK);
     x3 = g_one + recipHead * x2;
     return recipHead + negRecip * (x3 + recipHead * polyOdd);
 }

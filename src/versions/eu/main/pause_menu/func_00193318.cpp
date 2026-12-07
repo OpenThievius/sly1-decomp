@@ -1,44 +1,39 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: draws the 620-wide HUD bar (two coloured segments) with PAL's own constants.
-void DrawLoadProgressBar(LoadProgress* o)
+// PAL: the loading bar (DrawLoadProgressBar) at PAL's own screen row and row scale (54/59); the
+// part loaded in the bar color, the rest in the color of the current stall count.
+#define PAL_LOAD_BAR_ROW 471.037048f        // the bar's row before the row scale
+#define PAL_LOAD_BAR_ROW_SCALE 0.915254235f // PAL's row scale
+#define PAL_LOAD_BAR_HEIGHT 5.49152565f     // 6 rows at that scale
+#define PAL_LOAD_BAR_TOP (TruncateFloat(PAL_LOAD_BAR_ROW) * PAL_LOAD_BAR_ROW_SCALE)
+void DrawLoadProgressBar(LoadProgress* progress)
 {
-    BarPacket buf;
-    s32 n1;
-    s32 n2;
-    BarColor c;
+    BarPacket packet;
+    s32 barWidth;
+    s32 loadedWidth;
+    BarColor restColor;
 
-    n1 = (s32)((f32)o->total * 620.0f / (f32)o->scale);
-    n2 = (s32)((f32)n1 * (f32)(o->total - o->current) / (f32)o->total);
-    InitGifPacket(&buf.f);
-    UsePacketBufferMemory(&buf.f, 0x40, &buf);
-    BeginDmaTag(&buf.f);
-    {
-        u8 r = o->barColor.r;
-        u8 g = o->barColor.g;
-        u8 b = o->barColor.b;
-        f32 y = TruncateFloat(471.037048f) * 0.915254235f;
-        f32 z = (f32)(n2 + 10);
-        WriteColoredSpritePacket(r, g, b, 255, 10.0f, y, z, TruncateFloat(471.037048f) * 0.915254235f + 5.49152565f, &buf.f);
-    }
-    if (o->stalls <= 0) {
-        c = o->color0;
-    } else if (o->stalls == 1) {
-        c = o->color1;
+    // The whole bar's width (310 pixels for the first count) and the loaded part's.
+    barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
+    loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
+    InitGifPacket(&packet.f);
+    UsePacketBufferMemory(&packet.f, 0x40, &packet);
+    BeginDmaTag(&packet.f);
+    // The loaded part, from the left edge.
+    WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
+                             PAL_LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), PAL_LOAD_BAR_TOP + PAL_LOAD_BAR_HEIGHT, &packet.f);
+    // The part still to load turns from color0 to color1 to color2 while the count stalls.
+    if (progress->stalls <= 0) {
+        restColor = progress->color0;
+    } else if (progress->stalls == 1) {
+        restColor = progress->color1;
     } else {
-        c = o->color2;
+        restColor = progress->color2;
     }
-    {
-        u8 r = c.r;
-        u8 g = c.g;
-        u8 b = c.b;
-        f32 x = (f32)(n2 + 10);
-        f32 y = TruncateFloat(471.037048f) * 0.915254235f;
-        f32 z = (f32)(n1 + 10);
-        WriteColoredSpritePacket(r, g, b, 255, x, y, z, TruncateFloat(471.037048f) * 0.915254235f + 5.49152565f, &buf.f);
-    }
-    EndGifPacket(&buf.f);
-    AddDmaEndTag(&buf.f);
-    CloseDmaTag(&buf.f);
-    DetachPacketBuffer(&buf.f, 0, 0);
-    SendPacketToBothBuffers(&buf);
+    WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
+                             PAL_LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), PAL_LOAD_BAR_TOP + PAL_LOAD_BAR_HEIGHT, &packet.f);
+    EndGifPacket(&packet.f);
+    AddDmaEndTag(&packet.f);
+    CloseDmaTag(&packet.f);
+    DetachPacketBuffer(&packet.f, 0, 0);
+    SendPacketToBothBuffers(&packet);
 }

@@ -1,88 +1,76 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: f250, p260 and f264 sit 784 (0x310) bytes further on than in US; from f2D0 on nothing moves.
-struct Obj_16B580_eu {
-    u8 pad0[0x2D0];
-    s32 f2D0;
-    s32 f2D4;
-    f32 f2D8;
-    u8 pad2DC[4];
-    StateWalker* f2E0;
-    u8 pad2E4[0x308 - 0x2E4];
-    void* f308;
-    u8 pad30C[0x33C - 0x30C];
-    void* f33C;
-    u8 pad340[0x250 + 0x310 - 0x340];
-    s32 f250;
-    u8 pad254[0xC];
-    Obj_16B580_eu* p260;
-    s32 f264;
-};
+#include "pal_screen_element.h"
+// Input of the selection caption (HandleSelectionCaptionInput in selection_menus.cpp). PAL: the
+// caption's mode, object and sound sit 0x310 further on than in US (PalObjectScreenCaption), as do
+// the movie selector's and the map screen list's; the object's own fields do not move.
 
-void ShowCurrentObjectCaptions(Obj_16B580_eu* o);
-void ConfirmCurrentObjectChoice(Obj_16B580_eu* o);
-void MoveCurrentObjectChoice(Obj_16B580_eu* o, PadRecord* a);
-
-void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
+void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
 {
-    if (self->p260 == 0) {
+    if (self->node == 0) {
         return;
     }
-    if (self->p260->f2E0 == 0) {
+    if (self->node->walkers[0].walker == 0) {
         return;
     }
-    if (self->f264 != 0) {
+    // Keep the voice stream fed while it plays.
+    if (self->sound != 0) {
         if (CheckStreamVoicePending() != 0) {
             PollIopCommands();
         }
-        self->f264 = HasStreamVoice();
+        self->sound = HasStreamVoice();
     }
-    if (D_00272420 != 0) {
+    if (g_letterboxMode != 0) {
         return;
     }
     if (g_activeStepSequence != 0) {
         return;
     }
-    self = self->p260;
-    StateWalker* p = self->f2E0;
-    if (self->f308 != 0) {
-        if (self->f308 == self->f33C) {
-            StartMemoryCardSave((MemoryCard*)g_memoryCard);
+    // A pending step sequence starts first (saving to the memory card for the first one).
+    CurrentPlacedObject* hideout = self->node;
+    StateWalker* walker = hideout->walkers[0].walker;
+    if (hideout->pendingSequence != 0) {
+        if (hideout->pendingSequence == hideout->sequences[0]) {
+            StartMemoryCardSave(&g_memoryCard);
         }
-        ChooseStepSequenceState((StepSequence*)self->f308);
-        self->f308 = 0;
+        ChooseStepSequenceState((StepSequence*)hideout->pendingSequence);
+        hideout->pendingSequence = 0;
     }
-    ShowCurrentObjectCaptions(self);
-    f32 delay = 0.3f;
-    if (self->f2D4 == 1 && (p->currentEntry == p->index || delay <= g_gameTime[0] - self->f2D8)) {
-        s32 idx = self->f2D0;
-        if (idx == 0) {
-            Obj_16B580_eu* g = (Obj_16B580_eu*)&g_gridSelector;
-            if (g->f250 != 0) {
+    ShowCurrentObjectCaptions(hideout);
+    // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's level
+    // list otherwise.
+    f32 arriveTimeout = 0.3f;
+    if (hideout->keyIndex == CHOICE_KEY_CONFIRMED
+        && (walker->currentEntry == walker->index || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
+        s32 choice = hideout->choice;
+        if (choice == CHOICE_MOVIES) {
+            if (((PalMovieSelector*)&g_movieSelector)->mode != 0) {
                 return;
             }
-            PushStackElement(&g_elementStack, &g_gridSelector);
+            PushStackElement(&g_elementStack, &g_movieSelector);
             return;
         }
-        Obj_16B580_eu* g = (Obj_16B580_eu*)&g_mapScreenList;
-        if (g->f250 != 0) {
+        PalWarpPageList* list = (PalWarpPageList*)&g_mapScreenList;
+        if (list->mode != 0) {
             return;
         }
-        g->p260 = *(Obj_16B580_eu**)((u8*)&g_mapScreenList + idx * 4 + 0x264 + 0x310);
+        list->current = list->nodes[choice];
         PushStackElement(&g_elementStack, &g_mapScreenList);
         return;
     }
-    if (p->currentEntry != p->index) {
+    // Arrived: the pause menu, confirming the choice, or moving it.
+    if (walker->currentEntry != walker->index) {
         return;
     }
-    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
-        ClearPadPressedBits(arg, 0x800);
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x17);
+    if ((pad->flags & PAD_BUTTON_START)
+        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, PAD_BUTTON_START);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((arg->flags & 0x140) != 0) {
-        ClearPadPressedBits(arg, 0x140);
-        ConfirmCurrentObjectChoice(self);
+    if ((pad->flags & SELECTION_CONFIRM_BUTTONS) != 0) {
+        ClearPadPressedBits(pad, SELECTION_CONFIRM_BUTTONS);
+        ConfirmCurrentObjectChoice(hideout);
         return;
     }
-    MoveCurrentObjectChoice(self, arg);
+    MoveCurrentObjectChoice(hideout, pad);
 }

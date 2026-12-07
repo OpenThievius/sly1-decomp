@@ -2,10 +2,10 @@ symbol	name	evidence
 func_0019E040	AcquireEffectOwner	takes the first free object from the world's list at +0x1B38 (advancing it through +0x564), stores its flag word at 0x550, runs its slot 2, and with flag 0 caches it at +0x1B3C and returns that one on later calls
 func_0019E0B8	InitEffectOwner	slot 0 of class 0x1E: runs the collider set-up func_001B7968, makes the list at +0x558 (the effect list) with func_00152438 and sets its flag bits
 func_0019E158	CopyEffectOwnerMargin	stores the source record's float at +0x1E8 in the effect owner's +0x554, the margin MoveEffectsAndBounds adds to its box (effect_spawner's spawners call it)
-func_0019E168	ReleaseEffectOwner	slot 11 of class 0x1E: removes every effect of the list at +0x558 with RemoveEffect, pushes itself back on the world's free list at +0x1B38 and clears the cache at +0x1B3C
+func_0019E168	ReleaseEffectOwner	slot 7 (unregisterFromWorld) of class 0x1E: removes every effect of the list at +0x558 with RemoveEffect, pushes itself back on the world's free list at +0x1B38 and clears the cache at +0x1B3C
 func_0019E220	MoveEffectsAndBounds	slot 0x7C of class 0x1E: runs slot 3 (motion) of every started effect of the list at +0x558 and grows the box at +0x420/+0x430 over each effect's two points, then widens it by +0x554
 func_0019E418	KeepEffectOwnerBounds	slot 0xD8 of class 0x1E (the bounds update other classes fill, UpdateColliderBounds): empty, as MoveEffectsAndBounds already keeps the box
-func_0019E420	UpdateEffectOwner	slot 21 of class 0x1E: for each effect on +0x558 that has started runs its slot 4 with the time step, then calls slot 3 when the list is empty (or flag set) and otherwise CollideEffects
+func_0019E420	UpdateEffectOwner	slot 17 (update) of class 0x1E: for each effect on +0x558 that has started runs its slot 4 with the time step, then calls slot 3 when the list is empty (or flag set) and otherwise CollideEffects
 func_0019E558	CollideEffects	for each contact of the owner, tests every effect of +0x558 against the other body's parts with func_00141C90 and calls the effect's slot 7 with each hit that has weight
 func_0019E848	DrawEffects	slot 0xA4 of class 0x1E (the draw slot): runs slot 5 (draw) of every effect of the list at +0x558 whose start time has come
 func_0019E908	GetEffectKindTable	switch on the effect kind returning one of the 27 tables D_00219C20..D_00219F60 (no kind 1), 0 for other kinds; CreateEffect stores the result at +0
@@ -81,7 +81,7 @@ func_001A2B18	IsEffectAimCandidate	the filter AimEffectAtNearestObject passes to
 func_001A2B48	AimEffectAtNearestObject	slot 1 of the kind-22 table D_00219EC0: finds the nearest object in front of the source (FindNearestSpanObject with IsEffectAimCandidate) and turns the effect's velocity towards it
 func_001A2D30	PlaceEffectAtSource	slot 1 of the kind-23 table D_00219EE0: converts the source's point at +0x20 to the world for the effect's place, clears drag and spin damping and copies the source's +0x1F4 and +0x1F0
 func_001A2D88	DrawStreakedEffect	slot 5 of the kind-23 table: draws a streak from +0x90 to +0x80 with the world's template slot 11 (func_001268B8), then the effect itself with DrawEffectAt
-func_001A2E68	HandleStreakedEffectImpact	slot 7 (contact) of the kind-23 table: looks the hit point up in the other object (FindNodeForQuery) and on a hit throws it with a random turn and removes the effect
+func_001A2E68	HandleStreakedEffectImpact	slot 7 (contact) of the kind-23 table: sends the object it hit an event of ATTACK_KIND_PROJECTILE (DeliverObjectEvent) and on a hit throws it with a random turn and removes the effect
 func_001A3008	RandomizeEffectSpin	slot 1 of the kind-24 table D_00219F00: random spin rates in +0x120 and +0x128 from D_0026B6F0 and a random size from D_0026B700
 func_001A3128	HandleEffectContactUnlessKind6	slot 7 (contact) of the kind-24 table: ignores an owner of kind 6, else HandleEffectContact
 func_001A31A0	DrawSpinningEffect	slot 5 of the kind-24 table: turns the placement by the rates of RandomizeEffectSpin and draws it with DrawEffectAt

@@ -1,35 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
-// BROKEN, checked 2026-11-01
-// Still differs: Builds key/record, calls helpers and virtual slot 8; only the delay-slot order of move a0,sp / move a1,v0 before the call to func_eu_001E3050 differs.
-// Looks up a record and a text by two keys, builds two local buffers from them, and passes the first to the object's virtual at slot 8.
-struct Game_eu_1AE6D0;
-extern Game_eu_1AE6D0* D_eu_002636F0;
-extern char D_eu_0024E2E0[];
-
-struct Frame_eu_1ADE38 {
-    u8 first[0x100];
-    u8 second[0x40];
+#include "pal_screen_element.h"
+// Only in PAL (US SetElementTextFromEntry): looks up a level's record and name by its episode and
+// level, builds the 16-bit name followed by a space and the glyphs of its goals, if any, and
+// passes it to the element's setText (slot 8).
+// The two buffers the text is built in.
+struct LevelEntryText {
+    u16 name[0x80];             // 0x00: the level's name, then the glyphs
+    char glyphs[0x40];          // 0x100: the goals' glyphs (FormatFlagGlyphs)
 };
 
 void* CopyWideString(void* out, const void* v);
-void FormatFlagGlyphs(void* a, u8* rec, s32 c);
+void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas);
 extern "C" s32 GetStringLength(const char* s);
-void AppendStringToWide(void* a, const void* b);
+void AppendStringToWide(void* dest, const void* src);
 
-void SetElementWideTextFromEntry(void* self, s32 a1, s32 a2)
+void SetElementWideTextFromEntry(PalScreenElement* self, s32 episode, s32 level)
 {
-    Frame_eu_1ADE38 f;
-    s32 key = (a1 << 8) | a2;
-    u8* rec = ((u8*)D_eu_002636F0 + (a1 * 0x44C + 0x10)) + a2 * 0x78;
-    s32 s2 = GetEntryFlags(key);
-    char* name = GetEntryName(key);
-    CopyWideString(f.first, name);
-    u8* text = f.second;
-    FormatFlagGlyphs(text, rec, s2);
-    if (GetStringLength((const char*)text) != 0) {
-        AppendStringToWide(f.first, D_eu_0024E2E0);
-        AppendStringToWide(f.first, text);
+    LevelEntryText buffers;
+    s32 levelId = (episode << 8) | level;
+    LevelRecord* record = &g_saveData->episodes[episode].levels[level];
+    u32 levelHas = GetLevelFlags(levelId);
+    CopyWideString(buffers.name, GetLevelName(levelId));
+    char* glyphs = buffers.glyphs;
+    FormatFlagGlyphs(glyphs, record, levelHas);
+    if (GetStringLength(glyphs) != 0) {
+        AppendStringToWide(buffers.name, " ");
+        AppendStringToWide(buffers.name, glyphs);
     }
-    void** vt = *(void***)self;
-    ((void (*)(void*, void*))vt[8])(self, f.first);
+    self->vt->setText((ScreenElement*)self, (const char*)buffers.name);
 }

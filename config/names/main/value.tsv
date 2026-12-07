@@ -5,10 +5,6 @@ func_0011AF28	NewScriptValueNode	takes a 0xC-byte node from the pool D_0025C250,
 func_0011AF78	DestroyScriptValueNode	the node pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
 func_0011AF98	CopyScriptValueRecord	copies the five words of a tag 0x1F record, using a given first word unless it is 0
 func_0011AFC8	NewScriptValueRecord	takes a 0x14-byte record from the pool D_0025C2B0 and clears it
-func_0011B008	InitScriptValue	constructor: sets the tag to -1 and returns the value
-func_0011B018	CopyConstructScriptValue	copy constructor: takes a reference on the source's payload, then copies tag and word
-func_0011B060	DestroyScriptValue	destructor: releases the payload and, when bit 0 of the flags is set, deletes the value with func_0018D778
-func_0011B0A8	AssignScriptValue	assignment: references the source's payload, releases the old one and copies tag and word
 func_0011B0F8	AreScriptValuesEqual	0 when the tags differ; then compares by tag: float equality (0x15), bytes (0x17), 2 or 3 floats (0x19, 0x16/0x18/0x1A), booleans (0x1B), words for the integer and pointer tags
 func_0011B258	CloneScriptValue	copies the tag and, per tag, makes a fresh node chain (0x1E), a fresh pooled payload (0x16..0x1A) or a fresh record (0x1F), else copies the word
 func_0011B418	ReleaseScriptValuePayload	for tags 0x16..0x1A calls the matching Release...Payload on the word
@@ -38,6 +34,6 @@ func_0011BEE0	CopyKeyedList	makes a keyed node, copies the list into it with Cop
 func_0011BF30	NewKeyedList	allocates the 4-byte list head with func_0018D5C0 and clears it
 func_0011BF70	InitScriptValuePools	sets up the five pools D_0025C250..D_0025C2D0 with InitEntryPool and installs the removeCallbacks of the node, scope and keyed pools
 func_0011C040	ShutDownScriptValuePools	calls the pools' teardown func_0011C1D0 for each, func_0011CBB0 and func_0011A6B8 (mirror of InitValuePools)
-func_0011C0A8	ConstructValuePools	the file's static initialiser: on the construction pass (first argument set, second 0xFFFF) zeroes the head word of each of the five value pools D_0025C250..D_0025C2D0 (+0x18)
+func_0011C0A8	ConstructValuePools	the file's static initializer: on the construction pass (first argument set, second 0xFFFF) zeroes the head word of each of the five value pools D_0025C250..D_0025C2D0 (+0x18)
 func_0011C0E8	ConstructValuePoolsAtStartup	the file's _GLOBAL_$I: calls ConstructValuePools(1, 0xFFFF); it is in the constructor list D_0027B130
 func_0011C108	DestroyValuePoolsAtExit	the file's _GLOBAL_$D: calls ConstructValuePools(0, 0xFFFF), which does nothing on the destruction pass

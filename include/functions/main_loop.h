@@ -16,13 +16,13 @@ struct World;
 
 s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b);
 void UploadLightVolumes(World* world);
-s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, LightObject** out);
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, LightObject** out);
 void InitAim(AimAttachment* self, PlacedObject* owner);
-void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src);
-void* ResolveAimTarget(AimAttachment* a0);
+void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src);
+void* ResolveAimTarget(AimAttachment* self);
 void SwitchAimByTargetDistance(AimAttachment* self);
 void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec);
-extern "C" void RunMainLoop(s32 a, s32 b);
+extern "C" void RunMainLoop(s32 argumentCount, s32 arguments);
 void LoadIopModules();
 void SendVif0StartupPacket(void);
 void SendVif1StartupPacket();

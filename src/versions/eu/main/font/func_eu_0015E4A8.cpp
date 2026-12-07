@@ -1,120 +1,94 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_text_reader.h"
 // Only in PAL: lays the reader's text out in lines no wider than the limit (0 for no limit),
 // breaking after the last space or hyphen that fits, and records each line's start and width (less
 // its trailing spaces), the widest line, the line count and the text's height, for func_eu_0015E7E0.
 // The newline label is shared by a newline in the text and by the two ways a line is broken.
-struct GlyphVt_eu_15E4A8 {
-    u8 pad0[0x18];
-    s16 off;
-    u8 pad1A[2];
-    f32 (*width)(void* self, s32 ch);
-};
-struct Font_eu_15E4A8 {
-    u8 pad0[4];
-    s32 cellWidth;
-    s32 cellHeight;
-    u8 padC[0x44 - 0xC];
-    f32 sx;
-    f32 sy;
-    GlyphVt_eu_15E4A8* vt;
-};
-struct Reader_eu_15E4A8 {
-    u8 pad0[0xC];
-    Font_eu_15E4A8* font;
-    Font_eu_15E4A8* defaultFont;
-};
-struct Line_eu_15E4A8 { s32 start; f32 width; };
-struct Lines_eu_15E4A8 {
-    f32 limit;
-    f32 widest;
-    f32 height;
-    u32 count;
-    Line_eu_15E4A8 lines[32];
-};
-
 extern "C" void* FillMemory(void* p, s32 v, s32 n);
-void RewindTextReader(TextReader* self);
-s32 GetTextReaderOffset(void* self);
-s32 PeekTextReaderChar(void* self, s32 i);
-s32 AdvanceTextReader(void* self, s32 n);
-s32 ReadTextCharAnyWidth(void* self);
+void RewindTextReader(PalTextReader* self);
+s32 GetTextReaderOffset(PalTextReader* self);
+s32 PeekTextReaderChar(PalTextReader* self, s32 i);
+u8* AdvanceTextReader(PalTextReader* self, s32 n);
+s32 ReadTextCharAnyWidth(PalTextReader* self);
 s32 IsWideCharSpace(s32 ch);
 
-void BreakTextIntoLines(Reader_eu_15E4A8* self, Lines_eu_15E4A8* t, f32 limit)
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
 {
     f32 width = 0.0f;
     f32 trail = width;
-    FillMemory(t, 0, sizeof(Lines_eu_15E4A8));
-    Line_eu_15E4A8* e = t->lines;
-    Line_eu_15E4A8* end = t->lines + 32;
-    RewindTextReader((TextReader*)self);
+    FillMemory(layout, 0, sizeof(PalTextLines));
+    PalTextLine* line = layout->lines;
+    PalTextLine* end = layout->lines + 32;
+    RewindTextReader(self);
     s32 c;
+    // Measure each character; the spaces at the end of a line (trail) are kept out of its width
     while ((c = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
-        Font_eu_15E4A8* f = self->font;
-        f32 w = f->vt->width((u8*)f + f->vt->off, c);
+        f32 charWidth = self->font->Width(c);
         if (IsWideCharSpace(c) != 0) {
             if (c == '\n') {
             newline:
-                if (e >= end) {
+                // End the line: its width, the widest so far, and the next line's start
+                if (line >= end) {
                     break;
                 }
                 if (width != 0.0f && trail != 0.0f) {
                     width -= trail;
                     trail = 0.0f;
                 }
-                e->width = width;
-                e++;
-                t->widest = width >? t->widest;
+                line->width = width;
+                line++;
+                layout->width = width >? layout->width;
                 width = 0.0f;
-                if (e < end) {
-                    e->start = pos + 1;
+                if (line < end) {
+                    line->start = pos + 1;
                 }
                 continue;
             }
-            trail += w;
+            trail += charWidth;
             if (width != 0.0f) {
-                width += w;
+                width += charWidth;
             }
         } else {
-            width += w;
+            width += charWidth;
             trail = 0.0f;
         }
+        // Past the limit: break after the last space or hyphen of the line
         if (limit == 0.0f || !(limit < width)) {
             continue;
         }
-        if (t->count >= 32) {
+        if ((u32)layout->count >= 32) {
             break;
         }
         {
-            w = width - w;
-            f32 before = w;
-            s32 k = -1;
+            charWidth = width - charWidth;
+            f32 before = charWidth;
+            s32 back = -1;
             for (;;) {
-                if (pos + k < e->start) {
+                if (pos + back < line->start) {
                     break;
                 }
-                s32 ch = PeekTextReaderChar(self, k - 1);
+                s32 ch = PeekTextReaderChar(self, back - 1);
                 if (ch == '\n') {
                     break;
                 }
                 if (IsWideCharSpace(ch) != 0 || ch == '-') {
-                    width = w;
+                    width = charWidth;
                     if (IsWideCharSpace(ch) != 0) {
-                        Font_eu_15E4A8* s = self->font;
-                        trail = (f32)s->cellWidth * s->sx;
+                        Font* spaceFont = self->font;
+                        trail = (f32)spaceFont->advance * spaceFont->sx;
                     } else {
                         trail = 0.0f;
                     }
-                    AdvanceTextReader(self, k);
+                    AdvanceTextReader(self, back);
                     pos = GetTextReaderOffset(self);
                     goto newline;
                 }
-                k--;
-                Font_eu_15E4A8* g = self->font;
-                w -= g->vt->width((u8*)g + g->vt->off, ch);
+                back--;
+                charWidth -= self->font->Width(ch);
             }
-            if (!(0.0f < w)) {
+            // None: break before the character that does not fit, unless it is the line's first
+            if (!(0.0f < charWidth)) {
                 continue;
             }
             AdvanceTextReader(self, -1);
@@ -123,17 +97,17 @@ void BreakTextIntoLines(Reader_eu_15E4A8* self, Lines_eu_15E4A8* t, f32 limit)
             goto newline;
         }
     }
-    if (e < end) {
+    if (line < end) {
         if (width != 0.0f && trail != 0.0f) {
             width -= trail;
         }
-        e->width = width;
-        e++;
-        t->widest = width >? t->widest;
+        line->width = width;
+        line++;
+        layout->width = width >? layout->width;
     }
-    t->limit = limit;
-    s32 n = e - t->lines;
-    t->count = n;
-    Font_eu_15E4A8* d = self->defaultFont;
-    t->height = (f32)n * ((f32)d->cellHeight * d->sy);
+    layout->limit = limit;
+    s32 count = line - layout->lines;
+    layout->count = count;
+    Font* base = self->defaultFont;
+    layout->height = (f32)count * ((f32)base->height * base->sy);
 }

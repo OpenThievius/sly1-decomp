@@ -9,8 +9,8 @@
 #include "base_object.h"
 
 // A sound playing in the world: a 0x90-byte record of the pool at World 0x1BA0, kept on
-// World::list1BAC. func_001BF6B8 takes one, func_001BF920 fills it, func_001BFAF8 starts its
-// voice, func_001C0070 updates each one every frame and func_001BF728 gives it back.
+// World::soundRecords. AllocateSoundRecord takes one, InitSoundRecord fills it, StartSoundRecordVoice starts its
+// voice, UpdateSoundEmitters updates each one every frame and FreeSoundRecord gives it back.
 struct PlayingSound {
     s32 entry;              // 0x00: its row of g_soundEntries, -2 for the stream voice
     s32 serial;             // 0x04: g_nextSoundRecordId when filled, checked by MarkSoundRecordIfIdMatches
@@ -38,8 +38,9 @@ struct PlayingSound {
     s32 pitchBaseValid;     // 0x6C
     s32 pitchBase;          // 0x70: the entry's pitch from GetSoundPitchBase, cached
     f32 nextTime;           // 0x74: when an ambient repeat plays next
-    union { U64P bytes; f32 value; } interval;  // 0x78: the ambient repeat interval, < 0 for none
-    union { U64P bytes; f32 value; } f80;       // 0x80
+    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } interval; // 0x78: the ambient repeat interval, < 0 for none
+    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } ambientDistance; // 0x80: the low and high distance from the listener
+                            // a repeat without an object is placed at (ScheduleAmbientSoundRecord)
     u8 pad88[8];
     s32 Clamp(s32 v, s32 lo, s32 hi)
     {

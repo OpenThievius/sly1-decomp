@@ -18,7 +18,7 @@ are PAL's own. config/eu/map_fixes.tsv corrects the pairs position gets wrong
 where PAL moved a function (`fixed`), each with retail's evidence.
 
 Two steps correct what position gets wrong. A PAL function that moved (it sits elsewhere than
-its US copy, so the alignment pairs its neighbours by position) is found by its code: when a
+its US copy, so the alignment pairs its neighbors by position) is found by its code: when a
 US function and a PAL function that are not paired by fingerprint have the same instructions,
 relocated fields masked and the padding behind the last `jr` ignored, and no other function of
 either version has them, they are a pair (`moved`), and the functions they were paired with by
@@ -28,7 +28,7 @@ PAL's function is its own.
 
 A last step, `similar`, pairs what is still unpaired on both sides: for each US function with
 no counterpart, the unpaired PAL functions that lie between the PAL copies of its nearest paired
-neighbours, of 0.6 to 1.6 times its size, are scored by the similarity of their instructions
+neighbors, of 0.6 to 1.6 times its size, are scored by the similarity of their instructions
 (immediates, symbols and labels masked) and by the callees they share (PAL's mapped to US
 names). A pair is made only when it clears SIMILAR_MIN and each side's best is the other, by a
 margin over the runner-up (PAL's own changes, a wider layout or an extra call, change the bytes
@@ -211,7 +211,7 @@ MASK = re.compile(r"0x[0-9A-Fa-f]+|-?\b\d+\b|\b(?:func|D|jtbl)_\w+|\.L\w+|%(?:hi
 
 
 def bodies_from_asm(key):
-    """{name: ([normalised instruction], [callee name])} from asm/<key>/: each instruction is its
+    """{name: ([normalized instruction], [callee name])} from asm/<key>/: each instruction is its
     mnemonic and operands with immediates, symbols and labels masked."""
     out = {}
     for path in sorted((ROOT / "asm" / key).rglob("*.s")):
@@ -255,7 +255,7 @@ def _similar_round(pairs, order, by_name, eu_body, us_body):
     eu_to_us = {e[0]: u[0] for e, u, _ in pairs if u}
     eu_addr = {e[0]: e[1] for e, _, _ in pairs}
     free_eu = [i for i, (e, u, _) in enumerate(pairs) if not u]
-    # PAL window of each unpaired US function: between its paired neighbours' PAL copies.
+    # PAL window of each unpaired US function: between its paired neighbors' PAL copies.
     lows, window, prev, nxt = {}, {}, None, None
     for u in order:
         if u[0] in paired:

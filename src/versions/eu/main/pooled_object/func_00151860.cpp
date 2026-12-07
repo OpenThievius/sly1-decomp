@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: D_002701F8.value is at 0x5B0 (US 0x324).
-struct Global_2701F8_eu { u8 pad[0x5B0]; void* value; };
+#include "pal_screen_element.h"
+// PAL: the Binocucom screen's sequence is at 0x5B0 (US 0x324).
 
-void ShowStepSequenceText(void* value, StepSequenceHost* object)
+// The Binocucom screen in its PAL layout.
+#define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
+
+// Opens the sequence's text box; see the US definition.
+void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
-    if (object != 0) {
-        object->vt->f158(object, value);
+    if (host != 0) {
+        host->desc05()->receiveNode(host, sequence);
     } else {
-        ((Global_2701F8_eu*)&g_typedTextCaptionBox)->value = value;
-        PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+        g_palBinocucomScreen.sequence = sequence;
+        PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }
-

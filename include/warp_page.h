@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x67 (descriptor D_00221020, 0x570 bytes), a placed object: a warp page, a screen of
+// Class 0x67 (descriptor g_warpPageClass, 0x570 bytes), a placed object: a warp page, a screen of
 // eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens,
 // shows and closes it (SetWarpPageMode). Written for this project from what retail's code does
 // (config/us/classes.tsv).
@@ -11,15 +11,42 @@
 
 #include "placed_object.h"
 #include "shapes.h"
+
+struct PlayingSound;    // playing_sound.h
 struct AnimationPlayer;
+struct Camera;
+
+// The page's entries: 0 to 8 are the episode's levels by level index, then two special ones.
+enum WarpEntryIndex {
+    WARP_ENTRY_HUB = 1,         // the episode's hub level [inference]; it opens the first levels
+    WARP_ENTRY_LEVEL_COUNT = 9, // entries below this are levels of the page's episode
+    WARP_ENTRY_BOSS = 9,        // shown once an episode flag of the slot's mask is set [inference: the boss]
+    WARP_ENTRY_HIDEOUT = 10,    // the hideout (episode 0), always available
+    WARP_ENTRY_COUNT = 11,
+};
+
+// WarpPage::mode (SetWarpPageMode).
+enum WarpPageMode {
+    WARP_PAGE_CLOSED = 0,
+    WARP_PAGE_OPENING = 1,      // the open animation plays
+    WARP_PAGE_BROWSING = 2,     // the player moves the cursor
+    WARP_PAGE_WARPING = 3,      // the chosen entry's animation plays, then the load starts
+    WARP_PAGE_CLOSING = 4,      // the close animation plays
+};
+
+// WarpPage::openKind: who opened the page.
+enum WarpPageOpenKind {
+    WARP_OPEN_FROM_MENU = 2,    // the player, from the pause menu (SetWarpMenuOpen)
+    WARP_OPEN_FROM_FADE = 3,    // a map-style screen fade, to show the warp (SetScreenFadeMode)
+};
 
 // One of the page's eleven entries; PostLoadWarpPage clears two values and draws a phase and a
 // speed at random from a range.
 struct WarpEntry {
     Animation* animation;   // 0x00: the animation SetWarpPageMode plays when the page opens on it
-    void* availableObject;  // 0x04: an object func_001F1050 starts with weight f08
+    PlacedObject* availableObject; // 0x04: an object SetWarpPageMode starts with weight f08
     f32 availableLevel;     // 0x08
-    void* cursorObject;     // 0x0C: another, with weight f10
+    PlacedObject* cursorObject; // 0x0C: another, with weight f10
     f32 cursorLevel;        // 0x10
     s32 firstAnchor;        // 0x14: the anchor object used when flag is 0
     s32 secondAnchor;       // 0x18: the anchor object used when flag is nonzero
@@ -40,26 +67,29 @@ struct WarpPage : PlacedObject {
     s32 cursor;             // 0x2DC: the entry under the cursor
     s32 openKind;           // 0x2E0
     Animation* openAnimation; // 0x2E4: the animation of the page opening (SetWarpPageMode)
-    Animation* closeAnimation; // 0x2E8: the one of it closing; its start events of kind 10 name objects func_001F0908 restarts
+    Animation* closeAnimation; // 0x2E8: the one of it closing; its start events of kind 10 name objects AnnouncePendingWarpEntry restarts
     AnimationPlayer* closePlayer; // 0x2EC: the player ReplaceAnimationPlayer starts
-    void* entryPlayer;      // 0x2F0: its address goes to func_0012C918 (func_001F1050)
+    AnimationPlayer* entryPlayer; // 0x2F0: its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
     s32 slot;               // 0x2F4: 1..5 by id, else the value in the global block at +0x19D8
-    WarpEntry entries[11];  // 0x2F8
+    WarpEntry entries[WARP_ENTRY_COUNT]; // 0x2F8
     s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)
     u8 pad538[0x540 - 0x538];
-    Quad16 smoothPoint;     // 0x540: q550 copied whole by SetWarpPageMode
-    Quad16 targetPoint;     // 0x550
+    Vec4 smoothPoint;       // 0x540: the marker's point, eased towards targetPoint
+    Vec4 targetPoint;       // 0x550: the selected entry's first anchor in the page's frame
     s32 warpChosen;         // 0x560: set once the player has confirmed a warp
-    void* sound;            // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
+    PlayingSound* sound;    // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
     u8 pad568[0x570 - 0x568];
 };
 
 typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 
+// The warp page on view, or none: warp_menu.cpp changes its mode and cursor. No C defines it.
+extern WarpPage* g_currentWarpPage;
+
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67 slot 13
-void PostLoadWarpPage(WarpPage* self);                       // 0x67 slot 15
-void StartWarpPage(WarpPage* self);                       // 0x67 slot 16
-void ApplyWarpPageTransform(WarpPage* self, u8* s, void* c);       // 0x67 slot 36
+void PostLoadWarpPage(WarpPage* self);                                 // 0x67 slot 15
+void StartWarpPage(WarpPage* self);                                    // 0x67 slot 16
+void ApplyWarpPageTransform(WarpPage* self, Camera* cam, void* xf);    // 0x67 slot 36
 
 #endif

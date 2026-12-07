@@ -1,29 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's constructor tail of an object: sets its colour, speed fields and a bound-handle slot.
-struct Obj_16B4A0_eu {
-    u8 pad0[0x518];
-    u8 f518[4];
-    u8 pad51C[4];
-    s32* f520;
-    u8 pad524[0x570 - 0x524];
-    s32 f570;
-    s32 f574;
-    f32 f578;
-};
+#include "pal_screen_element.h"
+// Sets up the selection caption's text, frame, color and sound timer (InitSelectionCaption in
+// selection_menus.cpp). PAL: the caption's color, frame, object, sound and time sit 0x310 later
+// than US's (PalObjectScreenCaption); the code is US's.
 
-void SetupScreenElementText(Obj_16B4A0_eu* self);
-void SetScreenElementHoldTime(Obj_16B4A0_eu* self, f32 zero);
-
-void InitSelectionCaption(Obj_16B4A0_eu* self)
+void InitSelectionCaption(PalObjectScreenCaption* self)
 {
-    SetupScreenElementText(self);
+    SetupScreenElementText((ScreenElement*)self);
     if (IsFontLoaded(2)) {
-        self->f520 = (s32*)&g_selectionCaptionFrame;
-        *self->f520 = (s32)GetFontById(2);
+        self->frame = &g_selectionCaptionFrame;
+        self->frame->font = GetFontById(2);
     }
-    SetScreenElementHoldTime(self, 0.0f);
-    self->f570 = 0;
-    *(u32*)self->f518 = 0xDF7F7F7F;
-    self->f574 = 0;
-    self->f578 = -g_choiceSoundGap;
+    SetScreenElementHoldTime((ScreenElement*)self, 0.0f);
+    self->node = 0;
+    *(u32*)self->rgba.c = SELECTION_TEXT_COLOR;
+    self->sound = 0;
+    self->lastAt = -g_choiceSoundGap;
 }

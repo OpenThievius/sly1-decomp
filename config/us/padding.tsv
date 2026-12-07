@@ -2,12 +2,12 @@ address	size	align	before
 002492E4	12	16	src/main/value.cpp .rodata
 00249424	4	8	src/main/iop_commands.cpp .rodata
 002499E4	12	16	src/main/placed_object.cpp .rodata
-00249C94	12	16	src/main/text_panel.cpp .rodata
+00249C94	12	16	src/main/binocucom.cpp .rodata
 00249D63	1	4	src/main/world_listed_object.cpp .rodata
 00249D7C	4	8	src/main/ring_buffer.cpp .rodata
 00249E14	4	8	src/main/disc_access.cpp .rodata
 00249E94	12	16	src/main/camera_controller.cpp .rodata
-00249EE4	12	16	src/main/gauge_manager.cpp .rodata
+00249EE4	12	16	src/main/chicken_hunt.cpp .rodata
 00249FD4	12	16	src/main/pooled_object.cpp .rodata
 0024A114	12	16	src/main/effect_spawner.cpp .rodata
 0024A184	12	16	src/main/object_cycler.cpp .rodata
@@ -66,7 +66,7 @@ address	size	align	before
 0025025B	5	8	src/lib/mpeg_macroblock.cpp .rodata
 002502F9	7	8	src/lib/mpeg_ipu_decode.cpp .rodata
 0026131C	4	16	src/main/child_group_object.cpp .data
-00261994	12	16	src/main/state_notifier.cpp .data
+00261994	12	16	src/main/pickup.cpp .data
 00261BE8	8	16	src/main/camera_controller.cpp .data
 00261CC4	4	8	src/main/pooled_object.cpp .data
 00261F28	8	16	src/main/active_set_solver.cpp .data
