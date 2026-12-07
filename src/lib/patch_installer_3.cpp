@@ -13,6 +13,10 @@ void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
 u32 RunSyscall5BThirdPatch(u32 call);
 void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
 extern "C" void SyncDataCache(s32 mode);
+// Original assembly in global_constructors.cpp; the restoring half, at +0x40, is the handler of
+// system call 0x54.
+extern "C" void ResumeFromSavedContext(void);
+#define RESUME_FROM_SAVED_CONTEXT_RESTORE 0x40
 
 #define THIRD_PATCH_CODE_ADDRESS 0x80075000 // kernel memory the patch code is copied to
 #define THIRD_PATCH_CODE_BYTES 0x328        // the code part of g_thirdKernelPatchCode
@@ -69,7 +73,12 @@ u32 g_thirdKernelPatchCode[220] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000
 };
 
-u32 g_thirdKernelPatchHandlers[16] = { 0x5A, 0x1FA8A0, 0x5B, 0x80075000, 0x54, 0x1FAC40, 0x55, 0, 0x56, 0, 0x57, 0, 0x58, 0, 0x59, 0 };
+// Its handlers by address, so that they follow the code wherever it is linked.
+u32 g_thirdKernelPatchHandlers[16] = {
+    0x5A, (u32)CopyKernelWordsThirdPatch, 0x5B, THIRD_PATCH_CODE_ADDRESS,
+    0x54, (u32)ResumeFromSavedContext + RESUME_FROM_SAVED_CONTEXT_RESTORE,
+    0x55, 0, 0x56, 0, 0x57, 0, 0x58, 0, 0x59, 0,
+};
 
 // Copies g_thirdKernelPatchCode to THIRD_PATCH_CODE_ADDRESS and sets the system calls that
 // g_thirdKernelPatchHandlers lists; InitKernelLibrary calls it.
