@@ -13,9 +13,11 @@ struct Jetpack;
 struct MessageBody;
 struct ObjectEvent;
 struct PadRecord;
+struct Vec4;
 
 void InitJetpack(Jetpack* self);
 void StartJetpack(Jetpack* self);
+void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity);
 void StepJetpack(Jetpack* self, f32 dt);
 void MoveJetpack(Jetpack* self, f32 dt, s32 unused);
 void UpdateJetpack(Jetpack* self, f32 dt);

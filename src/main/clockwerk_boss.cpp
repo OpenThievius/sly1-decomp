@@ -191,7 +191,18 @@ void StartJetpack(Jetpack* self)
     reticle->icon = FindAnimRecord(JETPACK_RETICLE_ICON);
 }
 
-ASM_FUNC(func_001794E0);
+// The jetpack's anchor point and its velocity: the height and depth curves (quadratics) of the
+// steer values for the anchor's y and z, and each curve's linear term times the steer rate for the
+// velocity's.
+void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity)
+{
+    Vu0::Q(*anchor) = Vu0::FromFloats(0.0f,
+        g_jetpackAnchorHeightCurve[0] + self->steerX * (g_jetpackAnchorHeightCurve[1] + self->steerX * g_jetpackAnchorHeightCurve[2]),
+        g_jetpackAnchorDepthCurve[0] + self->steerY * (g_jetpackAnchorDepthCurve[1] + self->steerY * g_jetpackAnchorDepthCurve[2]));
+    Vu0::Q(*velocity) = Vu0::FromFloats(0.0f,
+        self->steerRateX * g_jetpackAnchorHeightCurve[1],
+        self->steerRateY * g_jetpackAnchorDepthCurve[1]);
+}
 
 // Per-frame forces of the jetpack (class slot StepObject): in modes below JETPACK_MODE_FLY the
 // ordinary collider step; flying or charm-hit it is pulled toward its anchor point (taken to the

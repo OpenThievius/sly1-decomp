@@ -20,7 +20,6 @@ struct FaceTreeNode;
 struct Vec4;
 struct Jetpack;
 
-void ComputeJetpackAnchor(Jetpack* self, Vec4* a, Vec4* b);
 
 // The library's memory, string and thread functions.
 s32 CompareMemory(const void* a, const void* b, s32 n);

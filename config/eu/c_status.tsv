@@ -1987,6 +1987,7 @@ func_00178D98	func_001793F8	match	rodata
 func_001790B8	func_00179718	match	rodata
 func_001793C0	func_00179A20	match	
 func_001793F0	func_00179A50	match	version-specific
+func_001794E0	func_00179B40	match	
 func_00179590	func_00179BF0	match	
 func_00179690	func_00179CF0	match	
 func_001796D0	func_00179D30	match	
@@ -3008,6 +3009,7 @@ func_001B3450	func_001B4140	match
 func_001B3488	func_001B4178	match	
 func_001B3510	func_001B4200	match	rodata
 func_001B40C8	func_001B4DB8	match	
+func_001B4188	func_001B4E78	match	
 func_001B4330	func_001B5020	match	rodata
 func_001B4580	func_001B5270	match	
 func_001B4600	func_001B52F0	match	

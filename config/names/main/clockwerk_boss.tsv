@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_001793C0	InitJetpack	slot 0 of the 0x1B class: runs InitSwitchedCollider (func_001921A8) and sets the mode at 0x610 to -1
 func_001793F0	StartJetpack	slot 16 of the 0x1B class: base start, installs the 26-entry table D_00263AC8, makes a state walker at 0x658 (CreateStateWalker), a blend value at 0x684 set to 1.0 and enters mode 2
-func_001794E0	ComputeJetpackAnchor	evaluates the quadratics g_jetpackAnchorHeightCurve and g_jetpackAnchorDepthCurve of the blend values at +0x6FC and +0x700 and scales +0x704 and +0x708, writing the two anchor vectors; StepJetpack, ApplyHitToJetpack and PlaceJetpackAtAnchor call it
+func_001794E0	ComputeJetpackAnchor	evaluates the quadratics g_jetpackAnchorHeightCurve and g_jetpackAnchorDepthCurve of the steer values at +0x6FC and +0x700 and scales +0x704 and +0x708, writing the two anchor vectors; StepJetpack, ApplyHitToJetpack and PlaceJetpackAtAnchor call it
 func_00179590	StepJetpack	slot 28 of the 0x1B class: by the mode at 0x610 either runs StepCollider (modes below 2) or places the anchors (func_001794E0, func_00127E60) and runs func_001B9058 and func_001B9D10 with the tables D_00263C20..D_00263C40
 func_00179690	MoveJetpack	slot 0x7C of class 0x1B, the per-frame motion slot (func_001BC088 for class 0x03): runs func_001BC088 with 0, then calls the class's slot 0x58 when it has one
 func_001796D0	UpdateJetpack	original assembly: slot 0x54 of class 0x1B

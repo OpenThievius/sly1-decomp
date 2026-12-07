@@ -37,6 +37,7 @@ void SendResidentImages(void);
 void SwitchActiveImageMask(s32 mask);
 void BuildAnimRecordGifPackets(s32 mask);
 void ResetScreenResources(void);
+void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv);
 void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb);
 void ConvertHsv255ToRgb255(ColorQuad* hsv, f32* rgb);
 void ConvertRgb255ToHsv255(ColorQuad* rgb, f32* hsv);

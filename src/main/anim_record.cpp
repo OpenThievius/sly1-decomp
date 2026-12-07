@@ -146,7 +146,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" f32 RoundDown(f32 x);
-void ConvertRgbToHsv(ColorQuad* p, f32* dst);
 
 // The level's screen image records and their animators.
 s32 g_animRecordCount = 0;
@@ -765,8 +764,6 @@ void ResetScreenResources(void)
 
 LINKER_REMNANT(func_001B4180);
 
-ASM_FUNC(func_001B4188);
-
 // A value clamped to [low, high].
 static inline f32 ClampTo(f32 value, f32 low, f32 high)
 {
@@ -777,6 +774,36 @@ static inline f32 ClampTo(f32 value, f32 low, f32 high)
         return high;
     }
     return value;
+}
+
+// Converts a color from red, green and blue (each clamped to 0 to 1) in rgb to hue (degrees, 0 to
+// 360, -1 for none), saturation and value (0 to 1) in hsv.
+void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv)
+{
+    f32 r = ClampTo(rgb->v[0], 0.0f, 1.0f);
+    f32 g = ClampTo(rgb->v[1], 0.0f, 1.0f);
+    f32 b = ClampTo(rgb->v[2], 0.0f, 1.0f);
+    f32 max = (r > g) ? (b >? r) : (b >? g);
+    f32 min = (r < g) ? (b <? r) : (b <? g);
+    f32 delta = max - min;
+    f32 saturation = (max == 0.0f) ? 0.0f : delta / max;
+    f32 hue;
+    if (saturation == 0.0f) {
+        hue = -1.0f;
+    } else {
+        if (r == max) {
+            hue = (g - b) / delta;
+        } else if (g == max) {
+            hue = 2.0f + (b - r) / delta;
+        } else if (b == max) {
+            hue = 4.0f + (r - g) / delta;
+        }
+        hue *= 60.0f;
+        if (hue < 0.0f) {
+            hue += 360.0f;
+        }
+    }
+    Vu0::Q(*hsv) = Vu0::FromFloats(hue, saturation, max);
 }
 
 // Converts a color from hue (degrees, 0 to 360, negative for none), saturation and value (0 to 1)
@@ -849,7 +876,7 @@ void ConvertRgb255ToHsv255(ColorQuad* rgb, f32* hsv)
     ColorQuad scale;
     Vu0::Q(scale) = Vu0::FromFloat(1.0f / 255.0f);
     Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*rgb), Vu0::Q(scale));
-    ConvertRgbToHsv(&scaled, hsv);
+    ConvertRgbToHsv(&scaled, (ColorQuad*)hsv);
     hsv[1] = hsv[1] * 255.0f;
     hsv[2] = hsv[2] * 255.0f;
 }

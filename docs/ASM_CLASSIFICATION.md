@@ -60,7 +60,9 @@ written as assembly:
 
 - a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 563 functions on 2026-11-01, 2 in the table today (the others are `inline`
   below, leftovers since 2026-11-13: see "remnant", or matched in C since 2026-12-07: see "inline");
-- a 128-bit multimedia (MMI) instruction that no function matched in C contains: 40. `mult1`
+- a 128-bit multimedia (MMI) instruction that no function matched in C contains: 40 at first, 19 in
+  the table today, all in the libraries (game code's last two, ComputeJetpackAnchor and
+  ConvertRgbToHsv, matched in C on 2026-12-07 over `Vu0::FromFloats`). `mult1`
   is not one: the compiler issues the second of two multiplies to the EE's second pipeline as
   `mult1` (the 64-bit product, func_001FE890 in src/lib/multiply.c, and the pad library's slot
   readers in src/lib/00204000.cpp matched with it), so tools/todo.py counts it among the

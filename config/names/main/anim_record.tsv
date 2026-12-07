@@ -12,7 +12,7 @@ func_001B3450	SendResidentImages	sends the images of mask 0x10000000 to the GIF 
 func_001B3488	SwitchActiveImageMask	flushes cursors and, if the mask differs from the current one (D_00274518), resets the bump allocator, places the mask's images, rebuilds their packets, flushes the mesh queue and updates matching listed objects
 func_001B3510	BuildAnimRecordGifPackets	for every animation record matching the mask, builds per-kind GIF packets of TEST/ALPHA/texture register writes into the record's packet buffers
 func_001B40C8	ResetScreenResources	clears every count and table LoadScreenResources fills (image records, fonts, anim records, cursor animators, the pending cursors and the per-mask uploads)
-func_001B4188	ConvertRgbToHsv	takes the largest and smallest of three color components (max.s, min.s) and computes hue, saturation and value from them in place
+func_001B4188	ConvertRgbToHsv	clamps three color components to 0..1, takes their largest and smallest (max.s, min.s) and writes hue (degrees, -1 for none), saturation and value to its second argument
 func_001B4330	ConvertHsvToRgb	splits the hue into six sectors (a jump table) and computes three color components from hue, saturation and value in place
 func_001B4580	ConvertHsv255ToRgb255	scales the second and third components of a 0..255 color by 1/255, runs ConvertHsvToRgb and scales the result by 255
 func_001B4600	ConvertRgb255ToHsv255	scales a 0..255 color by 1/255, runs ConvertRgbToHsv and scales saturation and value back by 255
