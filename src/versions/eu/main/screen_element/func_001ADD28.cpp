@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Draws a framed rectangle around the owner's bounds using the GS-style draw helpers (positions in 12.4 fixed point).
 struct Inner_eu_1AEA90 { u16 x; u16 y; };
 struct Link_eu_1AEA90 { u8 pad0[0xC]; Inner_eu_1AEA90** rect; };

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields at 0x590/0x594 and y offset 168.305f
 struct State_00136EC8_eu { u8 pad[0x590]; f32 x; f32 y; };
 void GetTextPanelCenter(State_00136EC8_eu* self, f32* x, f32* y)

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: on first use reads the 14 bytes of the ROM version file "rom0:ROMVER" into D_eu_00284650 (printing a message when it cannot open or read it) and returns the buffer.
 extern char D_eu_00284650[];
 extern const char D_eu_00251270[];

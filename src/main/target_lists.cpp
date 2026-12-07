@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The target lists, 0x169C58 to 0x16AA18 (its .rodata from 0x24A794, its .data from 0x2626E8):
 // the three object lists SetObjectListLinkOffsets sets up and their classes, the target curve
 // (0x6F), the target point (0x7F) and the listed collision part (0x3A), then the pooled

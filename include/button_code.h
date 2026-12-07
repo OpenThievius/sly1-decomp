@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The button codes (kind t262a of config/us/tables.tsv): the nine static records in .data
 // (D_00262A80 .. D_00262C48). Written for this project from what retail's code does
 // (config/us/tables.tsv, src/main/pad_input.cpp); the names are ours (docs/NAMING.md).

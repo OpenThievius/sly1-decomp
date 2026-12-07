@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The sin cos pair record.
 #ifndef SIN_COS_PAIR_H
 #define SIN_COS_PAIR_H

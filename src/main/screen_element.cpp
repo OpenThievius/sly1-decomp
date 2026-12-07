@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1AA268 to 0x1AECB0, built whole (config/us/files.tsv): the screen
 // elements' shared methods (func_001AA268 sets one up) and those of the screen elements built
 // on them, up to the static initialiser that builds this file's text styles (func_001AEA70)

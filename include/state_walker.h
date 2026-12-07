@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The handle func_001B6290(owner, a, key, b) makes for an object: taken from the world's pool
 // at World+0x1B88 (func_001B5EE0; func_001DB4C8 makes it of 0x100 entries of 0x40 bytes), its table
 // D_002198E8 stored at +0, and put in the world's list at +0x1B94 and the owner's at +0x48.

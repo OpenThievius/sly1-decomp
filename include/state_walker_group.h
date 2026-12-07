@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Role: gathers up to eight StateWalkerObjects (by kind and by id) and gives each and itself a state walker set to one target state.
 // Class 0x5D (descriptor D_0021D108, 0x330 bytes), a placed object (under 0x02) like 0x5C with
 // its own table (D_0026A938): func_001991E0 loads the common block and registers it,

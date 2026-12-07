@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x14B550 to 0x14B6A8 (its .bss from 0x27C008): class 0x10's register, unregister
 // and copy, class 0x11's first two methods (InitNumberedAgent and StartNumberedAgent, which share
 // the running count D_0027C008) and SetSinCosPair. Its start is not proved by retail, only by the

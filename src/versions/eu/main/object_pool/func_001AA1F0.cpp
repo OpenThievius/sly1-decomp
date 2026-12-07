@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // BYTES 96/116 (82.8%), checked 2026-11-01
 // NEAR (only in PAL): python3 tools/check.py nonmatching/eu/InitScreenElement.cpp InitScreenElement --unit src/main/object_pool.cpp
 // Still differs: Sets table, index, 0.25 constants and calls func_001AAB20; retail has the 0.25 store at +0x550 before the +0x568 store and different v1/a2 roles, ours moves it after.

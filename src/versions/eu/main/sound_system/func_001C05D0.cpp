@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the first argument of func_0011D480 is 16 (US 8).
 void SetIopVolumeChannel8(f32 x)
 {

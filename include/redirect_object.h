@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x5E (RedirectObject) (descriptor D_0021B408, 0x340 bytes), a placed object that can point at itself
 // (func_001DE768 raises a flag when it does) and keeps a four-word value at 0x320. Written for
 // this project from what retail's code does (config/us/classes.tsv).

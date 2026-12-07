@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the D_00270650 words at 0x594 and 0x598 (US 0x284 and 0x288).
 
 void StartModeWalkerObject(ModeWalker* self)

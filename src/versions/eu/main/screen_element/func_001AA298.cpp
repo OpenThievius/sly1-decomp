@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Steps a fade state machine (fade in, hold, fade out) and interpolates two position pairs on a state change.
 struct Vt_eu_1AAFE0 {
     u8 pad0[0x2C];

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: D_002708E0/D_00271558 Hld fields at 0x578 and 0x580 (US 0x268, 0x270); D_002701F8 Sc fields at 0x584 and 0x58C (US 0x2F8, 0x300).
 struct Hld_151300_eu { u8 pad[0x578]; s32 f578; u8 pad2[4]; s32 f580; };
 struct Sc_151300_eu { u8 pad[0x584]; u8 f584; u8 pad2[7]; f32 f58C; };

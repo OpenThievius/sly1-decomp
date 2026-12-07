@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/modern_check.py: the rewriting of g++'s operators and the sorting of errors."""
 import sys
 import unittest

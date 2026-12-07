@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x27 (descriptor D_00218AA8, 0x570 bytes): a collision object with three states that
 // moves on to the next after a time or when it is hit (func_0013DD78 sets the state, slot 17,
 // func_0013DC38, runs it). Written for this project from what retail's code does

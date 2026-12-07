@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the panel's fields 0x28C later (the small font at 0x59C, the frame cell at 0x520, the
 // state at 0x570, the bands at 0x5A4, the child at 0x5B0); the compass points are text ids,
 // read into a text reader (0xC0 bytes) and measured from it, the widest starting from 0; and

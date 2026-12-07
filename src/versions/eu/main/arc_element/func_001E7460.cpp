@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the three node pointers are at 0x580, 0x584 and 0x588 (US 0x270, 0x274, 0x278).
 struct Obj_1E7460_eu;
 void SetObjectTreeRecordsValue(PlacedObject* object, void* value);

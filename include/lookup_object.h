@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x4E (descriptor D_00217A90, 0x320 bytes), a placed object that looks up another
 // object by id (func_001F4E48 finds it in its level and keeps it in one of two fields by the
 // kind of object it is). Written for this project from what retail's code does

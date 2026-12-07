@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x2E0-byte record a placed object keeps at PlacedObject::rangeRecord (c02.h): func_001291D0 takes it from
 // the world's pool World::pool1BF4 (func_001B5EE0), sets it up with func_001B1AC8 and puts it in
 // World::list1C00. Written for this project from what retail's code does.

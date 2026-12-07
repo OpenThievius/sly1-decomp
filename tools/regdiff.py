@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Say whether an attempt differs from retail only in its registers.
 
     python3 tools/regdiff.py FILE.cpp FUNC      # one attempt

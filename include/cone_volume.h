@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x51 (ConeVolume) (descriptor 0x620 bytes, parent 0x02), an object with two camera-style tuning
 // vectors (+0x320, +0x340) and a state value at +0x304 that slot 9 compares and keeps through
 // a copy. Written for this project from what retail's code does (config/us/classes.tsv).

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Constructor: sets the kind, two ids and four default colours, then runs the base init and returns the object.
 struct Obj_eu_15DCB8 {
     s32 kind;

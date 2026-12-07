@@ -1,12 +1,12 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Find the compiler and the runner for it, and check that they work.
 
     python3 tools/toolchain.py           # report what is found and compile a test unit
 
-The game is C++ built with Sony's GNU EE compiler 2.9-ee-991111b
-(docs/TOOLCHAIN.md). Its Windows build is the `ee/gcc` tree of Sony's PlayStation 2
-SDK 2.4; the compiler is proprietary, supplied by each contributor and never
-committed.
+The game is C++ built with SN Systems' GCC 2.95.3, and Sony's libraries with Sony's GNU EE
+compiler 2.9-ee-991111b (docs/TOOLCHAIN.md); the test unit is compiled with the latter. Both are
+in the `ee/gcc` tree of Sony's PlayStation 2 SDK 2.4; the compilers are proprietary, supplied by
+each contributor and never committed.
 
 - SLY1_TOOLCHAIN, or the `toolchain` link in the repository root: the
   `ee/gcc` directory (it holds `lib/gcc-lib/ee/2.9-ee-991111/cc1plus.exe`).
@@ -91,7 +91,7 @@ def main():
             print("error: the test unit did not compile:\n%s" % proc.stderr)
             return 1
         if EXPECTED_BANNER not in (banner[0] if banner else ""):
-            print("warning: this is not %s, the compiler retail was built with" % EXPECTED_BANNER)
+            print("warning: this is not %s, the compiler Sony's libraries were built with" % EXPECTED_BANNER)
             return 1
     import compile as cc
     for release in cc.LINUX_COMPANION:

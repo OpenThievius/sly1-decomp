@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The checked square root of a float: the kernel's result, or a domain error below zero
  * reported through the error hook. One of the math library's files, each its own object in
  * retail (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01

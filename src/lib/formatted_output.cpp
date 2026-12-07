@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library's formatted output, its own object from 0x1F7270 to 0x1F7BE8, built whole
 // (config/us/files.tsv): the serial port's character output func_001F7270 (it waits on the
 // status word at 0x1000F130 and writes to 0x1000F180), func_001F72A8, which gathers characters

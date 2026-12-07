@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields at 0x578/0x580 and the manager state at 0x570; calls PAL's func_eu_001AB238 where US calls vtable slot 8.
 void ApplyArcTarget(void* self);
 void SetArcFade(void* self, s32 v);

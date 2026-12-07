@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The checked remainder of x / y for floats: the kernel's result, or a domain error for a zero
  * divisor reported through the error hook. One of the math library's files, each its own object
  * in retail (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01

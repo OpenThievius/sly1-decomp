@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x17FE00 to 0x180EB0: two methods of the point object (class 0x80) and the
 // colored triangle set (class 0x8E, include/colored_triangle_set.h) with its drawing. Its name is
 // ours, after the class that holds most of its code.

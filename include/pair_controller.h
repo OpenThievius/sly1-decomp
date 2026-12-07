@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x5F (descriptor D_0021D4E8, 0x660 bytes), a placed object with a blended pose and a
 // small state machine (func_001A4DC0 picks the state, func_001A4C48 acts on it, func_001A4B30
 // blends two poses). Written for this project from what retail's code does

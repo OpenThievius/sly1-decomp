@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // StartPathFollower, PAL's definition: starts the placed object, its links, heading, state walker,
 // engine sounds and partner as US does (config/names/main/path_follower.tsv), at PAL's addresses.

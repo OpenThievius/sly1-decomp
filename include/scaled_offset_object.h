@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x39 (descriptor D_0021E458, 0x560 bytes): a collision object with a scale and two
 // factors that set the position of one of its children's tag-6 entry (func_00146298). Written
 // for this project from what retail's code does (config/us/classes.tsv).

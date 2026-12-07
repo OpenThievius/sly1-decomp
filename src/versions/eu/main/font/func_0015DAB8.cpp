@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Binary search of a table of 8-byte entries, sorted by their u16 key; returns the entry or 0.
 struct Entry_eu_0015DBE8 {
     u16 key;

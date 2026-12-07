@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x19E040 to 0x1A3AE0 (its .rodata from 0x24C930, its .data from 0x26B530): the
 // effect owner (class 0x1E) and the effects it runs (CreateEffect makes one; GetEffectKindTable
 // picks its kind's table of functions, the 27 tables at 0x219C20 in

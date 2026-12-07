@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the clock sits 0x310 further on, formats into a 16-byte stack buffer and hands it to func_eu_001AB238 instead of drawing with the font calls.
 struct Clock_1AB980_eu;
 typedef void (*Cb_1AB980_eu)(Clock_1AB980_eu* self, s32 arg);

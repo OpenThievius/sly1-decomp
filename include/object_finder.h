@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Finding a world's objects by id (effect_spawner.cpp defines them): GatherObjectsByMode and
 // GatherObjectsById collect up to max objects of an id into found, the caller's array of object
 // pointers, the low byte of flags saying where to look (relative to scope, the object asking) and

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's own definition: draws the four fading corner marks; the object's fields sit at other offsets.
 struct Obj_eu_135228
 {

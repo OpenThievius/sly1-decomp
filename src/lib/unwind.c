@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The toolchain runtime's unwinder, the whole object, 0x1FF048-0x1FFFD0: the readers of the frame
  * tables' encoded numbers, the sort of each registered table's records, the lookup of a code
  * address's record, the reading of its common record and instructions, and the registration of a

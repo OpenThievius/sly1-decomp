@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL starts the counter at 0x1D and calls func_00193288 only while D_eu_0026321C is non-zero.
 struct DmaChannel;
 extern DmaChannel* D_eu_0026321C;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the state is at 0x570 (US 0x260).
 struct Obj_1365F0_eu { u8 pad0[0x570]; s32 state; };
 

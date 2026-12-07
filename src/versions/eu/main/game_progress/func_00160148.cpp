@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Returns the text id 0xA4 of the object FindEntryById gives (passing its key through), or PAL's empty string D_eu_0027F0B0 when there is none.
 extern char D_eu_0027F0B0[];
 struct Obj_eu_00160750 { u8 pad[0xA4]; s32 fA4; };

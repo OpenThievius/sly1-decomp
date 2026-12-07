@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """The game's class map, from the class descriptors of retail's .rodata.
 
     python3 tools/classes.py            # writes config/us/classes.tsv, methods.tsv, creators.tsv

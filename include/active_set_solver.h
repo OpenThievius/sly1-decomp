@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x50-byte solver state func_00153528(solver, n) sets up: it clears the 0x50 bytes, allocates 2n
 // items of 0x60 bytes (func_0018D658) and makes four lists (func_00152438, link at 0x4C).
 // func_00153A50 pivots items between the lists, solving the linear system of the active ones

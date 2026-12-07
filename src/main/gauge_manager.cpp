@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x14B6A8 to 0x14D0A8 (its .rodata from 0x249EF0, its .data from 0x261C90, its
 // .bss from 0x27C00C): the rest of class 0x11 (from func_0014B6A8), class 0x12, class 0x68 and
 // the gauge manager. Its .rodata provably starts here: func_0014B6A8's FLT_MAX lies on 16 at

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F7BE8 to 0x1F84D8, built whole (config/us/files.tsv):
 // a client of the command channel to the IOP. func_001F7BE8 sets it up once (the flag
 // D_00277134, cleared again by func_001F7D88): the record D_00627800 with its three pools of

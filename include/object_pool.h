@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x8C (descriptor D_0021E2B8, 0x170 bytes), a direct child of the root class 0x01, and
 // no class under it. Written for this project from what retail's code does
 // (config/us/classes.tsv). Its own methods are func_001A7FE8 (slot 0), func_001A80E0 (7),

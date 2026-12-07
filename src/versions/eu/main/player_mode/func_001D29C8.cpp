@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's own definition: restores the mode, resets the camera sub-object and sets the mode's music/state.
 const char* GetTextTableEntry(s32 id);
 

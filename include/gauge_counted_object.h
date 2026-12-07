@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x48 (descriptor D_0021FC28, 0x560 bytes), a gauge-counted object: a collision object
 // that, when it starts (StartGaugeCountedObject), resolves the three objects of its link table
 // (g_gaugeCountedObjectLinks) and adds one to the limit at +0x684 of the first class 0x18

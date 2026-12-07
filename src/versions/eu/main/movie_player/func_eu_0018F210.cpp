@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Recomputes the ring position fields from the current time, per kind.
 struct Obj_eu_18F210 {
     u8 pad0[4];

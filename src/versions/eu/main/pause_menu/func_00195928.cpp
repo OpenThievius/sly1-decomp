@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: f260 sits at 0x570 (not 0x260).
 struct Ctl_195928_eu { u8 pad[0x570]; s32 f570; };
 

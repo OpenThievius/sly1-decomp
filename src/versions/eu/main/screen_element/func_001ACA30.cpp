@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Calls the state update unless the state at 0x560 is 3 and the flag at 0x570 is set.
 struct Obj_eu_1AD788 {
     u8 pad[0x560];

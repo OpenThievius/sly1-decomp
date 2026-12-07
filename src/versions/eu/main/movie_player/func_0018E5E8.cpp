@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: sets up two words of the movie object, clears a 0x30-byte record, fills it with a callback and two tables, and registers it.
 struct Head_eu_18ECA8 { u8 pad0[0xC]; s32 f0C; };
 

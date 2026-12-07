@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later The rest of the MPEG library's decoder, from 0x20DEE8
+// SPDX-License-Identifier: CC0-1.0 The rest of the MPEG library's decoder, from 0x20DEE8
 // to 0x2115C0, built whole (config/us/files.tsv): the IPU's control (func_0020DEE8), the slice and
 // macroblock layer that drives the IPU's decoding (func_0020DF10 to func_0020EF70), the IPU's
 // commands and its bit reading (func_0020F0C0 to func_0020F5B8), the picture header and its

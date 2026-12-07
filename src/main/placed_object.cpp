@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // 0x1233C0 to 0x130168: the state triggers (classes 0x22 and 0x2F), the placed object's set-up,
 // update and loading (func_00123ED0 to func_001289C0), its range, sound and colour records, the
 // code checksum, the animation players and their events, the id filter object, the sector stream

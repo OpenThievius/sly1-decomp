@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL: the caption box's fields are later (state at 0x570, blockA at 0x5BC, countA at 0x5DC,
 // count at 0x5E0, the markers at 0x5E4); the code is US's.

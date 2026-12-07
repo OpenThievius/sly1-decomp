@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // When flagged, adds a GIF tag (0, 1, 0xE) and a register write of 0x40 to the packet.
 void ResetFontClipRect(Font* unused, Vec4U* clip, PacketWriter* p)
 {

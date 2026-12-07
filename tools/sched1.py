@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Replay GCC 2.95's first scheduling pass (haifa-sched, before reload) on a block, from the dumps.
 
     python3 tools/sched1.py FILE.cpp FUNC [--keep DIR] [--block N]   compile with the dumps, replay

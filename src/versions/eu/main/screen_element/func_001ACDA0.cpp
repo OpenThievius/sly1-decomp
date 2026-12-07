@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: sets up the object's float fields, calls a method of its sub-object with two 1.0 floats, and stores a result through the pointer at 0x520.
 typedef s32 (*Method_eu_1ADB10)(void* self, f32 a, f32 b);
 

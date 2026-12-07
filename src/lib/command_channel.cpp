@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library's code from 0x1FA068 to 0x1FA890, built whole as one file between two exact
 // edges (config/us/files.tsv); it could be several objects (the leftovers of stripped functions
 // between its groups are no evidence either way). It holds the small calls func_001FA068 to

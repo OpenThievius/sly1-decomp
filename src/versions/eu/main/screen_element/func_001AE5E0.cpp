@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the text moves 0x310 bytes later in the element, and the text reader is built by a PAL-only
 // function that takes a fourth word (func_eu_0015DCB8). PAL never sets the size it hands to
 // SetTextLayoutSize: its two floats are read before they are written (they sit in $f20 and $f21).

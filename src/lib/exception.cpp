@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's exception handling, the whole object 0x1FE8F0-0x1FF048: terminate and
 // unexpected and their setters, the routines the compiler's throw, catch and exception
 // specifications call (the current exception, its allocation, push and pop, the handler entry,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The world's contact pairs, 0x1385A0 to 0x138FF0 (no .rodata, .data or .bss of its own):
 // SetContactPairFlags and the contact rows, the three sweep axes (add, remove, sort) and
 // UpdateWorldContacts. The edges are not proved by retail, only by the change of role: the

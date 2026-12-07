@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Calls PAL-only SetupScreenElementText, replaces f4 with the callback at +0xC of the object at f4 + 0x4C (given f4 + f8 and two PAL-only floats), stores func_0015C1C0(2) through the pointer at f520 (= D_00274488) when func_0015C188(2) is not zero, then sets f574 and f570 from PAL-only globals and calls PAL-only func_eu_001AED58.
 extern f32 D_eu_0027DBBC;
 extern f32 D_eu_0027DBC0;

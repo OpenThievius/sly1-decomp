@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/sitesearch.py: the head-test generator's text transforms on the real
 file, and the guard. They need no compiler."""
 

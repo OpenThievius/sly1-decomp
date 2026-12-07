@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Returns the s32 at +0xA0 of the object func_eu_00160680 gives, or -1 when there is none.
 u8* FindKeyEntryByAnyKey(u8* a0);
 

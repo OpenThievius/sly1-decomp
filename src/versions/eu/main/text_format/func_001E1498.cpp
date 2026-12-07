@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the trailing '0' and '.' are read as unsigned bytes.
 
 s32 FormatFloatDigits(char* buf, s32 unused, FormatSpec* sp, double v)

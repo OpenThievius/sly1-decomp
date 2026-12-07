@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's state record and the pointer to it (g_libraryState, D_0027696C), which the
  * library's functions read: the error number (errno.c), the random seed (random.cpp), the signal
  * table (signal.c). A file with no code (an empty range in config/us/files.tsv), its .data from

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: sets the object's state (0 to 3); 69 elements, fields 0x310 further on, tail 0x520 further on.
 struct Elem_1E7518_eu { u8 pad00[0x18]; f32 f18; f32 f1C; f32 f20; f32 f24; f32 f28; };
 struct Obj_1E7518_eu;

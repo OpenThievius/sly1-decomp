@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The object cycler (class 0x40), 0x15AAE0 to 0x15C178 (its .rodata from 0x24A190, its .data
 // from 0x262180): its set-up, load, copy, start, step, update, draw, events, states and the
 // ground and support tests. Its edges are not proved by retail, only by the change of role:

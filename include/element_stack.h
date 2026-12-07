@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The element stack, one object at D_00275BC0 to D_00275BF4 (g_elementStack): the menus push and pop
 // screen elements on it, and the world load reads its resume state. Split out of screen_element.h so
 // that the files that only set or test its state need not take the whole element header.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Reads entry i of a table: a byte table for kind 0, a halfword table for kind 1, 0 otherwise.
 struct Table_eu_0015DEA0 { s32 kind; s32 f4; u8* data; };
 s32 PeekTextReaderChar(Table_eu_0015DEA0* t, s32 i)

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A copy of words: the odd ones one at a time, then four at a time, each four read before they
 // are written. Retail's packet builders inline it (FlushVertexBatch in game_progress.cpp,
 // UploadLightVolumes in main_loop.cpp): with a constant count the first loop folds away and the

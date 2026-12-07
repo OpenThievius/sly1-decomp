@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The packet writer (PacketWriter), the display-list writer (a C++ object with one virtual, vptr at +0x18), two GCC
 // vtables: D_0024A0E0 (the base: func_00152888 and func_001EE318 store it) and D_0024A6F8 (the
 // writer func_001611B8 makes). Written for this project from what retail's code does

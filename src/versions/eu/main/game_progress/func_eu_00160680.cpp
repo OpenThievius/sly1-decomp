@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // BYTES 132/144 (91.7%), checked 2026-11-01
 // NEAR (only in PAL): python3 tools/check.py nonmatching/eu/func_eu_00160680.cpp func_eu_00160680 --unit src/main/game_progress.cpp
 // Still differs: Scans record entries for a0; only the v0/v1 register choice for the match flag and the two xor temporaries differs (9 lines).

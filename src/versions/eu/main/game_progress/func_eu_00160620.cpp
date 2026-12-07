@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Finds p in the five-entry table D_eu_002636D8 and stores its index in D_eu_00263710.
 extern s32 D_eu_002636D8[];
 extern s32 D_eu_00263710;

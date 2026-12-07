@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // What an event carries to class 0x03's slot func_001BC320 (c03.h) and its overrides
 // (func_001417F0, func_0017B7A8, func_00199C78, func_001A6DE0, func_001A72B0; func_001925F0 passes
 // one on): a type, a radius, two words of flags and two vectors, built by the senders. Written for this project from what retail's code

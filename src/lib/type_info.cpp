@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's type information, the whole object, 0x200080-0x200750: type_info's destructor
 // and comparison, the three routines the compiler calls to fill in a class's type information,
 // and the three casts that find a base inside an object; the compiler writes out here

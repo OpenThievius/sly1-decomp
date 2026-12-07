@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Pad the compiler's short loops as the assembler that built the game did, whatever comes before them.
 
 The EE assembler pads a short loop for the R5900's short-loop erratum: when fewer than five

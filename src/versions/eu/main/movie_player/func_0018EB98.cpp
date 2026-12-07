@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields moved (block at 0x50, count at 0x94), a 0x10 type case with an extra start call, and a PAL-only call in state 3.
 struct Self_18EB98_eu {
     s32 state;

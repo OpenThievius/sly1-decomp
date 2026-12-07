@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Role: the player's aim blend grid: pose records on a grid of points, blended into 24 weights for the aimed point (BlendCellCornerRecords), with a plane tree that limits the aim (FindNearestAcceptedPointOnSegment).
 // Class 0x8B (descriptor D_0021A7B8, 0x3F0 bytes), a child of the root: an object read from a
 // level stream (func_0019C470) that is made of a grid of positions, a list of points on it, and

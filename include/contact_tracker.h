@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x36 (descriptor D_0021C038, 0x860 bytes), a part with collision that keeps a list of
 // the objects it touches in a record of its own (+0x550), and class 0x37 (D_0021C168, the same
 // size) under it. Written for this project from what retail's code does

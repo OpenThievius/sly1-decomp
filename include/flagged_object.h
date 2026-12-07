@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x38 (descriptor D_0021C318, 0x5C0 bytes): a collision object that keeps two small lists
 // of the objects it works on, the children of kind 0x83 (A) and 0x7B (B), found by id from its
 // level data or from its children (slot 10, func_00141210), and one more object (kind 0x74).

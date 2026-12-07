@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: draws the 620-wide HUD bar (two coloured segments) with PAL's own constants.
 void DrawLoadProgressBar(LoadProgress* o)
 {

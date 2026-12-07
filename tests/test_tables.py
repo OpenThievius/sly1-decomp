@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/tables.py, the tables of function pointers.
 They need no disc: the words are synthetic."""
 import sys

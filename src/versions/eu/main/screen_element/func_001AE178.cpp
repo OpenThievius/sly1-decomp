@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // When D_eu_0027F360 is 1, sets the +0x570 and +0x574 flags from D_eu_00263EEC and the float at +0x0C of D_eu_0026ABE8 and calls func_eu_001AED58 if they changed; then calls UpdateScreenElementSlide on self.
 struct Pal_eu_001AEEA0 {
     u8 pad00[0xC];

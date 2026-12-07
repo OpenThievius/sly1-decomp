@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1C1190 to 0x1C29E8 (its .rodata from 0x24D3C0, its .data from 0x2748F0): the
 // script entries and object properties (their jump tables are its .rodata), and the scratchpad
 // transfers with the static initialiser that builds them (func_001C27B0, its _GLOBAL_$I$

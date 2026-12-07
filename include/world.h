@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x6C (descriptor D_002214A0, 0x2360 bytes): the world, the object every level object
 // has as its level (BaseObject::world). Written for this project from what retail's code does
 // (config/us/classes.tsv).

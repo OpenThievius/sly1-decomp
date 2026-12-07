@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later The kernel library's TLB set-up, its own object from
+// SPDX-License-Identifier: CC0-1.0 The kernel library's TLB set-up, its own object from
 // 0x1FA9B0 to 0x1FAC00, built whole (config/us/files.tsv): a file-local copy of the system call
 // stub 0x56 (func_001FA9B0, which only func_001FAA00 calls; the public one is func_001F6BD0), the
 // entry func_001FA9C0, which sets the TLB up through func_001FAA00 when func_001F6D20 reports

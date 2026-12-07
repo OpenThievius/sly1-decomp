@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the line is built as a 16-bit string: the percentage formatted as "%d%% - " on the
 // stack, widened into dst, then the translated name of the level key appended; PAL drops
 // the time. Its retail counterpart is PAL's func_00194120, not func_00194190 (which is

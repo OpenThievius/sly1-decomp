@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A file of data only, the first of .rodata (0x217380 to 0x2215A0): the class descriptors
 // (include/class_descriptor.h) and the method tables of the other objects, those of animation
 // curves, attachments, paths, screen elements, cursor animators and effects. Each class's group

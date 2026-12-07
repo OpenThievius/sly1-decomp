@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the two gate fields of each global are at 0x560 and 0x56C (US 0x250, 0x25C).
 struct Gate_1E9A68_eu { u8 pad0[0x560]; s32 f560; u8 pad1[8]; s32 f56C; };
 

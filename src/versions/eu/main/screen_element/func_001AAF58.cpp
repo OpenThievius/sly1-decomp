@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: f254 and f258 sit 784 (0x310) bytes further on than in US.
 
 struct Obj_1AAF58_eu {

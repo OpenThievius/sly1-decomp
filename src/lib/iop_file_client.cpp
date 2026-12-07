@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F84D8 to 0x1F9690, built whole (config/us/files.tsv):
 // the client of the IOP's file service over the command channel. func_001F8A28 opens it once
 // (the flag D_002771B8): the reply handler func_001F85A8 and the command handler func_001F89F8

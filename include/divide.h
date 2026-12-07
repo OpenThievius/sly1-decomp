@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The toolchain runtime's 64-bit division in 32-bit halves: one helper, divide(), and its
  * statement macros, which each of the runtime's division files compiles in (src/lib/divide.c,
  * remainder.c, divide_unsigned.c, remainder_unsigned.c), as retail has one copy of the code, and

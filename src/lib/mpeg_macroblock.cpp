@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later The MPEG library's macroblock layer, from 0x20C1A0 to
+// SPDX-License-Identifier: CC0-1.0 The MPEG library's macroblock layer, from 0x20C1A0 to
 // 0x20D138, built whole (config/us/files.tsv): the decoding of a macroblock's modes and motion
 // vectors (func_0020C1A0, func_0020C3F0, func_0020E120's prediction set-up), the prediction that
 // calls the hand-written routines of src/lib/mpeg_motion_compensation.cpp through the two tables of

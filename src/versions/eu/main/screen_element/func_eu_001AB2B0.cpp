@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Sets the element's 16-bit text: a string that is set and not empty (func_eu_001E3018, its length) is copied
 // to the text at +0x8, measured with the element's font scale into the record at +0x408, and the size taken from
 // it; otherwise the text is cleared and the size is zero.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The system instructions the libraries' C (and a few game functions) used through
 // inline-assembly helpers, around frames the compiler made. Written for this project from
 // retail's code (docs/TOOLCHAIN.md, "The MMI and system helpers").

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Replay GCC 2.95's register allocators on a function, from the compiler's own dumps.
 
     python3 tools/globalalloc.py FILE.cpp FUNC [--keep DIR]        compile with -dl -dg, then replay

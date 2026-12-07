@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x89 (descriptor D_0021BAD8, 0x190 bytes). Written for this project from what retail's
 // code does (config/us/classes.tsv).
 //

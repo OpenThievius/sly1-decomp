@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Changes the state at +0x560 (remapped by mode), starting or stopping two UI objects around the change, then applies it with func_001AA998.
 struct VT_eu_1AE6D0 { u8 pad0[0x40]; void (*fn40)(void* self, s32 v); };
 struct Ui_eu_1AE6D0 { VT_eu_1AE6D0* vtbl; u8 pad4[0x56C]; s32 f570; u8 pad574[0x974 - 0x574]; s32 f974; };

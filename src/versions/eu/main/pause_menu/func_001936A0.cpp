@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the page and the cursor at 0x570 and 0x574, titles and labels as text ids (rows of
 // D_eu_0026B308 by item, Row_193598_eu of the file's PAL GetMenuChoiceLabel), a language page (0x21) listing D_eu_002636D8, the cursor of that page
 // from D_eu_00263710, no labels written ahead and no sound for page 20, and the title measured

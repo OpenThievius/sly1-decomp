@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the same initialiser as US's, its first two array constructions 0x45 entries long where
 // US's are 0x39.
 void ConstructScreenTextStyles(s32 initialize, s32 priority)

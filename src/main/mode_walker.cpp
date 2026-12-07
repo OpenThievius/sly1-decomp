@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x180EB0 to 0x182470 (its .rodata from 0x24B164, its .data from 0x2640B0): class
 // 0x72's three list methods, the mode walker (class 0x1A) and its spinning sprite element. It
 // ends where the path-speed collider begins (path_speed_collider.cpp), a cut by role only, which

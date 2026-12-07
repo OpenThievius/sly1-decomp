@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1E2420 to 0x1E5378 (its .rodata from 0x24E5F0, its .data from 0x275970): the
 // on-off object and its camera controller, the mesh tables and face tree test, and the world load
 // request with its static initialiser (func_001E5358, retail's constructor list). Its .data

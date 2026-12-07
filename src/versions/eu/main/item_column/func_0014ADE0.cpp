@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the fields are 0x310 later, and the elements 0x570 apart, the first at 0x574 (US 0x264, 0x260 apart).
 typedef void (*VFn_14ADE0)(void* self);
 struct Elem_14ADE0_eu {

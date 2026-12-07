@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The MPEG library's program stream demultiplexer, the whole object, 0x20A190-0x20ADA0
 // (config/us/files.tsv): the table of stream ids (D_0027AED0) and the lookup that turns a stream
 // number into its id (func_0020A190), the registration of a callback for a stream

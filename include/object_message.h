@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The payload of a message sent to an object: the third parameter of class 0x02's slot 13 (func_00127378, c02.h)
 // and its overrides (func_0013B708, func_0013DCA8, func_00198EF8, func_001D3678, func_001D7040).
 // Its senders build it on their stacks, so it is named by the function that takes it. Its

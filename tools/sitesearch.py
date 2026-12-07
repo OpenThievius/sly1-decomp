@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Enumerate candidate statements at one site of a function and score each against retail.
 
     python3 tools/sitesearch.py GENERATOR [--file FILE] [--jobs 6] [--list] [--limit N]

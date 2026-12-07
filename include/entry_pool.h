@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The five pools of fixed-size entries at D_0025C250 .. D_0025C2D0 (value.cpp defines them;
 // the values of the script machine are taken from them, func_0011C240). Written for this
 // project from what retail's code does (build/swarm/st3/groups.tsv, g793).

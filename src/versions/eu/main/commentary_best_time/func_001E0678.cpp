@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: draws the object with a texture pointer set on the output, and the 50 Hz offsets.
 // D_eu_0027939C is US D_0027240C, at an address the tools do not pair.
 struct __attribute__((packed)) Pk4_1E0678 { s32 v; };

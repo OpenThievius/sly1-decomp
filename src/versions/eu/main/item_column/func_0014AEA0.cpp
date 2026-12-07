@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: pair, f234 and count are 0x310 later (0x528, 0x544, 0x570) and q is at 0x578 (US 0x4).
 typedef void (*VFn_14AEA0)(void* self, s32 arg);
 struct Obj_14AEA0_eu {

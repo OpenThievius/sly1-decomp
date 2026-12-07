@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x34 (descriptor D_0021B2D8, 0x5B0 bytes), a collidable object that only reacts to some
 // objects: two lists of ids (object ids, then class ids) say which, and whether the lists are
 // what it accepts or what it leaves out (slot 56, func_0012FA88, answers for an object). At set-up

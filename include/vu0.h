@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The VU0 macro-mode sequences the game's C used through inline-assembly helpers. Written for
 // this project from retail's code (docs/TOOLCHAIN.md, "The VU0 helpers").
 //

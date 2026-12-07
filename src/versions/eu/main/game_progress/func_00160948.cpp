@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL's fallback key is entry D_eu_00263710 of a table of 0x20-byte keys, not the first one.
 extern s32 D_eu_00263710;

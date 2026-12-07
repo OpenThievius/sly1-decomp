@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x8E (descriptor D_00218650, 0xA0 bytes), a direct child of 0x01: a single object
 // (setup stores it in D_002640A4) that loads a list of points, two ranges and five lists of
 // index triples with a colour each (func_0017FEC0). Written for this project from what

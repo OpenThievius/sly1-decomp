@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: Mgr_16BDD0 fields x25C and x260 are at 0x56C and 0x570 (US 0x25C, 0x260).
 typedef void (*VFn_16BDD0)(void* self);
 struct Mgr_16BDD0_eu { VFn_16BDD0* vtbl; u8 pad0[0x56C - 4]; s32 x56C; s32 x570; };

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Draws an object and its child through a draw list, scaled by a pulsing factor.
 struct __attribute__((packed)) Pk4_16B860 { s32 v; };
 struct Obj_16B860_eu {

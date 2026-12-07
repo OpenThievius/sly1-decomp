@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's object has its fields at 0x528, 0x560 and 0x578, and the y is 126.30508 where US has 125.4.
 void SetScreenElementMode(void* self, s32 flag);
 void SetScreenElementSize(void* self, f32 x, f32 y);

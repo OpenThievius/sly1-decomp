@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1921A8 to 0x193210 (its .data from 0x269BC0, its .bss from 0x604700): the
 // switched collider (class 0x05), the list of up to 16 of
 // them and the active one, the typed caption box and step skipping it drives, and the static

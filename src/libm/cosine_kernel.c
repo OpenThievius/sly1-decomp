@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The cosine kernel: cos(x + y) for a reduced float argument in two parts. One of the math library's files, each its own object in retail
  * (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """A small reader for little-endian ELF32 files: sections, symbols, REL relocations."""
 
 import struct

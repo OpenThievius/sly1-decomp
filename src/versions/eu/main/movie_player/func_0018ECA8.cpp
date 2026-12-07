@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the read loop also handles status 1 (func_0018EB98 on the object at +0x80) and stops on status 2.
 
 s32 FlushMovieToIpu(void* u0, void* u1, MoviePlayer* self)

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's initialiser: sets four fields (other offsets than US) and calls the base initialiser.
 struct Obj_1310F0_eu {
     u8 pad0[0x544];

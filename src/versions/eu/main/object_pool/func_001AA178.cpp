@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: for 37 pointers of D_eu_0024B2F0, calls slot 9 of each object whose 0x560 is set, then runs two setup calls.
 typedef void (*Hook_eu_1AAEC0)(void* self);
 

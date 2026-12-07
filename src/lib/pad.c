@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The pad library, one object in retail from 0x203FD0 to the math library: the remote calls to
  * the IOP's pad module (bind, version, setup, opening a port's slot and the commands on it), the
  * readers of the two frames each open slot's buffer holds, and their data cache write-back

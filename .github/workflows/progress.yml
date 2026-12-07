@@ -1,15 +1,16 @@
-# ByteMatch progress reports (https://bytematch.dev/OpenThievius/sly1-decomp).
+# Publishes the progress reports that ByteMatch shows at
+# https://bytematch.dev/OpenThievius/sly1-decomp.
 #
-# ByteMatch reads objdiff's report.json from an artifact named "<VERSION>_report",
-# from successful push runs on the default branch. This job does not build the
-# game: the compiler and the retail executable cannot be redistributed. The
-# reports are generated from committed tables (tools/progress.py) and committed
-# as progress/<version>/report.json; this job checks they are current, validates
-# them with objdiff and uploads them. They hold names, addresses and sizes: no
-# retail bytes. Adapted from OpenRAC's rac1-decomp.
+# ByteMatch takes objdiff's report.json from an artifact called "<VERSION>_report"
+# of a successful push run on the default branch. Nothing is built here, because
+# neither the compiler nor the retail executable may be redistributed. Instead,
+# tools/progress.py generates the reports from committed tables and they are
+# committed as progress/<version>/report.json. This workflow makes sure they are
+# up to date, has objdiff validate them, and uploads them. The reports contain
+# names, addresses and sizes only, never retail bytes.
 #
-# The repository is registered once by hand on https://bytematch.dev (sign in
-# with GitHub, Manage, Add project); this workflow alone does not add it.
+# Registering the repository on https://bytematch.dev is a one-time manual step
+# (sign in with GitHub, Manage, Add project); this workflow does not do it.
 name: Progress report
 
 on:
@@ -25,20 +26,23 @@ jobs:
   report:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch the repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - name: Install Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # Fails if C was added or removed without regenerating the reports, or a C
-      # function has no row in config/eu/c_status.tsv.
-      - name: Check the committed reports are current
+      # Stops the run when C was added or removed but the reports were not
+      # regenerated, or when a C function lacks a row in config/eu/c_status.tsv.
+      - name: Make sure the committed reports are up to date
         run: python tools/progress.py --check
 
-      - name: Validate the reports with objdiff
+      # A pinned objdiff-cli release, verified by its SHA-256, reads each report.
+      - name: Have objdiff validate both reports
         run: |
           curl --fail --location --retry 3 -o "$RUNNER_TEMP/objdiff-cli" \
             https://github.com/encounter/objdiff/releases/download/v3.8.1/objdiff-cli-linux-x86_64
@@ -48,7 +52,7 @@ jobs:
             "$RUNNER_TEMP/objdiff-cli" report changes "$r" "$r" -o "$RUNNER_TEMP/validation.json"
           done
 
-      - name: Summarise
+      - name: Write the progress to the job summary
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -58,14 +62,15 @@ jobs:
                                                             m["matched_functions"], m["total_functions"]))
           PY
 
-      - name: Upload the NTSC-U report
+      # ByteMatch finds each report by the artifact name.
+      - name: Publish the SCUS_971.98 report
         uses: actions/upload-artifact@v4
         with:
           name: SCUS_971.98_report
           path: progress/us/report.json
           if-no-files-found: error
 
-      - name: Upload the PAL report
+      - name: Publish the SCES_509.17 report
         uses: actions/upload-artifact@v4
         with:
           name: SCES_509.17_report

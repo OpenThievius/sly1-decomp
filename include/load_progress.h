@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The loading progress record: InitLoadProgress (func_00193210(rec, a, b, c, d)) fills it, and
 // RunPendingWorldLoad (func_001E4EA8) keeps one in a 0x28-byte local and gives it to the
 // buffered stream it loads the world from as the stream's owner. The record func_00193210 fills and returns (pause_menu.cpp): five words, then

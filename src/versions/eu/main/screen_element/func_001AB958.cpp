@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: value sits 784 (0x310) bytes further on than in US.
 struct Flag_1AB958_eu { u8 pad[0x290 + 0x310]; s32 value; };
 

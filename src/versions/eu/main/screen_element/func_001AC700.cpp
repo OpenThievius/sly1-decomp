@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Draws a fading label: builds a transform/colour block, lets the attached object draw into it, then draws the text.
 struct Actor_eu_1AD438 {
     u8 pad0[4]; Font* p4; u16 f08; u8 pad1[0x408 - 0xA]; T217D_Word f408;

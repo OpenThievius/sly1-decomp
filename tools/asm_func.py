@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """One original-assembly function of the disassembly, as a file a C source can include.
 
 A whole file (config/us/files.tsv) is built as one object, as the original was, so an original

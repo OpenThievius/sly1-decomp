@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the D_00270650 aim's speeds at 0x570 and the aim at 0x580 (US 0x260 and 0x270; PAL's
 // ScreenElement is 0x310 bytes longer, as func_0017A700's PAL definition shows).
 

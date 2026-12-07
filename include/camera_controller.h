@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/c6d.h)
 // at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in action. Written for
 // this project from what retail's code does (config/us/tables.tsv, src/main/state_notifier.cpp,

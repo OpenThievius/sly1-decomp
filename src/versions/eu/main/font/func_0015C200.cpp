@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL takes the key as an unsigned 16-bit value and also matches it against a second table of u16 keys.
 extern s32 g_glyphUOffset;
 

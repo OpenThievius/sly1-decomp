@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/globalalloc.py, the replay of GCC 2.95's local and global register
 allocators. They need no compiler: the dumps are synthetic, in the form -dl and -dg write them."""
 

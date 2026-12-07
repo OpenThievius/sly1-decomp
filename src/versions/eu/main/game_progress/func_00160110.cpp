@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Searches the 0xAC-byte table for an entry whose id word equals key; returns it, or 0.
 extern u8 D_eu_002490F0[];
 

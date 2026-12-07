@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x55 (descriptor D_0021C6C8, 0x390 bytes), an object that holds a state (+0x2D0) and
 // changes it through its class's slot 47 (func_00147AB0), and the classes under it: 0x56, 0x59,
 // 0x5A (0x390, no fields of their own) and 0x57, 0x58 (0x3A0, a timer and its two limits).

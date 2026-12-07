@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL has the table at its own address, read at 0x570 and stores 8 at offset 0x30 of D_00275BC0 (unaligned) before func_001E96F8.
 struct Sys_1F0220_eu { u8 pad0[0x30]; s32 f30; } __attribute__((packed));
 struct Tbl_1F0220_eu { u8 pad0[0x570]; void* f570; void* f574[1]; };

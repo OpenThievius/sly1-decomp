@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL: the name is a 16-bit string (measured by func_eu_001E3018), and the HUD fields sit at 0x57C/0x580.
 struct Vt_150DC0_eu { u8 pad[0x20]; void (*f20)(void*, u16*); };

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The two 0x48-byte records at D_00262320 (render_frame.cpp defines both as zeros) and the
 // pointer D_002622D8 to the one in use: three lists and the words func_0015E810,
 // func_0015E9F0, func_0015ED50, func_0015EE80 and func_0015EFE8 (render_frame.cpp) keep. Written

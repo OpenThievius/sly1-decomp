@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The allocation failure the C++ runtime throws, named as its type information spells it in
 // retail (docs/NAMING.md). Its inline members, vtable and type information are written out by
 // the one file that says `#pragma implementation "new.h"` (src/lib/new_handler.cpp). Written for

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A double-buffered stream reader, set up by InitStreamReader (func_0012FCF0)(rec, buffer): it aligns
 // the buffer address to 64 at 0x14, sets 0x04 to -1, clears the rest and returns rec: func_0012FD30, func_0012FD78, func_0012FDE8, func_0012FE70,
 // func_0012FF10, func_0012FF20 and func_0012FFE8 (placed_object.cpp) work on it, func_0018F198 keeps one
