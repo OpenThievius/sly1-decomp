@@ -36,10 +36,10 @@ one is EXACT with this compiler, on US and on PAL.
 
 | Compiler (folder under `lib/gcc-lib/ee/`) | Banner | The seven functions |
 |---|---|---|
-| `2.95.3` (sce_ps2_sdk_24) | GCC 2.95.3 SN BUILD 1.14 | 7 EXACT: **the one config/cflags.tsv names** |
-| `2.96-ee-001003-1` (sce_ps2_sdk_24) | GCC 2.95.3 SN BUILD v1.07 | 7 EXACT |
-| `2.95.2` (sce_ps2_sdk_24) | GCC 2.95.2 SN BUILD v2.74 | 7 EXACT |
-| `2.9-ee-991111` (sce_ps2_sdk_24) | GNU 2.9-ee-991111b/r4 (Sony's) | 2 EXACT: it makes tail calls (`j` in place of `jal`) and saves registers in 8 bytes, where retail saves 16 (`sq`) |
+| `2.95.3` (SDK 2.4) | GCC 2.95.3 SN BUILD 1.14 | 7 EXACT: **the one config/cflags.tsv names** |
+| `2.96-ee-001003-1` (SDK 2.4) | GCC 2.95.3 SN BUILD v1.07 | 7 EXACT |
+| `2.95.2` (SDK 2.4) | GCC 2.95.2 SN BUILD v2.74 | 7 EXACT |
+| `2.9-ee-991111` (SDK 2.4) | GNU 2.9-ee-991111b/r4 (Sony's) | 2 EXACT: it makes tail calls (`j` in place of `jal`) and saves registers in 8 bytes, where retail saves 16 (`sq`) |
 
 The three SN builds agree on the seven; SN BUILD 1.14 was the working choice because it
 is the one other 2002 games of the period were built with. The near misses tell them apart
@@ -373,16 +373,17 @@ func_0015A198 (an unread small object that only an empty destructor reproduces).
 
 ## Getting the compiler
 
-Its Windows build is in the public mirror of Sony's SDK 2.4 tools. Clone it
-outside the repository:
+The compilers are part of Sony's PlayStation 2 SDK (release 2.4, the Windows
+build). They are proprietary: the project does not distribute them, link to
+them or say where to get them, and you must obtain them yourself. Keep them
+outside the repository and link the SDK's `ee/gcc` directory, which holds
+`lib/gcc-lib/ee/2.95.3/` and `lib/gcc-lib/ee/2.9-ee-991111/`:
 
 ```sh
-git clone https://github.com/AngheloAlf/sce_ps2_sdk_24 ~/toolchains/sn-prodg-24
-ln -s ~/toolchains/sn-prodg-24/local/sce/ee/gcc toolchain     # or export SLY1_TOOLCHAIN=...
+ln -s /path/to/ee/gcc toolchain     # or export SLY1_TOOLCHAIN=/path/to/ee/gcc
 ```
 
 OpenThievius's `tools/openthievius.py setup` makes the `toolchain` link for you.
-If you have an OpenRAC checkout, its `toolchains/sn-prodg-24` is the same mirror.
 
 The Windows tools run on macOS and Linux through
 [wibo](https://github.com/decompals/wibo) (or Wine): a `wibo` link in the
