@@ -64,7 +64,7 @@ different release.
 |---|---|
 | `-fno-exceptions` | Without it, each file gets C++ exception frame records in `.data`. Retail has just four, all in library code. |
 | `-fno-rtti` | Retail's game vtables (method tables of its C++ classes) begin with a zero word, where RTTI would put the type descriptor. GCC 2.95 with RTTI fills that word and emits descriptors, so a whole file with classes stops matching. Matched game files build identically either way. The library's vtables (the runtime's `bad_alloc` and its exception classes) do fill the word; they use their own compiler and rows. |
-| `-ffunction-sections` | Added to every file so that the build can place each function at its retail address (tools/c_layout.py). No code changes. |
+| `-fdata-sections` | Added where a tool compiles a file to check its functions one by one (tools/check.py, a worker's attempt, a near miss), so that it can find each global the file defines by its section. The build compiles each whole file of `config/us/files.tsv` without it, as the original was. No compile gets `-ffunction-sections`: functions share one `.text`, as in the original, and the tools find each by its symbol. |
 | `-mvu0-use-vf0-vf15` | Opens the VU0 registers to the compiler; details below. |
 
 The preprocessor is `cpp.exe` from the toolchain. tools/compile.py passes it

@@ -38,7 +38,7 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
 
 ### Build facts
 
-- Each function is linked at its retail address. Most are built from C; 311 are built from their original assembly because they were hand-written or are linker leftovers.
+- Each function lands at its retail address by link order and alignment alone; the linker script holds no address but the program's base. Most are built from C; 311 are built from their original assembly because they were hand-written or are linker leftovers.
 - 99.97% of the US data is C. Part of the PAL data is still built from its disassembly ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
 - The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)).
 - The game data is stored on the disc outside the file system and contains no code ([`docs/DISC.md`](docs/DISC.md)).

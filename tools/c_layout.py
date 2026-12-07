@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Put the C of src/ into the US build, each function at its retail address.
+"""Lay out the US build: the C of src/ and what is left of the disassembly, in retail's order.
 
 tools/build.py calls this for the primary version. Every src/**/*.cpp is
-compiled with its flags (tools/compile.py) into build/us/src/; each function
-it defines sits in its own section (-ffunction-sections) and is placed where
-retail has it. The disassembly of .text is cut into runs of the functions
-between them (build/us/text/), and splat's linker script gets the runs and the
-C functions in address order in place of the one .text object.
-
-A C file may hold only code for now: an object with .data, .rodata or .bss is
-refused, since that data is still placed from the disassembly. Two kinds of data
-are taken out of the object instead: .rodata literals (tools/rodata.py), and the
-frame tables a file built with exceptions on carries in .data, which no code
-refers to and whose retail copy is in the disassembly's .data.
+compiled with its flags (tools/compile.py) into build/us/src/. Each file's
+sections, and the runs of disassembly between them, go into splat's linker
+script in retail's order, and the linker places them as the original link did:
+each section where the one before it ends, rounded up to its own alignment.
+No address is written into the script. The output sections follow one another
+the same way, the data ones on 128 bytes as retail's section headers show; a
+section that retail started further on than its object asks is listed with
+its alignment in config/us/link_align.tsv. A name the script must define (a
+label inside a function or a global, a runtime routine, a common symbol, an
+address past the image such as the stack) is set relative to what holds it.
+The build's MATCH is what shows the result is retail.
 """
 
 import re
@@ -168,22 +168,11 @@ def placements(objects):
                                   "A constant retail loads from .rodata is read through an extern "
                                   "(extern f32 D_00219718[];), not written as a literal"
                                   % (src.relative_to(ROOT), sec["name"], sec["size"]))
-        for sym in obj.symbols if w is None else []:
-            if sym["type"] != elf.STT_FUNC or sym["shndx"] in (elf.SHN_UNDEF,) or sym["shndx"] >= len(obj.sections):
-                continue
-            section = obj.sections[sym["shndx"]]["name"]
-            if not section.startswith(".text"):
-                continue
-            addr = resolver.us_address(sym["name"])
-            if addr is None or addr not in starts:
-                raise LayoutError("%s defines %s, which is no function of config/us/functions.tsv"
-                                  % (src.relative_to(ROOT), sym["name"]))
-            if addr in {p[0] for p in placed}:
-                raise LayoutError("two definitions of the function at 0x%X (%s)" % (addr, sym["name"]))
-            placed.append((addr, sym["size"], rel, section, sym["name"]))
-            defined.add(sym["name"])
-            if starts[addr] != sym["name"]:
-                aliases[starts[addr]] = sym["name"]       # the disassembly calls it by its splat name
+        code = [s for s in obj.sections if s["name"].startswith(".text") and s["size"]]
+        if w is None and code:
+            # Its functions share one .text (no -ffunction-sections), which is linked in one
+            # piece: the file must be a whole file, with its range in config/us/files.tsv.
+            raise LayoutError("%s holds code but has no row in config/us/files.tsv" % src.relative_to(ROOT))
         for sym in obj.symbols:
             if sym["shndx"] == elf.SHN_UNDEF and sym["name"] in generated:
                 aliases.setdefault(sym["name"], generated[sym["name"]])  # a class's method another file writes out
@@ -365,29 +354,28 @@ def data_plan(chunks, data_placed, section_end=None):
     return plan, covered
 
 
-def data_entries(data_placed, main_start, kind="data"):
-    """The linker-script lines for .data (or .bss) with the C globals placed, the run sources, and
-    the labels a C global covers (PROVIDEd at their addresses). main_start: the output section's."""
+def data_entries(data_placed, script, kind="data"):
+    """The linker-script lines for .rodata, .data or .bss with the C globals placed, the run
+    sources, and the labels a C global covers ({name: retail address}). The kind's first entry
+    starts on SECTION_ALIGN, where retail's output section of that kind starts."""
     header, chunks = split_data("us", kind)
     ends = [r[3] for r in todo.layout("us") if r[0] == "data" and r[1] == kind]
     plan, covered = data_plan(chunks, data_placed, ends[0] if ends else None)
     data_dir = ROOT / "build" / "us" / kind
-    entries, runs = [], []
+    entries, runs = ["        . = ALIGN(., %d);" % SECTION_ALIGN], []
     for what, item in plan:
         if what == "c":
-            entries.append("        . = 0x%X;" % (item[0] - main_start))
-            entries.append("        %s(%s);" % (item[2], item[3]))
+            entries += script.place(item[0], item[2], item[3])
             continue
         start = item[0][1]
         path = data_dir / ("run_%08X.s" % start)
         first = list(item[0][2])
         while first and ALIGN.match(first[0]):
-            first.pop(0)  # its own alignment: the run is placed at its address already
+            first.pop(0)  # its own alignment: the run's section is given it (run_align)
         body = first + [l for _, _, ls in item[1:] for l in ls]
         write_if_changed(path, "\n".join(header + body) + "\n")
         runs.append(path)
-        entries.append("        . = 0x%X;" % (start - main_start))
-        entries.append("        %s(.%s);" % (path.relative_to(ROOT).with_suffix(".s.o"), kind))
+        entries += script.place(start, path.relative_to(ROOT).with_suffix(".s.o"), "." + kind)
     for stale in data_dir.glob("run_*.s"):
         if stale not in runs:
             stale.unlink()
@@ -398,6 +386,124 @@ def write_if_changed(path, text):
     if not path.exists() or path.read_text() != text:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
+
+
+# Retail's data output sections (.rodata, .data, .gcc_except_table, .sbss, .bss and .stack) all
+# start on 128 bytes, as the original linker script aligned them (retail's section headers).
+SECTION_ALIGN = 128
+LINK_ALIGN = ROOT / "config" / "us" / "link_align.tsv"
+RUN_DIRS = tuple("build/us/%s/" % d for d in ("text", "data", "rodata", "bss"))
+
+
+def run_align(start, section):
+    """The alignment a run of the disassembly is given (tools/build.py assembles it after the
+    script is written): 8 or 4 for code, as much of 8 as its start has for data."""
+    if section == ".text":
+        return 8 if start % 8 == 0 else 4
+    return next(a for a in (8, 4, 2, 1) if start % a == 0)
+
+
+def link_aligns():
+    """{(object, section): alignment} from config/us/link_align.tsv."""
+    out = {}
+    for line in LINK_ALIGN.read_text().splitlines()[1:]:
+        src, section, align = line.split("\t")[:3]
+        out[("build/us/" + str(Path(src).with_suffix(".o")), section)] = int(align)
+    return out
+
+
+class Script:
+    """The input sections of the script in order, each preceded by its alignment and an anchor
+    symbol, __layout_XXXXXXXX, that names where retail has it (for relative names)."""
+
+    def __init__(self):
+        self.anchors = []
+        self.aligns = link_aligns()
+        self.objects = {}
+
+    def align_of(self, path, section, start):
+        if path.startswith(RUN_DIRS):
+            return run_align(start, section)
+        if path not in self.objects:
+            self.objects[path] = elf.Elf((ROOT / path).read_bytes())
+        sec = self.objects[path].section(section)
+        own = max(1, sec["align"]) if sec else 1
+        return max(own, self.aligns.get((path, section), 1))
+
+    def place(self, start, path, section):
+        path = str(path)
+        name = "__layout_%08X" % start
+        self.anchors.append((start, name))
+        return ["        . = ALIGN(., %d);" % self.align_of(path, section, start),
+                "        %s = .;" % name,
+                "        %s(%s);" % (path, section)]
+
+
+# How far past the image an address may lie and still belong to it (the stack above it), and the
+# alignment the original script gave it there.
+PAST_IMAGE = 0x100000
+ADDRESS_NAME = re.compile(r"^(?:func|D|jtbl)_([0-9A-F]{8})(?:__|$)")
+
+
+def defined_symbols(paths):
+    """{name: (section, size)} of the objects' global definitions; common symbols as "common"."""
+    out = {}
+    for path in paths:
+        obj = elf.Elf(Path(path).read_bytes())
+        for s in obj.symbols:
+            if s["name"] and s["bind"] in (1, 2) and s["shndx"] != elf.SHN_UNDEF and s["shndx"] != 0xFFF1:
+                out[s["name"]] = ("common", 0) if s["shndx"] == SHN_COMMON else \
+                    (obj.sections[s["shndx"]]["name"], s["size"])
+    return out
+
+
+class Relocator:
+    """Turns a retail address into an expression the link evaluates: the function or global whose
+    retail range holds it, else the nearest anchor before it; an address just past the image
+    follows the image's end, on the 128 bytes the stack starts on."""
+
+    def __init__(self, defined, anchors, image_end):
+        functions = {a: s for a, s, _ in check.load_functions("us").values()}
+        spans = []
+        for name, (section, size) in defined.items():
+            m = ADDRESS_NAME.match(name)
+            if not m or section == "common":
+                continue
+            addr = int(m.group(1), 16)
+            size = functions.get(addr, size) if name.startswith("func_") else size
+            if size:
+                spans.append((addr, addr + size, name))
+        self.spans = sorted(spans)
+        self.anchors = sorted(anchors)
+        self.image_end = image_end
+        self.past = (image_end + SECTION_ALIGN - 1) & -SECTION_ALIGN
+
+    def expression(self, addr):
+        if addr < 0x100000 or addr >= self.image_end + PAST_IMAGE:
+            return "0x%X" % addr  # a hardware register, the scratchpad, a constant
+        if addr >= self.image_end:
+            return "ALIGN(__layout_image_end, %d) + 0x%X" % (SECTION_ALIGN, addr - self.past)
+        inside = [s for s in self.spans if s[0] <= addr < s[1]]
+        if inside:
+            start, _, name = max(inside)
+        else:
+            before = [a for a in self.anchors if a[0] <= addr]
+            if not before:
+                raise LayoutError("no anchor before 0x%08X" % addr)
+            start, name = before[-1]
+        return name if addr == start else "%s + 0x%X" % (name, addr - start)
+
+
+ASSIGNMENT = re.compile(r"^(\S+)\s*=\s*0x([0-9A-Fa-f]+);$")
+
+
+def image_end():
+    """Where retail's image ends: its program header's address plus its size in memory."""
+    data = versions.boot_path("us").read_bytes()
+    phoff = int.from_bytes(data[0x1C:0x20], "little")
+    vaddr = int.from_bytes(data[phoff + 8:phoff + 12], "little")
+    memsz = int.from_bytes(data[phoff + 20:phoff + 24], "little")
+    return vaddr + memsz
 
 
 ABSOLUTE = re.compile(r"^(D_[0-9A-Fa-f]+)\s*=\s*0x([0-9A-Fa-f]+);", re.M)
@@ -433,12 +539,12 @@ def layout(ld_script, objects):
         aliases.update(absolute_aliases(syms.read_text()))
     functions = check.load_functions("us")
     order = sorted(functions.items(), key=lambda kv: kv[1][0])
-    text_start = order[0][1][0]
     c_at = {p[0]: p for p in placed}
     header, chunks = split_text("us")
     text_dir = ROOT / "build" / "us" / "text"
-    # Every entry is pinned at its retail address (inside an output section, `.` is an offset
-    # from its start); ld fills the gaps with zeros, which is retail's padding (nop).
+    # Every entry follows the one before it, on its own alignment; the linker fills the gap with
+    # zeros, which is retail's padding (nop).
+    script = Script()
     entries, runs, run = [], [], []
 
     def emit(names):
@@ -457,8 +563,7 @@ def layout(ld_script, objects):
         path = text_dir / ("run_%08X.s" % start)
         write_if_changed(path, "\n".join(body) + "\n")
         runs.append(path)
-        entries.append("        . = 0x%X;" % (start - text_start))
-        entries.append("        %s(.text);" % path.relative_to(ROOT).with_suffix(".s.o"))
+        entries.extend(script.place(start, path.relative_to(ROOT).with_suffix(".s.o"), ".text"))
 
     def flush():
         if not run:
@@ -474,8 +579,7 @@ def layout(ld_script, objects):
                 raise LayoutError("%s is %d bytes, more than retail's %d at 0x%X" % (p[4], p[1], size, addr))
             if not p[3]:
                 continue  # inside a whole file's .text, placed with its first function
-            entries.append("        . = 0x%X;" % (addr - text_start))
-            entries.append("        %s(%s);" % (p[2], p[3]))
+            entries.extend(script.place(addr, p[2], p[3]))
         else:
             run.append(name)
     flush()
@@ -484,46 +588,62 @@ def layout(ld_script, objects):
             stale.unlink()
 
     text = ld_script.read_text()
+    # Only .text keeps an address, the program's base; the others follow it (splat gives each
+    # output section its retail address).
+    text = re.sub(r"^(    \.(?!text\b)\w+) 0x[0-9A-Fa-f]+ :", r"\1 :", text, flags=re.M)
     marker = re.compile(r"^\s*build/us/asm/us/text\.s\.o\((\.[a-z]+)\);$", re.M)
     if not marker.search(text):
         raise LayoutError("%s has no text.s object to replace" % ld_script.relative_to(ROOT))
     text = marker.sub(lambda m: "\n".join(entries) if m.group(1) == ".text" else "", text)
+    # The names the script sets: (name, retail address or expression, PROVIDE or outright).
+    assigns = []
     for kind in ("rodata", "data", "bss"):
         mine = [d for d in data_placed if d[3].split(".")[1] == kind]
         if not mine:
             continue
-        # .main starts with .rodata, then .data; .main_bss with the first label of .bss.
-        start = (next(r[2] for r in todo.layout("us") if r[1] == "rodata") if kind != "bss"
-                 else split_data("us", "bss")[1][0][1])
-        data_lines, data_runs, covered = data_entries(mine, start, kind)
+        data_lines, data_runs, covered = data_entries(mine, script, kind)
         dmarker = re.compile(r"^\s*build/us/asm/us/data/%s\.%s\.s\.o\(\.%s\);$" % (kind, kind, kind), re.M)
         if not dmarker.search(text):
             raise LayoutError("%s has no %s.%s.s object to replace" % (ld_script.relative_to(ROOT), kind, kind))
         text = dmarker.sub(lambda m: "\n".join(data_lines), text)
         runs += data_runs
-        text += "\n" + "\n".join("PROVIDE(%s = 0x%X);" % (n, a) for n, a in sorted(covered.items())) + "\n"
+        assigns += [(n, a, True) for n, a in sorted(covered.items())]
     tables = sorted(d for d in data_placed if d[3] == ".gcc_except_table")
     if tables:
-        text, table_runs = except_entries(text, tables)
+        text, table_runs = except_entries(text, tables, script)
         runs += table_runs
-    labels = case_labels(placed)
-    if labels:
-        text += "\n" + "\n".join("PROVIDE(%s = 0x%X);" % (n, a) for n, a in sorted(labels.items())) + "\n"
-    if aliases:
-        text += "\n" + "\n".join("PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items())) + "\n"
+    end = "        . = ALIGN(., 16);\n        main_BSS_END = .;"
+    if end not in text:
+        raise LayoutError("%s has no end of .main_bss to mark" % ld_script.relative_to(ROOT))
+    text = text.replace(end, "        __layout_image_end = .;\n" + end, 1)
+    assigns += [(n, a, True) for n, a in sorted(case_labels(placed).items())]
     libcalls = check.load_libcalls("us")
     commons = common_symbols(objects)
     missing = sorted(commons - set(libcalls))
     if missing:
         raise LayoutError("%s is a common symbol, which config/us/libcalls.tsv gives no address" % missing[0])
-    if libcalls:
-        text += "\n" + "\n".join(("%s = 0x%X;" if n in commons else "PROVIDE(%s = 0x%X);") % (n, a)
-                                  for n, a in sorted(libcalls.items())) + "\n"
+    assigns += [(n, a, n not in commons) for n, a in sorted(libcalls.items())]
     # A global C names by its address that the disassembly has no label for (an address inside
-    # another label): defined at that address, unless something else defines it.
-    named = address_names(objects)
-    if named:
-        text += "\n" + "\n".join("PROVIDE(%s = 0x%X);" % (n, a) for n, a in sorted(named.items())) + "\n"
+    # another label): defined there, unless something else defines it.
+    assigns += [(n, a, True) for n, a in sorted(address_names(objects).items())]
+    # splat's names for what the disassembly reaches by address outside its labels (the stack,
+    # constants), which the script defines too.
+    for path in (ld_script.with_name("undefined_syms_auto.txt"), ld_script.with_name("undefined_funcs_auto.txt")):
+        if path.exists():
+            for line in path.read_text().splitlines():
+                m = ASSIGNMENT.match(line.strip())
+                if m:
+                    assigns.append((m.group(1), int(m.group(2), 16), False))
+    defined = defined_symbols(objects.values())
+    relocator = Relocator(defined, script.anchors, image_end())
+    lines = []
+    for name, addr, provide in assigns:
+        if provide and name in defined and defined[name][0] != "common":
+            continue  # defined by its object: the PROVIDE would do nothing
+        value = relocator.expression(addr)
+        lines.append(("PROVIDE(%s = %s);" if provide else "%s = %s;") % (name, value))
+    lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items())]
+    text += "\n" + "\n".join(lines) + "\n"
     out = ld_script.with_name(ld_script.name.replace(".splat.ld", ".ld"))
     write_if_changed(out, text)
     return out, runs, placed, data_placed
@@ -532,26 +652,24 @@ def layout(ld_script, objects):
 EXCEPT_ASSET = "build/us/assets/us/gcc_except_table.bin.o(.data);"
 
 
-def except_entries(text, tables):
-    """The linker script with the whole files' .gcc_except_table sections at their addresses in
-    place of splat's binary of that section (config/us/layout.tsv), whose other bytes stay, cut
-    into runs between them. Returns (script, run sources)."""
+def except_entries(text, tables, script):
+    """The linker script with the whole files' .gcc_except_table sections in place of splat's
+    binary of that section (config/us/layout.tsv), whose other bytes stay, cut into runs between
+    them, the first on SECTION_ALIGN as retail's output section. Returns (script, run sources)."""
     if EXCEPT_ASSET not in text:
         raise LayoutError("the linker script has no %s to place .gcc_except_table in" % EXCEPT_ASSET)
     row = next(r for r in todo.layout("us") if r[1] == "gcc_except_table")
     start = row[2]
     asset = ROOT / "assets" / "us" / "gcc_except_table.bin"
     size = asset.stat().st_size
-    main_start = next(r[2] for r in todo.layout("us") if r[1] == "rodata")
-    entries, runs, at = [], [], start
+    entries, runs, at = [". = ALIGN(., %d);" % SECTION_ALIGN], [], start
     out_dir = ROOT / "build" / "us" / "data"
 
     def run_of(lo, hi):
         path = out_dir / ("except_%08X.s" % lo)
         write_if_changed(path, '.section .data, "wa"\n.incbin "%s", 0x%X, 0x%X\n' % (asset, lo - start, hi - lo))
         runs.append(path)
-        entries.append("        . = 0x%X;" % (lo - main_start))
-        entries.append("        %s(.data);" % path.relative_to(ROOT).with_suffix(".s.o"))
+        entries.extend(script.place(lo, path.relative_to(ROOT).with_suffix(".s.o"), ".data"))
 
     for addr, length, obj, section, _ in tables:
         if addr < at or addr + length > start + size:
@@ -559,8 +677,7 @@ def except_entries(text, tables):
                               % (obj, addr, length))
         if addr > at:
             run_of(at, addr)
-        entries.append("        . = 0x%X;" % (addr - main_start))
-        entries.append("        %s(.gcc_except_table);" % obj)
+        entries.extend(script.place(addr, obj, ".gcc_except_table"))
         at = addr + length
     if at < start + size:
         run_of(at, start + size)

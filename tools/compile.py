@@ -11,9 +11,10 @@ assembler matters: it expands `move` to `daddu`, where a modern GNU as writes
 `or`. A file's flags and compiler come from config/cflags.tsv: its own row
 (`file<TAB>flags<TAB>compiler`, the compiler optional), or the `default` row
 and the `compiler` row. The game is SN GCC 2.95.3; Sony's libraries are Sony's
-own 2.9-ee-991111. Every file also gets
--ffunction-sections and -fdata-sections, so that the build can place each
-function and each global it defines at its address (tools/build.py). The
+own 2.9-ee-991111. A file that is not yet a whole file of config/us/files.tsv
+also gets -fdata-sections, so that each global it defines can be found and
+placed at its address (tools/c_layout.py, tools/check.py); its functions share
+one .text, as in the original, and the tools find each by its symbol. The
 functions the compiler makes for a file (a static initializer, the constructor
 that calls it) take retail's names from config/us/generated.tsv, and a
 function's local static variables (and the guard of one with a constructor)
@@ -60,7 +61,7 @@ CPP_DEFINES = ["-lang-c++", "-undef", "-D__GNUC__=2", "-D__GNUC_MINOR__=9", "-D_
                "-I", "include", "-I", "src"]
 # What it passes for a C unit: the same, without the C++ ones.
 C_DEFINES = [d for d in CPP_DEFINES if d not in ("-lang-c++", "-D__GNUG__=2", "-D__cplusplus")]
-LAYOUT_FLAGS = ["-ffunction-sections", "-fdata-sections"]
+LAYOUT_FLAGS = ["-fdata-sections"]
 # A compile takes a second or two; a run under the Windows runner can hang for good (seen with
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
@@ -96,7 +97,7 @@ def rename_generated(asm, names, strict=True):
     only that version's unit defines it."""
     for sym, func in names.items():
         rest = r"[\w$.]*" if sym.endswith("*") else ""
-        # Its own section (.text.SYMBOL, -ffunction-sections) takes the name too.
+        # Every mention takes the name: its label, calls, a section named after it.
         pattern = re.compile(r"(?<![\w$])%s%s(?![\w$.])" % (re.escape(sym.rstrip("*")), rest))
         if not pattern.search(asm):
             if not strict or VERSION_ONLY.match(func):
@@ -320,11 +321,12 @@ INCLUDED_RODATA = re.compile(r'\.section \.rodata\n\t\.include "build/\w+/asm_fu
 
 def included_sections(asm):
     """`asm` with each included assembly function and each included .data label in a section of its
-    own, as -ffunction-sections and -fdata-sections give each C function and global: packed in the
-    one .text or .data, a reference past one's end (func_X + 8) would resolve to the next one
-    (tools/check.py). A branch from one included function to a label of another would then cross
-    sections; none does."""
-    asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1', asm)
+    own, as -fdata-sections gives each C global: packed in the one .text or .data, a reference past
+    one's end (func_X + 8) would resolve to the next one (tools/check.py). A branch from one
+    included function to a label of another would then cross sections; none does. After the
+    function, .text is current again, as the macro leaves it: the compiler goes on writing the
+    file's functions there."""
+    asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1\n\t.section .text', asm)
     if n != len(INCLUDED_FUNC.findall(asm)):
         raise CompileError("INCLUDE_ASM is written in a form INCLUDED_TEXT does not match: "
                            "keep tools/compile.py in step with include/asm_func.h")
@@ -333,6 +335,28 @@ def included_sections(asm):
         raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form tools/compile.py does "
                            "not match: keep it in step with include/asm_func.h")
     return asm
+
+
+FUNC_START = re.compile(r"^\t\.ent\t(\S+)$")
+
+
+def only_functions(asm, keep):
+    """`asm` without the code of every function whose name `keep` refuses: from the `.align` and
+    `.globl` before its `.ent` to its `.end` (its jump tables and literals are in between)."""
+    lines, out, i = asm.split("\n"), [], 0
+    while i < len(lines):
+        m = FUNC_START.match(lines[i])
+        if not m or keep(m.group(1)):
+            out.append(lines[i])
+            i += 1
+            continue
+        while out and (out[-1] == "\t.globl\t" + m.group(1) or re.match(r"^\t\.align\t\d+$", out[-1])):
+            out.pop()
+        end = "\t.end\t" + m.group(1)
+        while lines[i] != end:
+            i += 1
+        i += 1
+    return "\n".join(out)
 
 
 INSN_MARK = re.compile(r"[ \t]+#[ \t]+\d+[ \t]+\S+[ \t]+\[length = \d+\]$", re.M)
@@ -366,12 +390,14 @@ def implementation_marker(ii):
         ii.write_text(text)
 
 
-def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, keep_dumps=None):
+def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, keep_dumps=None, keep=None):
     """Compile `src` to the object `out`. Returns the cc1plus assembly text.
 
     source: the file whose config/cflags.tsv row applies (a version's unit takes its shared file's).
-    whole: compile it as the original was, without -ffunction-sections and -fdata-sections (a
-    whole file of config/us/files.tsv, linked as one object).
+    whole: compile it as the original was, without -fdata-sections (a whole file of
+    config/us/files.tsv, linked as one object).
+    keep: a test of a function's name; the other functions' code is left out of the object (for
+    a tool that scores one function by the object's whole .text).
     keep_dumps: a folder to copy the compiler's RTL dumps into (unit.ii.lreg and the others the
     flags ask for with -d, tools/regalloc.py), with the final assembly as unit.s.
     """
@@ -426,6 +452,8 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         statics = static_names(source)
         if statics:
             asm = rename_statics(asm, statics, strict=(ROOT / "src") in Path(src).resolve().parents)
+        if keep:
+            asm = only_functions(asm, keep)
         if release == "2.9-ee-991111":
             # The assembler that built Sony's libraries put a volatile store into the slot of
             # the call after it; ours leaves the slot empty (tools/volatile_slots.py).

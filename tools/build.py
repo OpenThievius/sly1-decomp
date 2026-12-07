@@ -80,10 +80,10 @@ def build_run(src):
         run([tool("as")] + AS_FLAGS + [str(src), "-o", str(out)])
         # GNU as aligns a MIPS .text to 16; a run starts wherever its first function does
         # (8-byte aligned, or 4 in the libraries), so its section asks for no more than that.
+        import c_layout
         start = int(src.stem.split("_")[-1], 16)
         section = "." + src.parent.name if src.parent.name in ("rodata", "data", "bss") else ".text"
-        # Data runs can start at any label: 8, 4, 2 or 1, whatever its address allows.
-        align = next(a for a in (8, 4, 2, 1) if start % a == 0) if section != ".text" else (8 if start % 8 == 0 else 4)
+        align = c_layout.run_align(start, section)
         run([tool("objcopy"), "--set-section-alignment", "%s=%d" % (section, align), str(out)])
 
 
@@ -187,7 +187,10 @@ def main(argv=None):
 
     elf = out_dir / ("%s.elf" % name)
     flat = out_dir / name
-    scripts = [ld_script] + [p for p in (out_dir / "undefined_syms_auto.txt", out_dir / "undefined_funcs_auto.txt") if p.exists()]
+    # The primary version's script defines splat's names itself, relative to the image.
+    scripts = [ld_script] + ([] if key == versions.primary() else
+                             [p for p in (out_dir / "undefined_syms_auto.txt", out_dir / "undefined_funcs_auto.txt")
+                              if p.exists()])
     try:
         cmd = [tool("ld"), "-EL", "-o", str(elf), "-Map", str(out_dir / ("%s.map" % name)), "--no-check-sections"]
         for s in scripts:

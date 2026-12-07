@@ -356,10 +356,31 @@ def literal_width(insn, section, start):
     return LOAD_WIDTH.get(op, 4)
 
 
+def function_at(obj, index, offset):
+    """The function symbol whose code in section `index` holds `offset`, or None."""
+    for s in obj.symbols:
+        if s["shndx"] == index and s["type"] == elf.STT_FUNC and s["value"] <= offset < s["value"] + s["size"]:
+            return s
+    return None
+
+
+def text_address(obj, index, offset, resolver):
+    """The address `offset` in the code section `index` reaches: that of the function holding it
+    (an included assembly function's own section, tools/compile.py included_sections, is its
+    function's), plus the distance into it; None where the resolver does not know the function."""
+    name = obj.sections[index]["name"]
+    if name.startswith(".text."):
+        base = resolver.address(name[len(".text."):])
+        return None if base is None else base + offset
+    func = function_at(obj, index, offset)
+    base = resolver.address(func["name"]) if func else None
+    return None if base is None else base + offset - func["value"]
+
+
 def jump_table(obj, index, start, resolver):
     """A jump table in .rodata at `start`, as retail would hold it: the address of each case label.
 
-    The words are R_MIPS_32 relocations against the function sections (content = offset). Returns the
+    The words are R_MIPS_32 relocations against the code section (content = offset). Returns the
     run of consecutive words from `start` that point into one function, or None if there is no relocation at `start`.
     """
     words = {}
@@ -369,13 +390,15 @@ def jump_table(obj, index, start, resolver):
     if start not in words:
         return None
     section, out, at = obj.contents(obj.sections[index]), b"", start
+    word = lambda a: int.from_bytes(section[a:a + 4], "little")
     first = words[start]["shndx"]
-    while at in words and words[at]["shndx"] == first:      # a table belongs to one function
-        name = obj.sections[words[at]["shndx"]]["name"]
-        base = resolver.address(name[len(".text."):]) if name.startswith(".text.") else None
-        if base is None:
+    owner = function_at(obj, first, word(start))
+    # A table belongs to one function.
+    while at in words and words[at]["shndx"] == first and function_at(obj, first, word(at)) is owner:
+        addr = text_address(obj, first, word(at), resolver)
+        if addr is None:
             return None
-        out += (base + int.from_bytes(section[at:at + 4], "little")).to_bytes(4, "little")
+        out += addr.to_bytes(4, "little")
         at += 4
     return out
 
@@ -396,19 +419,28 @@ def check_function(obj, name, key, resolver, image):
     sym = found[0]
     text = obj.sections[sym["shndx"]]
     addr, size = target_of(key, name)
-    code = bytearray(obj.contents(text)[sym["value"]:sym["value"] + sym["size"]])
+    base = sym["value"]
+    section_code = obj.contents(text)
+    code = bytearray(section_code[base:base + sym["size"]])
     n = len(code)
     retail = image.read_vaddr(addr, max(size or 0, n))
     words = lambda b, i: int.from_bytes(b[i:i + 4], "little")
+    inside = lambda o: base <= o < base + n
+    word_at = lambda o: words(code, o - base) if inside(o) else words(section_code, o)
     notes, uses_rodata = [], False
-    relocs = [r for r in obj.relocations(text["name"]) if sym["value"] <= r[0] < sym["value"] + n]
+    # The whole table of the function's section: the file's functions share one .text, and the
+    # assembler may pair a %hi of this function with a %lo of another, of the same address.
+    relocs = obj.relocations(text["name"])
 
     def target(rsym, addend_bits):
-        """The address a relocated field reaches, or None: by name, or for a section symbol by its
-        function or global (-ffunction-sections, -fdata-sections, tools/compile.py included_sections)."""
+        """The address a relocated field reaches, or None: by name, or for a section symbol by the
+        function holding the offset, or the global whose section it is (-fdata-sections,
+        tools/compile.py included_sections)."""
         if rsym["type"] == elf.STT_SECTION and rsym["shndx"] < len(obj.sections):
             secname = obj.sections[rsym["shndx"]]["name"]
-            if secname.startswith((".text.", ".data.", ".rodata.")):
+            if secname.startswith(".text"):
+                return text_address(obj, rsym["shndx"], addend_bits, resolver)
+            if secname.startswith((".data.", ".rodata.")):
                 base = resolver.address(secname.split(".", 2)[2])
                 return None if base is None else base + addend_bits
             if secname == ".bss":
@@ -421,10 +453,10 @@ def check_function(obj, name, key, resolver, image):
         return None if t is None else t + addend_bits
 
     def next_hi(n_reloc, key_sym):
-        """(offset, addend bits) of the next HI16 of a symbol in the table, or (None, 0)."""
+        """(offset, addend bits) of the function's next HI16 of a symbol in the table, or (None, 0)."""
         for o, t, s in relocs[n_reloc + 1:]:
-            if t == elf.R_MIPS_HI16 and (s["name"], s["shndx"]) == key_sym:
-                return o - sym["value"], (words(code, o - sym["value"]) & 0xFFFF) << 16
+            if t == elf.R_MIPS_HI16 and (s["name"], s["shndx"]) == key_sym and inside(o):
+                return o, (word_at(o) & 0xFFFF) << 16
         return None, 0
 
     # Every relocation is resolved first, so that a difference shows real addresses. In the table's
@@ -433,9 +465,14 @@ def check_function(obj, name, key, resolver, image):
     # LO16's address.
     pending, last_hi, failure = {}, {}, None
     for n_reloc, (offset, rtype, rsym) in enumerate(relocs):
-        i = offset - sym["value"]
-        insn = words(code, i)
+        i = offset - base
+        insn = word_at(offset)
         key_sym = (rsym["name"], rsym["shndx"])
+        if rtype == elf.R_MIPS_HI16:
+            pending.setdefault(key_sym, []).append(offset)
+            continue
+        if rtype != elf.R_MIPS_LO16 and not inside(offset):
+            continue
         in_rodata = rsym["shndx"] not in (elf.SHN_UNDEF,) and rsym["shndx"] < len(obj.sections) \
             and obj.sections[rsym["shndx"]]["name"].startswith(".rodata") \
             and not rodata.GLOBAL.match(obj.sections[rsym["shndx"]]["name"])
@@ -445,12 +482,28 @@ def check_function(obj, name, key, resolver, image):
                 failure = failure or "a call to %s, which has no address in this version" % rsym["name"]
                 continue
             code[i:i + 4] = ((insn & 0xFC000000) | ((t >> 2) & 0x3FFFFFF)).to_bytes(4, "little")
-        elif rtype == elf.R_MIPS_HI16:
-            pending.setdefault(key_sym, []).append(i)
         elif rtype == elf.R_MIPS_LO16:
-            his = pending.pop(key_sym, [])
+            his = [h for h in pending.pop(key_sym, []) if inside(h)]
+            if not inside(offset):
+                if not his:
+                    continue
+                # This function's %hi, paired with another's %lo of the same address. A literal's
+                # is checked at this function's own %lo, which takes this pairing's high half.
+                last_hi[key_sym] = (his[0], (word_at(his[0]) & 0xFFFF) << 16)
+                for h in his:
+                    hi_insn = word_at(h)
+                    if in_rodata:
+                        high = words(retail, h - base) & 0xFFFF
+                    else:
+                        full = target(rsym, ((hi_insn & 0xFFFF) << 16) + s16(insn & 0xFFFF))
+                        if full is None:
+                            failure = failure or "a reference to %s, which has no address in this version" % rsym["name"]
+                            break
+                        high = ((full + 0x8000) >> 16) & 0xFFFF
+                    code[h - base:h - base + 4] = ((hi_insn & 0xFFFF0000) | high).to_bytes(4, "little")
+                continue
             if his:
-                last_hi[key_sym] = (his[0], (words(code, his[0]) & 0xFFFF) << 16)
+                last_hi[key_sym] = (his[0], (word_at(his[0]) & 0xFFFF) << 16)
             # A LO16 with no HI16 pending adds the last pairing's high half, or before any the next
             # HI16's: usw's two stores reach offset and offset + 3, and the assembler moves the %hi
             # just before the one at its own offset.
@@ -458,7 +511,7 @@ def check_function(obj, name, key, resolver, image):
             addend = hi_addend + s16(insn & 0xFFFF)
             if in_rodata:
                 # Retail's own constant: read the address retail's hi/lo pair forms and compare the bytes.
-                r_hi = (words(retail, hi_at) & 0xFFFF) << 16 if hi_at is not None else 0
+                r_hi = (words(retail, hi_at - base) & 0xFFFF) << 16 if hi_at is not None else 0
                 full = r_hi + s16(words(retail, i) & 0xFFFF)
                 section = obj.contents(obj.sections[rsym["shndx"]])
                 start = addend + rsym["value"]
@@ -480,14 +533,15 @@ def check_function(obj, name, key, resolver, image):
                     failure = failure or "a reference to %s, which has no address in this version" % rsym["name"]
                     continue
             for h in his:
-                hi_insn = words(code, h)
-                code[h:h + 4] = ((hi_insn & 0xFFFF0000) | (((full + 0x8000) >> 16) & 0xFFFF)).to_bytes(4, "little")
+                hi_insn = word_at(h)
+                code[h - base:h - base + 4] = ((hi_insn & 0xFFFF0000) | (((full + 0x8000) >> 16) & 0xFFFF)).to_bytes(4, "little")
             code[i:i + 4] = ((insn & 0xFFFF0000) | (full & 0xFFFF)).to_bytes(4, "little")
         elif rtype == elf.R_MIPS_32:
             failure = failure or "a 32-bit relocation in code (a jump table?): not supported yet"
         else:
             failure = failure or "relocation type %d is not supported yet" % rtype
-    # A HI16 with no LO16 after it in the table has no address to take.
+    # A HI16 of this function with no LO16 after it in the table has no address to take.
+    pending = {k: v for k, v in pending.items() if any(inside(h) for h in v)}
     if pending:
         failure = failure or "a %%hi without its %%lo (%s)" % ", ".join(k[0] for k in pending)
     shown = {"ours": bytes(code), "retail": retail, "address": addr}

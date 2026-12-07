@@ -1,0 +1,5 @@
+source	section	align	evidence
+src/lib/system_calls.cpp	.text	64	retail starts it at 0x1F6900, 0x14 bytes after substring.cpp's .text ends (0x1F68EC), which 8 or 16 would not give; retail's .text section header has alignment 64, which no other object's .text asks for, so this is the one
+src/lib/global_constructors.cpp	.text	16	retail starts it at 0x1FAC00, 0xC bytes after tlb.cpp's .text ends (0x1FABF4); its object asks for 8, which would start it at 0x1FABF8. Its first function is original assembly (ResumeFromSavedContext), whose source file would have aligned it
+src/lib/mpeg_macroblock.cpp	.text	16	retail starts it at 0x20C1A0, 0xC bytes after mpeg_decoder.cpp's .text ends (0x20C194); its object asks for 8, which would start it at 0x20C198
+src/lib/new_handler.cpp	.data	8	retail starts it at 0x2789D8, 4 bytes after exception.cpp's .data ends (0x2789D4); its object asks for 4, which would start it at 0x2789D4

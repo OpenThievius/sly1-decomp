@@ -12,8 +12,10 @@ docs/ROADMAP.md.
   (docs/PROTOTYPE.md).
 - Language and compiler: the game is **C++**, compiled with SN Systems' GCC 2.95.3 for the PS2
   (docs/TOOLCHAIN.md).
-- State: both versions rebuild from their assembly to identical bytes. The US build places every
-  C function in `src/` at its retail address.
+- State: both versions rebuild from their assembly to identical bytes. The US build links the C
+  in `src/` and what is left of the disassembly in retail's order, with no address in its linker
+  script but the program's base: every function lands at its retail address by order and
+  alignment alone.
 - Before you match anything, read docs/AGENT_WORKFLOW.md. It describes the full matching method.
 
 ### Where things live
@@ -35,6 +37,7 @@ docs/ROADMAP.md.
 | `config/eu/data_map.tsv` | hand pairings, each with its evidence, of globals both versions have whose PAL address no paired code yields (docs/VERSIONS.md) | by hand |
 | `config/us/original_asm.tsv`, `config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `tools/classify_asm.py` |
 | `config/us/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `tools/build.py` (through `tools/padding.py`) |
+| `config/us/link_align.tsv` | sections retail starts further on than their object's own alignment asks, with the alignment they had and the evidence | by hand, rarely |
 | `config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (docs/ASM_CLASSIFICATION.md) | by hand |
 | `config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `tools/classes.py` |
 | `tools/symbols.py` | the common name map that lets source-reading tools use either name of a symbol | by hand |

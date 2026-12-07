@@ -237,8 +237,8 @@ Measured on this compiler; add to this list when you learn something.
   of the original files (a static initializer ends a file; data used together sits together, in
   code order), its functions move to a file of their own, `src/main/<name>.cpp`, in retail's
   order, and `config/us/files.tsv` gives its code range and the addresses of its `.rodata`,
-  `.data` and `.bss`. Such a file is compiled whole, as the original was (no
-  `-ffunction-sections` or `-fdata-sections`, no literal baking), and each of its sections is
+  `.data` and `.bss`. Such a file is compiled whole, as the original was (no `-fdata-sections`,
+  no literal baking), and each of its sections is
   linked in one piece: the full build's `MATCH` proves the boundary. Its globals with
   constructors bring the compiler's initializer functions, named in `config/us/generated.tsv`.
   Its original assembly functions, and those of its functions not matched yet, are included at

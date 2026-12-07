@@ -34,13 +34,16 @@ def main(argv=None):
     copy = work / ("%s_%d.cpp" % (func, os.getpid()))
     copy.write_text(with_aliases(only_definition(Path(src).read_text(), func)))
     try:
-        cc.compile_file(copy, out, source=check.source_for(copy, func))
+        # A class's methods keep their bodies, and a unit's static initializer is the compiler's:
+        # only FUNC's code goes into the object.
+        cc.compile_file(copy, out, source=check.source_for(copy, func),
+                        keep=lambda name: check.base_name(name) == func)
     except cc.CompileError as e:
         print(e, file=sys.stderr)
         return 1
     finally:
         copy.unlink()
-    only_function(out, func)
+    drop_other_code(out)
     plain_names(out)
     return 0
 
@@ -117,14 +120,14 @@ def only_definition(text, func):
     return re.sub(r'^__asm__\("\.section \.text\\n.*$', "", text, flags=re.M)
 
 
-def only_function(obj_path, func):
-    """Drop the other code left in the object: a class's methods, which keep their bodies, and what
-    the compiler generates for the unit (a static initializer and its constructor list)."""
-    import check
+def drop_other_code(obj_path):
+    """Drop what the object holds besides FUNC's .text: included assembly functions (each in its own
+    section, tools/compile.py included_sections) and the constructor list the compiler writes for a
+    unit with a static initializer, whose code is left out with the other functions
+    (tools/compile.py keep)."""
     import elf
     obj = elf.Elf(Path(obj_path).read_bytes())
-    other = [s["name"] for s in obj.sections if s["name"].startswith((".text.", ".rel.text."))
-             and check.base_name(s["name"].split(".text.", 1)[1]) != func]
+    other = [s["name"] for s in obj.sections if s["name"].startswith((".text.", ".rel.text."))]
     generated = [s["name"] for s in obj.sections if s["name"] in (".ctors", ".rel.ctors")]
     objcopy = shutil.which(os.environ.get("MIPS_PREFIX", "mips-linux-gnu-") + "objcopy")
     for drop in (other + generated, generated):
