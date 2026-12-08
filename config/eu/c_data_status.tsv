@@ -201,7 +201,7 @@ D_00274B90	0027E2E0	136	match
 D_00274C20	0027E370	288	match	
 D_00274D40	0027E490	188	match	
 D_00274E00	0027E550	252	match	
-D_00274F00	0027E650	48	match	
+D_00274F00	0027E650	56	match	
 D_00274F38	0027E688	104	match	
 D_00274FA0	0027E6F0	412	match	
 D_00275140	0027E890	956	match	
@@ -213,7 +213,7 @@ D_002758E0	0027F090	96	match
 D_00275940	0027F0B8	40	match	
 D_00275970	0027F0E0	436	match	
 D_00275B28	0027F298	56	match	
-D_00275B60	0027F2D0	2776	differs	first difference at +0x463; 10 text, 5 pointer, 353 other words differ
+D_00275B60	0027F2D0	2844	differs	first difference at +0x463; 10 text, 5 pointer, 354 other words differ
 D_00276680	0027FDE0	752	match	
 D_00276970	002800D0	16	match	
 D_00276980	002800E0	1960	match	
@@ -230,6 +230,7 @@ D_00277D70	002814D0	656	match
 D_00278000	00281760	72	match	
 D_00278048	002817A8	1528	match	
 D_00278640	00281DA0	916	match	
+D_002789D4	00282134	4	match	
 D_002789D8	00282138	164	match	
 D_00278A7C	002821DC	900	match	
 D_00278E00	00282560	1280	match	
@@ -266,7 +267,7 @@ D_006292C0	-	640	absent	bss: no bytes in the executable
 D_0062A540	-	560	absent	bss: no bytes in the executable
 D_0062A770	-	24	absent	bss: no bytes in the executable
 D_0062A798	-	32	absent	bss: no bytes in the executable
-D_0062A7B8	-	8	absent	bss: no bytes in the executable
+D_0062A7B8	-	4	absent	bss: no bytes in the executable
 D_0062A7C0	-	704	absent	bss: no bytes in the executable
 D_0062AA80	-	704	absent	bss: no bytes in the executable
 D_0062AD40	-	5632	absent	bss: no bytes in the executable

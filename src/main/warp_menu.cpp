@@ -161,13 +161,12 @@ extern f32 g_ringSevenPoints[14];
 #define MEMORY_CHECKSUM_START ((u32*)(CODE_START_ADDRESS + 4))
 #define MEMORY_CHECKSUM_WORDS_PER_FRAME 32
 
-// This file's data its C does not define (INCLUDE_DATA).
-extern s32 g_mzRubyPendingMusicSection;
-extern f32 g_warpLabelFontScale[];  // three floats; the first sizes the warp map's level labels
-
 // Defined after DrawMzRubyBossHurtRing, with the data that follows its static's guard
 // (D_00275DB4); declared here for the functions above that.
 extern s32 g_mzRubyMusicSyncState;
+extern s32 g_mzRubyPendingMusicSection;
+// Defined with the warp menu's data at the end of the file.
+extern f32 g_warpLabelFontScale;
 
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" f32 Logarithm(f32 x);
@@ -337,9 +336,11 @@ ObjectLink g_raleighBossLinks[8] = {
 // The whole element stack (0x34 bytes, to D_00275BF4): its first word is padding, the rest are the
 // state, the elements, their count and the resume state that the readers name by field.
 ElementStack g_elementStack = {0};
-// Unread and unexplained: a zero word and the table {3, 10, 6, 63, 3, 11, 5, 31} follow it up to
-// g_worldValueFallRamp, which nothing reads; their bytes come from the disassembly.
-INCLUDE_DATA(D_00275BF4);
+// Unread and unexplained: a zero word and a table, up to g_worldValueFallRamp, which nothing
+// reads either. The table is its own array: GCC puts an array of 8 bytes or more at a multiple
+// of 8, and the word starts 4 bytes after one.
+s32 D_00275BF4 = 0;
+s32 D_00275BF8[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
 RampProfile g_worldValueFallRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 f32 g_worldValueRiseRamp[3] = { 1.0f, 0.0f, 0.1f };
 s32 g_memoryChecksumFailed = 0;
@@ -2129,7 +2130,8 @@ void DrawMzRubyBossHurtRing(DeferredRequest* request)
 // The data after the guard of DrawMzRubyBossHurtRing's static.
 // Mz. Ruby's beat clock's wait for the music (MzRubyMusicSync).
 s32 g_mzRubyMusicSyncState = 0;
-INCLUDE_DATA(D_00275DBC);
+s32 g_mzRubyPendingMusicSection = 0;
+s32 D_00275DC0[4] = { 1, 2, 0, 0 };   // unread
 s32 g_unpackBytesPerElement[16] = { 4, 2, 1, -1, 8, 4, 2, -1, 12, 6, 3, -1, 16, 8, 4, 2 };
 s32 g_stateResetObjectLinks[92] = { 2, 0x2EB, 0x2DC };
 // The screen fade element.
@@ -2267,7 +2269,8 @@ s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4]
 // sets g_warpInnerCircleScale.
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
-INCLUDE_DATA(D_0027663C);
+f32 g_warpLabelFontScale = 0.3f;
+f32 D_00276640[2] = { 0.3f, 0.6f };   // unread
 f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
 s32 g_pendingWarpEntryAtEnd = 0;
@@ -5231,7 +5234,7 @@ void DrawWarpMenu(WarpPageList* self)
                 f32 scale = entry->dim;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
                 Font* font = GetFontById(3);
-                f32 fontScale = g_warpLabelFontScale[0] * scale;
+                f32 fontScale = g_warpLabelFontScale * scale;
                 PushFontScale(font, fontScale, fontScale);
                 LayoutBuilder layout;
                 f32 x = pos[0];

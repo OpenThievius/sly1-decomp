@@ -201,7 +201,7 @@ D_00274B90	00274B90	136	.data	src/main/player_aim.cpp
 D_00274C20	00274C20	288	.data	src/main/agent.cpp
 D_00274D40	00274D40	188	.data	src/main/player_link.cpp
 D_00274E00	00274E00	252	.data	src/main/player_target.cpp
-D_00274F00	00274F00	48	.data	src/main/player_path.cpp
+D_00274F00	00274F00	56	.data	src/main/player_path.cpp
 D_00274F38	00274F38	104	.data	src/main/player_mode.cpp
 D_00274FA0	00274FA0	412	.data	src/main/player_request.cpp
 D_00275140	00275140	956	.data	src/main/path_follower.cpp
@@ -213,7 +213,7 @@ D_002758E0	002758E0	96	.data	src/main/commentary_best_time.cpp
 D_00275940	00275940	40	.data	src/main/text_format.cpp
 D_00275970	00275970	436	.data	src/main/on_off_object.cpp
 D_00275B28	00275B28	56	.data	src/main/arc_element.cpp
-D_00275B60	00275B60	2776	.data	src/main/warp_menu.cpp
+D_00275B60	00275B60	2844	.data	src/main/warp_menu.cpp
 D_00276680	00276680	752	.data	src/lib/library_state.c
 D_00276970	00276970	16	.data	src/lib/system_calls.cpp
 D_00276980	00276980	1960	.data	src/lib/patch_installer_1.cpp
@@ -230,6 +230,7 @@ D_00277D70	00277D70	656	.data	src/lib/tlb.cpp
 D_00278000	00278000	72	.data	src/lib/allocate.cpp
 D_00278048	00278048	1528	.data	src/lib/throw.c
 D_00278640	00278640	916	.data	src/lib/exception.cpp
+D_002789D4	002789D4	4	.data	src/lib/unwind.c
 D_002789D8	002789D8	164	.data	src/lib/new_handler.cpp
 D_00278A7C	00278A7C	900	.data	src/lib/type_info.cpp
 D_00278E00	00278E00	1280	.data	src/lib/type_info_kinds.cpp
@@ -266,7 +267,7 @@ D_006292C0	006292C0	640	.bss	src/lib/command_channel.cpp
 D_0062A540	0062A540	560	.bss	src/lib/global_constructors.cpp
 D_0062A770	0062A770	24	.bss	src/lib/soft_float.c
 D_0062A798	0062A798	32	.bss	src/lib/throw.c
-D_0062A7B8	0062A7B8	8	.bss	src/lib/unwind.c
+D_0062A7B8	0062A7B8	4	.bss	src/lib/unwind.c
 D_0062A7C0	0062A7C0	704	.bss	src/lib/cdvd.c
 D_0062AA80	0062AA80	704	.bss	src/lib/pad.c
 D_0062AD40	0062AD40	5632	.bss	src/lib/memory_card_client.cpp

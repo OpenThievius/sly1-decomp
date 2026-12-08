@@ -85,7 +85,7 @@ void DrawWarpMenu(PalWarpPageList* self)
                 f32 scale = entry->dim;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
                 Font* font = GetFontById(3);
-                f32 fontScale = g_warpLabelFontScale[0] * scale;
+                f32 fontScale = g_warpLabelFontScale * scale;
                 PushFontScale(font, fontScale, fontScale);
                 PalPlacedLayout layout;
                 f32 x = pos[0];

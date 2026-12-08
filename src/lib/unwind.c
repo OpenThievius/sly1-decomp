@@ -138,9 +138,10 @@ typedef struct KeyedArray {
 
 /* The head of the blocks of frame descriptions. */
 static FrameTable* g_frameTableList;
-/* The lock of the list, in a runtime built for one thread: its functions do nothing. It sits in the
- * word after the list and nothing reads it; FindFrameDescription takes it around its walk. */
-static s32 g_frameTableLock;
+/* The lock of the list, in a runtime built for one thread: its functions do nothing, and nothing
+ * reads it; FindFrameDescription takes it around its walk. It is initialized, so it is the file's
+ * one word of .data (0x2789D4, between exception.cpp's and new_handler.cpp's). */
+static s32 g_frameTableLock = 0;
 
 static inline s32 LockFrameTables(s32* lock) { return 0; }
 static inline s32 UnlockFrameTables(s32* lock) { return 0; }

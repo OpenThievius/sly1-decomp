@@ -60,17 +60,15 @@ struct PathWatchTarget { u8 pad00[0x34]; f32 length; };                         
 // The pad's stick (+0x40, +0x44) as ControlPlayerOnPath reads it.
 struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
 
-extern f32 g_pathFlipDirectionLimit;
-
 void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
                             s32 unused6);
 
-// The file's .data. g_pathFlipDirectionLimit holds two floats (0.3, 10) under one label; it stays
-// included, and ControlPlayerOnPath reads its first.
+// The file's .data.
 float g_pathFinishMargin = 35.0f;
 float g_pathStartMargin = 100.0f;
 float g_steepSlopeThreshold = 0.5f;
-INCLUDE_DATA(D_00274F0C);
+float g_pathFlipDirectionLimit = 0.3f;
+float D_00274F10 = 10.0f;   // unread
 float g_pathProbeDistance = 50.0f;
 float g_pathSpeedEaseRate = 1.0f;
 float g_pathTurnThreshold = 0.400000006f;

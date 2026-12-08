@@ -196,3 +196,6 @@ D_0027C120 = 0x0027C120;
 // The word after the element stack's resumeState (D_00275BF0) and the unread table that follows it,
 // up to D_00275C18: no instruction names them.
 D_00275BF4 = 0x00275BF4;
+// unwind.c's .data: its frame table lock, initialized and never read, the word between
+// exception.cpp's .data (ending at D_00278644's frame records) and new_handler.cpp's.
+D_002789D4 = 0x002789D4;
