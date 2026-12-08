@@ -80,6 +80,9 @@ extern s32 g_glyphVOffset;
 #define FONT_TEX1 GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR)
 #define FONT_CLAMP GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP)
 #define FONT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
+
+// The color a text reader starts with: opaque, every channel at half intensity (the GS's 1.0).
+#define TEXT_READER_START_COLOR 0xFF808080
 #define FONT_STRIP_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
 // A glyph sprite's register list: its color, then a UV and a position for each of two corners.
 #define FONT_SPRITE_REGS GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
@@ -682,9 +685,6 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
     }
     return 0;
 }
-
-// The color a text reader starts with: opaque, every channel at half intensity (the GS's 1.0).
-#define TEXT_READER_START_COLOR 0xFF808080
 
 // Sets up a text reader on a string and a default font, with every color at the starting
 // color, and rewinds it.

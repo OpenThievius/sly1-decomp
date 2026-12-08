@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the text lookup grew a switch: each row of g_choiceTextIds holds a mode and two text ids, and mode 2 picks one by the index (a flag, a pad state bit) before the id is turned into text.
-// A menu choice's label in PAL (g_choiceTextIds, by choice): how many text ids it has and the ids.
-// 0 ids: a save slot's summary, built here; 1: that text; 2: one of the two, by a setting.
-struct MenuChoiceTexts {
-    s32 count;
-    s32 textIds[2];
-};
-extern MenuChoiceTexts g_choiceTextIds[];
-extern u16 g_wideSaveSlotLabels[][0x100];   // a 16-bit summary per save slot
+// PAL: the text lookup grew a switch: each row of g_choiceTextIds holds a count and two text
+// ids, and a count of 2 picks one by the setting the choice shows before the id is turned into
+// text. PAL places it after FormatGameSummary (0x194120, then 0x194190).
 void FormatGameSummary(GameProgress* self, u16* dst);
 const char* GetTextTableEntry(s32 i);
 #define PAL_TEXT_NEW_GAME_SLOT 0x86   // "New Game"

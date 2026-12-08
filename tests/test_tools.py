@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import classify_asm  # noqa: E402
@@ -261,6 +262,78 @@ class VersionSourceTest(unittest.TestCase):
     def test_the_shared_sources_leave_the_versions_out(self):
         self.assertFalse(any("versions" in p.parts for p in versions.sources()))
 
+    def test_a_file_only_the_version_links_is_no_definition_of_a_shared_file(self):
+        path = version_src.VERSIONS / "eu" / version_src.ONLY / "lib" / "system_configuration.c"
+        self.assertIsNone(version_src.version_of(path))
+        self.assertEqual(version_src.only_of(path), "eu")
+        self.assertIsNone(version_src.only_of(versions.ROOT / "src" / "lib" / "pad.c"))
+        self.assertIsNone(version_src.only_of(version_src.VERSIONS / "eu" / "lib" / "pad" / "func_00100000.cpp"))
+        only = version_src.VERSIONS / "eu" / version_src.ONLY
+        self.assertFalse([p for p in version_src.overrides("eu").values() if only in p.parents])
+
+    def test_each_section_of_a_file_only_the_version_links_is_named_by_its_start(self):
+        files = {"src/versions/eu/only/lib/x.c": {"text": 0x20A730, "end": 0x20A8B8, "rodata": 0x251270,
+                                                 "data": 0x284638, "bss": None, "except": None}}
+        with mock.patch.object(version_src, "only_files", lambda key: files):
+            self.assertEqual(version_src.only_rows("eu"), [
+                ("D_eu_00251270", 0x251270, ".rodata", "src/versions/eu/only/lib/x.c"),
+                ("D_eu_00284638", 0x284638, ".data", "src/versions/eu/only/lib/x.c")])
+
+    def only_problems(self, text, kinds, listed=True):
+        """version_src.only_problems for one file only PAL links, in a scratch tree: `text` is the
+        file, its range holds func_00200000 and func_00200010, `kinds` is original_asm.tsv."""
+        import classify_asm
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root / "src" / "versions" / "eu" / "only" / "lib" / "x.c"
+            source.parent.mkdir(parents=True)
+            source.write_text(text)
+            table = root / "files_only.tsv"
+            table.write_text("file\ttext\tend\trodata\tdata\tbss\texcept\n"
+                             + ("src/versions/eu/only/lib/x.c\t00200000\t00200020\t-\t-\t-\t-\n" if listed else ""))
+            funcs = [("func_00200000", 0x200000, 16, "code"), ("func_00200010", 0x200010, 8, "code"),
+                     ("func_00200020", 0x200020, 8, "code")]
+            with mock.patch.object(version_src, "ROOT", root), \
+                    mock.patch.object(version_src, "VERSIONS", root / "src" / "versions"), \
+                    mock.patch.object(version_src, "only_table", lambda key: table), \
+                    mock.patch.object(todo, "functions", lambda key="us": funcs), \
+                    mock.patch.object(classify_asm, "read_table", lambda path=None: kinds):
+                return version_src.only_problems("eu")
+
+    WHOLE = "s32 func_eu_00200000(void)\n{\n    return 0;\n}\n\nLINKER_REMNANT(func_eu_00200010);\n"
+
+    def test_a_file_only_the_version_links_accounts_for_its_whole_range(self):
+        self.assertEqual(self.only_problems(self.WHOLE, {"func_00200010": "remnant"}), [])
+        # its remnant marked as hand-written assembly, or not classified at all
+        self.assertIn("should be LINKER_REMNANT", self.only_problems(
+            self.WHOLE.replace("LINKER_REMNANT", "ASM_FUNC"), {"func_00200010": "remnant"})[0])
+        self.assertIn("should be INCLUDE_ASM", self.only_problems(self.WHOLE, {})[0])
+        # a function of its range it neither defines nor marks
+        problems = self.only_problems(self.WHOLE.split("LINKER")[0], {"func_00200010": "remnant"})
+        self.assertIn("neither defines nor marks func_eu_00200010", problems[0])
+        # a definition outside its range
+        problems = self.only_problems(self.WHOLE + "s32 func_eu_00200020(void)\n{\n    return 1;\n}\n",
+                                      {"func_00200010": "remnant"})
+        self.assertIn("defines func_eu_00200020, which is not a function of its .text range", problems[0])
+        # a file the table does not list
+        self.assertIn("is not listed in", self.only_problems(self.WHOLE, {}, listed=False)[0])
+
+    def test_a_file_only_the_version_links_is_built_without_its_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root / "src" / "versions" / "eu" / "only" / "lib" / "x.c"
+            source.parent.mkdir(parents=True)
+            source.write_text(self.WHOLE)
+            with mock.patch.object(version_src, "ROOT", root), \
+                    mock.patch.object(version_src, "VERSIONS", root / "src" / "versions"):
+                unit = version_src.only_unit(source, "eu")
+                self.assertEqual(unit, root / "build" / "eu" / "only" / "lib" / "x.c")
+                self.assertEqual(version_src.only_object(source, "eu"), unit.with_suffix(".o"))
+                text = unit.read_text()
+        self.assertTrue(text.startswith("#define VERSION_EU 1\n"))
+        self.assertNotIn("LINKER_REMNANT", text)
+        self.assertIn("s32 func_eu_00200000(void)", text)
+
     def test_a_name_with_a_version_reaches_that_version_alone(self):
         r = check.Resolver.__new__(check.Resolver)
         r.functions, r.symbols, r.translation, r.paired, r.key = {}, {}, {}, None, "eu"
@@ -428,6 +501,14 @@ class OriginalAsmTableTest(unittest.TestCase):
 
 
 class ProgressCountTest(unittest.TestCase):
+    def test_a_function_of_a_file_only_pal_links_is_counted_in_that_file(self):
+        files = {"src/versions/eu/only/lib/x.c": {"text": 0x20A730, "end": 0x20A8B8}}
+        with mock.patch.object(version_src, "only_files", lambda key: files):
+            unit = progress.unit_of("eu")
+        self.assertEqual(unit("func_0020A730", 0x20A730)[1], "src/versions/eu/only/lib/x.c")
+        self.assertEqual(unit("func_0020A870", 0x20A870)[1], "src/versions/eu/only/lib/x.c")
+        self.assertNotEqual(unit("func_0020A8B8", 0x20A8B8)[1], "src/versions/eu/only/lib/x.c")
+
     def test_original_assembly_counts_as_finished_but_not_as_exact_c(self):
         asm = progress.original_asm("us")
         inline = progress.inline_asm("us")  # empty once the last such function is matched from C

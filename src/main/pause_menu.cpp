@@ -294,6 +294,9 @@ MenuPage g_pauseMenuPages[33] = {
     { "Controls", 1.0f, 0.8f, 1, 4, g_controlsMenuItems },
     { "\nPlease insert a Memory Card (PS2) in Memory Card Slot 1 that contains a Sly Cooper Save File\n", 1.0f, 1.0f, 1, 1, g_messagePageItems },
 };
+#ifndef VERSION_EU
+// PAL has none of these: its choices' labels are text ids (g_choiceTextIds, PAL's own after the
+// pages) and PAL's BuildPauseMenuPage starts no voice from a key of the file's.
 char* g_menuChoiceLabels[28] = {
     "Yes",
     "No",
@@ -363,12 +366,15 @@ ChoiceLabels g_choiceTextSets[27] = {
     { 2, g_turretControlChoiceTexts },
     { 2, g_jetPackControlChoiceTexts },
 };
+#endif
 // The style of the menu's box, which the menu installs as its frame.
 BuiltFrameStyle g_pauseMenuBoxStyle(FRAME_LINE_SINGLE, 15, 0.6f);
 f32 g_screenAdjustRateX = 5.0f;
 ScreenAdjustRate g_screenAdjustRateY = { 2.0f, 0.0f };
 s32 g_pauseMenuItems[8] = { 0 };
 s32 g_optionsMenuItems[138] = { 0 };
+#ifndef VERSION_EU
+// PAL has a 16-bit summary per save slot here (g_wideSaveSlotLabels) and no other label buffer.
 char g_saveSlotLabel0[64] = { 0 };
 char g_saveSlotLabel1[64] = { 0 };
 char g_saveSlotLabel2[64] = { 0 };
@@ -379,6 +385,7 @@ char g_speakerChoiceLabel[64] = { 0 };
 char g_lookControlChoiceLabel[64] = { 0 };
 char g_turretControlChoiceLabel[64] = { 0 };
 char g_jetPackControlChoiceLabel[64] = { 0 };
+#endif
 f32 g_screenAdjustX = 0;
 f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;

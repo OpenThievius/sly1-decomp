@@ -531,8 +531,11 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
 }
 
 extern const char g_characterFormat[8] = "%c";
+#ifndef VERSION_EU
+// PAL reads Move and Zoom as text ids 0x4F and 0x50.
 extern const char g_moveLabel[8] = "Move";
 extern const char g_zoomLabel[8] = "Zoom";
+#endif
 
 // A text layout over the whole screen, aligned to the top left, in a given color.
 struct ScreenLayout {

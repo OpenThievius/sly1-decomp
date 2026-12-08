@@ -10,7 +10,7 @@ void CreateArcSprite(PalHeldItemSparkle* self)
     SetupScreenElementText((ScreenElement*)self);
     self->sprite = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
     SetConeVolumeMode(self->sprite, 1);
-    SetConeVolumeColor(self->sprite, (Quad16*)g_coneVolumeColor);
+    SetConeVolumeColor(self->sprite, (Quad16*)&g_coneVolumeColor);
     SetConeVolumeFirstAngle(self->sprite, g_coneVolumeFirstAngle);
     SetConeVolumeSecondLevel(self->sprite, g_coneVolumeSecondLevel);
     SetConeVolumeSecondAngle(self->sprite, g_coneVolumeSecondAngle);

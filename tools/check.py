@@ -19,7 +19,8 @@ them for EXACT too). With --version eu the function is checked at its PAL
 counterpart (config/eu/map.tsv), with every address translated to PAL's. A
 file of src/versions/eu/ (tools/version_src.py) is checked in PAL, built in
 its shared file's unit; --unit SHARED.cpp does the same for a definition kept
-anywhere else (a worker's folder).
+anywhere else (a worker's folder). A whole file only PAL links
+(src/versions/eu/only/) is checked in PAL too, built as its own unit.
 
 A function that uses a .rodata literal of its own (a float or a string written in C) is EXACT here
 and marked `rodata`: the literal, for as many bytes as the instruction reaches (a string, up to its
@@ -612,8 +613,11 @@ def main(argv=None):
             print("ERROR: %s still includes %s's assembly (INCLUDE_ASM): replace that line with the C "
                   "before checking it" % (unit_src.name, name))
             return 2
+    only = None if args.unit else version_src.only_of(args.src)
     if own and args.version == "us":
         args.version = own[0]       # a version's own definition is checked in that version
+    elif only and args.version == "us":
+        args.version = only         # and so is a whole file only that version links
     with tempfile.TemporaryDirectory(prefix="sly1-check-") as tmp:
         out = Path(tmp) / "unit.o"
         try:
@@ -622,6 +626,10 @@ def main(argv=None):
                 trying = {f: Path(args.src).resolve() for f in args.funcs} if args.unit else None
                 path, _ = version_src.unit(own[1], own[0], trying)
                 cc.compile_file(path, out, args.flags.split() if args.flags else None, source=own[1])
+            elif only:
+                # Built as its own unit, with its own flags.
+                cc.compile_file(version_src.only_unit(args.src, only), out,
+                                args.flags.split() if args.flags else None, source=Path(args.src).resolve())
             else:
                 cc.compile_file(args.src, out, args.flags.split() if args.flags else None,
                                 source=source_for(args.src, args.funcs[0]))

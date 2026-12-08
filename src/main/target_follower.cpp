@@ -37,7 +37,12 @@
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
+#ifdef VERSION_EU
+// PAL: the voices' key record ids, words 4 apart (StartRandomStreamVoice, PAL 0x16DFB4).
+extern const s32 g_streamVoiceKeys[7];
+#else
 extern const KeyRecord g_streamVoiceKeys[7];
+#endif
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 

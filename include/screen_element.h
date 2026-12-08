@@ -172,7 +172,18 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 struct ScreenElement {
     const ScreenElementMethods* vt;         // 0x00
     Font* font;                             // 0x04: the font object (GetFontById) the text is drawn with
+#ifdef VERSION_EU
+    // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_reader.h), so
+    // `color` is at 0x518 and every field after it 0x310 later than in US (PalScreenElement,
+    // pal_screen_element.h, which PAL's screen element definitions read)
+    union {
+        u16 wideText[0x200];                // PAL 0x008: its first character is the visible flag
+        char text[0x400];                   // PAL 0x008: the same bytes, as US's functions that PAL lacks (SetScreenElementText, RebuildPromptText) still name them in PAL's unit
+    };
+    u8 lines[0x110];                        // PAL 0x408: the line record (PalTextLines)
+#else
     char text[0x200];                       // 0x08: the text; its first byte is the element's visible flag
+#endif
     union {
         u32 color;              // 0x208: 0xFF808080 is "no tint"; the alpha is the top byte
         S32P colorWord;         // 0x208
@@ -286,13 +297,21 @@ struct ButtonHintElement : ScreenElement {
 // in f264 until the element has slid out.
 struct PointerTextCaption : ScreenElement {
     s32 pending;                // 0x260: a new text waits
+#ifdef VERSION_EU
+    u16* pendingText;           // PAL 0x574: a 16-bit text (PalPointerTextCaption, SetScreenElementWideText takes it)
+#else
     const char* pendingText;    // 0x264
+#endif
 };
 
 // The same with the text copied (g_copiedTextCaptionMethods).
 struct CopiedTextCaption : ScreenElement {
     s32 pending;                // 0x260
+#ifdef VERSION_EU
+    u16 pendingText[0x200];     // PAL 0x574: 16-bit, as the base's text (announce at 0x974: PalCopiedTextCaption, func_001F4AE0's PAL definition)
+#else
     char pendingText[0x200];    // 0x264
+#endif
     s32 announce;               // 0x464: 1 while the announcement is shown in the middle
 };
 
@@ -313,7 +332,9 @@ struct TitleElement : ScreenElement {
 struct PromptElement : ScreenElement {
     s32 controllerConnected;                  // 0x260: g_padConnectionMode == 3 (the pad record's connection mode); RebuildPromptText picks the no-controller text without it
     s32 offersResume;                         // 0x264: g_resumePromptSource->offersResume is nonzero; RebuildPromptText then offers Resume Game rather than New Game
-    s32 pending;                              // 0x268
+#ifndef VERSION_EU
+    s32 pending;                              // 0x268 (PAL has no such word: its g_promptElement is 0x578 bytes, from PAL's labels 0x27A458 and 0x27A9D0)
+#endif
 };
 
 // g_letterboxElementMethods and g_letterGlyphElementMethods have no field of their own.
@@ -356,7 +377,12 @@ struct HeldItemSparkle : ScreenElement {
     PlacedObject* current;      // 0x274: the one it has taken hold of (ApplyArcTarget)
     PlacedObject* special;      // 0x278: the one whose flag 0x100000000 it set (SetArcSpecialObject)
     ConeVolume* sprite;         // 0x27C: the effect CreateArcSprite creates (CreateTypedRecord)
+#ifdef VERSION_EU
+    SparklePoint pts[69];       // PAL 0x590: 69 points, the fields after them at 0x116C (PalHeldItemSparkle, which
+                                // PAL's arc definitions read); the object is 0x1198 bytes (PAL's labels 0x276B20, 0x277CB8)
+#else
     SparklePoint pts[57];       // 0x280
+#endif
     f32 edgeFrom;               // 0xC4C
     f32 edgeTo;                 // 0xC50
     f32 lineLen;                // 0xC54
@@ -402,9 +428,13 @@ struct BinocucomScreen : ScreenElement {
     s32 state;                  // 0x260: a BinocucomState (SetBinocucomState), -1 before SetupBinocucomScreen
     f32 stateSince;             // 0x264: the clock when `state` was set
     f32 textSince;              // 0x268: the clock when the text was set (SetBinocucomText; the typing starts here)
+#ifndef VERSION_EU
+    // PAL keeps the line breaks in the base's line record: its charsPerSecond follows textSince
+    // directly, at 0x57C (PalBinocucomScreen, which PAL's Binocucom definitions read)
     s32 lineCount;              // 0x26C: line breaks found in the text
     s32 lineBreaks[16];         // 0x270: the character index of each
     u8 pad2B0[0x2F0 - 0x2B0];
+#endif
     f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (HandleStepSequenceMessage)
     u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (HandleStepSequenceMessage)
     char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
@@ -427,10 +457,18 @@ struct BinocucomScreen : ScreenElement {
     f32 lastMarkerTime;         // 0x350: the clock when the last marker started (0 once they end)
     s32 markerCount;            // 0x354: the markers below
     BinocucomMarker markers[31]; // 0x358: `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
+#ifdef VERSION_EU
+    u8 pad6DC[0x6E8 - 0x6DC];   // PAL 0x6DC: up to g_spinningSpriteElement, the next object (PAL's labels 0x275E98, 0x276580)
+#else
     u8 pad450[0x458 - 0x450];   // up to g_spinningSpriteElement, the next object
+#endif
 };
 
+#ifdef VERSION_EU
+typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x6E8 ? 1 : -1];
+#else
 typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
+#endif
 
 // The pause menu (g_pauseMenuElementMethods, g_pauseMenuElement): three layers each ask for a screen, the lowest answer
 // shown (SetPauseMenuLayerPage); it slides in and out like the other elements.
@@ -566,9 +604,16 @@ extern BeatGlyphElement g_mzRubyResponseGlyphElement; // g_letterGlyphElementMet
 extern CyclingGlyphElement g_cyclingGlyphElement; // g_cyclingGlyphElementMethods
 extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionMethods
 
+#ifdef VERSION_EU
+// PAL's base is 0x570 bytes (PalScreenElement, pal_screen_element.h): every PAL element object is
+// 0x310 bytes longer than US's (PAL's labels), and g_stackedCaptionGroup's sub-elements with it.
+typedef char check_ScreenElement[sizeof(ScreenElement) == 0x570 ? 1 : -1];
+typedef char check_T217D_330[sizeof(ButtonHintElement) == 0x570 ? 1 : -1];
+#else
 // The base is the stride of g_stackedCaptionGroupMethods's four sub-elements (InitItemColumn steps 0x260 bytes).
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];
 typedef char check_T217D_330[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
+#endif
 
 #include "element_stack.h"
 

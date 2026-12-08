@@ -173,7 +173,7 @@ src/lib/frame_info_registration.cpp	00211DE0	00211E0C	-	-	0062C540	-
 src/lib/memory_card_client.cpp	002093F0	0020A190	0024FFA0	0027AEB8	0062AD40	-
 src/lib/mpeg_demultiplexer.cpp	0020A190	0020ADA0	00250028	0027AED0	-	-
 src/lib/mpeg_motion_compensation.cpp	0020D138	0020DEE8	-	-	-	-
-src/lib/mpeg_decoder.cpp	0020ADA0	0020C1A0	00250070	0027AF70	-	-
+src/lib/mpeg_decoder.cpp	0020ADA0	0020C1A0	00250070	0027AF80	-	-
 src/lib/mpeg_macroblock.cpp	0020C1A0	0020D138	00250260	0027B000	-	-
 src/lib/ipu_reset.cpp	00211B40	00211DE0	-	0027B0B0	-	-
 src/lib/ipu_transfer.cpp	002117D0	00211B40	-	-	-	-

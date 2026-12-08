@@ -486,7 +486,7 @@ func_0011D8B0	func_0011D920	match
 func_0011D8F0	func_0011D960	match	
 func_0011D928	func_0011D998	match	
 func_0011D968	func_0011D9D8	match	version-specific
-func_0011DB00	func_0011DB80	match	version-specific, rodata
+func_0011DB00	func_0011DB80	match	version-specific
 func_0011DDD8	func_0011DE80	match	
 func_0011DE18	func_0011DEC0	match	version-specific
 func_0011DF58	func_0011E008	match	
@@ -2276,7 +2276,7 @@ func_0018C028	func_0018C690	match
 func_0018C178	func_0018C7E0	match	
 func_0018C1A8	func_0018C810	match	
 func_0018C1E8	func_0018C850	match	
-func_0018C250	func_0018C8B8	match	version-specific, rodata
+func_0018C250	func_0018C8B8	match	version-specific
 func_0018C420	func_0018CA88	match	
 func_0018C568	func_0018CBD0	match	
 func_0018C638	func_0018CCA0	match	
@@ -4554,7 +4554,7 @@ func_eu_0015DF18	func_0015DF18	match	only in PAL
 func_eu_0015DF58	func_0015DF58	match	only in PAL
 func_eu_0015E4A8	func_0015E4A8	match	only in PAL
 func_eu_0015E7E0	func_0015E7E0	match	only in PAL
-func_eu_00160568	func_00160568	match	only in PAL
+func_eu_00160568	func_00160568	match	only in PAL, rodata
 func_eu_00160620	func_00160620	match	only in PAL
 func_eu_00160680	func_00160680	match	only in PAL
 func_eu_0018ED38	func_0018ED38	match	only in PAL
@@ -4582,6 +4582,6 @@ func_eu_001E3248	func_001E3248	match	only in PAL
 func_eu_001F9538	func_001F9538	match	only in PAL
 func_eu_001F9C78	func_001F9C78	match	only in PAL
 func_eu_001F9D40	func_001F9D40	match	only in PAL
-func_eu_0020A730	func_0020A730	match	only in PAL
+func_eu_0020A730	func_0020A730	match	only in PAL, rodata
 func_eu_0020A7D0	func_0020A7D0	match	only in PAL
 func_eu_0020A810	func_0020A810	match	only in PAL

@@ -150,6 +150,16 @@ extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 void RunFileClientCallback(void* packet, FileCommandCall* call);
 
+// A semaphore for one request's reply: it starts taken, and the reply handler posts it.
+static inline s32 NewReplySemaphore(void)
+{
+    SemaphoreParams params;
+    params.maxCount = 1;
+    params.initCount = 0;
+    params.option = 0;
+    return NewSemaphore(&params);
+}
+
 volatile s32 g_semaphoreSlots[FILE_SEMAPHORE_SLOT_COUNT] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                 -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 s32 g_fileClientOpen = 0;
@@ -390,16 +400,6 @@ s32 ForgetFileClient(void)
 }
 
 LINKER_REMNANT(func_001F8C30);
-
-// A semaphore for one request's reply: it starts taken, and the reply handler posts it.
-static inline s32 NewReplySemaphore(void)
-{
-    SemaphoreParams params;
-    params.maxCount = 1;
-    params.initCount = 0;
-    params.option = 0;
-    return NewSemaphore(&params);
-}
 
 // The smaller of two values.
 static inline s32 MinS32(s32 a, s32 b) { return a < b ? a : b; }

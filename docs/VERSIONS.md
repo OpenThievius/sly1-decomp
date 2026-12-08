@@ -100,8 +100,7 @@ the US definition's and its initial values are what PAL's bytes show, as a US gl
 retail's show: PAL's string ids are `(const char*)0x47`, a word PAL fills where US has a zero is
 written there, and where PAL's table has one more row than US's the extra row's words are written
 into the globals that follow (the declarations stay US's). A comment says what differs. No global,
-padding or type is invented for PAL: a definition that needs one is not written, and the row stays
-`differs` with its note (below).
+padding or type is invented for PAL: every size and value comes from PAL's code and labels.
 
 `version_src.unit_text` puts it in the shared file's unit in place of the shared definition
 (`version_src.data_span` finds the definition: a top-level statement, never an `extern`), so a
@@ -120,27 +119,52 @@ the US build never sees these files.
     python3 tools/data_check.py            # (through tools/version_check.py) c_data_status.tsv
     python3 tools/data_check.py --check    # a definition's file names a global its shared file defines
 
-Only globals both versions have are defined this way. Data only PAL has (`D_eu_XXXXXXXX`, with no
-US counterpart to replace) has no row in `c_data_status.tsv`, which lists US's globals, so PAL's
-extra data is not counted yet; it would be added at the end of the unit like a function only PAL
-has, and needs rows of its own.
+Data only PAL has (`D_eu_XXXXXXXX`) has no row of its own in `c_data_status.tsv`, which lists US's
+globals; it counts as part of the whole file's section it lies in. In the middle of a section it is
+defined in the PAL definition file of the US global just before it, after that global (the pause
+menu's choice text ids after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`,
+the text tables after `g_wheelAttachRamp` in world.cpp); before a file's first global, or where US
+has globals PAL lacks, it goes in a `#ifdef VERSION_EU` branch of the shared file
+(`g_systemLanguageCodes`, where US has its level names).
 
-What stays `differs`, and why, from the last full check:
+Where PAL lays a type out differently, the shared header says so under `#ifdef VERSION_EU`, its
+`#else` branch being US's text unchanged (`include/screen_element.h`: PAL's elements keep 16-bit
+text and a line record, 0x310 bytes more; `include/level_info.h`, `include/level_entry.h`,
+`include/identity_key.h`: PAL's five keys per level, one per language; `include/key_record.h`:
+PAL's choice sounds are key record ids). A shared definition then builds PAL's size in PAL's unit
+by itself, and `tools/data_check.py` records the size PAL's C builds: a whole file's section counts
+at PAL's size when every byte of it matches (`object_pool.cpp`'s `.data`, 66,272 bytes against
+US's 32,696; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `tools/padding.py`
+credits the padding after it at that size. What US has and PAL lacks (a function, a string, a
+global) is left out of PAL's unit with `#ifndef VERSION_EU` in the shared file, with a comment
+saying what PAL has instead: `SetElementModeRebuildingText` and three other screen element
+functions, the level names, the pause menu's label tables, `g_defaultChoiceSound`.
 
-| Cause | Rows | Globals |
-|---|---:|---|
-| Literals and jump tables of functions PAL has no C for: strings translated, reordered or turned into ids, floats, cases elsewhere. PAL's message text is longer, so its strings straddle the US arrays' places (`D_002495C0`, `D_002497D8`, `D_00249838`): those are left to the disassembly, since filling a US label with whatever PAL bytes sit at its place would describe nothing | 9 | `D_00249428`, `D_00249CA0`, `D_0024A2D0`, `D_0024A7A0`, `D_0024B280`, `D_0024B660`, `D_0024CBD0`, `D_0024DB20`, `D_0024E600` |
-| One word that no global holds, or that needs another row's section: the pad word after `g_buildFrame` (PAL has 1 in it), the pointer to the literal `"ab"`, a method table slot that holds another method | 3 | `D_00261F70`, `D_002743A0` (every global of it is defined, but the literal `"ab"` moves with the rodata of `D_0024CBD0`), `D_0024B438` |
-| Objects a constructor fills in (`BuiltFrameStyle D_00262988`, `D_002629A8`): PAL's bytes there are static data, and a C++ object with a constructor has no initial value to write; a table PAL grew and moved (`D_0026A138`, the pause menu's rows and the pointers into them) | 2 | `D_00262718`, `D_00269CD8` |
-| Grown tables inside labels the file includes from the disassembly (`INCLUDE_DATA`), which are not C | 2 | `D_00275940`, `D_00275B60` |
-| Tables PAL grew or laid out differently, whose extra words run into the next US globals: the clip planes (`D_002756B0`, two more planes, then `D_00275718`, `D_0027571C`, `D_00275728`) and a block of `game_progress`'s tables (`D_002623E4` to `D_00262474`). A definition needs PAL's own layout (its own label sizes), not US's labels filled with the bytes at their places, so they stay | 2 | `D_00275140`, `D_002623C0` |
-| Tables of hashes: about 30 `extern const` tables of `global_tables.cpp` hold other words (1,261), each a struct or hash list that needs PAL's value for every field; not defined yet | 1 | `D_00244F40` |
+PAL's code decides the order of a unit's functions where it differs from US's
+(`version_src.unit_text`): a run of definitions PAL replaces, with only comments between them,
+is built in the order of their PAL addresses, and a function only PAL has goes right after the
+function PAL puts before it. GCC writes a function's literals as it compiles it, so PAL's
+`.rodata` comes out in PAL's order only then (screen_element.cpp, pause_menu.cpp). A shared file
+declares what such a function needs before it (a macro, an inline helper) or the PAL file declares
+it itself.
 
-The 20 differ in `config/eu/c_data_status.tsv` with a note of where, and the 199 matches are
-the 185 of before, 8 that PAL's own globals made (`D_00262A30`, `D_002779C0`, `D_0027AF70`,
-`D_0026C3E0`, `D_00261090`, `D_002699B0`, `D_00274F38`, `D_002758E0`) and
-6 that the PAL unit made without any (`D_002499F0`, `D_00249FE0`, `D_0024A860`, `D_0024DAA0`,
-`D_0024E1C0`, `D_0024DCB0`: the jump tables and strings of functions PAL defines itself).
+Where the translation of a US address cannot place a datum (a table PAL moved past a grown one,
+a jump table the code shows elsewhere, a file's section whose first US global PAL lacks),
+`config/eu/data_map.tsv` pairs it by hand with its evidence.
+
+On 2026-12-08 every row of `config/eu/c_data_status.tsv` with bytes in PAL matches (255, the two
+sections of the library only PAL links among them: its `.rodata`, 76 bytes at 0x251270, and its
+`.data`, 40 bytes at 0x284638, "Files only one version links" below; the 25 others are `.bss`), and
+with the padding between them they cover all of PAL's data. `tools/data_check.py --check` fails
+when two matching rows overlap: a section PAL's unit builds larger than PAL's compares into the next
+file's bytes and counts them twice (it caught pad_input.cpp's timer, one word followed by padding,
+and commentary_best_time.cpp, whose PAL .data is `g_emptyText` where US has the best-time buffer).
+game_progress.cpp's `.data` begins in PAL with the languages it offers (`g_languageIds`,
+`g_languageCount`, 0x2636D8) before `g_saveData`, written in a `VERSION_EU` branch: a whole file's
+section starts that many bytes before its first US global (`tools/data_check.py`, `section_lead`).
+The MPEG library's version string ends mpeg_demultiplexer.cpp's `.data`, and the decoder's starts
+on 64 bytes with its quantizer matrices: the 24 zero bytes after the string in PAL (0x284728) are
+the linker's alignment, which US, where the string ends on a 64-byte boundary, does not need.
 
 Where a global is in PAL comes from the translation of its US address (`tools/check.py`,
 `Resolver`), which pairs, in this order of evidence:
@@ -188,18 +212,58 @@ other (PAL's func_eu_001AD800, 780 bytes, is US DrawSlidingGlyphElement, func_00
 bytes, with the fields 0x310 further on and func_eu_001374E0 called on the frame's layout). A
 function the step still leaves unpaired and that PAL has no counterpart for stays `func_eu_`.
 
-Two gaps of the tools, found on 2026-11-08. `version_src.py todo` lists game code only, so the
-library functions only PAL has are found from `config/eu/map.tsv`. And a function whose closest
-shared function lies in a `.c` file (PAL's three routines after libm's copy_sign.c, 0x20A730 to
-0x20A870) cannot be built in that file's unit: they are defined in the unit of the library file
-whose code they belong with (src/lib/memory_card_client.cpp, the "rom0:ROMVER" reader), which
-builds and checks them the same way. The 68 bytes after them, func_0020A870, are not code but a
-stripped function's leftover words (`insn; nop` pairs), classified `remnant` by
-tools/classify_asm.py as US's are. A function only PAL has whose bytes are one of US's
-original-assembly functions (func_001F7738, US func_00201720's routine linked a second time) is
-classified as that by tools/classify_asm.py, as US's is.
+One gap of the tools, found on 2026-11-08: `version_src.py todo` lists game code only, so the
+library functions only PAL has are found from `config/eu/map.tsv`. A function only PAL has whose
+bytes are one of US's original-assembly functions (func_001F7738, US func_00201720's routine linked
+a second time) is classified as that by tools/classify_asm.py, as US's is.
 
     python3 tools/version_src.py todo      # the functions only PAL has, not yet defined: size, tags, file
     python3 tools/check.py src/versions/eu/main/00134000/func_eu_001374E0.cpp func_eu_001374E0
 
 A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US.
+
+### Files only one version links
+
+Where a version links a whole object the other does not (a library the other's linker never
+pulled in), the object is a source file of its own, not definitions spread over a shared file's
+unit:
+
+    src/versions/<version>/only/<path>.c (or .cpp)
+
+It is listed in `config/<version>/files_only.tsv` with its sections' addresses in that version,
+as `config/us/files.tsv` lists a US file (file, `.text` start and end, `.rodata`, `.data`, `.bss`,
+`.gcc_except_table`), and has its own `config/cflags.tsv` row. Its functions and globals are the
+version's own (`func_eu_XXXXXXXX`, `D_eu_XXXXXXXX`). The folder `only` is no shared file's folder
+(src/ has no `only/`), so `version_src.overrides()` leaves it out; the US build never sees it
+(`versions.sources()` leaves out all of src/versions/). The tools treat it as a whole file of that
+version:
+
+- `tools/check.py FILE FUNC` and `tools/version_check.py` build it as its own unit
+  (`version_src.only_unit`: `VERSION_EU` defined, the markers left out) and check its functions at
+  their PAL addresses; their rows of `c_status.tsv` are noted `only in PAL`;
+- `tools/data_check.py` builds it whole and compares each section the table gives with PAL's bytes
+  at its address, as one row of `c_data_status.tsv` named by the section's start
+  (`D_eu_00251270`); `tools/progress.py` counts the rows that match, and `tools/padding.py` credits
+  the padding next to them with the alignment of the object the data check keeps
+  (`build/eu/only/`);
+- like a US whole file it accounts for its whole `.text` range: every PAL function of the range is
+  defined, or marked (`LINKER_REMNANT`, `ASM_FUNC` as `config/eu/original_asm.tsv` classifies it,
+  `INCLUDE_ASM` while it is still to match), which `tools/version_check.py --check` checks
+  (`version_src.only_problems`); the markers name the functions by their PAL names and include no
+  disassembly, since PAL links no C. A file of PAL's own includes no labels from the disassembly:
+  its data is its own C.
+
+PAL has one: `src/versions/eu/only/lib/system_configuration.c`, between libm's copy_sign.c and
+memory_card_client.cpp in every section, whose identification string reads `PsIIlibscf  2400`. Its
+`.text` (0x20A730 to 0x20A8B8) holds ReadRomVersion, IsRomVersionRegionT and GetSystemLanguage,
+then func_eu_0020A870, the leftover words (`insn; nop` pairs) of a function the linker stripped,
+marked `LINKER_REMNANT`; its `.rodata` (0x251270, 76 bytes) the three strings ReadRomVersion
+prints and opens and a table of the days of each month no PAL code reads; its `.data` (0x284638,
+40 bytes) the identification string, which fills its 16 bytes with no terminator (only C accepts
+that), a word no code reads, g_toolRomLanguage and g_romVersion. It is C built by the cc1 of
+2.9-ee-991111, as Sony's other C libraries are: the code matches with it (and with its Linux build,
+which the math library uses), not with the game's 2.95.3. Its three functions were defined in
+memory_card_client.cpp's unit before (a function only PAL has after a `.c` file's last cannot be
+built in that file's unit), which left its data uncounted.
+
+    python3 tools/check.py src/versions/eu/only/lib/system_configuration.c ReadRomVersion IsRomVersionRegionT GetSystemLanguage

@@ -21,8 +21,6 @@
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
 
-// The timer of the button codes: when the sequence in progress times out.
-struct ButtonCodeTimer { f32 time; f32 pad[3]; };
 
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
 #define PAD_BUFFER_SIZE 0x100
@@ -173,7 +171,9 @@ PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = 0;
 
-ButtonCodeTimer g_buttonCodeTimer = { 0.0f, { 0.0f, 0.0f, 0.0f } };
+// The time the button code sequence in progress is judged at, 0 when none is in progress; the
+// zeros after it, up to player.cpp's 16-aligned .data, are the linker's padding.
+f32 g_buttonCodeTimer = 0.0f;
 
 // Sets the pad routing, initializes the pad library and the main pad record (port 0, slot 0).
 void InitPadSystem(void)
@@ -778,7 +778,7 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
     u16 held = self->buttons;
     if (previous == held || held == 0) return;
     StepButtonCodes(first);
-    g_buttonCodeTimer.time = g_gameClock.elapsed + BUTTON_CODE_JUDGE_DELAY;
+    g_buttonCodeTimer = g_gameClock.elapsed + BUTTON_CODE_JUDGE_DELAY;
 }
 
 // Once the button-code timer has expired (each frame), drops the codes marked for removal and,
@@ -786,10 +786,10 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
 // function; then it puts all the codes back to their start and stops the timer.
 void RunCompletedButtonCode(void)
 {
-    if (g_buttonCodeTimer.time == 0.0f) {
+    if (g_buttonCodeTimer == 0.0f) {
         return;
     }
-    if (!(g_buttonCodeTimer.time <= g_gameClock.elapsed)) {
+    if (!(g_buttonCodeTimer <= g_gameClock.elapsed)) {
         return;
     }
     // Unlink the codes marked for removal and keep the longest code entered in full.
@@ -817,7 +817,7 @@ void RunCompletedButtonCode(void)
         longest->fn(longest->arg);
     }
     ResetButtonCodes();
-    g_buttonCodeTimer.time = 0.0f;
+    g_buttonCodeTimer = 0.0f;
 }
 
 // The code ending in Start: turns every code's effect off and reloads the level.

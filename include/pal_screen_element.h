@@ -293,11 +293,19 @@ struct PalAimReticleElement : PalScreenElement {
     f32 alphaScale;             // 0x598
 };
 
-// US PromptElement.
+// US PromptElement, without US's third word: PAL's g_promptElement is 0x578 bytes (the next object,
+// g_stackedCaptionGroup, starts 0x578 after it) and no PAL code reads past 0x574.
 struct PalPromptElement : PalScreenElement {
     s32 controllerConnected;                  // 0x570: US PromptElement::controllerConnected
     s32 offersResume;                         // 0x574: US PromptElement::offersResume
-    s32 pending;                              // 0x578
+};
+
+// US LetterboxElement and BeatGlyphElement: the base alone (0x570 bytes, the size of their PAL
+// objects g_letterboxElement, g_mzRubyCallGlyphElement and g_mzRubyResponseGlyphElement).
+struct PalLetterboxElement : PalScreenElement {
+};
+
+struct PalBeatGlyphElement : PalScreenElement {
 };
 
 #endif

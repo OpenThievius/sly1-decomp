@@ -836,7 +836,10 @@ KeyRecord g_choiceSounds[6] = {
     { 0xA46F3D2E, 0x368721CE, 0xF314B84E, 0x702E7249, 0x5011BB12, 0xA47BDDCC, 0xF314BAC4, 0x3687A2FE },
     { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 }
 };
+// PAL has no default record: it passes the literal id 5 (SetCurrentObjectChoice, 0x16B8F8).
+#ifndef VERSION_EU
 KeyRecord g_defaultChoiceSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
+#endif
 // Six words of floats; the code reads only the first (SetCurrentObjectChoice, InitSelectionCaption).
 f32 g_choiceSoundGap = 20.0f;
 f32 D_00262974 = 0.5f;

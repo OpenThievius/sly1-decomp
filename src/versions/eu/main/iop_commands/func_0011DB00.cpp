@@ -12,7 +12,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
         while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
             if (g_iopDebugPrintsOff == 0)
-                PrintFormatted("989snd.c: RPC collision!\n");
+                PrintFormatted(g_rpcCollisionMessage);
             PollIopCommands();
             SyncDataCache(0);
         }
@@ -36,10 +36,10 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         }
         PollIopCommands();
         if (waitCount == 1 && g_iopDebugPrintsOff == 0)
-            PrintFormatted("snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n", g_iopBufferIndex, *g_iopCommandBuffers[g_iopBufferIndex]);
+            PrintFormatted(g_iopBufferFullMessage, g_iopBufferIndex, *g_iopCommandBuffers[g_iopBufferIndex]);
     }
     if (waitCount != 0 && g_iopDebugPrintsOff == 0)
-        PrintFormatted("snd_SendIOPCommandNoWait: continuing (%d).\n", waitCount);
+        PrintFormatted(g_iopContinueMessage, waitCount);
     if (restoreDeferred != 0)
         g_iopFlushDeferred = 1;
 

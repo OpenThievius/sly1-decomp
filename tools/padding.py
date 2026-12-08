@@ -24,6 +24,10 @@ INCLUDE_DATA) is covered by C apart from those labels, which sit at their addres
 to one is not padding until the label is C. The table is written by tools/verify.py with
 config/us/c_data.tsv after each build that prints MATCH, and needs the disc, asm/us/ and that
 build's objects to be written or checked; tools/progress.py and CI read only the table.
+
+In PAL the credited objects also include the sections of the whole files only PAL links
+(config/eu/files_only.tsv) that tools/data_check.py found equal to PAL's bytes, with the
+alignment of the object it kept for each (tools/version_src.py, only_object).
 """
 
 import argparse
@@ -132,9 +136,37 @@ def credited(key="us"):
             if st is None or st[2] != "match" or st[0] == "-":
                 continue
             shift = int(st[0], 16) - int(row[1], 16)
+            if int(st[1]) != int(row[2]):
+                # PAL's C builds a section of another size (its own globals or layout): it ends
+                # where PAL's ends. A file that includes labels from the disassembly keeps US's
+                # pieces, since PAL's size counts those labels too.
+                import asm_func
+                text = (ROOT / row[4]).read_text()
+                if not (asm_func.included_rodata(text) if row[3] == ".rodata" else asm_func.included_data(text)):
+                    row = row[:2] + [st[1]] + row[3:]
         out += [(a + shift, e + shift, al, lb) for a, e, al, lb in pieces_of(row, listings)]
+    if key != "us":
+        out += only_credited(key, status)
     out += [(a, a + s, None, "original data") for a, s in progress.original_data(key)]
     return sorted(out)
+
+
+def only_credited(key, status):
+    """[(start, end, align, name)] of the sections of the whole files only the version links whose
+    rows of the version's data status match, aligned as the object the data check kept says."""
+    import elf
+    import version_src
+    out = []
+    for name, address, section, source in version_src.only_rows(key):
+        st = status.get(name)
+        if st is None or st[2] != "match":
+            continue
+        obj = version_src.only_object(ROOT / source, key)
+        if not obj.exists():
+            raise SystemExit("error: %s is missing; run python3 tools/data_check.py" % obj.relative_to(ROOT))
+        sec = elf.Elf(obj.read_bytes()).section(section)
+        out.append((address, address + st[1], sec["align"], "%s %s" % (source, section)))
+    return out
 
 
 def compute(key="us"):

@@ -4,16 +4,6 @@
 // block's stream id first and, when the header is in, sets the sink up from it with a PAL-only
 // call.
 
-// PAL's movie stream header, as InitIopRingSinkByKind reads it: the sink's kind and parameters
-// (include/movie_player.h, IopRingSink).
-struct PalMovieStreamHeader {
-    u8 pad00[8];
-    s32 kind;               // 0x08
-    s32 kindParam;          // 0x0C
-    s32 columns;            // 0x10
-    s32 stride;             // 0x14
-};
-
 s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
 
 s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)

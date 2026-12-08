@@ -3,11 +3,9 @@
 // PAL only: picks the language that matches the system's language setting key, storing its index
 // among the languages offered in g_languageIndex; the table of codes is copied to the stack first.
 
-// The system's language setting (GetSystemLanguage) of each of the game's language ids.
-struct PalSystemLanguageCodes {
-    s32 codes[7];
-};
-extern PalSystemLanguageCodes g_systemLanguageCodes;
+// The table of codes (PalSystemLanguageCodes) is defined in game_progress.cpp, at the start of the
+// file's .rodata, where US has its level names.
+extern const PalSystemLanguageCodes g_systemLanguageCodes;
 
 void SelectLanguageFromSystem(s32 key)
 {

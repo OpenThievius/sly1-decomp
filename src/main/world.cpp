@@ -152,8 +152,6 @@ struct SegmentFrame { ClipPoint buf[4]; PackedColor tmp; };
 // How many copies SpawnListedObjectCopies makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
 
-struct ClipPlane { f32 x, y, z, w; };
-
 // The path follower's sounds.
 #define SOUND_NITRO_BOOST 0x5A              // a nitro is spent
 #define SOUND_NITRO_REFUSED 0x73            // Square with no nitro, or too soon after the last
@@ -215,8 +213,9 @@ f32 g_pushVelocityShare = 0.5f;
 f32 g_pushSpinScale = 0.00200000009f;
 f32 g_pathFollowerGripMinSpeed = 800.0f;
 f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
-s32 g_coneVolumeMask[4] = { 1, 0, 0, 0 };
-f32 g_coneVolumeColor[4] = { 0.0f, 255.0f, 255.0f, 0.0f };
+// One word: PAL puts a word of its own just before it and the next vector's alignment after it.
+s32 g_coneVolumeMask = 1;
+Vec4 g_coneVolumeColor = { 0.0f, 255.0f, 255.0f, 0.0f };
 f32 g_coneVolumeFirstAngle = 0;
 f32 g_coneVolumeSecondLevel = 255.0f;
 f32 g_coneVolumeSecondAngle = 240.0f;
@@ -226,8 +225,8 @@ Vec4 g_coneVolumeDirection = { -0.2f, 0.3f, -1.0f, 0.0f };
 f32 g_coneVolumePosition[4] = { 100.0f, -150.0f, 500.0f, 0.0f };
 f32 g_coneVolumeMode1Range[2] = { 500.0f, 2500.0f };
 f32 g_coneVolumeMode2Range[2] = { 500.0f, 2500.0f };
-f32 g_coneVolumeMode3Range[4] = { 500.0f, 2500.0f, 0.0f, 0.0f };
-ClipPlane g_clipVolumePlanes[6] = {
+f32 g_coneVolumeMode3Range[2] = { 500.0f, 2500.0f };
+Vec4 g_clipVolumePlanes[6] = {
     { 1.0f, 0.0f, 0.0f, 1.0f }, { -1.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f, 1.0f },
     { 0.0f, -1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f }
 };
@@ -1588,7 +1587,7 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
 // Gives a default cone volume the shared color, angles and levels.
 static inline void SetDefaultConeVolumeLook(ConeVolume* cone)
 {
-    SetConeVolumeColor(cone, (Quad16*)g_coneVolumeColor);
+    SetConeVolumeColor(cone, (Quad16*)&g_coneVolumeColor);
     SetConeVolumeFirstAngle(cone, g_coneVolumeFirstAngle);
     SetConeVolumeSecondLevel(cone, g_coneVolumeSecondLevel);
     SetConeVolumeSecondAngle(cone, g_coneVolumeSecondAngle);
@@ -1604,19 +1603,19 @@ void CreateConeVolumes(World* self)
 {
     ConeVolume* cone;
 
-    if (g_coneVolumeMask[0] & 1) {
+    if (g_coneVolumeMask & 1) {
         cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
         SetDefaultConeVolumeLook(cone);
         SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
     }
-    if (g_coneVolumeMask[0] & 2) {
+    if (g_coneVolumeMask & 2) {
         cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
         SetConeVolumeMode(cone, 1);
         SetDefaultConeVolumeLook(cone);
         SetConeVolumeRange(cone, (U64P*)g_coneVolumeMode1Range);
         cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
     }
-    if (g_coneVolumeMask[0] & 4) {
+    if (g_coneVolumeMask & 4) {
         cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
         SetConeVolumeMode(cone, 2);
         SetDefaultConeVolumeLook(cone);
@@ -1624,7 +1623,7 @@ void CreateConeVolumes(World* self)
         SetConeVolumeRange(cone, (U64P*)g_coneVolumeMode2Range);
         cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
     }
-    if (g_coneVolumeMask[0] & 8) {
+    if (g_coneVolumeMask & 8) {
         cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
         SetConeVolumeMode(cone, 3);
         SetDefaultConeVolumeLook(cone);
@@ -1789,7 +1788,7 @@ s32 ClipSegmentToPlanes(ClipPoint* ends)
 {
     u32 i;
     for (i = 0; i < 6; i++) {
-        const ClipPlane* plane = &g_clipVolumePlanes[i];
+        const Vec4* plane = &g_clipVolumePlanes[i];
         f32 distance[2];
         s32 k;
         for (k = 0; k < 2; k++) {

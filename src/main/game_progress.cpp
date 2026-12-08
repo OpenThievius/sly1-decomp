@@ -324,6 +324,16 @@ struct PercentClampS32 {
     }
 };
 
+#ifdef VERSION_EU
+#include "pal_language.h"
+// PAL only: the file's .data begins with the languages its menus offer, before the game progress
+// pointers. The language page lists g_languageIds (the game's language ids, in the order offered),
+// SelectLanguage and SelectLanguageFromSystem (func_eu_00160568) search it, and g_languageCount
+// (read at 0x18FFC0, 0x1946A4, 0x1AEDF4) says how many it holds.
+s32 g_languageIds[PAL_LANGUAGE_COUNT] = { 0, 1, 3, 4, 2 };
+s32 g_languageCount = PAL_LANGUAGE_COUNT;
+#endif
+
 // The file's .data, in order. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.
 GameProgress* g_saveData = &g_saveDataBlock;
@@ -335,6 +345,8 @@ u8 g_activeStateTriggerCounter[4] = { 0 };
 s32 g_timerRateExponent = 0;
 
 // The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
+#ifndef VERSION_EU
+// PAL has no level-name strings: g_levelInfos holds text ids.
 extern const char g_levelNameSplash[8] = "Splash";
 extern const char g_levelNameParisFrance[16] = "Paris, France";
 extern const char g_levelNameTheHideout[16] = "The Hideout";
@@ -381,6 +393,14 @@ extern const char g_levelNameBentleyComesThrough[24] = "Bentley Comes Through";
 extern const char g_levelNameATemporaryTruce[24] = "A Temporary Truce";
 extern const char g_levelNameSinkingPeril[16] = "Sinking Peril";
 extern const char g_levelNameAStrangeReunion[24] = "A Strange Reunion";
+#else
+// PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it
+// stands for, which SelectLanguageFromSystem (func_eu_00160568) copies to its stack.
+struct PalSystemLanguageCodes {
+    s32 codes[7];
+};
+extern const PalSystemLanguageCodes g_systemLanguageCodes = { { 1, 2, 5, 4, 3, 0, 100 } };
+#endif
 
 // Adds the object to the world's regroup queue (drained by RegroupQueuedObjects each frame), once:
 // PLACED_FLAG_REGROUP_QUEUED marks it as queued until then.

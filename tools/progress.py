@@ -150,7 +150,8 @@ def c_data(key):
 
     The primary version: every global of config/<key>/c_data.tsv, from the last build that printed
     MATCH. PAL: the globals of that table that tools/data_check.py found equal to PAL's bytes at
-    their PAL address (config/eu/c_data_status.tsv, `match` rows)."""
+    their PAL address, and the sections of the whole files only PAL links that it found equal
+    (D_eu_XXXXXXXX, config/eu/files_only.tsv) (config/eu/c_data_status.tsv, `match` rows)."""
     path = ROOT / "config" / "us" / "c_data.tsv"
     if key == versions.primary():
         if not path.exists():
@@ -245,10 +246,12 @@ def proved_files():
 def unit_of(key):
     """A function's unit: (start, source path) of the proved file that holds it, else its 16 KiB window
     (start, None). PAL's functions take their US counterpart's file (config/eu/map.tsv); one only
-    PAL has takes the file of the closest paired function before it."""
+    PAL has takes the file of the closest paired function before it, or the whole file only PAL links
+    whose range holds it (config/eu/files_only.tsv), placed after that function's file."""
     files = proved_files()
     starts = [f[0] for f in files]
     import bisect
+    import version_src
 
     def by_us(addr):
         i = bisect.bisect_right(starts, addr) - 1
@@ -264,12 +267,17 @@ def unit_of(key):
         if us_addr != "-":
             pair[int(eu_addr, 16)] = int(us_addr, 16)
     paired = sorted(pair)
+    only = [(r["text"], r["end"], f) for f, r in version_src.only_files(key).items()]
 
     def lookup(name, addr):
         us = pair.get(addr)
         if us is None:
             i = bisect.bisect_right(paired, addr) - 1
             us = pair[paired[i]] if i >= 0 else None
+            own = next((f for s, e, f in only if s <= addr < e), None)
+            if own is not None:
+                found = by_us(us) if us is not None else None
+                return (found[0] if found else us or 0), own
         found = by_us(us) if us is not None else None
         return found or (todo.window_of(addr), None)
     return lookup

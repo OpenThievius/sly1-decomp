@@ -38,6 +38,18 @@ public:
     s32 Idle();
 };
 
+#ifdef VERSION_EU
+// PAL's movie stream header, as InitIopRingSinkByKind (func_eu_0018ED38) reads it: the sink's kind
+// and parameters, which it copies into the IopRingSink.
+struct PalMovieStreamHeader {
+    u8 pad00[8];
+    s32 kind;               // 0x08
+    s32 kindParam;          // 0x0C
+    s32 columns;            // 0x10
+    s32 stride;             // 0x14
+};
+#endif
+
 // The IPU's input DMA channel.
 class IpuDmaSink : public TransferSink {
 public:

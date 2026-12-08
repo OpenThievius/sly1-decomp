@@ -6,7 +6,7 @@
 // (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers of a pack header
 // (ParsePackHeader), a system header (ParseSystemHeader) and a packet header (ParsePacketHeader). Its
 // .rodata is the packet header's table of field lengths and its one message, its .data the stream
-// table.
+// table and, after it, the library's identification string (see the string's definition).
 #include "common.h"
 #include "asm_func.h"
 #include "mpeg_bit_reader.h"
@@ -220,6 +220,13 @@ StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS] = {
     { 0xBD88000000ULL, 0xFFFF000000ULL },
     { 0xBD90000000ULL, 0xFFFF000000ULL },
 };
+
+// The library's identification string, 16 characters without a terminator. It ends this file's
+// .data, before the 64-byte aligned quantizer matrices that start mpeg_decoder.cpp's: in US the
+// string ends on 64 bytes (0x27AF80), in PAL, with the same code, it ends 24 bytes short of them
+// (0x284728, matrices at 0x284740). Were it the first datum of the decoder's .data, that section
+// would start on 64 bytes in both, or (unaligned) have the matrices 16 bytes after the string in both.
+char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
 
 // Registers a handler and its argument for the stream of a kind and number (GetStreamId) in the
 // table DemultiplexPacks looks packets up in, and returns the handler registered before for the

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the memory-card directory names carry SCES-50917, the title is "Sly Raccoon", and the save count is 11.
+// PAL: the title is "Sly Raccoon" (its own g_saveTitle and the other names in this directory's
+// D_ files carry SCES-50917).
 // Creates the game's save on the card: checks the card has the blocks needed, then makes the
 // directory, the title file, the icon header and icon, and the three slot files from the object's
 // three slots, and finally asks for the loaded state. Gives MEMORY_CARD_NO_SPACE when the card is
@@ -8,7 +9,7 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 {
     char name[0x50];
     s32 freeEntries[4];
-    s32 result = FinishMemoryCardCall(RequestCardSpaceForPath(self->port, self->slot, "/"), MEMORY_CARD_CALL_SPACE_FOR_PATH, freeEntries);
+    s32 result = FinishMemoryCardCall(RequestCardSpaceForPath(self->port, self->slot, g_cardRootPath), MEMORY_CARD_CALL_SPACE_FOR_PATH, freeEntries);
     if (result != MEMORY_CARD_OK) return result;
     // Refuse a card without the blocks the save needs: one for the directory's entry (two when the
     // root has no free entry left), the directory's files, the icon and the three slots
@@ -19,18 +20,18 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
     needBlocks += SAVE_SLOTS_BLOCKS;
     if (self->freeBlocks < needBlocks) return MEMORY_CARD_NO_SPACE;
     // The directory, the title, icon header and icon files, then the three slots
-    const char* dir = "/BESCES-50917YAOTWTD!";
+    const char* dir = g_saveDirectoryPath;
     result = CreateMemoryCardDirectory(self, (void*)dir);
     if (result == MEMORY_CARD_OK) {
-        const char* title = "Sly Raccoon";
-        result = CreateMemoryCardFile(self, (void*)"/BESCES-50917YAOTWTD!/BESCES-50917YAOTWTD!", (void*)title, sizeof("Sly Raccoon") - 1);
+        const char* title = g_saveTitle;
+        result = CreateMemoryCardFile(self, (void*)g_saveFilePath, (void*)title, sizeof("Sly Raccoon") - 1);
         if (result == MEMORY_CARD_OK) {
             result = WriteMemoryCardSaveHeader(self, (void*)dir, (void*)title);
             if (result == MEMORY_CARD_OK) {
                 result = WriteMemoryCardIcon(self, dir);
                 if (result == MEMORY_CARD_OK) {
                     for (s32 i = 0; i < 3; i++) {
-                        FormatToString(name, "/%s/%s%d", "BESCES-50917YAOTWTD!", "save", i + 1);
+                        FormatToString(name, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, i + 1);
                         result = WriteMemoryCardSlot(self, name, &self->slots[i], self->slots[i].info);
                         if (result != MEMORY_CARD_OK) return result;
                     }

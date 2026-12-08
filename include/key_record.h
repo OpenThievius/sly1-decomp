@@ -24,8 +24,14 @@ struct KeyRecord {
 
 typedef char check_KeyRecord[sizeof(KeyRecord) == 0x20 ? 1 : -1];
 
+#ifdef VERSION_EU
+// PAL: the key record ids GetLoadedKeyRecord takes (SetCurrentObjectChoice, 0x16B8F8); PAL has no
+// default record.
+extern s32 g_choiceSounds[6];
+#else
 extern KeyRecord g_choiceSounds[6];
 extern KeyRecord g_defaultChoiceSound;
+#endif
 extern KeyRecord g_pauseStreamKey;
 
 #endif

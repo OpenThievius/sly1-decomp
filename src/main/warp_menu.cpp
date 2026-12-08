@@ -4980,7 +4980,10 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
     self->selected = entry;
 }
 
+#ifndef VERSION_EU
+// US only: PAL's InitWarpMenu sets no hint text (docs/VERSIONS.md).
 extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
+#endif
 // Slot 1 of the map screen list (g_mapScreenList): the hint text ("Back / Move / Warp") in the
 // warp text style, shown for good at 0.6 scale, with no map page yet.
 void InitWarpMenu(WarpPageList* self)

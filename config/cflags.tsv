@@ -80,6 +80,7 @@ src/lib/patch_installer_1.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/lib/request_thread.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/lib/formatted_output.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/lib/frame_info_registration.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/versions/eu/only/lib/system_configuration.c	-O2 -G0	2.9-ee-991111
 src/lib/memory_card_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/lib/mpeg_demultiplexer.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/lib/mpeg_motion_compensation.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111

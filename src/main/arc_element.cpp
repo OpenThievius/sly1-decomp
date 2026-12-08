@@ -154,7 +154,7 @@ extern u8 g_arcGrayColor[8];
 extern f32 g_arcSpriteRange[2];
 extern Rgba4 g_binocucomBlue;
 extern Rgba4 g_binocucomDarkBlue;
-extern u8 g_coneVolumeColor[];
+extern Vec4 g_coneVolumeColor;
 extern f32 g_coneVolumeFirstAngle;
 extern f32 g_coneVolumeSecondLevel;
 extern f32 g_coneVolumeSecondAngle;
@@ -575,7 +575,7 @@ void CreateArcSprite(HeldItemSparkle* self)
     SetupScreenElementText(self);
     self->sprite = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
     SetConeVolumeMode(self->sprite, 1);
-    SetConeVolumeColor(self->sprite, (Quad16*)g_coneVolumeColor);
+    SetConeVolumeColor(self->sprite, (Quad16*)&g_coneVolumeColor);
     SetConeVolumeFirstAngle(self->sprite, g_coneVolumeFirstAngle);
     SetConeVolumeSecondLevel(self->sprite, g_coneVolumeSecondLevel);
     SetConeVolumeSecondAngle(self->sprite, g_coneVolumeSecondAngle);

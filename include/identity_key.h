@@ -13,6 +13,9 @@
 #define IDENTITY_KEY_H
 
 #include "common.h"
+#ifdef VERSION_EU
+#include "pal_language.h"
+#endif
 
 struct IdentityKey {
     union {
@@ -24,7 +27,12 @@ struct IdentityKey {
 typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
 extern const IdentityKey g_watchedMovieKey;    // global_tables.cpp
+#ifdef VERSION_EU
+// PAL: a key per language; PAL's readers (0x160F64, 0x160FD4, 0x194FB4) add the language index << 5.
+extern const IdentityKey g_titleLevelKey[PAL_LANGUAGE_COUNT];
+#else
 extern const IdentityKey g_titleLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
+#endif
 extern IdentityKey g_loadedLevelKey;           // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
 
 #endif

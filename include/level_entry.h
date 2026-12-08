@@ -11,11 +11,20 @@
 struct LevelEntry {
     s32 levelId;            // 0x00: FindLevelEntry's key
     f32 timerDuration;      // 0x04: the timer length of the level
+#ifdef VERSION_EU
+    // PAL has no record: FindLevelEntry (PAL 0x1E0CB0) steps 12 bytes up to +0x18C.
+    const char* credits;    // 0x08
+#else
     u32 record[8];          // 0x08
     const char* credits;    // 0x28
+#endif
 };
 
+#ifdef VERSION_EU
+typedef char check_LevelEntry[sizeof(LevelEntry) == 0xC ? 1 : -1];
+#else
 typedef char check_LevelEntry[sizeof(LevelEntry) == 0x2C ? 1 : -1];
+#endif
 
 extern const LevelEntry g_levelEntries[33];    // global_tables.cpp
 

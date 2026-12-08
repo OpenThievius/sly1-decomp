@@ -8,14 +8,18 @@ function it defines is compared with PAL's at its counterpart
 (config/eu/map.tsv), every address translated as tools/check.py does. A
 function with a PAL definition of its own (src/versions/eu/,
 tools/version_src.py) is checked as that definition builds in its shared
-file's unit, and noted `version-specific`. The results go to config/eu/c_status.tsv, one row per C function: `match`,
+file's unit, and noted `version-specific`. A function only PAL has is noted
+`only in PAL`: defined in a shared file's unit, or in a whole file only PAL
+links (src/versions/eu/only/, config/eu/files_only.tsv), built as its own unit.
+The results go to config/eu/c_status.tsv, one row per C function: `match`,
 `differs` (PAL's bytes are not what this C builds), `absent` (PAL has no
 counterpart) or `error` (the check could not place it). tools/progress.py
 counts PAL's finished functions from it. The globals C defines are checked the same way
 (tools/data_check.py, config/eu/c_data_status.tsv).
 
 --check needs no toolchain: it fails when a C function of src/ has no row, or
-a row names a function src/ no longer defines (CI runs it through
+a row names a function src/ no longer defines, or a whole file only PAL links
+disagrees with its table (version_src.only_problems) (CI runs it through
 tools/progress.py --check).
 """
 
@@ -63,8 +67,11 @@ def eu_names():
 
 
 def only_eu():
-    """{func_eu_XXXXXXXX: file} for the functions only PAL has that src/versions/eu/ defines."""
-    return {n: p for n, p in version_src.overrides("eu").items() if version_src.OWN_NAME.match(n)}
+    """{func_eu_XXXXXXXX: file} for the functions only PAL has that src/versions/eu/ defines: in a
+    shared file's unit, or in a whole file only PAL links."""
+    own = {n: p for n, p in version_src.overrides("eu").items() if version_src.OWN_NAME.match(n)}
+    own.update(version_src.only_definitions("eu"))
+    return own
 
 
 def run():
@@ -80,13 +87,18 @@ def run():
     for name, path in defined.items():
         by_file.setdefault(path, []).append(name)
     for name, path in only_eu().items():
-        # Functions only PAL has: no US name; their PAL name is their address name.
-        by_file.setdefault(version_src.version_of(path)[1], []).append(name)
+        # Functions only PAL has: no US name; their PAL name is their address name. Each is built
+        # in its shared file's unit, or in a whole file only PAL links, as that file's own unit.
+        by_file.setdefault(path if version_src.only_of(path) else version_src.version_of(path)[1], []).append(name)
         names[name] = "func_" + name[len("func_eu_"):]
     for path, funcs in sorted(by_file.items()):
         with tempfile.TemporaryDirectory(prefix="sly1-vc-") as tmp:
             obj_path = Path(tmp) / "unit.o"
-            own = version_src.compile_unit(path, "eu", obj_path)
+            if version_src.only_of(path):
+                version_src.compile_only(path, "eu", obj_path)
+                own = set(funcs)
+            else:
+                own = version_src.compile_unit(path, "eu", obj_path)
             obj = elf.Elf(obj_path.read_bytes())
         for name in sorted(funcs):
             if name not in names:
@@ -120,7 +132,9 @@ def check_current():
     problems += ["%s defines %s, which its shared file does not" % (p.relative_to(ROOT), n)
                  for n, p in version_src.overrides("eu").items() if n not in defined and n not in version_src.data_overrides("eu")]
     problems += ["%s defines %s, which is not where PAL has a function of its own" % (p.relative_to(ROOT), n)
-                 for n, p in only_eu().items() if version_src.version_of(p)[1] not in own_files.get(n, ())]
+                 for n, p in only_eu().items()
+                 if not version_src.only_of(p) and version_src.version_of(p)[1] not in own_files.get(n, ())]
+    problems += version_src.only_problems("eu")
     for p in problems:
         print("stale: " + p)
     import data_check

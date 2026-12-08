@@ -5,6 +5,7 @@
 // each other, as IsModuleLoaderMismatched tests the module loader's. CompareMemory returns 0 for
 // equal words, so a known answer gives 0.
 extern char g_kernelLibraryId[16];
+extern const char* g_fileClientAnyVersion;   // defined at the end of iop_file_client.cpp
 #include "asm_functions.h"
 
 s32 IsFileServiceVersionUnknown(void)

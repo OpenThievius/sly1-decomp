@@ -125,7 +125,8 @@ class TableTests(unittest.TestCase):
         globals_ = [("D_00200010", 0x200010, 8, ".data", "x")]
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(data_check, "STATUS", Path(tmp) / "s.tsv"), \
-                mock.patch.object(data_check, "us_globals", lambda: globals_):
+                mock.patch.object(data_check, "us_globals", lambda: globals_), \
+                mock.patch.object(version_src, "only_rows", lambda key: []):
             data_check.write({"D_00200010": ("00210010", 8, "match", "")})
             self.assertEqual(data_check.check_current(), 0)
             data_check.write({"D_00200010": ("00210010", 8, "match", ""), "D_00200020": ("-", 4, "absent", "")})
@@ -135,10 +136,52 @@ class TableTests(unittest.TestCase):
             data_check.write({"D_00200010": ("00210010", 4, "match", "")})
             self.assertEqual(data_check.check_current(), 1)     # a size that disagrees
 
+    def test_check_wants_a_row_for_each_section_of_a_file_only_pal_links(self):
+        only = [("D_eu_00284638", 0x284638, ".data", "src/versions/eu/only/lib/x.c")]
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(data_check, "STATUS", Path(tmp) / "s.tsv"), \
+                mock.patch.object(data_check, "us_globals", lambda: []), \
+                mock.patch.object(version_src, "only_rows", lambda key: only):
+            data_check.write({"D_eu_00284638": ("00284638", 40, "match", "")})
+            self.assertEqual(data_check.check_current(), 0)     # its size is its own: no US global
+            data_check.write({})
+            self.assertEqual(data_check.check_current(), 1)     # a section with no row
+            data_check.write({"D_eu_00284638": ("00284640", 40, "match", "")})
+            self.assertEqual(data_check.check_current(), 1)     # placed elsewhere than its table says
+            data_check.write({"D_eu_00284638": ("00284638", 40, "match", ""), "D_eu_00284660": ("00284660", 4, "match", "")})
+            self.assertEqual(data_check.check_current(), 1)     # a section no file only PAL links starts
+
     def test_progress_counts_only_match_rows_for_pal(self):
         status = {"A": ("00210010", 8, "match", ""), "B": ("00210020", 4, "differs", ""), "C": ("-", 4, "absent", "")}
         with mock.patch.object(data_check, "read_status", lambda: status):
             self.assertEqual(progress.c_data("eu"), [(0x210010, 8)])
+
+
+class OnlyFileSectionTests(unittest.TestCase):
+    """A section of a whole file only PAL links (config/eu/files_only.tsv), at its PAL address."""
+
+    def obj(self, data, relocs=()):
+        return FakeElf(data, list(relocs), [], ".rodata")
+
+    def test_a_section_matches_at_its_own_address(self):
+        obj = self.obj(b"rom0:ROM")
+        whole = {"rodata": 0x251270, "own": True}
+        self.assertEqual(data_check.check_only_section(obj, ".rodata", 0x251270, Resolver(), Image(0x251270, b"rom0:ROM"), whole),
+                         ("match", "", 8))
+        status, note, size = data_check.check_only_section(obj, ".rodata", 0x251270, Resolver(), Image(0x251270, b"rom0:ROX"), whole)
+        self.assertEqual((status, size), ("differs", 8))
+        self.assertIn("+0x7", note)
+
+    def test_a_pointer_into_its_own_section_is_not_translated_from_us(self):
+        # A word pointing 4 bytes into the file's own .rodata: the version's address, with no US one.
+        sym = {"name": "", "type": elf.STT_SECTION, "shndx": 1, "value": 0}
+        obj = self.obj((4).to_bytes(4, "little") + bytes(4), [(0, elf.R_MIPS_32, sym)])
+        out, note = data_check.section_bytes(obj, ".rodata", Resolver(), {"rodata": 0x251270, "own": True})
+        self.assertEqual(out[:4], (0x251274).to_bytes(4, "little"), note)
+
+    def test_a_missing_section_differs(self):
+        status, _note, size = data_check.check_only_section(self.obj(b""), ".data", 0x284638, Resolver(), Image(0, b""), {})
+        self.assertEqual((status, size), ("differs", 0))
 
 
 class OwnDataTests(unittest.TestCase):

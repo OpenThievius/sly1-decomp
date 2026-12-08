@@ -444,7 +444,7 @@ D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must e
 D_00247AB0	g_titleLevelKey	[inference] the title\'s level: the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level (1469, 1476)
 D_00247AD0	g_hideoutLevelKey	the level key the pause menu's "Exit to Hideout" (item 22) and BeginLevelExit fade to, and FadeOutToGoalMovie's StartLevelFade(key, -1, 1) (game_progress.cpp 1368)
 D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
-D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice
+D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice; in PAL seven key record ids (7 to 13), which it opens through GetLoadedKeyRecord
 D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format D_0024A848 (pad_input.cpp)
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityMatrix and InitIdentityPoseSource and used by dozens of callers as the default matrix
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, world_listed_object and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
@@ -949,8 +949,8 @@ D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList remov
 D_00262718	g_partHolderLinks	nine-entry link table func_0016AA18 (PartHolderObject) installs through func_00124DF8
 D_00262788	g_currentPlacedObjectLinks	0x12-entry link table func_0016AED8 (CurrentPlacedObject) installs through func_00124DF8
 D_00262860	g_choiceKeys	the six ChoiceKeys (state-walker key walked to and targeted) SetupCurrentObjectChoices and ConfirmCurrentObjectChoice index by walkerChoice
-D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurrentObjectChoice and DrawMovieSelector index by choice
-D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawMovieSelector use when there is no choice
+D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurrentObjectChoice and DrawMovieSelector index by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetCurrentObjectChoice (0x16B8F8) passes to GetLoadedKeyRecord
+D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawMovieSelector use when there is no choice; PAL has none (its SetCurrentObjectChoice passes the literal id 5 to GetLoadedKeyRecord)
 D_00262970	g_choiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
 D_00262988	g_selectionCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitSelectionCaption stores as its frame
 D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
@@ -987,7 +987,7 @@ D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode 
 D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondStickMagnitude (+0x7C, 0x68 after g_padConnectionMode at +0x14); DrawPauseMenu fades the paused page's menu by it (1 - it)
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
-D_00262E00	g_buttonCodeTimer	ButtonCodeTimer: its time is set one second ahead when a code completes (RunCompletedButtonCode) and AdvanceButtonCodes waits on it
+D_00262E00	g_buttonCodeTimer	the time a button code is judged at: set one second ahead when a code completes (RunCompletedButtonCode), and AdvanceButtonCodes waits on it
 D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores itself in; SelectPowerUp and others read it
 D_00262E14	g_jumpSpeedBase	455.0: jumpSpeed = it * sqrt(gravityScale) in the two places that start a jump
 D_00262E18	g_jumpKind3SpeedScale	0.7: multiplies jumpSpeed when jumpKind is 3
@@ -1764,7 +1764,7 @@ D_00275610	g_pushVelocityShare	0.5: ProcessPathFollowerContacts adds the followe
 D_00275614	g_pushSpinScale	0.002: ProcessPathFollowerContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (setSpin)
 D_00275618	g_pathFollowerGripMinSpeed	800.0: ComputePathFollowerContactValue (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
 D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdatePathFollowerAttachmentFrames passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
-D_00275630	g_coneVolumeMask	CreateConeVolumes tests bits 1, 2, 4 and 8 of word 0 and creates one ConeVolume (modes 0 to 3) for each bit set.
+D_00275630	g_coneVolumeMask	CreateConeVolumes tests bits 1, 2, 4 and 8 of it and creates one ConeVolume (modes 0 to 3) for each bit set; one word (PAL puts g_textTableEntries just before it and the next vector's alignment after it)
 D_00275640	g_coneVolumeColor	vector (0, 255, 255, 0): the color CreateConeVolumes and CreateArcSprite give each cone volume with SetConeVolumeColor
 D_00275650	g_coneVolumeFirstAngle	0.0: the first angle both CreateConeVolumes and CreateArcSprite give the cone volume (SetConeVolumeFirstAngle)
 D_00275654	g_coneVolumeSecondLevel	255.0: the level of the second band both give the cone volume (SetConeVolumeSecondLevel)
@@ -1775,7 +1775,7 @@ D_00275670	g_coneVolumeDirection	vector (-0.2, 0.3, -1, 0) CreateConeVolumes giv
 D_00275680	g_coneVolumePosition	vector (100, -150, 500, 0) CreateConeVolumes places the cone volumes of modes 1, 2 and 3 at with the descriptor's setPosition
 D_00275690	g_coneVolumeMode1Range	pair (500, 2500) CreateConeVolumes gives the mode 1 cone volume (SetConeVolumeRange)
 D_00275698	g_coneVolumeMode2Range	pair (500, 2500) CreateConeVolumes gives the mode 2 cone volume (SetConeVolumeRange)
-D_002756A0	g_coneVolumeMode3Range	record (500, 2500, 0, 0) CreateConeVolumes gives the mode 3 cone volume (SetConeVolumeRange)
+D_002756A0	g_coneVolumeMode3Range	pair (500, 2500) CreateConeVolumes gives the mode 3 cone volume (SetConeVolumeRange)
 D_002756B0	g_clipVolumePlanes	six planes (x, y, z, w) of the cube -1..1 that ClipSegmentToPlanes clips each segment against, one after the other
 D_00275710	g_currentWorld	GetScriptWorld returns it, FindScriptObject and ResolveObjectLinks look objects up on it, and classes read it as their world (C6C*); about 220 uses.
 D_00275714	g_scriptStreamExtras	byte InitWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (value.cpp) skip four extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and SkipBufferedBlocks skips blocks
@@ -1995,7 +1995,7 @@ D_0027AEB8	g_cardLibraryIdentification	the string "PsIIlibmc   2430" that begins
 D_0027AEC8	g_cardRequestInFlight	the operation of the card request in flight, 0 when none (each request sets it, SyncCardRequest clears it)
 D_0027AECC	g_cardSemaphore	the semaphore that keeps one card request at a time (SyncCardRequest releases it)
 D_0027AED0	g_streamIds	the table of stream ids GetStreamId reads
-D_0027AF70	g_mpegLibraryVersion	the version string "PsIIlibmpeg 2420" the decoder library keeps
+D_0027AF70	g_mpegLibraryVersion	the MPEG library's version string "PsIIlibmpeg 2420", the last datum of mpeg_demultiplexer.cpp's .data
 D_0027AF80	g_defaultIntraQuantizer	64-byte matrix ReadSequenceHeader loads into the IPU's intra quantizer matrix (LoadIpuQuantizerMatrix at 0x50000000) when the stream gives none
 D_0027AFC0	g_defaultNonIntraQuantizer	64 bytes of 16 that ReadSequenceHeader loads as the IPU's non-intra quantizer matrix (0x58000000) when the stream gives none
 D_0027B000	g_lumaBlockFunctions	8 function pointers (fetch and blend of the luma block, whole, half vertical, half horizontal, half both) the macroblock decoder indexes with the luma selector into each prediction's luma slot
@@ -2153,18 +2153,14 @@ D_0062C598	g_triplePayloadPool	the pool of 12-byte tag 0x1A blocks (AcquireTripl
 D_0062C59C	g_triplePayloadBase	the base pointer (+4 of g_triplePayloadPool) AddRefTriplePayload subtracts and divides by the slot size for the slot index
 D_0064C700	g_imageEndMarker	the address stored as the second member of g_imageEndRecord (an address only; a label near the end of the program image)
 D_0064C70F	g_imageEnd	the heap init (func_0018D430) rounds its address down to 16 to get the heap start.
-D_eu_0024AFD8	g_randomVoiceIds	PAL only: the six key record ids (7 to 12) StartRandomStreamVoice picks one of at random and opens through GetLoadedKeyRecord; PAL's version of US's choice among six 32-byte key records
 D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it stands for; SelectLanguageFromSystem copies the seven words and matches the setting against the entry of each offered language
-D_eu_00251270	g_romVersionPath	PAL only: the string "rom0:ROMVER", the file ReadRomVersion opens read-only
-D_eu_00251280	g_romVersionOpenError	PAL only: the string "Can't open rom0:ROMVER\n" ReadRomVersion prints when the file does not open
-D_eu_00251298	g_romVersionReadError	PAL only: the string "Can't read rom error\n" ReadRomVersion prints when the read fails
 D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, func_0011D078, func_0011D140, func_0011D2A8, func_0011D968, func_0011DE18) print their debug messages only while it is 0
 D_eu_00263558	g_fontEscapeWideKeys	PAL only: the 16-bit full-width digits 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14 right after g_fontEscapeKeys "02134", their wide forms; FindFontByKeyChar matches a key against either form, and the pause menu's text scan takes '&' followed by either form of key 1 as an escape
 D_eu_002636D8	g_languageIds	PAL only: the game's language ids of the languages offered (0, 1, 3, 4, ...): the language page lists them, SelectLanguage and SelectLanguageFromSystem store the index of the matching one in g_languageIndex
 D_eu_002636EC	g_languageCount	PAL only: how many languages are offered (5): the language page lists that many of g_languageIds, the prompt and the warp menu offer the language choice (Triangle) only when it is 2 or more, and InitMoviePlayback sets up the audio stream of each language's channel (1 to it) besides the common one (0)
 D_eu_00263710	g_languageIndex	PAL only: the index in g_languageIds of the language being played, set by SelectLanguage and SelectLanguageFromSystem and cleared by ResetGameSession; it picks the title's, the hideout's and each level's key, the movie audio channel (it plus 1) and the language page's cursor
-D_eu_00263BC0	g_choiceSoundIds	PAL only: by choice, the key record id (-1, 0 to 4) whose voice line SetCurrentObjectChoice opens through GetLoadedKeyRecord; PAL's version of US's g_choiceSounds, which holds the records themselves
 D_eu_0026B308	g_choiceTextIds	PAL only: by pause menu choice, a count and two text ids (MenuChoiceTexts): GetMenuChoiceLabel returns the text of the first, of one of the two by the setting the choice shows, or for a count of 0 the save slot's summary; PAL's version of US's g_choiceTextSets
+D_eu_0026B510	g_languageMenuItems	PAL only: the item list (8 entries) of page 0x21 of g_pauseMenuPages, the language page: PAL's BuildPauseMenuPage (0x1943D8) writes one choice per language on offer, then Back
 D_eu_0026B530	g_wideSaveSlotLabels	PAL only: a 0x100-character 16-bit buffer per save slot that GetMenuChoiceLabel fills with the slot's summary (FormatGameSummary) and returns; PAL's version of US's g_saveSlotLabel0 to 2
 D_eu_0027ED80	g_textTableEntries	PAL only: the text table, one word per entry allocated by LoadTextTable and filled with the entries' wide strings; GetTextTableEntry returns entry i
 D_eu_0027EDF8	g_emptyKeyRecord	PAL only: the zero key record GetLoadedKeyRecord returns for an id of 14 or more

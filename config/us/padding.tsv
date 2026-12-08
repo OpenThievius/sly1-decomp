@@ -78,6 +78,7 @@ address	size	align	before
 002626E4	4	8	src/main/target_lists.cpp .data
 00262714	4	8	src/main/selection_menus.cpp .data
 002629C4	4	8	src/main/target_follower.cpp .data
+00262E04	12	16	src/main/player.cpp .data
 00263E48	8	16	src/main/player_state2.cpp .data
 00264094	4	8	src/main/colored_triangle_set.cpp .data
 002640A8	8	16	src/main/mode_walker.cpp .data

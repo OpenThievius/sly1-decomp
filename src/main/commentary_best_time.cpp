@@ -89,7 +89,13 @@ extern const char g_levelCredits0506[40] = "Rob McDaniel\nDev Madan\nTravis Kotz
 // The frame style the sprint caption draws its box with.
 BuiltFrameStyle g_commentaryFrameStyle(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 
+#ifndef VERSION_EU
 BestTimeTextBuffer g_bestTimeText = {};
+#else
+// PAL only: the empty text GetTextTableEntry (func_eu_001DDAB0), GetLevelName and GetMovieTitle
+// return. PAL formats the best time on SetBestTimeState's stack and has no buffer here.
+char g_emptyText[8] = "";
+#endif
 
 // The entry of g_levelEntries whose level id is levelKey (CurrentLevelKey), or null.
 void* FindLevelEntry(s32 levelKey)

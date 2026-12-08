@@ -1560,6 +1560,8 @@ void SetElementTextFromPackedEntry(ScreenElement* self, s32 levelId)
     }
 }
 
+#ifndef VERSION_EU
+// US only: PAL builds a 16-bit text instead (SetElementWideTextFromEntry, docs/VERSIONS.md).
 // Sets the element's text to a level's name followed by the glyphs of its goals (FormatFlagGlyphs),
 // for the level picker and the level's announcement.
 void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
@@ -1577,10 +1579,13 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
     }
     self->vt->setText(self, text);
 }
+#endif
 
 // The names the level picker shows, by level (the first, empty, for none).
 const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
 
+#ifndef VERSION_EU
+// US only: PAL builds a 16-bit text instead (SetEpisodeSummaryWideText, docs/VERSIONS.md).
 // Sets the element's text to an episode's title followed by found / total, with its glyph, for each
 // goal its levels have: treasure keys, vaults and Master Thief Sprints (the counts in font 1, the
 // totals in pale gold, the glyphs as FormatFlagGlyphs draws them).
@@ -1600,6 +1605,7 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
         FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys || vaults) ? " " : "", record->sprintsBeaten, sprints);
     self->vt->setText(self, text);
 }
+#endif
 
 // Sets the element's mode. Hiding it with a copied text waiting (the slide-out of
 // SetElementTextCopiedAfterSlideOut has ended) applies that text and slides it in again instead;
@@ -1930,6 +1936,8 @@ void InitPromptElement(PromptElement* self)
     RebuildPromptText(self);
 }
 
+#ifndef VERSION_EU
+// US only: PAL builds a 16-bit text instead (func_eu_001AED58, docs/VERSIONS.md).
 // Rebuilds the prompt's text: in gray, "Press START" for a new game or to resume it over "Press
 // SELECT button for Menu" when a controller is connected, otherwise "No Controller" in red; then
 // sizes the element to the text.
@@ -1960,7 +1968,10 @@ void RebuildPromptText(PromptElement *self)
     SetScreenElementSize(self, width, height);
     PopFontScale(self->font);
 }
+#endif
 
+#ifndef VERSION_EU
+// US only: PAL has no prompt pending word and puts SetScreenElementMode in this slot (docs/VERSIONS.md).
 // Sets the prompt's mode; hiding it with a change waiting rebuilds the text and slides it in again
 // instead.
 void SetElementModeRebuildingText(PromptElement* self, s32 mode)
@@ -1972,6 +1983,7 @@ void SetElementModeRebuildingText(PromptElement* self, s32 mode)
     }
     SetScreenElementMode(self, mode);
 }
+#endif
 
 // Per-frame update of the prompt: on the title screen it rebuilds its text when a controller has
 // been connected or disconnected or the resume offer has changed, then updates the slide.

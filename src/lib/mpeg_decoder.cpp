@@ -6,8 +6,8 @@
 // sequence header and the extensions it reads (ReadSequenceHeader to RejectTemporalScalableExtension), and the IPU's DMA
 // stop and restart around a picture (SaveMpegDmaState, RestoreMpegDmaState). One file between two edges,
 // with no evidence of a boundary inside it; it could be several. Its .rodata is its messages and
-// the jump table of RunMpegPictureLoop, its .data the library's identification string and the default
-// quantizer matrices. Written for this project from retail's code.
+// the jump table of RunMpegPictureLoop, its .data (from 0x27AF80) the default quantizer matrices,
+// aligned on 64 bytes. Written for this project from retail's code.
 #include "common.h"
 #include "asm_func.h"
 #include "mpeg_decoder.h"
@@ -61,11 +61,11 @@ void RestoreMpegDmaState(MpegHandle* self);
 #define MPEG_PICTURE_LOOP_END 0            // RunMpegPictureLoop's header: the stream ended
 #define MPEG_PICTURE_D 4                   // a D picture (MPEG-1's DC-only pictures), decoded as a B
 
-// The library's identification string, 16 characters without a terminator.
-char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
-
-// The default quantizer matrices: intra, and non-intra (all 16).
-u8 g_defaultIntraQuantizer[64] = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
+// The default quantizer matrices: intra, and non-intra (all 16). They start the file's .data on
+// 64 bytes: in US right after the library's identification string, which ends
+// mpeg_demultiplexer.cpp's .data on 64 bytes (0x27AF80); in PAL, whose code is the same, 24 zero
+// bytes after it, the linker's alignment (string at 0x284718, matrices at 0x284740).
+u8 g_defaultIntraQuantizer[64] __attribute__((aligned(64))) = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
 u8 g_defaultNonIntraQuantizer[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
 
 // Initializes the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before

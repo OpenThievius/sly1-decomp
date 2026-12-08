@@ -141,14 +141,18 @@ def own_functions():
 
 def own_tables(files):
     """{func_<key>_XXXXXXXX: table} of the functions only a version has: the table of the shared file
-    that its own definition (src/versions/<key>/<shared file>/<function>.cpp) is built in, or, with no
+    that its own definition (src/versions/<key>/<shared file>/<function>.cpp) is built in, or of the
+    whole file only the version links that defines it (src/versions/<key>/only/), or, with no
     definition, of the file that holds the closest function before it that both versions have."""
     import version_src
-    out = {}
+    out, defined = {}, {}
     for key, name, before in own_functions():
-        definition = version_src.overrides(key).get(name)
+        if key not in defined:
+            defined[key] = {**version_src.overrides(key), **version_src.only_definitions(key)}
+        definition = defined[key].get(name)
         if definition is not None:
-            out[name] = source_table(version_src.version_of(definition)[1])
+            shared = version_src.version_of(definition)
+            out[name] = source_table(shared[1] if shared else definition)
         elif before is not None:
             out[name] = table_for("func_%08X" % before, files)
     return out

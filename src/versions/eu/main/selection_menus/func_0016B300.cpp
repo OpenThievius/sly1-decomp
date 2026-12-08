@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // Selects a choice and key index, with its sound and walker move (SetCurrentObjectChoice in
-// selection_menus.cpp). PAL: picks a sound through GetLoadedKeyRecord (by id) where US takes a
-// slot address from a table.
+// selection_menus.cpp). PAL: picks a sound through GetLoadedKeyRecord, by the id g_choiceSounds
+// holds (include/key_record.h), where US takes the record's address from that table.
 
-extern s32 g_choiceSoundIds[];
 KeyRecord* GetLoadedKeyRecord(s32 id);
 
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
@@ -21,7 +20,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
         } else {
             PalObjectScreenCaption* caption = (PalObjectScreenCaption*)&g_selectionCaption;
             if (g_choiceSoundGap <= g_gameClock.time - caption->lastAt) {
-                line = GetLoadedKeyRecord(g_choiceSoundIds[choice]);
+                line = GetLoadedKeyRecord(g_choiceSounds[choice]);
                 caption->lastAt = g_gameClock.time;
             }
         }
