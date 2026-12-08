@@ -3,7 +3,8 @@ D_00217380	00217380	41504	.rodata	src/main/class_descriptors.cpp
 D_002215A0	002215A0	145824	.rodata	src/main/property_registry.cpp
 D_00244F40	00244F40	15936	.rodata	src/main/global_tables.cpp
 D_00248D80	00248D80	608	.rodata	src/main/object_host_functions.cpp
-D_00248FE0	00248FE0	756	.rodata	src/main/script_machine.cpp
+D_00248FE0	00248FE0	532	.rodata	src/main/script_builtins.cpp
+D_00249200	00249200	228	.rodata	src/main/script_machine.cpp
 D_002492F0	002492F0	308	.rodata	src/main/value.cpp
 D_00249428	00249428	1096	.rodata	src/main/iop_commands.cpp
 D_00249870	00249870	372	.rodata	src/main/pose_source.cpp
@@ -34,7 +35,8 @@ D_0024A7A0	0024A7A0	60	.rodata	src/main/selection_menus.cpp
 D_0024A7DC	0024A7DC	12	.rodata	src/main/link_constraint.cpp
 D_0024A7F0	0024A7F0	88	.rodata	src/main/target_follower.cpp
 D_0024A848	0024A848	24	.rodata	src/main/pad_input.cpp
-D_0024A860	0024A860	1936	.rodata	src/main/player.cpp
+D_0024A860	0024A860	1844	.rodata	src/main/player.cpp
+D_0024AFA0	0024AFA0	84	.rodata	src/main/target_arc.cpp
 D_0024AFF4	0024AFF4	4	.rodata	src/main/clockwerk_boss.cpp
 D_0024B000	0024B000	84	.rodata	src/main/entry_queue.cpp
 D_0024B060	0024B060	260	.rodata	src/main/player_state2.cpp
@@ -133,7 +135,8 @@ D_00250260	00250260	153	.rodata	src/lib/mpeg_macroblock.cpp
 D_00250300	00250300	571	.rodata	src/lib/mpeg_ipu_decode.cpp
 D_00250580	00250580	88	.data	src/main/global_tables.cpp
 D_002505D8	002505D8	37728	.data	src/main/object_host_functions.cpp
-D_00259938	00259938	10520	.data	src/main/script_machine.cpp
+D_00259938	00259938	1532	.data	src/main/script_builtins.cpp
+D_00259F38	00259F38	8984	.data	src/main/script_machine.cpp
 D_0025C250	0025C250	160	.data	src/main/value.cpp
 D_0025C2F0	0025C2F0	80	.data	src/main/value_pools.cpp
 D_0025C340	0025C340	19232	.data	src/main/iop_commands.cpp
@@ -164,7 +167,8 @@ D_002626E8	002626E8	44	.data	src/main/target_lists.cpp
 D_00262718	00262718	684	.data	src/main/selection_menus.cpp
 D_002629C8	002629C8	104	.data	src/main/target_follower.cpp
 D_00262A30	00262A30	992	.data	src/main/pad_input.cpp
-D_00262E10	00262E10	3248	.data	src/main/player.cpp
+D_00262E10	00262E10	2992	.data	src/main/player.cpp
+D_002639C0	002639C0	256	.data	src/main/target_arc.cpp
 D_00263AC0	00263AC0	884	.data	src/main/clockwerk_boss.cpp
 D_00263E34	00263E34	20	.data	src/main/entry_queue.cpp
 D_00263E50	00263E50	580	.data	src/main/player_state2.cpp

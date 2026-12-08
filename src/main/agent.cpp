@@ -60,7 +60,7 @@
 #include "functions/collider_span.h"
 #include "functions/player.h"
 #include "functions/pose_source.h"
-#include "functions/script_machine.h"
+#include "functions/script_builtins.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
 #include "math_constants.h"

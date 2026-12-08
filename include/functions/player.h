@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct ActiveSetItem;
-struct BaseObject;
 struct BodyContact;
 struct BufferedStream;
 struct Collider;
@@ -22,10 +21,6 @@ struct Player;
 struct PlayerNotification;
 struct PushRecord;
 struct StateWalkerGroup;
-struct TargetArcSource;
-struct TargetCandidate;
-struct TargetHit;
-struct TurningCollider;
 struct Vec4;
 
 void InitPlayer(Player* self);
@@ -85,12 +80,5 @@ void RunPlayerQueuedActivations(Player* self);
 void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other);
 void QueuePlayerFirstActivation(Player* self, InteractTarget* target);
 void QueuePlayerSecondActivation(Player* self, InteractTarget* target);
-void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
-void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration);
-void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider** list, f32* out);
-f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, TurningCollider** objects, TargetHit* out, f32* outTime);
-s32 CompareDistanceFromPlayer(TargetCandidate* a, TargetCandidate* b);
-void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime);
-void RecordPlayerTargetMemo(Player* self);
 
 #endif

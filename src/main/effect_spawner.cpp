@@ -63,7 +63,7 @@
 #include "functions/point_graph.h"
 #include "functions/pose_source.h"
 #include "functions/render_frame.h"
-#include "functions/script_machine.h"
+#include "functions/script_builtins.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/system_calls.h"

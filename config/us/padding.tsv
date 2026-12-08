@@ -1,4 +1,5 @@
 address	size	align	before
+002491F4	12	16	src/main/script_machine.cpp .rodata
 002492E4	12	16	src/main/value.cpp .rodata
 00249424	4	8	src/main/iop_commands.cpp .rodata
 002499E4	12	16	src/main/placed_object.cpp .rodata
@@ -12,6 +13,7 @@ address	size	align	before
 0024A114	12	16	src/main/effect_spawner.cpp .rodata
 0024A184	12	16	src/main/object_cycler.cpp .rodata
 0024A7E8	8	16	src/main/target_follower.cpp .rodata
+0024AF94	12	16	src/main/target_arc.cpp .rodata
 0024AFF8	8	16	src/main/entry_queue.cpp .rodata
 0024B054	12	16	src/main/player_state2.cpp .rodata
 0024B255	3	4	src/main/collider_contact.cpp .rodata
@@ -65,6 +67,7 @@ address	size	align	before
 00250066	10	16	src/lib/mpeg_decoder.cpp .rodata
 0025025B	5	8	src/lib/mpeg_macroblock.cpp .rodata
 002502F9	7	8	src/lib/mpeg_ipu_decode.cpp .rodata
+00259F34	4	8	src/main/script_machine.cpp .data
 0026131C	4	16	src/main/child_group_object.cpp .data
 00261994	12	16	src/main/pickup.cpp .data
 00261BE8	8	16	src/main/camera_controller.cpp .data

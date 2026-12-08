@@ -102,6 +102,7 @@
 #include "functions/heap.h"
 #include "functions/object_properties.h"
 #include "functions/pose_source.h"
+#include "functions/script_builtins.h"
 #include "functions/script_machine.h"
 #include "functions/world.h"
 #include "color_quad.h"

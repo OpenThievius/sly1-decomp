@@ -5,17 +5,17 @@
   "matched_code": "1112400",
   "matched_code_percent": 100.0,
   "total_data": "431059",
-  "matched_data": "431039",
-  "matched_data_percent": 99.99536026390818,
+  "matched_data": "431059",
+  "matched_data_percent": 100.0,
   "total_functions": 4807,
   "matched_functions": 4807,
   "matched_functions_percent": 100.0,
   "complete_code": "1112400",
   "complete_code_percent": 100.0,
-  "complete_data": "431039",
-  "complete_data_percent": 99.99536026390818,
-  "total_units": 193,
-  "complete_units": 192
+  "complete_data": "431059",
+  "complete_data_percent": 100.0,
+  "total_units": 195,
+  "complete_units": 195
  },
  "units": [
   {
@@ -2138,19 +2138,19 @@
    }
   },
   {
-   "name": "game/script_machine",
+   "name": "game/script_builtins",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "34420",
-    "matched_code": "34420",
+    "total_code": "26004",
+    "matched_code": "26004",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 180,
-    "matched_functions": 180,
+    "total_functions": 136,
+    "matched_functions": 136,
     "matched_functions_percent": 100.0,
-    "complete_code": "34420",
+    "complete_code": "26004",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -3517,12 +3517,42 @@
       "virtual_address": "1150256",
       "demangled_name": "ScaleQuadword"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/main/script_builtins.cpp"
+   }
+  },
+  {
+   "name": "game/script_machine",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "8416",
+    "matched_code": "8416",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 44,
+    "matched_functions": 44,
+    "matched_functions_percent": 100.0,
+    "complete_code": "8416",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00118D48",
      "size": "112",
      "fuzzy_match_percent": 100.0,
-     "address": "26288",
+     "address": "0",
      "metadata": {
       "virtual_address": "1150280",
       "demangled_name": "EvalScriptVariable"
@@ -3532,7 +3562,7 @@
      "name": "func_00118DB8",
      "size": "196",
      "fuzzy_match_percent": 100.0,
-     "address": "26400",
+     "address": "112",
      "metadata": {
       "virtual_address": "1150392",
       "demangled_name": "EvalScriptAssign"
@@ -3542,7 +3572,7 @@
      "name": "func_00118E80",
      "size": "196",
      "fuzzy_match_percent": 100.0,
-     "address": "26600",
+     "address": "312",
      "metadata": {
       "virtual_address": "1150592",
       "demangled_name": "EvalScriptDefine"
@@ -3552,7 +3582,7 @@
      "name": "func_00118F48",
      "size": "228",
      "fuzzy_match_percent": 100.0,
-     "address": "26800",
+     "address": "512",
      "metadata": {
       "virtual_address": "1150792",
       "demangled_name": "EvalScriptAssert"
@@ -3562,7 +3592,7 @@
      "name": "func_00119030",
      "size": "244",
      "fuzzy_match_percent": 100.0,
-     "address": "27032",
+     "address": "744",
      "metadata": {
       "virtual_address": "1151024",
       "demangled_name": "EvalScriptIf"
@@ -3572,7 +3602,7 @@
      "name": "func_00119128",
      "size": "240",
      "fuzzy_match_percent": 100.0,
-     "address": "27280",
+     "address": "992",
      "metadata": {
       "virtual_address": "1151272",
       "demangled_name": "EvalScriptOr"
@@ -3582,7 +3612,7 @@
      "name": "func_00119218",
      "size": "248",
      "fuzzy_match_percent": 100.0,
-     "address": "27520",
+     "address": "1232",
      "metadata": {
       "virtual_address": "1151512",
       "demangled_name": "EvalScriptAnd"
@@ -3592,7 +3622,7 @@
      "name": "func_00119310",
      "size": "404",
      "fuzzy_match_percent": 100.0,
-     "address": "27768",
+     "address": "1480",
      "metadata": {
       "virtual_address": "1151760",
       "demangled_name": "EvalScriptCond"
@@ -3602,7 +3632,7 @@
      "name": "func_001194A8",
      "size": "544",
      "fuzzy_match_percent": 100.0,
-     "address": "28176",
+     "address": "1888",
      "metadata": {
       "virtual_address": "1152168",
       "demangled_name": "EvalScriptCase"
@@ -3612,7 +3642,7 @@
      "name": "func_001196C8",
      "size": "428",
      "fuzzy_match_percent": 100.0,
-     "address": "28720",
+     "address": "2432",
      "metadata": {
       "virtual_address": "1152712",
       "demangled_name": "EvalScriptLet"
@@ -3622,7 +3652,7 @@
      "name": "func_00119878",
      "size": "248",
      "fuzzy_match_percent": 100.0,
-     "address": "29152",
+     "address": "2864",
      "metadata": {
       "virtual_address": "1153144",
       "demangled_name": "EvalScriptWhile"
@@ -3632,7 +3662,7 @@
      "name": "func_00119970",
      "size": "228",
      "fuzzy_match_percent": 100.0,
-     "address": "29400",
+     "address": "3112",
      "metadata": {
       "virtual_address": "1153392",
       "demangled_name": "EvalScriptLambda"
@@ -3642,7 +3672,7 @@
      "name": "func_00119A58",
      "size": "160",
      "fuzzy_match_percent": 100.0,
-     "address": "29632",
+     "address": "3344",
      "metadata": {
       "virtual_address": "1153624",
       "demangled_name": "EvalScriptBody"
@@ -3652,7 +3682,7 @@
      "name": "func_00119AF8",
      "size": "184",
      "fuzzy_match_percent": 100.0,
-     "address": "29792",
+     "address": "3504",
      "metadata": {
       "virtual_address": "1153784",
       "demangled_name": "EvalScriptSequence"
@@ -3662,7 +3692,7 @@
      "name": "func_00119BB0",
      "size": "1004",
      "fuzzy_match_percent": 100.0,
-     "address": "29976",
+     "address": "3688",
      "metadata": {
       "virtual_address": "1153968",
       "demangled_name": "EvalScriptCall"
@@ -3672,7 +3702,7 @@
      "name": "func_00119FA0",
      "size": "224",
      "fuzzy_match_percent": 100.0,
-     "address": "30984",
+     "address": "4696",
      "metadata": {
       "virtual_address": "1154976",
       "demangled_name": "EvalScriptImportScope"
@@ -3682,7 +3712,7 @@
      "name": "func_0011A080",
      "size": "676",
      "fuzzy_match_percent": 100.0,
-     "address": "31208",
+     "address": "4920",
      "metadata": {
       "virtual_address": "1155200",
       "demangled_name": "EvalScriptExpression"
@@ -3692,7 +3722,7 @@
      "name": "func_0011A328",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "31888",
+     "address": "5600",
      "metadata": {
       "virtual_address": "1155880",
       "demangled_name": "SetScriptScopeParent"
@@ -3702,7 +3732,7 @@
      "name": "func_0011A338",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "31904",
+     "address": "5616",
      "metadata": {
       "virtual_address": "1155896",
       "demangled_name": "AddScriptScopeParent"
@@ -3712,7 +3742,7 @@
      "name": "func_0011A358",
      "size": "164",
      "fuzzy_match_percent": 100.0,
-     "address": "31936",
+     "address": "5648",
      "metadata": {
       "virtual_address": "1155928",
       "demangled_name": "DefineScriptVariable"
@@ -3722,7 +3752,7 @@
      "name": "func_0011A400",
      "size": "152",
      "fuzzy_match_percent": 100.0,
-     "address": "32104",
+     "address": "5816",
      "metadata": {
       "virtual_address": "1156096",
       "demangled_name": "AssignScriptVariable"
@@ -3732,7 +3762,7 @@
      "name": "func_0011A498",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "32256",
+     "address": "5968",
      "metadata": {
       "virtual_address": "1156248",
       "demangled_name": "LookupScriptVariable"
@@ -3742,7 +3772,7 @@
      "name": "func_0011A4D8",
      "size": "212",
      "fuzzy_match_percent": 100.0,
-     "address": "32320",
+     "address": "6032",
      "metadata": {
       "virtual_address": "1156312",
       "demangled_name": "FindScriptVariable"
@@ -3752,7 +3782,7 @@
      "name": "func_0011A5B0",
      "size": "124",
      "fuzzy_match_percent": 100.0,
-     "address": "32536",
+     "address": "6248",
      "metadata": {
       "virtual_address": "1156528",
       "demangled_name": "CopyScriptScope"
@@ -3762,7 +3792,7 @@
      "name": "func_0011A630",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "32664",
+     "address": "6376",
      "metadata": {
       "virtual_address": "1156656",
       "demangled_name": "NewScriptScope"
@@ -3772,7 +3802,7 @@
      "name": "func_0011A670",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "32728",
+     "address": "6440",
      "metadata": {
       "virtual_address": "1156720",
       "demangled_name": "ReleaseScriptScope"
@@ -3782,7 +3812,7 @@
      "name": "func_0011A678",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "32736",
+     "address": "6448",
      "metadata": {
       "virtual_address": "1156728",
       "demangled_name": "ConstructMarkStacks"
@@ -3792,7 +3822,7 @@
      "name": "func_0011A680",
      "size": "36",
      "fuzzy_match_percent": 100.0,
-     "address": "32744",
+     "address": "6456",
      "metadata": {
       "virtual_address": "1156736",
       "demangled_name": "DestructMarkStacks"
@@ -3802,7 +3832,7 @@
      "name": "func_0011A6A8",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "32784",
+     "address": "6496",
      "metadata": {
       "virtual_address": "1156776",
       "demangled_name": "ResetMarkRoots"
@@ -3812,7 +3842,7 @@
      "name": "func_0011A6B8",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "32800",
+     "address": "6512",
      "metadata": {
       "virtual_address": "1156792",
       "demangled_name": "ShutDownMarkRoots"
@@ -3822,7 +3852,7 @@
      "name": "func_0011A6C0",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "32808",
+     "address": "6520",
      "metadata": {
       "virtual_address": "1156800",
       "demangled_name": "AddUniqueMarkRoot"
@@ -3832,7 +3862,7 @@
      "name": "func_0011A708",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "32880",
+     "address": "6592",
      "metadata": {
       "virtual_address": "1156872",
       "demangled_name": "AddMarkRootList"
@@ -3842,7 +3872,7 @@
      "name": "func_0011A728",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "32912",
+     "address": "6624",
      "metadata": {
       "virtual_address": "1156904",
       "demangled_name": "PushMarkObject"
@@ -3852,7 +3882,7 @@
      "name": "func_0011A748",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "32944",
+     "address": "6656",
      "metadata": {
       "virtual_address": "1156936",
       "demangled_name": "PopMarkObject"
@@ -3862,7 +3892,7 @@
      "name": "func_0011A770",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "32984",
+     "address": "6696",
      "metadata": {
       "virtual_address": "1156976",
       "demangled_name": "PushMarkChain"
@@ -3872,7 +3902,7 @@
      "name": "func_0011A790",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "33016",
+     "address": "6728",
      "metadata": {
       "virtual_address": "1157008",
       "demangled_name": "PopMarkChain"
@@ -3882,7 +3912,7 @@
      "name": "func_0011A7B8",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "33056",
+     "address": "6768",
      "metadata": {
       "virtual_address": "1157048",
       "demangled_name": "PushMarkRecord"
@@ -3892,7 +3922,7 @@
      "name": "func_0011A7D8",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "33088",
+     "address": "6800",
      "metadata": {
       "virtual_address": "1157080",
       "demangled_name": "PopMarkRecord"
@@ -3902,7 +3932,7 @@
      "name": "func_0011A800",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "33128",
+     "address": "6840",
      "metadata": {
       "virtual_address": "1157120",
       "demangled_name": "MarkPoolLiveEnds"
@@ -3912,7 +3942,7 @@
      "name": "func_0011A850",
      "size": "776",
      "fuzzy_match_percent": 100.0,
-     "address": "33208",
+     "address": "6920",
      "metadata": {
       "virtual_address": "1157200",
       "demangled_name": "DrainMarkStacks"
@@ -3922,7 +3952,7 @@
      "name": "func_0011AB58",
      "size": "668",
      "fuzzy_match_percent": 100.0,
-     "address": "33984",
+     "address": "7696",
      "metadata": {
       "virtual_address": "1157976",
       "demangled_name": "CollectScriptPools"
@@ -3932,7 +3962,7 @@
      "name": "func_0011ADF8",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "34656",
+     "address": "8368",
      "metadata": {
       "virtual_address": "1158648",
       "demangled_name": "ConstructScriptMachineStatics"
@@ -3942,7 +3972,7 @@
      "name": "func_0011AE38",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "34720",
+     "address": "8432",
      "metadata": {
       "virtual_address": "1158712",
       "demangled_name": "ConstructScriptMachineStaticsAtStartup"
@@ -3952,7 +3982,7 @@
      "name": "func_0011AE58",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "34752",
+     "address": "8464",
      "metadata": {
       "virtual_address": "1158744",
       "demangled_name": "DestroyScriptMachineStaticsAtExit"
@@ -21186,16 +21216,16 @@
    "name": "game/player",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "40208",
-    "matched_code": "40208",
+    "total_code": "35868",
+    "matched_code": "35868",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 65,
-    "matched_functions": 65,
+    "total_functions": 58,
+    "matched_functions": 58,
     "matched_functions_percent": 100.0,
-    "complete_code": "40208",
+    "complete_code": "35868",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -21781,12 +21811,42 @@
      "metadata": {
       "virtual_address": "1540776"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/main/player.cpp"
+   }
+  },
+  {
+   "name": "game/target_arc",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "4340",
+    "matched_code": "4340",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 7,
+    "matched_functions": 7,
+    "matched_functions_percent": 100.0,
+    "complete_code": "4340",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001782C0",
      "size": "728",
      "fuzzy_match_percent": 100.0,
-     "address": "36024",
+     "address": "0",
      "metadata": {
       "virtual_address": "1540800",
       "demangled_name": "ComputeTargetArc"
@@ -21796,7 +21856,7 @@
      "name": "func_00178598",
      "size": "220",
      "fuzzy_match_percent": 100.0,
-     "address": "36752",
+     "address": "728",
      "metadata": {
       "virtual_address": "1541528",
       "demangled_name": "TossPlayerAtTarget"
@@ -21806,7 +21866,7 @@
      "name": "func_00178678",
      "size": "628",
      "fuzzy_match_percent": 100.0,
-     "address": "36976",
+     "address": "952",
      "metadata": {
       "virtual_address": "1541752",
       "demangled_name": "ChooseTargetArcTime"
@@ -21816,7 +21876,7 @@
      "name": "func_001788F0",
      "size": "1064",
      "fuzzy_match_percent": 100.0,
-     "address": "37608",
+     "address": "1584",
      "metadata": {
       "virtual_address": "1542384",
       "demangled_name": "ScoreTargetCandidate"
@@ -21826,7 +21886,7 @@
      "name": "func_00178D18",
      "size": "128",
      "fuzzy_match_percent": 100.0,
-     "address": "38672",
+     "address": "2648",
      "metadata": {
       "virtual_address": "1543448",
       "demangled_name": "CompareDistanceFromPlayer"
@@ -21836,7 +21896,7 @@
      "name": "func_00178D98",
      "size": "800",
      "fuzzy_match_percent": 100.0,
-     "address": "38800",
+     "address": "2776",
      "metadata": {
       "virtual_address": "1543576",
       "demangled_name": "ChooseBestTargetCandidate"
@@ -21846,7 +21906,7 @@
      "name": "func_001790B8",
      "size": "772",
      "fuzzy_match_percent": 100.0,
-     "address": "39600",
+     "address": "3576",
      "metadata": {
       "virtual_address": "1544376",
       "demangled_name": "RecordPlayerTargetMemo"
@@ -21858,7 +21918,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player.cpp"
+    "source_path": "src/main/target_arc.cpp"
    }
   },
   {
@@ -53638,17 +53698,17 @@
     "matched_code": "0",
     "matched_code_percent": 100.0,
     "total_data": "233915",
-    "matched_data": "233895",
-    "matched_data_percent": 99.99144988564223,
+    "matched_data": "233915",
+    "matched_data_percent": 100.0,
     "total_functions": 0,
     "matched_functions": 0,
     "matched_functions_percent": 100.0,
     "complete_code": "0",
     "complete_code_percent": 100.0,
-    "complete_data": "233895",
-    "complete_data_percent": 99.99144988564223,
+    "complete_data": "233915",
+    "complete_data_percent": 100.0,
     "total_units": 1,
-    "complete_units": 0
+    "complete_units": 1
    },
    "metadata": {
     "complete": false,
@@ -53732,8 +53792,8 @@
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
-    "total_units": 98,
-    "complete_units": 98
+    "total_units": 100,
+    "complete_units": 100
    }
   },
   {
@@ -53767,17 +53827,17 @@
     "matched_code": "0",
     "matched_code_percent": 100.0,
     "total_data": "431059",
-    "matched_data": "431039",
-    "matched_data_percent": 99.99536026390818,
+    "matched_data": "431059",
+    "matched_data_percent": 100.0,
     "total_functions": 0,
     "matched_functions": 0,
     "matched_functions_percent": 100.0,
     "complete_code": "0",
     "complete_code_percent": 100.0,
-    "complete_data": "431039",
-    "complete_data_percent": 99.99536026390818,
+    "complete_data": "431059",
+    "complete_data_percent": 100.0,
     "total_units": 4,
-    "complete_units": 3
+    "complete_units": 4
    }
   }
  ]

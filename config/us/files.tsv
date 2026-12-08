@@ -7,7 +7,8 @@ src/main/game_progress.cpp	0015F678	00162890	0024A2D0	002623C0	-	-
 src/main/placed_object_model.cpp	00162890	00167D68	0024A710	002623E0	-	-
 src/main/camera.cpp	00143140	00146100	00249E4C	00261880	-	-
 src/main/binocucom.cpp	00130F48	00137290	00249CA0	00261090	-	-
-src/main/script_machine.cpp	00112698	0011AE78	00248FE0	00259938	-	-
+src/main/script_builtins.cpp	00112698	00118D48	00248FE0	00259938	-	-
+src/main/script_machine.cpp	00118D48	0011AE78	00249200	00259F38	-	-
 src/main/player_mode.cpp	001D29C8	001D36F0	0024DB20	00274F38	-	-
 src/main/object_host_functions.cpp	001000C8	00112698	00248D80	002505D8	-	-
 src/main/movie_player.cpp	0018D8E0	0018F988	0024B438	002699B0	-	-
@@ -130,7 +131,8 @@ src/main/matrix.cpp	001884C0	0018A388	0024B260	-	-	-
 src/main/pad_input.cpp	0016E0B8	0016F608	0024A848	00262A30	-	-
 src/main/target_follower.cpp	0016CE00	0016E0B8	0024A7F0	002629C8	-	-
 src/main/entry_queue.cpp	0017B998	0017D248	0024B000	00263E34	002BE478	-
-src/main/player.cpp	0016F608	001793C0	0024A860	00262E10	-	-
+src/main/player.cpp	0016F608	001782C0	0024A860	00262E10	-	-
+src/main/target_arc.cpp	001782C0	001793C0	0024AFA0	002639C0	-	-
 src/lib/abstract_call.c	001FBDF8	001FBE00	-	-	-	-
 src/libm/arctangent.c	00204F68	00205210	0024F890	-	-	-
 src/libm/cosine.c	00205210	002052F8	0024F8E4	-	-	-

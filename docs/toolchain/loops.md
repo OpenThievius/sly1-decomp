@@ -239,7 +239,7 @@ the givs strength_reduce reduced, all before the loop's start; so what the secon
 
 ### Solved: the samples' byte offsets formed before the switch (func_00118988)
 
-SampleScriptAnimation matched on 2026-11-10 (src/main/script_machine.cpp), read from `-dL`
+SampleScriptAnimation matched on 2026-11-10 (now in src/main/script_builtins.cpp), read from `-dL`
 dumps:
 
 - **The threshold is 79 here, and the 48 is sixth.** Varying the loop's size with the 48 left

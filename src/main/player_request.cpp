@@ -37,6 +37,7 @@
 #include "functions/heap.h"
 #include "functions/path_follower.h"
 #include "functions/player.h"
+#include "functions/target_arc.h"
 #include "functions/player_request.h"
 #include "functions/player_target.h"
 #include "functions/pooled_object.h"

@@ -32,6 +32,7 @@
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
+#include "functions/target_arc.h"
 #include "functions/player_state2.h"
 #include "functions/player_target.h"
 #include "functions/point_graph.h"

@@ -60,6 +60,7 @@
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/player.h"
+#include "functions/target_arc.h"
 #include "min_of.h"
 #include "mesh_collision.h"
 #include "math_constants.h"

@@ -31,7 +31,7 @@ struct HitStamp {
     f32 time;               // 0x04
 };
 
-// One place the player has stood (player.cpp RecordPlayerTargetMemo): the object it was bound to, how far
+// One place the player has stood (target_arc.cpp RecordPlayerTargetMemo): the object it was bound to, how far
 // along it, the time, and the position.
 struct TargetMemo {
     BaseObject* key;

@@ -74,6 +74,7 @@
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/pickup.h"
+#include "functions/script_builtins.h"
 #include "functions/script_machine.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"

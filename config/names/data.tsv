@@ -507,7 +507,6 @@ D_00248FB0	g_appendScriptMzRubyTimelineScriptEventArgKinds	argument-kind list th
 D_00248FC0	g_appendScriptMzRubyTimelineResponseStartArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineResponseStart hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptMzRubyTimelineResponseEnd, AppendScriptMzRubyTimelineCallStart, AppendScriptMzRubyTimelineCallEnd
 D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossValues hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FD8	g_takeScriptCountedColliderTouchArgKinds	argument-kind list the script host function TakeScriptCountedColliderTouch hands to StoreScriptArguments (object_host_functions.cpp)
-D_00249200	g_assertFailedMessage	message EvalScriptAssert prints when the asserted expression is 0
 D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (func_001E1F10) when binding an RPC client fails
 D_00249450	g_sndSourceName	the file name "989snd.c" the IOP commands pass to g_rpcBindErrorFormat in their RPC error messages
 D_00249460	g_rpcNotBusyMessage	error text IsIopReplyReady prints when the RPC is not busy but no reply has come from the IOP
@@ -581,7 +580,6 @@ D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelIn
 D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelInfos
 D_0024A6F8	g_gifPacketMethods	method table InitGifPacket installs; slot 3 is CloseGifTag
 D_0024A848	g_passwordMessageFormat	"The password is: %s" format ShowPasswordMessage prints the decoded password with
-D_0024AFA0	g_arcTimeStartScore	F32_MAX: ChooseTargetArcTime starts its best (lowest) score and time from it before scoring the nine durations
 D_0024B260	g_unitWQuad	the quadword (0, 0, 0, 1): ResetMatrixHomogeneous stores it as the matrix's last row q30 (the homogeneous origin)
 D_0024B340	g_cardRootPath	"/" the path CreateMemoryCardSaveFiles asks the card for its free space with (RequestCardSpaceForPath)
 D_0024B348	g_saveDirectoryPath	the "/<save directory>" path the save code reads the directory entries of (ReadCardDirectory) and creates files under
@@ -1077,7 +1075,7 @@ D_002639B8	g_freezeShockedAnimation	0, never written: SetPlayerState entering PL
 D_002639C0	g_targetArcEndOffset	(0, 0, 75): ComputeTargetArc adds it to the target point for the arc's end, except for the classes below
 D_002639D0	g_hookArcEndOffset	(0, 0, -225): ComputeTargetArc's end offset for a target of class 0x76 (HookSpot): the arc ends below the hook
 D_002639E0	g_targetVectorArcBackOffset	{-75, 0}: for a target of class 0x70 (TargetVector) ComputeTargetArc's end offset is the path frame's x axis (PlaceOnPathAt) times [0]
-D_002639E8	g_targetArcDurations	nine candidate durations the target-arc search in player.cpp (around 5303) tries in turn, keeping the one with the lowest score
+D_002639E8	g_targetArcDurations	nine candidate durations ChooseTargetArcTime (target_arc.cpp) tries in turn, keeping the one with the lowest score
 D_00263A10	g_hitRingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
 D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and added to the high corner of a search box
 D_00263AA0	g_landingCrowdCostCurve	(400, -1, 0): ScoreTargetCandidate evaluates it at each listed object's distance from the landing point less its outerRadius, clamps to g_landingCrowdCostRange and keeps the largest as the score

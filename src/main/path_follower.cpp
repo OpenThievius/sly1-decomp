@@ -61,7 +61,7 @@
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_request.h"
-#include "functions/script_machine.h"
+#include "functions/script_builtins.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"

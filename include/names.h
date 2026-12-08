@@ -516,7 +516,6 @@
 #define g_appendScriptMzRubyTimelineResponseStartArgKinds D_00248FC0
 #define g_setScriptPandaKingBossValuesArgKinds            D_00248FC8
 #define g_takeScriptCountedColliderTouchArgKinds          D_00248FD8
-#define g_assertFailedMessage                             D_00249200
 #define g_rpcBindErrorFormat                              D_00249428
 #define g_sndSourceName                                   D_00249450
 #define g_rpcNotBusyMessage                               D_00249460
@@ -590,7 +589,6 @@
 #define g_levelNameAStrangeReunion                        D_0024A688
 #define g_gifPacketMethods                                D_0024A6F8
 #define g_passwordMessageFormat                           D_0024A848
-#define g_arcTimeStartScore                               D_0024AFA0
 #define g_unitWQuad                                       D_0024B260
 #define g_cardRootPath                                    D_0024B340
 #define g_saveDirectoryPath                               D_0024B348

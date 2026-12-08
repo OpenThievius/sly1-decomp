@@ -85,7 +85,7 @@
 #include "functions/player.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
-#include "functions/script_machine.h"
+#include "functions/script_builtins.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/turning_collider.h"
