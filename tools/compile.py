@@ -398,7 +398,8 @@ def implementation_marker(ii):
         ii.write_text(text)
 
 
-def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, keep_dumps=None, keep=None):
+def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, keep_dumps=None, keep=None,
+                 defines=()):
     """Compile `src` to the object `out`. Returns the cc1plus assembly text.
 
     source: the file whose config/cflags.tsv row applies (a version's unit takes its shared file's).
@@ -408,6 +409,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
     a tool that scores one function by the object's whole .text).
     keep_dumps: a folder to copy the compiler's RTL dumps into (unit.ii.lreg and the others the
     flags ask for with -d, tools/regalloc.py), with the final assembly as unit.s.
+    defines: preprocessor options added to the file's (-DSLY1_CLEAN for the clean build).
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
@@ -423,11 +425,13 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
             raise CompileError("no %s" % cc1plus)
     flags = flags if flags is not None else flags_for(source)
     # The original assembly functions the file includes (include/asm_func.h), written from the
-    # disassembly before the assembler reads them.
+    # disassembly before the assembler reads them; the clean build (SLY1_CLEAN) includes none.
     text = src.read_text()
-    asm_func.write(asm_func.included(text))
-    asm_func.write_rodata(asm_func.included_rodata(text))
-    asm_func.write_data(asm_func.included_data(text))
+    defines = list(defines)
+    if "-DSLY1_CLEAN" not in defines:
+        asm_func.write(asm_func.included(text))
+        asm_func.write_rodata(asm_func.included_rodata(text))
+        asm_func.write_data(asm_func.included_data(text))
     with tempfile.TemporaryDirectory(prefix="sly1-cc-") as tmp:
         ii, s = Path(tmp).resolve() / "unit.ii", Path(tmp).resolve() / "unit.s"
         if linux:
@@ -436,7 +440,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         else:
             compiler = run + [str(cc1plus)]
         # The Windows tools get paths relative to the repository root, where they run.
-        for cmd, name in ((run + [str(cpp)] + (C_DEFINES if is_c else CPP_DEFINES) + [os.path.relpath(src, ROOT), str(ii)], "cpp"),
+        for cmd, name in ((run + [str(cpp)] + (C_DEFINES if is_c else CPP_DEFINES) + defines + [os.path.relpath(src, ROOT), str(ii)], "cpp"),
                           (compiler + ["-quiet"] + flags + ([] if whole else LAYOUT_FLAGS) + [str(ii), "-o", str(s)], "cc1plus")):
             proc = run_step(cmd, cwd=ROOT)
             if proc.returncode or (proc.stderr.strip() and not s.exists() and cmd[-1] == str(s)):

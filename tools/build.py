@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Build a version's executable.
 
-    python3 tools/build.py [--version us] [-j N]
+    python3 tools/build.py [--version us] [-j N] [--clean]
 
 Assembles every .s splat wrote under asm/<version>/, turns splat's binary
 units into objects, and for the primary version (us) compiles the files of
@@ -13,6 +13,10 @@ It ends with `built: build/us/SCUS_971.98`. Whether that is retail's executable
 is tools/verify.py's question; it runs this build first. Needs
 tools/setup_asm.py run first, and GNU binutils for mips (MIPS_PREFIX, default
 mips-linux-gnu-).
+
+--clean builds build/us/clean/SCUS_971.98, which takes no code from the
+disassembly: the original assembly functions come from src/clean/ and the
+linker's remnants are left out (docs/CLEAN_BUILD.md).
 """
 
 import argparse
@@ -91,13 +95,17 @@ class BuildError(Exception):
     pass
 
 
-def build(key, jobs):
+def build(key, jobs, clean=False, retail_asm=()):
     """Builds the version's executable. Returns (its path, the C functions placed, the C globals
-    placed: tools/c_layout.py's lists, empty but for the primary version)."""
+    placed: tools/c_layout.py's lists, empty but for the primary version). clean: the clean build
+    (the primary version only), in build/<key>/clean/; retail_asm: shared files whose original
+    assembly it takes from the disassembly after all (c_layout.compile_sources)."""
     v = versions.get(key)
     name = v["boot"]["name"]
     out_dir = ROOT / "build" / key
     ld_script = out_dir / ("%s.splat.ld" % name)
+    if clean and key != versions.primary():
+        raise BuildError("the clean build is the primary version's (%s)" % versions.primary())
     if not ld_script.exists():
         raise BuildError("%s is missing; run python3 tools/setup_asm.py --version %s"
                          % (ld_script.relative_to(ROOT), key))
@@ -105,10 +113,16 @@ def build(key, jobs):
     try:
         if key == versions.primary():
             import c_layout
-            objects = c_layout.compile_sources(jobs)
-            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects)
+            objects = c_layout.compile_sources(jobs, clean=clean, retail_asm=retail_asm)
+            if clean:
+                check_clean(objects, out_dir, retail_asm)
+                out_dir = out_dir / "clean"
+            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects, out_dir, clean)
+            if clean:
+                clean_headers(ld_script, out_dir)
         objs = [o for o in objects_of(ld_script) if not o.startswith(("build/%s/src/" % key, "build/%s/text/" % key, "build/%s/data/" % key,
-                                                                "build/%s/bss/" % key, "build/%s/rodata/" % key))]
+                                                                "build/%s/bss/" % key, "build/%s/rodata/" % key,
+                                                                "build/%s/clean/" % key))]
         with ThreadPoolExecutor(jobs) as pool:
             list(pool.map(lambda o: build_object(o, key), objs))
             if key == versions.primary():
@@ -135,14 +149,79 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--version", default=versions.primary(), choices=sorted(versions.versions()))
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--clean", action="store_true", help="build without code from the disassembly")
+    parser.add_argument("--retail-asm", action="append", default=[], metavar="FILE",
+                        help="with --clean: take FILE's original assembly from the disassembly after all")
     args = parser.parse_args(argv)
     try:
-        flat, _, _ = build(args.version, args.jobs)
+        flat, _, _ = build(args.version, args.jobs, args.clean, args.retail_asm)
     except BuildError as e:
         print("error: %s" % e)
         return 1
     print("built: %s" % flat.relative_to(ROOT))
     return 0
+
+
+def check_clean(objects, out_dir, retail_asm=()):
+    """The clean build's objects define every original assembly function (config/us/original_asm.tsv,
+    kind handwritten) and every function splat names by address (undefined_funcs_auto.txt), each
+    once: one left to its retail address would point into nothing. Those of the files taken with
+    their retail assembly (retail_asm) count as defined."""
+    import csv
+    kept = {(ROOT / f).resolve() for f in retail_asm}
+    clean = {src: obj for src, obj in objects.items()
+             if (ROOT / "src" / "clean") in src.parents or src.resolve() in kept}
+    owners = {}
+    for src, obj in clean.items():
+        for s in elf_file.Elf(obj.read_bytes()).symbols:
+            if s["name"] and s["bind"] in (1, 2) and s["shndx"] not in (elf_file.SHN_UNDEF, 0xFFF1):
+                owners.setdefault(s["name"], []).append(src.relative_to(ROOT))
+    with open(ROOT / "config" / "us" / "original_asm.tsv") as f:
+        need = {r["name"] for r in csv.DictReader(f, delimiter="\t") if r["kind"] == "handwritten"}
+    funcs = out_dir / "undefined_funcs_auto.txt"
+    if funcs.exists():
+        need |= {l.split("=")[0].strip() for l in funcs.read_text().splitlines() if "=" in l}
+    missing = sorted(n for n in need if n not in owners)
+    twice = sorted(n for n, srcs in owners.items() if len(srcs) > 1)
+    if missing or twice:
+        raise BuildError("src/clean/ %s" % "; ".join(
+            (["defines no %s" % ", ".join(missing[:8]) + (" (and %d more)" % (len(missing) - 8) if len(missing) > 8 else "")] if missing else []) +
+            (["defines %s twice" % ", ".join(twice)] if twice else [])))
+
+
+# The clean build's ELF header, written from the ELF and MIPS ABI specifications instead of taken
+# from the disassembly: a MIPS executable (EM_MIPS) for the R5900 (EF_MIPS_NOREORDER, the 5900 and
+# EABI64 flags, MIPS III: 0x20924001, what the toolchain's linker writes) with one loaded segment of
+# code and data at 0x100000, on a page after the 0x1000 bytes of headers. finish() fills in the
+# entry (found by its retail address, 0x100008) and the segment's sizes; there is no section
+# header table.
+CLEAN_ELF_HEADER = """\
+.section .data, "wa"
+.byte 0x7F, 0x45, 0x4C, 0x46, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
+.half 2, 8
+.word 1, 0x100008, 0x34, 0, 0x20924001
+.half 0x34, 0x20, 1, 0, 0, 0
+.word 1, 0x1000, 0x100000, 0x100000, 0, 0, 7, 0x1000
+.space 0x1000 - 0x54
+"""
+ELF_HEADER_OBJECT = "build/us/asm/us/data/elf_header.s.o(.data);"
+ELF_TAIL_OBJECT = "build/us/asm/us/data/elf_tail.s.o(.data);"
+
+
+def clean_headers(ld_script, out_dir):
+    """The clean build's script with its own ELF header in place of the disassembly's, and without
+    the section headers retail has after the image (finish() leaves them out of a build that moved)."""
+    src = out_dir / "elf_header.s"
+    if not src.exists() or src.read_text() != CLEAN_ELF_HEADER:
+        src.write_text(CLEAN_ELF_HEADER)
+    obj = src.with_suffix(".s.o")
+    if not obj.exists() or obj.stat().st_mtime < src.stat().st_mtime:
+        run([tool("as")] + AS_FLAGS + [str(src), "-o", str(obj)])
+    text = ld_script.read_text()
+    if ELF_HEADER_OBJECT not in text or ELF_TAIL_OBJECT not in text:
+        raise BuildError("%s has no ELF header and tail objects to replace" % ld_script.relative_to(ROOT))
+    text = text.replace(ELF_HEADER_OBJECT, "%s(.data);" % obj.relative_to(ROOT)).replace(ELF_TAIL_OBJECT, "")
+    ld_script.write_text(text)
 
 
 ANCHOR = re.compile(r"^__layout_(?:section_)?([0-9A-F]{8})$")

@@ -50,29 +50,62 @@ def sources():
     return versions.sources()
 
 
-def compile_sources(jobs):
+CLEAN_DEFINES = ["-DSLY1_CLEAN"]
+
+
+def compile_sources(jobs, clean=False, retail_asm=()):
     """{source: object path} for every src/ file, compiled where it changed. A file with code is
     compiled whole (as the original was); one with data only (config/us/files.tsv gives it no
-    row) with -fdata-sections, so that each global is placed at its own label."""
+    row) with -fdata-sections, so that each global is placed at its own label.
+
+    clean: the clean build (docs/CLEAN_BUILD.md): the files compiled with SLY1_CLEAN, which leaves
+    out the original assembly they include, into build/us/clean/, and src/clean/'s files, which
+    define it, with them. retail_asm: shared files whose original assembly the clean build takes
+    from the disassembly after all, in place of their src/clean/ file (to find which replacement
+    a difference in behavior comes from)."""
     out = {}
+    retail_asm = {(ROOT / f).resolve() for f in retail_asm}
+    base = ROOT / "build" / "us" / ("clean" if clean else "")
+    defines = CLEAN_DEFINES if clean else []
+    headers = sorted((ROOT / "include").rglob("*.h"))
+
+    def stale(obj, deps):
+        return not obj.exists() or obj.stat().st_mtime < max(d.stat().st_mtime for d in deps if d.exists())
 
     def one(src):
-        obj = ROOT / "build" / "us" / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
+        # A file whose original assembly the clean build takes after all: the matching build's object.
+        mine, flags = (ROOT / "build" / "us", []) if src.resolve() in retail_asm else (base, defines)
+        obj = mine / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
         obj.parent.mkdir(parents=True, exist_ok=True)
-        deps = [src, ROOT / "config" / "cflags.tsv"] + sorted((ROOT / "include").rglob("*.h"))
+        deps = [src, ROOT / "config" / "cflags.tsv"] + headers
         whole = str(src.relative_to(ROOT)) in WHOLE
         deps.append(ROOT / "config" / "us" / "files.tsv")
-        if not obj.exists() or obj.stat().st_mtime < max(d.stat().st_mtime for d in deps if d.exists()):
+        if stale(obj, deps):
             try:
-                cc.compile_file(src, obj, whole=whole)
+                cc.compile_file(src, obj, whole=whole, defines=flags)
                 if not whole and any(s["name"] == ".text" and s["size"] for s in elf.Elf(obj.read_bytes()).sections):
                     # A file of our own (code, and no row): built as a whole file is, its globals
                     # under their own names and its constants its own.
-                    cc.compile_file(src, obj, whole=True)
+                    cc.compile_file(src, obj, whole=True, defines=flags)
                 elif not whole:
                     drop_frame_tables(obj)
             except cc.CompileError as e:
                 raise LayoutError("%s does not compile:\n%s" % (src.relative_to(ROOT), e))
+        return src, obj
+
+    def one_clean(src):
+        obj = base / "clean" / src.relative_to(ROOT / "src" / "clean").with_suffix(src.suffix + ".o")
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        shared = versions.clean_shared(src)
+        if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers):
+            try:
+                if src.suffix == ".s":
+                    import build
+                    build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(obj)])
+                else:
+                    cc.compile_file(src, obj, source=shared, whole=True, defines=defines)
+            except (cc.CompileError, RuntimeError) as e:
+                raise LayoutError("%s does not build:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
 
     # A file whose compiler is a Linux build the toolchain lacks (the math library's) stays
@@ -84,6 +117,9 @@ def compile_sources(jobs):
         if release in cc.LINUX_COMPANION and cc.linux_cc1plus(release) is None:
             missing.setdefault(release, []).append(src)
     for release, srcs in missing.items():
+        if clean:
+            raise LayoutError("no Linux %s (docs/TOOLCHAIN.md): the clean build takes no code from the "
+                              "disassembly, and %s need it" % (release, ", ".join(str(s.relative_to(ROOT)) for s in srcs)))
         print("note: no Linux %s (docs/TOOLCHAIN.md): %s stay assembly"
               % (release, ", ".join(str(s.relative_to(ROOT)) for s in srcs)))
     skipped = {s for srcs in missing.values() for s in srcs}
@@ -91,6 +127,10 @@ def compile_sources(jobs):
     with ThreadPoolExecutor(jobs) as pool:
         for src, obj in pool.map(one, [s for s in sources() if s not in skipped]):
             out[src] = obj
+        if clean:
+            for src, obj in pool.map(one_clean, [s for s in versions.clean_sources()
+                                                 if versions.clean_shared(s).resolve() not in retail_asm]):
+                out[src] = obj
     return out
 
 
@@ -583,9 +623,11 @@ def checksum_word(word):
     return "__layout_checksum_%08X" % word
 
 
-def layout(ld_script, objects):
+def layout(ld_script, objects, out_dir=None, clean=False):
     """Write the runs of disassembly and the linker script with the C placed. Returns (script,
-    run sources, functions placed, globals placed)."""
+    run sources, functions placed, globals placed). out_dir: where the script goes (the splat
+    script's folder by default). clean: the clean build, which may take no code from the
+    disassembly, and whose objects define what splat's lists name by address."""
     placed, aliases, data_placed, texts, extras = placements(objects)
     syms = ld_script.with_name("undefined_syms_auto.txt")
     if syms.exists():
@@ -640,6 +682,9 @@ def layout(ld_script, objects):
     for stale in text_dir.glob("run_*.s"):
         if stale not in runs:
             stale.unlink()
+    if clean and runs:
+        raise LayoutError("the clean build would take %d runs of code from the disassembly (from 0x%s): "
+                          "every function must come from a file of src/" % (len(runs), runs[0].stem[4:]))
 
     text = ld_script.read_text()
     # Only .text keeps an address, the program's base; the others follow it (splat gives each
@@ -676,7 +721,7 @@ def layout(ld_script, objects):
         assigns += [(n, a, True) for n, a in sorted(covered.items())]
     tables = sorted(d for d in data_placed if d[3] == ".gcc_except_table")
     if tables:
-        text, table_runs = except_entries(text, tables, script)
+        text, table_runs = except_entries(text, tables, script, clean)
         runs += table_runs
     # Sections retail has no place for (a file of our own, a kind of section a file did not have,
     # a common symbol of our own) go after the last of their kind.
@@ -731,6 +776,8 @@ def layout(ld_script, objects):
     for name, addr, provide in assigns:
         if provide and name in defined and defined[name][0] != "common":
             continue  # defined by its object: the PROVIDE would do nothing
+        if clean and name in defined and defined[name][0] != "common":
+            continue  # the clean build's own definition (src/clean/), not retail's address
         if name in lengths:
             continue  # set below, from where its checksum word lands
         value = relocator.expression(addr)
@@ -739,31 +786,49 @@ def layout(ld_script, objects):
         lines.append("%s = %s;" % (checksum_word(word), relocator.expression(word)))
         lines.append("%s = %s + 4 - 0x%X;" % (length, checksum_word(word), start))
     lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items())]
+    if clean:
+        # What the clean build's program entry (src/clean/main/entry.cpp) clears and where it puts
+        # the main thread's stack: from .sbss's start (retail 0x27B300) to the stack's end, the
+        # stack (0x20000 bytes, retail's size) starting on 128 bytes after the image.
+        lines += ["_bss_start = %s;" % relocator.expression(CLEAN_BSS_START),
+                  "_stack = %s;" % relocator.expression(CLEAN_STACK),
+                  "_stack_size = 0x%X;" % CLEAN_STACK_SIZE,
+                  "_end = _stack + _stack_size;"]
     text += "\n" + "\n".join(lines) + "\n"
-    out = ld_script.with_name(ld_script.name.replace(".splat.ld", ".ld"))
+    out = (out_dir or ld_script.parent) / ld_script.name.replace(".splat.ld", ".ld")
     write_if_changed(out, text)
     return out, runs, placed, data_placed
+
+
+# Retail's program entry clears from .sbss's start through the main thread's stack, which follows
+# the image on 128 bytes (.stack in retail's section headers).
+CLEAN_BSS_START, CLEAN_STACK, CLEAN_STACK_SIZE = 0x27B300, 0x62C700, 0x20000
 
 
 EXCEPT_ASSET = "build/us/assets/us/gcc_except_table.bin.o(.data);"
 
 
-def except_entries(text, tables, script):
+def except_entries(text, tables, script, clean=False):
     """The linker script with the whole files' .gcc_except_table sections in place of splat's
     binary of that section (config/us/layout.tsv), whose other bytes stay, cut into runs between
-    them, the first on SECTION_ALIGN as retail's output section. Returns (script, run sources)."""
+    them, the first on SECTION_ALIGN as retail's output section. Returns (script, run sources).
+    clean: the clean build, which takes nothing from the binary: its runs are zeros (retail's are
+    the padding after the tables) and it ends with the section (the zeros after it align .sbss,
+    which aligns itself)."""
     if EXCEPT_ASSET not in text:
         raise LayoutError("the linker script has no %s to place .gcc_except_table in" % EXCEPT_ASSET)
     row = next(r for r in todo.layout("us") if r[1] == "gcc_except_table")
     start = row[2]
     asset = ROOT / "assets" / "us" / "gcc_except_table.bin"
-    size = asset.stat().st_size
+    size = row[3] - start if clean else asset.stat().st_size
     entries, runs, at = [". = ALIGN(., %d);" % SECTION_ALIGN], [], start
-    out_dir = ROOT / "build" / "us" / "data"
+    out_dir = ROOT / "build" / "us" / ("clean/data" if clean else "data")
 
     def run_of(lo, hi):
         path = out_dir / ("except_%08X.s" % lo)
-        write_if_changed(path, '.section .data, "wa"\n.incbin "%s", 0x%X, 0x%X\n' % (asset, lo - start, hi - lo))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        body = (".space 0x%X\n" % (hi - lo)) if clean else ('.incbin "%s", 0x%X, 0x%X\n' % (asset, lo - start, hi - lo))
+        write_if_changed(path, '.section .data, "wa"\n' + body)
         runs.append(path)
         entries.extend(script.place(lo, path.relative_to(ROOT).with_suffix(".s.o"), ".data"))
 

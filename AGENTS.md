@@ -50,6 +50,7 @@ docs/ROADMAP.md.
 | `src/libm/XXXXXXXX.cpp` | the math library (0x204F68–0x2093F0) in the same windows, compiled with Sony's Linux 2.9-ee-991111-01 when the toolchain includes it (docs/TOOLCHAIN.md) | you |
 | `include/` | headers of our own | by hand |
 | `src/versions/eu/<file>/<function>.cpp` | a PAL-only definition of a function whose PAL bytes are different, compiled in the unit of the file it shares (docs/VERSIONS.md) | you |
+| `src/clean/<file>.{c,cpp,s}` | the clean build's definitions of a file's original assembly functions, written from what they do; not the matching build's source (docs/CLEAN_BUILD.md) | you |
 | `nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `tools/nonmatching.py` |
 | `progress/<version>/report.json`, the README table | the ByteMatch data | `tools/progress.py` |
 | `tools/`, `tests/` | setup, splitting and checks | by hand |
@@ -69,6 +70,7 @@ Tools accept `--version us|eu|may19` wherever it applies. They take their paths 
 | `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
 | `python3 tools/build.py [--version eu]` | builds what changed and links it, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: build/us/SCUS_971.98` |
 | `python3 tools/verify.py [--version eu]` | runs the build, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `config/us/c_data.tsv` and `config/us/padding.tsv` |
+| `python3 tools/build.py --clean` | builds `build/us/clean/SCUS_971.98`, the game with no code from the disassembly: the original assembly from `src/clean/`, the linker remnants left out (docs/CLEAN_BUILD.md) |
 | `python3 tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 tools/version_check.py` | checks every C function at its PAL counterpart and writes `config/eu/c_status.tsv` |
@@ -111,7 +113,8 @@ give the exact commands you ran and their exact output.
 
 Functions are written in plain C++. Inline assembly inside a function, register pins and
 artificial barriers are all forbidden. Every exception is listed below, and nothing outside this
-list may contain inline assembly.
+list may contain inline assembly. (`src/clean/` is not the matching build's source: its files
+may use assembly for what C cannot express, docs/CLEAN_BUILD.md.)
 
 **Helpers.** The original developers called small inline-assembly helpers from C for instructions
 the compiler cannot produce. We use the same kind of helper.
