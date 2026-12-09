@@ -66,7 +66,15 @@ written as assembly:
   is not one: the compiler issues the second of two multiplies to the EE's second pipeline as
   `mult1` (the 64-bit product, func_001FE890 in src/lib/multiply.c, and the pad library's slot
   readers in src/lib/00204000.cpp matched with it), so tools/todo.py counts it among the
-  instructions the compiler emits, and the functions that held only it are code to match;
+  instructions the compiler emits, and the functions that held only it are code to match.
+  The 19 left were examined on 2026-12-09 and are assembly on other evidence too. The 18
+  motion-compensation routines of the MPEG library (src/lib/mpeg_motion_compensation.cpp) each
+  count their loop with a trapping `addi`, which neither compiler emits (no function of the 4,541
+  matched in C has one; GCC writes `addiu`), return with `jr $ra; nop` though the delay slot could
+  hold their last instruction, and AddAndClampMacroblock and ClampMacroblock load their clamp
+  constant from `.text` (0x20DED0). ResumeFromSavedContext (func_001FAC00) reloads every
+  register from the frame at `$k0` with `lq` and returns with `eret`: an exception return no C
+  function can be;
 - the disassembler's own "handwritten" mark: 103, among them the crt0 entry (func_00100008),
   func_001000C0 at the start of game code and the library's kernel call stubs;
 - a kernel, cache or system-control instruction (`syscall`, `ei`, `di`, `eret`, `mfc0`, `mtc0`,

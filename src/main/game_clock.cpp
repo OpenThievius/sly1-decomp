@@ -15,11 +15,13 @@ extern "C" f32 ConvertS64ToFloat(s64 x);
 #define GAME_CLOCK_MAX_STEP 0.033333335f
 
 // The file's .data: the two scale factors, the clock, and the tick count
-// ResetGameClockTick and the assembly ReadCycleCounter keep.
+// ResetGameClockTick and ReadCycleCounter keep.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 GameClock g_gameClock = { 0 };
 u64 g_lastCycleCount = 0;
+// The file's .bss: how many times the cycle counter has wrapped (ReadCycleCounter).
+static s64 g_cycleCounterWraps;
 
 // Sets the time scale and turns the game clock on when it is above 0, off otherwise.
 void SetGameClockScale(f32 scale)
@@ -113,4 +115,14 @@ void ResetGameClockTick(void)
     g_gameClock.lastTick = ReadCycleCounter();
 }
 
-ASM_FUNC(func_001430F8);
+// The cycle counter extended to 64 bits: the count register's 32 bits, and above them the number
+// of times it has wrapped, counted whenever a reading is below the last one.
+s64 ReadCycleCounter(void)
+{
+    u64 count = ReadCop0Count() & 0xFFFFFFFF;
+    if (count < g_lastCycleCount) {
+        g_cycleCounterWraps++;
+    }
+    g_lastCycleCount = count;
+    return (g_cycleCounterWraps << 32) | count;
+}

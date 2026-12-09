@@ -2028,6 +2028,7 @@
 #define g_iopBankLoadRpc                                  D_0027B4F0
 #define g_sharedRangeRecord                               D_0027B520
 #define g_discCheckSectorBuffer                           D_0027B800
+#define g_cycleCounterWraps                               D_0027C000
 #define g_chickenCounter                                  D_0027C008
 #define g_chickenHuntManager                              D_0027C00C
 #define g_saveDataBlock                                   D_0027C220

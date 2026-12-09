@@ -56,7 +56,7 @@ src/main/cone_guard.cpp	00167D68	00168130	-	-	-	-
 src/main/display.cpp	00168130	00168D00	-	00262480	002BE460	-
 src/main/texture_upload.cpp	00168D00	00169C58	-	002626D0	-	-
 src/main/target_lists.cpp	00169C58	0016AA18	0024A794	002626E8	-	-
-src/main/game_clock.cpp	00142ED0	00143140	-	00261850	-	-
+src/main/game_clock.cpp	00142ED0	00143140	-	00261850	0027C000	-
 src/main/collider_span.cpp	001419E8	00142ED0	00249E44	-	-	-
 src/main/flagged_object.cpp	00140D90	001419E8	00249E3C	00261410	-	-
 src/main/disc_access.cpp	00140790	00140D90	00249E18	002613F0	-	-

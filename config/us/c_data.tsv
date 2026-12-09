@@ -252,6 +252,7 @@ D_0027B130	0027B130	104	.data.D_0027B130	src/lib/constructor_list.cpp
 D_0027B198	0027B198	28	.data.D_0027B198	src/lib/constructor_list.cpp
 D_0027B200	0027B200	56	.gcc_except_table	src/lib/allocate.cpp
 D_0027B238	0027B238	92	.gcc_except_table	src/lib/exception.cpp
+D_0027C000	0027C000	8	.bss	src/main/game_clock.cpp
 D_0027C008	0027C008	4	.bss	src/main/agent_registration.cpp
 D_0027C00C	0027C00C	4	.bss	src/main/chicken_hunt.cpp
 D_0027C010	0027C010	272	.bss	src/main/effect_spawner.cpp

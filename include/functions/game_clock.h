@@ -14,5 +14,6 @@ void AdvanceGameClockElapsed(GameClock* self);
 void SetGameClockTime(GameClock* self, f32 value);
 void SetGameClockRunning(GameClock* clock, s32 running);
 void ResetGameClockTick(void);
+s64 ReadCycleCounter(void);
 
 #endif

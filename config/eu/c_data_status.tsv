@@ -252,6 +252,7 @@ D_0027B130	002848F0	104	match
 D_0027B198	00284958	28	match	
 D_0027B200	00284980	56	match	
 D_0027B238	002849B8	92	match	
+D_0027C000	-	8	absent	bss: no bytes in the executable
 D_0027C008	-	4	absent	bss: no bytes in the executable
 D_0027C00C	-	4	absent	bss: no bytes in the executable
 D_0027C010	-	272	absent	bss: no bytes in the executable

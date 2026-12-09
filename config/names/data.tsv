@@ -2019,6 +2019,7 @@ D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (i
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
 D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initializes and returns for objects without their own f284 (placed_object.cpp 3484)
 D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads the checked sector into (StartDiscRead, one sector) and runs the CRC-32 over (0x800 bytes) to compare with the expected value
+D_0027C000	g_cycleCounterWraps	how many times the CPU's 32-bit count register has wrapped: ReadCycleCounter adds one when a reading is below g_lastCycleCount and returns it as the upper word of the 64-bit count
 D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartChicken hands it out (post-increment) as each agent's fC2C index
 D_0027C00C	g_chickenHuntManager	pointer to the gauge manager, set by InitChickenHuntManager and read by the numbered and contact agents (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
 D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
