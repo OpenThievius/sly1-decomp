@@ -29,16 +29,19 @@ A line with only one side gets a `nop` on the other (a mnemonic that only one un
 side it is). The upper instruction takes the flag bits as a suffix: `nop[e]` (end), `[m]`, `[d]`,
 `[t]`; the I bit is written as the lower instruction `loi VALUE` (a float, 0xBITS, or an
 expression: a float value is loaded as that float, an integer as those bits). Comments start
-with `;` or `//`. Vector registers are vf0..vf31, integer registers vi0..vi15; a field of a
-vector register is written vf3.x. Immediates are expressions over numbers and symbols (+ - * /
-% << >> & | ^ ~, parentheses); a label's value is its byte address in micro memory, and a branch
-or `bal` takes a label. Directives:
+with `;`; `//` is an error anywhere, neither a comment nor an operator. Vector registers are
+vf0..vf31, integer registers vi0..vi15; a field of a vector register is written vf3.x.
+Immediates are expressions over numbers and symbols (+ - * / % << >> & | ^ ~, parentheses; `/`
+divides integers toward minus infinity). A pair is split at its first `|` outside parentheses,
+so an OR in an instruction's operand goes in parentheses (`iaddiu vi1, vi0, (1|2)`);
+`NAME = EXPR` needs none. A label's value is its byte address in micro memory, and a branch or
+`bal` takes a label. Directives:
 
     .vu0 / .vu1                 which unit the next .micro block is for (micro memory size)
     .micro NAME [, ORG]         start an image of micro memory, at byte address ORG (default 0)
     .endmicro
-    .org EXPR / .align EXPR     inside an image: move to a byte address / to a multiple (with
-                                nop pairs)
+    .org EXPR / .align EXPR     inside an image: move to a byte address / to a multiple of 8
+                                bytes or more (with nop pairs)
     NAME = EXPR / .equ NAME, EXPR   a symbol (its value may be a float, for `loi NAME`)
     .global NAME                export a symbol (an image's labels export their VU byte address)
     .include "FILE"             read FILE (relative to the including file) in place
@@ -60,7 +63,7 @@ Outside an image the source describes the bytes of the section (the EE's address
     .mpg NAME [, START, END]    MPG codes and payload uploading image NAME (or its byte range),
                                 in chunks of at most 256 pairs, each code placed so that its
                                 payload is 8-byte aligned (a VIF nop before it when needed)
-    .align EXPR                 zeros up to a multiple of EXPR
+    .align EXPR                 zeros up to a multiple of EXPR (a positive number)
     .word EXPR, ...             32-bit words
 """
 
@@ -495,7 +498,6 @@ class _LocatedError(AsmError):
 
 _BINOPS = {
     ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
-    ast.FloorDiv: lambda a, b: a // b,
     ast.Div: lambda a, b: a / b if isinstance(a, float) or isinstance(b, float) else a // b,
     ast.Mod: lambda a, b: a % b,
     ast.LShift: lambda a, b: a << b, ast.RShift: lambda a, b: a >> b,
@@ -544,11 +546,27 @@ def evaluate(text, symbols, allow_float=False):
 # --------------------------------------------------------------------------------------------
 
 def _strip_comment(line):
-    for mark in (";", "//"):
-        i = line.find(mark)
-        if i >= 0:
-            line = line[:i]
+    """The line without its comment (from `;`). `//` is refused wherever it stands: it is no
+    comment here, and no operator either, so `7 // 2` can be read neither as 7 nor as 3."""
+    i = line.find(";")
+    if i >= 0:
+        line = line[:i]
+    if "//" in line:
+        raise AsmError("`//` is not a comment (comments start with `;`) and not an operator")
     return line.strip()
+
+
+def _split_pair(text):
+    """(upper, lower) at the first `|` outside parentheses, or None when there is none."""
+    depth = 0
+    for i, c in enumerate(text):
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        elif c == "|" and depth == 0:
+            return text[:i].strip(), text[i + 1:].strip()
+    return None
 
 
 def _split_operands(text):
@@ -687,8 +705,9 @@ def parse_insn(text, unit, symbols, pc):
 
 def assemble_pair(text, symbols, pc):
     """One source pair (`upper | lower`, or one side) into (lower word, upper word)."""
-    if "|" in text:
-        ut, lt = (t.strip() for t in text.split("|", 1))
+    pair = _split_pair(text)
+    if pair is not None:
+        ut, lt = pair
         ut = ut or "nop"
         lt = lt or "nop"
     else:
@@ -717,7 +736,24 @@ DMA_NAMES = {v: k for k, v in DMA_IDS.items()}
 
 
 def vif_code(cmd, imm=0, num=0, irq=False):
+    if cmd in ("direct", "directhl") and imm == 0x10000:
+        imm = 0  # DIRECT's IMMEDIATE 0 sends 65536 quadwords
+    if not 0 <= imm <= 0xFFFF:
+        raise AsmError("VIF %s: immediate 0x%x out of 0..0xffff" % (cmd, imm))
+    if cmd == "mpg" and num == 256:
+        num = 0  # MPG's NUM 0 uploads 256 pairs
+    if not 0 <= num <= 0xFF:
+        raise AsmError("VIF %s: NUM 0x%x out of 0..0xff" % (cmd, num))
     return (VIF_CODES[cmd] << 24) | ((num & 0xFF) << 16) | (imm & 0xFFFF) | (irq << 31)
+
+
+def _align_to(value, arg, symbols, step=1):
+    """`value` rounded up to a multiple of `.align arg`, which must be a positive multiple of
+    `step`."""
+    a = evaluate(arg, symbols)
+    if a <= 0 or a % step:
+        raise AsmError(".align %d: must be a positive multiple of %d" % (a, step))
+    return -(-value // a) * a
 
 
 def dma_tag(ident, qwc, addr=0):
@@ -810,7 +846,10 @@ def _label_split(text):
 
 def _source_lines(text, filename):
     for n, line in enumerate(text.splitlines(), 1):
-        yield (filename, n), _strip_comment(line)
+        try:
+            yield (filename, n), _strip_comment(line)
+        except AsmError as e:
+            raise _LocatedError("%s:%d: %s" % (filename, n, e))
 
 
 def assemble(source, filename="<source>", defines=None):
@@ -881,7 +920,7 @@ def assemble(source, filename="<source>", defines=None):
                 section_items.append((n, "label", label))
         if not text:
             continue
-        if "=" in text and not text.startswith(".") and "|" not in text:
+        if "=" in text and not text.startswith("."):
             name, expr = (t.strip() for t in text.split("=", 1))
             try:
                 asm.symbols[name] = evaluate(expr, asm.symbols, allow_float=True)
@@ -918,8 +957,7 @@ def assemble(source, filename="<source>", defines=None):
                     image.lines.append((n, image.end, ".fill %d" % ((to - image.end) // 8)))
                     image.end = to
                 elif image is not None and d == ".align":
-                    a = evaluate(arg, asm.symbols)
-                    to = -(-image.end // a) * a
+                    to = _align_to(image.end, arg, asm.symbols, 8)
                     image.lines.append((n, image.end, ".fill %d" % ((to - image.end) // 8)))
                     image.end = to
                 elif image is not None:
@@ -928,6 +966,8 @@ def assemble(source, filename="<source>", defines=None):
                     section_items.append((n, d, arg))
             except AsmError as e:
                 fail(n, str(e))
+            if image is not None and image.end > MICRO_SIZE[image.unit]:
+                fail(n, "image %s overflows %s micro memory" % (image.name, image.unit))
             continue
         if image is None:
             fail(n, "instruction outside a .micro block")
@@ -968,8 +1008,10 @@ def assemble(source, filename="<source>", defines=None):
         elif kind == ".word":
             offset += 4 * len(_split_operands(arg))
         elif kind == ".align":
-            a = evaluate(arg, asm.symbols)
-            offset = -(-offset // a) * a
+            try:
+                offset = _align_to(offset, arg, asm.symbols)
+            except AsmError as e:
+                fail(n, str(e))
         elif kind == ".mpg":
             img, start, end = mpg_range(n, arg)
             offset += len(mpg_packets(bytes(end - start), start, offset))
@@ -1038,8 +1080,7 @@ def assemble(source, filename="<source>", defines=None):
                 for t in _split_operands(arg):
                     out += struct.pack("<I", evaluate(t, asm.symbols) & 0xFFFFFFFF)
             elif kind == ".align":
-                a = evaluate(arg, asm.symbols)
-                out += bytes(-len(out) % a)
+                out += bytes(_align_to(len(out), arg, asm.symbols) - len(out))
             elif kind == ".mpg":
                 img, start, end = mpg_range(n, arg)
                 out += mpg_packets(bytes(img.data[start - img.org:end - img.org]), start, len(out))

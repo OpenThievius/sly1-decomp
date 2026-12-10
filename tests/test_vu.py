@@ -129,6 +129,45 @@ class Assembler(unittest.TestCase):
             with self.assertRaises(vu.AsmError, msg=bad):
                 vu.assemble(".micro p\n%s\n.endmicro" % bad)
 
+    def _micro(self, body, unit=".vu1"):
+        return vu.assemble("%s\n.micro p\n%s\n.endmicro\n" % (unit, body))
+
+    def test_or_in_expressions_and_pairs(self):
+        asm = vu.assemble("A = 1 | 2\n.micro p\nnop | iaddiu vi1, vi0, (A|4)\n"
+                          "iaddiu vi2, vi0, (1|2)\n.endmicro\n")
+        self.assertEqual(asm.symbols["A"], 3)
+        same = vu.assemble(".micro p\nnop | iaddiu vi1, vi0, 7\nnop | iaddiu vi2, vi0, 3\n.endmicro\n")
+        self.assertEqual(asm.images["p"].data, same.images["p"].data)
+
+    def test_double_slash_is_neither_a_comment_nor_an_operator(self):
+        for line in ("nop | iaddiu vi1, vi0, 7//2", "nop | iaddiu vi1, vi0, 7 // 2", "// note"):
+            with self.assertRaises(vu.AsmError, msg=line):
+                self._micro(line)
+        self._micro("nop | iaddiu vi1, vi0, 7 ; a comment")
+
+    def test_align_in_an_image(self):
+        for bad in ("0", "12", "-8"):
+            with self.assertRaises(vu.AsmError, msg=bad):
+                self._micro("nop | nop\n.align %s" % bad)
+        with self.assertRaises(vu.AsmError):
+            vu.assemble(".align 0\n")
+        self.assertEqual(self._micro("nop | nop\n.align 32\nx: nop | nop").symbols["x"], 32)
+
+    def test_org_and_align_past_micro_memory(self):
+        for body in (".org 0x1008", ".org 0xff8\n.align 0x2000"):
+            with self.assertRaises(vu.AsmError, msg=body):
+                self._micro(body, ".vu0")
+        self._micro(".org 0x1000", ".vu0")
+
+    def test_vif_fields_are_range_checked(self):
+        for bad in ("base 0x12345", "base 0, 0x100", "itop -1", "mscal 0x80000"):
+            with self.assertRaises(vu.AsmError, msg=bad):
+                vu.assemble(".vif %s\n" % bad)
+        self.assertEqual(vu.vif_code("base", 0xFFFF, 0xFF), 0x03FFFFFF)
+        # DIRECT's 65536 quadwords and MPG's 256 pairs are both written as 0.
+        self.assertEqual(vu.vif_code("direct", 0x10000), 0x50000000)
+        self.assertEqual(vu.vif_code("mpg", 0, 256), 0x4A000000)
+
     def test_included_fragment_takes_the_versions_constant(self):
         # The section source picks a float per version; a fragment it includes loads it with loi.
         with tempfile.TemporaryDirectory() as tmp:
