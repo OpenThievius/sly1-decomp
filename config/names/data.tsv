@@ -838,8 +838,8 @@ D_00261BF4	g_cameraPlacementEase	0.3: the ease UpdateTargetCameraController pass
 D_00261BF8	g_cameraTargetHeight	70.0: GetCameraControllerTargetPoint adds it to the z of the active switched collider's position
 D_00261BFC	g_cameraPitchMin	-1.0: the lower clamp of the target camera controller's pitch (UpdateTargetCameraController)
 D_00261C00	g_cameraPitchMax	1.0: the upper clamp of the target camera controller's pitch
-D_00261C10	g_cameraEyeOffset	the offset (-150,0,0) GetTargetCameraControllerEyePoint rotates by the yaw and pitch and adds to the target point, except while the player's subState is 0x22 (g_cameraEyeOffsetSubState22)
-D_00261C20	g_cameraEyeOffsetSubState22	Vec -25,0,0: GetTargetCameraControllerEyePoint uses it as the eye offset instead of D_00261C10 while the player's subState is 0x22; the camera code also takes its length as the back-off distance
+D_00261C10	g_cameraEyeOffset	the offset (-150,0,0) GetTargetCameraControllerEyePoint rotates by the yaw and pitch and adds to the target point, except while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK; g_binocucomEyeOffset)
+D_00261C20	g_binocucomEyeOffset	Vec -25,0,0: the eye offset GetTargetCameraControllerEyePoint takes instead of g_cameraEyeOffset while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK, sub-state 0x22), so the eye is 25 behind the target point instead of 150 [inference: Sly's head]; the look-at mode (3) also takes its length as its back-off distance
 D_00261C30	g_cameraStickSpeedCurve	coefficients 2,0,-1 of the quadratic the camera controller evaluates at t and multiplies by secondStickY*|secondStickY| for a speed
 D_00261C40	g_cameraZoomRampFar	RampProfile copied and scaled (accel, speed, end speed) by the gap, for the zoom approach when the target is not near
 D_00261C50	g_cameraZoomRampNear	RampProfile passed as is to ApproachValueClampingVelocity for the zoom when near

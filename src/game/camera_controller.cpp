@@ -92,7 +92,7 @@ f32 g_cameraPitchMin = -1.0f;
 // The upper bound of the tilt; the vectors after it start at 0x261C10.
 f32 g_cameraPitchMax = 1.0f;
 Vec4 g_cameraEyeOffset = { -150.0f, 0.0f, 0.0f, 0.0f };
-Vec4 g_cameraEyeOffsetSubState22 = { -25.0f, 0.0f, 0.0f, 0.0f };
+Vec4 g_binocucomEyeOffset = { -25.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraStickSpeedCurve[4] = { 2.0f, 0.0f, -1.0f, 0.0f };
 RampProfile g_cameraZoomRampFar = { 0.200000003f, 0.0f, 0.5f, 1.0f };
 RampProfile g_cameraZoomRampNear = { 0.25f, 0.0f, 0.75f, 2.25f };
@@ -142,15 +142,15 @@ Vec4 GetCameraControllerTargetPoint(TargetCameraController* self)
     return r;
 }
 
-// Gives the eye point: the target point plus a fixed offset (a different one while the player's
-// sub-state is 0x22) turned by the controller's yaw and pitch.
+// Gives the eye point: the target point plus a fixed offset (the nearer g_binocucomEyeOffset while
+// Sly looks through the Binocucom) turned by the controller's yaw and pitch.
 Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self)
 {
     Vec4 r;
     Mat3 m;
     Vec4* offset;
     if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
-        offset = &g_cameraEyeOffsetSubState22;
+        offset = &g_binocucomEyeOffset;
     } else {
         offset = &g_cameraEyeOffset;
     }
@@ -535,7 +535,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
             self->yaw = ArctangentOfRatio(toObject.y, toObject.x);
-            Vu0::Q(eye) = Vu0::Add(Vu0::Vec::Of(target), Vu0::MulX(Vu0::Vec::Of(toObject), Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_cameraEyeOffsetSubState22)))))).q;
+            Vu0::Q(eye) = Vu0::Add(Vu0::Vec::Of(target), Vu0::MulX(Vu0::Vec::Of(toObject), Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_binocucomEyeOffset)))))).q;
         } else {
             eye = GetTargetCameraControllerEyePoint(self);
         }

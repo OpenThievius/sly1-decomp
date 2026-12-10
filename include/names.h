@@ -848,7 +848,7 @@
 #define g_cameraPitchMin                                  D_00261BFC
 #define g_cameraPitchMax                                  D_00261C00
 #define g_cameraEyeOffset                                 D_00261C10
-#define g_cameraEyeOffsetSubState22                       D_00261C20
+#define g_binocucomEyeOffset                              D_00261C20
 #define g_cameraStickSpeedCurve                           D_00261C30
 #define g_cameraZoomRampFar                               D_00261C40
 #define g_cameraZoomRampNear                              D_00261C50
