@@ -73,6 +73,7 @@ applies.
 | `python3 matching/tools/progress.py [--check]` | ByteMatch reports and the README table |
 | `python3 matching/tools/padding.py [--check]` | alignment padding between C data, in `matching/config/<version>/padding.tsv` (`--check` requires the disc, `matching/asm/us/` and the latest rebuild) |
 | `python3 matching/tools/layout.py [--version eu] [--check]` | the game's build's layout facts, in `layout/<version>/` (requires `matching/asm/<version>/` and splat's output in `matching/build/<version>/`; for PAL also US's, both retail executables and `matching/config/eu/c_data_status.tsv`) |
+| `python3 matching/tools/address_check.py [--version eu] [--own]` | checks the game's build (`make`, `make VERSION=eu`) against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, and no word holds a retail function's address as a plain number; prints `0 problems` (docs/BUILDING.md, "The PAL version") |
 | `python3 matching/tools/inventory.py [--check]` | function tables and the PAL pairing |
 | `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/`) |
 | `python3 matching/tools/classes.py [--check]` | the class map: classes, methods and creators (requires `matching/asm/us/`) |

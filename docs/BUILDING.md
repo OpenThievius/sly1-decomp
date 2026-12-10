@@ -138,6 +138,19 @@ their US counterparts do in the US build (ResetGameSession and RunConstructorsOn
 addresses by sums the layout changes). Its sections are retail's sizes but for `.text`, which the
 hand-written replacements make 0x4B4 bytes longer, and `.vutext`, our own microprograms.
 
+`python3 matching/tools/address_check.py [--version eu]` checks a finished build's addresses
+against retail's executable (so it needs your disc). It links the build's objects again with their
+relocations, maps each address the build uses (a call's target, a `%hi`/`%lo` pair, a pointer or
+jump table in the data) back to retail's through the names that spell a retail address, and
+compares it with what retail holds at the same place. Every other word of a function or of the
+data is compared as it is, and a word that holds the address of one of retail's functions as a
+plain number is reported: the build moves what it names. Functions of our own writing (src/asm/)
+have no retail place; `--own` lists what they use. It reports nothing for either version. It found
+why the first PAL build did not boot: PAL's table of the third kernel patch's handlers held
+retail's addresses as numbers (`0x1FBC30`, `0x1FC000`), as US's once did, so the kernel's word
+copy ran in the middle of another function. PAL now builds the shared table, which takes both
+addresses from the functions.
+
 ## The files of src/asm/
 
 They are not the matching build's source, and the matching rules (matching/AGENTS.md, "Plain
