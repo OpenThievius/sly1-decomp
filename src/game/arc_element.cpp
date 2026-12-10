@@ -274,8 +274,9 @@ void UpdateTurret(Turret* self, f32 dt)
     }
 }
 
-// Class slot Control, while the player is linked to it: aims at what the sight points to, fires on
-// cross or square, then lets an attached player run its own control with an empty pad.
+// Class slot Control, while the turret is the active switched collider, which the player controls
+// [inference: Sly at the turret]: aims at what the sight points to, fires on Cross or Square, then
+// lets an attached player with an entry queue run its own control with an empty pad.
 void ControlTurret(Turret* self, void* pad, f32 dt)
 {
     PadRecord emptyPad;
