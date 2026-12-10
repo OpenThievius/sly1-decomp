@@ -122,8 +122,10 @@ written in C, as retail's bare `sqrt.s` is (include/fpu.h's `Fpu::Sqrt`, matchin
 - A function the rules above would call hand-written for a VU0, MMI or system instruction, or the
   disassembler's mark, is `inline` when it has the compiler's frame. A frameless leaf stays
   hand-written: its shape does not tell. Matching tells, though: on 2026-12-07, all 42 of game
-  code's frameless VU0 leaves were matched as plain C over include/vu0.h's helpers (one new
-  helper, `MulXSumWeightsFirst`) and, as functions matched in C, left the table.
+  code's frameless VU0 leaves were matched as plain C over include/vu0.h's helpers and, as
+  functions matched in C, left the table. One of them, AddWeightedVectors, first needed a helper
+  of its own (MulXSumWeightsFirst); on 2026-12-10 MulXSum took that operand order instead, and
+  the helper went.
 - `max.s` and `min.s` are not evidence at all. g++ 2.95's GNU minimum and maximum operators
   (`a <? b`, `a >? b`) emit them as ordinary instructions under the files' own flags, which the
   scheduler moves and puts in branch delay slots as retail's are; func_001EAC68 is word for word

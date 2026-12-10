@@ -926,7 +926,7 @@ LINKER_REMNANT(func_001DB448);
 // The sum of two vectors, each scaled by the x of its weight.
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)
 {
-    return Vu0::MulXSumWeightsFirst(firstWeight, first, secondWeight, second);
+    return Vu0::MulXSum(first, firstWeight, second, secondWeight);
 }
 
 // Sets up the world's 0x200 hash lists, each linked through its objects' word at 0xC (the world

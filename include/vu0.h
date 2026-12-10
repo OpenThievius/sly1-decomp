@@ -826,22 +826,12 @@ struct Vu0 {
     }
 
     // a * s.x + b * t.x (a linear blend when s and t are 1 - u and u, a spring's force):
-    // vmulax.xyzw ACC, then vmaddx.xyzw. The weights are Scalars. The inputs are listed s, a,
-    // b, t: where s and a both die there, retail's result takes s's register.
+    // vmulax.xyzw ACC, then vmaddx.xyzw. The weights are Scalars. The asm lists each weight
+    // before its vector (s, a, t, b): where all four inputs arrive in argument registers, reload
+    // gives them VU0 registers in that order, and retail's second weight takes the lower register
+    // (AddWeightedVectors); where s and a both die there, retail's result takes s's register.
     // Computes: a*s.x + b*t.x in all four lanes (a blend when s.x = 1 - u and t.x = u).
     static u128 MulXSum(u128 a, u128 s, u128 b, u128 t)
-    {
-        u128 r;
-        __asm__("vmulax.xyzw ACC, %2, %1x\n\tvmaddx.xyzw %0, %3, %4x" : "=j"(r) : "j"(s), "j"(a), "j"(b), "j"(t));
-        return r;
-    }
-
-    // MulXSum with each weight given before its vector (s, a, t, b): the same two instructions.
-    // Where all four inputs arrive in argument registers, reload gives them VU0 registers in the
-    // asm's operand order, and retail's second weight takes the lower register, as it does in
-    // every vmulax/vmaddx pair of retail (AddWeightedVectors).
-    // Computes: a*s.x + b*t.x in all four lanes, as MulXSum.
-    static u128 MulXSumWeightsFirst(u128 s, u128 a, u128 t, u128 b)
     {
         u128 r;
         __asm__("vmulax.xyzw ACC, %2, %1x\n\tvmaddx.xyzw %0, %4, %3x" : "=j"(r) : "j"(s), "j"(a), "j"(t), "j"(b));
