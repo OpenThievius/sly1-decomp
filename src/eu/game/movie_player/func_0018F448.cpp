@@ -31,7 +31,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     self->drawPacket = g_movieDrawPacket;
     g_fieldOffsetMode = 0;
     g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
-    g_moviePlayer.remain = (s32)g_moviePlayerChecksumEnd;
+    g_moviePlayer.remain = (s32)g_movieChecksumLength;
     g_moviePlayer.crc = CRC32_INITIAL;
     // Each entry: its index shifted through the polynomial bit by bit.
     u8* table = g_movieCrcTable;

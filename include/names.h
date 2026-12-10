@@ -40,10 +40,10 @@
 #define g_extraStreamFirstProgram                         D_00003A80
 #define g_unlitExtraStreamSecondProgram                   D_00003A90
 #define g_litExtraStreamSecondProgram                     D_00003AA0
-#define g_codeChecksumEnd                                 D_00148D64
-#define g_moviePlayerChecksumEnd                          D_00148D68
+#define g_codeChecksumLength                              D_00148D64
+#define g_movieChecksumLength                             D_00148D68
 #define g_codeChecksumSize                                D_00148D74
-#define g_memoryChecksumEnd                               D_00148D7C
+#define g_memoryChecksumLength                            D_00148D7C
 #define g_vu0ProgramChain                                 D_00211E10
 #define g_vu1ProgramChain                                 D_00212110
 #define g_groupMicroprogram                               D_00212160

@@ -705,8 +705,9 @@ extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
 extern const f32 g_colliderBoundsStartMin[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
-// Read only by UpdateColliderBounds (16 bytes); the last four words close the code checksums
-// (CHECKSUMS in tools/c_layout.py).
+// The first four words are read only by UpdateColliderBounds. The last four are the words that
+// bring the game's four code checksums to 0 (VerifyCodeChecksum, AdvanceCodeChecksum,
+// UpdateCodeChecksum and StepMemoryChecksum each end on one; layout/us/checksums.tsv).
 extern const u32 g_colliderBoundsStartMax[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, 0x53DE6B03, 0xF1409707, 0x45DE6074, 0xD41837D9 };
 // The file's .data.
 u8 D_00250580[56] = { 0 };

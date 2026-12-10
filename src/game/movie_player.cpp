@@ -171,7 +171,7 @@ extern u8 g_moviePictureBuffer[];
 extern u8 g_movieVideoRingBuffer[];
 extern u8 g_movieUploadPacket[];
 extern u8 g_movieDrawPacket[];
-extern u8 g_moviePlayerChecksumEnd[];
+extern u8 g_movieChecksumLength[];
 
 extern "C" void SyncDataCache(s32 mode);
 extern "C" void* StartIopDma(IopDmaTransfer* span, s32 count);
@@ -1064,7 +1064,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     self->drawPacket = g_movieDrawPacket;
     g_fieldOffsetMode = 0;
     g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
-    g_moviePlayer.remain = (s32)g_moviePlayerChecksumEnd;
+    g_moviePlayer.remain = (s32)g_movieChecksumLength;
     g_moviePlayer.crc = CRC32_INITIAL;
     // Each entry: its index shifted through the polynomial bit by bit.
     u8* table = g_movieCrcTable;

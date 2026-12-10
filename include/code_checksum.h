@@ -18,7 +18,7 @@ struct CodeChecksum : PlacedObject {
         u32* cursor;        // 0x2D4: the next word to fold in (UpdateCodeChecksum)
     };
     union {
-        u8* end;            // 0x2D8: the range's end (InitCodeChecksum sets it)
+        s32 length;         // 0x2D8: the range's byte count, which InitCodeChecksum sets (g_codeChecksumLength)
         s32 remaining;      // 0x2D8: the bytes left (UpdateCodeChecksum)
     };
     u32 table[256];         // 0x2DC: the CRC-32 table (polynomial 0xEDB88320)

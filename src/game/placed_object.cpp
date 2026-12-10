@@ -142,7 +142,7 @@ extern u8 g_aimSwitchPoseSourceMethods[];
 extern const Fn_Table g_linkedPoseSourceMethods[10];
 extern const Fn_Table g_identityPoseSourceMethods[10];
 extern const Fn_Table g_aimPoseSourceBases[26];
-extern u8 g_codeChecksumEnd[];
+extern u8 g_codeChecksumLength[];
 extern u8 g_markStacks[];
 
 AnimationPlayer* NewAnimationPlayer(World* pool);
@@ -4168,7 +4168,8 @@ void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTa
 
 LINKER_REMNANT(func_0012B6A0);
 
-// Initializes an object that checksums the game's code: the range from 0x100018 to the end, an
+// Initializes an object that checksums the game's code: g_codeChecksumLength bytes from 0x100018
+// (a label whose address is the count; the range ends on the word that brings its CRC to 0), an
 // initial CRC of 0xFFFFFFFF and the 256-entry CRC-32 table for the polynomial 0xEDB88320.
 #define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18)  // the first address checksummed
 #define CODE_CHECKSUM_WORDS_PER_FRAME 64
@@ -4178,7 +4179,7 @@ void InitCodeChecksum(CodeChecksum* self)
     u32 crc;
     InitPlacedObject(self);
     self->start = CODE_CHECKSUM_START;
-    self->end = g_codeChecksumEnd;
+    self->length = (s32)g_codeChecksumLength;
     self->crc = CRC32_INITIAL;
     // The table entry of each byte value: its CRC after eight shifts
     for (s32 byte = 0; byte < 256; byte++) {

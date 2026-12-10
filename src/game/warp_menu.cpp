@@ -147,7 +147,7 @@ extern s32 g_pauseMenuMode;
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
-extern u8 g_memoryChecksumEnd[];
+extern u8 g_memoryChecksumLength[];
 extern u32 g_crc32Table[];
 extern void* g_stateResetGroupMethods[6];
 extern ColoredTriangleSet* g_coloredTriangleSet;
@@ -1001,7 +1001,7 @@ s32 AreArcMenusClosed(void)
 
 // Once a frame (from UpdateWorldDeltaLists): a little more of a background CRC-32 check of the
 // game's code in main memory. Each pass starts at MEMORY_CHECKSUM_START (unless an earlier pass has
-// failed) and covers g_memoryChecksumEnd bytes, MEMORY_CHECKSUM_WORDS_PER_FRAME words a frame; a
+// failed) and covers g_memoryChecksumLength bytes, MEMORY_CHECKSUM_WORDS_PER_FRAME words a frame; a
 // pass that ends with a non-zero CRC marks the check failed [inference: the image carries the
 // value that brings an untouched CRC to 0].
 void StepMemoryChecksum(void)
@@ -1009,7 +1009,7 @@ void StepMemoryChecksum(void)
     if (g_memoryChecksumFailed == 0) {
         if (g_memoryChecksumRemaining == 0) {
             g_memoryChecksumCursor = MEMORY_CHECKSUM_START;
-            g_memoryChecksumRemaining = (s32)g_memoryChecksumEnd;   // a linker symbol whose address is the byte count
+            g_memoryChecksumRemaining = (s32)g_memoryChecksumLength;   // a linker symbol whose address is the byte count
             g_memoryChecksumValue = CRC32_INITIAL;
         }
     }
