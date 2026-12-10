@@ -960,13 +960,13 @@ LINKER_REMNANT(func_0013E650);
 
 // The node of a plane tree whose leaf region holds a point: walks behind each face's plane while
 // the point is behind it, in front otherwise; 0 when it leaves the tree in front.
-s32 FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
+sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 {
     u128 p = Vu0::Q(*pos);
     for (;;) {
         if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
             if (node->back == 0) {
-                return (s32)node;
+                return (sptr)node;
             }
             node = node->back;
         } else {

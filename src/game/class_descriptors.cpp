@@ -112,7 +112,7 @@ void HidePauseMenu(PauseMenu* self);
 void DrawPauseMenu(PauseMenu* self);
 void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* contact);
 void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* contact, s32 index);
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
+void InitEffect(Effect* self, void* pos, f32 scale, Collider* target);
 void UpdateColliderBounds(Collider* self);
 void ComputePathFollowerContactValue(PathFollower* self, BodyContact* contact, s32 index);
 void InitWarpMenu(WarpPageList* self);

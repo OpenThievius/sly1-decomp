@@ -73,7 +73,7 @@ struct InteractFlags {
 
 // The parameters SpawnEffectsAt is given (found0, word 0x28, set by the caller): the spawn record's tail from
 // its effect kind on (0x1B0, effect_spawner.cpp's SpawnEffectParams).
-struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; s32 found0, found1, found2, ownerFlag, f38, f3C; };
+struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; BaseObject *found0, *found1; Collider* found2; s32 ownerFlag, f38, f3C; };
 
 // This file's functions.
 s32 FindSwitchedColliderIndex(void* obj);
@@ -244,7 +244,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 effect->vt->init(effect, &other->worldPos, 1.0f, 0);
                 AddEffectListener(effect, self);
                 effect->life = GetAnimationMarkerTime(self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
-                effect->objectBits = (s32)self->data.trailSources[0];
+                effect->object = self->data.trailSources[0];
                 effect->acceleration = other->world->gravity;
                 effect->source = other;
             }
@@ -493,7 +493,7 @@ void FinishSwitchedCollider(SwitchedCollider* self)
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, 0);
         }
     } else {
-        s32 charmDisplay = (s32)self->data.charmDisplays[1];
+        PlacedObject* charmDisplay = self->data.charmDisplays[1];
         if (charmDisplay != 0) {
             g_switchedEffectParams.found0 = charmDisplay;
             SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, (SpawnTail*)&g_switchedEffectParams, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);

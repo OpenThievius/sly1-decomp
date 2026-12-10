@@ -1511,7 +1511,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         }
     } else {
         // Anything else: a player whose center is outside needs a real contact with it.
-        s32 inside;
+        sptr inside;
         if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             u128 fromCenter = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
             inside = 1;

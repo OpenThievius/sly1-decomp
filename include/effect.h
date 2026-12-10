@@ -37,7 +37,7 @@ struct Oscillator;  // class 0x8D (include/oscillator.h)
 // CreateEffect with the place); 3, 4, 5, 6 and 7 are mostly the shared MoveEffect,
 // UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
 struct EffectKindMethods {
-    void (*init)(Effect* self, void* pos, f32 scale, s32 flags);         // 0x00: set-up
+    void (*init)(Effect* self, void* pos, f32 scale, Collider* target);  // 0x00: set-up
     void (*applySpawnerRecord)(Effect* self, void* other);               // 0x04: SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)
     void (*release)(Effect* self);                                       // 0x08: ReleaseEffect calls it when the last use goes (DetachTrailSegment)
     void (*move)(Effect* self, f32 dt);                                  // 0x0C: moves it (MoveEffectsAndBounds; MoveEffectsAndBounds)
@@ -77,10 +77,7 @@ struct Effect {
     Effect* prev;           // 0x14
     f32 start;              // 0x18: the time it began (g_gameTime)
     f32 life;               // 0x1C: how long it lasts (UpdateEffect)
-    union {
-        s32 objectBits;     // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
-        BaseObject* object; // 0x20: the object it shows: drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
-    };
+    BaseObject* object;     // 0x20: the object it shows, one of the world's keyed objects (g_currentWorld + 0x1CEC ..): drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     Collider* target;       // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 pad28[0x30 - 0x28];  // 0x28
     union {

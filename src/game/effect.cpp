@@ -197,7 +197,7 @@ extern const Fn_Table g_messageEffectMethods[];
 extern Vec4 g_unitXQuad;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
+void InitEffect(Effect* self, void* pos, f32 scale, Collider* target);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
@@ -556,11 +556,11 @@ Effect* CreateEffect(s32 kind, EffectOwner* owner)
 // Slot 0 of every effect: starts it now with a life of 1, its scale, the target given, the
 // default alpha curve, no rotation, at pos (also its previous point), and grows the owner's
 // radii to reach it.
-void InitEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     self->start = g_gameTime;
     self->life = 1.0f;
-    self->target = (Collider*)flags;
+    self->target = target;
     self->scaleCurve[0] = scale;
     self->alphaCurve = *(Vec4*)g_defaultEffectAlphaCurve;
     self->prevPos = self->pos = *(Vec4*)pos;
@@ -914,12 +914,12 @@ void RemoveEffectCallback(void* effect, void* fn, void* payload)
 }
 
 // Slot 0 (init) of the falling effect: lasts 5 s and falls with the world's gravity.
-void InitFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitFallingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     self->life = 5.0f;
     World* world = g_currentWorld;
-    self->objectBits = (s32)world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
+    self->object = world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
     self->acceleration = world->gravity;
 }
 
@@ -949,10 +949,10 @@ void EndEffectWithImpact(Effect* self, s32 inside)
 
 // Slot 0 (init) of the rising effect: the falling effect's, at a third of the size, with drag -8
 // and a gentle rise (-0.2 times gravity).
-void InitRisingEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitRisingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     Vec4 riseFactor;
-    InitFallingEffect(self, pos, scale, flags);
+    InitFallingEffect(self, pos, scale, target);
     self->scaleCurve[0] = 0.33f;
     Vu0::Q(riseFactor) = Vu0::FromFloat(-0.2f);
     Vu0::Q(self->acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Q(riseFactor));
@@ -1003,43 +1003,43 @@ void EndEffectWithImpactOnExit(Effect* self, u32 inside)
 
 // Slot 0 (init) of the impact effect: its size is the given one capped at 200, shrinking to 0.6 of
 // it per unit of life (the size curve's second term).
-void InitImpactEffect(Effect* self, void* pos, f32 size, s32 flags)
+void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
-    InitEffect(self, pos, size, flags);
+    InitEffect(self, pos, size, target);
     f32 maxSize = 200.0f;
     f32 capped = maxSize <? size;
-    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_IMPACT_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[KEYED_IMPACT_EFFECT_OBJECT];
     self->scaleCurve[0] = capped;
     self->scaleCurve[1] = capped * 0.6f;
 }
 
 // Slot 0 (init) of the growing effect: lasts 3 s, its size growing by 0.6 per unit of life.
-void InitGrowingEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     self->life = 3.0f;
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_GROWING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_GROWING_EFFECT_OBJECT];
     self->scaleCurve[1] = 0.6f;
-    self->objectBits = object;
+    self->object = object;
 }
 
 // Slot 0 (init) of the shrinking fall: lasts 2 s, falls with the world's gravity and shrinks
 // faster and faster (the size curve's square term -1).
-void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     self->life = 2.0f;
     self->acceleration = g_currentWorld->gravity;
     self->scaleCurve[2] = -1.0f;
 }
 
 // Slot 0 (init) of the dropping effect: lasts 0.5 s.
-void InitDroppingEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_DROPPING_EFFECT_OBJECT];
+    InitEffect(self, pos, scale, target);
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_DROPPING_EFFECT_OBJECT];
     self->life = 0.5f;
-    self->objectBits = object;
+    self->object = object;
 }
 
 // Slot 4 (update) of the dropping effect: while its target is detached it follows the target's
@@ -1093,11 +1093,11 @@ static inline void ScaleCurveInto(Vec4* dst, f32 scale, void* curve)
 }
 
 // Slot 0 (init) of the streak effect: lasts 0.25 s at full alpha, its streak at most 0.05 s long.
-void InitStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     self->life = 0.25f;
-    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_STREAK_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[KEYED_STREAK_EFFECT_OBJECT];
     self->alphaCurve = g_unitXQuad;
     self->tailTime = 0.05f;
 }
@@ -1127,24 +1127,24 @@ void DrawStreakEffect(Effect* self, void* camera)
 
 // Slot 0 (init) of the scaled effect: lasts 0.5 s, with g_scaledEffectSizeCurve times the given
 // size as its size curve.
-void InitScaledEffect(Effect* self, void* pos, f32 size, s32 flags)
+void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
-    InitEffect(self, pos, size, flags);
+    InitEffect(self, pos, size, target);
     self->life = 0.5f;
-    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_SCALED_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[KEYED_SCALED_EFFECT_OBJECT];
     ScaleCurveInto(&self->scaleCurveQuad, size, &g_scaledEffectSizeCurve);
 }
 
 // Slot 0 (init) of a trail segment: lasts 0.35 s, drag -15, fading out (g_trailSegmentAlphaCurve)
 // and narrowing to nothing (g_trailSegmentSizeCurve times the given width).
-void InitTrailSegment(Effect* self, void* pos, f32 width, s32 flags)
+void InitTrailSegment(Effect* self, void* pos, f32 width, Collider* target)
 {
-    InitEffect(self, pos, width, flags);
+    InitEffect(self, pos, width, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_trailSegmentSizeCurve;
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT];
     self->drag = -15.0f;
-    self->objectBits = object;
+    self->object = object;
     self->alphaCurve = g_trailSegmentAlphaCurve;
     self->life = 0.35f;
     ScaleCurveInto(sizeCurve, width, curve);
@@ -1224,7 +1224,7 @@ void SplitTrailSegment(Effect* self)
     Effect* next = CreateEffect(EFFECT_KIND_TRAIL_SEGMENT, 0);
     if (next != 0) {
         next->vt->init(next, &self->pos, 0.0f, 0);
-        next->objectBits = self->objectBits;
+        next->object = self->object;
         next->drag = self->drag;
         next->alphaCurve = self->alphaCurve;
         next->life = self->life;
@@ -1364,14 +1364,14 @@ void OnTrailAnchorEnded(void* self, s32 notice, void* record)
 
 // Init method of the spawning effect (kind 11): lives 0.25 s, with its own size curve scaled
 // by the spawn size and its own alpha curve.
-void InitSpawningEffect(Effect* self, void* pos, f32 size, s32 flags)
+void InitSpawningEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
-    InitEffect(self, pos, size, flags);
+    InitEffect(self, pos, size, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_spawningEffectSizeCurve;
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_SPAWNING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_SPAWNING_EFFECT_OBJECT];
     self->life = 0.25f;
-    self->objectBits = object;
+    self->object = object;
     ScaleCurveInto(sizeCurve, size, curve);
     self->alphaCurve = g_spawningEffectAlphaCurve;
 }
@@ -1393,10 +1393,10 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
 
 // Init method of the follow-up effect (kind 12): lives 3 s, drifts with its own acceleration
 // against a drag, and grows at a quarter of its size per second.
-void InitFollowUpEffect(Effect* self, void* pos, f32 size, s32 flags)
+void InitFollowUpEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
-    InitEffect(self, pos, size, flags);
-    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_FOLLOW_UP_EFFECT_OBJECT];
+    InitEffect(self, pos, size, target);
+    self->object = g_currentWorld->keyedObjects[KEYED_FOLLOW_UP_EFFECT_OBJECT];
     self->life = 3.0f;
     self->alphaCurve = g_followUpEffectAlphaCurve;
     self->scaleCurve[1] = self->scaleCurve[0] * 0.25f;
@@ -1406,26 +1406,26 @@ void InitFollowUpEffect(Effect* self, void* pos, f32 size, s32 flags)
 
 // Init method of the wide trail segment (kind 13): a trail segment's, then a stronger drag and
 // the wide size curve (scaled by the spawn size) and alpha curve.
-void InitWideTrailSegment(Effect* self, void* pos, f32 size, s32 flags)
+void InitWideTrailSegment(Effect* self, void* pos, f32 size, Collider* target)
 {
-    InitTrailSegment(self, pos, size, flags);
+    InitTrailSegment(self, pos, size, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_wideTrailSizeCurve;
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_WIDE_TRAIL_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_WIDE_TRAIL_EFFECT_OBJECT];
     self->drag = -15.0f;
-    self->objectBits = object;
+    self->object = object;
     self->alphaCurve = g_wideTrailAlphaCurve;
     ScaleCurveInto(sizeCurve, size, curve);
 }
 
 // Init method of the short falling effect (kind 14): like InitFallingEffect but lives 0.5 s.
-void InitShortFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitShortFallingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     World* world = g_currentWorld;
-    s32 object = (s32)world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
+    BaseObject* object = world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
     self->life = 0.5f;
-    self->objectBits = object;
+    self->object = object;
     self->acceleration = world->gravity;
 }
 
@@ -1433,9 +1433,9 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
 // or clue bottle): projects its position into the camera's frame, starts it off at a random
 // velocity between the parameter block's rows 2 and 3 (its rows are quadwords: +0x20 the least,
 // +0x30 the most), with the shared camera-space life and the block's size curve (row 5).
-void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     const T219C_Params* params = self->params;
     ProjectPointToCamera(g_camera, (Vec4*)pos, &self->cameraPoint);
     f32 x = RandomFloatInRange(params->rows[8], params->rows[12]);
@@ -1504,9 +1504,9 @@ void RunEffectEndCallback(Effect* self)
 }
 
 // Init method of the emitter effect (kind 15): lives 2 s, fully opaque.
-void InitEmitterEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitEmitterEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     self->alphaCurve = g_unitXQuad;
     self->life = 2.0f;
 }
@@ -1595,12 +1595,12 @@ void DrawEmitterEffect(Effect* self, void* camera)
 
 // Init method of the long streak effect (kind 17): a streak effect's whose streak reaches
 // further back along its velocity (0.15 s).
-void InitLongStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitLongStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitStreakEffect(self, pos, scale, flags);
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    InitStreakEffect(self, pos, scale, target);
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
     self->tailTime = 0.15f;
-    self->objectBits = object;
+    self->object = object;
 }
 
 // The phases of a phased effect (kind 18; mode, SetEffectPhase).
@@ -1613,12 +1613,12 @@ enum EffectPhase {
 
 // Init method of the phased effect (kind 18, a strip of pieces running around a loop of points):
 // starts with no phase and its piece count not yet chosen (-1).
-void InitPhasedEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitPhasedEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    InitEffect(self, pos, scale, target);
+    BaseObject* object = g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
     self->mode = EFFECT_PHASE_NONE;
-    self->objectBits = object;
+    self->object = object;
     self->pieceCount = -1;
 }
 
@@ -1971,7 +1971,7 @@ void DrawProjectileEffect(Effect* self, void* camera)
 // z along the normal) at a random roll, and held in the frame of the object hit (host) so it
 // moves with it. Gives it through *out when out is set (null when markObject is 0 or no effect
 // could be made). On a steep surface it also slides slowly down.
-void AttachHitMarkEffect(Effect* self, s32 markObject, void* other, Vec4* point, Vec4* normal, Effect** out)
+void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4* point, Vec4* normal, Effect** out)
 {
     Effect* mark = 0;
     if (markObject != 0) {
@@ -1988,7 +1988,7 @@ void AttachHitMarkEffect(Effect* self, s32 markObject, void* other, Vec4* point,
             f32 size = sizeCurve[0] + age * (sizeCurve[1] + age * sizeCurve[2]);
             size *= RandomFloatInRange(0.8f, 1.4f);
             mark->vt->init(mark, &local, size, 0);
-            mark->objectBits = markObject;
+            mark->object = markObject;
             mark->life = 5.0f;
             mark->scaleCurve[2] = -size;
             mark->host = (PlacedObject*)other;
@@ -2032,7 +2032,7 @@ void AttachHitMarkEffect(Effect* self, s32 markObject, void* other, Vec4* point,
 
 // Contact method of the projectile effect: passes through objects whose root is of one of the
 // four classes of g_effectImpactIgnoredKinds (gives 0); otherwise leaves a hit mark of its mark
-// object (mode) on the object hit, unless that is of class CLASS_ATTACHED_SET, and removes itself (gives 1).
+// object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_ATTACHED_SET, and removes itself (gives 1).
 s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* normal)
 {
     u32 i;
@@ -2042,7 +2042,7 @@ s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* nor
         }
     }
     if (IsObjectOfKind(other, CLASS_ATTACHED_SET) == 0) {
-        AttachHitMarkEffect(self, self->mode, other, (Vec4*)point, (Vec4*)normal, 0);
+        AttachHitMarkEffect(self, self->host, other, (Vec4*)point, (Vec4*)normal, 0);
     }
     RemoveEffect(self);
     return 1;
@@ -2176,7 +2176,7 @@ s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* norma
     if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
     }
-    AttachHitMarkEffect(self, self->objectBits, other, (Vec4*)point, (Vec4*)normal, &mark);
+    AttachHitMarkEffect(self, self->object, other, (Vec4*)point, (Vec4*)normal, &mark);
     if (mark != 0) {
         TransformRotationBetweenFrames(0, other, (Mat3*)mark->rotation, (Mat3*)mark->rotation);
     }
@@ -2251,7 +2251,7 @@ void PlaceEffectAtSource(Effect* self, void* record)
 // object, pointing along its velocity.
 void DrawStreakedEffect(Effect* self, void* camera)
 {
-    if (self->objectBits == 0) {
+    if (self->object == 0) {
         BaseObject* beam = g_currentWorld->keyedObjects[KEYED_STREAKED_BEAM_OBJECT];
         Vec4 dir;
         Vec4 tail;
@@ -2346,11 +2346,11 @@ void DrawSpinningEffect(Effect* self, void* camera)
 
 // Init method of the facing effect (kind 25), a sprite turned to the camera: lives 0.5 s, with its
 // own alpha and size curves.
-void InitFacingEffect(Effect* self, void* pos, f32 scale, s32 flags)
+void InitFacingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
-    InitEffect(self, pos, scale, flags);
+    InitEffect(self, pos, scale, target);
     self->life = 0.5f;
-    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_FACING_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[KEYED_FACING_EFFECT_OBJECT];
     self->alphaCurve = g_facingEffectAlphaCurve;
     self->scaleCurveQuad = g_facingEffectSizeCurve;
 }
@@ -2405,9 +2405,9 @@ void DrawFacingEffect(Effect* self, Camera* cam)
 // Init method of the delayed effect (kind 26), which carries an object from where its source
 // sits to where the object belongs: fully opaque, its size curve growing from the spawn size at
 // the start to 1 at the end.
-void InitDelayedEffect(Effect* self, void* pos, f32 size, s32 flags)
+void InitDelayedEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
-    InitEffect(self, pos, size, flags);
+    InitEffect(self, pos, size, target);
     self->alphaCurve = g_unitXQuad;
     self->scaleCurve[0] = size;
     self->scaleCurve[1] = 1.0f - size;

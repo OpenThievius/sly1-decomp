@@ -708,7 +708,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                 Effect* effect = CreateEffect(PICKUP_EFFECT_GLINT, 0);
                 if (effect != 0) {
                     self->lastGlintTime = g_gameClock.time;
-                    ((void (*)(Effect*, void*, s32, f32))effect->vt->init)(effect, (u8*)&at->pendingStartLink, 0, 1.0f);
+                    effect->vt->init(effect, (u8*)&at->pendingStartLink, 1.0f, 0);
                     effect->host = self;
                     f32 minSpin = 1.0f;
                     effect->life = 1.5f / (minSpin >? __builtin_fabsf(self->angularVelocity.z));

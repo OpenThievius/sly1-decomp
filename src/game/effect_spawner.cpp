@@ -134,8 +134,6 @@ struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
 // placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0).
 struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; SpawnBlock block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
 
-typedef void (*EffectStartFn)(Effect* self, void* pos, s32 flags, f32 scale);
-
 struct EmptyMessage { u8 data[0x50]; };
 
 // A slot 27 message every word of which the sender gives: SlotMessage's layout (object_message.h).
@@ -1131,8 +1129,8 @@ struct __attribute__((aligned(16))) SplashTail {
         u32 scaleMinBits;
     };
     f32 scaleMax;           // 0x24 (0x1D4)
-    s32 found0;             // 0x28 (0x1D8)
-    s32 found1;             // 0x2C (0x1DC)
+    BaseObject* found0;     // 0x28 (0x1D8)
+    BaseObject* found1;     // 0x2C (0x1DC)
     void* found2;           // 0x30 (0x1E0): the splash's surface set (cfg)
     s32 ownerFlag;          // 0x34 (0x1E4)
     s32 f38;                // 0x38
@@ -1199,7 +1197,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, AttachedSet* set, Vec4* surfac
         if (splash == 0) {
             return;
         }
-        ((EffectStartFn)splash->vt->init)(splash, contactPoint, 0, effectScale);
+        splash->vt->init(splash, contactPoint, effectScale, 0);
         if (collider != 0) {
             collider->surfaceEffectTime = g_gameTime;
         }
@@ -1514,9 +1512,9 @@ struct SpawnEffectParams {
     u8 padAC[0xB0 - 0xAC];
     f32 scaleMin;           // 0x1D0: the range each effect's scale is drawn from
     f32 scaleMax;           // 0x1D4
-    s32 found0;             // 0x1D8: the first object the ids name
+    BaseObject* found0;     // 0x1D8: the first object the ids name
     u8 padBC[0xC0 - 0xBC];
-    s32 found2;             // 0x1E0: the third
+    Collider* found2;       // 0x1E0: the third
     s32 ownerFlag;          // 0x1E4: the flag AcquireEffectOwner is asked with
 };
 
@@ -1555,7 +1553,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             Quad16* at = pos + i;
             const EffectKindMethods* methods = effect->vt;
             f32 scale = RandomFloatInRange(params->scaleMin, params->scaleMax);
-            ((EffectStartFn)methods->init)(effect, at, params->found2, scale);
+            methods->init(effect, at, scale, params->found2);
             f32 curve1 = params->poly1;
             if (curve1 != 0.0f || params->poly2 != 0.0f) {
                 effect->scaleCurve[1] = curve1;
@@ -1566,7 +1564,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             effect->life = ends[i] - starts[i];
             *(Quad16*)&effect->alphaCurve = self->effectAlphaCurve;
             FillLookDirectionBlock(&effect->drag, (LookSource*)self);
-            if (params->found0) effect->objectBits = params->found0;
+            if (params->found0) effect->object = params->found0;
             // Turned as the followed object is.
             if (followed) {
                 effect->rotation[0] = followed->worldRot.r[0];
@@ -1577,9 +1575,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             if (params->trailKind != -1) {
                 EffectOwner* trail = (EffectOwner*)CreateEffect(params->trailKind, 0);
                 if (!trail) break;
-                typedef void (*TrailInitFn)(f32, EffectOwner*, void*, s32);
-                TrailInitFn init = (TrailInitFn)((Effect*)trail)->vt->init;
-                init(effect->scaleCurve[0] * 0.5f, trail, &effect->pos, 0);
+                ((Effect*)trail)->vt->init((Effect*)trail, &effect->pos, effect->scaleCurve[0] * 0.5f, 0);
                 SetTrailSegmentAnchor(trail, 1, effect);
             }
             if (effect->vt->applySpawnerRecord) ((void (*)(Effect*, EffectSpawnerRecord*))effect->vt->applySpawnerRecord)(effect, self);
@@ -1897,7 +1893,7 @@ void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 {
     Effect* effect = (Effect*)CreateEffect(4, 0);
     if (effect != 0) {
-        ((EffectStartFn)effect->vt->init)(effect, pos, 0, strength);
+        effect->vt->init(effect, pos, strength, 0);
         effect->life = 0.75f;
         if (source->oscillatorPart != 0) {
             effect->oscillator = source->oscillatorPart->owner;
@@ -2367,7 +2363,7 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     f32 scaleMin;           // 0x1D0: the range each effect's scale is drawn from (SpawnEffectParams), both set to the message's scale
     f32 scaleMax;           // 0x1D4
     u8 pad1D8[0x1E0 - 0x1D8];
-    s32 found2;             // 0x1E0: the third object the ids name (SpawnEffectParams::found2), which the message can replace
+    Collider* found2;       // 0x1E0: the third object the ids name (SpawnEffectParams::found2), which the message can replace
     u8 pad1E4[0x200 - 0x1E4];
 };
 typedef char check_SpawnRecordView[sizeof(SpawnRecordView) == 0x200 ? 1 : -1];
@@ -2393,7 +2389,7 @@ struct SpawnMessage {
     Quad16 point;           // 0x20: SPAWN_MESSAGE_POINT
     f32 scale;              // 0x30: SPAWN_MESSAGE_SCALE and SPAWN_MESSAGE_EFFECT_SCALE
     f32 percent;            // 0x34: SPAWN_MESSAGE_SCALE, when scale is 0
-    s32 found2;             // 0x38: SPAWN_MESSAGE_FOUND: the record's third found object in effect mode 1
+    Collider* found2;       // 0x38: SPAWN_MESSAGE_FOUND: the record's third found object in effect mode 1
     void* frame;            // 0x3C: SPAWN_MESSAGE_FRAME
     s32 count;              // 0x40: SPAWN_MESSAGE_COUNT
 };

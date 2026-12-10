@@ -63,7 +63,7 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
 void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt);
 s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans);
 s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output);
-s32 FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node);
+sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node);
 void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, MeshTree* dst);
 void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context);
 s32 IsObjectInIdList(IdQueue* set, void* key);

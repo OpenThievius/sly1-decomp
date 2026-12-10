@@ -58,9 +58,10 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   getters and setters (include/property_descriptor.h), the list walks' frames (`WordListFrame`,
   include/list_iter.h), the stream readers' buffer addresses (include/stream_reader.h,
   include/buffered_stream.h), the spawners' arrays (`SpawnSetup`, src/game/effect_spawner.cpp),
-  the plane trees' children (`PlaneNode`, include/plane_node.h), and the address arithmetic that
-  aligns a buffer or indexes an array of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer
-  stored at an address the code does not trust to be aligned is `PtrP` (include/shapes.h).
+  the plane trees' children (`PlaneNode`, include/plane_node.h) and the node a point falls in
+  (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
+  of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer stored at an address the code does not
+  trust to be aligned is `PtrP` (include/shapes.h).
   What still carries an address in 32 bits:
   - **script values.** The script machine's integer (`ScriptValue::i`, tag 0x14) holds object
     and sound-level handles (PushSoundLevelBuiltin, ReadPropertyValue's property references):
