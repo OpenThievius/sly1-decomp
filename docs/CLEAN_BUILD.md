@@ -52,10 +52,10 @@ confidential.
 
 | File | Functions | How |
 |---|---|---|
-| lib/memory_compare.c, memory_copy.c, memory_move.c, memory_set.c, string_compare.c, strncpy.c | CompareMemory, CopyBytes, MoveMemory, FillMemory, CompareStrings, CopyStringBounded | C; 8-byte words where retail uses 16 |
-| lib/mpeg_motion_compensation.c | the 16 prediction routines, AddAndClampMacroblock, ClampMacroblock | C on 128-bit values with one-instruction helpers for the EE's multimedia instructions (within 1.08 times retail's instruction count): written one pixel at a time in C, the movies ran several times too slowly to keep up with their sound |
+| lib/memory_compare.c, memory_copy.c, memory_move.c, memory_set.c, string_compare.c, strncpy.c | CompareMemory, CopyBytes, MoveMemory, FillMemory, CompareStrings, CopyStringBounded | C on 8- and 16-byte words, with one-instruction helpers for the EE's multimedia instructions where C has no form (building a fill pattern, comparing 16 bytes); faster than retail's at the sizes and alignments the game's callers use, much faster on unaligned ones |
+| lib/mpeg_motion_compensation.c | the 16 prediction routines, AddAndClampMacroblock, ClampMacroblock | C on 128-bit values with one-instruction helpers for the EE's multimedia instructions, 0.75 to 0.98 times retail's cycles in the cost model below: written one pixel at a time in C, the movies ran several times too slowly to keep up with their sound |
 | lib/graph.c | ResetGsPaths, WaitGsPaths, DefineClearPacket | C, with one-instruction helpers for VU0's control registers and `sync` |
-| lib/command_channel.cpp, lib/pad.c | WriteBackDataCacheRange, InvalidateDataCacheRange | C around one-instruction `cache` helpers |
+| lib/command_channel.cpp, lib/pad.c | WriteBackDataCacheRange, InvalidateDataCacheRange | C around one-instruction `cache` helpers, eight lines to a pair of `sync`s |
 | lib/global_constructors.cpp | ResumeFromSavedContext, and the constructor walk at func_001FAD68 | an exception return: a saved context of our own layout (a C struct), restored by a file-scope asm block generated from a register list, its handler entry kept at +0x40 (which the kernel patch installs); the walk in C |
 | lib/iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |
 | lib/system_calls.s, patch_installer_1/2/3.s, tlb.s | the kernel call stubs | assembly |
@@ -69,6 +69,17 @@ microprograms were run side by side in tools/vu.py's simulator on 133 scenarios 
 frames of four PCSX2 savestates (`scenarios --variants`, `replay`): equal output everywhere but
 the unused w word of some particle packets' ST quadwords, which the GS ignores, and none of the
 hardware hazards the simulator checks (docs/VU_MICROCODE.md) in our code that retail lacks.
+
+Speed was measured the same way, side by side. For the EE's C, by a cost model run on the
+instructions each executes: two-way in-order issue (at most one load or store, one branch and one
+128-bit multimedia operation a cycle), loads usable two cycles after they issue, backward branches
+predicted taken, and every access a cache hit; the general shape of the processor, not a measured
+timing. Each routine is at least as fast as retail's under it at the sizes the game's callers pass.
+For the microprograms, by the simulator's cycles over the programs of the real frames of the
+savestates: the group program's first part (transform, skinning, lighting) runs 0.96 times
+retail's cycles per frame, its second (finishing, clipping) 0.78 times, the alternate program 0.85
+times, all of VU1's programs together 0.89 times, and the VU0 light tests 0.90 times per call on
+the savestates' light groups.
 
 ## Checking it runs
 

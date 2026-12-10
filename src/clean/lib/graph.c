@@ -160,6 +160,7 @@ s32 DefineClearPacket(u64* packet, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 re
 
     packet[0] = GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS);
     packet[1] = GS_TEST_1;
+    packet[11] = GS_TEST_1;
     packet[2] = GS_PRIM_SPRITE;
     packet[3] = GS_PRIM;
     packet[4] = (u64)(u8)red | (u64)(u8)green << 8 | (u64)(u8)blue << 16 | (u64)(u8)alpha << 24 | RGBAQ_Q_ONE;
@@ -173,7 +174,6 @@ s32 DefineClearPacket(u64* packet, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 re
     } else {
         packet[10] = GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS);
     }
-    packet[11] = GS_TEST_1;
     SyncMemory();
     return CLEAR_PACKET_REGISTERS;
 }

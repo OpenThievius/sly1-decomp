@@ -16,15 +16,14 @@
 // them).
 #define DATA_CACHE_LINE_SIZE 64
 #define DATA_CACHE_WAY_SIZE 0x1000
-#define DATA_CACHE_WAYS 2
 // The physical address bits of a line, as TagLo holds them after an index load tag.
 #define TAG_ADDRESS_MASK 0xFFFFF000
 
-// cache 0x10 (DXLTG, data cache index load tag): copies the tag of the line the index selects
-// into COP0 TagLo.
-static __inline__ void LoadDataLineTag(u32 index)
+// cache 0x10 (DXLTG, data cache index load tag): copies the tag of the line the index (plus a
+// constant offset, which selects the way) selects into COP0 TagLo.
+static __inline__ void LoadDataLineTag(u32 index, s32 way)
 {
-    __asm__ volatile("cache 0x10, 0(%0)" : : "r"(index));
+    __asm__ volatile("cache 0x10, %1(%0)" : : "r"(index), "i"(way));
 }
 
 // mfc0 r, $28: COP0 TagLo.
@@ -35,12 +34,12 @@ static __inline__ u32 ReadTagLo(void)
     return tag;
 }
 
-// cache 0x14 (DXWBIN, data cache index writeback invalidate): writes the line the index selects
-// back to memory if it is dirty, and invalidates it. The memory clobber keeps the compiler's own
-// memory accesses on their side of it.
-static __inline__ void WriteBackInvalidateDataIndex(u32 index)
+// cache 0x14 (DXWBIN, data cache index writeback invalidate): writes the line the index (plus a
+// constant offset, which selects the way) selects back to memory if it is dirty, and invalidates
+// it. The memory clobber keeps the compiler's own memory accesses on their side of it.
+static __inline__ void WriteBackInvalidateDataIndex(u32 index, s32 way)
 {
-    __asm__ volatile("cache 0x14, 0(%0)" : : "r"(index) : "memory");
+    __asm__ volatile("cache 0x14, %1(%0)" : : "r"(index), "i"(way) : "memory");
 }
 
 // For every line of both ways, reads its tag and, when the line's address (the tag's address
@@ -48,23 +47,37 @@ static __inline__ void WriteBackInvalidateDataIndex(u32 index)
 // and end are line addresses; the comparison is unsigned and includes both ends. A line's valid
 // bit is not looked at, as in retail: an invalid line whose stale tag falls in the range is
 // invalidated again, which changes nothing.
+//
+// The test is one unsigned comparison of the address's distance from start with the range's
+// length, which needs start <= end (the caller's range never is empty); with start > end no line
+// lies in the range, and the walk, which then changes nothing, is skipped. The two ways of a set
+// are written out one after the other, as in retail.
 void InvalidateDataCacheRange(u32 start, u32 end)
 {
+    u32 span = end - start;
+    u32 shift = -start;   // set - start: added to a tag gives the line's distance from start
     s32 set;
+
+    if (start > end)
+        return;
     for (set = 0; set < DATA_CACHE_WAY_SIZE; set += DATA_CACHE_LINE_SIZE) {
-        u32 way;
-        for (way = 0; way < DATA_CACHE_WAYS; way++) {
-            u32 address;
+        Sync();
+        LoadDataLineTag(set, 0);
+        Sync();
+        if ((ReadTagLo() & TAG_ADDRESS_MASK) + shift <= span) {
             Sync();
-            LoadDataLineTag(set + way);
+            WriteBackInvalidateDataIndex(set, 0);
             Sync();
-            address = (ReadTagLo() & TAG_ADDRESS_MASK) + set;
-            if (address >= start && address <= end) {
-                Sync();
-                WriteBackInvalidateDataIndex(set + way);
-                Sync();
-            }
         }
         Sync();
+        LoadDataLineTag(set, 1);
+        Sync();
+        if ((ReadTagLo() & TAG_ADDRESS_MASK) + shift <= span) {
+            Sync();
+            WriteBackInvalidateDataIndex(set, 1);
+            Sync();
+        }
+        Sync();
+        shift += DATA_CACHE_LINE_SIZE;
     }
 }

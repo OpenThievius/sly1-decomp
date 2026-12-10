@@ -811,67 +811,71 @@ Alt_tailOutlines:
         nop                             | ilw.w vi9, 22(vi4)
         nop                             | lq.xyzw vf2, 0(vi0)
         nop                             | lq.xyzw vf3, 1(vi0)
-        nop                             | iaddiu vi10, vi4, 27
-        nop                             | iadd vi12, vi4, vi4
-        nop                             | iaddiu vi12, vi12, 62       ; the two buffers add up to this
-        nop                             | iaddiu vi13, vi0, 0x20      ; MAC: z negative
         nop                             | iadd vi8, vi8, vi4
         nop                             | iadd vi9, vi9, vi4
+        nop                             | ilw.x vi6, 0(vi8)          ; the first run's indices
+        nop                             | ilw.y vi7, 0(vi8)
+        nop                             | ilw.z vi14, 0(vi8)
+        nop                             | ilw.w vi15, 0(vi8)
+        nop                             | iaddiu vi10, vi4, 27
+        nop                             | iadd vi12, vi4, vi4
+        nop                             | iadd vi6, vi6, vi5
+        nop                             | iadd vi7, vi7, vi5
+        nop                             | iadd vi14, vi14, vi5
+        nop                             | iadd vi15, vi15, vi5
+        nop                             | lq.xyzw vf8, 0(vi6)         ; a
+        nop                             | lq.xyzw vf9, 0(vi7)         ; b
+        nop                             | lq.xyzw vf10, 0(vi14)       ; c
+        nop                             | lq.xyzw vf11, 0(vi15)       ; d
+        nop                             | iaddiu vi12, vi12, 62       ; the two buffers add up to this
+        nop                             | iaddiu vi13, vi0, 0x20      ; MAC: z negative
         nop                             | iaddiu vi1, vi4, 24
         nop                             | xgkick vi1
+        ; One run per pass, the next run's indices and vectors fetched while this one is tested
+        ; (into vf8..vf11 once this run's are used; b and c are kept in vf25 and vf26 for the
+        ; outline), and the edge's 1/length started before the tests so that an outline does
+        ; not wait for it. A rejected run goes straight to the next pass; the last run takes
+        ; its own copy of the tests, whose rejections end the program. The clip flags are read
+        ; five cycles after the last CLIP, and the two sign tests each five cycles after the
+        ; FMAC instruction that sets them with no other FMAC instruction in the two cycles after
+        ; it, so no answer depends on the exact flag latency.
 Alt_tailRun:
-        nop                             | ilw.x vi1, 0(vi8)
-        nop                             | ilw.y vi2, 0(vi8)
-        nop                             | ilw.z vi3, 0(vi8)
-        nop                             | ilw.w vi11, 0(vi8)
-        nop                             | iaddiu vi8, vi8, 1          ; the next run
-        nop                             | iadd vi1, vi1, vi5
-        nop                             | iadd vi2, vi2, vi5
-        nop                             | iadd vi3, vi3, vi5
-        nop                             | iadd vi11, vi11, vi5
-        nop                             | lq.xyzw vf8, 0(vi1)         ; a
-        nop                             | lq.xyzw vf9, 0(vi2)         ; b
-        nop                             | lq.xyzw vf10, 0(vi3)        ; c
-        nop                             | lq.xyzw vf11, 0(vi11)       ; d
-        clipw.xyz vf8, vf0
-        sub.xyz vf14, vf9, vf8
-        sub.xyz vf15, vf10, vf9         ; the edge
-        sub.xyz vf16, vf11, vf10
-        clipw.xyz vf9, vf0
-        clipw.xyz vf10, vf0
-        clipw.xyz vf11, vf0
-        opmula.xyz acc, vf14, vf15
-        opmsub.xyz vf18, vf15, vf14     ; the face before the edge
-        opmula.xyz acc, vf16, vf15
-        opmsub.xyz vf17, vf15, vf16     ; the face after
-        ; The two sign tests are each read five cycles after the FMAC instruction that sets
-        ; them, with no other FMAC instruction in the two cycles after it, so the answers do not
-        ; depend on the exact flag latency.
-        mul.xy vf12, vf15, vf15
-        mul.z vf13, vf18, vf17          ; negative when they turn opposite ways
+        clipw.xyz vf8, vf0              | ilw.x vi6, 1(vi8)          ; the next run's indices
+        sub.xyz vf15, vf10, vf9         | ilw.y vi7, 1(vi8)          ; the edge
+        sub.xyz vf14, vf9, vf8          | ilw.z vi14, 1(vi8)
+        sub.xyz vf16, vf11, vf10        | ilw.w vi15, 1(vi8)
+        clipw.xyz vf9, vf0              | move.xyzw vf25, vf9
+        mul.xy vf12, vf15, vf15         | move.xyzw vf26, vf10
+        opmula.xyz acc, vf14, vf15      | iadd vi6, vi6, vi5
+        opmsub.xyz vf18, vf15, vf14     | iadd vi7, vi7, vi5         ; the face before the edge
+        opmula.xyz acc, vf16, vf15      | iadd vi14, vi14, vi5
+        opmsub.xyz vf17, vf15, vf16     | iadd vi15, vi15, vi5       ; the face after
+        addy.x vf12, vf12, vf12         | lq.xyzw vf8, 0(vi6)        ; the edge's 2D length squared
+        clipw.xyz vf10, vf0             | lq.xyzw vf9, 0(vi7)
+        clipw.xyz vf11, vf0             | lq.xyzw vf10, 0(vi14)
+        mul.z vf13, vf18, vf17          | lq.xyzw vf11, 0(vi15)      ; negative when they turn opposite ways
+        nop                             | iaddiu vi8, vi8, 1
+        nop                             | ersqrt p, vf12.x
+        addx.z vf19, vf18, vf0          | ibeq vi8, vi9, Alt_tailLastRun ; negative when the first turns away
         nop                             | fcand vi1, 0xffffff
-        nop
-        addx.z vf19, vf18, vf0          ; negative when the first turns away
-        nop                             | ibne vi1, vi0, Alt_tailNext
         nop                             | fmand vi2, vi13
-        addy.x vf12, vf12, vf12         ; the edge's 2D length squared
-        nop                             | ibeq vi2, vi0, Alt_tailNext
-        nop                             | fmand vi3, vi13
-        addy.x vf23, vf0, vf15          | ersqrt p, vf12.x
-        subx.y vf23, vf0, vf15          | loi 0.00024
-        muli.xy vf24, vf15, i           | ibeq vi3, vi0, Alt_tailOut
-        nop                             | nop
+        addy.x vf23, vf0, vf15          | loi 0.00024
+        subx.y vf23, vf0, vf15          | ibeq vi2, vi0, Alt_tailRun
+        muli.xy vf24, vf15, i           | fmand vi3, vi13
+        nop                             | ibne vi1, vi0, Alt_tailRun
+        nop
+        nop                             | ibeq vi3, vi0, Alt_tailOut
+        nop
         nop                             | loi -0.00024
 Alt_tailOut:
         muli.xy vf23, vf23, i           ; across
         add.xy vf24, vf24, vf23         ; along + across
         nop                             | waitp
         nop                             | mfp.x vf22, p
-        mulx.xy vf23, vf23, vf22        | move.zw vf25, vf9
-        mulx.xy vf24, vf24, vf22        | move.zw vf26, vf10
-        ; (no pair has its two halves write the same register: one of the writes is lost)
-        add.xy vf25, vf9, vf23
-        add.xy vf26, vf10, vf24
+        mulx.xy vf23, vf23, vf22
+        mulx.xy vf24, vf24, vf22
+        add.xy vf25, vf25, vf23
+        add.xy vf26, vf26, vf24
         mula.xyzw acc, vf25, vf2
         maddw.xyzw vf27, vf3, vf0
         mula.xyzw acc, vf26, vf2
@@ -891,5 +895,21 @@ Alt_tailOut:
 Alt_tailNext:
         nop                             | ibne vi8, vi9, Alt_tailRun
         nop
+Alt_tailEnd:
         nop[e]
+        nop
+
+; The tests of the last run (entered from its pass, after the clip test's FCAND), the same as
+; above but ending the program on a rejection.
+Alt_tailLastRun:
+        nop                             | fmand vi2, vi13
+        addy.x vf23, vf0, vf15          | loi 0.00024
+        subx.y vf23, vf0, vf15          | ibeq vi2, vi0, Alt_tailEnd
+        muli.xy vf24, vf15, i           | fmand vi3, vi13
+        nop                             | ibne vi1, vi0, Alt_tailEnd
+        nop
+        nop                             | ibeq vi3, vi0, Alt_tailOut
+        nop
+        nop                             | loi -0.00024
+        nop                             | b Alt_tailOut
         nop

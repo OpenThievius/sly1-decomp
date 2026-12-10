@@ -23,10 +23,17 @@
 ; A conditional branch never reads an integer register written by the pair just before it (as
 ; in all of retail's code); where nothing else fits between them, a nop pair does.
 ;
-; Left for later programs: g_litBatchThirdProgram reads vf14.xy before writing it, so vf14 is
+; Left for later programs: vf2 holds what retail's programs leave there, since later programs
+; read vf2.w: the color factors (B_ScaleBaseColors), the frame's vertex tag (kind 4), the
+; projection offset and fog (B_ClipSetup's vf16) once a triangle was clipped, the outline's
+; count or tag (B_FillOutline), or the slab's first row (g_rangeRecordProgram).
+; g_litBatchThirdProgram reads vf14.xy before writing it, so vf14 is
 ; what the last clipped triangle left there: its last screen edge from vertex 0 when culling is
 ; on (B_CullBackface), else the plane terms of the last vertex B_ClipPlane tested (x: its
-; distance). No other routine here writes vf14.
+; distance). No other routine here writes vf14. The tails may also read what was left in
+; vf24 and vf29 (their edge registers, which retail's finishing programs never write): no
+; routine here writes them, and the color loops keep to registers the same paths of retail's
+; code also write.
 
 ; =============================================================================================
 ; Programs
@@ -41,7 +48,6 @@ g_litBatchFinishProgram:
         nop                             | bal vi15, B_ScaleBaseColors
         nop                             | nop
         nop                             | ilw.x vi2, 12(vi4)
-        nop                             | nop
         nop                             | bal vi15, B_KickFrame
         nop                             | iadd vi2, vi2, vi4
         nop                             | bal vi15, B_ClipLitFrame
@@ -71,7 +77,6 @@ B_LightFrames:
         nop                             | bal vi15, B_LitSecondColors
         nop                             | nop
         nop                             | ilw.y vi2, 12(vi4)
-        nop                             | nop
         nop                             | bal vi15, B_KickFrame
         nop                             | iadd vi2, vi2, vi4
         nop                             | bal vi15, B_ClipLitFrame
@@ -84,7 +89,6 @@ B_LightFrames:
         nop                             | bal vi15, B_LitThirdColors
         nop                             | nop
         nop                             | ilw.z vi2, 12(vi4)
-        nop                             | nop
         nop                             | bal vi15, B_KickFrame
         nop                             | iadd vi2, vi2, vi4
         nop                             | bal vi15, B_ClipLitFrame
@@ -99,14 +103,16 @@ B_lfEnd:
 g_unlitBatchFinishProgram:
         nop                             | xtop vi4
         nop                             | bal vi15, B_ScaleBaseColors
-        nop                             | nop
+        nop                             | ilw.z vi13, 13(vi4)         ; whether any triangle is marked
         nop                             | ilw.x vi2, 12(vi4)
-        nop                             | nop
         nop                             | bal vi15, B_KickFrame
         nop                             | iadd vi2, vi2, vi4
         nop                             | iaddiu vi3, vi0, 0
-        nop                             | bal vi15, B_ClipUnlitFrame
+        nop                             | ibeq vi13, vi0, B_unEnd
         nop                             | iaddiu vi5, vi0, 2
+        nop                             | bal vi15, B_ClipUnlitStrip
+        nop                             | nop
+B_unEnd:
         nop[e]                          | nop
         nop                             | nop
 
@@ -123,7 +129,6 @@ g_unlitKind4BatchFinishProgram:
         nop                             | bal vi15, B_ScaleBaseColors
         nop                             | nop
         nop                             | ilw.x vi2, 12(vi4)
-        nop                             | nop
         nop                             | bal vi15, B_KickFrame
         nop                             | iadd vi2, vi2, vi4
         nop                             | ilw.z vi1, 13(vi4)
@@ -140,28 +145,26 @@ g_unlitKind4BatchFinishProgram:
         nop                             | sq.xyzw vf2, 12(vi0)
 B_k4Frame1:
         nop                             | ilw.y vi2, 12(vi4)
-        nop                             | nop
         nop                             | bal vi15, B_KickState      ; first: it waits for frame 0's
         nop                             | iadd vi2, vi2, vi4          ; vertices to leave the array
         nop                             | bal vi15, B_ToggleRestarts
         nop                             | nop
         nop                             | bal vi15, B_KickVertices
-        nop                             | nop
         nop                             | iaddiu vi3, vi0, 0
         nop                             | bal vi15, B_ClipUnlitFrame
         nop                             | iaddiu vi5, vi0, 0
         nop                             | ilw.z vi2, 12(vi4)
         nop                             | lq.x vf3, 9(vi4)
         nop                             | iadd vi2, vi2, vi4
-        nop                             | lq.w vf2, 6(vi2)
-        itof0.w vf2, vf2                | nop
-        mulx.w vf2, vf2, vf3            | nop
-        ftoi0.w vf2, vf2                | nop
-        nop                             | sq.w vf2, 6(vi2)
+        nop                             | lq.w vf4, 6(vi2)
+        itof0.w vf4, vf4                | nop
+        mulx.w vf4, vf4, vf3            | nop
+        ftoi0.w vf4, vf4                | nop
+        nop                             | sq.w vf4, 6(vi2)
         nop                             | bal vi15, B_KickState
         nop                             | nop
         nop                             | bal vi15, B_ToggleRestarts
-        nop                             | nop
+        nop                             | move.xyzw vf2, vf3          ; the tag, where retail leaves it
         nop                             | bal vi15, B_KickVertices
         nop                             | nop
         nop                             | ilw.z vi1, 13(vi4)
@@ -203,7 +206,7 @@ g_rangeRecordProgram:
         nop                             | waitq
         addq.x vf16, vf0, q             | nop
         nop                             | div q, vf0.w, vf19.y
-        nop                             | lq.xyzw vf11, 0x16(vi4)
+        nop                             | lq.xyzw vf2, 0x16(vi4)
         nop                             | lq.xyzw vf12, 0x17(vi4)
         nop                             | lq.xyzw vf13, 0x18(vi4)
         nop                             | lq.xyzw vf10, 0x19(vi4)
@@ -220,42 +223,40 @@ g_rangeRecordProgram:
         nop                             | waitq
         addq.z vf16, vf0, q             | nop
 B_rrVertex:
-        nop                             | lq.w vf2, 0(vi8)            ; w, kept in the STQ
         nop                             | iadd vi10, vi8, vi9
-        nop                             | lq.xyz vf2, -1(vi10)        ; screen position
-        nop                             | div q, vf0.w, vf2.w
-        sub.xyz vf2, vf2, vf15          | iaddi vi11, vi10, -2        ; the last color
-        mul.xyz vf2, vf2, vf16          | move.xyzw vf4, vf17
-        mulw.xyz vf2, vf2, vf2          | nop
-        mulax.xyzw acc, vf11, vf2       | nop
-        madday.xyzw acc, vf12, vf2      | nop
-        maddaz.xyzw acc, vf13, vf2      | nop
-        maddw.xyzw vf3, vf10, vf2       | nop
-        addw.z vf3, vf0, vf3            | nop
+        nop                             | lq.xyz vf11, -1(vi10)       ; screen position
+        nop                             | lq.w vf11, 0(vi8)           ; w, kept in the STQ
+        nop                             | iaddi vi11, vi10, -2        ; the last color
+        sub.xyz vf11, vf11, vf15        | iaddiu vi2, vi0, 0x80       ; Sx: nearer than the slab
+        mul.xyz vf11, vf11, vf16        | div q, vf0.w, vf11.w
+        mulw.xyz vf11, vf11, vf11       | iaddiu vi10, vi0, 0x40      ; Sy: inside it
+        mulax.xyzw acc, vf2, vf11       | iaddiu vi13, vi0, 0x10      ; Sw: past the far limit
+        madday.xyzw acc, vf12, vf11     | nop
+        maddaz.xyzw acc, vf13, vf11     | move.xyzw vf4, vf17
+        maddw.xyzw vf3, vf10, vf11      | nop
         mulw.xyw vf6, vf1, vf3          | iaddiu vi1, vi0, 0xD0
+        addw.z vf3, vf0, vf3            | nop
         sub.xyw vf5, vf6, vf18          | nop                         ; w against the limits
         nop                             | nop
         nop                             | nop
-        nop                             | nop
-        nop                             | nop
+        subw.xy vf8, vf18, vf3          | nop                         ; both clamps' distances, their
+        nop                             | nop                         ; flags after the test's
         nop                             | fmand vi1, vi1
-        nop                             | iaddiu vi2, vi0, 0x80
         nop                             | iand vi2, vi1, vi2
+        muli.xy vf8, vf8, i             | iand vi10, vi1, vi10
+        nop                             | ibne vi2, vi0, B_rrNear
+        nop                             | iand vi13, vi1, vi13
+        nop                             | ibne vi10, vi0, B_rrStore
         nop                             | nop
-        nop                             | ibne vi2, vi0, B_rrClamp    ; nearer than the slab
-        addx.z vf7, vf0, vf18           | iaddiu vi2, vi0, 0x40
-        nop                             | iand vi2, vi1, vi2
+        addy.xy vf3, vf3, vf8           | b B_rrAlpha                 ; beyond the far side
+        addy.z vf3, vf0, vf18           | nop
+B_rrNear:
+        addx.xy vf3, vf3, vf8           | nop
+        addx.z vf3, vf0, vf18           | nop
+B_rrAlpha:
+        nop                             | ibeq vi13, vi0, B_rrStore
         nop                             | nop
-        nop                             | ibne vi2, vi0, B_rrStore    ; inside it
-        addy.z vf7, vf0, vf18           | nop
-B_rrClamp:
-        subw.z vf8, vf7, vf3            | iaddiu vi2, vi0, 0x10
-        muli.z vf8, vf8, i              | move.z vf3, vf7
-        addz.xy vf3, vf3, vf8           | iand vi2, vi1, vi2
-        nop                             | nop
-        nop                             | ibeq vi2, vi0, B_rrStore
-        nop                             | nop
-        sub.w vf4, vf0, vf0             | nop                         ; past the far limit
+        sub.w vf4, vf0, vf0             | nop
 B_rrStore:
         mulq.xyz vf3, vf3, q            | waitq
         nop                             | sq.xyzw vf4, 1(vi8)
@@ -289,8 +290,10 @@ B_rrEnd:
 
 ; ---------------------------------------------------------------------------------------------
 ; B_ScaleBaseColors: each vertex's color (+1, integers) gets its rgb times the world value
-; (TOP+0xA.w) and its alpha times the batch scale (TOP+9.x), unless both are 1.
-; Uses vi1..vi3, vi10, vi11, vf20..vf22. Link vi15.
+; (TOP+0xA.w) and its alpha times the batch scale (TOP+9.x), unless both are 1. Lit vertices
+; (stride 4) go four a turn while four or more are left, interleaving their four chains.
+; Leaves vf2 = (world, world, world, scale), as retail's code does (later programs read
+; vf2.w). Uses vi1..vi3, vi10..vi12, vf2..vf4, vf20..vf22. Link vi15.
 ; ---------------------------------------------------------------------------------------------
 B_ScaleBaseColors:
         nop                             | lq.x vf20, 9(vi4)
@@ -300,15 +303,44 @@ B_ScaleBaseColors:
         nop                             | ilw.x vi3, 13(vi4)
         nop                             | iaddiu vi10, vi0, 9         ; Zx | Zw
         nop                             | iadd vi1, vi1, vi4
-        nop                             | nop
+        nop                             | iadd vi2, vi2, vi4
         nop                             | fmand vi11, vi10
-        mulx.w vf22, vf0, vf20          | iadd vi2, vi2, vi4
-        addw.xyz vf22, vf0, vf20        | ibeq vi11, vi10, B_sbDone
+        mulx.w vf2, vf0, vf20           | iaddi vi12, vi2, -12        ; the last start of four
+        addw.xyz vf2, vf0, vf20         | ibeq vi11, vi10, B_sbDone
+        nop                             | isubiu vi11, vi3, 4
+        nop                             | isub vi10, vi12, vi1        ; > 0: four or more left
+        nop                             | ibne vi11, vi0, B_sbLoop    ; stride 3: one at a time
+        nop                             | nop
+        nop                             | iblez vi10, B_sbLoop
+        nop                             | nop
+B_sbFour:
+        nop                             | lq.xyzw vf21, 1(vi1)
+        nop                             | lq.xyzw vf3, 5(vi1)
+        nop                             | lq.xyzw vf4, 9(vi1)
+        nop                             | lq.xyzw vf22, 13(vi1)
+        itof0.xyzw vf21, vf21           | iaddiu vi1, vi1, 16
+        itof0.xyzw vf3, vf3             | isub vi11, vi12, vi1
+        itof0.xyzw vf4, vf4             | nop
+        itof0.xyzw vf22, vf22           | nop
+        mul.xyzw vf21, vf21, vf2        | nop
+        mul.xyzw vf3, vf3, vf2          | nop
+        mul.xyzw vf4, vf4, vf2          | nop
+        mul.xyzw vf22, vf22, vf2        | nop
+        ftoi0.xyzw vf21, vf21           | nop
+        ftoi0.xyzw vf3, vf3             | nop
+        ftoi0.xyzw vf4, vf4             | nop
+        ftoi0.xyzw vf22, vf22           | nop
+        nop                             | sq.xyzw vf21, -15(vi1)
+        nop                             | sq.xyzw vf3, -11(vi1)
+        nop                             | sq.xyzw vf4, -7(vi1)
+        nop                             | ibgtz vi11, B_sbFour
+        nop                             | sq.xyzw vf22, -3(vi1)
+        nop                             | ibeq vi1, vi2, B_sbDone
         nop                             | nop
 B_sbLoop:
         nop                             | lq.xyzw vf21, 1(vi1)
         itof0.xyzw vf21, vf21           | nop
-        mul.xyzw vf21, vf21, vf22       | nop
+        mul.xyzw vf21, vf21, vf2        | nop
         ftoi0.xyzw vf21, vf21           | nop
         nop                             | sq.xyzw vf21, 1(vi1)
         nop                             | iadd vi1, vi1, vi3
@@ -322,7 +354,8 @@ B_sbDone:
 ; ---------------------------------------------------------------------------------------------
 ; B_LitSecondColors: for frame 1 of a lit batch, each vertex's second color (+2) takes the
 ; base color's alpha (+1.w) and has its rgb scaled by the world value unless that is 1.
-; Uses vi1, vi2, vi10, vf20..vf22. Link vi15.
+; The plain copy (the usual case) moves four vertices a turn while four or more are left.
+; Uses vi1, vi2, vi10..vi12, vf11..vf13, vf20..vf22. Link vi15.
 ; ---------------------------------------------------------------------------------------------
 B_LitSecondColors:
         nop                             | lq.w vf20, 10(vi4)
@@ -331,8 +364,8 @@ B_LitSecondColors:
         subw.w vf21, vf20, vf0          | iaddiu vi10, vi0, 1         ; Zw
         nop                             | iadd vi1, vi1, vi4
         nop                             | iadd vi2, vi2, vi4
-        nop                             | nop
-        nop                             | nop
+        nop                             | iaddi vi12, vi2, -12        ; the last start of four
+        nop                             | isub vi11, vi12, vi1        ; > 0: four or more left
         nop                             | fmand vi10, vi10
         nop                             | nop
         nop                             | ibne vi10, vi0, B_lsAlphaOnly
@@ -348,10 +381,28 @@ B_lsScale:
         nop                             | jr vi15
         nop                             | nop
 B_lsAlphaOnly:
+        nop                             | iblez vi11, B_laRest
+        nop                             | nop
+B_laFour:
+        nop                             | lq.w vf22, 1(vi1)
+        nop                             | lq.w vf11, 5(vi1)
+        nop                             | lq.w vf12, 9(vi1)
+        nop                             | lq.w vf13, 13(vi1)
+        nop                             | sq.w vf22, 2(vi1)
+        nop                             | iaddiu vi1, vi1, 16
+        nop                             | sq.w vf11, -10(vi1)
+        nop                             | isub vi11, vi12, vi1
+        nop                             | sq.w vf13, -2(vi1)
+        nop                             | ibgtz vi11, B_laFour
+        nop                             | sq.w vf12, -6(vi1)
+B_laRest:
+        nop                             | ibeq vi1, vi2, B_Return15
+        nop                             | nop
+B_laOne:
         nop                             | lq.w vf22, 1(vi1)
         nop                             | iaddiu vi1, vi1, 4
         nop                             | nop
-        nop                             | ibne vi1, vi2, B_lsAlphaOnly
+        nop                             | ibne vi1, vi2, B_laOne
         nop                             | sq.w vf22, -2(vi1)
         nop                             | jr vi15
         nop                             | nop
@@ -359,7 +410,8 @@ B_lsAlphaOnly:
 ; ---------------------------------------------------------------------------------------------
 ; B_LitThirdColors: for frame 2 of a lit batch, each vertex's base color rgb (+1.xyz) comes
 ; from the array at TOP+0xC.w (one quadword a vertex), scaled by the world value unless that
-; is 1. Uses vi1, vi2, vi10, vi11, vf20, vf21. Link vi15.
+; is 1. The plain copy (the usual case) moves four vertices a turn while four or more are left.
+; Uses vi1, vi2, vi10..vi13, vf11, vf12, vf20..vf22. Link vi15.
 ; ---------------------------------------------------------------------------------------------
 B_LitThirdColors:
         nop                             | lq.w vf20, 10(vi4)
@@ -369,11 +421,11 @@ B_LitThirdColors:
         nop                             | iaddiu vi10, vi0, 1
         nop                             | iadd vi1, vi1, vi4
         nop                             | iadd vi2, vi2, vi4
-        nop                             | iadd vi11, vi11, vi4
+        nop                             | iaddi vi12, vi2, -12        ; the last start of four
         nop                             | fmand vi10, vi10
-        nop                             | nop
+        nop                             | isub vi13, vi12, vi1        ; > 0: four or more left
         nop                             | ibne vi10, vi0, B_ltCopy
-        nop                             | nop
+        nop                             | iadd vi11, vi11, vi4
 B_ltScale:
         nop                             | lqi.xyz vf21, (vi11++)
         itof0.xyz vf21, vf21            | iaddiu vi1, vi1, 4
@@ -384,10 +436,28 @@ B_ltScale:
         nop                             | jr vi15
         nop                             | nop
 B_ltCopy:
+        nop                             | iblez vi13, B_ltRest
+        nop                             | nop
+B_ltFour:
+        nop                             | lqi.xyz vf21, (vi11++)
+        nop                             | lqi.xyz vf22, (vi11++)
+        nop                             | lqi.xyz vf11, (vi11++)
+        nop                             | lqi.xyz vf12, (vi11++)
+        nop                             | sq.xyz vf21, 1(vi1)
+        nop                             | iaddiu vi1, vi1, 16
+        nop                             | sq.xyz vf22, -11(vi1)
+        nop                             | isub vi13, vi12, vi1
+        nop                             | sq.xyz vf12, -3(vi1)
+        nop                             | ibgtz vi13, B_ltFour
+        nop                             | sq.xyz vf11, -7(vi1)
+B_ltRest:
+        nop                             | ibeq vi1, vi2, B_Return15
+        nop                             | nop
+B_ltOne:
         nop                             | lqi.xyz vf21, (vi11++)
         nop                             | iaddiu vi1, vi1, 4
         nop                             | nop
-        nop                             | ibne vi1, vi2, B_ltCopy
+        nop                             | ibne vi1, vi2, B_ltOne
         nop                             | sq.xyz vf21, -3(vi1)
         nop                             | jr vi15
         nop                             | nop
@@ -395,7 +465,7 @@ B_ltCopy:
 ; ---------------------------------------------------------------------------------------------
 ; B_ToggleRestarts: between a kind-4 strip's frames, each vertex's position w (an integer in a
 ; float's low bits) moves by 16384, down when bit 14 of w + 4096 is set, else up.
-; Uses vi10..vi13, vf2, vf3. Link vi15.
+; Uses vi10..vi13, vf4, vf5. Link vi15.
 ; ---------------------------------------------------------------------------------------------
 B_ToggleRestarts:
         nop                             | ilw.x vi11, 11(vi4)
@@ -406,26 +476,26 @@ B_ToggleRestarts:
         nop                             | iadd vi12, vi12, vi4
 B_trLoop:
         nop                             | ilw.w vi10, 2(vi11)
-        nop                             | lq.w vf2, 2(vi11)
+        nop                             | lq.w vf4, 2(vi11)
         nop                             | iaddiu vi10, vi10, 0x1000
         nop                             | iand vi10, vi10, vi13
         nop                             | nop
-        addi.w vf3, vf2, i              | ibeq vi10, vi0, B_trStore
+        addi.w vf5, vf4, i              | ibeq vi10, vi0, B_trStore
         nop                             | nop
-        subi.w vf3, vf2, i              | nop
+        subi.w vf5, vf4, i              | nop
 B_trStore:
         nop                             | iaddiu vi11, vi11, 3
         nop                             | nop
         nop                             | ibne vi11, vi12, B_trLoop
-        nop                             | sq.w vf3, -1(vi11)
+        nop                             | sq.w vf5, -1(vi11)
         nop                             | jr vi15
         nop                             | nop
 
 ; ---------------------------------------------------------------------------------------------
 ; B_KickFrame: vi2 = a frame's address. Kicks its state packet (vi2+1), then puts its vertex
-; tag (vi2) just before the first array and kicks the vertices. Uses vi1, vf20. Link vi15.
-; B_KickState: only the state packet (vf20 = the vertex tag, for B_KickVertices).
-; B_KickVertices: only the vertices, under the tag in vf20.
+; tag (vi2) just before the first array and kicks the vertices. Uses vi1, vf3. Link vi15.
+; B_KickState: only the state packet (vf3 = the vertex tag, for B_KickVertices).
+; B_KickVertices: only the vertices, under the tag in vf3.
 ; The GIF reads a kicked packet while the program goes on, and the instruction after a second
 ; XGKICK waits until the first transfer is done: so the arrays of a kicked vertex packet are
 ; changed only after the next kick (kind 4's B_ToggleRestarts after B_KickState). A store
@@ -433,20 +503,19 @@ B_trStore:
 ; into its packet (as everywhere in retail).
 ; ---------------------------------------------------------------------------------------------
 B_KickState:
-        nop                             | lq.xyzw vf20, 0(vi2)
+        nop                             | lq.xyzw vf3, 0(vi2)
         nop                             | iaddiu vi1, vi2, 1
         nop                             | jr vi15
         nop                             | xgkick vi1
 B_KickFrame:
-        nop                             | lq.xyzw vf20, 0(vi2)
+        nop                             | lq.xyzw vf3, 0(vi2)
         nop                             | iaddiu vi1, vi2, 1
         nop                             | xgkick vi1
 B_KickVertices:
         nop                             | ilw.x vi1, 11(vi4)
-        nop                             | nop
         nop                             | iadd vi1, vi1, vi4
         nop                             | iaddi vi1, vi1, -1
-        nop                             | sq.xyzw vf20, 0(vi1)
+        nop                             | sq.xyzw vf3, 0(vi1)
         nop                             | nop
         nop                             | nop
         nop                             | jr vi15
@@ -509,26 +578,45 @@ B_ClipStrip:
         nop                             | iadd vi8, vi8, vi1
         nop                             | iadd vi8, vi8, vi1          ; the first triangle's last vertex
         nop                             | mtir vi2, vf31.z
-        nop                             | nop
+        nop                             | mfir.w vf31, vi0            ; the clipper's constants: not yet
         nop                             | ibeq vi2, vi0, B_csUnlitStart
         nop                             | iaddiu vi1, vi4, 15
-        nop                             | b B_csTriangle
+        nop                             | b B_csScanStart
         nop                             | isw.z vi0, 13(vi4)
 B_csUnlitStart:
         nop                             | isw.x vi1, 34(vi4)
-B_csTriangle:
+; The scan: vi11 runs one past the w of each triangle's last vertex, vi13 is where it ends;
+; vi8 and vi5 move along with it, so a marked triangle's own are one step back.
+B_csScanStart:
         nop                             | mtir vi10, vf31.x
-        nop                             | iadd vi1, vi8, vi10
-        nop                             | ilw.w vi1, -1(vi1)          ; the position's w
         nop                             | iaddiu vi2, vi0, 0x2000
+        nop                             | iadd vi11, vi8, vi10
+        nop                             | iadd vi13, vi9, vi10
+B_csScan:
+        nop                             | ilw.w vi1, -1(vi11)         ; the position's w
+        nop                             | iadd vi11, vi11, vi10
+        nop                             | iaddiu vi5, vi5, 2
+        nop                             | iadd vi8, vi8, vi10
         nop                             | iaddiu vi1, vi1, 0x1000
         nop                             | iand vi1, vi1, vi2
         nop                             | nop
-        nop                             | ibeq vi1, vi0, B_csNext
+        nop                             | ibne vi1, vi0, B_csMarked
+        nop                             | nop
+        nop                             | ibne vi11, vi13, B_csScan
+        nop                             | nop
+        nop                             | b B_csDone
+        nop                             | nop
+B_csMarked:
         nop                             | mtir vi6, vf31.y
-        nop                             | bal vi14, B_ClipSetup       ; read the constants only when used
+        nop                             | mtir vi1, vf31.w
         nop                             | isub vi12, vi8, vi10
+        nop                             | ibne vi1, vi0, B_csHaveSetup
+        nop                             | isub vi12, vi12, vi10
+        nop                             | bal vi14, B_ClipSetup       ; the strip's first: read them now
+        nop                             | nop
+B_csHaveSetup:
         nop                             | isub vi12, vi12, vi10       ; the first vertex
+        nop                             | iaddi vi5, vi5, -2          ; this triangle's winding
         nop                             | iadd vi6, vi6, vi12         ; its color
         nop                             | iadd vi7, vi12, vi10
         nop                             | iaddi vi7, vi7, -1          ; its position
@@ -573,12 +661,10 @@ B_csKick:
         nop                             | bal vi14, B_KickEmptyPacket
         nop                             | nop
 B_csNext:
-        nop                             | mtir vi10, vf31.x
         nop                             | iaddiu vi5, vi5, 2
-        nop                             | iadd vi8, vi8, vi10
-        nop                             | nop
-        nop                             | ibne vi8, vi9, B_csTriangle
-        nop                             | nop
+        nop                             | ibne vi8, vi9, B_csScanStart
+        nop                             | move.xyzw vf2, vf16         ; as retail's clipper leaves vf2
+B_csDone:
         nop                             | ibeq vi3, vi0, B_Return15
         nop                             | nop
         nop                             | bal vi14, B_FillOutline
@@ -686,12 +772,11 @@ B_FillOutline:
         nop                             | iaddiu vi11, vi4, 15
         sub.xy vf4, vf0, vf0            | nop
         nop                             | isub vi1, vi12, vi11
-        nop                             | isubiu vi2, vi1, 3
+        nop                             | mfir.w vf2, vi1
+        itof0.w vf2, vf2                | isubiu vi2, vi1, 3
         nop                             | nop
         nop                             | ibltz vi2, B_Return14
-        nop                             | mfir.w vf2, vi1
-        itof0.w vf2, vf2                | nop
-        nop                             | div q, vf0.w, vf2.w
+        nop                             | div q, vf0.w, vf2.w         ; vf2 and Q left as retail's
 B_foSum:
         nop                             | lqi.xy vf3, (vi11++)
         add.xy vf4, vf4, vf3            | nop
@@ -745,22 +830,19 @@ B_foInserted:
         nop                             | nop
         nop                             | ibne vi11, vi12, B_foInsert
         nop                             | nop
+        nop                             | lq.xyzw vf2, 0(vi3)
+        nop                             | iaddiu vi2, vi4, 14
+        nop                             | isub vi1, vi12, vi2
+        nop                             | iaddiu vi1, vi1, 0x7FFF     ; EOP | count
+        nop                             | sq.xyzw vf2, 0(vi2)
+        nop                             | isw.x vi1, 0(vi2)
         nop                             | iaddiu vi11, vi4, 15
 B_foClear:
         nop                             | sqi.w vf5, (vi11++)
         nop                             | nop
         nop                             | ibne vi11, vi12, B_foClear
         nop                             | nop
-        nop                             | lq.xyzw vf2, 0(vi3)
-        nop                             | iaddiu vi11, vi4, 14
-        nop                             | isub vi1, vi12, vi11
-        nop                             | iaddiu vi1, vi1, 0x7FFF     ; EOP | count
-        nop                             | sq.xyzw vf2, 0(vi11)
-        nop                             | isw.x vi1, 0(vi11)
-        nop                             | nop                         ; the kick waits 4 cycles
-        nop                             | nop                         ; for the stores (see the head)
-        nop                             | nop
-        nop                             | xgkick vi11
+        nop                             | xgkick vi2                  ; 4 cycles after the last store
         nop                             | b B_KickEmptyPacket
         nop                             | nop
 B_Return14:
@@ -772,9 +854,10 @@ B_Return14:
 ; =============================================================================================
 
 ; ---------------------------------------------------------------------------------------------
-; B_ClipSetup: the clipper's constants: vf16 the projection offset (w: the fog terms' x),
-; vf17 its scale (w: the fog terms' y), vf18.xyz 1 / scale, vf19 the guard band's factors
-; (6.34, GUARD_BAND_Y, 1, 1), vf20 the fog terms (z: the largest w). Link vi14.
+; B_ClipSetup: the clipper's constants, once per strip (vf31.w is then nonzero, and they stay
+; in their registers for the strip's other triangles): vf16 the projection offset (w: the fog
+; terms' x), vf17 its scale (w: the fog terms' y), vf18.xyz 1 / scale, vf19 the guard band's
+; factors (6.34, GUARD_BAND_Y, 1, 1), vf20 the fog terms (z: the largest w). Link vi14.
 ; ---------------------------------------------------------------------------------------------
 B_ClipSetup:
         nop                             | lq.xyzw vf17, 0(vi0)
@@ -784,7 +867,7 @@ B_ClipSetup:
         mulx.w vf16, vf0, vf20          | loi 6.34
         addi.x vf19, vf0, i             | loi GUARD_BAND_Y
         addi.y vf19, vf0, i             | waitq
-        addq.x vf18, vf0, q             | nop
+        addq.x vf18, vf0, q             | mfir.w vf31, vi14           ; set (the link is never 0)
         muly.w vf17, vf0, vf20          | div q, vf0.w, vf17.y
         nop                             | waitq
         addq.y vf18, vf0, q             | nop

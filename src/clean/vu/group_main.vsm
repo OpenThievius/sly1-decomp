@@ -69,26 +69,52 @@ g_flushBatchProgram:
 ; ------------------------------------------------------------------------------------------
 ; g_stripMeshMode1Program: the prologue of mode 1. The other batch buffer (BASE alternates
 ; between 0x28 and 0x214, so it is at 0x23C - TOP) already holds a header and a combined
-; transform; copy its quadwords 14..21 and 0..10 into this buffer, one at a time.
+; transform; copy its quadwords 14..21 and 0..10 into this buffer (four in flight, so no
+; store waits for its load). Quadwords 18 to 21 go last, so that vf2 to vf5 hold them as
+; retail's copy leaves them (a later program reads vf2.w before writing it).
 ; ------------------------------------------------------------------------------------------
 g_stripMeshMode1Program:
         nop                             | xtop vi4
         nop                             | iaddiu vi5, vi0, 0x23C
         nop                             | isub vi5, vi5, vi4
-        nop                             | iaddiu vi6, vi4, 14
-        nop                             | iaddiu vi5, vi5, 14
-        nop                             | iaddiu vi7, vi4, 21
-A_CopyHigh:
-        nop                             | lqi.xyzw vf2, (vi5++)
-        nop                             | ibne vi6, vi7, A_CopyHigh
-        nop                             | sqi.xyzw vf2, (vi6++)
-        nop                             | isubiu vi5, vi5, 22
-        nop                             | iadd vi6, vi4, vi0
-        nop                             | iaddiu vi7, vi4, 10
-A_CopyLow:
-        nop                             | lqi.xyzw vf2, (vi5++)
-        nop                             | ibne vi6, vi7, A_CopyLow
-        nop                             | sqi.xyzw vf2, (vi6++)
+        nop                             | lq.xyzw vf3, 0(vi5)
+        nop                             | lq.xyzw vf4, 14(vi5)
+        nop                             | lq.xyzw vf2, 1(vi5)
+        nop                             | lq.xyzw vf5, 15(vi5)
+        nop                             | sq.xyzw vf3, 0(vi4)
+        nop                             | lq.xyzw vf3, 2(vi5)
+        nop                             | sq.xyzw vf4, 14(vi4)
+        nop                             | lq.xyzw vf4, 16(vi5)
+        nop                             | sq.xyzw vf2, 1(vi4)
+        nop                             | lq.xyzw vf2, 3(vi5)
+        nop                             | sq.xyzw vf5, 15(vi4)
+        nop                             | lq.xyzw vf5, 17(vi5)
+        nop                             | sq.xyzw vf3, 2(vi4)
+        nop                             | lq.xyzw vf3, 4(vi5)
+        nop                             | sq.xyzw vf4, 16(vi4)
+        nop                             | lq.xyzw vf4, 5(vi5)
+        nop                             | sq.xyzw vf2, 3(vi4)
+        nop                             | lq.xyzw vf2, 6(vi5)
+        nop                             | sq.xyzw vf5, 17(vi4)
+        nop                             | lq.xyzw vf5, 7(vi5)
+        nop                             | sq.xyzw vf3, 4(vi4)
+        nop                             | lq.xyzw vf3, 8(vi5)
+        nop                             | sq.xyzw vf4, 5(vi4)
+        nop                             | lq.xyzw vf4, 9(vi5)
+        nop                             | sq.xyzw vf2, 6(vi4)
+        nop                             | lq.xyzw vf2, 10(vi5)
+        nop                             | sq.xyzw vf5, 7(vi4)
+        nop                             | lq.xyzw vf5, 21(vi5)
+        nop                             | sq.xyzw vf3, 8(vi4)
+        nop                             | lq.xyzw vf3, 19(vi5)
+        nop                             | sq.xyzw vf4, 9(vi4)
+        nop                             | lq.xyzw vf4, 20(vi5)
+        nop                             | sq.xyzw vf2, 10(vi4)
+        nop                             | lq.xyzw vf2, 18(vi5)
+        nop                             | sq.xyzw vf5, 21(vi4)
+        nop                             | sq.xyzw vf3, 19(vi4)
+        nop                             | sq.xyzw vf4, 20(vi4)
+        nop                             | sq.xyzw vf2, 18(vi4)
         nop[e]                          | nop
         nop                             | nop
 
@@ -249,16 +275,12 @@ A_litSkinFirst:
         mulx.xyz vf27, vf30, vf24       | mr32.xyzw vf16, vf16
         maddz.xyz vf22, vf14, vf2       | iaddi vi12, vi12, -1
         mulax.xyz acc, vf12, vf2        | nop
-        madday.xyz acc, vf13, vf2       | nop
+        madday.xyz acc, vf13, vf2       | ibeq vi12, vi0, A_litSkinFull
         maddz.xyz vf23, vf15, vf2       | lq.xyz vf2, 0(vi5)
         addx.w vf25, vf31, vf27         | nop
-        addy.w vf28, vf31, vf27         | nop
+        addy.w vf28, vf31, vf27         | ibne vi5, vi6, A_litSkinNext
         addz.w vf16, vf31, vf27         | nop
-        nop                             | ibeq vi12, vi0, A_litSkinStore
-        nop                             | nop
-A_litSkinKept:
-        nop                             | ibne vi5, vi6, A_litSkinNext
-        nop                             | nop
+A_litSkinExit:
         nop                             | bal vi13, A_FlushNormalGroup
         nop                             | nop
 ; The loop's last pass made the bone images of the vertex after the two past the end; it is
@@ -269,11 +291,20 @@ A_litSkinKept:
         maddw.xyz vf29, vf23, vf3       | nop
         nop[e]                          | nop
         nop                             | nop
-A_litSkinStore:
-        nop                             | bal vi15, A_StoreNormalGroup
-        nop                             | nop
-        nop                             | b A_litSkinKept
-        nop                             | nop
+; A group's fourth lane: the group is stored and the next one started, then the next pass.
+A_litSkinFull:
+        addx.w vf25, vf31, vf27         | iaddiu vi12, vi0, 4
+        addy.w vf28, vf31, vf27         | sq.xyzw vf31, 12(vi11)
+        addz.w vf16, vf31, vf27         | iaddiu vi11, vi11, 16
+        nop                             | ibeq vi5, vi6, A_litSkinFullLast
+        nop                             | sq.xyzw vf25, -16(vi11)
+        nop                             | sq.xyzw vf28, -12(vi11)
+        nop                             | b A_litSkinNext
+        nop                             | sq.xyzw vf16, -8(vi11)
+A_litSkinFullLast:
+        nop                             | sq.xyzw vf28, -12(vi11)
+        nop                             | b A_litSkinExit
+        nop                             | sq.xyzw vf16, -8(vi11)
 
 ; A_StoreNormalGroup: stores the x, y, z vectors (vf25, vf28, vf16) and zero (vf31) of a full
 ; group at vi11 and steps to the next group (vi12 counts the next group's four lanes).
@@ -375,16 +406,18 @@ A_Deltas:
         nop                             | nop
         nop                             | ibne vi1, vi0, A_DeltasDone
         nop                             | nop
+; The delta goes through vf4 and the sum through vf2, which keep the last ones as retail's
+; loop leaves them.
 A_DeltasNext:
-        nop                             | lqi.xyzw vf5, (vi9++)
+        nop                             | lqi.xyzw vf4, (vi9++)
         nop                             | lq.xyz vf2, 0(vi6)
         nop                             | iadd vi10, vi6, vi8
-        mulx.xyz vf4, vf5, vf3          | nop
-        add.xyz vf6, vf2, vf4           | nop
+        mulx.xyz vf4, vf4, vf3          | nop
+        add.xyz vf2, vf2, vf4           | nop
         nop                             | nop
         nop                             | nop
         nop                             | nop
-        nop                             | sq.xyz vf6, 0(vi6)
+        nop                             | sq.xyz vf2, 0(vi6)
         nop                             | ibne vi10, vi7, A_DeltasNext
         nop                             | iadd vi6, vi10, vi0
 A_DeltasDone:
@@ -477,16 +510,13 @@ A_StreamDone:
 g_litBatchProgram:
         nop                             | xtop vi4
         nop                             | ilw.y vi2, 9(vi4)
-        nop                             | iaddiu vi3, vi0, 1
-        nop                             | nop
-        nop                             | iaddi vi1, vi2, -1
+        nop                             | iaddiu vi9, vi0, 0x7ffe
         nop                             | isubiu vi8, vi2, 2
-        nop                             | isubiu vi9, vi2, 3
+        nop                             | iaddi vi1, vi2, -1
+        nop                             | iand vi8, vi8, vi9
         nop                             | ibeq vi1, vi0, A_Mode1
-        nop                             | nop
+        nop                             | iaddiu vi3, vi0, 1
         nop                             | ibeq vi8, vi0, A_Ambient
-        nop                             | nop
-        nop                             | ibeq vi9, vi0, A_Ambient
         nop                             | isw.w vi0, 13(vi4)
         nop[e]                          | nop
         nop                             | nop
@@ -908,70 +938,72 @@ A_SpotAllOutside:
 ; light finds the terms and accumulators unset (TOP+13.w clear) and sets them first, for the
 ; whole groups. A pass finishes group g (its four ramps, the terms and the accumulators) and
 ; makes d + d^3 of group g + 1. TOP+13.w is set at the end.
+; The light's direction is made here as A_LightDirection makes it, with the first group's
+; normals and the terms loaded while the length's reciprocal is computed.
 A_LightGroups:
-        nop                             | ilw.x vi5, 11(vi4)
-        nop                             | ilw.y vi6, 11(vi4)
-        nop                             | ilw.w vi7, 12(vi4)
-        nop                             | ilw.w vi8, 13(vi4)
+        nop                             | lq.xyzw vf15, 4(vi4)
         nop                             | lq.xyz vf2, 25(vi4)
+        nop                             | lq.xyzw vf16, 5(vi4)
+        nop                             | lq.xyzw vf17, 6(vi4)
+        nop                             | ilw.x vi5, 11(vi4)
+        mulax.xyz acc, vf15, vf2        | ilw.y vi6, 11(vi4)
+        madday.xyz acc, vf16, vf2       | ilw.w vi7, 12(vi4)
+        maddz.xyz vf2, vf17, vf2        | ilw.w vi8, 13(vi4)
         nop                             | iadd vi5, vi5, vi4
         nop                             | iadd vi6, vi6, vi4
-        nop                             | bal vi15, A_LightDirection
         nop                             | iadd vi7, vi7, vi4
-        nop                             | ibne vi8, vi0, A_GroupsSet
-        nop                             | iadd vi9, vi5, vi0
-        sub.xyzw vf3, vf0, vf0          | lq.y vf4, 13(vi4)
-        nop                             | lq.xy vf3, 3(vi0)
-        nop                             | iadd vi10, vi7, vi0
-        itof15.y vf4, vf4               | nop
-        add.y vf3, vf3, vf4             | nop
-        add.xy vf4, vf3, vf0            | nop
-A_GroupsStart:
-        nop                             | sq.xy vf3, 2(vi9)
-        nop                             | sq.xy vf4, 6(vi9)
-        nop                             | sq.xy vf4, 10(vi9)
-        nop                             | sq.xy vf4, 14(vi9)
-        nop                             | sqi.xyz vf0, (vi10++)
-        nop                             | sqi.xyz vf0, (vi10++)
-        nop                             | iaddiu vi9, vi9, 16
-        nop                             | isub vi1, vi9, vi6
-        nop                             | sqi.xyz vf0, (vi10++)
-        nop                             | ibltz vi1, A_GroupsStart
-        nop                             | sqi.xyz vf0, (vi10++)
-A_GroupsSet:
+        nop                             | erleng.xyz p, vf2
         nop                             | lq.xyzw vf25, 0(vi5)
         nop                             | lq.xyz vf7, 24(vi4)
         nop                             | lq.xyzw vf26, 4(vi5)
         nop                             | lq.xyz vf6, 23(vi4)
         nop                             | lq.xyzw vf27, 8(vi5)
         nop                             | lq.xyz vf5, 22(vi4)
-        mulax.xyzw acc, vf25, vf2       | nop
-        madday.xyzw acc, vf26, vf2      | nop
+        nop                             | iadd vi9, vi5, vi0
+        nop                             | waitp
+        nop                             | mfp.x vf3, p
+        mulx.xyz vf2, vf2, vf3          | ibne vi8, vi0, A_GroupsLit
+        nop                             | nop
+; The groups end at vi11: vi6 rounded up to a whole group.
+        sub.xyzw vf3, vf0, vf0          | lq.y vf4, 13(vi4)
+        nop                             | lq.xy vf3, 3(vi0)
+        nop                             | isub vi1, vi6, vi5
+        nop                             | iaddiu vi1, vi1, 15
+        itof15.y vf4, vf4               | iaddiu vi2, vi0, 0x7ff0
+        add.y vf3, vf3, vf4             | iand vi1, vi1, vi2
+        add.xy vf4, vf3, vf0            | iadd vi11, vi1, vi5
+        nop                             | iadd vi10, vi7, vi0
+A_GroupsStart:
+        nop                             | sq.xy vf3, 2(vi9)
+        nop                             | iaddiu vi9, vi9, 16
+        nop                             | sqi.xyz vf0, (vi10++)
+        nop                             | sq.xy vf4, -10(vi9)
+        nop                             | sqi.xyz vf0, (vi10++)
+        nop                             | sq.xy vf4, -6(vi9)
+        nop                             | sqi.xyz vf0, (vi10++)
+        nop                             | sq.xy vf4, -2(vi9)
+        nop                             | ibne vi9, vi11, A_GroupsStart
+        nop                             | sqi.xyz vf0, (vi10++)
+; A light after the first: the direction's y and z are left in vf3.x and vf4.x as
+; A_LightDirection leaves them (the first light's terms take those registers).
+A_GroupsLit:
+        addy.x vf3, vf0, vf2            | b A_GroupsSet
+        addz.x vf4, vf0, vf2            | nop
+A_GroupsSet:
+        mulax.xyzw acc, vf25, vf2       | iaddiu vi12, vi5, 16
+        madday.xyzw acc, vf26, vf2      | isub vi1, vi6, vi12
         maddz.xyzw vf28, vf27, vf2      | nop
-        mul.xyzw vf29, vf28, vf28       | nop
+        mul.xyzw vf29, vf28, vf28       | ibgtz vi1, A_GroupsFirstAhead
         addax.xyzw acc, vf28, vf0       | nop
-        madd.xyzw vf30, vf29, vf28      | nop
-        nop                             | iaddiu vi12, vi5, 16
-        nop                             | isub vi1, vi6, vi12
-        nop                             | nop
-        nop                             | ibgtz vi1, A_GroupsFirstAhead
-        nop                             | nop
         nop                             | iadd vi12, vi5, vi0
 A_GroupsFirstAhead:
+        madd.xyzw vf30, vf29, vf28      | nop
         addax.xyz acc, vf7, vf0         | lq.xyzw vf25, 0(vi12)
         maddx.xyz vf9, vf6, vf30        | lq.xyzw vf26, 4(vi12)
         addax.xyz acc, vf7, vf0         | lq.xyzw vf27, 8(vi12)
         maddy.xyz vf10, vf6, vf30       | nop
         addax.xyz acc, vf7, vf0         | b A_GroupsFirst
         maddz.xyz vf11, vf6, vf30       | nop
-; The next group's normals come from vi12: the next group, or this one again after the last.
-A_GroupsNext:
-        nop                             | iaddiu vi12, vi5, 16
-        nop                             | isub vi1, vi6, vi12
-        nop                             | nop
-        nop                             | ibgtz vi1, A_GroupsAhead
-        nop                             | nop
-        nop                             | iadd vi12, vi5, vi0
 A_GroupsAhead:
         addax.xyz acc, vf7, vf0         | lq.xyzw vf25, 0(vi12)
         maddx.xyz vf9, vf6, vf30        | lq.xyzw vf26, 4(vi12)
@@ -988,11 +1020,15 @@ A_GroupsFirst:
         maxx.xyz vf12, vf12, vf0        | lq.xy vf18, 6(vi5)
         mulax.xyzw acc, vf25, vf2       | lq.xy vf19, 10(vi5)
         madday.xyzw acc, vf26, vf2      | lq.xy vf20, 14(vi5)
-        maddz.xyzw vf28, vf27, vf2      | nop
-        add.xy vf17, vf17, vf9          | nop
+; The next pass's normals come from vi12: the group after the next, or the next again
+; after the last.
+        maddz.xyzw vf28, vf27, vf2      | iaddiu vi12, vi5, 32
+        add.xy vf17, vf17, vf9          | isub vi2, vi6, vi12
         adda.xyz acc, vf0, vf13         | nop
-        maddz.xyz vf13, vf5, vf9        | nop
+        maddz.xyz vf13, vf5, vf9        | ibgtz vi2, A_GroupsKeepAhead
         mul.xyzw vf29, vf28, vf28       | nop
+        nop                             | iaddiu vi12, vi5, 16
+A_GroupsKeepAhead:
         add.xy vf18, vf18, vf10         | sq.xy vf17, 2(vi5)
         adda.xyz acc, vf0, vf14         | nop
         maddz.xyz vf14, vf5, vf10       | nop
@@ -1002,22 +1038,13 @@ A_GroupsFirst:
         adda.xyz acc, vf0, vf15         | isub vi1, vi5, vi6
         maddz.xyz vf15, vf5, vf11       | sqi.xyz vf14, (vi7++)
         add.xy vf20, vf20, vf12         | nop
-        adda.xyz acc, vf0, vf24         | ibltz vi1, A_GroupsNext
+        adda.xyz acc, vf0, vf24         | ibltz vi1, A_GroupsAhead
         maddz.xyz vf16, vf5, vf12       | sq.xy vf19, -6(vi5)
         nop                             | iaddiu vi1, vi0, 1
         nop                             | isw.w vi1, 13(vi4)
         nop                             | sq.xy vf20, -2(vi5)
         nop                             | sqi.xyz vf15, (vi7++)
         nop                             | sqi.xyz vf16, (vi7++)
-; The last group's d^2 again (the loop's last pass made the next one's), left in vf29 for a
-; tail as retail's loop leaves it.
-        nop                             | lq.xyzw vf25, -16(vi5)
-        nop                             | lq.xyzw vf26, -12(vi5)
-        nop                             | lq.xyzw vf27, -8(vi5)
-        mulax.xyzw acc, vf25, vf2       | nop
-        madday.xyzw acc, vf26, vf2      | nop
-        maddz.xyzw vf28, vf27, vf2      | nop
-        mul.xyzw vf29, vf28, vf28       | nop
         nop[e]                          | nop
         nop                             | nop
 
@@ -1040,7 +1067,7 @@ g_litBatchSecondProgram:
         muli.w vf3, vf0, i              | iadd vi5, vi5, vi4
         muli.w vf8, vf0, i              | loi 0.33333298563957214
         addi.xyz vf4, vf0, i            | iadd vi6, vi6, vi4
-        nop                             | ibne vi8, vi0, A_ColorsSet
+        muli.w vf4, vf0, i              | ibne vi8, vi0, A_ColorsSet
         nop                             | iadd vi7, vi7, vi4
         sub.xyzw vf9, vf0, vf0          | lq.y vf16, 13(vi4)
         nop                             | lq.xy vf9, 3(vi0)
@@ -1132,9 +1159,8 @@ g_unlitKind4BatchProgram:
         nop                             | xtop vi4
         nop                             | iaddiu vi3, vi0, A_DropIfBehind / 8
 A_UnlitTail:
-        nop                             | iaddiu vi13, vi0, 3
         nop                             | bal vi15, A_TailSetup
-        nop                             | nop
+        nop                             | iaddiu vi13, vi0, 3
         nop                             | lq.xyzw vf8, 2(vi5)
         nop                             | lq.xyzw vf10, 0(vi5)
         nop                             | lq.w vf11, 2(vi5)
@@ -1256,105 +1282,72 @@ A_UnlitTest0:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf26.w
         nop                             | ibgez vi1, A_UnlitBack0
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_UnlitDrop0 / 8
+        mulx.w vf30, vf0, vf7           | sq.xyzw vf16, -9(vi5)
+        mulq.xyz vf28, vf28, q          | lq.xyzw vf16, 3(vi5)
+        mulq.xyzw vf27, vf27, q         | b A_UnlitClip0
+        addy.w vf18, vf18, vf7          | nop
+A_UnlitDrop0:
+        mulx.w vf30, vf0, vf7           | b A_UnlitBack0
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_UnlitDrop0
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf30, vf0, vf7           | b A_UnlitBack0
         nop                             | isw.z vi12, 13(vi4)
-A_UnlitDrop0:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_UnlitLate0
-        mulx.w vf30, vf0, vf7           | nop
-        nop                             | b A_UnlitBack0
-        nop                             | nop
-A_UnlitLate0:
-        mulq.xyz vf28, vf28, q          | sq.xyzw vf16, -9(vi5)
-        mulq.xyzw vf27, vf27, q         | lq.xyzw vf16, 3(vi5)
-        addy.w vf18, vf18, vf7          | nop
-        nop                             | b A_UnlitClip0
-        nop                             | nop
 A_UnlitTest1:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf8.w
         nop                             | ibgez vi1, A_UnlitBack1
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_UnlitDrop1 / 8
+        mulx.w vf11, vf0, vf7           | sq.xyzw vf22, -9(vi5)
+        mulq.xyz vf10, vf10, q          | lq.xyzw vf22, 3(vi5)
+        mulq.xyzw vf9, vf9, q           | b A_UnlitClip1
+        addy.w vf25, vf25, vf7          | nop
+A_UnlitDrop1:
+        mulx.w vf11, vf0, vf7           | b A_UnlitBack1
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_UnlitDrop1
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf11, vf0, vf7           | b A_UnlitBack1
         nop                             | isw.z vi12, 13(vi4)
-A_UnlitDrop1:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_UnlitLate1
-        mulx.w vf11, vf0, vf7           | nop
-        nop                             | b A_UnlitBack1
-        nop                             | nop
-A_UnlitLate1:
-        mulq.xyz vf10, vf10, q          | sq.xyzw vf22, -9(vi5)
-        mulq.xyzw vf9, vf9, q           | lq.xyzw vf22, 3(vi5)
-        addy.w vf25, vf25, vf7          | nop
-        nop                             | b A_UnlitClip1
-        nop                             | nop
 A_UnlitTest2:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf13.w
         nop                             | ibgez vi1, A_UnlitBack2
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_UnlitDrop2 / 8
+        mulx.w vf17, vf0, vf7           | sq.xyzw vf28, -9(vi5)
+        mulq.xyz vf16, vf16, q          | lq.xyzw vf28, 3(vi5)
+        mulq.xyzw vf15, vf15, q         | b A_UnlitClip2
+        addy.w vf31, vf31, vf7          | nop
+A_UnlitDrop2:
+        mulx.w vf17, vf0, vf7           | b A_UnlitBack2
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_UnlitDrop2
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf17, vf0, vf7           | b A_UnlitBack2
         nop                             | isw.z vi12, 13(vi4)
-A_UnlitDrop2:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_UnlitLate2
-        mulx.w vf17, vf0, vf7           | nop
-        nop                             | b A_UnlitBack2
-        nop                             | nop
-A_UnlitLate2:
-        mulq.xyz vf16, vf16, q          | sq.xyzw vf28, -9(vi5)
-        mulq.xyzw vf15, vf15, q         | lq.xyzw vf28, 3(vi5)
-        addy.w vf31, vf31, vf7          | nop
-        nop                             | b A_UnlitClip2
-        nop                             | nop
 A_UnlitTest3:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf20.w
         nop                             | ibgez vi1, A_UnlitBack3
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_UnlitDrop3 / 8
+        mulx.w vf23, vf0, vf7           | sq.xyzw vf10, -9(vi5)
+        mulq.xyz vf22, vf22, q          | lq.xyzw vf10, 3(vi5)
+        mulq.xyzw vf21, vf21, q         | b A_UnlitClip3
+        addy.w vf12, vf12, vf7          | nop
+A_UnlitDrop3:
+        mulx.w vf23, vf0, vf7           | b A_UnlitBack3
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_UnlitDrop3
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf23, vf0, vf7           | b A_UnlitBack3
         nop                             | isw.z vi12, 13(vi4)
-A_UnlitDrop3:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_UnlitLate3
-        mulx.w vf23, vf0, vf7           | nop
-        nop                             | b A_UnlitBack3
-        nop                             | nop
-A_UnlitLate3:
-        mulq.xyz vf22, vf22, q          | sq.xyzw vf10, -9(vi5)
-        mulq.xyzw vf21, vf21, q         | lq.xyzw vf10, 3(vi5)
-        addy.w vf12, vf12, vf7          | nop
-        nop                             | b A_UnlitClip3
-        nop                             | nop
 
 g_litBatchThirdProgram:
         nop                             | xtop vi4
         nop                             | iaddiu vi3, vi0, A_DropIfOutside / 8
-        nop                             | iaddiu vi13, vi0, 4
         nop                             | bal vi15, A_TailSetup
-        nop                             | nop
+        nop                             | iaddiu vi13, vi0, 4
         nop                             | lq.xyzw vf8, 3(vi5)
         nop                             | lq.xyzw vf10, 0(vi5)
         nop                             | lq.w vf11, 3(vi5)
@@ -1476,178 +1469,138 @@ A_LitTest0:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf26.w
         nop                             | ibgez vi1, A_LitBack0
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_LitDrop0 / 8
+        mulx.w vf30, vf0, vf7           | sq.xyzw vf16, -12(vi5)
+        mulq.xyz vf28, vf28, q          | lq.xyzw vf16, 4(vi5)
+        mulq.xyzw vf27, vf27, q         | b A_LitClip0
+        addy.w vf18, vf18, vf7          | nop
+A_LitDrop0:
+        mulx.w vf30, vf0, vf7           | b A_LitBack0
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_LitDrop0
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf30, vf0, vf7           | b A_LitBack0
         nop                             | isw.z vi12, 13(vi4)
-A_LitDrop0:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_LitLate0
-        mulx.w vf30, vf0, vf7           | nop
-        nop                             | b A_LitBack0
-        nop                             | nop
-A_LitLate0:
-        mulq.xyz vf28, vf28, q          | sq.xyzw vf16, -12(vi5)
-        mulq.xyzw vf27, vf27, q         | lq.xyzw vf16, 4(vi5)
-        addy.w vf18, vf18, vf7          | nop
-        nop                             | b A_LitClip0
-        nop                             | nop
 A_LitTest1:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf8.w
         nop                             | ibgez vi1, A_LitBack1
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_LitDrop1 / 8
+        mulx.w vf11, vf0, vf7           | sq.xyzw vf22, -12(vi5)
+        mulq.xyz vf10, vf10, q          | lq.xyzw vf22, 4(vi5)
+        mulq.xyzw vf9, vf9, q           | b A_LitClip1
+        addy.w vf25, vf25, vf7          | nop
+A_LitDrop1:
+        mulx.w vf11, vf0, vf7           | b A_LitBack1
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_LitDrop1
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf11, vf0, vf7           | b A_LitBack1
         nop                             | isw.z vi12, 13(vi4)
-A_LitDrop1:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_LitLate1
-        mulx.w vf11, vf0, vf7           | nop
-        nop                             | b A_LitBack1
-        nop                             | nop
-A_LitLate1:
-        mulq.xyz vf10, vf10, q          | sq.xyzw vf22, -12(vi5)
-        mulq.xyzw vf9, vf9, q           | lq.xyzw vf22, 4(vi5)
-        addy.w vf25, vf25, vf7          | nop
-        nop                             | b A_LitClip1
-        nop                             | nop
 A_LitTest2:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf13.w
         nop                             | ibgez vi1, A_LitBack2
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_LitDrop2 / 8
+        mulx.w vf17, vf0, vf7           | sq.xyzw vf28, -12(vi5)
+        mulq.xyz vf16, vf16, q          | lq.xyzw vf28, 4(vi5)
+        mulq.xyzw vf15, vf15, q         | b A_LitClip2
+        addy.w vf31, vf31, vf7          | nop
+A_LitDrop2:
+        mulx.w vf17, vf0, vf7           | b A_LitBack2
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_LitDrop2
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf17, vf0, vf7           | b A_LitBack2
         nop                             | isw.z vi12, 13(vi4)
-A_LitDrop2:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_LitLate2
-        mulx.w vf17, vf0, vf7           | nop
-        nop                             | b A_LitBack2
-        nop                             | nop
-A_LitLate2:
-        mulq.xyz vf16, vf16, q          | sq.xyzw vf28, -12(vi5)
-        mulq.xyzw vf15, vf15, q         | lq.xyzw vf28, 4(vi5)
-        addy.w vf31, vf31, vf7          | nop
-        nop                             | b A_LitClip2
-        nop                             | nop
 A_LitTest3:
         nop                             | isub vi1, vi5, vi10
         nop                             | mtir vi7, vf20.w
         nop                             | ibgez vi1, A_LitBack3
-        nop                             | iand vi7, vi7, vi8
+        nop                             | fcor vi1, 0xfefbef
         nop                             | jalr vi14, vi3
+        nop                             | iaddiu vi6, vi0, A_LitDrop3 / 8
+        mulx.w vf23, vf0, vf7           | sq.xyzw vf10, -12(vi5)
+        mulq.xyz vf22, vf22, q          | lq.xyzw vf10, 4(vi5)
+        mulq.xyzw vf21, vf21, q         | b A_LitClip3
+        addy.w vf12, vf12, vf7          | nop
+A_LitDrop3:
+        mulx.w vf23, vf0, vf7           | b A_LitBack3
         nop                             | nop
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_LitDrop3
-        nop                             | iaddi vi1, vi1, -2
         mulw.w vf23, vf0, vf7           | b A_LitBack3
         nop                             | isw.z vi12, 13(vi4)
-A_LitDrop3:
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_LitLate3
-        mulx.w vf23, vf0, vf7           | nop
-        nop                             | b A_LitBack3
-        nop                             | nop
-A_LitLate3:
-        mulq.xyz vf22, vf22, q          | sq.xyzw vf10, -12(vi5)
-        mulq.xyzw vf21, vf21, q         | lq.xyzw vf10, 4(vi5)
-        addy.w vf12, vf12, vf7          | nop
-        nop                             | b A_LitClip3
-        nop                             | nop
 
 ; A_TailSetup: the tails' constants. In: vi4 TOP, vi13 the stride. Out: vf2..vf5 the combined
 ; transform, vf6 (projection scale, fog.y), vf7 the fog terms with x + 32768 and y the
 ; backface addend (16384 or 0), the projection offset in each set's vf11, vf17, vf23, vf30
-; vi5 the first vertex, vi10 one vertex past the end, vi9 two past, vi8 32768, vi12 1.
+; (loaded once, copied by MAX of a register with itself, which keeps its bits), vi5 the first
+; vertex, vi10 one vertex past the end, vi9 two past, vi12 1.
 A_TailSetup:
         nop                             | ilw.x vi5, 11(vi4)
-        nop                             | ilw.y vi2, 11(vi4)
-        nop                             | ilw.z vi1, 9(vi4)
         nop                             | lq.xyzw vf7, 8(vi4)
+        nop                             | ilw.y vi2, 11(vi4)
+        nop                             | lq.xyz vf11, 1(vi0)
+        nop                             | ilw.z vi1, 9(vi4)
         nop                             | lq.xyzw vf6, 0(vi0)
         nop                             | lq.xyzw vf2, 14(vi4)
-        nop                             | lq.xyzw vf3, 15(vi4)
-        nop                             | lq.xyzw vf4, 16(vi4)
-        nop                             | lq.xyzw vf5, 17(vi4)
-        nop                             | lq.xyz vf11, 1(vi0)
-        nop                             | lq.xyz vf17, 1(vi0)
-        muly.w vf6, vf0, vf7            | lq.xyz vf23, 1(vi0)
-        sub.y vf7, vf7, vf7             | lq.xyz vf30, 1(vi0)
-        nop                             | nop
+        max.xyz vf17, vf11, vf11        | lq.xyzw vf3, 15(vi4)
+        muly.w vf6, vf0, vf7            | lq.xyzw vf4, 16(vi4)
+        sub.y vf7, vf7, vf7             | lq.xyzw vf5, 17(vi4)
+        max.xyz vf23, vf11, vf11        | iadd vi5, vi5, vi4
+        max.xyz vf30, vf11, vf11        | iadd vi2, vi2, vi4
+        nop                             | iadd vi10, vi2, vi13
+        nop                             | iadd vi9, vi10, vi13
         nop                             | ibeq vi1, vi0, A_TailFront
         nop                             | loi 16384.0
         addi.y vf7, vf7, i              | nop
 A_TailFront:
         nop                             | loi 32768.0
-        addi.x vf7, vf7, i              | iadd vi5, vi5, vi4
-        nop                             | iadd vi2, vi2, vi4
-        nop                             | iadd vi10, vi2, vi13
-        nop                             | iadd vi9, vi10, vi13
-        nop                             | iaddiu vi8, vi0, 0x4000
-        nop                             | iadd vi8, vi8, vi8
-        nop                             | jr vi15
+        addi.x vf7, vf7, i              | jr vi15
         nop                             | iaddiu vi12, vi0, 1
 
-; The plane tests of the tails' triangle tests (called with vi14; the restart bit of the vertex
-; closing the triangle in vi7): vi1 = 1 when the triangle is dropped, else 0. As everywhere
-; here, no branch reads a VI the pair just before it writes: the hardware's branch would see
-; the old value.
+; The plane tests of the tails' triangle tests. Called with vi14 = the tail's Late, vi6 = its
+; Drop (two pairs further: Keep, the triangle is drawn), vi1 = all three vertices beyond the
+; far plane (+z; the test the most triangles are dropped by, so it decides first), and vi7 =
+; the w bits of the vertex closing the triangle (bit 15: a restart). FCOR always writes vi1, so
+; a result is copied out before the next test; no branch or jump reads a VI the pair just
+; before it writes (the hardware's branch would see the old value).
 ; A_DropIfOutside: a restart, or all three vertices outside one plane. A restart whose
-; triangle also lies wholly behind the near plane (and not outside the first plane) gives
-; vi1 = 2: retail's test returns two pairs further for it, so the tail then leaves the edge of
-; the vertex before uncomputed and adds the winding term to the one before that regardless.
+; triangle lies wholly beyond +z goes to Late (retail's test returns two pairs further for
+; it, so the tail then leaves the edge of the vertex before uncomputed and adds the winding
+; term to the one before that regardless); retail decides it only after the -z plane, but no
+; vertex is beyond both.
 A_DropIfOutside:
+        nop                             | ibne vi1, vi0, A_OutBeyond
         nop                             | fcor vi1, 0xfdf7df
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_Dropped
-        nop                             | fcor vi1, 0xfefbef
-        nop                             | ibeq vi7, vi0, A_DropPlanes
-        nop                             | nop
-        nop                             | ibeq vi1, vi0, A_Dropped
-        nop                             | nop
-        nop                             | jr vi14
-        nop                             | iaddiu vi1, vi0, 2
-A_DropPlanes:
-        nop                             | ibne vi1, vi0, A_Dropped
+        nop                             | ibltz vi7, A_ToDrop
+        nop                             | iadd vi2, vi1, vi0
         nop                             | fcor vi1, 0xff7df7
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_Dropped
+        nop                             | ior vi2, vi2, vi1
         nop                             | fcor vi1, 0xffbefb
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_Dropped
+        nop                             | ior vi2, vi2, vi1
         nop                             | fcor vi1, 0xffdf7d
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_Dropped
+        nop                             | ior vi2, vi2, vi1
         nop                             | fcor vi1, 0xffefbe
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_Dropped
+        nop                             | ior vi2, vi2, vi1
+        nop                             | iaddiu vi14, vi6, 2
+        nop                             | ibne vi2, vi0, A_ToDrop
         nop                             | nop
         nop                             | jr vi14
-        nop                             | iaddiu vi1, vi0, 0
-; A_DropIfBehind: a restart, or all three behind the near plane.
+        nop                             | nop
+A_OutBeyond:
+        nop                             | ibltz vi7, A_ToLate
+        nop                             | nop
+A_ToDrop:
+        nop                             | jr vi6
+        nop                             | nop
+A_ToLate:
+        nop                             | jr vi14
+        nop                             | nop
+; A_DropIfBehind: a restart, or all three beyond +z.
 A_DropIfBehind:
-        nop                             | fcor vi1, 0xfefbef
-        nop                             | nop
-        nop                             | ibne vi7, vi0, A_Dropped
-        nop                             | nop
-        nop                             | ibne vi1, vi0, A_Dropped
+        nop                             | ibltz vi7, A_ToDrop
+        nop                             | iaddiu vi14, vi6, 2
+        nop                             | ibne vi1, vi0, A_ToDrop
         nop                             | nop
         nop                             | jr vi14
-        nop                             | iaddiu vi1, vi0, 0
-A_Dropped:
-        nop                             | jr vi14
-        nop                             | iaddiu vi1, vi0, 1
+        nop                             | nop

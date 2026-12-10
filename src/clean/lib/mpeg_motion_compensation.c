@@ -21,8 +21,15 @@
 // one pixel at a time is several times too slow for the movies to keep up. The EE's multimedia
 // instructions work on a row of 8 or 16 pixels at once, and C cannot express them, so each one
 // used here is a static inline helper of one instruction (FunnelShift, two: the shift amount and
-// the shift) on u128 values, which the compiler keeps in its 128-bit registers. Loads and stores
-// of 16 bytes are plain C on u128, which the compiler makes lq and sq.
+// the shift; FunnelShiftBoth, three) on u128 values, which the compiler keeps in its 128-bit
+// registers. Loads and stores of 16 bytes are plain C on u128, which the compiler makes lq and sq.
+//
+// For speed (none of it changes a result): a routine that shifts every row by one amount sets
+// the shift once (SetShift); the chroma pairs take the pixels to the right from the shifted row
+// with 64-bit shifts instead of a second shift amount; the chroma routines do their two blocks
+// one after the other in straight code; the rounding of AveragePositiveH subtracts a comparison's
+// -1 instead of adding its shifted 1; and the clamps do four rows a pass, all read before any is
+// written (their destination is the picture, never one of their sources).
 //
 // The code keeps every detail of retail's results, including those no caller exercises:
 // - The 16-byte loads and stores (lq, sq) ignore an address's low four bits, and the shift its
@@ -84,6 +91,38 @@ static __inline__ u128 FunnelShift(u128 high, u128 low, s32 bytes)
     return r;
 }
 
+// The same for the 32 bytes both ways round, with one mtsab: the 16 bytes `bytes` into low then
+// high, and into high then low.
+static __inline__ void FunnelShiftBoth(u128 high, u128 low, s32 bytes, u128* forward, u128* backward)
+{
+    u128 f, b;
+    __asm__("mtsab %4, 0\n\tqfsrv %0, %2, %3\n\tqfsrv %1, %3, %2"
+            : "=&r"(f), "=&r"(b) : "r"(high), "r"(low), "r"(bytes));
+    *forward = f;
+    *backward = b;
+}
+
+// A routine that shifts every row by the same amount sets the shift amount register (SA) once,
+// as retail's do: SetShift is mtsab alone, and Funnel qfsrv alone. C does not see SA, so SetShift
+// returns a value that stands for it and Funnel takes that value as an input it does not read:
+// a qfsrv then cannot be placed before the mtsab whose amount it uses. Only routines with one
+// amount use them (no other mtsab can come between).
+typedef s32 Shift;
+
+static __inline__ Shift SetShift(s32 bytes)
+{
+    Shift sa;
+    __asm__("mtsab %1, 0" : "=r"(sa) : "r"(bytes));
+    return sa;
+}
+
+static __inline__ u128 Funnel(u128 high, u128 low, Shift sa)
+{
+    u128 r;
+    __asm__("qfsrv %0, %1, %2" : "=r"(r) : "r"(high), "r"(low), "r"(sa));
+    return r;
+}
+
 // The 8 bytes at p in the low half (ld); the high half is undefined.
 static __inline__ u128 LoadDouble(const u8* p)
 {
@@ -121,6 +160,14 @@ static __inline__ u128 AddH(u128 a, u128 b)
 {
     u128 r;
     __asm__("paddh %0, %1, %2" : "=r"(r) : "r"(a), "r"(b));
+    return r;
+}
+
+// a - b in each halfword, wrapping: psubh.
+static __inline__ u128 SubH(u128 a, u128 b)
+{
+    u128 r;
+    __asm__("psubh %0, %1, %2" : "=r"(r) : "r"(a), "r"(b));
     return r;
 }
 
@@ -193,6 +240,30 @@ static __inline__ u128 PackBytes(u128 high, u128 low)
     return r;
 }
 
+// The low doubleword shifted down by a byte: dsrl, which reads only the low 64 bits.
+static __inline__ u64 LowDwordDownByte(u128 v)
+{
+    u64 r;
+    __asm__("dsrl %0, %1, 8" : "=r"(r) : "r"(v));
+    return r;
+}
+
+// The high doubleword: pcpyud (into the low doubleword; the high one is not used).
+static __inline__ u64 HighDword(u128 v)
+{
+    u64 r;
+    __asm__("pcpyud %0, %1, %1" : "=r"(r) : "r"(v));
+    return r;
+}
+
+// A doubleword's 8 bytes as halfwords: pextlb with zero.
+static __inline__ u128 BytesLowOf(u64 v)
+{
+    u128 r;
+    __asm__("pextlb %0, $0, %1" : "=r"(r) : "r"(v));
+    return r;
+}
+
 // Built from those.
 
 // 1 in each halfword.
@@ -207,28 +278,30 @@ static __inline__ u128 AverageH(u128 a, u128 b, u128 ones)
     return ShiftRightH1(AddH(AddH(a, b), ones));
 }
 
-// The same, adding the 1 only where the 16-bit sum is positive as a signed halfword.
+// The same, adding the 1 only where the 16-bit sum is positive as a signed halfword: subtracting
+// the comparison's 0xFFFF (-1) there.
 static __inline__ u128 AveragePositiveH(u128 a, u128 b)
 {
     u128 sum = AddH(a, b);
 
-    return ShiftRightH1(AddH(sum, ShiftRightH15(PositiveH(sum))));
+    return ShiftRightH1(SubH(sum, PositiveH(sum)));
 }
 
-// A luma row's 16 source pixels: the 32 bytes of the two columns' rows from the offset.
-static __inline__ u128 LumaRow(const u8* src0, const u8* src1, s32 shift)
+// A luma row's 16 source pixels: the 32 bytes of the two columns' rows from the offset (set by
+// SetShift).
+static __inline__ u128 LumaRow(const u8* src0, const u8* src1, Shift sa)
 {
-    return FunnelShift(CONST_QUAD(src1), CONST_QUAD(src0), shift);
+    return Funnel(CONST_QUAD(src1), CONST_QUAD(src0), sa);
 }
 
 // A luma row's 16 source pixels and the 16 one to the right of each, as halfwords.
 static __inline__ void LumaRowPairs(const u8* src0, const u8* src1, s32 shift, u128* lo, u128* hi, u128* rightLo, u128* rightHi)
 {
-    u128 left = CONST_QUAD(src0);
-    u128 right = CONST_QUAD(src1);
-    u128 pixels = FunnelShift(right, left, shift);
+    u128 pixels, swapped, next;
+
     // The same 32 bytes the other way round, whose first byte is the pixel after the 16th.
-    u128 next = FunnelShift(FunnelShift(left, right, shift), pixels, 1);
+    FunnelShiftBoth(CONST_QUAD(src1), CONST_QUAD(src0), shift, &pixels, &swapped);
+    next = FunnelShift(swapped, pixels, 1);
 
     *lo = BytesLow(pixels);
     *hi = BytesHigh(pixels);
@@ -236,22 +309,30 @@ static __inline__ void LumaRowPairs(const u8* src0, const u8* src1, s32 shift, u
     *rightHi = BytesHigh(next);
 }
 
-// A chroma row's 8 source pixels in the low half: the 8 bytes of each column's row, rotated by
-// the offset.
-static __inline__ u128 ChromaRow(const u8* src0, const u8* src1, s32 shift)
+// A chroma row's 16 source bytes: the 8 bytes of each column's row.
+static __inline__ u128 ChromaRowBytes(const u8* src0, const u8* src1)
 {
-    u128 row = CombineLow(LoadDouble(src1), LoadDouble(src0));
-
-    return FunnelShift(row, row, shift);
+    return CombineLow(LoadDouble(src1), LoadDouble(src0));
 }
 
-// A chroma row's 8 source pixels as halfwords and the 8 one to the right of each.
-static __inline__ void ChromaRowPairs(const u8* src0, const u8* src1, s32 shift, u128* pixels, u128* right)
+// A chroma row's 8 source pixels in the low half: its 16 bytes rotated by the offset (set by
+// SetShift).
+static __inline__ u128 ChromaRow(const u8* src0, const u8* src1, Shift sa)
 {
-    u128 row = ChromaRow(src0, src1, shift);
+    u128 row = ChromaRowBytes(src0, src1);
+
+    return Funnel(row, row, sa);
+}
+
+// A chroma row's 8 source pixels as halfwords and the 8 one to the right of each. The pixels
+// are the rotated row's low 8 bytes, those to their right its bytes 1 to 8: the low doubleword
+// shifted down a byte, with the high doubleword's first byte put on top.
+static __inline__ void ChromaRowPairs(const u8* src0, const u8* src1, Shift sa, u128* pixels, u128* right)
+{
+    u128 row = ChromaRow(src0, src1, sa);
 
     *pixels = BytesLow(row);
-    *right = BytesLow(FunnelShift(row, row, 1));
+    *right = BytesLowOf(LowDwordDownByte(row) | HighDword(row) << 56);
 }
 
 void FetchLumaBlock(MpegBlockPart* part)
@@ -259,14 +340,14 @@ void FetchLumaBlock(MpegBlockPart* part)
     const u8* src0 = part->src0;
     const u8* src1 = part->src1;
     u8* dst = part->dst;
-    s32 shift = part->offset;
+    Shift sa = SetShift(part->offset);
     s32 stride = part->stride;
     s32 rows = part->rows;
     s32 rest = part->rest;
 
     for (;;) {
         do {
-            u128 row = LumaRow(src0, src1, shift);
+            u128 row = LumaRow(src0, src1, sa);
 
             QUAD(dst) = BytesLow(row);
             QUAD(dst + 16) = BytesHigh(row);
@@ -283,34 +364,38 @@ void FetchLumaBlock(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of FetchChromaBlock.
+static __inline__ void FetchChromaComponent(MpegBlockPart* part, s32 component, Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest;
+
+    for (;;) {
+        do {
+            QUAD(dst) = BytesLow(ChromaRow(src0, src1, sa));
+            src0 += stride;
+            src1 += stride;
+            dst += 2 * stride;
+        } while (--rows > 0);
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = rest;
+        rest = 0;
+    }
+}
+
 void FetchChromaBlock(MpegBlockPart* part)
 {
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest;
-
-        for (;;) {
-            do {
-                QUAD(dst) = BytesLow(ChromaRow(src0, src1, shift));
-                src0 += stride;
-                src1 += stride;
-                dst += 2 * stride;
-            } while (--rows > 0);
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = rest;
-            rest = 0;
-        }
-    }
+    FetchChromaComponent(part, 0, sa);
+    FetchChromaComponent(part, 1, sa);
 }
 
 void FetchLumaBlockHalfVertical(MpegBlockPart* part)
@@ -318,12 +403,12 @@ void FetchLumaBlockHalfVertical(MpegBlockPart* part)
     const u8* src0 = part->src0;
     const u8* src1 = part->src1;
     u8* dst = part->dst;
-    s32 shift = part->offset;
+    Shift sa = SetShift(part->offset);
     s32 stride = part->stride;
     s32 rows = part->rows;
     s32 rest = part->rest;
     u128 ones = OnesH();
-    u128 row = LumaRow(src0, src1, shift);
+    u128 row = LumaRow(src0, src1, sa);
     u128 aboveLo = BytesLow(row);
     u128 aboveHi = BytesHigh(row);
 
@@ -334,7 +419,7 @@ void FetchLumaBlockHalfVertical(MpegBlockPart* part)
 
                 src0 += stride;
                 src1 += stride;
-                row = LumaRow(src0, src1, shift);
+                row = LumaRow(src0, src1, sa);
                 lo = BytesLow(row);
                 hi = BytesHigh(row);
                 QUAD(dst) = AverageH(aboveLo, lo, ones);
@@ -353,42 +438,47 @@ void FetchLumaBlockHalfVertical(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of FetchChromaBlockHalfVertical.
+static __inline__ void FetchChromaComponentHalfVertical(MpegBlockPart* part, s32 component,
+                                                        u128 ones, Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest & 0xFFFF;
+    u128 above = BytesLow(ChromaRow(src0, src1, sa));
+
+    for (;;) {
+        if (rows != 0) {
+            do {
+                u128 pixels;
+
+                src0 += stride;
+                src1 += stride;
+                pixels = BytesLow(ChromaRow(src0, src1, sa));
+                QUAD(dst) = AverageH(above, pixels, ones);
+                above = pixels;
+                dst += 2 * stride;
+            } while (--rows > 0);
+        }
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = part->rest;
+        rest = 0;
+    }
+}
+
 void FetchChromaBlockHalfVertical(MpegBlockPart* part)
 {
     u128 ones = OnesH();
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest & 0xFFFF;
-        u128 above = BytesLow(ChromaRow(src0, src1, shift));
-
-        for (;;) {
-            if (rows != 0) {
-                do {
-                    u128 pixels;
-
-                    src0 += stride;
-                    src1 += stride;
-                    pixels = BytesLow(ChromaRow(src0, src1, shift));
-                    QUAD(dst) = AverageH(above, pixels, ones);
-                    above = pixels;
-                    dst += 2 * stride;
-                } while (--rows > 0);
-            }
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = part->rest;
-            rest = 0;
-        }
-    }
+    FetchChromaComponentHalfVertical(part, 0, ones, sa);
+    FetchChromaComponentHalfVertical(part, 1, ones, sa);
 }
 
 void FetchLumaBlockHalfHorizontal(MpegBlockPart* part)
@@ -422,38 +512,43 @@ void FetchLumaBlockHalfHorizontal(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of FetchChromaBlockHalfHorizontal.
+static __inline__ void FetchChromaComponentHalfHorizontal(MpegBlockPart* part, s32 component,
+                                                          u128 ones, Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest;
+
+    for (;;) {
+        do {
+            u128 pixels, right;
+
+            ChromaRowPairs(src0, src1, sa, &pixels, &right);
+            QUAD(dst) = AverageH(pixels, right, ones);
+            src0 += stride;
+            src1 += stride;
+            dst += 2 * stride;
+        } while (--rows > 0);
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = rest;
+        rest = 0;
+    }
+}
+
 void FetchChromaBlockHalfHorizontal(MpegBlockPart* part)
 {
     u128 ones = OnesH();
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest;
-
-        for (;;) {
-            do {
-                u128 pixels, right;
-
-                ChromaRowPairs(src0, src1, shift, &pixels, &right);
-                QUAD(dst) = AverageH(pixels, right, ones);
-                src0 += stride;
-                src1 += stride;
-                dst += 2 * stride;
-            } while (--rows > 0);
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = rest;
-            rest = 0;
-        }
-    }
+    FetchChromaComponentHalfHorizontal(part, 0, ones, sa);
+    FetchChromaComponentHalfHorizontal(part, 1, ones, sa);
 }
 
 void FetchLumaBlockHalfBoth(MpegBlockPart* part)
@@ -496,45 +591,50 @@ void FetchLumaBlockHalfBoth(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of FetchChromaBlockHalfBoth.
+static __inline__ void FetchChromaComponentHalfBoth(MpegBlockPart* part, s32 component, u128 twos,
+                                                    Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest & 0xFFFF;
+    u128 pixels, right, above;
+
+    ChromaRowPairs(src0, src1, sa, &pixels, &right);
+    above = AddH(pixels, right);
+    for (;;) {
+        if (rows != 0) {
+            do {
+                u128 sums;
+
+                src0 += stride;
+                src1 += stride;
+                ChromaRowPairs(src0, src1, sa, &pixels, &right);
+                sums = AddH(pixels, right);
+                QUAD(dst) = ShiftRightH2(AddH(AddH(above, sums), twos));
+                above = sums;
+                dst += 2 * stride;
+            } while (--rows > 0);
+        }
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = part->rest;
+        rest = 0;
+    }
+}
+
 void FetchChromaBlockHalfBoth(MpegBlockPart* part)
 {
     u128 twos = AddH(OnesH(), OnesH());
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest & 0xFFFF;
-        u128 pixels, right, above;
-
-        ChromaRowPairs(src0, src1, shift, &pixels, &right);
-        above = AddH(pixels, right);
-        for (;;) {
-            if (rows != 0) {
-                do {
-                    u128 sums;
-
-                    src0 += stride;
-                    src1 += stride;
-                    ChromaRowPairs(src0, src1, shift, &pixels, &right);
-                    sums = AddH(pixels, right);
-                    QUAD(dst) = ShiftRightH2(AddH(AddH(above, sums), twos));
-                    above = sums;
-                    dst += 2 * stride;
-                } while (--rows > 0);
-            }
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = part->rest;
-            rest = 0;
-        }
-    }
+    FetchChromaComponentHalfBoth(part, 0, twos, sa);
+    FetchChromaComponentHalfBoth(part, 1, twos, sa);
 }
 
 void BlendLumaBlock(MpegBlockPart* part)
@@ -542,7 +642,7 @@ void BlendLumaBlock(MpegBlockPart* part)
     const u8* src0 = part->src0;
     const u8* src1 = part->src1;
     u8* dst = part->dst;
-    s32 shift = part->offset;
+    Shift sa = SetShift(part->offset);
     s32 stride = part->stride;
     s32 rows = part->rows;
     s32 rest = part->rest;
@@ -550,7 +650,7 @@ void BlendLumaBlock(MpegBlockPart* part)
 
     for (;;) {
         do {
-            u128 row = LumaRow(src0, src1, shift);
+            u128 row = LumaRow(src0, src1, sa);
 
             QUAD(dst) = AverageH(QUAD(dst), BytesLow(row), ones);
             QUAD(dst + 16) = AverageH(QUAD(dst + 16), BytesHigh(row), ones);
@@ -567,34 +667,38 @@ void BlendLumaBlock(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of BlendChromaBlock.
+static __inline__ void BlendChromaComponent(MpegBlockPart* part, s32 component, Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest;
+
+    for (;;) {
+        do {
+            QUAD(dst) = AveragePositiveH(QUAD(dst), BytesLow(ChromaRow(src0, src1, sa)));
+            src0 += stride;
+            src1 += stride;
+            dst += 2 * stride;
+        } while (--rows > 0);
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = rest;
+        rest = 0;
+    }
+}
+
 void BlendChromaBlock(MpegBlockPart* part)
 {
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest;
-
-        for (;;) {
-            do {
-                QUAD(dst) = AveragePositiveH(QUAD(dst), BytesLow(ChromaRow(src0, src1, shift)));
-                src0 += stride;
-                src1 += stride;
-                dst += 2 * stride;
-            } while (--rows > 0);
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = rest;
-            rest = 0;
-        }
-    }
+    BlendChromaComponent(part, 0, sa);
+    BlendChromaComponent(part, 1, sa);
 }
 
 void BlendLumaBlockHalfVertical(MpegBlockPart* part)
@@ -602,12 +706,12 @@ void BlendLumaBlockHalfVertical(MpegBlockPart* part)
     const u8* src0 = part->src0;
     const u8* src1 = part->src1;
     u8* dst = part->dst;
-    s32 shift = part->offset;
+    Shift sa = SetShift(part->offset);
     s32 stride = part->stride;
     s32 rows = part->rows;
     s32 rest = part->rest;
     u128 ones = OnesH();
-    u128 row = LumaRow(src0, src1, shift);
+    u128 row = LumaRow(src0, src1, sa);
     u128 aboveLo = BytesLow(row);
     u128 aboveHi = BytesHigh(row);
 
@@ -618,7 +722,7 @@ void BlendLumaBlockHalfVertical(MpegBlockPart* part)
 
                 src0 += stride;
                 src1 += stride;
-                row = LumaRow(src0, src1, shift);
+                row = LumaRow(src0, src1, sa);
                 lo = BytesLow(row);
                 hi = BytesHigh(row);
                 QUAD(dst) = AverageH(QUAD(dst), AverageH(aboveLo, lo, ones), ones);
@@ -637,42 +741,47 @@ void BlendLumaBlockHalfVertical(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of BlendChromaBlockHalfVertical.
+static __inline__ void BlendChromaComponentHalfVertical(MpegBlockPart* part, s32 component,
+                                                        u128 ones, Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest & 0xFFFF;
+    u128 above = BytesLow(ChromaRow(src0, src1, sa));
+
+    for (;;) {
+        if (rows != 0) {
+            do {
+                u128 pixels;
+
+                src0 += stride;
+                src1 += stride;
+                pixels = BytesLow(ChromaRow(src0, src1, sa));
+                QUAD(dst) = AveragePositiveH(QUAD(dst), AverageH(above, pixels, ones));
+                above = pixels;
+                dst += 2 * stride;
+            } while (--rows > 0);
+        }
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = part->rest;
+        rest = 0;
+    }
+}
+
 void BlendChromaBlockHalfVertical(MpegBlockPart* part)
 {
     u128 ones = OnesH();
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest & 0xFFFF;
-        u128 above = BytesLow(ChromaRow(src0, src1, shift));
-
-        for (;;) {
-            if (rows != 0) {
-                do {
-                    u128 pixels;
-
-                    src0 += stride;
-                    src1 += stride;
-                    pixels = BytesLow(ChromaRow(src0, src1, shift));
-                    QUAD(dst) = AveragePositiveH(QUAD(dst), AverageH(above, pixels, ones));
-                    above = pixels;
-                    dst += 2 * stride;
-                } while (--rows > 0);
-            }
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = part->rest;
-            rest = 0;
-        }
-    }
+    BlendChromaComponentHalfVertical(part, 0, ones, sa);
+    BlendChromaComponentHalfVertical(part, 1, ones, sa);
 }
 
 void BlendLumaBlockHalfHorizontal(MpegBlockPart* part)
@@ -706,38 +815,43 @@ void BlendLumaBlockHalfHorizontal(MpegBlockPart* part)
     }
 }
 
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of BlendChromaBlockHalfHorizontal.
+static __inline__ void BlendChromaComponentHalfHorizontal(MpegBlockPart* part, s32 component,
+                                                          u128 ones, Shift sa)
+{
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest;
+
+    for (;;) {
+        do {
+            u128 pixels, right;
+
+            ChromaRowPairs(src0, src1, sa, &pixels, &right);
+            QUAD(dst) = AveragePositiveH(QUAD(dst), AverageH(pixels, right, ones));
+            src0 += stride;
+            src1 += stride;
+            dst += 2 * stride;
+        } while (--rows > 0);
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = rest;
+        rest = 0;
+    }
+}
+
 void BlendChromaBlockHalfHorizontal(MpegBlockPart* part)
 {
     u128 ones = OnesH();
-    s32 component;
+    Shift sa = SetShift(part->offset);
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest;
-
-        for (;;) {
-            do {
-                u128 pixels, right;
-
-                ChromaRowPairs(src0, src1, shift, &pixels, &right);
-                QUAD(dst) = AveragePositiveH(QUAD(dst), AverageH(pixels, right, ones));
-                src0 += stride;
-                src1 += stride;
-                dst += 2 * stride;
-            } while (--rows > 0);
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = rest;
-            rest = 0;
-        }
-    }
+    BlendChromaComponentHalfHorizontal(part, 0, ones, sa);
+    BlendChromaComponentHalfHorizontal(part, 1, ones, sa);
 }
 
 void BlendLumaBlockHalfBoth(MpegBlockPart* part)
@@ -782,78 +896,110 @@ void BlendLumaBlockHalfBoth(MpegBlockPart* part)
     }
 }
 
-void BlendChromaBlockHalfBoth(MpegBlockPart* part)
+// One of the two chroma blocks (component 0, Cb, or 1, Cr) of BlendChromaBlockHalfBoth.
+static __inline__ void BlendChromaComponentHalfBoth(MpegBlockPart* part, s32 component, u128 twos,
+                                                    Shift sa)
 {
-    u128 twos = AddH(OnesH(), OnesH());
-    s32 component;
+    const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
+    const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
+    u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
+    s32 stride = part->stride;
+    s32 rows = part->rows;
+    s32 rest = part->rest & 0xFFFF;
+    u128 pixels, right, above;
 
-    for (component = 0; component < 2; component++) {
-        const u8* src0 = part->src0 + component * CHROMA_BLOCK_BYTES;
-        const u8* src1 = part->src1 + component * CHROMA_BLOCK_BYTES;
-        u8* dst = part->dst + component * CR_PREDICTION_OFFSET;
-        s32 shift = part->offset;
-        s32 stride = part->stride;
-        s32 rows = part->rows;
-        s32 rest = part->rest & 0xFFFF;
-        u128 pixels, right, above;
+    ChromaRowPairs(src0, src1, sa, &pixels, &right);
+    above = AddH(pixels, right);
+    for (;;) {
+        if (rows != 0) {
+            do {
+                u128 sums;
 
-        ChromaRowPairs(src0, src1, shift, &pixels, &right);
-        above = AddH(pixels, right);
-        for (;;) {
-            if (rows != 0) {
-                do {
-                    u128 sums;
-
-                    src0 += stride;
-                    src1 += stride;
-                    ChromaRowPairs(src0, src1, shift, &pixels, &right);
-                    sums = AddH(pixels, right);
-                    QUAD(dst) = AveragePositiveH(QUAD(dst), ShiftRightH2(AddH(AddH(above, sums), twos)));
-                    above = sums;
-                    dst += 2 * stride;
-                } while (--rows > 0);
-            }
-            if (rest == 0)
-                break;
-            src0 += CHROMA_TO_NEXT_MACROBLOCK;
-            src1 += CHROMA_TO_NEXT_MACROBLOCK;
-            rows = part->rest;
-            rest = 0;
+                src0 += stride;
+                src1 += stride;
+                ChromaRowPairs(src0, src1, sa, &pixels, &right);
+                sums = AddH(pixels, right);
+                QUAD(dst) = AveragePositiveH(QUAD(dst), ShiftRightH2(AddH(AddH(above, sums), twos)));
+                above = sums;
+                dst += 2 * stride;
+            } while (--rows > 0);
         }
+        if (rest == 0)
+            break;
+        src0 += CHROMA_TO_NEXT_MACROBLOCK;
+        src1 += CHROMA_TO_NEXT_MACROBLOCK;
+        rows = part->rest;
+        rest = 0;
     }
 }
 
+void BlendChromaBlockHalfBoth(MpegBlockPart* part)
+{
+    u128 twos = AddH(OnesH(), OnesH());
+    Shift sa = SetShift(part->offset);
+
+    BlendChromaComponentHalfBoth(part, 0, twos, sa);
+    BlendChromaComponentHalfBoth(part, 1, twos, sa);
+}
+
+// The low bytes of a row's 16 halfwords (lo, then hi) clamped to 0..255 as signed halfwords.
+static __inline__ u128 ClampRow(u128 lo, u128 hi, u128 max)
+{
+    return PackBytes(NonNegativeH(MinH(hi, max)), NonNegativeH(MinH(lo, max)));
+}
+
 // Writes a predicted macroblock plus its decoded residual to the picture: each pair of halfwords
-// summed in 16 bits and clamped to 0..255 as signed halfwords.
+// summed in 16 bits and clamped to 0..255 as signed halfwords. Four rows a pass, all read before
+// any is written (the compiler cannot move a load above a store that may write the same bytes),
+// so that some rows' arithmetic runs while others' loads complete.
 void AddAndClampMacroblock(u8* destination, const u8* prediction, const u8* residual)
 {
     u128 max = ShiftRightH8(AllBits());     // 255 in each halfword
     s32 i;
 
-    for (i = 0; i < MACROBLOCK_ROWS; i++) {
-        u128 lo = AddH(CONST_QUAD(prediction), CONST_QUAD(residual));
-        u128 hi = AddH(CONST_QUAD(prediction + 16), CONST_QUAD(residual + 16));
+    for (i = 0; i < MACROBLOCK_ROWS; i += 4) {
+        u128 lo0 = AddH(CONST_QUAD(prediction), CONST_QUAD(residual));
+        u128 hi0 = AddH(CONST_QUAD(prediction + 16), CONST_QUAD(residual + 16));
+        u128 lo1 = AddH(CONST_QUAD(prediction + 32), CONST_QUAD(residual + 32));
+        u128 hi1 = AddH(CONST_QUAD(prediction + 48), CONST_QUAD(residual + 48));
+        u128 lo2 = AddH(CONST_QUAD(prediction + 64), CONST_QUAD(residual + 64));
+        u128 hi2 = AddH(CONST_QUAD(prediction + 80), CONST_QUAD(residual + 80));
+        u128 lo3 = AddH(CONST_QUAD(prediction + 96), CONST_QUAD(residual + 96));
+        u128 hi3 = AddH(CONST_QUAD(prediction + 112), CONST_QUAD(residual + 112));
 
-        QUAD(destination) = PackBytes(NonNegativeH(MinH(hi, max)), NonNegativeH(MinH(lo, max)));
-        destination += 16;
-        prediction += 32;
-        residual += 32;
+        QUAD(destination) = ClampRow(lo0, hi0, max);
+        QUAD(destination + 16) = ClampRow(lo1, hi1, max);
+        QUAD(destination + 32) = ClampRow(lo2, hi2, max);
+        QUAD(destination + 48) = ClampRow(lo3, hi3, max);
+        destination += 64;
+        prediction += 128;
+        residual += 128;
     }
 }
 
 // Writes a macroblock's halfwords (an intra macroblock's decoded output, or a skipped one's
-// prediction) to the picture, clamped to 0..255 as signed halfwords.
+// prediction) to the picture, clamped to 0..255 as signed halfwords. Four rows a pass, all read
+// before any is written.
 void ClampMacroblock(u8* destination, const u8* buffer)
 {
     u128 max = ShiftRightH8(AllBits());     // 255 in each halfword
     s32 i;
 
-    for (i = 0; i < MACROBLOCK_ROWS; i++) {
-        u128 lo = CONST_QUAD(buffer);
-        u128 hi = CONST_QUAD(buffer + 16);
+    for (i = 0; i < MACROBLOCK_ROWS; i += 4) {
+        u128 lo0 = CONST_QUAD(buffer);
+        u128 hi0 = CONST_QUAD(buffer + 16);
+        u128 lo1 = CONST_QUAD(buffer + 32);
+        u128 hi1 = CONST_QUAD(buffer + 48);
+        u128 lo2 = CONST_QUAD(buffer + 64);
+        u128 hi2 = CONST_QUAD(buffer + 80);
+        u128 lo3 = CONST_QUAD(buffer + 96);
+        u128 hi3 = CONST_QUAD(buffer + 112);
 
-        QUAD(destination) = PackBytes(NonNegativeH(MinH(hi, max)), NonNegativeH(MinH(lo, max)));
-        destination += 16;
-        buffer += 32;
+        QUAD(destination) = ClampRow(lo0, hi0, max);
+        QUAD(destination + 16) = ClampRow(lo1, hi1, max);
+        QUAD(destination + 32) = ClampRow(lo2, hi2, max);
+        QUAD(destination + 48) = ClampRow(lo3, hi3, max);
+        destination += 64;
+        buffer += 128;
     }
 }

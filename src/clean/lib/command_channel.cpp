@@ -15,29 +15,60 @@
 #define DATA_CACHE_LINE_SIZE 64
 #define DATA_CACHE_LINE_SHIFT 6
 
-// cache 0x18 (DHWBIN, data cache hit writeback invalidate): if the line holding the address is
-// in the data cache, writes it back to memory when dirty and invalidates it; otherwise does
-// nothing (operation 0x18, as retail issues it). The memory clobber keeps the
-// compiler's own stores to the buffer before it.
-static __inline__ void WriteBackInvalidateDataLine(u32 address)
+// cache 0x18 (DHWBIN, data cache hit writeback invalidate): if the line holding the address
+// (plus a constant offset) is in the data cache, writes it back to memory when dirty and
+// invalidates it; otherwise does nothing (operation 0x18, as retail issues it). The memory
+// clobber keeps the compiler's own stores to the buffer before it.
+static __inline__ void WriteBackInvalidateDataLine(u32 address, s32 offset)
 {
-    __asm__ volatile("cache 0x18, 0(%0)" : : "r"(address) : "memory");
+    __asm__ volatile("cache 0x18, %1(%0)" : : "r"(address), "i"(offset) : "memory");
 }
 
 // Writes back and invalidates every data cache line that holds a byte of [data, data + size).
-// Nothing happens for a size of 0 or less. Retail processes the lines eight at a time after a
-// remainder; one line per pass is the same sequence of operations, a little slower.
+// Nothing happens for a size of 0 or less. Every cache operation has a sync right before and
+// after it. Groups of eight lines go first, one sync between two operations serving as both (as
+// in retail's groups of eight); the rest go one at a time. The usual buffer spans one to three
+// lines: the groups' code is placed after, out of its way.
 extern "C" void WriteBackDataCacheRange(void* data, s32 size)
 {
     if (size <= 0)
         return;
     u32 line = (u32)data & ~(DATA_CACHE_LINE_SIZE - 1);
-    u32 last = ((u32)data + size - 1) & ~(DATA_CACHE_LINE_SIZE - 1);
-    u32 count = ((last - line) >> DATA_CACHE_LINE_SHIFT) + 1;
+    u32 stop = (((u32)data + size - 1) & ~(DATA_CACHE_LINE_SIZE - 1)) + DATA_CACHE_LINE_SIZE;
+    u32 groups = (stop - line) & ~(8 * DATA_CACHE_LINE_SIZE - 1);
+    if (groups != 0)
+        goto groups;
+lines:
     do {
         Sync();
-        WriteBackInvalidateDataLine(line);
+        WriteBackInvalidateDataLine(line, 0);
         Sync();
         line += DATA_CACHE_LINE_SIZE;
-    } while (--count != 0);
+    } while (line != stop);
+    return;
+
+groups:
+    groups += line;
+    Sync();
+    do {
+        WriteBackInvalidateDataLine(line, 0);
+        Sync();
+        WriteBackInvalidateDataLine(line, DATA_CACHE_LINE_SIZE);
+        Sync();
+        WriteBackInvalidateDataLine(line, 2 * DATA_CACHE_LINE_SIZE);
+        Sync();
+        WriteBackInvalidateDataLine(line, 3 * DATA_CACHE_LINE_SIZE);
+        Sync();
+        WriteBackInvalidateDataLine(line, 4 * DATA_CACHE_LINE_SIZE);
+        Sync();
+        WriteBackInvalidateDataLine(line, 5 * DATA_CACHE_LINE_SIZE);
+        Sync();
+        WriteBackInvalidateDataLine(line, 6 * DATA_CACHE_LINE_SIZE);
+        Sync();
+        WriteBackInvalidateDataLine(line, 7 * DATA_CACHE_LINE_SIZE);
+        Sync();
+        line += 8 * DATA_CACHE_LINE_SIZE;
+    } while (line != groups);
+    if (line != stop)
+        goto lines;
 }
