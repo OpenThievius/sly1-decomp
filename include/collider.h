@@ -251,7 +251,7 @@ struct Collider : PlacedObject {
     u8 pad2EC[0x2F0 - 0x2EC];
     Mat3 inertia;           // 0x2F0: the inertia tensor (the prefix; ComputeColliderInverseInertia scales it)
     Mat3 invInertia;        // 0x320: its inverse (ComputeColliderInverseInertia)
-    Vec4 gravity;           // 0x350: the world's (+0x1EE0) at set-up
+    Vec4 gravity;           // 0x350: the acceleration StepCollider adds each step to a body with no parent unless gravity is off, limited by the anchor (a property the level can load or set, and scaled by SetTurningColliderGravityScale): the world's (+0x1EE0) at set-up (InitCollider), except the player's (0, 0, -1750) (InitPlayer) and class 0x3D's zero
     f32 pushFactor;         // 0x360: 1.0 in class 0x1F
     f32 dragFactor;         // 0x364: 1.0 in class 0x1F
     f32 mass;               // 0x368: the prefix's mass

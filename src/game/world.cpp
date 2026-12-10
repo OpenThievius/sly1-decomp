@@ -997,8 +997,9 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->stepClockNodes, 0xC);
     SetListLinkOffset(&self->listedAgents, offsetof(WorldListedAgent, listLink));
     SetListLinkOffset(&self->runningColorFades, 0x34);
-    // Defaults: gravity (lighter under the low-gravity code), the fill color, the sound bank,
-    // the timers and the world's value
+    // Defaults: gravity (lighter under the low-gravity code; InitCollider gives it to each collider,
+    // but the player sets his own, class 0x3D zeroes its own and the level can override any), the
+    // fill color, the sound bank, the timers and the world's value
     SetWorldGravityZ(self, (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) ? -900.0f : -1500.0f);
     self->fillRed = 0x10;
     self->fillGreen = 0x10;

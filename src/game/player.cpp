@@ -519,8 +519,9 @@ s32 D_002639BC = 0;
 
 // The player's init method (class 0x07), run when the object is created, after the turning
 // collider's set-up: no state, cane mode, sub-state or jump kind yet (-1), the five phase-sound
-// tables copied in, the bounds radius (15), the gravity (0, 0, -1750), the ledge hand offset, the
-// trail on, both fade scales at 1 and the stun never set.
+// tables copied in, the bounds radius (15), his own gravity (0, 0, -1750) in place of the world's
+// (-1500, or -900 under the low-gravity code; StartPlayer scales it to -2275 unless the level sets
+// his gravity), the ledge hand offset, the trail on, both fade scales at 1 and the stun never set.
 void InitPlayer(Player* self)
 {
     InitTurningCollider(self);
@@ -570,7 +571,8 @@ static inline void MarkAttackVolume(Collider* volume)
 // the animation blends (six-, eight- and three-entry), the pose sources and matrix attachments on
 // its rig object and parts, the cane trail and the attack blends, the on/off record and the table
 // objects, then enters the standing state, sets the camera height (75 below the position), the
-// gravity scale and mass, and marks its five attack volumes.
+// gravity scale (g_playerGravityScale, 1.3: gravity -2275 unless the level sets his gravity) and
+// then the mass itself, and marks its five attack volumes.
 void StartPlayer(Player* self)
 {
     StartTurningCollider(self);

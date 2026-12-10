@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0016F608	InitPlayer	slot 0 of class 0x07: runs the base set-up func_001C4458, stores -1 in the state words at 0x2220, 0x2228, 0x223C and 0x224C and copies four default quads into 0x2440..0x2480
+func_0016F608	InitPlayer	slot 0 of class 0x07: runs the base set-up func_001C4458, stores -1 in the state words at 0x2220, 0x2228, 0x223C and 0x224C, copies five default quads into 0x2440..0x2480 and sets the gravity at 0x350 to (0, 0, -1750) in place of the world's
 func_0016F7B0	LoadPlayer	slot 10 of class 0x07: runs LoadCollider, installs the table D_00262E40 with func_00124DF8, sets the two heading floats to -1 and stores itself in the singleton D_00262E10
 func_0016F810	StartPlayer	slot 16 of class 0x07: runs func_001C44F0, installs the table D_00263558, creates the records at 0x24FC, 0x2514 and 0x251C, sets up the animation cursor at 0x1520 and the six links through func_00139038
 func_0016FD70	ApplyPlayerDefaultSteering	the player's per-state steering for the states with no state-specific control (called from the default and state-9 branches): blends ramp profiles by speed and a curve of f634, applies forces and torques through AddColliderForce, SteerColliderTowardRotation and ApproachValueClampingVelocity, and turns toward a linked object

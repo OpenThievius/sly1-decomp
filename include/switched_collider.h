@@ -331,7 +331,7 @@ struct TurningCollider : SwitchedCollider {
     f32 turnRampTime;       // 0x6E8: the turn ramp's time, scaled by 1/sqrt of turnGain's scale
     u8 pad6EC[0x6F0 - 0x6EC];
     Vec4 headingWeightCurve; // 0x6F0
-    f32 gravityScale;       // 0x700
+    f32 gravityScale;       // 0x700: 1 at set-up; SetTurningColliderGravityScale multiplies gravity by its change (InitAgent stores 1.5 without one, so a guard keeps the world's unless its level sets a gravity scale). It also scales the rest and sink ramps. The player scales his fixed jump speeds, fall-speed cap and air steering by its square root, so it changes how fast he moves in the air, not how high he jumps, and divides his contact friction by it
     s32 sinkRamp[3];        // 0x704
     s32 restRamp[3];        // 0x710
     u8 pad71C[0x720 - 0x71C];

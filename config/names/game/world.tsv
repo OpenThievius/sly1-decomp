@@ -27,7 +27,7 @@ func_001DB4C8	InitWorldPools	slot of the world (class 0x6C): allocates its front
 func_001DB838	ResetWorldSubsystems	when its argument is nonzero, runs a series of subsystem reset functions and zeroes the globals D_00269C90, D_00262E10, D_00262C6C, D_00261990 and D_002640A4
 func_001DB928	ReadBufferedBlockHeader	reads two signed words from the stream, allocates front memory of the first one's size into D_00275718 and stores the words and a flag in D_00275720..D_00275728
 func_001DBA38	ReadBufferedBlockBody	when D_0027571C is set, aligns the stream (AlignBufferedStreamPosition 0x10) and reads D_00275720 bytes into the buffer D_00275718 (ReadBufferedStreamBytes)
-func_001DBA90	SetWorldGravityZ	stores the vector (0, 0, z) as the world's gravity at +0x1EE0; InitWorldPools calls it
+func_001DBA90	SetWorldGravityZ	stores the vector (0, 0, z) as the world's gravity at +0x1EE0; InitWorldPools, its only caller, gives -1500, or -900 with BUTTON_CODE_FLAG_LOW_GRAVITY
 func_001DBAC0	SetCachedVoiceParamBuiltin	the script built-in func_00104220 calls: passes its two arguments to SetCachedVoiceParam
 func_001DBAE0	GetCachedVoiceParamBuiltin	returns GetCachedVoiceParam of the index, for the script built-ins
 func_001DBB00	RefreshCachedVoiceParamBuiltin	calls RefreshCachedVoiceParam with its two arguments, for the script built-ins

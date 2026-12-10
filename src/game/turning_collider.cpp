@@ -792,8 +792,8 @@ void ScaleTurningColliderRamp(TurningCollider* self, f32 scale)
     self->turnRampTime *= 1.0f / Fpu::Sqrt(scale);
 }
 
-// Sets the gravity scale (at least 0.1), rescaling the collider's mass and gravity vector by
-// the change.
+// Sets the gravity scale (at least 0.1), multiplying the collider's gravity vector by the change
+// and dividing its mass by it, so its weight (mass times gravity) stays the same.
 void SetTurningColliderGravityScale(TurningCollider* self, f32 scale)
 {
     f32 clamped = TURNING_MIN_GRAVITY_SCALE;

@@ -1008,7 +1008,7 @@ D_002636C0	g_phaseSoundInitial2	record InitPlayer copies whole into phaseSoundSt
 D_002636D0	g_phaseSoundInitial3	record InitPlayer copies whole into phaseSoundStates[3]
 D_002636E0	g_phaseSoundInitial4	record InitPlayer copies whole into phaseSoundStates[4]
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
-D_00263700	g_playerGravityScale	passed to SetTurningColliderGravityScale in the player's start-up
+D_00263700	g_playerGravityScale	1.3: passed to SetTurningColliderGravityScale in the player's start-up, turning InitPlayer's gravity -1750 into -2275 unless the level sets his gravity; the fixed jump speeds, g_airFallSpeedLimit and g_airSteerSpeed go with its square root, so it sets how fast Sly moves in the air, not how high he jumps, and his contact friction is divided by it, which cancels his larger weight on the ground
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
 D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into the cane trail ring at 0x1520 (TrailRing::speedAlpha at +0x40, a new point's alpha over the trail's speed)
 D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into the cane trail ring (TrailRing::ageAlpha at +0x50, the alpha curve over a point's age)

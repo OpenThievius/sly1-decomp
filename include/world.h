@@ -174,7 +174,7 @@ struct World : BaseObject {
     s32 regroupCount;       // 0x1ED0: objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
     PlacedObject** regroupObjects; // 0x1ED4: 0x1000 bytes, the queue QueueObjectForRegroup appends to
     u8 pad1ED8[0x1EE0 - 0x1ED8];
-    Vec4 gravity;           // 0x1EE0: every 0x03 object's at set-up (InitCollider)
+    Vec4 gravity;           // 0x1EE0: (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each 0x03 object's at set-up (InitCollider), which the player replaces (InitPlayer), class 0x3D zeroes and the level's gravity property can override; and some effects' acceleration
     s32 scriptEntryCount;   // 0x1EF0: the number of f1EF4 entries
     WorldScriptEntry* scriptEntries; // 0x1EF4: 8-byte entries, a key and a value (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
     s32 scopeVariableId;    // 0x1EF8
