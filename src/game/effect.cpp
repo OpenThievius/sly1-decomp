@@ -198,7 +198,7 @@ extern Vec4 g_unitXQuad;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 

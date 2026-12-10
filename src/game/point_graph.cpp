@@ -92,8 +92,8 @@ struct __attribute__((aligned(16))) PartRequest {
     s32 group;              // 0x08: the part's, 0xD or 0xE while it fades
     u8 pad0C[4];
     Mat4A m;                // 0x10
-    f32 fade;               // 0x50
-    f32 fade2;              // 0x54
+    f32 outerFade;          // 0x50: as PartDrawRequest::outerFade
+    f32 alpha;              // 0x54: as PartDrawRequest::alpha
     u8 pad58[8];
     Vec4 at;                // 0x60
     PlacedObject* owner;    // 0x70
@@ -107,7 +107,7 @@ extern "C" void SyncDataCache(s32 a);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void MeasurePointGraphEdges(PointGraph* graph);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
@@ -185,16 +185,16 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             if (outside != 0) {
                 continue;
             }
-            if (!ComputeCameraDistanceFade(cam, toPart, &request.fade, radius, part->outerFadeDistance)) {
+            if (!ComputeCameraDistanceFade(cam, toPart, &request.outerFade, radius, part->outerFadeDistance)) {
                 continue;
             }
             if (part->nmorphs != 0) {
                 if (part->innerFadeDistance < part->outerFadeDistance) {
-                    if (!ComputeCameraDistanceFade(cam, toPart, &request.fade2, part->radius, part->innerFadeDistance)) {
-                        request.fade2 = 0.0f;
+                    if (!ComputeCameraDistanceFade(cam, toPart, &request.alpha, part->radius, part->innerFadeDistance)) {
+                        request.alpha = 0.0f;
                     }
                 } else {
-                    request.fade2 = 1.0f;
+                    request.alpha = 1.0f;
                 }
             }
             // The part's own fade: toward half until state->until, then back to full; the new value
@@ -209,8 +209,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                 state->fade = fade;
                 home->fade = fade;
             }
-            request.fade *= state->fade;
-            if (request.fade <= 0.0f) {
+            request.outerFade *= state->fade;
+            if (request.outerFade <= 0.0f) {
                 continue;
             }
             request.part = self->drawParts + (j + blockStart);
@@ -223,8 +223,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             }
             // A part fading out draws with the see-through groups.
             request.group = part->kind;
-            request.fade2 *= request.fade;
-            if (request.fade < 1.0f) {
+            request.alpha *= request.outerFade;
+            if (request.outerFade < 1.0f) {
                 switch (request.group) {
                 case 3:
                 case 4:

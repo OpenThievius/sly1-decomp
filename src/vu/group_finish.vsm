@@ -121,7 +121,7 @@ B_unEnd:
 ; tags: the first replaces the projection's tag at 0xC while frame 0 is clipped and the second
 ; after it; frames 0 and 2 gather the clipped outline and fan it under the third (frame 0) or
 ; the fourth quadword (frame 2). Between frames the strip's restart marks flip, and frame 2's
-; state packet has its word at +6.w scaled by the batch scale (TOP+9.x). The tag's y, z, w at
+; state packet has its word at +6.w scaled by the batch's alpha scale (TOP+9.x). The tag's y, z, w at
 ; 0xC are put back at the end.
 ; ---------------------------------------------------------------------------------------------
 g_unlitKind4BatchFinishProgram:
@@ -290,9 +290,9 @@ B_rrEnd:
 
 ; ---------------------------------------------------------------------------------------------
 ; B_ScaleBaseColors: each vertex's color (+1, integers) gets its rgb times the world value
-; (TOP+0xA.w) and its alpha times the batch scale (TOP+9.x), unless both are 1. Lit vertices
+; (TOP+0xA.w) and its alpha times the batch's alpha scale (TOP+9.x), unless both are 1. Lit vertices
 ; (stride 4) go four a turn while four or more are left, interleaving their four chains.
-; Leaves vf2 = (world, world, world, scale), as retail's code does (later programs read
+; Leaves vf2 = (world, world, world, alpha scale), as retail's code does (later programs read
 ; vf2.w). Uses vi1..vi3, vi10..vi12, vf2..vf4, vf20..vf22. Link vi15.
 ; ---------------------------------------------------------------------------------------------
 B_ScaleBaseColors:

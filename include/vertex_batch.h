@@ -19,7 +19,7 @@ struct VertexBatch {
     u8 pad000[0x40];        // 0x00: the transform SetVertexBatchTransform builds
     u8 rigidInverse[0x40];  // 0x40: its rigid inverse
     FogTermBytes fogTerms;  // 0x80: a copy of the camera's fog terms (+0x208)
-    f32 scale;              // 0x90: 1.0 at set-up
+    f32 alphaScale;         // 0x90: what the VU programs multiply each vertex's alpha by (TOP+9.x); 1.0 at set-up
     s32 lightingMode;       // 0x94: the header's lighting mode (PartHeaderBatch::mode): -1 unlit, 4 lights
                             // collected for the sphere (SelectVertexBatchLights)
     s32 f98;                // 0x98: DrawTrailRibbon

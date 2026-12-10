@@ -5,9 +5,10 @@
 ;
 ; Data memory of a batch, relative to TOP (docs/VU_MICROCODE.md, "Data memory"):
 ;   0..3    the batch's transform            4..7    its rigid inverse
-;   8       fog terms (x: 1.5 * 2^23 + 0, the integer base; y: fog scale; z: the largest w;
-;           w: the integer base of a vertex that needs clipping)
-;   9       scale, lighting mode (y), backface flag (z), light count
+;   8       fog terms (Camera::fogTerms: x: 2^23 plus the fog's constant term, the integer base;
+;           y: the fog's term in z / depth; z: the fog's near distance, the largest w the
+;           tails use; w: the integer base of a vertex that needs clipping)
+;   9       alpha scale, lighting mode (y), backface flag (z), light count
 ;   10      the world value (the object's position for the lights)
 ;   11      x: first vertex array, y: its end, z: bone matrices, w: weights / extra stream
 ;   12      w: the light accumulator array (one quadword a vertex)

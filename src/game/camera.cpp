@@ -58,11 +58,17 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // The projection matrix maps the view to the 640x224 frame buffer (US; PAL's is 256 lines), in
 // the 1/4096 units of BuildProjectionMatrix's scales [inference].
 #define CAMERA_PROJECTION_UNIT 4096.0f
-// The fog terms: a fog factor of 0..255 in 1/16 steps, biased by 2^23 so that the float's low
-// mantissa bits hold the integer, and a second term with an extra offset.
+// The fog terms (ComputeCameraFogTerms): the GS's fog factor (255: the primitive's own color, 0:
+// the fog color alone) sits at bits 4..11 of packed XYZF2's last word, so 255 is 4080; the terms
+// are biased by 2^23, so that the float's low mantissa bits hold that word; and the base of a
+// vertex the clipper redraws is 0x9000 above it, which sets the word's ADC bit (bit 15: the GS
+// draws no triangle at the vertex).
 #define CAMERA_FOG_SCALE 4080.0f
 #define CAMERA_FOG_INTEGER_BIAS 8388608.0f
 #define CAMERA_FOG_TERM_OFFSET 36864.0f
+// ComputeCameraDistanceFade: the band, in units the camera's rangeScale scales, over which a
+// thing fades out before its fade distance.
+#define CAMERA_FADE_BAND 400.0f
 // The defaults InitCamera sets: the horizontal over vertical field of view, near and far planes.
 #define CAMERA_DEFAULT_ASPECT 1.29870129f
 #define CAMERA_PAL_DEFAULT_ASPECT 1.36574075f
@@ -141,7 +147,7 @@ s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
 void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
 void RecordCameraTimestamp(Camera* self);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 
 // The defaults and tuning values of the camera.
 f32 g_cameraResetPosition[4] = { 0.0f, -2000.0f, 500.0f, 0.0f };
@@ -256,9 +262,13 @@ void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, 
     }
 }
 
-// Computes the four fog terms into out for a fog strength factor, fitting a reciprocal through
-// the near and far fog distances (from no fog at the near distance to the strength at the far
-// one); the values are biased for the GS's float-to-integer trick.
+// Computes the four fog terms into out for a factor of the camera's fog strength (1, or a model
+// part's fogStrength). The fog factor at view depth d is x + y * min(1, z / d) (the VU programs'
+// tails): a reciprocal of d / fogNear fitted through no fog (255, as 4080) at fogNear and
+// 1 - strength of it at fogFar, so nothing is fogged nearer than fogNear and the fog keeps
+// thickening past fogFar. x is the fit's constant term plus the 2^23 bias, y its term in
+// fogNear / d, z fogNear, w the clipper's base. A strength of 0 gives x = 4080 + 2^23, y = 0: no
+// fog at any depth.
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 {
     f32 strength = self->fogStrength * factor;
@@ -1079,19 +1089,21 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController*
     }
 }
 
-// Whether a point at offset d from the camera is within the fade distance x (scaled by the
-// camera's range scale) plus radius; if so, writes the fade: 1 up to 400 scaled units before that
-// distance, falling to 0 over them (on squared distances).
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x)
+// The draw distance and its fade: whether a thing at offset d from the camera, of the radius
+// given, is within distance (scaled by the camera's rangeScale) plus that radius; if not it
+// returns 0: the caller culls the thing, or for an inner fade sets that fade to 0. If so, it writes
+// the fade, the alpha factor the thing is drawn with: 1 up to CAMERA_FADE_BAND scaled units before
+// that distance, falling to 0 over them (on squared distances).
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance)
 {
     f32 scale = self->rangeScale;
     f32 dist2 = Vu0::ToFloat(Vu0::SelfDot(d));
-    f32 far = x * scale + radius;
+    f32 far = distance * scale + radius;
     f32 far2 = far * far;
     if (far2 < dist2) {
         return 0;
     }
-    f32 near = far - scale * 400.0f;
+    f32 near = far - scale * CAMERA_FADE_BAND;
     f32 near2 = near * near;
     if (near2 < dist2) {
         *fade = (far2 - dist2) / (far2 - near2);
@@ -1400,9 +1412,10 @@ void RecordCameraTimestamp(Camera* self) { self->swingStartTime = g_gameTime; }
 // negative, the sphere is inside every side plane.
 #define CAMERA_ALL_PLANES_INSIDE 0xF0
 
-// True when the sphere (center, radius) is inside all of the camera's side planes and its
-// distance fade (ComputeCameraDistanceFade, which also takes fadeParameter) is non-zero.
-s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeParameter)
+// True when the sphere (center, radius) is inside all of the camera's side planes and within
+// fadeDistance (scaled by the camera's rangeScale) plus its radius (ComputeCameraDistanceFade's
+// draw distance).
+s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistance)
 {
     Vec4 radiusVector;
     f32 fade;
@@ -1411,7 +1424,7 @@ s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeParamet
     u128 ones = Vu0::Ones();
     Vu0::Q(radiusVector) = Vu0::FromFloat(radius);
     if ((Vu0::PlaneSigns(Vu0::Q(self->planes[0]), Vu0::Q(self->planes[1]), Vu0::Q(self->planes[2]), offset, ones, Vu0::Q(radiusVector)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
-        inView = ComputeCameraDistanceFade(self, offset, &fade, radius, fadeParameter) != 0;
+        inView = ComputeCameraDistanceFade(self, offset, &fade, radius, fadeDistance) != 0;
     }
     return inView;
 }

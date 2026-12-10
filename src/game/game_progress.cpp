@@ -1562,7 +1562,7 @@ void AddGifImageTag(PacketWriter* self, s32 count)
     tag[1] = 0;
 }
 
-// Clears a vertex batch, sets its defaults (scale 1.0, no light selection, a copy of the camera's
+// Clears a vertex batch, sets its defaults (alpha scale 1.0, no light selection, a copy of the camera's
 // fog terms) and resets it with ResetVertexBatch.
 u8* InitVertexBatch(VertexBatch* batch)
 {
@@ -1574,7 +1574,7 @@ u8* InitVertexBatch(VertexBatch* batch)
     FillMemory(batch, 0, 0xB0);
     Camera* camera = g_camera;
     batch->f98 = 1;
-    batch->scale = 1.0f;
+    batch->alphaScale = 1.0f;
     batch->fogTerms = *(FogTermBytes*)camera->fogTerms;
     batch->flaggedLightCount = 0;
     batch->lightCount = 0;

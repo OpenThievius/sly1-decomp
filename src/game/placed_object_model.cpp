@@ -1559,8 +1559,8 @@ struct PartOwner { PartOwnerClass* cls; u8 pad4[0x410 - 4]; s32 usesLightCache; 
 struct PartDrawRequest {
     u8 pad0[0x10];
     Mat4A m;                // 0x10
-    f32 scale;              // 0x50: uploaded as the header's scale [inference]
-    f32 alpha;              // 0x54
+    f32 outerFade;          // 0x50: the request's outer fade (ScaledTransform::outerFade), the header's alphaScale
+    f32 alpha;              // 0x54: its inner fade (times the outer one), the morph targets' alpha
     u8 pad58[8];
     Quad16 center;          // 0x60
     PartOwner* owner;       // 0x70
@@ -1572,8 +1572,8 @@ struct PartHeaderBatch {
     Mat4A m;                // 0x00
     Mat4A inverse;          // 0x40: m's rigid inverse
     QuadP fog;              // 0x80
-    f32 scale;              // 0x90: the request's scale, at VertexBatch::scale's place in the same
-                            // header [inference]
+    f32 alphaScale;         // 0x90: the request's outerFade, at VertexBatch::alphaScale's place in the same
+                            // header: B_ScaleBaseColors multiplies each vertex's alpha by it
     s32 mode;               // 0x94
     s32 f98;                // 0x98
     s32 lightCount;         // 0x9C
@@ -1770,7 +1770,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);
     }
-    header.scale = self->scale;
+    header.alphaScale = self->outerFade;
     header.f98 = 1;
     if (part->flags & 4) {
         header.w.worldValue = 1.0f;

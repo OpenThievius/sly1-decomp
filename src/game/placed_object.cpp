@@ -1468,7 +1468,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 // was tried: an inline's by-value parameter, a reference to a temporary, a record, one variable
 // recomputed), and the maintainer allowed these two dead stores for this function on
 // 2026-11-12 (matching/AGENTS.md).
-s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 x);
+s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 distance);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
@@ -1492,9 +1492,10 @@ static inline void MulRotationRowsXW(Mat3* out, const Mat3& a, const Mat3& b)
 
 // PlacedObject's applyTransform method: draws the object and its placed children for the camera
 // with transform xf (null: the object's own frame). It gives up when the object is hidden (flags
-// bit 32), outside its visibility mask, or its bounding sphere is outside the camera planes; it
-// scales a copy of the transform by the far and near distance fades and the ramp node's level,
-// takes the parent's scale out and the matrix attachment in, draws, then recurses into children.
+// bit 32) or outside its visibility mask, and at fadeCullMode 2 when its bounding sphere is
+// outside the camera planes or beyond fadeDistanceFar; it scales a copy of the transform by the far
+// and near distance fades (at fadeCullMode 2) and the ramp node's level, takes the parent's scale
+// out and the matrix attachment in, draws, then recurses into children.
 void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf)
 {
     ScaledTransform faded;

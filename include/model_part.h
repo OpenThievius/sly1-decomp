@@ -79,18 +79,22 @@ struct ModelPart {
     f32 radius;             // 0x10
     s32 kind;               // 0x14: its draw request's kind (a byte of the stream); 2 once a sparkle holds it
     s32 lit;                // 0x18: set by the lit strip builder: DrawModelPart collects lights for it
-    f32 outerFadeDistance;  // 0x1C: the distance the request's outer fade works by (1e10 by default)
-    f32 innerFadeDistance;  // 0x20: the inner fade's, when the part has morph targets (2000; at most the outer)
+    f32 outerFadeDistance;  // 0x1C: its draw distance (1e10 by default): for an object of fadeCullMode 1
+                            //       and in a point graph, the part is culled beyond it (scaled by
+                            //       rangeScale, plus the part's radius) and its outerFade falls to 0
+                            //       over the last 400 scaled units (ComputeCameraDistanceFade)
+    f32 innerFadeDistance;  // 0x20: the same for its morph targets and their innerFade, when it has any
+                            //       (2000 by default; at most the outer)
     f32 dist;               // 0x24: the squared depth it is sorted at; FLT_MAX for its distance to the camera
     s32 skinned;            // 0x28: the model's first byte; set by the lit builder for a strip with bones
     u32 flags;              // 0x2C: 1 and 2 the range records' kinds that reach it; 4 puts 1 in the draw header's last word, not the world's value
     ModelPartFade* fade;    // 0x30: a fade by how squarely the camera sees it, or 0
     s32 cameraFacing;       // 0x34: nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
     CursorAnimator* animator; // 0x38: read with the part; slot 6 binds it to each strip, slot 4 adjusts the draw request
-    f32 fogStrength;        // 0x3C: the scale of the camera's fog strength (ComputeCameraFogTerms)
+    f32 fogStrength;        // 0x3C: the factor of the camera's fog strength for the part (ComputeCameraFogTerms)
     union {
-        QuadP fog;          // 0x40: the camera's fog terms for the part, copied whole into the draw's header
-        f32 fogTerms[4];    // 0x40: the same by term; [0] is the bias the strip builders add
+        QuadP fog;          // 0x40: the part's fog terms, computed when it is read, copied whole into the draw's header
+        f32 fogTerms[4];    // 0x40: the same by term; [0] is the base the strip builders add 0x7000 (0x8000 at a restart) to in each position's w
     };
     f32 radiusScale;        // 0x50: the scale of each strip's radius in the range records' test
     ModelLink* link;        // 0x54: its link record, or 0: a linked part's packets are called, not sent by reference

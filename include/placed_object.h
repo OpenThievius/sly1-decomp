@@ -154,8 +154,14 @@ struct PlacedObject : BaseObject {
     s32 linkGroupCount;     // 0x6C: the number of linkGroups (at most 4)
     FoundList* linkGroups[4]; // 0x70: the groups it is in (RegisterObjectGroup); each group merges its
                             // members' link lists (MergeObjectGroupMembers)
-    f32 fadeDistanceFar;    // 0x80: FLT_MAX at set-up
-    f32 fadeDistanceNear;   // 0x84: FLT_MAX at set-up
+    f32 fadeDistanceFar;    // 0x80: the object's draw distance at fadeCullMode 2: it is culled beyond it
+                            // (scaled by rangeScale, plus boundRadius) and its outerFade falls to 0 over the
+                            // last 400 scaled units (ApplyPlacedObjectTransform, ComputeCameraDistanceFade);
+                            // also a member within fadeDistanceFar + boundRadius (unscaled) and in the
+                            // camera's areas keeps its group running (UpdateGroupsNearCamera). FLT_MAX at
+                            // set-up, 1e10 when the data leaves it unset
+    f32 fadeDistanceNear;   // 0x84: the same for its innerFade (its parts' morph targets), which is 0
+                            // beyond it; FLT_MAX at set-up, 2000 (at most fadeDistanceFar) when unset
     s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
     FaceTreeNode* faceTree; // 0x8C: the face tree a point is tested against for being inside the object
                             // (TestPointAgainstObjectShape)
@@ -266,9 +272,14 @@ struct PlacedObject : BaseObject {
                             // and andi 3, the 32-bit extraction)
             u64 areaCullMode : 2; // the second; set-up: 0 with a parent, 2 without; at 1 a model part whose
                             // mask lacks a camera area bit is not drawn (QueuePlacedObjectModelParts)
-            u64 fadeCullMode : 2; // the third; at 1 each model part is culled by the camera planes and faded
-                            // by distance (QueuePlacedObjectModelParts); 2 with fadeDistanceFar read
-                            // (LoadObjectGroup)
+            u64 fadeCullMode : 2; // the third; at 1 each model part is culled by the camera planes and its
+                            // own draw distances and faded by distance (QueuePlacedObjectModelParts); at 2
+                            // the whole object is, by fadeDistanceFar and fadeDistanceNear
+                            // (ApplyPlacedObjectTransform). LoadPlacedObject reads it from the data;
+                            // ReparentPlacedObject sets 2 on a root unless it is 1, and 0 on a child
+                            // unless it is 2 with a fadeDistanceFar other than 1e10; InitEffectOwner
+                            // sets 2, and LoadObjectGroup sets 2 when its override byte is 2, with
+                            // fadeDistanceFar
             u32 followState : 2; // a pose follow state (ComputeObjectSteeringHeading): 1 once the object is close
                             // and slow, 0 again when it is far or fast (an int field as visibilityMaskMode:
                             // read as ld, dsll 2, dsra32, andi 3; stored as the doubleword's ld, and, or, sd)
@@ -333,7 +344,8 @@ enum PlacedGroupMode {
 // tested against the camera's areas).
 #define PLACED_FLAG_AREA_CULL_MODE_MASK (3ULL << 26)
 #define PLACED_FLAG_AREA_CULL_BY_MASK (2ULL << 26)
-// The fadeCullMode bit-field (bits 28-29) as a mask, and its mode 2 (fadeDistanceFar is read).
+// The fadeCullMode bit-field (bits 28-29) as a mask, and its mode 2 (the object as a whole is
+// culled and faded by fadeDistanceFar).
 #define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
 #define PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE (2ULL << 28)
 

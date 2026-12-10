@@ -90,14 +90,17 @@ struct Camera : BaseObject {
     f32 nearClearance;      // 0x1EC: the radius the near plane's corners need
     f32 projectionScaleX;   // 0x1F0: ProjectPointToCamera divides the screen x by it
     f32 projectionScaleY;   // 0x1F4: and the screen y
-    f32 fogNear;            // 0x1F8: the distance fog starts
-    f32 fogFar;             // 0x1FC: the distance the fog is full
-    f32 fogStrength;        // 0x200: how strong the fog is at fogFar
+    f32 fogNear;            // 0x1F8: the view depth up to which nothing is fogged (ComputeCameraFogTerms)
+    f32 fogFar;             // 0x1FC: the depth at which the fog reaches fogStrength; it keeps
+                            //       thickening past it
+    f32 fogStrength;        // 0x200: the fog color's share at fogFar (0: no fog, 1: the fog color
+                            //       alone); a model part's fogStrength scales it
     union {
         u32 fogColorBits;   // 0x204: the word BuildAnimRecordGifPackets writes to GIF register 0x3D (FOGCOL)
         Rgba4 fogColor;     // 0x204
     };
-    f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength 1
+    f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength factor 1, the VU
+                            //       programs' TOP+8 for a vertex batch (docs/VU_MICROCODE.md)
 
     f32 swingStartTime;     // 0x218: the game time the view swing started
     s32 areaMask;           // 0x21C: the mask looked up at the camera's position

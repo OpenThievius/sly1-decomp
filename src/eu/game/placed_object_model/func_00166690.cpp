@@ -80,7 +80,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);
     }
-    header.scale = self->scale;
+    header.alphaScale = self->outerFade;
     header.f98 = 1;
     if (part->flags & 4) {
         header.w.worldValue = 1.0f;

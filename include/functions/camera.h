@@ -68,7 +68,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
 void PushCameraController(Camera* self, s32 key, CameraController* controller, void* target, void* argument);
 void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController* controller, void* target, void* argument);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
+s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angle, f32* dist, f32* height);
 void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
 void RequestCameraSnap(Camera* self, f32* src);
@@ -86,6 +86,6 @@ s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
 void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
 void RecordCameraTimestamp(Camera* self);
-s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeParameter);
+s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistance);
 
 #endif

@@ -1460,18 +1460,18 @@ ScriptValue RequestScriptPlainCameraSnap(Camera* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Script call: tests a sphere (a point vector, a radius and a second float) against the camera's
-// view planes and gives back a boolean script value (IsSphereInCameraView).
+// Script call: tests a sphere (a point vector, a radius and a fade distance) against the camera's
+// view planes and its draw distance, and gives back a boolean script value (IsSphereInCameraView).
 ScriptValue TestScriptSphereInCameraView(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
     Vec4 center;
     f32 radius;
-    f32 margin;
+    f32 fadeDistance;
     kinds = g_testScriptSphereInCameraViewArgKinds.kinds;
-    result = StoreScriptArgumentsVa(3, args, &kinds, &center, &radius, &margin);
-    SetScriptValueBool(&result, IsSphereInCameraView(obj, &center, radius, margin));
+    result = StoreScriptArgumentsVa(3, args, &kinds, &center, &radius, &fadeDistance);
+    SetScriptValueBool(&result, IsSphereInCameraView(obj, &center, radius, fadeDistance));
     return result;
 }
 
