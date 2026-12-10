@@ -2,7 +2,8 @@
 #include "object_finder.h"
 #include "pal_language.h"
 // Resumes the game at the saved level (ResumeAtSavedLevel in game_progress.cpp). PAL's fallback
-// key is the one of the language being played among the title's 0x20-byte keys, not the first one.
+// key is the one of the language being played among the front-end level's 0x20-byte keys, not the
+// first one.
 
 void ResumeAtSavedLevel(void)
 {

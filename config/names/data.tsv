@@ -949,8 +949,8 @@ D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList remov
 D_00262718	g_partHolderLinks	nine-entry link table func_0016AA18 (PartHolderObject) installs through func_00124DF8
 D_00262788	g_hideoutLinks	0x12-entry link table func_0016AED8 (Hideout) installs through func_00124DF8
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys (state-walker key walked to and targeted) SetupHideoutChoices and ConfirmHideoutChoice index by walkerChoice
-D_00262890	g_hideoutChoiceSounds	the six ChoiceSound requests (0x20 bytes each) SetHideoutChoice and DrawMovieSelector index by choice
-D_00262950	g_defaultHideoutChoiceSound	the ChoiceSound SetHideoutChoice and DrawMovieSelector use when there is no choice
+D_00262890	g_hideoutChoiceSounds	the six ChoiceSound requests (0x20 bytes each) SetHideoutChoice and DrawMovieSelector index by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetLoadedKeyRecord
+D_00262950	g_defaultHideoutChoiceSound	the ChoiceSound SetHideoutChoice and DrawMovieSelector use when there is no choice; PAL has none (its SetHideoutChoice passes the literal id 5 to GetLoadedKeyRecord)
 D_00262970	g_hideoutChoiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
 D_00262988	g_hideoutCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitHideoutCaption stores as its frame
 D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
@@ -1214,7 +1214,7 @@ D_00269984	g_showSaveAndQuit	whether the pause menu labels its quit choice with 
 D_00269988	g_resumePromptSource	pointer InitPromptElement and UpdatePromptElement test: when it is set and the float at its +0xC is nonzero the prompt offers "Resume Game" rather than "New Game" (g_promptTexts); retail's .data holds 0 and nothing writes it
 D_0026998C	g_cardSlotInAction	the card slot UpdatePauseMenu sets when a slot is confirmed on pages 11 and 16 (before page 0x12) and clears when the background job of page 19 finishes
 D_00269990	g_backgroundJob	the one BackgroundJob record: func_0018B5C0 sets it up, func_0018B670 starts a job on it and func_0018B770 asks whether its thread still runs; the memory-card code is its only user
-D_002699A4	g_heapStart	InitHeap-style func_0018D430 sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
+D_002699A4	g_heapStart	InitHeap (func_0018D430) sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	func_0018D430 sets it to 0x2000000 and copies it into the heap's back pointer D_002C2A20 and D_002C2A24
 D_002699B0	g_contactListObjectLinks	the one ObjectLink of class 0x3C (kind 2, id 0x317, stored at +0x6B0) that LoadContactListObject resolves with ResolveObjectLinks
 D_002699BC	g_movieFrameLookahead	the time (0.5) ComputeObjectFrameAtTime evaluates the movie object's frame at, also the upper limit via <? remain (480, 526)
@@ -2159,7 +2159,7 @@ D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 
 D_eu_00263558	g_fontEscapeWideKeys	PAL only: the 16-bit full-width digits 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14 right after g_fontEscapeKeys "02134", their wide forms; FindFontByKeyChar matches a key against either form, and the pause menu's text scan takes '&' followed by either form of key 1 as an escape
 D_eu_002636D8	g_languageIds	PAL only: the game's language ids of the languages offered (0, 1, 3, 4, ...): the language page lists them, SelectLanguage and SelectLanguageFromSystem store the index of the matching one in g_languageIndex
 D_eu_002636EC	g_languageCount	PAL only: how many languages are offered (5): the language page lists that many of g_languageIds, the prompt and the warp menu offer the language choice (Triangle) only when it is 2 or more, and InitMoviePlayback sets up the audio stream of each language's channel (1 to it) besides the common one (0)
-D_eu_00263710	g_languageIndex	PAL only: the index in g_languageIds of the language being played, set by SelectLanguage and SelectLanguageFromSystem and cleared by ResetGameSession; it picks the title's, the hideout's and each level's key, the movie audio channel (it plus 1) and the language page's cursor
+D_eu_00263710	g_languageIndex	PAL only: the index in g_languageIds of the language being played, set by SelectLanguage and SelectLanguageFromSystem and cleared by ResetGameSession; it picks the front-end level's, the hideout's and each level's key, the movie audio channel (it plus 1) and the language page's cursor
 D_eu_0026B308	g_choiceTextIds	PAL only: by pause menu choice, a count and two text ids (MenuChoiceTexts): GetMenuChoiceLabel returns the text of the first, of one of the two by the setting the choice shows, or for a count of 0 the save slot's summary; PAL's version of US's g_choiceTextSets
 D_eu_0026B510	g_languageMenuItems	PAL only: the item list (8 entries) of page 0x21 of g_pauseMenuPages, the language page: PAL's BuildPauseMenuPage (0x1943D8) writes one choice per language on offer, then Back
 D_eu_0026B530	g_wideSaveSlotLabels	PAL only: a 0x100-character 16-bit buffer per save slot that GetMenuChoiceLabel fills with the slot's summary (FormatGameSummary) and returns; PAL's version of US's g_saveSlotLabel0 to 2

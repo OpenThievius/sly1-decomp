@@ -21,8 +21,8 @@ void StartLevelExitFinish(LevelExit* self)
             SetLevelExitState(self, LEVEL_EXIT_STATE_STARTED_INSIDE);
             return;
         }
-        // Otherwise play the exit's animations and time the fade (unless the active switched
-        // collider is a turret, its target camera controllers are removed).
+        // Otherwise play the exit's animations and time the fade, first removing the camera's own
+        // target-controller entries unless the active switched collider is a turret.
         if (player == 0 || IsObjectOfKind(player, CLASS_TURRET) == 0) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
         }

@@ -278,8 +278,9 @@ struct PlacedObject : BaseObject {
                             // (ApplyPlacedObjectTransform). LoadPlacedObject reads it from the data;
                             // ReparentPlacedObject sets 2 on a root unless it is 1, and 0 on a child
                             // unless it is 2 with a fadeDistanceFar other than 1e10; InitEffectOwner
-                            // sets 2, and LoadObjectGroup sets 2 when its override byte is 2, with
-                            // fadeDistanceFar
+                            // and ResetFirstListedObject set 2, CopyWorldListedObject sets 0 for a
+                            // spawner with feeders, and LoadObjectGroup sets 2 when its override byte
+                            // is 2, with fadeDistanceFar
             u32 followState : 2; // a pose follow state (ComputeObjectSteeringHeading): 1 once the object is close
                             // and slow, 0 again when it is far or fast (an int field as visibilityMaskMode:
                             // read as ld, dsll 2, dsra32, andi 3; stored as the doubleword's ld, and, or, sd)

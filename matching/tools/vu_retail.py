@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Retail's VU microprograms beside ours: a disassembler of retail's `.vutext` section and a
-simulator of VU0 and VU1 (docs/VU_MICROCODE.md), on tools/vu.py's instruction set and assembler.
+simulator of VU0 and VU1 (matching/docs/VU_RETAIL.md, "The simulator"), on tools/vu.py's
+instruction set and assembler.
 
     python3 matching/tools/vu_retail.py roundtrip [--version us]  # decode and re-encode every pair of .vutext
     python3 matching/tools/vu_retail.py disasm [--version us]     # retail's section as source, matching/build/us/vu/ only
@@ -2585,7 +2586,7 @@ def _offset_ranges(values, limit=12):
 
 
 class Findings:
-    """What the programs do that the simulator's order hides (docs/VU_MICROCODE.md, "Checking a
+    """What the programs do that the simulator's order hides (matching/docs/VU_RETAIL.md, "Checking a
     rewrite"): per entry, the data memory ours writes, or reads before writing, that retail's
     run of the same program on the same input does not (on the hardware the VIF fills the other
     buffer while a program runs), and the hazards each side's runs record (VU.hazard)."""
