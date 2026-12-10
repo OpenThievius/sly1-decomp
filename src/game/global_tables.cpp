@@ -159,7 +159,7 @@ extern const ClassDescriptor<72> g_modelPartColliderClass;
 extern const ClassDescriptor<48> g_idLinkedObjectClass;
 extern const ClassDescriptor<48> g_warpPageClass;
 extern const ClassDescriptor<48> g_partHolderObjectClass;
-extern const ClassDescriptor<48> g_currentPlacedObjectClass;
+extern const ClassDescriptor<48> g_hideoutClass;
 extern const ClassDescriptor<48> g_codeChecksumClass;
 extern const ClassDescriptor<28> g_worldClass;
 extern const ClassDescriptor<28> g_cameraClass;
@@ -460,7 +460,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_idLinkedObjectClass,
     &g_warpPageClass,
     &g_chickenHuntManagerClass,
-    &g_currentPlacedObjectClass,
+    &g_hideoutClass,
     &g_partHolderObjectClass,
     &g_codeChecksumClass,
     &g_worldClass,
@@ -648,7 +648,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_copiedTextCaption,
     (void*)&g_hintGlyphElement,
     (void*)&g_mapScreenList,
-    (void*)&g_selectionCaption,
+    (void*)&g_hideoutCaption,
     (void*)&g_movieSelector,
     (void*)&g_pauseMenuElement,
     (void*)&g_leftArcElement,

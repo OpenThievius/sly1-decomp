@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The hideout's choice screen (SetupCurrentObjectChoices in selection_menus.cpp). PAL: the last
+// The hideout's choices (SetupHideoutChoices in selection_menus.cpp). PAL: the last
 // choice open counts down while the episode before it lacks EPISODE_FLAG_BOSS_BEATEN and its own
 // lacks EPISODE_FLAG_VISITED (US looks one episode lower), the start choice falls back one
 // episode at most, and Murray's walkers always stand at Bentley's choice.
-void SetupCurrentObjectChoices(CurrentPlacedObject* self)
+void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
@@ -57,18 +57,18 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         startChoice = last;
         if ((g_saveData->episodes[last].flags & EPISODE_FLAG_VISITED) == 0) startChoice = last - 1;
     }
-    SetCurrentObjectChoice(self, startChoice, CHOICE_KEY_WALK);
+    SetHideoutChoice(self, startChoice, CHOICE_KEY_WALK);
     // Walkers 2 and 3 (Murray) stand at Bentley's choice.
     if (self->walkers[2].walker || self->walkers[3].walker) {
         self->walkerChoice = CHOICE_MOVIES;
         if (self->walkers[2].walker) {
-            s32 key = g_choiceKeys[self->walkerChoice].walkerKey;
+            s32 key = g_hideoutChoiceKeys[self->walkerChoice].walkerKey;
             TeleportStateWalker(self->walkers[2].walker, key);
         }
         if (self->walkers[3].walker) {
-            s32 key = g_choiceKeys[self->walkerChoice].walkerKey;
+            s32 key = g_hideoutChoiceKeys[self->walkerChoice].walkerKey;
             TeleportStateWalker(self->walkers[3].walker, key);
         }
     }
-    PushStackElement(&g_elementStack, &g_selectionCaption);
+    PushStackElement(&g_elementStack, &g_hideoutCaption);
 }

@@ -4361,7 +4361,7 @@ extern const PropertyEntry g_chickenHuntManagerProperties[149] = {
     PROP(0x446, 1071), PROP(0x447, 1072), PROP(0x448, 1073), PROP(0x449, 1074),
     PROP(0x44A, 1075),
 };
-extern const PropertyEntry g_currentPlacedObjectProperties[127] = {
+extern const PropertyEntry g_hideoutProperties[127] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4899,7 +4899,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 127, g_stateWalkerObjectProperties }, { 130, g_stateWalkerGroupProperties }, { 135, g_chainLinkProperties }, { 160, g_pairControllerProperties },
     { 128, g_scalingVolumeProperties }, { 127, g_textureRenderObjectProperties }, { 130, g_stateResetObjectProperties }, { 163, g_onOffObjectProperties },
     { 136, g_entryTableObjectProperties }, { 140, g_stepSequenceProperties }, { 139, g_idLinkedObjectProperties }, { 127, g_warpPageProperties },
-    { 149, g_chickenHuntManagerProperties }, { 127, g_currentPlacedObjectProperties }, { 127, g_partHolderObjectProperties }, { 127, g_codeChecksumProperties },
+    { 149, g_chickenHuntManagerProperties }, { 127, g_hideoutProperties }, { 127, g_partHolderObjectProperties }, { 127, g_codeChecksumProperties },
     { 81, g_worldProperties }, { 39, g_cameraProperties }, { 21, g_pathCurveObjectProperties }, { 28, g_targetCurveProperties },
     { 30, g_targetVectorProperties }, { 28, g_railProperties }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
     { 35, g_arrivalPointProperties }, { 28, g_aimSpotProperties }, { 35, g_hookSpotProperties }, { 25, g_memberObjectProperties },

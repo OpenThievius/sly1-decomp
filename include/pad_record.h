@@ -76,7 +76,7 @@ struct PadRecord {
     s32 slot;               // 0x08: InitPadRecord, UpdatePadConnection, PollPadInput
     u8* buffer;             // 0x0C: the 64-byte aligned buffer InitPadRecord gives the pad library
     s32 deviceType;         // 0x10: InitPadRecord, PollPadInput
-    s32 connectionMode;     // 0x14: HandleSelectionCaptionInput, HandleMovieSelectorInput, StartPadRecordPattern, UpdateElementStack, HandleWarpMenuInput
+    s32 connectionMode;     // 0x14: HandleHideoutCaptionInput, HandleMovieSelectorInput, StartPadRecordPattern, UpdateElementStack, HandleWarpMenuInput
     s32 connectionStep;     // 0x18: PollPadInput, StartPadRecordPattern, GetPadButtonAnalog
     f32 connectionChangeTime; // 0x1C: InitPadRecord, UpdatePadConnection
     union {

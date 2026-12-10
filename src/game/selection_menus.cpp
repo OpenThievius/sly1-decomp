@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x16AA18 to 0x16C470: the current object's choices, the selection caption and the grid
+// From 0x16AA18 to 0x16C470: the hideout's choices, the hideout caption and Bentley's movie
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initializer builds. Its name is ours, after that role.
 #include "common.h"
@@ -15,7 +15,7 @@
 #include "listed_collision_part.h"
 #include "path_curve_object.h"
 #include "point_object.h"
-#include "current_placed_object.h"
+#include "hideout.h"
 #include "part_holder_object.h"
 #include "list_iter.h"
 #include "screen_element.h"
@@ -63,12 +63,12 @@
 #define PART_HOLDER_EPISODE_COUNT 5
 #define PART_HOLDER_BOSS_PART 8
 #define PART_SLOT_TURN_ON 6
-// The object whose camera the open selection caption pushes back [inference: the hideout view].
-#define SELECTION_CAMERA_OBJECT_ID 0x4FD
-#define SELECTION_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
+// The object whose camera the open hideout caption pushes back [inference: the hideout view].
+#define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
+#define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
 #define PAD_CONNECTION_NONE 1                   // pad->connectionMode with no pad [inference]
 #define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
-#define SELECTION_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
+#define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
 #define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \
     (PAD_BUTTON_START | PAD_BUTTON_SELECT | PAD_BUTTON_SQUARE | PAD_BUTTON_CIRCLE | PAD_BUTTON_TRIANGLE)
 #define SOUND_EFFECT_MENU_MOVE 0x79             // the cursor moves (as pad_input.cpp's)
@@ -81,7 +81,7 @@
 #define MOVIE_GRID_COLUMN_GAP 18.0f             // between the grid's cells
 #define MOVIE_GRID_ROW_GAP 12.0f
 
-// The state-walker keys of each choice (g_choiceKeys): the one walked to, the one targeted,
+// The state-walker keys of each choice (g_hideoutChoiceKeys): the one walked to, the one targeted,
 // indexed by keyIndex.
 union ChoiceKeys {
     struct { s32 walkerKey; s32 targetKey; };
@@ -89,11 +89,11 @@ union ChoiceKeys {
 };
 
 extern s32 g_previousEpisodeIndex;
-extern s32 g_currentPlacedObject;
-extern ChoiceKeys g_choiceKeys[6];
-extern f32 g_choiceSoundGap;
+extern s32 g_hideout;
+extern ChoiceKeys g_hideoutChoiceKeys[6];
+extern f32 g_hideoutChoiceSoundGap;
 extern s32 g_streamVoiceActive;
-extern BuiltFrameStyle g_selectionCaptionFrame;
+extern BuiltFrameStyle g_hideoutCaptionFrame;
 extern BuiltFrameStyle g_movieSelectorFrame;
 extern s32 g_letterboxMode;
 
@@ -101,10 +101,10 @@ extern "C" f32 Sine(f32 x);
 void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 
 // This file's functions.
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex);
-void ShowCurrentObjectCaptions(CurrentPlacedObject* self);
-void ConfirmCurrentObjectChoice(CurrentPlacedObject* self);
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
+void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex);
+void ShowHideoutCaptions(Hideout* self);
+void ConfirmHideoutChoice(Hideout* self);
+void MoveHideoutChoice(Hideout* self, PadRecord* pad);
 
 // Fades a color by a blend: scales its alpha, byte 3 of its RGBA bytes.
 inline void FadeColorAlpha(void* rgba, f32 blend)
@@ -162,12 +162,12 @@ void CallFlaggedParts(PartHolderObject* self)
     }
 }
 
-// The hideout's choice screen, queued by BecomeCurrentObject: creates the state walkers of the
+// The hideout's choice screen, queued by StartHideout: creates the state walkers of the
 // four walker slots that have a graph, finds the last episode offered from the save, shows the
 // objects of the episodes already entered, picks the first step sequence whose condition holds as
 // pending, and selects the starting choice; then stands walkers 2 and 3 at Murray's choice and
-// pushes the selection caption.
-void SetupCurrentObjectChoices(CurrentPlacedObject* self)
+// pushes the hideout caption.
+void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
@@ -231,7 +231,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             }
         }
     }
-    SetCurrentObjectChoice(self, startChoice, CHOICE_KEY_WALK);
+    SetHideoutChoice(self, startChoice, CHOICE_KEY_WALK);
     // Walkers 2 and 3 (Murray) stand at the last choice, or at Bentley's once the last episode is
     // open and its boss two episodes back beaten or itself entered.
     if (self->walkers[2].walker || self->walkers[3].walker) {
@@ -243,33 +243,33 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             else if (g_saveData->episodes[5].flags & EPISODE_FLAG_VISITED) self->walkerChoice = CHOICE_MOVIES;
             else self->walkerChoice = startChoice;
         }
-        if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_choiceKeys[self->walkerChoice].walkerKey);
-        if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_choiceKeys[self->walkerChoice].walkerKey);
+        if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_hideoutChoiceKeys[self->walkerChoice].walkerKey);
+        if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_hideoutChoiceKeys[self->walkerChoice].walkerKey);
     }
-    PushStackElement(&g_elementStack, &g_selectionCaption);
+    PushStackElement(&g_elementStack, &g_hideoutCaption);
 }
 
-// Slot 16 of the hideout's current object (class 0x69), after loading: starts the placed object,
+// Slot 16 of the hideout (class 0x69), after loading: starts the placed object,
 // sets the two-bit field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning
-// is not known), makes it the global current object, puts the element stack in the selection
+// is not known), records it in g_hideout, puts the element stack in its hideout
 // state (also the state it resumes), resolves its links and queues the setup of its choices.
-void BecomeCurrentObject(CurrentPlacedObject* self)
+void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    g_currentPlacedObject = (s32)self;
-    g_elementStack.resumeState = ELEMENT_STACK_SELECTION;
-    SetElementStackState(&g_elementStack, ELEMENT_STACK_SELECTION);
-    ResolveObjectLinks(self, 0x12, g_currentPlacedObjectLinks);
+    g_hideout = (s32)self;
+    g_elementStack.resumeState = ELEMENT_STACK_HIDEOUT;
+    SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
+    ResolveObjectLinks(self, 0x12, g_hideoutLinks);
     self->choice = CHOICE_NONE;
-    AppendQueuedCall(self->world, (void*)SetupCurrentObjectChoices, self, 0, 0);
+    AppendQueuedCall(self->world, (void*)SetupHideoutChoices, self, 0, 0);
 }
 
-// Updates the two captions for the current choice, every frame of the selection caption's input:
+// Updates the two captions for the current choice, every frame of the hideout caption's input:
 // the copied text caption shows a name once walker 0 has arrived ("Bentley" for the movies,
 // the episode's counts for one entered, "Murray" for Murray's choice, otherwise empty), and the
-// selection caption shows "Press X to Start Mission!" for an episode not yet entered, or is hidden.
-void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
+// hideout caption shows "Press X to Start Mission!" for an episode not yet entered, or is hidden.
+void ShowHideoutCaptions(Hideout* self)
 {
     s32 canStart = 0;
     StateWalker* walker = self->walkers[0].walker;
@@ -297,16 +297,16 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
-        g_selectionCaption.vt->setText(&g_selectionCaption, "Press &2X&. to Start Mission!");
-        g_selectionCaption.vt->show(&g_selectionCaption);
+        g_hideoutCaption.vt->setText(&g_hideoutCaption, "Press &2X&. to Start Mission!");
+        g_hideoutCaption.vt->show(&g_hideoutCaption);
     } else {
-        g_selectionCaption.vt->hide(&g_selectionCaption);
+        g_hideoutCaption.vt->hide(&g_hideoutCaption);
     }
 }
 
 // Moves the choice one step left or right with the pad's horizontal step; at an end it wraps
 // around only when every choice is open (lastChoice is the last episode), otherwise it stays.
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
+void MoveHideoutChoice(Hideout* self, PadRecord* pad)
 {
     s32 choice = self->choice;
     f32 direction = (f32)GetPadHorizontalStep(pad);
@@ -326,15 +326,15 @@ void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
             choice++;
         }
     }
-    SetCurrentObjectChoice(self, choice, CHOICE_KEY_WALK);
+    SetHideoutChoice(self, choice, CHOICE_KEY_WALK);
 }
 
-// Confirms the current choice (Cross or Select on the selection caption). An episode not yet
+// Confirms the current choice (Cross or Select on the hideout caption). An episode not yet
 // entered, other than Murray's: unlocks its movie, plays its animation, and unless that animation
 // carries a scripted event, fades to its first level (when it has one) and pops the caption.
 // Murray's choice sends walker 3 to its target and stops there; every other choice then moves
 // walker 0 to the choice's confirmed key.
-void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
+void ConfirmHideoutChoice(Hideout* self)
 {
     s32 walkToConfirmed = 1;
     s32 choice = self->choice;
@@ -371,21 +371,21 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
             StateWalker* murrayWalker = self->walkers[3].walker;
             walkToConfirmed = 0;
             if (murrayWalker != 0) {
-                SetStateWalkerTarget(murrayWalker, g_choiceKeys[choice].targetKey);
+                SetStateWalkerTarget(murrayWalker, g_hideoutChoiceKeys[choice].targetKey);
             }
         }
     }
     if (walkToConfirmed) {
-        SetCurrentObjectChoice(self, self->choice, CHOICE_KEY_CONFIRMED);
+        SetHideoutChoice(self, self->choice, CHOICE_KEY_CONFIRMED);
     }
 }
 
 // Selects a choice and key index (nothing if both are unchanged): plays a voice line for an
 // episode other than Murray's (a one-time line once it is entered, else the episode's own line,
-// no sooner than g_choiceSoundGap seconds after the last), sends walker 0 to that key of the
+// no sooner than g_hideoutChoiceSoundGap seconds after the last), sends walker 0 to that key of the
 // choice (teleporting it there first when no choice was set yet), and records the choice and
 // the time.
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
+void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 {
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode.
@@ -394,13 +394,13 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
-                line = &g_defaultChoiceSound;
+                line = &g_defaultHideoutChoiceSound;
             }
         } else {
             f32 now = g_gameClock.time;
-            if (g_choiceSoundGap <= now - g_selectionCaption.lastAt) {
-                g_selectionCaption.lastAt = now;
-                line = &g_choiceSounds[choice];
+            if (g_hideoutChoiceSoundGap <= now - g_hideoutCaption.lastAt) {
+                g_hideoutCaption.lastAt = now;
+                line = &g_hideoutChoiceSounds[choice];
             }
         }
         if (line) {
@@ -413,11 +413,11 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
     if (walker) {
         if (self->choice == CHOICE_NONE) {
             if (choice != CHOICE_MOVIES) {
-                TeleportStateWalker(walker, g_choiceKeys[choice].targetKey);
-                SetStateWalkerTarget(self->walkers[0].walker, g_choiceKeys[choice].walkerKey);
+                TeleportStateWalker(walker, g_hideoutChoiceKeys[choice].targetKey);
+                SetStateWalkerTarget(self->walkers[0].walker, g_hideoutChoiceKeys[choice].walkerKey);
             }
         } else {
-            SetStateWalkerTarget(walker, g_choiceKeys[choice].keys[keyIndex]);
+            SetStateWalkerTarget(walker, g_hideoutChoiceKeys[choice].keys[keyIndex]);
         }
     }
     self->choice = choice;
@@ -425,47 +425,47 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
     self->choiceTime = g_gameClock.time;
 }
 
-// Slot of the selection caption set-up: text element, font 2's frame when that font is loaded,
+// Slot of the hideout caption set-up: text element, font 2's frame when that font is loaded,
 // no hold time, no node, its color, no voice playing, and the voice timer already past the gap.
-void InitSelectionCaption(ObjectScreenCaption* self)
+void InitHideoutCaption(HideoutCaption* self)
 {
     SetupScreenElementText(self);
     if (IsFontLoaded(2)) {
-        self->frame = &g_selectionCaptionFrame;
+        self->frame = &g_hideoutCaptionFrame;
         self->frame->font = GetFontById(2);
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->node = 0;
-    *(u32*)self->rgba.c = SELECTION_TEXT_COLOR;
+    *(u32*)self->rgba.c = HIDEOUT_TEXT_COLOR;
     self->sound = 0;
-    self->lastAt = -g_choiceSoundGap;
+    self->lastAt = -g_hideoutChoiceSoundGap;
 }
 
 // Puts back the hideout view: while the caption is open, pushes the camera controller of the
-// object SELECTION_CAMERA_OBJECT_ID.
-void RestoreSelectionCaptionCamera(ObjectScreenCaption* self)
+// object HIDEOUT_CAMERA_OBJECT_ID.
+void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
-        LookupObject* cameraObject = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, SELECTION_CAMERA_OBJECT_ID, 0);
+        LookupObject* cameraObject = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, 0);
         if (cameraObject != 0) {
             PushObjectCameraController(cameraObject);
         }
     }
 }
 
-// Slot 2 of the selection caption's table, every frame: slides it on or off screen.
-void UpdateSelectionCaption(ObjectScreenCaption* self)
+// Slot 2 of the hideout caption's table, every frame: slides it on or off screen.
+void UpdateHideoutCaption(HideoutCaption* self)
 {
     UpdateScreenElementSlide(self);
 }
 
-// Slot of the selection caption's input, every frame while it is on top: keeps the voice stream
+// Slot of the hideout caption's input, every frame while it is on top: keeps the voice stream
 // fed; then, unless the letterbox is up or a step sequence is running, starts a pending sequence
 // (saving to the memory card before the first) and refreshes the captions. Once a choice is
 // confirmed and walker 0 has arrived (or 0.3 s passed) it opens the movie selector or the
 // episode's level list. Otherwise, with walker 0 arrived, Start (or no pad for 5 s) opens the
 // options page of the pause menu, Cross or Select confirms, and the d-pad moves the choice.
-void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
+void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
 {
     if (self->node == 0) {
         return;
@@ -487,7 +487,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    CurrentPlacedObject* hideout = self->node;
+    Hideout* hideout = self->node;
     StateWalker* walker = hideout->walkers[0].walker;
     if (hideout->pendingSequence != 0) {
         if (hideout->pendingSequence == hideout->sequences[0]) {
@@ -496,7 +496,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         ChooseStepSequenceState((StepSequence*)hideout->pendingSequence);
         hideout->pendingSequence = 0;
     }
-    ShowCurrentObjectCaptions(hideout);
+    ShowHideoutCaptions(hideout);
     // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's level
     // list otherwise.
     f32 arriveTimeout = 0.3f;
@@ -527,25 +527,25 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((pad->flags & SELECTION_CONFIRM_BUTTONS) != 0) {
-        ClearPadPressedBits(pad, SELECTION_CONFIRM_BUTTONS);
-        ConfirmCurrentObjectChoice(hideout);
+    if ((pad->flags & HIDEOUT_CONFIRM_BUTTONS) != 0) {
+        ClearPadPressedBits(pad, HIDEOUT_CONFIRM_BUTTONS);
+        ConfirmHideoutChoice(hideout);
         return;
     }
-    MoveCurrentObjectChoice(hideout, pad);
+    MoveHideoutChoice(hideout, pad);
 }
 
-// Slot of the selection caption's opening and closing (nothing if already so). Opening reselects
+// Slot of the hideout caption's opening and closing (nothing if already so). Opening reselects
 // the hideout's current choice and takes the pad's select repeat; closing stops the voice stream,
 // releases the pad and hides this caption and the copied text caption.
-void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open)
+void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
 {
     s32 opening = (open != 0);
     if (opening != (self->open == 0)) {
         return;
     }
     if (open != 0) {
-        SetCurrentObjectChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
+        SetHideoutChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
@@ -560,10 +560,10 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open)
     self->open = open;
 }
 
-// Slot of the selection caption's drawing, every frame: when it has a node and text, draws its
+// Slot of the hideout caption's drawing, every frame: when it has a node and text, draws its
 // frame (box color and frame color faded by the element's blend) and its text centered in the
 // box, the text's scale pulsing between 0.9 and 1 with the elapsed time.
-void DrawSelectionCaption(ObjectScreenCaption* self)
+void DrawHideoutCaption(HideoutCaption* self)
 {
     S32P boxColor;
     LayoutBuilder layout;
@@ -618,7 +618,7 @@ void InitMovieSelector(MovieSelector* self)
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     Font* titleFont = self->font->Clone(1.0f, 1.0f);
     self->font = titleFont;
-    self->color = SELECTION_TEXT_COLOR;
+    self->color = HIDEOUT_TEXT_COLOR;
     height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(4);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
@@ -809,7 +809,7 @@ void DrawMovieSelector(MovieSelector* self)
 
 // The file's .data, from 0x262718. The two styles are built by the file's static initializer
 // (ConstructBoxStyles); their bytes are zero until then.
-// The rodata from 0x24A7A0 is ShowCurrentObjectCaptions's strings ("" to the mission prompt) and
+// The rodata from 0x24A7A0 is ShowHideoutCaptions's strings ("" to the mission prompt) and
 // DrawMovieSelector's "???", all literals.
 PartHolderLinks g_partHolderLinks = {
     { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
@@ -817,18 +817,18 @@ PartHolderLinks g_partHolderLinks = {
       { 2, 0x522, 0x2F0 } },
     0
 };
-ObjectLink g_currentPlacedObjectLinks[18] = {
+ObjectLink g_hideoutLinks[18] = {
     { 0, 0x4F9, 0x2DC }, { 0, 0x4FA, 0x2E4 }, { 0, 0x4FB, 0x2EC }, { 1, 0x4FC, 0x2F4 },
     { 0, 0x50B, 0x328 }, { 0, 0x50C, 0x32C }, { 0, 0x50D, 0x330 }, { 0, 0x50E, 0x334 },
     { 0, 0x50F, 0x338 }, { 1, 0x510, 0x310 }, { 1, 0x511, 0x314 }, { 1, 0x512, 0x318 },
     { 1, 0x513, 0x31C }, { 1, 0x514, 0x320 }, { 7, 0x33B, 0x33C }, { 7, 0x33C, 0x340 },
     { 7, 0x33D, 0x344 }, { 7, 0x33E, 0x348 }
 };
-ChoiceKeys g_choiceKeys[6] = {
+ChoiceKeys g_hideoutChoiceKeys[6] = {
     { 0x4FF, 0x505 }, { 0x500, 0x506 }, { 0x501, 0x507 }, { 0x502, 0x508 }, { 0x503, 0x509 },
     { 0x504, 0x50A }
 };
-KeyRecord g_choiceSounds[6] = {
+KeyRecord g_hideoutChoiceSounds[6] = {
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0x635DE216, 0x4EC49A4B, 0xE334472E, 0xCEF69512, 0x21FD26D6, 0x635CED13, 0xE33445A7, 0x4EC400FB },
     { 0x3FB4CB9D, 0xE4C59CDC, 0xB54DAA16, 0x74DAA291, 0x4E0ADF39, 0x3FB04A25, 0xB54DA89D, 0xE4C5FF1C },
@@ -836,18 +836,18 @@ KeyRecord g_choiceSounds[6] = {
     { 0xA46F3D2E, 0x368721CE, 0xF314B84E, 0x702E7249, 0x5011BB12, 0xA47BDDCC, 0xF314BAC4, 0x3687A2FE },
     { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 }
 };
-// PAL has no default record: it passes the literal id 5 (SetCurrentObjectChoice, 0x16B8F8).
+// PAL has no default record: it passes the literal id 5 (SetHideoutChoice, 0x16B8F8).
 #ifndef VERSION_EU
-KeyRecord g_defaultChoiceSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
+KeyRecord g_defaultHideoutChoiceSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
 #endif
-// Six words of floats; the code reads only the first (SetCurrentObjectChoice, InitSelectionCaption).
-f32 g_choiceSoundGap = 20.0f;
+// Six words of floats; the code reads only the first (SetHideoutChoice, InitHideoutCaption).
+f32 g_hideoutChoiceSoundGap = 20.0f;
 f32 D_00262974 = 0.5f;
 f32 D_00262978 = 2.0f;
 f32 D_0026297C = 0.0f;
 f32 D_00262980 = 0.1f;
 f32 D_00262984 = 0.0f;
-BuiltFrameStyle g_selectionCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
+BuiltFrameStyle g_hideoutCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 f32 D_002629A4 = 0.5f;
 BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its color
 

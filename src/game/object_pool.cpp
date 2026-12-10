@@ -107,7 +107,7 @@ extern const ScreenElementMethods g_arcElementMethods;
 extern const ScreenElementMethods g_binocucomScreenMethods;
 extern const ScreenElementMethods g_spinningSpriteElementMethods;
 extern const ScreenElementMethods g_mapScreenListMethods;
-extern const ScreenElementMethods g_selectionCaptionMethods;
+extern const ScreenElementMethods g_hideoutCaptionMethods;
 extern const ScreenElementMethods g_movieSelectorMethods;
 extern const ScreenElementMethods g_timerCaptionMethods;
 
@@ -194,7 +194,7 @@ PointerTextCaption g_pointerTextCaption;
 CopiedTextCaption g_copiedTextCaption;
 HintGlyphElement g_hintGlyphElement;
 WarpPageList g_mapScreenList;
-ObjectScreenCaption g_selectionCaption;
+HideoutCaption g_hideoutCaption;
 MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
 BinocucomScreen g_binocucomScreen;
@@ -1110,7 +1110,7 @@ void InstallScreenElements()
     g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
     g_hintGlyphElement.vt = &g_hintGlyphElementMethods;
     g_mapScreenList.vt = &g_mapScreenListMethods;
-    g_selectionCaption.vt = &g_selectionCaptionMethods;
+    g_hideoutCaption.vt = &g_hideoutCaptionMethods;
     g_movieSelector.vt = &g_movieSelectorMethods;
     g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
     g_binocucomScreen.vt = &g_binocucomScreenMethods;

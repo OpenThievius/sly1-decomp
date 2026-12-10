@@ -881,12 +881,12 @@ void MarkEpisodeVisited(s32 index)
 }
 
 // The code ending in Triangle ("Unlock All Levels"): marks all six episodes visited, and players see
-// every level open. It reloads the level when the element stack's resume state is 2; what that
-// state is, is not known (players report the code reloads the hideout).
+// every level open. In the hideout (the element stack's resume state) it reloads the level, so
+// that the episode choice shows them.
 void UnlockAllLevels()
 {
     for (s32 i = 0; i < 6; i++) MarkEpisodeVisited(i);
-    if (g_elementStack.resumeState == ELEMENT_STACK_SELECTION) ReloadLevel(0);
+    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) ReloadLevel(0);
 }
 
 // Initializes a vault: the switched collider, with its trigger and extra ids unset (-1).

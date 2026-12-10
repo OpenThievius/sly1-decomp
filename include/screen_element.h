@@ -12,8 +12,8 @@
 // rename them. The globals' sizes are not known (the labels in .data are 0x23C to 0x298 apart,
 // and some labels sit inside an object): no sizeof check is made for the variants.
 // Three tables of the later segment end in the same three digits as one of the first
-// (g_selectionCaptionMethods and g_gaugeBarElementMethods, g_movieSelectorMethods and g_buttonHintElementMethods, g_timerCaptionMethods and g_pointerTextCaptionMethods): their
-// variants take four digits (ObjectScreenCaption, the movie selector, SprintCaption).
+// (g_hideoutCaptionMethods and g_gaugeBarElementMethods, g_movieSelectorMethods and g_buttonHintElementMethods, g_timerCaptionMethods and g_pointerTextCaptionMethods): their
+// variants take four digits (HideoutCaption, the movie selector, SprintCaption).
 #ifndef SCREEN_ELEMENT_H
 #define SCREEN_ELEMENT_H
 
@@ -23,7 +23,7 @@ struct World;           // world.h
 struct AimSpot;         // transform_object.h
 struct AnimRecord;      // cursor_animator.h
 struct ConeVolume;      // cone_volume.h
-struct CurrentPlacedObject; // current_placed_object.h
+struct Hideout; // hideout.h
 struct Effect;          // effect.h
 struct IdLinkedObject;  // id_linked_object.h
 struct PlacedObject;    // placed_object.h
@@ -492,11 +492,11 @@ struct WarpPageList : ScreenElement {
     f32 scaleTarget;            // 0x280
 };
 
-// g_selectionCaptionMethods (g_selectionCaption): a caption that opens an object's screen.
-struct ObjectScreenCaption : ScreenElement {
-    CurrentPlacedObject* node;  // 0x260: the object it shows (its mode at +0x2D0)
+// g_hideoutCaptionMethods (g_hideoutCaption): the hideout's caption, which runs its episode choice from the pad.
+struct HideoutCaption : ScreenElement {
+    Hideout* node;  // 0x260: the object it shows (its mode at +0x2D0)
     s32 sound;                  // 0x264: the sound handle HasStreamVoice gave, 0 for none
-    f32 lastAt;                 // 0x268: the clock of the last time it spoke; -g_choiceSoundGap at the start, so the first test passes
+    f32 lastAt;                 // 0x268: the clock of the last time it spoke; -g_hideoutChoiceSoundGap at the start, so the first test passes
 };
 
 // Bentley's movie selector in the hideout (g_movieSelector, table g_movieSelectorMethods): a 4x4
@@ -586,7 +586,7 @@ extern PointerTextCaption g_pointerTextCaption; // g_pointerTextCaptionMethods
 extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods
 extern HintGlyphElement g_hintGlyphElement;  // g_hintGlyphElementMethods
 extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
-extern ObjectScreenCaption g_selectionCaption; // g_selectionCaptionMethods
+extern HideoutCaption g_hideoutCaption; // g_hideoutCaptionMethods
 extern MovieSelector g_movieSelector;        // g_movieSelector
 extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
 extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods

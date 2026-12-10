@@ -109,7 +109,7 @@ enum ClassId {
     CLASS_ID_LINKED_OBJECT = 0x66,                  // g_idLinkedObjectClass
     CLASS_WARP_PAGE = 0x67,                         // g_warpPageClass
     CLASS_CHICKEN_HUNT_MANAGER = 0x68,              // g_chickenHuntManagerClass
-    CLASS_CURRENT_PLACED_OBJECT = 0x69,             // g_currentPlacedObjectClass
+    CLASS_HIDEOUT = 0x69,             // g_hideoutClass
     CLASS_PART_HOLDER_OBJECT = 0x6A,                // g_partHolderObjectClass
     CLASS_CODE_CHECKSUM = 0x6B,                     // g_codeChecksumClass
     CLASS_WORLD = 0x6C,                             // g_worldClass

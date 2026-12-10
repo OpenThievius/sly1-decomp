@@ -110,7 +110,7 @@ void UpdateElementStack(ElementStack* self)
         }
         break;
     // Play resumes once every element is off the stack.
-    case ELEMENT_STACK_SELECTION:
+    case ELEMENT_STACK_HIDEOUT:
     case ELEMENT_STACK_PAUSED:
     case ELEMENT_STACK_WARP_MENU:
         resumeWhenEmpty = 1;

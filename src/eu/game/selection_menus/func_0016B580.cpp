@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Input of the selection caption (HandleSelectionCaptionInput in selection_menus.cpp). PAL: the
+// Input of the hideout caption (HandleHideoutCaptionInput in selection_menus.cpp). PAL: the
 // caption's mode, object and sound sit 0x310 further on than in US (PalObjectScreenCaption), as do
 // the movie selector's and the map screen list's; the object's own fields do not move.
 
-void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
+void HandleHideoutCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
 {
     if (self->node == 0) {
         return;
@@ -26,7 +26,7 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    CurrentPlacedObject* hideout = self->node;
+    Hideout* hideout = self->node;
     StateWalker* walker = hideout->walkers[0].walker;
     if (hideout->pendingSequence != 0) {
         if (hideout->pendingSequence == hideout->sequences[0]) {
@@ -35,7 +35,7 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         ChooseStepSequenceState((StepSequence*)hideout->pendingSequence);
         hideout->pendingSequence = 0;
     }
-    ShowCurrentObjectCaptions(hideout);
+    ShowHideoutCaptions(hideout);
     // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's level
     // list otherwise.
     f32 arriveTimeout = 0.3f;
@@ -67,10 +67,10 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((pad->flags & SELECTION_CONFIRM_BUTTONS) != 0) {
-        ClearPadPressedBits(pad, SELECTION_CONFIRM_BUTTONS);
-        ConfirmCurrentObjectChoice(hideout);
+    if ((pad->flags & HIDEOUT_CONFIRM_BUTTONS) != 0) {
+        ClearPadPressedBits(pad, HIDEOUT_CONFIRM_BUTTONS);
+        ConfirmHideoutChoice(hideout);
         return;
     }
-    MoveCurrentObjectChoice(hideout, pad);
+    MoveHideoutChoice(hideout, pad);
 }

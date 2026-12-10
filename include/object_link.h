@@ -47,7 +47,7 @@ extern ObjectLink g_objectCyclerStartLinks[];
 // Nine entries and the zero word after them, which selection_menus.cpp defines with the label.
 struct PartHolderLinks { ObjectLink links[9]; s32 end; };
 extern PartHolderLinks g_partHolderLinks;
-extern ObjectLink g_currentPlacedObjectLinks[];
+extern ObjectLink g_hideoutLinks[];
 extern ObjectLink g_targetFollowerLoadLinks[];
 extern ObjectLink g_targetFollowerResolveLinks[];
 extern ObjectLink g_playerCharacterLinks[];

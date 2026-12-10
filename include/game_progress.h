@@ -28,7 +28,7 @@ enum LevelFlag {
 // The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them).
 // The three control bits flip the default up/down: clear, Up looks, aims or flies down.
 enum GameOptionFlag {
-    GAME_OPTION_CHOICE_LINE_PLAYED = 0x2,       // the hideout's one-time line for an entered episode (SetCurrentObjectChoice)
+    GAME_OPTION_CHOICE_LINE_PLAYED = 0x2,       // the hideout's one-time line for an entered episode (SetHideoutChoice)
     GAME_OPTION_SPEAKERS_MONO = 0x40,
     GAME_OPTION_MUSIC_OFF = 0x80,
     GAME_OPTION_AUTOSAVE_NOTICE_SEEN = 0x100,   // StartMemoryCardSave shows the autosave notice until set
@@ -127,7 +127,7 @@ struct GameProgress {
     s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
     union {
-        s32 optionFlags;    // 0x19EC: SetCurrentObjectChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled
+        s32 optionFlags;    // 0x19EC: SetHideoutChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled
         u32 optionBits;     // 0x19EC: the same, read unsigned (the options page's toggles, ActivatePauseMenuSelection)
     };
     union {

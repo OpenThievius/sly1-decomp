@@ -277,8 +277,8 @@ D_00220F50	g_idLinkedObjectClass	class descriptor of IdLinkedObject (include/id_
 D_00221020	g_warpPageClass	class descriptor of WarpPage (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WarpPage methods and its parent chain is read from the descriptor)
 D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) object_pool.cpp stores in g_mapScreenList
 D_00221140	g_partHolderObjectClass	class descriptor of PartHolderObject (include/part_holder_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_00221210	g_currentPlacedObjectClass	class descriptor of CurrentPlacedObject (include/current_placed_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_002212E0	g_selectionCaptionMethods	screen-element table (InitSelectionCaption, UpdateSelectionCaption, HandleSelectionCaptionInput)
+D_00221210	g_hideoutClass	class descriptor of Hideout (include/hideout.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_002212E0	g_hideoutCaptionMethods	screen-element table (InitHideoutCaption, UpdateHideoutCaption, HandleHideoutCaptionInput)
 D_00221330	g_movieSelectorMethods	screen-element table of the movie selector (InitMovieSelector, SetMovieSelectorOpen, HandleMovieSelectorInput, DrawMovieSelector)
 D_00221380	g_timerCaptionMethods	screen-element table (InitCommentaryPromptElement, UpdateBestTimeState, DrawFramedText) object_pool.cpp stores in g_timerCaption
 D_002213D0	g_codeChecksumClass	class descriptor of CodeChecksum (include/code_checksum.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
@@ -387,7 +387,7 @@ D_00240558	g_stepSequenceProperties	the 140 (property id, descriptor) pairs of c
 D_002409B8	g_idLinkedObjectProperties	the 139 (property id, descriptor) pairs of class g_idLinkedObjectClass in g_classPropertyLists[102]; ObjectProperties indexes that registry by the object's class id
 D_00240E10	g_warpPageProperties	the 127 (property id, descriptor) pairs of class g_warpPageClass in g_classPropertyLists[103]; ObjectProperties indexes that registry by the object's class id
 D_00241208	g_chickenHuntManagerProperties	the 149 (property id, descriptor) pairs of class g_chickenHuntManagerClass in g_classPropertyLists[104]; ObjectProperties indexes that registry by the object's class id
-D_002416B0	g_currentPlacedObjectProperties	the 127 (property id, descriptor) pairs of class g_currentPlacedObjectClass in g_classPropertyLists[105]; ObjectProperties indexes that registry by the object's class id
+D_002416B0	g_hideoutProperties	the 127 (property id, descriptor) pairs of class g_hideoutClass in g_classPropertyLists[105]; ObjectProperties indexes that registry by the object's class id
 D_00241AA8	g_partHolderObjectProperties	the 127 (property id, descriptor) pairs of class g_partHolderObjectClass in g_classPropertyLists[106]; ObjectProperties indexes that registry by the object's class id
 D_00241EA0	g_codeChecksumProperties	the 127 (property id, descriptor) pairs of class g_codeChecksumClass in g_classPropertyLists[107]; ObjectProperties indexes that registry by the object's class id
 D_00242298	g_worldProperties	the 81 (property id, descriptor) pairs of class g_worldClass in g_classPropertyLists[108]; ObjectProperties indexes that registry by the object's class id
@@ -947,12 +947,12 @@ D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects
 D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
 D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList removes from
 D_00262718	g_partHolderLinks	nine-entry link table func_0016AA18 (PartHolderObject) installs through func_00124DF8
-D_00262788	g_currentPlacedObjectLinks	0x12-entry link table func_0016AED8 (CurrentPlacedObject) installs through func_00124DF8
-D_00262860	g_choiceKeys	the six ChoiceKeys (state-walker key walked to and targeted) SetupCurrentObjectChoices and ConfirmCurrentObjectChoice index by walkerChoice
-D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurrentObjectChoice and DrawMovieSelector index by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetCurrentObjectChoice (0x16B8F8) passes to GetLoadedKeyRecord
-D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawMovieSelector use when there is no choice; PAL has none (its SetCurrentObjectChoice passes the literal id 5 to GetLoadedKeyRecord)
-D_00262970	g_choiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
-D_00262988	g_selectionCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitSelectionCaption stores as its frame
+D_00262788	g_hideoutLinks	0x12-entry link table func_0016AED8 (Hideout) installs through func_00124DF8
+D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys (state-walker key walked to and targeted) SetupHideoutChoices and ConfirmHideoutChoice index by walkerChoice
+D_00262890	g_hideoutChoiceSounds	the six ChoiceSound requests (0x20 bytes each) SetHideoutChoice and DrawMovieSelector index by choice
+D_00262950	g_defaultHideoutChoiceSound	the ChoiceSound SetHideoutChoice and DrawMovieSelector use when there is no choice
+D_00262970	g_hideoutChoiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
+D_00262988	g_hideoutCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitHideoutCaption stores as its frame
 D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
 D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorFrame's color (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
 D_002629C8	g_currentTargetFollower	set by SetCurrentTargetFollower, cleared by ClearCurrentTargetFollower; FollowableObject messages and InitTargetFollower use it
@@ -1415,8 +1415,8 @@ D_0026F800	g_playerStepSequence	the StepSequence the player sets to state 1 on a
 D_0026F808	g_mapScreenList	the screen element t217d.h documents as the map screen's list of objects of kind 0x67 by slot; AreMenusAndFadeClear and func_001E9A68 test its open and mode fields
 D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the on-off camera and UpdateLevelExit test it
 D_0026FA68	g_currentWarpPage	the warp page on view: group_marker reads it, player reads its +0x2D0 mode (2 or 3); warp_menu sets it
-D_0026FA90	g_selectionCaption	screen element whose table is g_selectionCaptionMethods; the selection menus push it on the element stack and set its text
-D_0026FCF0	g_currentPlacedObject	BecomeCurrentObject (slot 16 of class 0x69) stores itself here (current_placed_object.h calls it the current one)
+D_0026FA90	g_hideoutCaption	screen element whose table is g_hideoutCaptionMethods; SetupHideoutChoices pushes it on the element stack and it runs the hideout's choice from the pad (HandleHideoutCaptionInput)
+D_0026FCF0	g_hideout	StartHideout (slot 16 of class 0x69, the hideout) stores itself here; nothing reads it
 D_0026FCF4	g_streamVoiceActive	set from HasStreamVoice() in selection_menus.cpp
 D_0026FD00	g_movieSelector	screen element whose table is g_movieSelectorMethods; the selection menus push it on the element stack
 D_0026FF68	g_pauseMenuElement	the screen element t217d.h documents as the pause menu (three layers ask for a screen); tested by AreMenusAndFadeClear and func_001E9A68 through open, mode and page
@@ -1440,7 +1440,7 @@ D_002717A8	g_rightArcMode	a label at g_rightArcElement's mode (+0x250); UpdateSt
 D_002717CC	g_rightArcHeldObject	a label at g_rightArcElement's current (+0x274, HeldItemSparkle::current); see g_leftArcHeldObject
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
 D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the cycling glyph and the best-time caption move up by (1 - it) or it times 66.4 while the letterbox shows
-D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleSelectionCaptionInput ignores input while it is nonzero, and the cycling glyph, shown (mode 2) while the letterbox is too, keeps its flag for its first 2 seconds
+D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the cycling glyph, shown (mode 2) while the letterbox is too, keeps its flag for its first 2 seconds
 D_00272430	g_firstTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x432
 D_002726B0	g_secondTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x431
 D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (object_pool.cpp); the warp menu hides it with vt->m15

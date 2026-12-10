@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Updates the two captions for the current choice (ShowCurrentObjectCaptions in
+// Updates the two captions for the current choice (ShowHideoutCaptions in
 // selection_menus.cpp). PAL: the names come from the text table (GetTextTableEntry ids 0x16,
 // 0x18, 0x17), and the empty label and the done episode go through PAL-only
 // SetScreenElementByteText and SetEpisodeSummaryWideText. The caption's announce flag is at +0x974
@@ -9,7 +9,7 @@ const char* GetTextTableEntry(s32 id);
 void SetScreenElementByteText(void* self, const char* s);
 void SetEpisodeSummaryWideText(void* self);
 
-void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
+void ShowHideoutCaptions(Hideout* self)
 {
     s32 canStart = 0;
     StateWalker* walker = self->walkers[0].walker;
@@ -37,9 +37,9 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
-        g_selectionCaption.vt->setText(&g_selectionCaption, GetTextTableEntry(0x17));
-        g_selectionCaption.vt->show(&g_selectionCaption);
+        g_hideoutCaption.vt->setText(&g_hideoutCaption, GetTextTableEntry(0x17));
+        g_hideoutCaption.vt->show(&g_hideoutCaption);
     } else {
-        g_selectionCaption.vt->hide(&g_selectionCaption);
+        g_hideoutCaption.vt->hide(&g_hideoutCaption);
     }
 }

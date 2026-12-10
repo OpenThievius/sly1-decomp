@@ -156,7 +156,7 @@ credits the padding after it at that size. What US has and PAL lacks (a string, 
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
 shared file, with a comment saying what PAL has instead: `SetElementModeRebuildingText` and three
 other screen element functions, the level names, the pause menu's label tables,
-`g_defaultChoiceSound`. Any other function PAL lacks (no row of `layout/eu/map.tsv` pairs it) is
+`g_defaultHideoutChoiceSound`. Any other function PAL lacks (no row of `layout/eu/map.tsv` pairs it) is
 left out by `version_units.unit_text` itself: a class's method entirely, a free function as its
 declaration, since PAL's code may still call by its US name the function that takes its place
 (ReadTextCharAnyWidth for ReadTextChar, which `layout/eu/names.tsv` gives the US name's PAL

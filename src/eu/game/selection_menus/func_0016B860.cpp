@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Draws the selection caption: its frame and, scaled by a pulsing factor, its 16-bit text through
+// Draws the hideout caption: its frame and, scaled by a pulsing factor, its 16-bit text through
 // PAL's text reader and layout.
 f32 Sine(f32 x);
 
@@ -12,7 +12,7 @@ struct PalCaptionLayout : PalLayoutBuilder {
     void Draw(PalTextReader* reader, s32 z, PacketWriter* gs) { DrawWrappedAlignedText(reader, this, z, gs); }
 };
 
-void DrawSelectionCaption(PalObjectScreenCaption* self)
+void DrawHideoutCaption(PalObjectScreenCaption* self)
 {
     S32P boxColor;
     PalCaptionLayout layout;

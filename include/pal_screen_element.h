@@ -237,9 +237,9 @@ struct PalWarpPageList : PalScreenElement {
     f32 scaleTarget;            // 0x590
 };
 
-// US ObjectScreenCaption.
+// US HideoutCaption.
 struct PalObjectScreenCaption : PalScreenElement {
-    CurrentPlacedObject* node;  // 0x570
+    Hideout* node;  // 0x570
     s32 sound;                  // 0x574
     f32 lastAt;                 // 0x578
 };

@@ -11,7 +11,7 @@ func_0016E940	PollPadInput	reads the 0x40-byte pad packet (func_00204510), store
 func_0016EC20	ClearPadPressedBits	clears the given bits of the newly-pressed word at +0xAA
 func_0016EC38	StartPadRecordPattern	when the record's +0xC0 is set, its stage is at least 3 and its mode is 3, passes +0xBC to StartPadPatternFromTable
 func_0016EC88	ResetPadStepRepeat	clears +0x28 and +0x2C, the repeat state of GetPadHorizontalStep and GetPadVerticalStep
-func_0016EC98	GetPadHorizontalStep	returns -1, 0 or 1 from the pad's left/right bits (0x8000, 0x2000) or a stick x past 0.8, then repeats at a shrinking interval of 0.3333 down to 0.1 s while held; MoveCurrentObjectChoice calls it
+func_0016EC98	GetPadHorizontalStep	returns -1, 0 or 1 from the pad's left/right bits (0x8000, 0x2000) or a stick x past 0.8, then repeats at a shrinking interval of 0.3333 down to 0.1 s while held; MoveHideoutChoice calls it
 func_0016EED0	GetPadVerticalStep	the same repeating -1/0/1 step as GetPadHorizontalStep for the up/down bits (0x1000, 0x4000) and the stick y at +0x44
 func_0016F108	GetPadButtonAnalog	returns 0 when the button mask D_00262A50[idx] is not held, 1.0 when held on a record of stage below 4, otherwise the pressure byte at +0xAE+idx (at least 1) divided by 255
 func_0016F188	AddButtonCode	links a button-code record into the list D_00262DFC unless it is already in it (func_0016F588 calls it for each of the nine)

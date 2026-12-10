@@ -15,7 +15,7 @@ void InitMovieSelector(PalMovieSelector* self)
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     Font* titleFont = self->font->Clone(1.0f, 1.0f);
     self->font = titleFont;
-    self->color = SELECTION_TEXT_COLOR;
+    self->color = HIDEOUT_TEXT_COLOR;
     height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(4);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);

@@ -790,7 +790,7 @@ void UpdateElementStack(ElementStack* self)
         }
         break;
     // Play resumes once every element is off the stack.
-    case ELEMENT_STACK_SELECTION:
+    case ELEMENT_STACK_HIDEOUT:
     case ELEMENT_STACK_PAUSED:
     case ELEMENT_STACK_WARP_MENU:
         resumeWhenEmpty = 1;
@@ -919,7 +919,7 @@ void SetElementStackState(ElementStack* self, s32 state)
             AcquirePadSelectFlag(g_currentWorld);
             InitPadPatternSetting();
             break;
-        case ELEMENT_STACK_SELECTION:
+        case ELEMENT_STACK_HIDEOUT:
             ApplyStackTimeScale(self, 1.0f);
             break;
         case ELEMENT_STACK_PLAY:
@@ -4352,11 +4352,11 @@ void StartLevelFade(IdentityKey* levelKey, s32 arrivalKey, s32 style)
     StartScreenFade(&g_screenFade, &request, style);
 }
 
-// The warp entry the player is at: the saved level's entry, or the hideout's when the element
-// stack's resume state is 2; the page compares its cursor with it before confirming.
+// The warp entry the player is at: the saved level's entry, or the hideout's when the game
+// resumes in the hideout; the page compares its cursor with it before confirming.
 s32 GetCurrentWarpEntry(void)
 {
-    if (g_elementStack.resumeState != ELEMENT_STACK_SELECTION) {
+    if (g_elementStack.resumeState != ELEMENT_STACK_HIDEOUT) {
         return g_saveData->levelIndex;
     }
     return WARP_ENTRY_HIDEOUT;
@@ -4609,7 +4609,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 target = GetCurrentWarpEntry();
             }
             Animation* animation = self->entries[target].animation;
-            if (g_elementStack.resumeState != ELEMENT_STACK_SELECTION) {
+            if (g_elementStack.resumeState != ELEMENT_STACK_HIDEOUT) {
                 self->entries[GetCurrentWarpEntry()].cursorLevel = 0.0f;
                 self->entries[self->cursor].cursorLevel = 1.0f;
                 self->entries[self->cursor].availableLevel = 1.0f;

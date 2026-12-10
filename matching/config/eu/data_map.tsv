@@ -24,4 +24,4 @@ D_002497D8	0024C060	g_iopBufferFullMessage: PAL's QueueIopCommand (0x11DD00) pri
 D_00249838	0024C0C0	g_iopContinueMessage: PAL's QueueIopCommand (0x11DD68) prints it with the wait count as US's does
 D_0024A2D0	0024CB00	start of game_progress.cpp's .rodata: PAL has no level names (g_levelInfos holds text ids), so the section starts with g_systemLanguageCodes; its jump tables at +0x20/+0x40/+0x60 and g_gifPacketMethods at +0x78 are the paired 0x24CB20/40/60/78
 D_0024DB20	0024EEE0	the switch jump table of player_mode's func_001D2BB8: PAL's own definition (0x1D38A0) loads it at 0x1D392C (jtbl_0024EEE0); the translation places it at 0x24EE70, inside D_0024DAA0 (0x24EE60, 124 bytes)
-D_00262890	00263BC0	g_choiceSounds: PAL's SetCurrentObjectChoice (0x16B9D0) indexes it by choice, 4 bytes a row, and passes the id to GetLoadedKeyRecord; PAL drops US's 0xC0 bytes of records and g_defaultChoiceSound, so it is 0x18 bytes
+D_00262890	00263BC0	g_hideoutChoiceSounds: PAL's SetHideoutChoice (0x16B9D0) indexes it by choice, 4 bytes a row, and passes the id to GetLoadedKeyRecord; PAL drops US's 0xC0 bytes of records and g_defaultHideoutChoiceSound, so it is 0x18 bytes

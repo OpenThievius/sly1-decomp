@@ -20437,7 +20437,7 @@
      "address": "288",
      "metadata": {
       "virtual_address": "1487248",
-      "demangled_name": "SetupCurrentObjectChoices"
+      "demangled_name": "SetupHideoutChoices"
      }
     },
     {
@@ -20447,7 +20447,7 @@
      "address": "1104",
      "metadata": {
       "virtual_address": "1488064",
-      "demangled_name": "BecomeCurrentObject"
+      "demangled_name": "StartHideout"
      }
     },
     {
@@ -20457,7 +20457,7 @@
      "address": "1272",
      "metadata": {
       "virtual_address": "1488232",
-      "demangled_name": "ShowCurrentObjectCaptions"
+      "demangled_name": "ShowHideoutCaptions"
      }
     },
     {
@@ -20467,7 +20467,7 @@
      "address": "1664",
      "metadata": {
       "virtual_address": "1488624",
-      "demangled_name": "MoveCurrentObjectChoice"
+      "demangled_name": "MoveHideoutChoice"
      }
     },
     {
@@ -20477,7 +20477,7 @@
      "address": "1816",
      "metadata": {
       "virtual_address": "1488776",
-      "demangled_name": "ConfirmCurrentObjectChoice"
+      "demangled_name": "ConfirmHideoutChoice"
      }
     },
     {
@@ -20487,7 +20487,7 @@
      "address": "2184",
      "metadata": {
       "virtual_address": "1489144",
-      "demangled_name": "SetCurrentObjectChoice"
+      "demangled_name": "SetHideoutChoice"
      }
     },
     {
@@ -20497,7 +20497,7 @@
      "address": "2632",
      "metadata": {
       "virtual_address": "1489592",
-      "demangled_name": "InitSelectionCaption"
+      "demangled_name": "InitHideoutCaption"
      }
     },
     {
@@ -20507,7 +20507,7 @@
      "address": "2760",
      "metadata": {
       "virtual_address": "1489720",
-      "demangled_name": "RestoreSelectionCaptionCamera"
+      "demangled_name": "RestoreHideoutCamera"
      }
     },
     {
@@ -20517,7 +20517,7 @@
      "address": "2824",
      "metadata": {
       "virtual_address": "1489784",
-      "demangled_name": "UpdateSelectionCaption"
+      "demangled_name": "UpdateHideoutCaption"
      }
     },
     {
@@ -20527,7 +20527,7 @@
      "address": "2856",
      "metadata": {
       "virtual_address": "1489816",
-      "demangled_name": "HandleSelectionCaptionInput"
+      "demangled_name": "HandleHideoutCaptionInput"
      }
     },
     {
@@ -20537,7 +20537,7 @@
      "address": "3408",
      "metadata": {
       "virtual_address": "1490368",
-      "demangled_name": "SetSelectionCaptionOpen"
+      "demangled_name": "SetHideoutCaptionOpen"
      }
     },
     {
@@ -20547,7 +20547,7 @@
      "address": "3592",
      "metadata": {
       "virtual_address": "1490552",
-      "demangled_name": "DrawSelectionCaption"
+      "demangled_name": "DrawHideoutCaption"
      }
     },
     {

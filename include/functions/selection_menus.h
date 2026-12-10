@@ -6,25 +6,25 @@
 
 #include "common.h"
 
-struct CurrentPlacedObject;
+struct Hideout;
+struct HideoutCaption;
 struct MovieSelector;
-struct ObjectScreenCaption;
 struct PadRecord;
 struct PartHolderObject;
 
 void CallFlaggedParts(PartHolderObject* self);
-void SetupCurrentObjectChoices(CurrentPlacedObject* self);
-void BecomeCurrentObject(CurrentPlacedObject* self);
-void ShowCurrentObjectCaptions(CurrentPlacedObject* self);
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
-void ConfirmCurrentObjectChoice(CurrentPlacedObject* self);
-void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex);
-void InitSelectionCaption(ObjectScreenCaption* self);
-void RestoreSelectionCaptionCamera(ObjectScreenCaption* self);
-void UpdateSelectionCaption(ObjectScreenCaption* self);
-void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad);
-void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open);
-void DrawSelectionCaption(ObjectScreenCaption* self);
+void SetupHideoutChoices(Hideout* self);
+void StartHideout(Hideout* self);
+void ShowHideoutCaptions(Hideout* self);
+void MoveHideoutChoice(Hideout* self, PadRecord* pad);
+void ConfirmHideoutChoice(Hideout* self);
+void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex);
+void InitHideoutCaption(HideoutCaption* self);
+void RestoreHideoutCamera(HideoutCaption* self);
+void UpdateHideoutCaption(HideoutCaption* self);
+void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad);
+void SetHideoutCaptionOpen(HideoutCaption* self, s32 open);
+void DrawHideoutCaption(HideoutCaption* self);
 void InitMovieSelector(MovieSelector* self);
 u32 IsMovieUnlocked(u32 movie);
 void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad);

@@ -1744,7 +1744,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
 
 // Backs out of the page on view (Triangle, Start, or the "Back" choice through
 // ActivatePauseMenuSelection): to the page before it, closing the menu from the paused page, or
-// from options when they were opened from the title screen or a selection menu.
+// from options when they were opened from the title screen or the hideout.
 void CancelPauseMenuPage(PauseMenu* self)
 {
     switch (self->page) {
@@ -1752,7 +1752,7 @@ void CancelPauseMenuPage(PauseMenu* self)
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         break;
     case PAUSE_MENU_PAGE_OPTIONS:
-        if (g_elementStack.resumeState == ELEMENT_STACK_TITLE || g_elementStack.resumeState == ELEMENT_STACK_SELECTION) {
+        if (g_elementStack.resumeState == ELEMENT_STACK_TITLE || g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) {
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             break;
         }

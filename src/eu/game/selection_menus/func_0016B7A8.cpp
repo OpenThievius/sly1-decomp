@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Opens or closes the selection caption (SetSelectionCaptionOpen in selection_menus.cpp). PAL: the
+// Opens or closes the hideout caption (SetHideoutCaptionOpen in selection_menus.cpp). PAL: the
 // caption's open flag, object and sound are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
 
-void SetSelectionCaptionOpen(PalObjectScreenCaption* self, s32 open)
+void SetHideoutCaptionOpen(PalObjectScreenCaption* self, s32 open)
 {
     s32 opening = (open != 0);
     if (opening != (self->open == 0)) {
         return;
     }
     if (open != 0) {
-        SetCurrentObjectChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
+        SetHideoutChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
