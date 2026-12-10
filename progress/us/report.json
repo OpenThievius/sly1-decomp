@@ -1295,7 +1295,7 @@
      "address": "22448",
      "metadata": {
       "virtual_address": "1071224",
-      "demangled_name": "PlaceScriptPlayerOnGround"
+      "demangled_name": "LaunchScriptPlayerOnArc"
      }
     },
     {
@@ -21410,7 +21410,7 @@
      "address": "10528",
      "metadata": {
       "virtual_address": "1515304",
-      "demangled_name": "PlacePlayerOnGround"
+      "demangled_name": "LaunchPlayerOnArc"
      }
     },
     {

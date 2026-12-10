@@ -71,10 +71,10 @@ f32 g_jumpStickFullWindow = 0.0700000003f;
 f32 g_jumpStickTapDuration = 0.300000012f;
 f32 g_airFallSpeedLimit = -750.0f;
 f32 g_airFallLimitGain = 5.0f;
-f32 g_jumpKind1SpeedBase = 700.0f;
+f32 g_holdJumpRiseSpeed = 700.0f;
 f32 g_jumpApexHeight = 245.0f;
-f32 g_jumpKind3SpeedBase = 900.0f;
-f32 g_jumpKind4SpeedBase = 800.0f;
+f32 g_jumpKind3RiseSpeed = 900.0f;
+f32 g_ledgeJumpRiseSpeed = 800.0f;
 f32 g_launchedVelocityGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
 f32 g_diveCollectionVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
 f32 g_doubleJumpLeapDelay[4] = { 0.400000006f, 0.0f, 0.0f, 0.0f };
@@ -155,7 +155,7 @@ void StepPlayerInAir(Player* self)
     // Launched: steer toward the stick's push added to the launch direction.
     case PLAYER_SUBSTATE_LAUNCHED:
         if (AIR_MIN_STICK_LEVEL < self->stickLevel) {
-            ComputePolarOffset((Vec3*)&work, self->stickHeading, self->stickLevel * self->jumpSpeed, 0.0f);
+            ComputePolarOffset((Vec3*)&work, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
             Vu0::Q(wanted) = Vu0::Add(Vu0::Q(self->steerDirection), Vu0::Q(work));
             wanted.z = self->velocity.z;
             SteerColliderTowardPosition(self, 0, 0, &wanted, g_launchedVelocityGain, g_gameClock.dt);
@@ -292,7 +292,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
         break;
     default:
-        ComputePolarOffset((Vec3*)&aim, self->stickHeading, self->stickLevel * self->jumpSpeed, 0.0f);
+        ComputePolarOffset((Vec3*)&aim, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
         Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(aim)), Vu0::Scalar(-1.0f));
         if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == 3) && self->steerKeepsDirection == 0) {
             Vec4 dir;
@@ -1251,13 +1251,13 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     f32 speedZ;
     switch (self->jumpKind) {
     case PLAYER_JUMP_KIND_FROM_HOLD:
-        speedZ = g_jumpKind1SpeedBase * Fpu::Sqrt(self->gravityScale);
+        speedZ = g_holdJumpRiseSpeed * Fpu::Sqrt(self->gravityScale);
         break;
     case PLAYER_JUMP_KIND_FROM_LEDGE:
-        speedZ = g_jumpKind4SpeedBase * Fpu::Sqrt(self->gravityScale);
+        speedZ = g_ledgeJumpRiseSpeed * Fpu::Sqrt(self->gravityScale);
         break;
     case PLAYER_JUMP_KIND_3:
-        speedZ = g_jumpKind3SpeedBase * Fpu::Sqrt(self->gravityScale);
+        speedZ = g_jumpKind3RiseSpeed * Fpu::Sqrt(self->gravityScale);
         break;
     case PLAYER_JUMP_KIND_STANDING:
     case PLAYER_JUMP_KIND_RUNNING: {

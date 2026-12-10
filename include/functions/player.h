@@ -40,7 +40,7 @@ void PosePlayerTargetPart(Player* self);
 void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part, f32 footLift, void* record);
 s32 ProbePlayerFootGround(Player* self, void* record, void* part);
 void UpdatePlayerStanding(Player* self);
-void PlacePlayerOnGround(Player* self, void* target, f32 angle, f32 scale);
+void LaunchPlayerOnArc(Player* self, void* target, f32 angle, f32 scale);
 void DropPlayerFromHold(Player* self);
 void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t);
 void BlendPlayerPose(Player* self, void* camera, void* transform);

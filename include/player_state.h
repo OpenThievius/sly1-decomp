@@ -98,7 +98,8 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_MINE_DETONATE = 58,
 };
 
-// Player::jumpKind: where the jump started, which picks its clip and speed (SetPlayerState).
+// Player::jumpKind: where the jump started, which picks its clip and air steering (SetPlayerState)
+// and its upward speed (ComputePlayerJumpVelocity).
 enum PlayerJumpKind {
     PLAYER_JUMP_KIND_NONE = -1,
     PLAYER_JUMP_KIND_STANDING = 0,

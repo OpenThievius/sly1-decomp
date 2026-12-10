@@ -487,7 +487,7 @@ D_00248EB0	g_showScriptPauseMenuPageWithArgKinds	argument-kind list the script h
 D_00248EB8	g_setScriptCachedVoiceParamArgKinds	argument-kind list the script host function SetScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC0	g_refreshScriptCachedVoiceParamArgKinds	argument-kind list the script host function RefreshScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC8	g_setScriptCameraControllerSettingsArgKinds	argument-kind list the script host function SetScriptCameraControllerSettings hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by PlaceScriptPlayerOnGround
+D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by LaunchScriptPlayerOnArc
 D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightGuardLookId, AddScriptVaultReactionKey
 D_00248EF0	g_addScriptAgentClipGroupArgKinds	argument-kind list the script host function AddScriptAgentClipGroup hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F00	g_setScriptAimBlendGridVectorArgKinds	argument-kind list the script host function SetScriptAimBlendGridVector hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAimBlendGridVectorFlagged
@@ -989,11 +989,11 @@ D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never in
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
 D_00262E00	g_buttonCodeTimer	the time a button code is judged at: set one second ahead when a code completes (RunCompletedButtonCode), and AdvanceButtonCodes waits on it
 D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores itself in; SelectPowerUp and others read it
-D_00262E14	g_jumpSpeedBase	455.0: jumpSpeed = it * sqrt(gravityScale) in the two places that start a jump
-D_00262E18	g_jumpKind3SpeedScale	0.7: multiplies jumpSpeed when jumpKind is 3
-D_00262E1C	g_jumpKind4SpeedScale	0.6: multiplies jumpSpeed when jumpKind is 4
-D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffect(0x94) calls in player.cpp (the sound played when HasNoAlertedGuardSquad holds)
-D_00262E24	g_soundEffect7EVolume	the volume argument (0.6) of the StartSoundEffect(0x7E) calls in player.cpp and player_target.cpp
+D_00262E14	g_airSteerSpeed	455.0: airSteerSpeed = it * sqrt(gravityScale) where a jump or a launch starts (SetPlayerState); StepPlayerInAir turns the stick into a horizontal push of stickLevel * airSteerSpeed
+D_00262E18	g_jumpKind3AirSteerScale	0.7: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_3
+D_00262E1C	g_ledgeJumpAirSteerScale	0.6: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_FROM_LEDGE (a jump from a ledge hang)
+D_00262E20	g_circleMoveSoundVolume	the volume (0.7) of PLAYER_SOUND_CIRCLE_MOVE (0x94) in SetPlayerState and ControlPlayer: a Circle move (sneak, invisibility) starting unseen
+D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, PLAYER_SOUND_CIRCLE_REFUSED: a Circle press with nothing to do (ControlPlayer, ChoosePlayerTargetByCost with no target) or invisibility under alert
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and ROLL_AIRBORNE aims the angular velocity at stickLevel * it / sphereRadius about the axis a quarter turn from the heading (ComputePolarOffset(m.r[0], heading + pi/2, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to slot m20
 D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in sphereRadius, which divides the roll's speed into its spin (StepPlayer, the roll start)
@@ -1131,10 +1131,10 @@ D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when
 D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets steerKeepsDirection
 D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when velocity.z is under it * sqrt(gravityScale)
 D_00263E7C	g_airFallLimitGain	5: that lift is (g_airFallSpeedLimit * sqrt(gravityScale) - velocity.z) * it (StepPlayerInAir)
-D_00263E80	g_jumpKind1SpeedBase	700: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 1
+D_00263E80	g_holdJumpRiseSpeed	700: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_HOLD (off a swing or a climb)
 D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims for an apex this far above the ground contact point
-D_00263E88	g_jumpKind3SpeedBase	900: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 3
-D_00263E8C	g_jumpKind4SpeedBase	800: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 4
+D_00263E88	g_jumpKind3RiseSpeed	900: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_3
+D_00263E8C	g_ledgeJumpRiseSpeed	800: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_LEDGE (off a ledge hang)
 D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward steerDirection plus the stick's offset
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
 D_00263EB0	g_doubleJumpLeapDelay	{0.4}: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes [0]

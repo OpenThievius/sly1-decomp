@@ -97,7 +97,7 @@ struct PhasePlayer {
 
 struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
 
-extern f32 g_soundEffect7EVolume;
+extern f32 g_circleRefusedSoundVolume;
 extern s32 g_codeChecksumFailed;
 extern f32 g_phaseTimeOffset;
 
@@ -121,7 +121,7 @@ enum PlayerTargetKind {
 };
 
 #define MAX_GUARD_SQUADS 64
-#define SOUND_TARGET_NOT_FOUND 0x7E     // played when a leap finds no target [inference]
+#define SOUND_CIRCLE_REFUSED 0x7E       // a Circle press with nothing to leap to (player.cpp's PLAYER_SOUND_CIRCLE_REFUSED)
 
 // Player::onOffPhase while sneaking forward along a target, by how the player moves.
 enum SneakPhase {
@@ -1038,7 +1038,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         substate = PLAYER_SUBSTATE_LEAP_TO_CLIMB;
         break;
     default:
-        StartSoundEffect(SOUND_TARGET_NOT_FOUND, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
         substate = self->subState;
         break;
     }

@@ -268,7 +268,7 @@ s32 GetPlayerHurtPhase(Player* self)
 
 // The player recovers from a hit: finishes the switched collider if one was active, then either
 // calls the hit's callback or, if there is none, launches the player with his own velocity (z at
-// least a minimum) into PLAYER_SUBSTATE_LAUNCHED; clears the jump speed.
+// least a minimum) into PLAYER_SUBSTATE_LAUNCHED; clears his steering in the air.
 void RecoverPlayerFromHit(Player* self)
 {
     if (self->hitCounted != 0) {
@@ -286,7 +286,7 @@ void RecoverPlayerFromHit(Player* self)
         d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }
-    self->jumpSpeed = 0.0f;
+    self->airSteerSpeed = 0.0f;
     self->canDoubleJump = 0;
 }
 

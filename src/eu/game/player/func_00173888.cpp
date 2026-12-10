@@ -30,7 +30,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             break;
         case PLAYER_STATE_LEDGE_HANG:
             if (g_gameClock.time - self->stateStartTime > 0.2f) {
-                self->jumpKind = 4;
+                self->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
                 SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP);
             }
             break;
@@ -245,7 +245,7 @@ held:
                     break;
                 }
                 if (pad->flags & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
@@ -263,7 +263,7 @@ held:
             if (jump) {
                 state = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_JUMP;
-                self->jumpKind = 2;
+                self->jumpKind = PLAYER_JUMP_KIND_RUNNING;
                 break;
             }
             if (noFloor) {
@@ -284,7 +284,7 @@ held:
                     break;
                 }
                 if (pad->flags & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
@@ -317,7 +317,7 @@ held:
                     break;
                 }
                 if (pad->flags & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
@@ -340,7 +340,7 @@ held:
                     sub = ChoosePlayerTargetByCost(self, 0);
                     break;
                 }
-                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->jumpSpeed != 0.0f) && (pad->flags & PAD_BUTTON_SQUARE)) {
+                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->airSteerSpeed != 0.0f) && (pad->flags & PAD_BUTTON_SQUARE)) {
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = PLAYER_SUBSTATE_JUMP_ATTACK;
                     ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
@@ -373,7 +373,7 @@ held:
             if (jump) {
                 state = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_JUMP;
-                self->jumpKind = 1;
+                self->jumpKind = PLAYER_JUMP_KIND_FROM_HOLD;
             }
             break;
         // Context move: X leaves the barrel, rail or spire; releasing Circle ends the move.
@@ -416,7 +416,7 @@ held:
             if (jump) {
                 state = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_JUMP;
-                self->jumpKind = 4;
+                self->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
             }
             break;
         // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.

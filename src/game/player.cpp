@@ -138,6 +138,20 @@ enum PlayerAnimMarker {
     PLAYER_MARKER_PRESS_DISARM = 0x15F,
 };
 
+// The sounds the player's state changes and controls start [inference: named from where they start].
+enum PlayerSound {
+    PLAYER_SOUND_JUMP_ATTACK = 0xA,
+    PLAYER_SOUND_DIVE = 0xE,
+    PLAYER_SOUND_LAND = 0x49,
+    PLAYER_SOUND_BARREL_ENTER = 0x4D,
+    PLAYER_SOUND_BARREL_EXIT = 0x4E,
+    PLAYER_SOUND_JUMP = 0x4F,
+    PLAYER_SOUND_LEAP = 0x50,           // the boosted leap up to a spire or a rail
+    PLAYER_SOUND_LEDGE_GRAB = 0x59,
+    PLAYER_SOUND_CIRCLE_REFUSED = 0x7E, // a Circle press with nothing to do, or invisibility under alert
+    PLAYER_SOUND_CIRCLE_MOVE = 0x94,    // a sneak or invisibility starting unseen
+};
+
 // The targets the key walkers are set to (SetStateWalkerTarget).
 enum KeyWalkerTarget {
     KEY_WALKER_LOCKED = 0x22E,     // the lock waits for Sly (the start key when the episode's flag is not set)
@@ -230,11 +244,11 @@ void RunPlayerQueuedActivations(Player* self);
 
 // size: pointer, word accesses only
 Player* g_player = 0;
-f32 g_jumpSpeedBase = 455.0f;
-f32 g_jumpKind3SpeedScale = 0.699999988f;
-f32 g_jumpKind4SpeedScale = 0.600000024f;
-f32 g_soundEffect94Volume = 0.699999988f;
-f32 g_soundEffect7EVolume = 0.600000024f;
+f32 g_airSteerSpeed = 455.0f;
+f32 g_jumpKind3AirSteerScale = 0.699999988f;
+f32 g_ledgeJumpAirSteerScale = 0.600000024f;
+f32 g_circleMoveSoundVolume = 0.699999988f;
+f32 g_circleRefusedSoundVolume = 0.600000024f;
 f32 g_rollSpeed = 1000.0f;
 f32 g_rollMinStartSpeed = 850.0f;
 f32 g_rollRadius = 50.0f;
@@ -513,7 +527,7 @@ void InitPlayer(Player* self)
     self->state = -1;
     self->caneMode = PLAYER_CANE_MODE_NONE;
     self->subState = PLAYER_SUBSTATE_NONE;
-    self->jumpKind = -1;
+    self->jumpKind = PLAYER_JUMP_KIND_NONE;
     self->phaseSoundStates[0] = g_phaseSoundInitial0;
     self->phaseSoundStates[1] = g_phaseSoundInitial1;
     self->phaseSoundStates[2] = g_phaseSoundInitial2;
@@ -1630,9 +1644,9 @@ void UpdatePlayerStanding(Player* self)
 }
 
 // Launches Sly along a ballistic arc to target (from 75 units below his position, at the given
-// angle); unless he is hurt, he goes into the air (PLAYER_SUBSTATE_LAUNCHED) with his jump speed
-// scaled, losing the double jump when scale is 0.
-void PlacePlayerOnGround(Player* self, void* target, f32 angle, f32 scale)
+// angle); unless he is hurt, he goes into the air (PLAYER_SUBSTATE_LAUNCHED) with his steering in
+// the air scaled, losing the double jump when scale is 0.
+void LaunchPlayerOnArc(Player* self, void* target, f32 angle, f32 scale)
 {
     Vec4 start = self->worldPos;
     start.z = start.z - 75.0f;
@@ -1641,7 +1655,7 @@ void PlacePlayerOnGround(Player* self, void* target, f32 angle, f32 scale)
     self->desc02()->setVelocity(self, &launch);
     if (self->state != PLAYER_STATE_HURT) {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
-        self->jumpSpeed = self->jumpSpeed * scale;
+        self->airSteerSpeed = self->airSteerSpeed * scale;
         if (scale == 0.0f) {
             self->canDoubleJump = 0;
         }
@@ -1655,7 +1669,7 @@ void DropPlayerFromHold(Player* self)
     switch (self->state) {
     case PLAYER_STATE_SWING:
     case PLAYER_STATE_CLIMB:
-        self->jumpKind = 1;
+        self->jumpKind = PLAYER_JUMP_KIND_FROM_HOLD;
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         break;
     case PLAYER_STATE_CONTEXT:
@@ -2390,7 +2404,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             break;
         case PLAYER_STATE_LEDGE_HANG:
             if (g_gameClock.time - self->stateStartTime > 0.2f) {
-                self->jumpKind = 4;
+                self->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
                 SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP);
             }
             break;
@@ -2608,7 +2622,7 @@ held:
                     break;
                 }
                 if (pad->flags & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
@@ -2626,7 +2640,7 @@ held:
             if (jump) {
                 state = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_JUMP;
-                self->jumpKind = 2;
+                self->jumpKind = PLAYER_JUMP_KIND_RUNNING;
                 break;
             }
             if (noFloor) {
@@ -2647,7 +2661,7 @@ held:
                     break;
                 }
                 if (pad->flags & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
@@ -2680,7 +2694,7 @@ held:
                     break;
                 }
                 if (pad->flags & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (skipStep) {
@@ -2703,7 +2717,7 @@ held:
                     sub = ChoosePlayerTargetByCost(self, 0);
                     break;
                 }
-                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->jumpSpeed != 0.0f) && (pad->flags & PAD_BUTTON_SQUARE)) {
+                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->airSteerSpeed != 0.0f) && (pad->flags & PAD_BUTTON_SQUARE)) {
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = PLAYER_SUBSTATE_JUMP_ATTACK;
                     ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
@@ -2736,7 +2750,7 @@ held:
             if (jump) {
                 state = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_JUMP;
-                self->jumpKind = 1;
+                self->jumpKind = PLAYER_JUMP_KIND_FROM_HOLD;
             }
             break;
         // Context move: X leaves the barrel, rail or spire; releasing Circle ends the move.
@@ -2779,7 +2793,7 @@ held:
             if (jump) {
                 state = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_JUMP;
-                self->jumpKind = 4;
+                self->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
             }
             break;
         // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.
@@ -3343,20 +3357,6 @@ static inline void FaceCamera(Player* self)
     self->heading = ArctangentOfRatio(toCamera.y, toCamera.x);
 }
 
-// The sounds SetPlayerState starts itself [inference: named from where it starts them].
-enum PlayerSound {
-    PLAYER_SOUND_JUMP_ATTACK = 0xA,
-    PLAYER_SOUND_DIVE = 0xE,
-    PLAYER_SOUND_LAND = 0x49,
-    PLAYER_SOUND_BARREL_ENTER = 0x4D,
-    PLAYER_SOUND_BARREL_EXIT = 0x4E,
-    PLAYER_SOUND_JUMP = 0x4F,
-    PLAYER_SOUND_LEAP = 0x50,           // the boosted leap up to a spire or a rail
-    PLAYER_SOUND_LEDGE_GRAB = 0x59,
-    PLAYER_SOUND_CIRCLE_REFUSED = 0x7E, // a Circle press with nothing to do, or invisibility under alert
-    PLAYER_SOUND_CIRCLE_MOVE = 0x94,    // a sneak or invisibility starting unseen
-};
-
 // The marker in a jump clip where its fall begins: a fall that does not follow the jump's rise
 // starts its clip there.
 #define JUMP_CLIP_MARKER_FALL 0x134
@@ -3857,9 +3857,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     loud = 1;
                 }
                 if (HasNoAlertedGuardSquad(self)) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
                 } else {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
                 break;
             }
@@ -3867,7 +3867,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 loud = 1;
                 if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
                 break;
             }
@@ -4058,7 +4058,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         switch (sub) {
         case PLAYER_SUBSTATE_NONE:
             break;
-        // Jump: start time, speed and velocity from the stick; the clip and speed by where it started.
+        // Jump: start time, air steering and launch velocity; the clip and steering by where it started.
         case PLAYER_SUBSTATE_JUMP: {
             Vec4 velocity;
             self->steerKeepsDirection = 0;
@@ -4068,7 +4068,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->stickReleaseTime = now;
             self->stickFullTime = now;
             self->jumpStartTime = now;
-            self->jumpSpeed = g_jumpSpeedBase * Fpu::Sqrt(self->gravityScale);
+            self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
             self->groundContact = 0;
             StartSoundEffect(PLAYER_SOUND_JUMP, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             ComputePlayerJumpVelocity(self, &velocity);
@@ -4077,11 +4077,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 stateAnim = self->jumpAnimFromHold;
                 break;
             case PLAYER_JUMP_KIND_FROM_LEDGE:
-                self->jumpSpeed *= g_jumpKind4SpeedScale;
+                self->airSteerSpeed *= g_ledgeJumpAirSteerScale;
                 stateAnim = self->jumpAnimFromHold;
                 break;
             case PLAYER_JUMP_KIND_3:
-                self->jumpSpeed *= g_jumpKind3SpeedScale;
+                self->airSteerSpeed *= g_jumpKind3AirSteerScale;
                 stateAnim = self->jumpAnimFromHold;
                 break;
             case PLAYER_JUMP_KIND_STANDING:
@@ -4100,7 +4100,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 ComputePolarOffset((Vec3*)&velocity, self->heading, 100.0f, velocity.z);
                 self->jumpStickPhase = 3;
             } else {
-                ComputePolarOffset((Vec3*)&velocity, self->stickHeading, self->jumpSpeed * self->stickLevel, velocity.z);
+                ComputePolarOffset((Vec3*)&velocity, self->stickHeading, self->airSteerSpeed * self->stickLevel, velocity.z);
             }
             self->desc02()->setVelocity(self, &velocity);
             break;
@@ -4181,7 +4181,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->canDoubleJump = 0;
             if (sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_POINT) {
-                StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
             }
             break;
         // Out of a barrel: thrown up out of it.
@@ -4198,7 +4198,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->canDoubleJump = 1;
             self->steerKeepsDirection = 1;
             self->jumpStickPhase = 2;
-            self->jumpSpeed = g_jumpSpeedBase * Fpu::Sqrt(self->gravityScale);
+            self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
             self->steerDirection = self->velocity;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;

@@ -182,7 +182,7 @@ ScriptValue SetScriptAgentMainClip(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptFlashlightGuardLookId(FlashlightGuard* obj, s32 count, ScriptValue* args);
 ScriptValue StartScriptChildGroupDelay(ChildGroupObject* obj, s32 count, ScriptValue* args);
 ScriptValue StepScriptChildGroupObject(ChildGroupObject* obj, s32 count, ScriptValue* args);
-ScriptValue PlaceScriptPlayerOnGround(Player* obj, s32 count, ScriptValue* args);
+ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args);
 ScriptValue DropScriptPlayerFromHold(Player* obj, s32 count, ScriptValue* args);
 ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args);

@@ -1694,9 +1694,9 @@ ScriptValue StepScriptChildGroupObject(ChildGroupObject* obj, s32 count, ScriptV
     return result;
 }
 
-// Script call: launches the player toward a target vector on a ballistic path and sets its jump
-// state (PlacePlayerOnGround); the two floats are the launch angle and a jump-speed scale.
-ScriptValue PlaceScriptPlayerOnGround(Player* obj, s32 count, ScriptValue* args)
+// Script call: launches the player toward a target vector on a ballistic path (LaunchPlayerOnArc);
+// the two floats are the launch angle and the scale of his steering in the air.
+ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
@@ -1705,7 +1705,7 @@ ScriptValue PlaceScriptPlayerOnGround(Player* obj, s32 count, ScriptValue* args)
     f32 speedScale;
     kinds = g_testScriptSphereInCameraViewArgKinds.kinds;
     result = StoreScriptArgumentsVa(3, args, &kinds, &target, &angle, &speedScale);
-    PlacePlayerOnGround(obj, &target, angle, speedScale);
+    LaunchPlayerOnArc(obj, &target, angle, speedScale);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3559,7 +3559,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 1668; p->offset = 1668; p++;
     // The player: ground, hold, paths, scripted control, stun, stand-in, probes, walker
     // activation, aim blend grid.
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PlaceScriptPlayerOnGround; p->putter = 3; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)LaunchScriptPlayerOnArc; p->putter = 3; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DropScriptPlayerFromHold; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)IgnoreScriptPlayerArgument; p->putter = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 8640; p->putter = 8640; p->offset = 8640; p++;
