@@ -279,7 +279,7 @@ const char* g_movieTitles[MOVIE_COUNT] = {
 };
 MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
-s32 g_keyedMovieWatched;
+s32 g_logoMovieWatched;
 
 // Slot 0: initializes the child group object and marks it ready (to face its velocity).
 void InitContactListObject(ContactListObject* self)
@@ -1010,7 +1010,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
             s32 maySkip = 0;
-            if (SameMovieKey::Of(key, &g_watchedMovieKey)) maySkip = g_keyedMovieWatched != 0;
+            if (SameMovieKey::Of(key, &g_logoMovieKey)) maySkip = g_logoMovieWatched != 0;
             u32 watchedBit;
             if (self->movieIndex >= MOVIE_COUNT) watchedBit = 0;
             else watchedBit = 1u << self->movieIndex;
@@ -1027,7 +1027,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             if (g_discSectorCheckState != DISC_SECTOR_CHECK_READY) break;
             StepMovieFrame(self);
         }
-        if (SameMovieKey::Of(key, &g_watchedMovieKey)) g_keyedMovieWatched = 1;
+        if (SameMovieKey::Of(key, &g_logoMovieKey)) g_logoMovieWatched = 1;
         FinishMovie(self);
         CloseStreamReader(&reader);
     } else {

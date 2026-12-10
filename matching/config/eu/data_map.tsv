@@ -15,7 +15,7 @@ D_0045AAC0	00478240	g_moviePictureBuffer: PAL's InitMoviePlayback stores it as t
 D_00586AC0	005A4240	g_movieUploadPacket: PAL's InitMoviePlayback stores it as the player's uploadPacket
 D_005A2D40	005C04C0	g_movieDrawPacket: PAL's InitMoviePlayback stores it as the player's drawPacket, 0x120 before g_movieCrcTable (paired) as in US
 D_002483B8	0024AFF8	g_scrambledPassword: the same eight bytes "@KFWHJGL" that PAL's ShowPasswordMessage copies and XORs with 0x23, as US's
-D_00247AD0	00249050	g_hideoutLevelKey: PAL's title keys (g_titleLevelKey, paired at 0x248FB0) are five 32-byte keys, one per language, and the hideout's five follow them; PAL's BeginLevelExit, pause menu and FadeOutToGoalMovie take the language's from there where US reads g_hideoutLevelKey
+D_00247AD0	00249050	g_hideoutLevelKey: PAL's front-end level keys (g_frontEndLevelKey, paired at 0x248FB0) are five 32-byte keys, one per language, and the hideout's five follow them; PAL's BeginLevelExit, pause menu and FadeOutToGoalMovie take the language's from there where US reads g_hideoutLevelKey
 D_0027663C	0027FDA0	g_warpLabelFontScale: 0.3, which PAL's warp map draw (func_001F20A8) multiplies by the entry's size for the label's font scale, as US's
 D_00276648	0027FDAC	g_warpCircleScale: 24.0, the outer circle's scale in PAL's warp map draw; PAL has one word fewer than US between g_warpLabelFontScale's record and it
 D_00276650	0027FDB0	g_warpInnerCircleScale: the inner circle's scale in PAL's warp map draw, which PAL's static initializer of warp_menu.cpp sets to 0.75 times g_warpCircleScale

@@ -12,7 +12,8 @@
 // The fade between levels: the screen fades out (opacity 0 to 1 over the time since
 // modeStartTime), the level of the request is loaded, and it fades back in. The skip request is
 // a second one a scene stores (placed-object message 26) and Start carries out while the player
-// has no control [inference: the skip of an in-engine scene or a watched movie].
+// has no control [inference: the skip of an in-engine scene or a watched movie]. The opening
+// before the title screen stores none: Start there is the entry queue's skip (ControlPlayer).
 #ifndef SCREEN_FADE_H
 #define SCREEN_FADE_H
 

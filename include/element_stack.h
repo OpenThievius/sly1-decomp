@@ -12,7 +12,7 @@ struct ScreenElement;
 // ElementStack::state, set by SetElementStackState (warp_menu.cpp).
 enum ElementStackState {
     ELEMENT_STACK_NO_RESUME = -1,       // resumeState: state 3 stands for itself
-    ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check (a script message sets it) [inference]
+    ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check: the front end's level enters it at boot (ANIM_EVENT_ENTER_MEMORY_CARD_CHECK)
     ELEMENT_STACK_TITLE = 1,            // the title screen
     ELEMENT_STACK_SELECTION = 2,        // a placed object's choice menu is current (BecomeCurrentObject)
     ELEMENT_STACK_PLAY = 3,             // play, or the resume state when one is set

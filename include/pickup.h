@@ -60,7 +60,7 @@ struct Pickup : PlacedObject {
     PlacedObject* glintAnchorToward; // 0x328: and toward it (UpdatePickup)
     s32 belowCameraPlane;   // 0x32C: which side of the camera's plane it was last frame
     f32 lastGlintTime;      // 0x330: the time of the last glint
-    s32 notPooled;          // 0x334: set for the level's own pickups, which never go back to the pool (SpawnListedObjectCopies copies only the others)
+    s32 notPooled;          // 0x334: set for the level's own pickups, which never go back to the pool (FillPickupDropPool copies only the others)
     void* pooled;           // 0x338: set (non-zero) while in the pool of dropped pickups; a dropped coin or life counts its life down only then
     s32 landed;             // 0x33C: set once it has landed on a slope (BouncePickupOffSurfaces)
     s32 collectible;        // 0x340: touch and contact collect it only when set; a nitro clears it

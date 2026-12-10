@@ -450,7 +450,7 @@
 #define g_discCheckReadMode                               D_00247AA0
 #define g_discCheckSector                                 D_00247AA4
 #define g_discCheckExpectedCrc                            D_00247AA8
-#define g_titleLevelKey                                   D_00247AB0
+#define g_frontEndLevelKey                                D_00247AB0
 #define g_hideoutLevelKey                                 D_00247AD0
 #define g_levelInfos                                      D_00247AF0
 #define g_streamVoiceKeys                                 D_002482D8
@@ -458,7 +458,7 @@
 #define g_identityMatrix                                  D_002483D0
 #define g_identityMatrix4                                 D_00248400
 #define g_memoryCardIconKey                               D_00248470
-#define g_watchedMovieKey                                 D_00248490
+#define g_logoMovieKey                                    D_00248490
 #define g_movieKeys                                       D_002484B0
 #define g_screenElements                                  D_002486B0
 #define g_levelEntries                                    D_00248748
@@ -1230,7 +1230,7 @@
 #define g_movieTitles                                     D_002699C0
 #define g_moviePlayer                                     D_00269A00
 #define g_movieChecksumFailed                             D_00269B48
-#define g_keyedMovieWatched                               D_00269B4C
+#define g_logoMovieWatched                                D_00269B4C
 #define g_pointFadeRamp                                   D_00269B50
 #define g_pointGraphLinks                                 D_00269B60
 #define g_turnAngleSearchOrder                            D_00269B78
@@ -1922,7 +1922,7 @@
 #define g_librarySemaphore1                               D_002771E8
 #define g_secondInstallerCode                             D_002771F0
 #define g_secondKernelPatchHandlers                       D_00277998
-#define g_imageEndRecord                                  D_002779B0
+#define g_heapBaseRecord                                  D_002779B0
 #define g_commandChannelReady                             D_002779B8
 #define g_thirdKernelPatchCode                            D_002779C0
 #define g_thirdKernelPatchHandlers                        D_00277D30
@@ -2161,8 +2161,8 @@
 #define g_pairPayloadBase                                 D_0062C58C
 #define g_triplePayloadPool                               D_0062C598
 #define g_triplePayloadBase                               D_0062C59C
-#define g_imageEndMarker                                  D_0064C700
-#define g_imageEnd                                        D_0064C70F
+#define g_heapBase                                        D_0064C700
+#define g_heapBaseRoundUp                                 D_0064C70F
 #define g_systemLanguageCodes                             D_eu_0024CB00
 #define g_iopDebugPrintsOff                               D_eu_0025D6B8
 #define g_fontEscapeWideKeys                              D_eu_00263558
@@ -5798,7 +5798,7 @@
 #define ReleaseContactTable                               func_001DC828
 #define CreateConeVolumes                                 func_001DC9A0
 #define SkipBufferedBlocks                                func_001DCCC0
-#define SpawnListedObjectCopies                           func_001DCD28
+#define FillPickupDropPool                                func_001DCD28
 #define LoadWorld                                         func_001DCEA0
 #define ClipSegmentToPlanes                               func_001DD218
 #define DrawProjectedLine                                 func_001DD3E0
@@ -6386,7 +6386,7 @@
 #define InstallSecondKernelPatch                          func_001F9FB8
 #define SetUpTlb                                          func_001FA068
 #define TerminateProgram                                  func_001FA078
-#define ClearImageEndRecordWord                           func_001FA0A0
+#define ClearHeapBaseRecordWord                           func_001FA0A0
 #define GetProcessId                                      func_001FA0D8
 #define SignalProcess                                     func_001FA0E0
 #define PrintToDebugConsole                               func_001FA140

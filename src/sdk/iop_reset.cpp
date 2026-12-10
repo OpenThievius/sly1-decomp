@@ -139,7 +139,7 @@ s32 SendIopReset(char* text, void* option)
 s32 IsIopResetDone(void)
 {
     if ((ReadIopRegister(IOP_REG_STATUS) & IOP_STATUS_RESET_DONE) != 0) {
-        ClearImageEndRecordWord();
+        ClearHeapBaseRecordWord();
         return 1;
     }
     return 0;

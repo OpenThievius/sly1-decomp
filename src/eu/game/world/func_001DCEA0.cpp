@@ -61,7 +61,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     self->lightingParamB *= 1.0f / 255.0f;
     self->lightingParamA *= 1.0f / 255.0f;
     // 6. Set every object up and start it, running the calls each step queues
-    SpawnListedObjectCopies(self);
+    FillPickupDropPool(self);
     RunQueuedCalls(self);
     for (BaseObject* object = (BaseObject*)self->rootObjects.head; object != 0; object = object->next) {
         if (object->desc->postLoad != 0) {

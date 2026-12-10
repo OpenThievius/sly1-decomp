@@ -2,7 +2,7 @@
 // From 0x1D9AC8 to 0x1DDCE0: the rest of class 0x19 (contacts, update, control, screen elements),
 // the world (class 0x6C) and its script functions. Its .data runs from 0x275600 to the zeroed
 // globals g_currentWorld to g_bufferedBlockStart that close it; its .rodata is the pairs of
-// SpawnListedObjectCopies (0x24DC98 to 0x24DCA8). Its end is an edge retail proves. Its start is a choice:
+// FillPickupDropPool (0x24DC98 to 0x24DCA8). Its end is an edge retail proves. Its start is a choice:
 // the cut after path_follower_helpers.cpp (that file's head), which no boundary signal shows. It reads
 // g_pathFollowerTallyGoal and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
@@ -149,7 +149,7 @@ struct __attribute__((packed)) PackedColor { s32 v; };
 struct SegmentEnd { f32 x, y, z; };
 struct SegmentFrame { ClipPoint buf[4]; PackedColor tmp; };
 
-// How many copies SpawnListedObjectCopies makes of the first object of a class.
+// How many copies FillPickupDropPool makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
 
 // The path follower's sounds.
@@ -1648,7 +1648,7 @@ void SkipBufferedBlocks(BufferedStream* self)
 // While a world loads (LoadWorld), fills the pool of spare pickups that breakables and guards drop
 // (ScatterPickups): 0x23 copies of the world's first pooled coin and 5 of its first pooled lucky
 // charm, each set up and started hidden.
-void SpawnListedObjectCopies(World* self)
+void FillPickupDropPool(World* self)
 {
     ClassCopyCount copyCounts[2] = { { CLASS_COIN_PICKUP, 0x23 }, { CLASS_LUCKY_CHARM_PICKUP, 0x5 } };
     u32 i;
@@ -1685,10 +1685,10 @@ void SpawnListedObjectCopies(World* self)
 //     requests the staged bank and sends the resident images;
 //  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
 //     clear packet with the world's color and scales two floats by 1/255 (0.003921569);
-//  6. spawns the listed object copies, then runs the queued calls, calls method 0x0F of every
-//     object in the main list (rootObjects) that has one, runs the queued calls again, calls method
-//     0x10 of every object of that list (walked under a ListFrame so the list may change), and
-//     runs the queued calls a third time;
+//  6. fills the pickup drop pool (FillPickupDropPool), then runs the queued calls, calls method
+//     0x0F of every object in the main list (rootObjects) that has one, runs the queued calls
+//     again, calls method 0x10 of every object of that list (walked under a ListFrame so the list
+//     may change), and runs the queued calls a third time;
 //  7. updates the level-entry assist, resumes the element stack, and when no map screen is
 //     current on a level other than 0 reserves 0x80000 bytes of zeroed front memory;
 //  8. places the camera, updates the world's contacts, plays the staged bank and starts the
@@ -1744,7 +1744,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     self->lightingParamB *= 1.0f / 255.0f;
     self->lightingParamA *= 1.0f / 255.0f;
     // 6. Set every object up and start it, running the calls each step queues
-    SpawnListedObjectCopies(self);
+    FillPickupDropPool(self);
     RunQueuedCalls(self);
     for (BaseObject* object = (BaseObject*)self->rootObjects.head; object != 0; object = object->next) {
         if (object->desc->postLoad != 0) {

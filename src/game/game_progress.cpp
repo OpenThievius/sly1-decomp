@@ -1019,11 +1019,11 @@ void ResetLivesAndCharms(void)
     ResetFlagTable(&g_flagTable);
 }
 
-// Resets the whole game session and fades to the title level.
+// Resets the whole game session and fades to the front end's level.
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
-    StartLevelFade((IdentityKey*)&g_titleLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade((IdentityKey*)&g_frontEndLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 }
 
 // The world object (id 0x494) whose animation players stop when a saved game resumes on the title
@@ -1037,10 +1037,10 @@ enum {
 // sound options and the player's animations.
 void ResumeAtSavedLevel(void)
 {
-    // The saved level's key, the title level's when there is none.
+    // The saved level's key, the front end's level's when there is none.
     SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == 0) {
-        key = (SessionKey*)&g_titleLevelKey;
+        key = (SessionKey*)&g_frontEndLevelKey;
     }
     ClearTwoWords(g_activeStateTriggerCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {

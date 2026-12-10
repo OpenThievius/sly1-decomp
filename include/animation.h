@@ -135,8 +135,8 @@ enum AnimEventKind {
     ANIM_EVENT_RESIZE_CAPTIONS = 52,
     ANIM_EVENT_CLEAR_CAPTIONS = 53,
     ANIM_EVENT_POST_CAPTION = 54,
-    ANIM_EVENT_ELEMENT_STACK_STATE_0 = 55,
-    ANIM_EVENT_ELEMENT_STACK_STATE_1 = 56,
+    ANIM_EVENT_ENTER_MEMORY_CARD_CHECK = 55, // the element stack into its memory card state (the front end's level, at boot)
+    ANIM_EVENT_ENTER_TITLE = 56,            // the element stack into its title state, resuming to it
     ANIM_EVENT_SET_WORLD_VALUE = 57,        // the value and its target
     ANIM_EVENT_SET_WORLD_VALUE_TARGET = 58,
     ANIM_EVENT_BIND_ENTRY_QUEUE = 59,

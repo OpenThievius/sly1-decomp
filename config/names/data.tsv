@@ -441,7 +441,7 @@ D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck 
 D_00247AA0	g_discCheckReadMode	the ReadMode StartDiscRead and ReadDiscSectors are given (disc_access.cpp 164, 216, 226)
 D_00247AA4	g_discCheckSector	the sector the disc check reads into g_discCheckSectorBuffer (disc_access.cpp 164)
 D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must equal; a mismatch sends the check back to state 1 (181)
-D_00247AB0	g_titleLevelKey	[inference] the title\'s level: the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level (1469, 1476)
+D_00247AB0	g_frontEndLevelKey	the level the game starts in and returns to (ResetGameSessionAndFade fades to it at boot and when a session ends; ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level, 1469, 1476). Seen at boot through PCSX2's PINE: it puts the element stack in its memory card state, then fades on to the level the title screen is shown in (key 0x0F6D295E...), where the title state is entered
 D_00247AD0	g_hideoutLevelKey	the level key the pause menu's "Exit to Hideout" (item 22) and BeginLevelExit fade to, and FadeOutToGoalMovie's StartLevelFade(key, -1, 1) (game_progress.cpp 1368)
 D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
 D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice; in PAL seven key record ids (7 to 13), which it opens through GetLoadedKeyRecord
@@ -449,7 +449,7 @@ D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies int
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityMatrix and InitIdentityPoseSource and used by dozens of callers as the default matrix
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, world_listed_object and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
 D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetKeyedDataSize measures
-D_00248490	g_watchedMovieKey	IdentityKey the movie player compares the playing movie's key with (SameMovieKey) to set the flag g_keyedMovieWatched
+D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (SameMovieKey) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening
 D_002484B0	g_movieKeys	16 key records of 32 bytes; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
 D_00248748	g_levelEntries	the 33 LevelEntry records func_001DFE80 searches by their first word
@@ -1214,18 +1214,18 @@ D_00269984	g_showSaveAndQuit	whether the pause menu labels its quit choice with 
 D_00269988	g_resumePromptSource	pointer InitPromptElement and UpdatePromptElement test: when it is set and the float at its +0xC is nonzero the prompt offers "Resume Game" rather than "New Game" (g_promptTexts); retail's .data holds 0 and nothing writes it
 D_0026998C	g_cardSlotInAction	the card slot UpdatePauseMenu sets when a slot is confirmed on pages 11 and 16 (before page 0x12) and clears when the background job of page 19 finishes
 D_00269990	g_backgroundJob	the one BackgroundJob record: func_0018B5C0 sets it up, func_0018B670 starts a job on it and func_0018B770 asks whether its thread still runs; the memory-card code is its only user
-D_002699A4	g_heapStart	InitHeap-style func_0018D430 sets it to the end of the loaded image rounded to 16 and copies it into the four front pointers of the heap
+D_002699A4	g_heapStart	InitHeap-style func_0018D430 sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	func_0018D430 sets it to 0x2000000 and copies it into the heap's back pointer D_002C2A20 and D_002C2A24
 D_002699B0	g_contactListObjectLinks	the one ObjectLink of class 0x3C (kind 2, id 0x317, stored at +0x6B0) that LoadContactListObject resolves with ResolveObjectLinks
 D_002699BC	g_movieFrameLookahead	the time (0.5) ComputeObjectFrameAtTime evaluates the movie object's frame at, also the upper limit via <? remain (480, 526)
 D_002699C0	g_movieTitles	16 title strings GetMovieTitle returns by index
 D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDecodeThread, CreateMovieDecodeThread, InitMoviePlayback and the main loop's on flag all use it
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
-D_00269B4C	g_keyedMovieWatched	set to 1 by PlayMovie once the movie of key D_00248490 has played; from then on PlayMovie lets the pad skip that movie
+D_00269B4C	g_logoMovieWatched	set to 1 by PlayMovie once the movie of g_logoMovieKey (the boot logo movie) has played; from then on PlayMovie lets the pad skip that movie
 D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point graph state's fade
 D_00269B60	g_pointGraphLinks	two ObjectLink entries ResolveObjectLinks resolves for the point graph (slots 0x59C, 0x5A0)
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
-D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
+D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
 D_00269BA8	g_targetVectors	the list head RegisterTargetVector and UnregisterTargetVector append to and unlink from for class 0x70 (set up with element size 0x38)
 D_00269BC0	g_followZRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
 D_00269BCC	g_activeSwitchedCollider	the active index into g_switchedColliders (-1 for none): set by ActivateSwitchedColliderIndex, read by GetActiveSwitchedCollider, no other file uses it
@@ -1913,7 +1913,7 @@ D_002771E4	g_librarySemaphore0	first semaphore (initial count 1, maximum 1) Crea
 D_002771E8	g_librarySemaphore1	second semaphore (initial count 1, maximum 1) CreateLibrarySemaphores creates with NewSemaphore from its own parameter pair
 D_002771F0	g_secondInstallerCode	490 words of code the second patch installer copies (0x7A8 bytes) to 0x80074000 when its check passes
 D_00277998	g_secondKernelPatchHandlers	three {key, value} records InstallSecondKernelPatch uses to install the system call handlers (0x5A to the word copy, 0x5B to 0x80074000, then 0xFFFFC402)
-D_002779B0	g_imageEndRecord	record {word, pointer to D_0064C700} ClearImageEndRecordWord zeroes the word of; nothing else in the file reads it
+D_002779B0	g_heapBaseRecord	record {word, pointer to g_heapBase} ClearHeapBaseRecordWord zeroes the word of; nothing else in the file reads it
 D_002779B8	g_commandChannelReady	flag InitCommandChannel tests and sets so the command channel is set up once; ShutDownCommandChannel clears it
 D_002779C0	g_thirdKernelPatchCode	220 words of code InstallThirdKernelPatch copies (0x328 bytes) to 0x80075000
 D_00277D30	g_thirdKernelPatchHandlers	16-word table of (call number, handler) pairs InstallThirdKernelPatch installs: 0x5A to the word copy, 0x5B to 0x80075000, 0x54 and 0x55 to 0x59 and others
@@ -2152,8 +2152,8 @@ D_0062C588	g_pairPayloadPool	the pool of 8-byte tag 0x19 blocks (AcquirePairPayl
 D_0062C58C	g_pairPayloadBase	the base pointer (+4 of g_pairPayloadPool) AddRefPairPayload subtracts, shifted right by 3, for the slot index
 D_0062C598	g_triplePayloadPool	the pool of 12-byte tag 0x1A blocks (AcquireTriplePayload)
 D_0062C59C	g_triplePayloadBase	the base pointer (+4 of g_triplePayloadPool) AddRefTriplePayload subtracts and divides by the slot size for the slot index
-D_0064C700	g_imageEndMarker	the address stored as the second member of g_imageEndRecord (an address only; a label near the end of the program image)
-D_0064C70F	g_imageEnd	the heap init (func_0018D430) rounds its address down to 16 to get the heap start.
+D_0064C700	g_heapBase	where the kernel heap starts: the entry (func_00100008) clears memory up to it, gives SetupThread (syscall 0x3C) the 0x20000-byte stack at 0x62C700 that ends here, and gives it to SetupHeap (syscall 0x3D); g_heapBaseRecord stores it
+D_0064C70F	g_heapBaseRoundUp	g_heapBase + 15: InitHeap (func_0018D430) ANDs its address with -16, rounding the heap base up to 16, to get the heap start
 D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it stands for; SelectLanguageFromSystem copies the seven words and matches the setting against the entry of each offered language
 D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, func_0011D078, func_0011D140, func_0011D2A8, func_0011D968, func_0011DE18) print their debug messages only while it is 0
 D_eu_00263558	g_fontEscapeWideKeys	PAL only: the 16-bit full-width digits 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14 right after g_fontEscapeKeys "02134", their wide forms; FindFontByKeyChar matches a key against either form, and the pause menu's text scan takes '&' followed by either form of key 1 as an escape

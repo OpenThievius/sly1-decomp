@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the title's key in each of the five languages (identity_key.h).
-extern const IdentityKey g_titleLevelKey[PAL_LANGUAGE_COUNT] = {
+extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT] = {
     { { { 0x113A0F11, 0x014137E0, 0x35160811, 0xFECA7079, 0xE7066CE5, 0x11361CAB, 0x3516080A, 0x014356B9 } } },
     { { { 0x0CA7303B, 0xF406720F, 0xEDDE2F49, 0x836D1FD7, 0x73EACD53, 0x0CABA343, 0xEDDE2F55, 0xF40412FE } } },
     { { { 0x25C2CC86, 0x75E566C5, 0xC61F8573, 0xE6849224, 0x14AC2B91, 0x25C438E5, 0xC61F856D, 0x75E7056A } } },

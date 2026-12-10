@@ -889,12 +889,12 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
     }
 }
 
-// Fades out to the title level, starting a new session (Quit Game, and Save and Quit once saved).
+// Fades out to the front end's level, starting a new session (Quit Game, and Save and Quit once saved).
 void StartPauseMenuExitFade(void)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-    request.key = (IdentityKey*)&g_titleLevelKey;
+    request.key = (IdentityKey*)&g_frontEndLevelKey;
     request.arrivalKeyA = -1;
     request.arrivalKeyB = -1;
     request.flags = WORLD_LOAD_FLAG_NEW_SESSION;

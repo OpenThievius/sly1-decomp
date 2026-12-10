@@ -13,7 +13,7 @@ struct LibcState;
 // A 16-byte value moved with one load and one store (lq/sq).
 typedef u64 Quadword __attribute__((mode(TI)));
 
-extern u8 g_imageEnd[];
+extern u8 g_heapBaseRoundUp[];
 extern s32 g_heapBottom;
 extern u8* g_permanentCursor;
 extern u8* g_frontResetMark;
@@ -46,12 +46,12 @@ void ClearKeyId(KeyId* keyId)
     FillMemory(keyId, 0, sizeof(KeyId));
 }
 
-// Sets up the main heap: the front, permanent and back cursors all start at the end of the loaded
-// image (16-aligned) or at the 32 MB top, the back-mark stack is emptied and the heap lock is
-// initialized.
+// Sets up the main heap: the front, permanent and back cursors all start at the heap's base (above
+// the image and the main thread's stack, rounded up to 16) or at the 32 MB top, the back-mark stack
+// is emptied and the heap lock is initialized.
 void InitHeap(void)
 {
-    g_heapStart = (s32)g_imageEnd & -HEAP_ALIGNMENT;
+    g_heapStart = (s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT;
     g_heapEnd = HEAP_TOP;
     // Every front cursor starts at the bottom and the back cursor at the top; g_heapBottom and
     // g_heapTop keep the two ends and nothing reads them.

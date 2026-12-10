@@ -39866,7 +39866,7 @@
      "address": "12896",
      "metadata": {
       "virtual_address": "1953064",
-      "demangled_name": "SpawnListedObjectCopies"
+      "demangled_name": "FillPickupDropPool"
      }
     },
     {
@@ -46751,7 +46751,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "2072736",
-      "demangled_name": "ClearImageEndRecordWord"
+      "demangled_name": "ClearHeapBaseRecordWord"
      }
     },
     {

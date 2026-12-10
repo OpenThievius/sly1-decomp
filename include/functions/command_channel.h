@@ -12,7 +12,7 @@ struct PacketHeader;
 
 void SetUpTlb(void);
 extern "C" void TerminateProgram(s32 status);
-void ClearImageEndRecordWord(void);
+void ClearHeapBaseRecordWord(void);
 extern "C" s32 GetProcessId(void);
 extern "C" s32 SignalProcess(s32 mode, s32 status);
 void PrintToDebugConsole(const u8* text);

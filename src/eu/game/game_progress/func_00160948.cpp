@@ -6,10 +6,10 @@
 
 void ResumeAtSavedLevel(void)
 {
-    // The saved level's key, the title level's when there is none.
+    // The saved level's key, the front end's level's when there is none.
     SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == 0) {
-        key = (SessionKey*)((IdentityKey*)&g_titleLevelKey + g_languageIndex);
+        key = (SessionKey*)((IdentityKey*)&g_frontEndLevelKey + g_languageIndex);
     }
     ClearTwoWords(g_activeStateTriggerCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {

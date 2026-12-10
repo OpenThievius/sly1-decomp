@@ -6,7 +6,7 @@
 // (matching/build/swarm/st3/groups.tsv, g2307 and g4680).
 //
 // FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
-// g_watchedMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
+// g_logoMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
 // readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
 // The same-key test stays with its views: their forms differ (SessionKey also tests this).
 #ifndef IDENTITY_KEY_H
@@ -26,12 +26,12 @@ struct IdentityKey {
 
 typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
-extern const IdentityKey g_watchedMovieKey;    // global_tables.cpp
+extern const IdentityKey g_logoMovieKey;    // global_tables.cpp
 #ifdef VERSION_EU
 // PAL: a key per language; PAL's readers (0x160F64, 0x160FD4, 0x194FB4) add the language index << 5.
-extern const IdentityKey g_titleLevelKey[PAL_LANGUAGE_COUNT];
+extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
-extern const IdentityKey g_titleLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
+extern const IdentityKey g_frontEndLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
 #endif
 extern IdentityKey g_loadedLevelKey;           // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
 

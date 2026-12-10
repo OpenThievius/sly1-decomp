@@ -5607,14 +5607,14 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_POST_CAPTION:
         PostItemColumnEntry(&g_stackedCaptionGroup, event->firstArg.h.lo, (char*)event->secondArg.p, (f32)event->firstArg.h.hi * 0.00390625f);
         break;
-    case ANIM_EVENT_ELEMENT_STACK_STATE_0:
+    case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK:
     {
         ElementStack* stack = &g_elementStack;
         ((U32P*)&stack->resumeState)->v = 0;
         SetElementStackState(stack, ELEMENT_STACK_MEMORY_CARD);
     }
         break;
-    case ANIM_EVENT_ELEMENT_STACK_STATE_1:
+    case ANIM_EVENT_ENTER_TITLE:
     {
         ElementStack* stack = &g_elementStack;
         stack->resumeState = ELEMENT_STACK_TITLE;

@@ -2412,7 +2412,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         pad = &blank;
     }
     // While the entry queue walks Sly through a scripted entrance, the pad is cleared and the
-    // queue drives him; Start (0x800) skips to the level the queue leads to.
+    // queue drives him; Start (0x800) reloads the level, with the slow fade, at the first arrival
+    // point the queue's remaining entries name (the opening before the title screen skips this way).
     if (self->state != PLAYER_STATE_HURT) {
         if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
             EntryQueue* queue = self->entryQueue;

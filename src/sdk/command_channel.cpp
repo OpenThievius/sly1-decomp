@@ -91,12 +91,12 @@ struct DmaTransfer { s32 src; s32 dst; s32 size; s32 mode; };
 // goes with it above), the data's address, and the command.
 struct PacketHeader { s32 sizeCount; s32 addr; s32 cmd; };
 
-struct ImageEndRecord { s32 word; void* imageEnd; };
+struct HeapBaseRecord { s32 word; void* heapBase; };
 
 // A quadword, moved with lq and sq.
 typedef unsigned int Quadword __attribute__((mode(TI)));
 
-extern u8 g_imageEndMarker[];
+extern u8 g_heapBase[];
 
 void ExitProgramSyscall(s32 status);
 void CallDebugService(s32 req, void* arg);
@@ -115,7 +115,7 @@ s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count
 s32 HandleCommandInterrupt(s32 cause);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
-static ImageEndRecord g_imageEndRecord = { 0, g_imageEndMarker };
+static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
 static s32 g_commandChannelReady[2] = { 0, 0 };
 
 static u8 g_commandReceiveBuffer[0x80];
@@ -142,12 +142,12 @@ extern "C" void TerminateProgram(s32 status)
     ExitProgramSyscall(status);
 }
 
-// Clears the first word of a two-word record whose second word points at the end of the program
-// image; nothing reads that word, and IsIopResetDone calls this when the IOP has come back from a
-// reset.
-void ClearImageEndRecordWord(void)
+// Clears the first word of a two-word record whose second word points at the heap's base
+// (g_heapBase, above the main thread's stack); nothing reads that word, and IsIopResetDone calls
+// this when the IOP has come back from a reset.
+void ClearHeapBaseRecordWord(void)
 {
-    g_imageEndRecord.word = 0;
+    g_heapBaseRecord.word = 0;
 }
 
 LINKER_REMNANT(func_001FA0B0);
