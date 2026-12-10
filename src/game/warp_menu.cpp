@@ -2270,7 +2270,8 @@ s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4]
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
 f32 g_warpLabelFontScale = 0.3f;
-f32 D_00276640[2] = { 0.3f, 0.6f };   // unread
+f32 D_00276640 = 0.3f;   // unread
+f32 D_00276644 = 0.6f;   // unread
 f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
 s32 g_pendingWarpEntryAtEnd = 0;
