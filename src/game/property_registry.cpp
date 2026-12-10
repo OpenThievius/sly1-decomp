@@ -4657,7 +4657,7 @@ extern const PropertyEntry g_gatherTargetProperties[26] = {
     PROP(0x20, 20), PROP(0x3A, 149), PROP(0x3C, 151), PROP(0x3D, 150),
     PROP(0x3F, 152), PROP(0xFE, 1103),
 };
-extern const PropertyEntry g_objectSubGroupProperties[34] = {
+extern const PropertyEntry g_levelExitProperties[34] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4904,7 +4904,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 30, g_targetVectorProperties }, { 28, g_railProperties }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
     { 35, g_arrivalPointProperties }, { 28, g_aimSpotProperties }, { 35, g_hookSpotProperties }, { 25, g_memberObjectProperties },
     { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
-    { 26, g_gatherTargetProperties }, { 34, g_objectSubGroupProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
+    { 26, g_gatherTargetProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, g_targetFindingPointProperties }, { 25, g_listedPointObjectProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
     { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },

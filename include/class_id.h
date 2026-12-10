@@ -129,7 +129,7 @@ enum ClassId {
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
     CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a flagged object's trigger shape (flagged_object.h)
     CLASS_GATHER_TARGET = 0x7C,                     // g_gatherTargetClass
-    CLASS_OBJECT_SUB_GROUP = 0x7D,                  // g_objectSubGroupClass
+    CLASS_LEVEL_EXIT = 0x7D,                  // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
     CLASS_TARGET_POINT = 0x7F,                      // g_targetPointClass: point_object.h
     CLASS_TARGET_FINDING_POINT = 0x80,              // g_targetFindingPointClass

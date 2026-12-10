@@ -13,12 +13,12 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
-        ObjectSubGroup* activeExit = FindActiveObjectSubGroup();
+        LevelExit* activeExit = FindActiveLevelExit();
         if (activeExit != 0) {
             if (skipAnimations != 0) {
                 activeExit->count = 0;
             }
-            StartObjectSubGroupFinish(activeExit);
+            StartLevelExitFinish(activeExit);
         } else {
             FadeRequest reload;
             reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;

@@ -31,7 +31,7 @@
 #include "step_sequence.h"
 #include "camera.h"
 #include "transform_object.h"
-#include "object_sub_group.h"
+#include "level_exit.h"
 #include "animation.h"
 #include "state_graph.h"
 #include "aim_blend_grid.h"
@@ -596,12 +596,12 @@ ScriptValue PlaceScriptAtArrivalPoint(TransformSet* obj, s32 count, ScriptValue*
     return result;
 }
 
-// Script function: starts the finish of the object's sub group (StartObjectSubGroupFinish).
-ScriptValue StartScriptObjectSubGroupFinish(ObjectSubGroup* obj, s32 count, ScriptValue* args)
+// Script function: starts the finish of the object's sub group (StartLevelExitFinish).
+ScriptValue StartScriptLevelExitFinish(LevelExit* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    StartObjectSubGroupFinish(obj);
+    StartLevelExitFinish(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2954,7 +2954,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColliderSkipsTargetMemo; p->putter = (sptr)SetColliderSkipsTargetMemo; p->offset = (sptr)SetColliderSkipsTargetMemo; p++;
     p->type = ARG_VECTOR_A; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 64; p->putter = 64; p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 80; p->putter = 80; p++;
-    // World position and rotation, keyed values, arrival points, sub-groups.
+    // World position and rotation, keyed values, arrival points, exits.
     p->type = ARG_VECTOR_A; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectWorldPosition; p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectWorldRotation; p++;
     p->type = ARG_VECTOR_A; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 128; p->putter = 128; p++;
@@ -2978,8 +2978,8 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 728; p->putter = 728; p->offset = 728; p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 732; p->putter = 732; p->offset = 732; p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 804; p->putter = 804; p->offset = 804; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptObjectSubGroupFinish; p->putter = 0; p++;
-    p->type = ARG_WORD | 0x68; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 740; p->putter = (sptr)SetObjectSubGroupState; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptLevelExitFinish; p->putter = 0; p++;
+    p->type = ARG_WORD | 0x68; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 740; p->putter = (sptr)SetLevelExitState; p++;
     p->type = ARG_VECTOR_A; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 64; p->putter = 64; p++;
     p->type = ARG_VECTOR_A; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ConvertPositionToWorld; p++;
     p->type = ARG_WORD | 0x2; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 68; p->intValue = 0; p++;

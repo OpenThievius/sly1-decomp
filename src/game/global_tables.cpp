@@ -25,7 +25,7 @@ extern const ClassDescriptor<28> g_pointObjectClass;
 extern const ClassDescriptor<28> g_textPointObjectClass;
 extern const ClassDescriptor<28> g_transformObjectClass;
 extern const ClassDescriptor<28> g_arrivalPointClass;
-extern const ClassDescriptor<48> g_objectSubGroupClass;
+extern const ClassDescriptor<48> g_levelExitClass;
 extern const ClassDescriptor<48> g_lookupObjectClass;
 extern const ClassDescriptor<48> g_coneVolumeClass;
 extern const ClassDescriptor<124> g_switchedColliderClass;
@@ -480,7 +480,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_holdingMemberClass,
     &g_flagShapeObjectClass,
     &g_gatherTargetClass,
-    &g_objectSubGroupClass,
+    &g_levelExitClass,
     &g_pointObjectClass,
     &g_targetPointClass,
     &g_targetFindingPointClass,

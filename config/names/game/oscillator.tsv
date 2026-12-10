@@ -34,14 +34,14 @@ func_001F4008	PlaceAtArrivalPoint	with a class 0x74 object (the one FindArrivalP
 func_001F42D0	SetTransformObjectKeyedValue	stores four script arguments in the object's four-entry keyed table at +0xB8 (count +0xB4) through UpsertKeyedEntry; the script built-in func_00101860 calls it
 func_001F4308	StoreValueAndMarkSet	stores a float at +0x9C and sets the word at +0x98 to 1; it has no caller, its address is filled into the object property records by FillObjectPropertyTable (func_00109488)
 func_001F4318	FindOrActivateSwitchedCollider	RunPendingWorldLoad's helper: func_001F4008 on the object func_001F3C38 finds, else, with no active switched collider, activates the current one
-func_001F4378	FindActiveObjectSubGroup	collects up to 64 objects of class 0x7D from the world and returns the first whose field 0x2D0 is nonzero
-func_001F4408	BeginLevelExit	ExitLevelFromPauseMenu, ActivatePauseMenuSelection and RunAnimationEvent call it: in level 5 or a level without its +0x78 flag starts the object fade D_00247AD0, else with a sub-level hands the active object sub-group to StartObjectSubGroupFinish, else starts the screen fade with g_loadedLevelKey
-func_001F4500	LoadObjectSubGroup	slot 10 of class 0x7D: reads the stream into the fields at 0x2FC.., then creates count children with func_0011E580 and loads each through slot 10
-func_001F4660	StartObjectSubGroup	slot 16 of class 0x7D: runs StartPlacedObject, runs slots 15 and 16 of each child, and may run slot 3 of the topmost parent
-func_001F4760	SetObjectSubGroupState	sets the group's state 0x2E4 and stamps the clock at 0x2E8; state 5 also sets bit 40 of the flags and calls func_001DDA20
-func_001F4808	StartObjectSubGroupFinish	finishes a best-time run in progress (FinishBestTimeRun) or, for a group that leaves (+0x2D8), runs BeginLevelExit; else sets state 5, starts its animations and sets its end time +0x31C, and raises its script event 2
-func_001F4A30	StartObjectSubGroupFade	picks one of two text/value pairs by a game-state condition and starts a screen fade with StartScreenFade
-func_001F4AE0	UpdateObjectSubGroup	slot 17 of class 0x7D, its override of UpdatePlacedObject; it finishes the group with StartObjectSubGroupFinish
+func_001F4378	FindActiveLevelExit	collects up to 64 objects of class 0x7D from the world and returns the first whose field 0x2D0 is nonzero
+func_001F4408	BeginLevelExit	ExitLevelFromPauseMenu, ActivatePauseMenuSelection and RunAnimationEvent call it: in level 5 or a level without its +0x78 flag starts the object fade D_00247AD0, else with a sub-level hands the active level exit to StartLevelExitFinish, else starts the screen fade with g_loadedLevelKey
+func_001F4500	LoadLevelExit	slot 10 of class 0x7D: reads the stream into the fields at 0x2FC.., then creates count children with func_0011E580 and loads each through slot 10
+func_001F4660	StartLevelExit	slot 16 of class 0x7D: runs StartPlacedObject, runs slots 15 and 16 of each child, and may run slot 3 of the topmost parent
+func_001F4760	SetLevelExitState	sets the exit's state 0x2E4 and stamps the clock at 0x2E8; state 5 also sets bit 40 of the flags and calls func_001DDA20
+func_001F4808	StartLevelExitFinish	finishes a best-time run in progress (FinishBestTimeRun) or, for an exit that leaves (+0x2D8), runs BeginLevelExit; else sets state 5, starts its animations and sets its end time +0x31C, and raises its script event 2
+func_001F4A30	StartLevelExitFade	picks one of two text/value pairs by a game-state condition and starts a screen fade with StartScreenFade
+func_001F4AE0	UpdateLevelExit	slot 17 of class 0x7D, its override of UpdatePlacedObject; it finishes the exit with StartLevelExitFinish
 func_001F4E18	InitLookupObject	slot 0 of class 0x4E: runs InitPlacedObject and sets its id to -1
 func_001F4E48	StartLookupObject	slot 16 of class 0x4E: finds the object with its id in the world and keeps it in 0x2D8 (flag 1) or 0x2D4 (class 0x7E)
 func_001F4ED0	PushObjectCameraController	once (flag at 0x310) pushes a controller for the object on the camera stack with PushCameraController (key 7)

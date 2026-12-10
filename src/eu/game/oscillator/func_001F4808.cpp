@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL reads the sprint caption's state at 0x570 (US 0x260).
-// The player reaches an exit, as US's StartObjectSubGroupFinish.
-void StartObjectSubGroupFinish(ObjectSubGroup* self)
+// The player reaches an exit, as US's StartLevelExitFinish.
+void StartLevelExitFinish(LevelExit* self)
 {
     BaseObject* player = (BaseObject*)GetActiveSwitchedCollider();
     s32 fadeByEvent = 0;
@@ -10,7 +10,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
             || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->levelEntry) == LEVEL_INDEX_HUB))) {
         FinishBestTimeRun(&g_timerCaption);
-        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_FINISHED);
+        SetLevelExitState(self, LEVEL_EXIT_STATE_FINISHED);
     } else {
         if (((PalSprintCaption*)&g_timerCaption)->state >= SPRINT_CAPTION_STATE_RUNNING) {
             SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
@@ -18,14 +18,14 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         // An exit that leaves the level at once.
         if (self->exitsLevel != 0) {
             BeginLevelExit(1, self->exitFadeStyle);
-            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
+            SetLevelExitState(self, LEVEL_EXIT_STATE_STARTED_INSIDE);
             return;
         }
         // Otherwise play the exit's animations and time the fade.
         if (player == 0 || IsObjectOfKind(player, CLASS_PLAYER_LINKED_COLLIDER) == 0) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
         }
-        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_LEAVING);
+        SetLevelExitState(self, LEVEL_EXIT_STATE_LEAVING);
         for (s32 i = 0; i < self->count; i++) {
             Animation* animation = (Animation*)self->items[i];
             CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);

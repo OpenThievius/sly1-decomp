@@ -6,7 +6,7 @@
 // after the jump tables the character class table (0x24E878 to 0x24E979, from the disassembly),
 // which could be this file's, library_state.c's or a library file's of its own. Its name is ours,
 // after its first and largest family, the oscillator; the transform objects, arrival points,
-// object sub-groups and contact trackers after it are smaller.
+// level exits and contact trackers after it are smaller.
 #include "transform_object.h"
 #include "asm_functions.h"
 #include "warp_page.h"
@@ -24,7 +24,7 @@
 #include "object_link.h"
 #include "contact_tracker.h"
 #include "lookup_object.h"
-#include "object_sub_group.h"
+#include "level_exit.h"
 #include "switched_collider.h"
 #include "animation.h"
 #include "object_gatherer.h"
@@ -942,7 +942,7 @@ struct ArrivalWatcher {
 
 // Puts the player at an arrival point (a level's start, a fade's arrival, a script's move): sets
 // him down at the point, turned as it is, with its velocity and no spin; plays its animations,
-// sets its walker targets and starts the objects it names; sends every sub-group not finished
+// sets its walker targets and starts the objects it names; sends every exit not finished
 // back to its first state; snaps the camera behind him (to the point's heading when it has one)
 // and sends the point's activated event. Without a player only the camera goes there.
 void PlaceAtArrivalPoint(TransformSet* self)
@@ -951,7 +951,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     Mat3 rot;
     Vec4 cameraPos;
     Vec4 distance;
-    ObjectSubGroup* subGroups[GATHER_CAPACITY];
+    LevelExit* exits[GATHER_CAPACITY];
     f32 heading;
     ArrivingObject* player = (ArrivingObject*)GetCurrentSwitchedCollider();
     GetObjectWorldPosition(self, &pos);
@@ -980,12 +980,12 @@ void PlaceAtArrivalPoint(TransformSet* self)
             watcher->vt->start(watcher);
         }
     }
-    // Every sub-group not finished goes back to its first state.
-    s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_OBJECT_SUB_GROUP, 0, GATHER_CAPACITY, subGroups);
+    // Every exit not finished goes back to its first state.
+    s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, GATHER_CAPACITY, exits);
     n = MinOf::Of(n, GATHER_CAPACITY);
     for (n = n - 1; n >= 0; n--) {
-        if (subGroups[n]->state != OBJECT_SUB_GROUP_STATE_FINISHED) {
-            SetObjectSubGroupState(subGroups[n], OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
+        if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
+            SetLevelExitState(exits[n], LEVEL_EXIT_STATE_STARTED_INSIDE);
         }
     }
     // The camera snaps behind the player, to the point's heading when it has one.
@@ -1021,17 +1021,17 @@ void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
     }
 }
 
-// The first exit (object sub-group) marked as the level's active one, or null.
-ObjectSubGroup* FindActiveObjectSubGroup(void)
+// The first level exit marked as the level's active one, or null.
+LevelExit* FindActiveLevelExit(void)
 {
     void* found[GATHER_CAPACITY];
-    ObjectSubGroup* active = 0;
-    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_OBJECT_SUB_GROUP, 0, 0x100, found);
+    LevelExit* active = 0;
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, 0x100, found);
     count = MinOf::Of(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
-        ObjectSubGroup* group = (ObjectSubGroup*)found[i];
-        if (group->selected != 0) {
-            active = group;
+        LevelExit* candidate = (LevelExit*)found[i];
+        if (candidate->selected != 0) {
+            active = candidate;
             break;
         }
     }
@@ -1055,12 +1055,12 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
-        ObjectSubGroup* activeExit = FindActiveObjectSubGroup();
+        LevelExit* activeExit = FindActiveLevelExit();
         if (activeExit != 0) {
             if (skipAnimations != 0) {
                 activeExit->count = 0;
             }
-            StartObjectSubGroupFinish(activeExit);
+            StartLevelExitFinish(activeExit);
         } else {
             FadeRequest reload;
             reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -1073,10 +1073,10 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     }
 }
 
-// Reads an exit (object sub-group, class 0x7D slot 10) from the level data: the level entry it
+// Reads an exit (level exit, class 0x7D slot 10) from the level data: the level entry it
 // leads to and its alternative, rotation and position, its zone's mesh tables and its property
 // records, then creates and loads each of its animations, outside any parent until it plays.
-void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream)
+void LoadLevelExit(LevelExit* self, BufferedStream* stream)
 {
     ReadOptionalBufferedBlock(stream, (u8**)&self->levelEntry);
     ReadOptionalBufferedBlock(stream, (u8**)&self->flaggedFadeText);
@@ -1086,7 +1086,7 @@ void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream)
     if (recomputeFrame != 0) {
         recomputeFrame(self);
     }
-    self->state = OBJECT_SUB_GROUP_STATE_STARTED_INSIDE;
+    self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
     ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
     s32 count = ReadBufferedS16(stream);
@@ -1105,7 +1105,7 @@ void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream)
 
 // Starts an exit (slot 16): each of its animations (their post-load and start slots); an exit
 // that needs the level's treasure key takes its whole tree out of play while the key is not found.
-void StartObjectSubGroup(ObjectSubGroup* self)
+void StartLevelExit(LevelExit* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->count; i++) {
@@ -1131,12 +1131,12 @@ void StartObjectSubGroup(ObjectSubGroup* self)
 
 // Moves the exit to a new state and stamps the time: leaving the announcement for anything but
 // leaving hides the caption; leaving sets the flag bits at 40 and takes the pad's select flag.
-void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
+void SetLevelExitState(LevelExit* self, s32 state)
 {
     if (state != self->state) {
-        if (self->state == OBJECT_SUB_GROUP_STATE_ANNOUNCING && state != OBJECT_SUB_GROUP_STATE_LEAVING)
+        if (self->state == LEVEL_EXIT_STATE_ANNOUNCING && state != LEVEL_EXIT_STATE_LEAVING)
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
-        if (state == OBJECT_SUB_GROUP_STATE_LEAVING) {
+        if (state == LEVEL_EXIT_STATE_LEAVING) {
             self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
             AcquirePadSelectFlag(self->world);
             self->state = state;
@@ -1151,7 +1151,7 @@ void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
 // finish (an exit that finishes it, needs the key, or leads from the intro level to the hub);
 // otherwise a sprint under way is lost, and the exit either leaves the level at once or plays
 // its animations and times the fade (the leaving state). Sends the exit's activated event.
-void StartObjectSubGroupFinish(ObjectSubGroup* self)
+void StartLevelExitFinish(LevelExit* self)
 {
     BaseObject* player = (BaseObject*)GetActiveSwitchedCollider();
     s32 fadeByEvent = 0;
@@ -1159,7 +1159,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
             || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->levelEntry) == LEVEL_INDEX_HUB))) {
         FinishBestTimeRun(&g_timerCaption);
-        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_FINISHED);
+        SetLevelExitState(self, LEVEL_EXIT_STATE_FINISHED);
     } else {
         if (g_timerCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
             SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
@@ -1167,7 +1167,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         // An exit that leaves the level at once.
         if (self->exitsLevel != 0) {
             BeginLevelExit(1, self->exitFadeStyle);
-            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
+            SetLevelExitState(self, LEVEL_EXIT_STATE_STARTED_INSIDE);
             return;
         }
         // Otherwise play the exit's animations (the camera stops following anyone but the
@@ -1176,7 +1176,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         if (player == 0 || IsObjectOfKind(player, CLASS_PLAYER_LINKED_COLLIDER) == 0) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
         }
-        SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_LEAVING);
+        SetLevelExitState(self, LEVEL_EXIT_STATE_LEAVING);
         for (s32 i = 0; i < self->count; i++) {
             Animation* animation = (Animation*)self->items[i];
             CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);
@@ -1201,7 +1201,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
 
 // Starts the exit's fade to the level it leads to: with its level's treasure key found (the
 // destination's or the current level's, by flagSource), to the alternative entry and arrival.
-void StartObjectSubGroupFade(ObjectSubGroup* self)
+void StartLevelExitFade(LevelExit* self)
 {
     FadeRequest request;
     s32 keyFound = 0;
@@ -1238,22 +1238,22 @@ void StartObjectSubGroupFade(ObjectSubGroup* self)
 // announcing one shows its destination's caption unless a text box is in the way. Then, from where
 // the player stands (inside its zone, or near it), it moves through its states: out of the zone
 // after starting inside, armed after a while out, announcing when near and in view, and finished
-// (StartObjectSubGroupFinish) when he enters while armed or announcing.
-void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
+// (StartLevelExitFinish) when he enters while armed or announcing.
+void UpdateLevelExit(LevelExit* self, f32 dt)
 {
     Vec4 local;
     Vec4 radius;
     UpdatePlacedObject(self, dt);
     switch (self->state) {
-    case OBJECT_SUB_GROUP_STATE_LEAVING:
+    case LEVEL_EXIT_STATE_LEAVING:
         if (0.0f < self->fadeTime && self->fadeTime < g_gameClock.time) {
-            StartObjectSubGroupFade(self);
+            StartLevelExitFade(self);
             self->fadeTime = 0.0f;
         }
         return;
     // Announcing: the caption shows (while the map screen is closed) unless the pause menu, the
     // Binocucom or a conversation's text box is up; then on as the other states.
-    case OBJECT_SUB_GROUP_STATE_ANNOUNCING:
+    case LEVEL_EXIT_STATE_ANNOUNCING:
         if (g_mapScreenListOpen == 0) {
             if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
                 || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
@@ -1265,9 +1265,9 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
         }
-    case OBJECT_SUB_GROUP_STATE_STARTED_INSIDE:
-    case OBJECT_SUB_GROUP_STATE_STEPPED_OUT:
-    case OBJECT_SUB_GROUP_STATE_ARMED:
+    case LEVEL_EXIT_STATE_STARTED_INSIDE:
+    case LEVEL_EXIT_STATE_STEPPED_OUT:
+    case LEVEL_EXIT_STATE_ARMED:
         break;
     default:
         return;
@@ -1288,9 +1288,9 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     switch (self->state) {
     // Armed: entering leaves; coming near with the exit in view (while the copied-text caption is
     // hidden) announces.
-    case OBJECT_SUB_GROUP_STATE_ARMED:
+    case LEVEL_EXIT_STATE_ARMED:
         if (inside != 0) {
-            StartObjectSubGroupFinish(self);
+            StartLevelExitFinish(self);
         } else if (near != 0) {
             if (g_copiedTextCaptionMode == SCREEN_ELEMENT_MODE_HIDDEN) {
                 Camera* camera = g_camera;
@@ -1298,31 +1298,31 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
                 u128 ones = Vu0::Ones();
                 Vu0::Q(radius) = Vu0::FromFloat(EXIT_VIEW_RADIUS);
                 if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Q(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
-                    SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_ANNOUNCING);
+                    SetLevelExitState(self, LEVEL_EXIT_STATE_ANNOUNCING);
                 }
             }
         }
         break;
     // Announcing: entering leaves; going away arms it again.
-    case OBJECT_SUB_GROUP_STATE_ANNOUNCING:
+    case LEVEL_EXIT_STATE_ANNOUNCING:
         if (inside != 0) {
-            StartObjectSubGroupFinish(self);
+            StartLevelExitFinish(self);
         } else if (near == 0) {
-            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_ARMED);
+            SetLevelExitState(self, LEVEL_EXIT_STATE_ARMED);
         }
         break;
     // Just stepped out: stepping back in starts over; after a while outside it arms.
-    case OBJECT_SUB_GROUP_STATE_STEPPED_OUT:
+    case LEVEL_EXIT_STATE_STEPPED_OUT:
         if (inside != 0) {
-            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STARTED_INSIDE);
+            SetLevelExitState(self, LEVEL_EXIT_STATE_STARTED_INSIDE);
         } else if (self->nearWaitTime < g_gameClock.time - self->stateStartTime) {
-            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_ARMED);
+            SetLevelExitState(self, LEVEL_EXIT_STATE_ARMED);
         }
         break;
     // Started inside (the player arrived in the zone): wait until he steps out.
-    case OBJECT_SUB_GROUP_STATE_STARTED_INSIDE:
+    case LEVEL_EXIT_STATE_STARTED_INSIDE:
         if (inside == 0) {
-            SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_STEPPED_OUT);
+            SetLevelExitState(self, LEVEL_EXIT_STATE_STEPPED_OUT);
         }
         break;
     }

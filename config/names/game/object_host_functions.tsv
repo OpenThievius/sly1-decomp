@@ -33,7 +33,7 @@ func_001016F0	SetScriptColliderLedgeClass	builtin: one int argument forwarded to
 func_001017A0	TestScriptPointInsideCollider	builtin: one vector argument, the result of IsPointInsideCollider on the object returned as a script bool
 func_00101860	SetScriptTransformObjectKeyedValue	builtin: four int arguments forwarded to SetTransformObjectKeyedValue (func_001F42D0), empty result
 func_00101950	PlaceScriptAtArrivalPoint	host function: no arguments, calls PlaceAtArrivalPoint on its object, returns the empty result
-func_001019F0	StartScriptObjectSubGroupFinish	host function: no arguments, calls StartObjectSubGroupFinish on its object, returns the empty result
+func_001019F0	StartScriptLevelExitFinish	host function: no arguments, calls StartLevelExitFinish on its object, returns the empty result
 func_00101A90	CreateScriptAnimationPlayer	builtin: four arguments to CreateAnimationPlayerReturned, result returned as a script pointer
 func_00101B80	FindOrCreateScriptSeekedAnimationPlayer	builtin: five arguments, the result of FindOrCreateSeekedAnimationPlayer returned as a script pointer
 func_00101C88	GetScriptAnimationMarkerTime	builtin: one int argument (the key) to GetAnimationMarkerTime, returned as a script float

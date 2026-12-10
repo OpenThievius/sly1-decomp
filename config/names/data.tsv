@@ -57,7 +57,7 @@ D_002177C0	g_pointObjectClass	class descriptor of PointObject (include/point_obj
 D_00217840	g_textPointObjectClass	class descriptor of TextPointObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TextPointObject methods and its parent chain is read from the descriptor)
 D_002178C0	g_transformObjectClass	class descriptor of TransformObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TransformObject methods and its parent chain is read from the descriptor)
 D_00217940	g_arrivalPointClass	class descriptor of ArrivalPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ArrivalPoint methods and its parent chain is read from the descriptor)
-D_002179C0	g_objectSubGroupClass	class descriptor of ObjectSubGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectSubGroup methods and its parent chain is read from the descriptor)
+D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LevelExit methods and its parent chain is read from the descriptor)
 D_00217A90	g_lookupObjectClass	class descriptor of LookupObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LookupObject methods and its parent chain is read from the descriptor)
 D_00217B60	g_coneVolumeClass	class descriptor of ConeVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ConeVolume methods and its parent chain is read from the descriptor)
 D_00217C30	g_switchedColliderClass	class descriptor of SwitchedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SwitchedCollider methods and its parent chain is read from the descriptor)
@@ -407,7 +407,7 @@ D_00242FD0	g_recordMemberProperties	the 44 (property id, descriptor) pairs of cl
 D_00243130	g_holdingMemberProperties	the 93 (property id, descriptor) pairs of class g_holdingMemberClass in g_classPropertyLists[122]; ObjectProperties indexes that registry by the object's class id
 D_00243418	g_flagShapeObjectProperties	the 26 (property id, descriptor) pairs of class g_flagShapeObjectClass in g_classPropertyLists[0x7B]; ObjectProperties indexes that registry by the object's class id
 D_002434E8	g_gatherTargetProperties	the 26 (property id, descriptor) pairs of class g_gatherTargetClass in g_classPropertyLists[0x7C]; ObjectProperties indexes that registry by the object's class id
-D_002435B8	g_objectSubGroupProperties	the 34 (property id, descriptor) pairs of class g_objectSubGroupClass in g_classPropertyLists[125]; ObjectProperties indexes that registry by the object's class id
+D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_classPropertyLists[125]; ObjectProperties indexes that registry by the object's class id
 D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_classPropertyLists[126]; ObjectProperties indexes that registry by the object's class id
 D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_classPropertyLists[127]; ObjectProperties indexes that registry by the object's class id
 D_00243870	g_targetFindingPointProperties	the 25 (property id, descriptor) pairs of class g_targetFindingPointClass in g_classPropertyLists[0x80]; ObjectProperties indexes that registry by the object's class id
@@ -1409,11 +1409,11 @@ D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object h
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: SelectPowerUp sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
 D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (object_pool.cpp)
 D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaptionMethods; the selection menus set its text with SetScreenElementByteText
-D_0026F388	g_copiedTextCaptionMode	a label at g_copiedTextCaption's mode (+0x250, ScreenElement::mode); UpdateObjectSubGroup waits for it to be hidden (0)
+D_0026F388	g_copiedTextCaptionMode	a label at g_copiedTextCaption's mode (+0x250, ScreenElement::mode); UpdateLevelExit waits for it to be hidden (0)
 D_0026F5A0	g_hintGlyphElement	screen element whose table is g_hintGlyphElementMethods (object_pool.cpp)
 D_0026F800	g_playerStepSequence	the StepSequence the player sets to state 1 on a button press (player.cpp 2633) and when a record flag is set (switched_collider.cpp 404); a pointer defined in assembly data
 D_0026F808	g_mapScreenList	the screen element t217d.h documents as the map screen's list of objects of kind 0x67 by slot; AreMenusAndFadeClear and func_001E9A68 test its open and mode fields
-D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the on-off camera and UpdateObjectSubGroup test it
+D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the on-off camera and UpdateLevelExit test it
 D_0026FA68	g_currentWarpPage	the warp page on view: group_marker reads it, player reads its +0x2D0 mode (2 or 3); warp_menu sets it
 D_0026FA90	g_selectionCaption	screen element whose table is g_selectionCaptionMethods; the selection menus push it on the element stack and set its text
 D_0026FCF0	g_currentPlacedObject	BecomeCurrentObject (slot 16 of class 0x69) stores itself here (current_placed_object.h calls it the current one)
@@ -1421,7 +1421,7 @@ D_0026FCF4	g_streamVoiceActive	set from HasStreamVoice() in selection_menus.cpp
 D_0026FD00	g_movieSelector	screen element whose table is g_movieSelectorMethods; the selection menus push it on the element stack
 D_0026FF68	g_pauseMenuElement	the screen element t217d.h documents as the pause menu (three layers ask for a screen); tested by AreMenusAndFadeClear and func_001E9A68 through open, mode and page
 D_002701B8	g_pauseMenuMode	a label at g_pauseMenuElement's mode (+0x250, ScreenElement::mode): StepDiscSectorCheck tests it for shown (2), UpdateElementStack for hidden (0)
-D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, ScreenElement::open); the sprint best time and UpdateObjectSubGroup test it
+D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, ScreenElement::open); the sprint best time and UpdateLevelExit test it
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels (g_moveLabel, g_zoomLabel) and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
 D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdateArc reads it
 D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); the object gatherer tests it

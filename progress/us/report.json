@@ -455,7 +455,7 @@
      "address": "6440",
      "metadata": {
       "virtual_address": "1055216",
-      "demangled_name": "StartScriptObjectSubGroupFinish"
+      "demangled_name": "StartScriptLevelExitFinish"
      }
     },
     {
@@ -44370,7 +44370,7 @@
      "address": "7200",
      "metadata": {
       "virtual_address": "2048888",
-      "demangled_name": "FindActiveObjectSubGroup"
+      "demangled_name": "FindActiveLevelExit"
      }
     },
     {
@@ -44390,7 +44390,7 @@
      "address": "7592",
      "metadata": {
       "virtual_address": "2049280",
-      "demangled_name": "LoadObjectSubGroup"
+      "demangled_name": "LoadLevelExit"
      }
     },
     {
@@ -44400,7 +44400,7 @@
      "address": "7944",
      "metadata": {
       "virtual_address": "2049632",
-      "demangled_name": "StartObjectSubGroup"
+      "demangled_name": "StartLevelExit"
      }
     },
     {
@@ -44410,7 +44410,7 @@
      "address": "8200",
      "metadata": {
       "virtual_address": "2049888",
-      "demangled_name": "SetObjectSubGroupState"
+      "demangled_name": "SetLevelExitState"
      }
     },
     {
@@ -44420,7 +44420,7 @@
      "address": "8368",
      "metadata": {
       "virtual_address": "2050056",
-      "demangled_name": "StartObjectSubGroupFinish"
+      "demangled_name": "StartLevelExitFinish"
      }
     },
     {
@@ -44430,7 +44430,7 @@
      "address": "8920",
      "metadata": {
       "virtual_address": "2050608",
-      "demangled_name": "StartObjectSubGroupFade"
+      "demangled_name": "StartLevelExitFade"
      }
     },
     {
@@ -44440,7 +44440,7 @@
      "address": "9096",
      "metadata": {
       "virtual_address": "2050784",
-      "demangled_name": "UpdateObjectSubGroup"
+      "demangled_name": "UpdateLevelExit"
      }
     },
     {
