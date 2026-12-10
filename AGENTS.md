@@ -38,6 +38,7 @@ docs/ROADMAP.md.
 | `config/us/original_asm.tsv`, `config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `tools/classify_asm.py` |
 | `config/us/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `tools/verify.py` (through `tools/padding.py`) |
 | `config/us/link_align.tsv` | sections retail starts further on than their object's own alignment asks, with the alignment they had and the evidence | by hand, rarely |
+| `config/us/clean/` | retail's layout as the clean build needs it, so that it builds from the repository alone: splat's linker script (`script.ld`), the names splat gives addresses outside its labels (`symbols.tsv`), and every data label with its address, alignment and, where it is all zeros, size (`labels.tsv`); never retail's bytes (docs/CLEAN_BUILD.md) | `tools/clean_layout.py` |
 | `config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (docs/ASM_CLASSIFICATION.md) | by hand |
 | `config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `tools/classes.py` |
 | `tools/symbols.py` | the common name map that lets source-reading tools use either name of a symbol | by hand |
@@ -92,6 +93,7 @@ Tools accept `--version us|eu|may19` wherever it applies. They take their paths 
 | `python3 tools/nonmatching.py check` | scores the near misses in `nonmatching/` again and writes the index (`--check` checks it is current) |
 | `python3 tools/progress.py [--check]` | ByteMatch reports and the README table |
 | `python3 tools/padding.py [--check]` | alignment padding between C data, in `config/us/padding.tsv` (`--check` requires the disc, `asm/us/` and the latest build) |
+| `python3 tools/clean_layout.py [--check]` | the clean build's layout facts, in `config/us/clean/` (requires `asm/us/` and splat's output in `build/us/`) |
 | `python3 tools/inventory.py [--check]` | function tables and the PAL pairing |
 | `python3 tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `asm/us/`) |
 | `python3 tools/classes.py [--check]` | the class map: classes, methods and creators (requires `asm/us/`) |

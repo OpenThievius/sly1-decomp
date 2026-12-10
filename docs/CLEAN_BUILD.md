@@ -23,6 +23,12 @@ it is the same game, from the C of `src/` and the files of `src/clean/`.
 - **Layout.** The link is the matching build's (tools/c_layout.py), with no address pins: each
   file follows the one before it, and the functions of `src/clean/` go after the last code. The
   program entry's names (`_bss_start`, `_stack`, `_stack_size`, `_end`) are set by the script.
+  What the link needs of retail's layout comes from config/us/clean/ (tools/clean_layout.py),
+  never from splat's output: splat's linker script as the skeleton, the names splat gives
+  addresses outside its labels, and every data label with its address, its alignment and, where
+  it holds only zeros, its size. A label no C global covers is defined from its row as zeros (the
+  179 of `.bss` that no C defines, and one 64-byte block of `.rodata`); the build fails if one
+  that holds anything else would need it.
   The game's four code checksums are computed again after the link, as for any edited build.
 - **Headers.** The ELF header is written from the ELF and MIPS ABI specifications
   (tools/build.py, `CLEAN_ELF_HEADER`), the section header table is left out, and the padding
@@ -37,7 +43,11 @@ it is the same game, from the C of `src/` and the files of `src/clean/`.
   the C refers to one the source does not export. The clipper's guard-band constant, the one
   value the versions' sections differ in, is chosen by `.if VERSION_EU` in the section source.
 
-The clean build takes nothing from your disc's executable.
+The clean build takes nothing from your disc's executable, and needs neither the disc nor
+anything made from it: a checkout with the `toolchain` link (and `wibo`, or another runner)
+builds it. Run `python3 tools/clean_layout.py --check` after `tools/setup_asm.py` to see that
+config/us/clean/ still agrees with the disassembly, and `python3 tools/clean_layout.py` to write
+it again when splat's configuration changes.
 
 ## The files of src/clean/
 

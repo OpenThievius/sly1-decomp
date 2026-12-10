@@ -422,14 +422,15 @@ def data_plan(chunks, data_placed, section_end=None):
     return plan, covered
 
 
-def data_entries(data_placed, script, kind="data"):
+def data_entries(data_placed, script, kind="data", clean=False):
     """The linker-script lines for .rodata, .data or .bss with the C globals placed, the run
     sources, and the labels a C global covers ({name: retail address}). The kind's first entry
-    starts on SECTION_ALIGN, where retail's output section of that kind starts."""
-    header, chunks = split_data("us", kind)
+    starts on SECTION_ALIGN, where retail's output section of that kind starts. clean: the labels
+    come from config/us/clean/labels.tsv, and a run may hold only zeros (clean_data)."""
+    header, chunks = clean_data(kind) if clean else split_data("us", kind)
     ends = [r[3] for r in todo.layout("us") if r[0] == "data" and r[1] == kind]
     plan, covered = data_plan(chunks, data_placed, ends[0] if ends else None)
-    data_dir = ROOT / "build" / "us" / kind
+    data_dir = ROOT / "build" / "us" / ("clean/" + kind if clean else kind)
     entries, runs = ["        . = ALIGN(., %d);" % SECTION_ALIGN], []
     for what, item in plan:
         if what == "c":
@@ -441,6 +442,10 @@ def data_entries(data_placed, script, kind="data"):
         while first and ALIGN.match(first[0]):
             first.pop(0)  # its own alignment: the run's section is given it (run_align)
         body = first + [l for _, _, ls in item[1:] for l in ls]
+        held = [l.split(None, 1)[1] for l in body if l.startswith(RETAIL_DATA)]
+        if held:
+            raise LayoutError("the clean build would take %s from the disassembly: it holds retail's data "
+                              "(config/us/clean/labels.tsv), which a C global must define" % held[0])
         write_if_changed(path, "\n".join(header + body) + "\n")
         runs.append(path)
         entries += script.place(start, path.relative_to(ROOT).with_suffix(".s.o"), "." + kind)
@@ -460,7 +465,7 @@ def write_if_changed(path, text):
 # start on 128 bytes, as the original linker script aligned them (retail's section headers).
 SECTION_ALIGN = 128
 LINK_ALIGN = ROOT / "config" / "us" / "link_align.tsv"
-RUN_DIRS = tuple("build/us/%s/" % d for d in ("text", "data", "rodata", "bss"))
+RUN_DIRS = tuple("build/us/%s%s/" % (c, d) for c in ("", "clean/") for d in ("text", "data", "rodata", "bss"))
 
 
 def run_align(start, section):
@@ -568,15 +573,49 @@ ASSIGNMENT = re.compile(r"^(\S+)\s*=\s*0x([0-9A-Fa-f]+);$")
 SPACE = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.space\s+(0x[0-9A-Fa-f]+|\d+)\s*$")
 
 
-def image_end():
+def image_end(clean=False):
     """Where the disassembly's image ends: the end of the last label of .bss, which the image ends
     with (the names past it, the stack and the heap, are placed from there)."""
+    if clean:
+        import clean_layout
+        name, addr, _, size = clean_layout.labels("bss")[-1]
+        return addr + size
     _, chunks = split_data("us", "bss")
     _, addr, lines = chunks[-1]
     sizes = [int(m.group(1), 0) for m in map(SPACE.match, lines) if m]
     if not sizes:
         raise LayoutError("the last label of .bss (0x%X) has no size" % addr)
     return addr + sum(sizes)
+
+
+# The first line of a label clean_data cannot write: retail's data that is not zeros.
+RETAIL_DATA = "# retail's data "
+SECTION_FLAGS = {"rodata": "a", "data": "wa", "bss": "wa"}
+
+
+def clean_data(kind):
+    """split_data for the clean build, from config/us/clean/labels.tsv: each label as zeros of its
+    size (.space), after the .align the disassembly gives it; a label that holds anything else
+    gets a line saying so in place of its data, which data_entries refuses to write."""
+    import clean_layout
+    header = ['.include "macro.inc"', '.section .%s, "%s"' % (kind, SECTION_FLAGS[kind])]
+    chunks = []
+    for name, addr, align, size in clean_layout.labels(kind):
+        lines = [".align %d" % (align.bit_length() - 1)] if align > 1 else []
+        lines += ["dlabel %s" % name, "    .space 0x%X" % size] if size is not None else [RETAIL_DATA + name]
+        chunks.append((name, addr, lines))
+    return header, chunks
+
+
+def splat_names(ld_script, kind, clean=False):
+    """The names splat gives addresses outside its labels, in its own form (`NAME = 0xVALUE;`):
+    kind "data" (undefined_syms_auto.txt) or "func" (undefined_funcs_auto.txt), from beside the
+    script, or for the clean build from config/us/clean/symbols.tsv."""
+    if clean:
+        import clean_layout
+        return clean_layout.symbols_text(kind)
+    path = ld_script.with_name("undefined_syms_auto.txt" if kind == "data" else "undefined_funcs_auto.txt")
+    return path.read_text() if path.exists() else ""
 
 
 ABSOLUTE = re.compile(r"^(D_[0-9A-Fa-f]+)\s*=\s*0x([0-9A-Fa-f]+);", re.M)
@@ -627,17 +666,17 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
     """Write the runs of disassembly and the linker script with the C placed. Returns (script,
     run sources, functions placed, globals placed). out_dir: where the script goes (the splat
     script's folder by default). clean: the clean build, which may take no code from the
-    disassembly, and whose objects define what splat's lists name by address. vutext: the clean
-    build's own .vutext (tools/build.py clean_vutext): (its object, {address name it defines:
-    kind}), placed where splat's binary of the section was."""
+    disassembly, and whose objects define what splat's lists name by address; it reads retail's
+    layout from config/us/clean/ (tools/clean_layout.py), ld_script being its script.ld, and
+    needs nothing of splat's output. vutext: the clean build's own .vutext (tools/build.py
+    clean_vutext): (its object, {address name it defines: kind}), placed where splat's binary of
+    the section was."""
     placed, aliases, data_placed, texts, extras = placements(objects)
-    syms = ld_script.with_name("undefined_syms_auto.txt")
-    if syms.exists():
-        aliases.update(absolute_aliases(syms.read_text()))
+    aliases.update(absolute_aliases(splat_names(ld_script, "data", clean)))
     functions = check.load_functions("us")
     order = sorted(functions.items(), key=lambda kv: kv[1][0])
     text_starts = [t[0] for t in texts]
-    header, chunks = split_text("us")
+    header, chunks = ([], {}) if clean else split_text("us")
     text_dir = ROOT / "build" / "us" / "text"
     # Every entry follows the one before it, on its own alignment; the linker fills the gap with
     # zeros, which is retail's padding (nop).
@@ -646,6 +685,9 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
 
     def emit(names):
         start = functions[names[0]][0]
+        if clean:
+            raise LayoutError("the clean build would take code from the disassembly (from 0x%X): "
+                              "every function must come from a file of src/" % start)
         body = header + [l for name in names for l in chunks[name]]
         need = run_alignment(body)
         if start % need:
@@ -681,12 +723,9 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
             continue
         run.append(name)
     flush()
-    for stale in text_dir.glob("run_*.s"):
+    for stale in [] if clean else text_dir.glob("run_*.s"):
         if stale not in runs:
             stale.unlink()
-    if clean and runs:
-        raise LayoutError("the clean build would take %d runs of code from the disassembly (from 0x%s): "
-                          "every function must come from a file of src/" % (len(runs), runs[0].stem[4:]))
 
     text = ld_script.read_text()
     # Only .text keeps an address, the program's base; the others follow it (splat gives each
@@ -723,7 +762,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
         mine = [d for d in data_placed if d[3].split(".")[1] == kind]
         if not mine:
             continue
-        data_lines, data_runs, covered = data_entries(mine, script, kind)
+        data_lines, data_runs, covered = data_entries(mine, script, kind, clean)
         dmarker = re.compile(r"^\s*build/us/asm/us/data/%s\.%s\.s\.o\(\.%s\);$" % (kind, kind, kind), re.M)
         if not dmarker.search(text):
             raise LayoutError("%s has no %s.%s.s object to replace" % (ld_script.relative_to(ROOT), kind, kind))
@@ -762,7 +801,8 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
             lines.append("        __layout_image_end = .;")
         if lines:
             text = text.replace(marker, "\n".join(lines) + "\n" + marker, 1)
-    assigns += [(n, a, True) for n, a in sorted(case_labels(placed).items())]
+    if not clean:  # the jump tables of the disassembly's data, which the clean build has none of
+        assigns += [(n, a, True) for n, a in sorted(case_labels(placed).items())]
     missing = sorted(commons - set(libcalls) - {n for p in objects.values()
                                                  for n in common_symbols({None: p})
                                                  if (str(p.relative_to(ROOT)), "COMMON") in extras})
@@ -775,14 +815,13 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
     assigns += [(n, a, True) for n, a in sorted(address_names(objects).items())]
     # splat's names for what the disassembly reaches by address outside its labels (the stack,
     # constants), which the script defines too.
-    for path in (ld_script.with_name("undefined_syms_auto.txt"), ld_script.with_name("undefined_funcs_auto.txt")):
-        if path.exists():
-            for line in path.read_text().splitlines():
-                m = ASSIGNMENT.match(line.strip())
-                if m:
-                    assigns.append((m.group(1), int(m.group(2), 16), False))
+    for kind in ("data", "func"):
+        for line in splat_names(ld_script, kind, clean).splitlines():
+            m = ASSIGNMENT.match(line.strip())
+            if m:
+                assigns.append((m.group(1), int(m.group(2), 16), False))
     defined = defined_symbols(objects.values())
-    relocator = Relocator(defined, script.anchors, image_end())
+    relocator = Relocator(defined, script.anchors, image_end(clean))
     lines = []
     vu_range = vutext_range() if vutext else None
     for name, addr, provide in assigns:
@@ -811,7 +850,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
                   "_stack_size = 0x%X;" % CLEAN_STACK_SIZE,
                   "_end = _stack + _stack_size;"]
     text += "\n" + "\n".join(lines) + "\n"
-    out = (out_dir or ld_script.parent) / ld_script.name.replace(".splat.ld", ".ld")
+    out = (out_dir or ld_script.parent) / ("%s.ld" % versions.get("us")["boot"]["name"])
     write_if_changed(out, text)
     return out, runs, placed, data_placed
 

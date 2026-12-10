@@ -108,7 +108,10 @@ def build(key, jobs, clean=False, retail_asm=(), vu_source=None):
     ld_script = out_dir / ("%s.splat.ld" % name)
     if clean and key != versions.primary():
         raise BuildError("the clean build is the primary version's (%s)" % versions.primary())
-    if not ld_script.exists():
+    if clean:
+        # Retail's layout as config/us/clean/ gives it (tools/clean_layout.py): no splat output.
+        ld_script = CLEAN_SCRIPT
+    elif not ld_script.exists():
         raise BuildError("%s is missing; run python3 tools/setup_asm.py --version %s"
                          % (ld_script.relative_to(ROOT), key))
     placed, data_placed = [], []
@@ -118,8 +121,9 @@ def build(key, jobs, clean=False, retail_asm=(), vu_source=None):
             objects = c_layout.compile_sources(jobs, clean=clean, retail_asm=retail_asm)
             vutext = None
             if clean:
-                check_clean(objects, out_dir, retail_asm)
                 out_dir = out_dir / "clean"
+                out_dir.mkdir(parents=True, exist_ok=True)
+                check_clean(objects, retail_asm)
                 vutext = clean_vutext(key, out_dir, Path(vu_source) if vu_source else VU_SOURCE)
             ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects, out_dir, clean, vutext)
             if clean:
@@ -169,12 +173,13 @@ def main(argv=None):
     return 0
 
 
-def check_clean(objects, out_dir, retail_asm=()):
+def check_clean(objects, retail_asm=()):
     """The clean build's objects define every original assembly function (config/us/original_asm.tsv,
-    kind handwritten) and every function splat names by address (undefined_funcs_auto.txt), each
-    once: one left to its retail address would point into nothing. Those of the files taken with
-    their retail assembly (retail_asm) count as defined."""
+    kind handwritten) and every function splat names by address (config/us/clean/symbols.tsv),
+    each once: one left to its retail address would point into nothing. Those of the files taken
+    with their retail assembly (retail_asm) count as defined."""
     import csv
+    import clean_layout
     kept = {(ROOT / f).resolve() for f in retail_asm}
     clean = {src: obj for src, obj in objects.items()
              if (ROOT / "src" / "clean") in src.parents or src.resolve() in kept}
@@ -185,15 +190,16 @@ def check_clean(objects, out_dir, retail_asm=()):
                 owners.setdefault(s["name"], []).append(src.relative_to(ROOT))
     with open(ROOT / "config" / "us" / "original_asm.tsv") as f:
         need = {r["name"] for r in csv.DictReader(f, delimiter="\t") if r["kind"] == "handwritten"}
-    funcs = out_dir / "undefined_funcs_auto.txt"
-    if funcs.exists():
-        need |= {l.split("=")[0].strip() for l in funcs.read_text().splitlines() if "=" in l}
+    need |= {l.split("=")[0].strip() for l in clean_layout.symbols_text("func").splitlines() if "=" in l}
     missing = sorted(n for n in need if n not in owners)
     twice = sorted(n for n, srcs in owners.items() if len(srcs) > 1)
     if missing or twice:
         raise BuildError("src/clean/ %s" % "; ".join(
             (["defines no %s" % ", ".join(missing[:8]) + (" (and %d more)" % (len(missing) - 8) if len(missing) > 8 else "")] if missing else []) +
             (["defines %s twice" % ", ".join(twice)] if twice else [])))
+
+
+CLEAN_SCRIPT = ROOT / "config" / "us" / "clean" / "script.ld"
 
 
 # The clean build's .vutext: our own microprograms (docs/VU_MICROCODE.md), assembled by tools/vu.py.
