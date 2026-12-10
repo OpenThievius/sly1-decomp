@@ -27,6 +27,7 @@ import progress  # noqa: E402
 import rebuild  # noqa: E402
 import todo  # noqa: E402
 import version_src  # noqa: E402
+import version_units  # noqa: E402
 import versions  # noqa: E402
 
 BOOT = b"\x7fELF" + bytes(range(256)) * 20
@@ -135,7 +136,7 @@ class VersionsTest(unittest.TestCase):
 
     def test_static_inline_helpers_are_not_functions(self):
         text = "static inline u64 divide(u64 n)\n{\n    return n;\n}\n\nu64 func_001FBE00(u64 n)\n{\n    return divide(n);\n}\n"
-        self.assertEqual([m.group(1) for m in todo.definitions(text)], ["func_001FBE00"])
+        self.assertEqual([m.group(1) for m in version_units.definitions(text)], ["func_001FBE00"])
 
 
 class TranslationTest(unittest.TestCase):
@@ -177,7 +178,7 @@ class VersionSourceTest(unittest.TestCase):
             shared, own = Path(tmp) / "shared.cpp", Path(tmp) / "func_00100010.cpp"
             shared.write_text(self.SHARED)
             own.write_text("void func_00100010(s32* p)\n{\n    *p = 3;\n}\n")
-            text = version_src.unit_text(shared, {"func_00100010": own})
+            text = version_units.unit_text(shared, {"func_00100010": own})
         self.assertIn("*p = 3;", text)
         self.assertNotIn("*p = 1;", text)
         self.assertIn("void func_00100010(s32* p);", text)
@@ -188,35 +189,36 @@ class VersionSourceTest(unittest.TestCase):
             shared, own = Path(tmp) / "shared.cpp", Path(tmp) / "func_eu_00100030.cpp"
             shared.write_text(self.SHARED)
             own.write_text("void func_eu_00100030(void)\n{\n}\n")
-            text = version_src.unit_text(shared, {"func_eu_00100030": own})
+            text = version_units.unit_text(shared, {"func_eu_00100030": own})
         self.assertTrue(text.startswith("#define VERSION_EU 1\n" + self.SHARED.rstrip("\n")))
         self.assertTrue(text.rstrip().endswith("void func_eu_00100030(void)\n{\n}"))
 
     def test_a_version_file_names_its_version_and_shared_file(self):
-        path = version_src.VERSIONS / "eu" / "game" / "00140000" / "func_00142F10.cpp"
-        self.assertEqual(version_src.version_of(path),
+        path = version_units.VERSIONS / "eu" / "game" / "00140000" / "func_00142F10.cpp"
+        self.assertEqual(version_units.version_of(path),
                          ("eu", versions.ROOT / "src" / "game" / "00140000.cpp"))
-        self.assertIsNone(version_src.version_of(versions.ROOT / "src" / "game" / "00140000.cpp"))
+        self.assertIsNone(version_units.version_of(versions.ROOT / "src" / "game" / "00140000.cpp"))
 
     def test_the_shared_sources_leave_the_versions_out(self):
-        self.assertFalse(any(version_src.VERSIONS in p.parents for p in versions.sources()))
+        own = [version_units.VERSIONS / k for k in version_units.version_keys()]
+        self.assertFalse(any(d in p.parents for d in own for p in versions.sources()))
 
     def test_a_file_only_the_version_links_is_no_definition_of_a_shared_file(self):
-        path = version_src.VERSIONS / "eu" / version_src.ONLY / "sdk" / "system_configuration.c"
-        self.assertIsNone(version_src.version_of(path))
-        self.assertEqual(version_src.only_of(path), "eu")
-        self.assertIsNone(version_src.only_of(versions.ROOT / "src" / "sdk" / "pad.c"))
-        self.assertIsNone(version_src.only_of(version_src.VERSIONS / "eu" / "sdk" / "pad" / "func_00100000.cpp"))
-        only = version_src.VERSIONS / "eu" / version_src.ONLY
-        self.assertFalse([p for p in version_src.overrides("eu").values() if only in p.parents])
+        path = version_units.VERSIONS / "eu" / version_units.ONLY / "sdk" / "system_configuration.c"
+        self.assertIsNone(version_units.version_of(path))
+        self.assertEqual(version_units.only_of(path), "eu")
+        self.assertIsNone(version_units.only_of(versions.ROOT / "src" / "sdk" / "pad.c"))
+        self.assertIsNone(version_units.only_of(version_units.VERSIONS / "eu" / "sdk" / "pad" / "func_00100000.cpp"))
+        only = version_units.VERSIONS / "eu" / version_units.ONLY
+        self.assertFalse([p for p in version_units.overrides("eu").values() if only in p.parents])
 
     def test_each_section_of_a_file_only_the_version_links_is_named_by_its_start(self):
-        files = {"matching/src/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8, "rodata": 0x251270,
+        files = {"src/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8, "rodata": 0x251270,
                                                  "data": 0x284638, "bss": None, "except": None}}
         with mock.patch.object(version_src, "only_files", lambda key: files):
             self.assertEqual(version_src.only_rows("eu"), [
-                ("D_eu_00251270", 0x251270, ".rodata", "matching/src/eu/only/sdk/x.c"),
-                ("D_eu_00284638", 0x284638, ".data", "matching/src/eu/only/sdk/x.c")])
+                ("D_eu_00251270", 0x251270, ".rodata", "src/eu/only/sdk/x.c"),
+                ("D_eu_00284638", 0x284638, ".data", "src/eu/only/sdk/x.c")])
 
     def only_problems(self, text, kinds, listed=True):
         """version_src.only_problems for one file only PAL links, in a scratch tree: `text` is the
@@ -224,16 +226,16 @@ class VersionSourceTest(unittest.TestCase):
         import classify_asm
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            source = root / "matching" / "src" / "eu" / "only" / "sdk" / "x.c"
+            source = root / "src" / "eu" / "only" / "sdk" / "x.c"
             source.parent.mkdir(parents=True)
             source.write_text(text)
             table = root / "files_only.tsv"
             table.write_text("file\ttext\tend\trodata\tdata\tbss\texcept\n"
-                             + ("matching/src/eu/only/sdk/x.c\t00200000\t00200020\t-\t-\t-\t-\n" if listed else ""))
+                             + ("src/eu/only/sdk/x.c\t00200000\t00200020\t-\t-\t-\t-\n" if listed else ""))
             funcs = [("func_00200000", 0x200000, 16, "code"), ("func_00200010", 0x200010, 8, "code"),
                      ("func_00200020", 0x200020, 8, "code")]
             with mock.patch.object(version_src, "ROOT", root), \
-                    mock.patch.object(version_src, "VERSIONS", root / "matching" / "src"), \
+                    mock.patch.object(version_units, "VERSIONS", root / "src"), \
                     mock.patch.object(version_src, "only_table", lambda key: table), \
                     mock.patch.object(todo, "functions", lambda key="us": funcs), \
                     mock.patch.object(classify_asm, "read_table", lambda path=None: kinds):
@@ -260,11 +262,11 @@ class VersionSourceTest(unittest.TestCase):
     def test_a_file_only_the_version_links_is_built_without_its_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            source = root / "matching" / "src" / "eu" / "only" / "sdk" / "x.c"
+            source = root / "src" / "eu" / "only" / "sdk" / "x.c"
             source.parent.mkdir(parents=True)
             source.write_text(self.WHOLE)
             with mock.patch.object(version_src, "ROOT", root), \
-                    mock.patch.object(version_src, "VERSIONS", root / "matching" / "src"), \
+                    mock.patch.object(version_units, "VERSIONS", root / "src"), \
                     mock.patch.object(paths, "BUILD", root / "matching" / "build"):
                 unit = version_src.only_unit(source, "eu")
                 self.assertEqual(unit, root / "matching" / "build" / "eu" / "only" / "sdk" / "x.c")
@@ -441,12 +443,12 @@ class OriginalAsmTableTest(unittest.TestCase):
 
 class ProgressCountTest(unittest.TestCase):
     def test_a_function_of_a_file_only_pal_links_is_counted_in_that_file(self):
-        files = {"matching/src/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8}}
+        files = {"src/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8}}
         with mock.patch.object(version_src, "only_files", lambda key: files):
             unit = progress.unit_of("eu")
-        self.assertEqual(unit("func_0020A730", 0x20A730)[1], "matching/src/eu/only/sdk/x.c")
-        self.assertEqual(unit("func_0020A870", 0x20A870)[1], "matching/src/eu/only/sdk/x.c")
-        self.assertNotEqual(unit("func_0020A8B8", 0x20A8B8)[1], "matching/src/eu/only/sdk/x.c")
+        self.assertEqual(unit("func_0020A730", 0x20A730)[1], "src/eu/only/sdk/x.c")
+        self.assertEqual(unit("func_0020A870", 0x20A870)[1], "src/eu/only/sdk/x.c")
+        self.assertNotEqual(unit("func_0020A8B8", 0x20A8B8)[1], "src/eu/only/sdk/x.c")
 
     def test_original_assembly_counts_as_finished_but_not_as_exact_c(self):
         asm = progress.original_asm("us")
@@ -926,11 +928,11 @@ class PermuteTest(unittest.TestCase):
 class StructReturnTest(unittest.TestCase):
     def test_struct_pointer_return_is_a_definition(self):
         text = "struct Node_2003F8 *func_002003F8(struct Node_2003F8 *self, s32 a1) {\n    return self;\n}\n"
-        self.assertEqual([m.group(1) for m in todo.DEFINITION.finditer(text)], ["func_002003F8"])
+        self.assertEqual([m.group(1) for m in version_units.DEFINITION.finditer(text)], ["func_002003F8"])
 
     def test_struct_definitions_are_not(self):
         text = "struct Node_2003F8 {\n    s32 f0;\n};\nstruct Pad_1 *func_00100000(void);\n"
-        self.assertEqual([m.group(1) for m in todo.DEFINITION.finditer(text)], [])
+        self.assertEqual([m.group(1) for m in version_units.DEFINITION.finditer(text)], [])
 
 
 class DecodedListingTest(unittest.TestCase):
@@ -945,7 +947,7 @@ class DecodedListingTest(unittest.TestCase):
 
 class DefinitionTest(unittest.TestCase):
     def names(self, text):
-        return [m.group(1) for m in todo.definitions(text)]
+        return [m.group(1) for m in version_units.definitions(text)]
 
     def test_definitions_and_declarations(self):
         text = ("s32 func_00100008(void* a, s32 b);\n"
@@ -978,12 +980,12 @@ class DefinitionTest(unittest.TestCase):
                 "{\n"
                 "    func_0020CAF8(self, n, 0, 0, 0);\n"
                 "}\n")
-        self.assertEqual([m.group(1) for m in todo.definitions(text)], ["func_0020C3F0"])
+        self.assertEqual([m.group(1) for m in version_units.definitions(text)], ["func_0020C3F0"])
 
     def test_a_class_constructor_is_not_a_function_of_ours(self):
         text = ("Ctor_1E4E38::Ctor_1E4E38()\n{\n    f4 = 0;\n}\n"
                 "void Node_100000::func_00100000(s32 n)\n{\n}\n")
-        self.assertEqual([m.group(1) for m in todo.definitions(text)], ["func_00100000"])
+        self.assertEqual([m.group(1) for m in version_units.definitions(text)], ["func_00100000"])
 
 
 class CaseLabelTest(unittest.TestCase):

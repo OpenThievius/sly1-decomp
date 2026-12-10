@@ -39,24 +39,24 @@ name is read from symbol files or another decompilation. Every name here is a na
 Three things keep the address name always. The markers `INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA` and `INCLUDE_DATA` name the disassembly file they
 include, and the build checks them against `layout/us/original_asm.tsv`. Comments that cite an
-address on purpose stay as they are. File names (`matching/src/eu/.../func_00142F10.cpp`,
+address on purpose stay as they are. File names (`src/eu/.../func_00142F10.cpp`,
 `matching/nonmatching/func_X.cpp`) stay address names too.
 
 The functions only PAL has (`func_eu_XXXXXXXX`, matching/docs/VERSIONS.md) are named the same way. Their
-row is in the table of the shared file their own definition under `matching/src/eu/` is built in
-(`func_eu_0015DF58`, defined in `matching/src/eu/game/font/`, in `config/names/game/font.tsv`), or,
+row is in the table of the shared file their own definition under `src/eu/` is built in
+(`func_eu_0015DF58`, defined in `src/eu/game/font/`, in `config/names/game/font.tsv`), or,
 for one with no definition of its own, in the table of the file that holds the closest function
-before it that both versions have. `check` requires the symbol to be a row of `matching/config/eu/map.tsv`
+before it that both versions have. `check` requires the symbol to be a row of `layout/eu/map.tsv`
 without a US name, and the name follows every other rule (one symbol per name, no Hungarian
 prefix). `header` writes its macro into `include/names.h` with the others, and `apply` writes
-the readable name in the definitions under `matching/src/eu/`, whose file names stay address
+the readable name in the definitions under `src/eu/`, whose file names stay address
 names. Where a PAL-only function is PAL's version of something US does another way, its evidence
 says so. The leftovers of stripped functions (`remnant` in `layout/us/original_asm.tsv` and
 `matching/config/eu/original_asm.tsv`) have no role and keep their address names, in both versions.
 
 The globals only PAL has (`D_eu_XXXXXXXX`, matching/docs/VERSIONS.md) are named the same way too, in
 `config/names/data.tsv` with the other globals (`D_eu_00263710` is `g_languageIndex`). `check` requires
-the version in the symbol to be one paired with US (`matching/config/<version>/map.tsv`), and the name follows
+the version in the symbol to be one paired with US (`layout/<version>/map.tsv`), and the name follows
 every rule of a global. Only PAL's own data takes such a row: a datum PAL has as a copy of a US
 global is written under the US global's name (or as a field of a PAL view of a US object,
 `((PalCopiedTextCaption*)&g_copiedTextCaption)->announce`), and where the tools do not pair its PAL

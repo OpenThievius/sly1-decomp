@@ -1,0 +1,63 @@
+# Written by matching/tools/layout.py: layout/us/libcalls.tsv at eu's addresses.
+name	function	what
+dpcmp	func_001FE6C8	double compare
+dpsub	func_001FE138	double subtract
+__divdi3	func_001FC1F8	64-bit signed divide
+__moddi3	func_001FCB50	64-bit signed remainder
+__udivdi3	func_001FD1C0	64-bit unsigned divide
+__umoddi3	func_001FD790	64-bit unsigned remainder
+fptodp	func_001FEC28	float to double
+__eh_alloc	func_001FFD90	allocate an exception object
+__cp_push_exception	func_001FFE48	push a thrown C++ exception
+__throw	func_001FF888	throw the current exception
+__rethrow	func_001FF888	rethrow it (the same routine)
+__start_cp_handler	func_001FFD58	enter a catch handler
+__uncatch_exception	func_001FFFA0	leave a handler without catching
+__cp_pop_exception	func_001FFED8	pop the caught exception
+__terminate	func_001FFCB0	terminate
+terminate__Fv	func_001FFCB0	terminate
+_vt$9exception	D_002503A8	vtable of the runtime's exception base class
+_vt$13bad_exception	D_00250390	vtable of the exception func_001FEC10 throws
+_$_13bad_exception	func_002002E8	its destructor
+_vt$8bad_cast	D_00250560	vtable of the exception func_001FEDC8 throws
+_$_8bad_cast	func_002019F8	its destructor
+_vt$10bad_typeid	D_00250548	vtable of the exception func_001FEE48 throws
+_$_10bad_typeid	func_00201960	its destructor
+memset	func_001F6C0C	fill memory (the compiler clears an aggregate with it)
+__check_eh_spec	func_001FFFD0	the exception-specification check the compiler calls
+__tf9bad_alloc	func_002013C0	the type-information function of the allocation-failure exception
+litodp	func_001FE718	long to double
+dpmul	func_001FE1A0	double multiply
+dpadd	func_001FE0E0	double add
+dptofp	func_001FE938	double to float
+__builtin_delete	func_0018DE08	operator delete
+__tf9exception	func_002003C8	the type-information function of the exception base class
+__ti9exception	D_00284A98	its type information
+__rtti_si	func_002014D8	fill in the type information of a class with one public base
+__ti9bad_alloc	D_00635D38	the type information of bad_alloc (a common symbol)
+__ti17__class_type_info	D_00635D48	the type information of __class_type_info (a common symbol)
+__ti16__user_type_info	D_00635D58	the type information of __user_type_info (a common symbol)
+__ti14__si_type_info	D_00635D68	the type information of __si_type_info (a common symbol)
+__ti10bad_typeid	D_00635D78	the type information of bad_typeid (a common symbol)
+__ti8bad_cast	D_00635D88	the type information of bad_cast (a common symbol)
+__ti9type_info	D_00284AA0	the type information of type_info (a common symbol)
+what__C9exception	func_002002C0	what() of the exception base class
+__ti17__array_type_info	D_00635D98	the type information of __array_type_info (a common symbol)
+__ti16__ptmd_type_info	D_00635DA8	the type information of __ptmd_type_info (a common symbol)
+__ti16__ptmf_type_info	D_00635DB8	the type information of __ptmf_type_info (a common symbol)
+__ti16__func_type_info	D_00635DC8	the type information of __func_type_info (a common symbol)
+__ti19__builtin_type_info	D_00635DD8	the type information of __builtin_type_info (a common symbol)
+__ti16__attr_type_info	D_00635DE8	the type information of __attr_type_info (a common symbol)
+__ti19__pointer_type_info	D_00635DF8	the type information of __pointer_type_info (a common symbol)
+__tf9type_info	func_00201AD0	the type-information function of type_info
+__tf16__user_type_info	func_002018F0	the type-information function of __user_type_info
+_$_9type_info	func_00201440	type_info's destructor
+__eq__C9type_infoRC9type_info	func_00201470	type_info's comparison
+__ti13bad_exception	D_00635D28	the type information of bad_exception (a common symbol)
+__rtti_user	func_002014F8	fill in the type information of a class with no base
+__rtti_class	func_002014B0	fill in the type information of a class with several bases
+_vt$4Font	D_0024CA50	vtable of the font (src/game/font.cpp writes it; LoadFonts's `new Font[]` builds fonts with it)
+_vt$8FontBase	D_0024CAA8	vtable of the font's abstract base (src/game/font.cpp writes it)
+__pure_virtual	func_001FD1B8	what an abstract method's vtable slot holds (HandleAbstractCall)
+__builtin_new	func_0018DDE8	operator new (AllocateObjectMemory): the font's Clone allocates with it
+__builtin_vec_new	func_001FEC68	operator new[] (AllocateOrThrow): LoadFonts allocates the fonts with it

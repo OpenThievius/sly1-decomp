@@ -10,17 +10,17 @@ progress/us/report.json as the artifact SCUS_971.98_report and
 progress/eu/report.json as SCES_509.17_report.
 
 Everything comes from committed tables, so CI can regenerate it with no disc
-and no compiler: the functions of each version (matching/config/<version>/functions.tsv),
+and no compiler: the functions of each version (layout/<version>/functions.tsv),
 what src/ defines (a US function is finished when src/ defines it and the build
 links it), and PAL's check of that C (matching/config/eu/c_status.tsv, from
 matching/tools/version_check.py), what each part of the executable is
-(matching/config/<version>/layout.tsv), and which functions are original assembly
+(layout/<version>/layout.tsv), and which functions are original assembly
 (layout/us/original_asm.tsv, matching/tools/classify_asm.py).
 
 A function that is original assembly counts as finished too: it was not made from C, so
 there is nothing to match, and the build keeps its bytes from the disassembly. The exact C
 matches are counted apart (exact_c() and the README table). A PAL function
-is original assembly when its US counterpart (matching/config/eu/map.tsv) is.
+is original assembly when its US counterpart (layout/eu/map.tsv) is.
 
 Units follow that layout. Code units are the source files: each proved file of
 layout/us/files.tsv (game/player, lib/cdvd...), and a 16 KiB window
@@ -56,7 +56,7 @@ import symbols  # noqa: E402
 
 
 def us_counterparts():
-    """PAL's functions by name, each to its US counterpart's (matching/config/eu/map.tsv)."""
+    """PAL's functions by name, each to its US counterpart's (layout/eu/map.tsv)."""
     out = {}
     for line in (paths.table("eu", "map.tsv")).read_text().splitlines()[1:]:
         eu_name, _, _, us_name, _, _ = line.split("\t")
@@ -94,7 +94,7 @@ def exact_c(key):
     if key == "us":
         return done
     status = version_check.read_status()
-    done |= set(version_check.only_eu())    # functions only PAL has, defined in matching/src/eu/
+    done |= set(version_check.only_eu())    # functions only PAL has, defined in src/eu/
     return {eu for us, (eu, s, _) in status.items() if s == "match" and us in done}
 
 
@@ -246,7 +246,7 @@ def proved_files():
 
 def unit_of(key):
     """A function's unit: (start, source path) of the proved file that holds it, else its 16 KiB window
-    (start, None). PAL's functions take their US counterpart's file (matching/config/eu/map.tsv); one only
+    (start, None). PAL's functions take their US counterpart's file (layout/eu/map.tsv); one only
     PAL has takes the file of the closest paired function before it, or the whole file only PAL links
     whose range holds it (matching/config/eu/files_only.tsv), placed after that function's file."""
     files = proved_files()

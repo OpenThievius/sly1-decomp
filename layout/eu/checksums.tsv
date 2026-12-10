@@ -1,0 +1,12 @@
+# Written by matching/tools/layout.py: layout/us/checksums.tsv at eu's addresses.
+# The game's checks of its own code, CRC-32 each (the render thread at start, the movie player, a
+# placed object and a per-frame pass): the first address, the name whose address is the range's
+# length, and the address of the word that ends the range and brings its CRC to zero. The words
+# sit together at the end of g_colliderBoundsStartMax. tools/build.py computes them again after
+# the link, so an edited build still passes the checks. By hand, from the code that reads them
+# (config/names/data.tsv).
+start	length	word
+00100000	D_0014B594	0024B590
+00100010	D_0014B588	0024B594
+00100018	D_0014B584	0024B598
+00100004	D_0014B59C	0024B59C

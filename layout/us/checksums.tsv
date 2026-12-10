@@ -1,0 +1,11 @@
+# The game's checks of its own code, CRC-32 each (the render thread at start, the movie player, a
+# placed object and a per-frame pass): the first address, the name whose address is the range's
+# length, and the address of the word that ends the range and brings its CRC to zero. The words
+# sit together at the end of g_colliderBoundsStartMax. tools/build.py computes them again after
+# the link, so an edited build still passes the checks. By hand, from the code that reads them
+# (config/names/data.tsv).
+start	length	word
+00100000	D_00148D74	00248D70
+00100010	D_00148D68	00248D74
+00100018	D_00148D64	00248D78
+00100004	D_00148D7C	00248D7C

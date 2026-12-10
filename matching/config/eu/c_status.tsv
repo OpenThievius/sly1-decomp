@@ -2341,7 +2341,7 @@ func_0018E558	func_0018EBE8	match	version-specific
 func_0018E5E8	func_0018ECA8	match	version-specific
 func_0018E678	-	absent	
 func_0018E6A0	func_0018EDE8	match	version-specific
-func_0018E6C0	-	absent	
+func_0018E6C0	func_0018EF40	match	version-specific
 func_0018E7C0	-	absent	
 func_0018E838	-	absent	
 func_0018E8C0	func_0018F328	match	
@@ -4560,7 +4560,6 @@ func_eu_00160620	func_00160620	match	only in PAL
 func_eu_00160680	func_00160680	match	only in PAL
 func_eu_0018ED38	func_0018ED38	match	only in PAL
 func_eu_0018EE08	func_0018EE08	match	only in PAL
-func_eu_0018EF40	func_0018EF40	match	only in PAL
 func_eu_0018F118	func_0018F118	match	only in PAL
 func_eu_0018F210	func_0018F210	match	only in PAL
 func_eu_001AB238	func_001AB238	match	only in PAL

@@ -359,7 +359,7 @@ class Unit:
     def __init__(self, text, func, base=None):
         """`base`, a Unit of the same file whose text differs only inside FUNC's definition,
         lends its file-scope facts (the type names, the definition's start)."""
-        import version_src
+        import version_units
         self.text, self.func = text, func
         if base is not None and text[:base.span[0]] == base.text[:base.span[0]] and \
                 text[len(text) - (len(base.text) - base.span[1]):] == base.text[base.span[1]:]:
@@ -367,8 +367,8 @@ class Unit:
             self.types = base.types
         else:
             try:
-                cs, ce = version_src.definition_span(text, func)
-            except version_src.VersionSourceError as e:
+                cs, ce = version_units.definition_span(text, func)
+            except version_units.VersionSourceError as e:
                 raise ParseError(str(e))
             self.types = set(BUILTIN_TYPES)
             for m in re.finditer(r"\b(?:struct|class|union|enum)\s+(\w+)", text):
@@ -3520,7 +3520,7 @@ def callers_of(func):
     names.discard(None)
     pat = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(n) for n in sorted(names)))
     found = []
-    for path in [p for top in (ROOT / "src", paths.VERSION_SRC) for g in ("*.cpp", "*.c") for p in sorted(top.rglob(g))]:
+    for path in [p for top in (ROOT / "src",) for g in ("*.cpp", "*.c") for p in sorted(top.rglob(g))]:
         try:
             lines = path.read_text().splitlines()
         except OSError:
@@ -3560,7 +3560,7 @@ def declarations_of(name):
     pat = re.compile(r"\b(?:void|s32|int|u32|u8|s8|u16|s16|f32|bool)\s*\*?\s+(?:%s)\s*\(" %
                      "|".join(re.escape(n) for n in sorted(names)))
     found = []
-    for path in [p for top in (ROOT / "src", paths.VERSION_SRC) for g in ("*.cpp", "*.c") for p in sorted(top.rglob(g))]:
+    for path in [p for top in (ROOT / "src",) for g in ("*.cpp", "*.c") for p in sorted(top.rglob(g))]:
         try:
             lines = path.read_text().splitlines()
         except OSError:

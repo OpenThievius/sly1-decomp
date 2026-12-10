@@ -3,7 +3,7 @@
 
     python3 matching/tools/check.py FILE.cpp FUNC [FUNC ...] [--version us|eu] [--diff]
 
-FUNC is the function's name in matching/config/<version>/functions.tsv or
+FUNC is the function's name in layout/<version>/functions.tsv or
 matching/config/us/symbol_addrs.txt (func_0011A338, or the name we gave it), or its readable name from
 config/names/ (the definition may be written either way: tools/symbols.py). The file
 is compiled with its flags (config/cflags.tsv), the function is found in the
@@ -16,11 +16,11 @@ padding.
 
 Prints EXACT, or DIFFER with both disassemblies side by side (--diff shows
 them for EXACT too). With --version eu the function is checked at its PAL
-counterpart (matching/config/eu/map.tsv), with every address translated to PAL's. A
-file of matching/src/eu/ (matching/tools/version_src.py) is checked in PAL, built in
+counterpart (layout/eu/map.tsv), with every address translated to PAL's. A
+file of src/eu/ (tools/version_units.py) is checked in PAL, built in
 its shared file's unit; --unit SHARED.cpp does the same for a definition kept
 anywhere else (a worker's folder). A whole file only PAL links
-(matching/src/eu/only/) is checked in PAL too, built as its own unit.
+(src/eu/only/) is checked in PAL too, built as its own unit.
 
 A function that uses a .rodata literal of its own (a float or a string written in C) is EXACT here
 and marked `rodata`: the literal, for as many bytes as the instruction reaches (a string, up to its
@@ -46,6 +46,7 @@ import elf  # noqa: E402
 import layout_tables  # noqa: E402
 import symbols  # noqa: E402
 import version_src  # noqa: E402
+import version_units  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -119,7 +120,7 @@ class Resolver:
         # PAL constructor another file calls) is that function.
         m = VERSION_NAME.match(layout_tables.generated_functions().get(sym, sym))
         if m:
-            # Code or data only one version has (matching/tools/version_src.py): its own address, there alone.
+            # Code or data only one version has (tools/version_units.py): its own address, there alone.
             return int(m.group(2), 16) if m.group(1) == self.key else None
         return self.translate(self.us_address(sym))
 
@@ -259,11 +260,11 @@ def operand_symbols(key):
 
 
 def source_for(path, name):
-    """The file whose config/cflags.tsv row builds `path`: itself inside src/ or matching/src/, or else (a worker's
+    """The file whose config/cflags.tsv row builds `path`: itself inside src/, or else (a worker's
     copy, a near miss) the src/ file that holds the function, so that Sony's library code is built
     with Sony's compiler wherever its C is kept."""
     path = Path(path).resolve()
-    if (ROOT / "src") in path.parents or paths.VERSION_SRC in path.parents:
+    if (ROOT / "src") in path.parents:
         return path
     try:
         addr = target_of("us", name)[0]
@@ -285,7 +286,7 @@ def target_of(key, name):
     name = symbols.canonical(name)
     m = VERSION_NAME.match(name)
     if m:
-        # A function only that version has (matching/tools/version_src.py): its address is in its name.
+        # A function only that version has (tools/version_units.py): its address is in its name.
         if m.group(1) != key:
             raise KeyError("%s is only in the %s version" % (name, m.group(1)))
         addr = int(m.group(2), 16)
@@ -569,7 +570,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     args.funcs = [symbols.canonical(f) for f in args.funcs]     # either name (tools/symbols.py)
 
-    own = version_src.version_of(args.src)
+    own = version_units.version_of(args.src)
     if args.unit:
         own = (args.version if args.version != "us" else "eu", Path(args.unit).resolve())
     # A file that still includes the function's assembly holds retail's bytes under its name:
@@ -581,7 +582,7 @@ def main(argv=None):
             print("ERROR: %s still includes %s's assembly (INCLUDE_ASM): replace that line with the C "
                   "before checking it" % (unit_src.name, name))
             return 2
-    only = None if args.unit else version_src.only_of(args.src)
+    only = None if args.unit else version_units.only_of(args.src)
     if own and args.version == "us":
         args.version = own[0]       # a version's own definition is checked in that version
     elif only and args.version == "us":

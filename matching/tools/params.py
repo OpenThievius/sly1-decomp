@@ -13,8 +13,8 @@ A port links normally, so there every declaration has to agree with the definiti
 the symbols of the objects of the last full build (matching/build/us/src/, `nm`; run matching/tools/verify.py after a
 change), so it sees the declarations a file uses (a call, an address taken); one nothing uses
 leaves no symbol and is not reported. PAL's build links assembly and has no C objects: with
-`--version eu` the files with PAL definitions of their own (matching/src/eu/) are compiled in their
-shared file's unit (matching/tools/version_src.py) and take their US object's place.
+`--version eu` the files with PAL definitions of their own (src/eu/) are compiled in their
+shared file's unit (tools/version_units.py) and take their US object's place.
 
 Each function is reported with its definition's parameters (or every spelling, when it has no C
 definition: original assembly) and each file whose spelling differs, with the kind of difference
@@ -251,9 +251,10 @@ def objects(version, tmp):
             out[src] = obj
     if version != "us":
         # PAL's build links its assembly; its C is the US units, with PAL's own definitions
-        # (matching/src/<version>/) built in their shared file's unit (matching/tools/version_src.py).
+        # (src/<version>/) built in their shared file's unit (tools/version_units.py).
         import version_src
-        shared = sorted({version_src.version_of(p)[1] for p in version_src.overrides(version).values()})
+        import version_units
+        shared = sorted({version_units.version_of(p)[1] for p in version_units.overrides(version).values()})
         for i, src in enumerate(shared):
             obj = Path(tmp) / ("%d.o" % i)
             version_src.compile_unit(src, version, obj)

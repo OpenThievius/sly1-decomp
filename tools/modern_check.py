@@ -20,8 +20,8 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
-A version's own definitions (matching/src/, matching/docs/VERSIONS.md) are checked in the unit the version
-builds for their shared file, with VERSION_EU defined; `#line` directives point each error at its
+A version's own definitions (src/<version>/, matching/docs/VERSIONS.md) are checked in the unit the
+version builds for their shared file, with VERSION_EU defined; `#line` directives point each error at its
 own file.
 
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
@@ -67,22 +67,21 @@ def units():
     return out
 
 
-def version_units(tmp):
+def own_units(tmp):
     """The units each version builds for the shared files it defines something of its own in,
     written from the mirror in tmp under versions/<key>/, as paths relative to tmp."""
-    sys.path.insert(0, str(ROOT / "matching" / "tools"))
-    import version_src
+    import version_units
     out = []
-    for key in sorted(p.name for p in version_src.VERSIONS.iterdir() if p.is_dir()):
+    for key in version_units.version_keys():
         mine = {}
-        for name, path in version_src.overrides(key).items():
-            shared = version_src.version_of(path)[1]
+        for name, path in version_units.overrides(key).items():
+            shared = version_units.version_of(path)[1]
             mine.setdefault(shared, {})[name] = Path(tmp) / path.relative_to(ROOT)
         for unit in units():
             shared = ROOT / unit
             if shared not in mine and "VERSION_%s" % key.upper() not in shared.read_text():
                 continue
-            text = version_src.unit_text(Path(tmp) / unit, mine.get(shared, {}), key, lines_root=Path(tmp))
+            text = version_units.unit_text(Path(tmp) / unit, mine.get(shared, {}), key, lines_root=Path(tmp))
             dst = Path("versions") / key / unit
             (Path(tmp) / dst).parent.mkdir(parents=True, exist_ok=True)
             (Path(tmp) / dst).write_text(text)
@@ -159,7 +158,7 @@ def standard_returns(text):
 
 def mirror(tmp):
     named = []
-    for d in ("include", "src", "matching/src"):
+    for d in ("include", "src"):
         for path in (ROOT / d).rglob("*"):
             if path.is_dir() or path.suffix not in (".h", ".c", ".cpp", ".inc"):
                 continue
@@ -191,7 +190,7 @@ def compile_unit(clang, tmp, unit):
 def run(clang):
     with tempfile.TemporaryDirectory(prefix="sly1-modern-") as tmp:
         run.named = mirror(tmp)
-        all_units = units() + version_units(tmp)
+        all_units = units() + own_units(tmp)
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
             results = list(ex.map(lambda u: compile_unit(clang, tmp, u), all_units))
     # An error in a header shows once per unit that includes it: count it once.

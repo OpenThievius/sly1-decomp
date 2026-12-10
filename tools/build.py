@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Build the game: build/SCUS_971.98.
+"""Build the game: build/SCUS_971.98, or another version's executable.
 
     make                    (or: python3 tools/build.py [-j N] [--vu-source FILE])
+    make VERSION=eu         (or: python3 tools/build.py --version eu): build/eu/SCES_509.17
 
 Compiles the C and C++ of src/ that changed, each file with its compiler and
 flags (config/cflags.tsv, tools/compile.py), builds the hand-written files of
@@ -13,6 +14,10 @@ nothing from a disc: the repository and the compiler are all it needs
 along, the program header takes the new sizes, and the game's four code
 checksums are computed again, so the executable runs either way. It ends with
 `built: build/SCUS_971.98`.
+
+Another version (PAL, `eu`) builds the same source in its own units, with its
+own definitions of src/eu/ (tools/version_units.py), in its own layout
+(layout/eu/), into build/eu/ (c_layout.VersionFlow).
 
 Needs the compiler (python3 tools/toolchain.py finds it) and GNU binutils for
 mips (MIPS_PREFIX, default mips-linux-gnu-).
@@ -86,13 +91,15 @@ def link(flow, ld_script, name, scripts=()):
     return elf, flat
 
 
-def build(jobs, vu_source=None, flow=None):
+def build(jobs, vu_source=None, flow=None, key=None):
     """Builds the game. Returns (its path, the C functions placed, the C globals placed:
     tools/c_layout.py's lists). vu_source: the section source of the VU microprograms (VU_SOURCE
-    by default); flow: the build's inputs and outputs (tools/c_layout.py Flow by default)."""
+    by default); flow: the build's inputs and outputs (tools/c_layout.py Flow by default, VersionFlow
+    for a version other than the primary); key: the version (the primary by default)."""
     import c_layout
-    flow = flow or c_layout.Flow()
-    key = versions.primary()
+    key = key or versions.primary()
+    layout_tables.select(key)
+    flow = flow or (c_layout.Flow() if key == versions.primary() else c_layout.VersionFlow(key))
     flow.out.mkdir(parents=True, exist_ok=True)
     try:
         objects = c_layout.compile_sources(jobs, flow)
@@ -112,11 +119,14 @@ def build(jobs, vu_source=None, flow=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--version", default=versions.primary(),
+                        choices=[k for k in versions.versions() if (layout_tables.layout_dir(k) / "script.ld").exists()],
+                        help="the version to build (default %(default)s)")
     parser.add_argument("--vu-source", metavar="FILE",
                         help="the VU microprograms' section source (default %s)" % VU_SOURCE.relative_to(ROOT))
     args = parser.parse_args(argv)
     try:
-        flat, _, _ = build(args.jobs, args.vu_source)
+        flat, _, _ = build(args.jobs, args.vu_source, key=args.version)
     except BuildError as e:
         print("error: %s" % e)
         return 1
@@ -126,8 +136,8 @@ def main(argv=None):
 
 def check_hand_written(objects, flow):
     """The objects define every original assembly function (layout/us/original_asm.tsv, kind
-    handwritten) and every function named by address outside the disassembly's labels
-    (layout/us/symbols.tsv), each once: one left to its retail address would point into nothing.
+    handwritten, Flow.original_asm) and every function named by address outside the disassembly's
+    labels (layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
     The hand-written files of src/asm/ define them, or a shared file whose own object does
     (Flow.own_original_asm)."""
     import c_layout
@@ -139,7 +149,7 @@ def check_hand_written(objects, flow):
         for s in elf_file.Elf(obj.read_bytes()).symbols:
             if s["name"] and s["bind"] in (1, 2) and s["shndx"] not in (elf_file.SHN_UNDEF, 0xFFF1):
                 owners.setdefault(s["name"], []).append(src.relative_to(ROOT))
-    need = {n for n, kind in layout_tables.original_asm().items() if kind == "handwritten"}
+    need = {n for n, kind in flow.original_asm().items() if kind == "handwritten"}
     need |= {l.split("=")[0].strip() for l in layout_tables.symbols_text("func").splitlines() if "=" in l}
     missing = sorted(n for n in need if n not in owners)
     twice = sorted(n for n, srcs in owners.items() if len(srcs) > 1)
@@ -168,8 +178,8 @@ def assemble_vutext(key, flow, source):
         raise BuildError("cannot read the VU section source %s: %s" % (source, e.strerror))
     except vu.AsmError as e:
         raise BuildError(str(e))
-    names = {n: symbols.canonical(n) for n in asm.exports}
-    unnamed = sorted(n for n, a in names.items() if not c_layout.ADDRESS_NAME.match(a))
+    names = {n: flow.version_name(symbols.canonical(n)) for n in asm.exports}
+    unnamed = sorted(n for n, a in names.items() if a is None or not c_layout.ADDRESS_NAME.match(a))
     if unnamed:
         raise BuildError("%s exports %s, which config/names/ gives no address name" % (source, ", ".join(unnamed)))
     src = flow.out / "vu" / "vutext.s"
@@ -200,13 +210,15 @@ ELF_HEADER = """\
 .space 0x1000 - 0x54
 """
 # The skeleton's objects for the disassembly's ELF header and the section headers after the image.
-ELF_HEADER_OBJECT = "build/us/asm/us/data/elf_header.s.o(.data);"
-ELF_TAIL_OBJECT = "build/us/asm/us/data/elf_tail.s.o(.data);"
+ELF_HEADER_OBJECT = "asm/%(key)s/data/elf_header.s.o(.data);"
+ELF_TAIL_OBJECT = "asm/%(key)s/data/elf_tail.s.o(.data);"
 
 
 def own_headers(ld_script, flow):
     """The script with the build's own ELF header in place of the disassembly's, and without the
-    section headers retail has after the image (finish() leaves them out of a build that moved)."""
+    section headers retail has after the image (finish() leaves them out of a build that moved).
+    Every version's header is the same but for the sizes, which finish() writes."""
+    import c_layout
     src = flow.out / "elf_header.s"
     if not src.exists() or src.read_text() != ELF_HEADER:
         src.write_text(ELF_HEADER)
@@ -214,9 +226,10 @@ def own_headers(ld_script, flow):
     if not obj.exists() or obj.stat().st_mtime < src.stat().st_mtime:
         run([tool("as")] + AS_FLAGS + [str(src), "-o", str(obj)])
     text = ld_script.read_text()
-    if ELF_HEADER_OBJECT not in text or ELF_TAIL_OBJECT not in text:
+    header, tail = c_layout.skeleton_object(ELF_HEADER_OBJECT), c_layout.skeleton_object(ELF_TAIL_OBJECT)
+    if header not in text or tail not in text:
         raise BuildError("%s has no ELF header and tail objects to replace" % ld_script.relative_to(ROOT))
-    text = text.replace(ELF_HEADER_OBJECT, "%s(.data);" % flow.rel(obj)).replace(ELF_TAIL_OBJECT, "")
+    text = text.replace(header, "%s(.data);" % flow.rel(obj)).replace(tail, "")
     ld_script.write_text(text)
 
 
@@ -227,7 +240,7 @@ def finish(image, linked):
     """The linked executable as the loader takes it. Its headers start as the ones the link gave
     (the build's own, or the disassembly's elf_header.s): the program header gets the entry point
     and the sizes of the link, the loaded part ending before the zeros at its end; the game's code
-    checksum words are computed again (tools/c_layout.py CHECKSUMS). The section header table after
+    checksum words are computed again (layout/<version>/checksums.tsv). The section header table after
     the image (the disassembly's elf_tail.s) describes retail's layout: where anything moved, it is
     left out."""
     import c_layout
@@ -254,11 +267,12 @@ def finish(image, linked):
         struct.pack_into("<I", image, 0x20, 0)           # e_shoff
         struct.pack_into("<HHH", image, 0x2E, 0, 0, 0)    # e_shentsize, e_shnum, e_shstrndx
     # Each word closes its own range, which takes in the words before it: in address order.
-    for start, length, word in sorted(c_layout.CHECKSUMS, key=lambda c: c[2]):
+    checksums = layout_tables.checksums()
+    for start, length, word in sorted(checksums, key=lambda c: c[2]):
         at = syms[c_layout.checksum_word(word)]
         crc = zlib.crc32(bytes(image[offset + start - vaddr:offset + at - vaddr])) ^ 0xFFFFFFFF
         struct.pack_into("<I", image, offset + at - vaddr, crc)
-    for start, length, _ in c_layout.CHECKSUMS:
+    for start, length, _ in checksums:
         if zlib.crc32(bytes(image[offset + start - vaddr:offset + start - vaddr + syms[length]])) ^ 0xFFFFFFFF:
             raise ValueError("the code checksum from 0x%X does not come to zero" % start)
     return bytes(image)

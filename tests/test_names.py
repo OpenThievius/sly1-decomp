@@ -85,7 +85,7 @@ class OwnFunctionsTest(unittest.TestCase):
     def test_it_must_be_a_function_only_that_version_has(self):
         errs = names.problems([row("func_eu_0016F700", "ReadWideButtonCode")], FUNCS)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("matching/config/eu/map.tsv", errs[0])
+        self.assertIn("layout/eu/map.tsv", errs[0])
         errs = names.problems([row("func_EU_0016F600", "ReadWideButtonCode")], FUNCS)
         self.assertTrue(any("not an address name" in e for e in errs), errs)
 

@@ -14,7 +14,7 @@ splits are taken from other projects or from the prototype
 - [x] The per-function checker, on US and on PAL (`matching/tools/check.py`)
 - [x] C linked into the US build at each function's address (`tools/c_layout.py`)
 - [x] The ByteMatch reports and their CI (`matching/tools/progress.py`, `.github/workflows/progress.yml`):
-  units for game code, libraries and data sections, each in its category (`matching/config/<version>/layout.tsv`)
+  units for game code, libraries and data sections, each in its category (`layout/<version>/layout.tsv`)
 - [x] The coordination issue and the matching workflow ([AGENT_WORKFLOW.md](../matching/docs/AGENT_WORKFLOW.md))
 - [x] Repository checks and CI that need no game data, with a scan for proprietary material
 - [x] **Matching** (2026-11-13): every function of both versions. US 4,807 of 4,807 (4,498
@@ -26,8 +26,11 @@ splits are taken from other projects or from the prototype
 - [x] **File boundaries**: every byte of code, 0x100000 to 0x211E0C, in one of 195 proved
   source files named by role (`layout/us/files.tsv`); where an edge is not proved by retail, the
   file's head says so and gives the range it could lie in.
-- [x] **PAL's own code**: every function only PAL has defined under `matching/src/eu/`, and every
+- [x] **PAL's own code**: every function only PAL has defined under `src/eu/`, and every
   C function checked at its PAL counterpart (`matching/tools/version_check.py`: 4,520 match, 24 have none).
+- [x] **The PAL executable from the repository** (2026-12-10): `make VERSION=eu` builds
+  `build/eu/SCES_509.17` from the shared C, PAL's own definitions (`src/eu/`) and its layout
+  (`layout/eu/`), as `make` builds US's ([BUILDING.md](BUILDING.md), "The PAL version").
 - [x] **Declarations** (2026-11-14, #148): declarations agree with their functions' C
   definitions in parameters and return type (`matching/tools/params.py`, `matching/tools/decls.py`), so the source
   links with a normal linker; what is left, and the places a 64-bit port must change, are listed
@@ -57,7 +60,7 @@ What is still open, on 2026-12-06 (the README's table and `matching/tools/progre
      same way (92 never read, 31 whose role the code does not show, 1 whose only role is its
      value);
    - types still defined locally rather than shared in `include/`: 524 in game code and 25 PAL
-     per-function copies (`matching/src/eu/`), among them views of a class kept for a stated
+     per-function copies (`src/eu/`), among them views of a class kept for a stated
      reason;
    - 136 fields of `include/` still typed `void*`: method slots; unions and generic arguments that
      hold several kinds; fields a function serving several kinds fills through a `void**`

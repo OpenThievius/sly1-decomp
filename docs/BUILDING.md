@@ -1,13 +1,15 @@
 # Building the game
 
     make                                          # build/SCUS_971.98
+    make VERSION=eu                               # build/eu/SCES_509.17, the PAL version
     python3 tools/build.py --vu-source FILE       # with another VU section source
     make check                                    # the source checks and the unit tests
     make clean                                    # removes build/
 
 `make` runs `tools/build.py`, which builds the US executable of the game, `build/SCUS_971.98`, from
 the C of `src/`, the files of `src/asm/` and the VU microprograms of `src/vu/`. It compiles only
-what changed and ends with `built: build/SCUS_971.98`. It takes no code from a disassembly and
+what changed and ends with `built: build/SCUS_971.98`. `make VERSION=eu` builds the PAL executable,
+`build/eu/SCES_509.17`, from the same source the same way ("The PAL version" below). It takes no code from a disassembly and
 nothing from your disc: a checkout with the `toolchain` link (and `wibo`, or another runner)
 builds it. It is not retail's executable and is never checked against it; it is the same game.
 
@@ -88,7 +90,53 @@ and the executable still runs.
 
 When splat's configuration changes, the matching build writes layout/us/ again:
 `python3 matching/tools/layout.py` after `matching/tools/setup_asm.py`, and
-`python3 matching/tools/layout.py --check` to see that it still agrees with the disassembly.
+`python3 matching/tools/layout.py --check` to see that it still agrees with the disassembly
+(`--version eu` for layout/eu/). Each version's layout also holds the program's own constants: the
+game's code checksums (`checksums.tsv`: by hand for US, from the code that reads them) and where the
+program entry clears and puts the main thread's stack (`program.tsv`, from retail's section headers).
+
+## The PAL version
+
+`make VERSION=eu` (`python3 tools/build.py --version eu`) builds `build/eu/SCES_509.17` from the
+same source, into `build/eu/`, with nothing from a disc either (tools/c_layout.py, `VersionFlow`):
+
+- **Its units.** Each shared file of `src/` is compiled as PAL's unit for it
+  (tools/version_units.py, matching/docs/VERSIONS.md): its text with `VERSION_EU` defined and
+  PAL's own definitions of `src/eu/<file>/` in place of the shared ones (the functions only PAL
+  has after the function PAL puts before them). A function of the file that PAL does not have (no
+  row of layout/eu/map.tsv pairs it) is left out: a class's method entirely, a free function as its
+  declaration, since PAL's code still calls the function that takes its place by that name. A file
+  PAL does not link (src/sdk/substring.cpp) is left out, and the whole files only PAL links
+  (`src/eu/only/`) are built as their own units. The hand-written files of `src/asm/` and the VU
+  section source are the same; the section is assembled with `VERSION_EU`, which changes the
+  clipper's guard-band constant alone.
+- **Its names.** The source names every function and global by its US address. Each object is
+  renamed, as it is built, to PAL's: every address name to the PAL address layout/eu/names.tsv
+  gives it, a name only PAL has (`func_eu_X`, `D_eu_X`) to `func_X`, `D_X`, and the section
+  `-fdata-sections` gives a global with it. A global a whole file defines that no pairing places
+  (data no PAL code reads) is where the file's section starts in PAL plus its offset there. Any
+  other name PAL has no address for fails the build. The link then places everything in PAL's
+  layout as the US build places its own.
+- **Its layout.** layout/eu/ holds what layout/us/ holds, at PAL's addresses, written by
+  `python3 matching/tools/layout.py --version eu` from the pairing of PAL's code with US's (the
+  matching build's checks of the C at PAL's addresses): PAL's functions and their pairing
+  (`functions.tsv`, `map.tsv`, from matching/tools/inventory.py), each whole file's range and
+  sections (`files.tsv`), the runtime routines, retail's names for what the compiler makes and the
+  code checksums (`libcalls.tsv`, `generated.tsv`, `checksums.tsv`, US's translated), the names
+  (`names.tsv`), and splat's script, symbols and labels of PAL's disassembly. PAL's labels are
+  splat's alone: where a C global starts or ends inside one (no code names that address), the
+  build cuts it there.
+- **Its data** is all C, as in US: every label no C global covers is zeros.
+
+Checked without hardware on 2026-12-10 against retail's PAL executable: the entry is
+func_00100008 (the program header's, filled in after the link), every PAL function but the 151
+linker leftovers is defined, the four code checksums come to zero, and `.vutext` differs from the
+US build's in the guard-band word alone (15.8, retail PAL's value). Of the functions built from C,
+724 are byte for byte retail's and 3,839 are retail's but for the addresses in them (calls, `%hi`
+and `%lo` halves: the hand-written replacements move what follows them); 2 differ otherwise, as
+their US counterparts do in the US build (ResetGameSession and RunConstructorsOnce, which name
+addresses by sums the layout changes). Its sections are retail's sizes but for `.text`, which the
+hand-written replacements make 0x4B4 bytes longer, and `.vutext`, our own microprograms.
 
 ## The files of src/asm/
 

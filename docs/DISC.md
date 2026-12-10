@@ -37,7 +37,7 @@ VAG sound header.
   (`jr $ra`) at a rate above chance, where the executable's `.text` has about
   4,500 per MiB. Levels carry no code of their own, so there is no level or
   shared code to decompile as there is in some other PS2 games: everything is
-  in the executable, and matching/config/<version>/layout.tsv covers all of it.
+  in the executable, and layout/<version>/layout.tsv covers all of it.
 
 ## How the game finds its data
 

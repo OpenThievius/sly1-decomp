@@ -7,6 +7,7 @@ and the VU microprograms (src/vu/). What the build knows of retail's link layout
 layout/us/ (LAYOUT). The build reads nothing else of the repository but include/ and config/.
 """
 
+import functools
 import json
 from pathlib import Path
 
@@ -16,6 +17,7 @@ CONFIG = ROOT / "config" / "versions.json"
 LAYOUT = ROOT / "layout" / "us"
 
 
+@functools.lru_cache(maxsize=None)
 def load():
     with open(CONFIG, encoding="utf-8") as f:
         return json.load(f)

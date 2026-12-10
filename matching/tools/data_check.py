@@ -20,11 +20,11 @@ global has no place or no bytes in PAL: its address does not translate, or it
 is .bss, which no file holds). matching/tools/progress.py counts PAL's data from the
 `match` rows. The table holds addresses, sizes and statuses only. A row's size
 is the size of what PAL's C builds: US's, unless the file defines globals of
-its own for PAL (matching/src/eu/) that make its section a different size, as
+its own for PAL (src/eu/) that make its section a different size, as
 PAL's larger screen elements make object_pool.cpp's .data.
 
-A whole file only PAL links (matching/src/eu/only/, matching/config/eu/files_only.tsv:
-matching/tools/version_src.py) has a row for each of its sections, named by its PAL
+A whole file only PAL links (src/eu/only/, matching/config/eu/files_only.tsv:
+tools/version_units.py) has a row for each of its sections, named by its PAL
 start (D_eu_XXXXXXXX): the section its object builds, compared with PAL's bytes
 there. Its object is kept (version_src.only_object) for matching/tools/padding.py.
 
@@ -43,6 +43,7 @@ import paths  # noqa: E402
 import layout_tables  # noqa: E402
 import asm_func  # noqa: E402
 import version_src  # noqa: E402
+import version_units  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -224,10 +225,10 @@ def describe(ours, theirs, pointers):
 
 def build_object(source, obj_path, whole):
     """Build a source file's object for the check and return its path. A file in which PAL builds
-    anything of its own (matching/src/eu/: its own functions, its own globals, a declaration that
+    anything of its own (src/eu/: its own functions, its own globals, a declaration that
     reads VERSION_EU) is built as PAL's unit (version_src.unit, with the data the file includes
     kept), so its sections are what PAL's C makes; any other file as the US build builds it."""
-    if version_src.has_own(source, "eu"):
+    if version_units.has_own(source, "eu"):
         version_src.compile_unit(source, "eu", obj_path, keep_data=True, whole=whole)
     else:
         asm_func.compile_file(source, obj_path, whole=whole)
@@ -315,21 +316,21 @@ def rel(path):
 
 
 def own_problems():
-    """The files of matching/src/eu/ named for a global (D_XXXXXXXX.cpp) that do not define it, or
+    """The files of src/eu/ named for a global (D_XXXXXXXX.cpp) that do not define it, or
     whose shared file does not (they replace its definition: matching/docs/VERSIONS.md)."""
     problems = []
-    for name, path in version_src.data_overrides("eu").items():
-        shared = version_src.version_of(path)[1]
+    for name, path in version_units.data_overrides("eu").items():
+        shared = version_units.version_of(path)[1]
         if not shared.exists():
             problems.append("%s: its shared file %s does not exist" % (rel(path), rel(shared)))
             continue
         try:
-            version_src.data_span(shared.read_text(), name)
-        except version_src.VersionSourceError:
+            version_units.data_span(shared.read_text(), name)
+        except version_units.VersionSourceError:
             problems.append("%s defines %s, which its shared file does not" % (rel(path), name))
         try:
-            version_src.data_span(path.read_text(), name)
-        except version_src.VersionSourceError:
+            version_units.data_span(path.read_text(), name)
+        except version_units.VersionSourceError:
             problems.append("%s does not define %s" % (rel(path), name))
     return problems
 
@@ -337,7 +338,7 @@ def own_problems():
 def pal_own(source):
     """Whether PAL defines anything of its own in a source file, so its sections may differ in size."""
     path = ROOT / source
-    return path.exists() and version_src.has_own(path, "eu")
+    return path.exists() and version_units.has_own(path, "eu")
 
 
 def overlaps(rows):

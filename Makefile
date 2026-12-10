@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: CC0-1.0
 # Build the game from the repository and your compiler (README.md, docs/BUILDING.md).
 #
-#   make          build/SCUS_971.98: compiles what changed, links it in retail's layout
-#   make check    the source checks and the unit tests; no disc and no compiler needed
-#   make clean    removes build/
+#   make                build/SCUS_971.98: compiles what changed, links it in retail's layout
+#   make VERSION=eu     build/eu/SCES_509.17, the PAL version, the same way
+#   make check          the source checks and the unit tests; no disc and no compiler needed
+#   make clean          removes build/
 #
 # The build needs the compiler linked as `toolchain` (and `wibo`, or another runner) at the
 # root, GNU binutils for mips (MIPS_PREFIX, default mips-linux-gnu-) and Python 3. tools/build.py
@@ -12,13 +13,12 @@
 
 PYTHON ?= python3
 JOBS ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+VERSION ?= us
 
-.PHONY: all check clean FORCE
+.PHONY: all check clean
 
-all: build/SCUS_971.98
-
-build/SCUS_971.98: FORCE
-	$(PYTHON) tools/build.py -j $(JOBS)
+all:
+	$(PYTHON) tools/build.py -j $(JOBS) --version $(VERSION)
 
 check:
 	$(PYTHON) tools/headers.py check
@@ -28,5 +28,3 @@ check:
 
 clean:
 	rm -rf build
-
-FORCE:

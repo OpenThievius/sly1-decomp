@@ -103,17 +103,16 @@ def only_definition(text, func):
     holds its whole unit, and the permuter scores all the code in the object against retail's one
     function. Inline helpers, which have readable names, keep their bodies."""
     import symbols
-    import todo
-    import version_src
+    import version_units
     func = symbols.canonical(func)
     spans = []
-    for m in todo.definitions(text):
+    for m in version_units.definitions(text):
         name = m.group(1)
         if name == func or not name.startswith("func_") or text[:m.start(1)].endswith("::"):
             continue        # FUNC itself, or a class's method, which only its class may declare
         try:
-            start, end = version_src.definition_span(text[m.start():], name)
-        except version_src.VersionSourceError:
+            start, end = version_units.definition_span(text[m.start():], name)
+        except version_units.VersionSourceError:
             continue
         brace = text.find("{", m.start())
         spans.append((brace, m.start() + end))

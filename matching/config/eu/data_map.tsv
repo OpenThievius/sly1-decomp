@@ -20,7 +20,6 @@ D_0027663C	0027FDA0	g_warpLabelFontScale: 0.3, which PAL's warp map draw (func_0
 D_00276648	0027FDAC	g_warpCircleScale: 24.0, the outer circle's scale in PAL's warp map draw; PAL has one word fewer than US between g_warpLabelFontScale's record and it
 D_00276650	0027FDB0	g_warpInnerCircleScale: the inner circle's scale in PAL's warp map draw, which PAL's static initializer of warp_menu.cpp sets to 0.75 times g_warpCircleScale
 D_002482D8	0024AFD8	g_streamVoiceKeys: PAL's StartRandomStreamVoice (0x16DFB4) indexes it with a random roll (RandomIntInRange(0, 6), times 4) and passes the id to GetLoadedKeyRecord, where US's (0x16D978) indexes 32-byte KeyRecords; it follows PAL's 0xAC-byte level table, which moved it
-func_0018E6C0	0018EF40	IopRingSink::Put: slot 3 of PAL's _vt$11IopRingSink (0x24D8A4) holds PutIopRingSinkByKind (func_eu_0018EF40), PAL's Put for its sinks; US's Put has no paired code
 D_002497D8	0024C060	g_iopBufferFullMessage: PAL's QueueIopCommand (0x11DD00) prints it as US's does; g_bankLoadFailureMessages before it grew in PAL
 D_00249838	0024C0C0	g_iopContinueMessage: PAL's QueueIopCommand (0x11DD68) prints it with the wait count as US's does
 D_0024A2D0	0024CB00	start of game_progress.cpp's .rodata: PAL has no level names (g_levelInfos holds text ids), so the section starts with g_systemLanguageCodes; its jump tables at +0x20/+0x40/+0x60 and g_gifPacketMethods at +0x78 are the paired 0x24CB20/40/60/78

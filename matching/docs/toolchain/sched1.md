@@ -2420,4 +2420,4 @@ vf5. Read from the `-da -fsched-verbose-6` dumps and the replay (w46-c, 2026-11-
 - A grid over the four uses (named or in place) and the place of corner's declaration: EXACT
   with all four in place and corner, tilt and proj declared together after the product (and
   with corner declared before the product, or pos on a named weight). PAL's projection uses
-  256 where US has 224 (matching/src/eu/game/camera/func_00144540.cpp).
+  256 where US has 224 (src/eu/game/camera/func_00144540.cpp).

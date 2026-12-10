@@ -24,8 +24,8 @@ applies.
 | --- | --- | --- |
 | `matching/config/splat/<version>.yaml` | the splat configuration; its paths are relative to `matching/` | by hand |
 | `matching/config/<version>/symbol_addrs.txt` | names given to retail addresses | by hand |
-| `layout/us/functions.tsv`, `matching/config/eu/functions.tsv`, `matching/config/eu/map.tsv` | the list of all functions, and how PAL's pair with US's | `matching/tools/inventory.py` |
-| `layout/us/layout.tsv`, `matching/config/eu/layout.tsv` | the role of each region of the executable: game code, libraries, data sections | by hand |
+| `layout/us/functions.tsv`, `layout/eu/functions.tsv`, `layout/eu/map.tsv` | the list of all functions, and how PAL's pair with US's | `matching/tools/inventory.py` |
+| `layout/us/layout.tsv`, `layout/eu/layout.tsv` | the role of each region of the executable: game code, libraries, data sections | by hand |
 | `matching/config/decls_expected.tsv` | declarations that disagree with their definition on purpose, because retail's code requires it (for example a by-value result that GCC 2.95 calls without reading `$v0`, or a pointer a script passes along as an integer); each row gives its reason. matching/tools/decls.py reports all other disagreements and fails when a row has stopped applying | by hand, rarely |
 | `matching/config/us/c_data.tsv` | all globals the C defines, taken from the most recent full build that printed `MATCH`; they count as matched data | `matching/tools/verify.py` |
 | `matching/config/eu/c_status.tsv` | the result of checking each C function at its PAL counterpart | `matching/tools/version_check.py` |
@@ -34,12 +34,11 @@ applies.
 | `layout/us/original_asm.tsv`, `matching/config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (matching/docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `matching/tools/classify_asm.py` |
 | `matching/config/<version>/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `matching/tools/verify.py` (through `matching/tools/padding.py`) |
 | `matching/config/us/link_align.tsv` | sections retail starts further on than their object's own alignment asks, with the alignment they had and the evidence; the game's build, which moves the original assembly at their start to `src/asm/`, does not use it | by hand, rarely |
-| `layout/us/script.ld`, `symbols.tsv`, `labels.tsv` | what the game's build needs of retail's layout, written from splat's output so that it builds from the repository alone (docs/BUILDING.md) | `matching/tools/layout.py` |
+| `layout/<version>/script.ld`, `symbols.tsv`, `labels.tsv`, `program.tsv`; and for PAL `names.tsv`, `files.tsv`, `libcalls.tsv`, `generated.tsv`, `checksums.tsv` | what the game's build needs of retail's layout, written from splat's output (and for PAL from the pairing of its code with US's) so that it builds from the repository alone (docs/BUILDING.md) | `matching/tools/layout.py [--version eu]` |
+| `matching/config/eu/files_only.tsv`, `map_fixes.tsv` | the whole files only PAL links (`src/eu/only/`) with their sections' PAL addresses, and the pairings of PAL's functions with US's that position gets wrong, each with its evidence | by hand |
 | `matching/config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (matching/docs/ASM_CLASSIFICATION.md) | by hand |
 | `matching/config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `matching/tools/classes.py` |
 | `matching/config/us/tables.tsv`, `members.tsv`, `installers.tsv`, `dispatch.tsv` | all remaining function-pointer tables in retail's data (method tables, GCC vtables, callback records), which tables each function appears in, which functions install each table, and calls made through an object's table by slot | `matching/tools/tables.py` |
-| `matching/src/eu/<file>/<function>.cpp` | a PAL-only definition of a function whose PAL bytes are different, compiled in the unit of the file it shares (matching/docs/VERSIONS.md) | you |
-| `matching/src/eu/only/` | whole files only PAL links (`matching/config/eu/files_only.tsv`) | you |
 | `matching/nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `matching/tools/nonmatching.py` |
 | `progress/<version>/report.json`, the README table | the ByteMatch data (at the top, where the badges and CI read them) | `matching/tools/progress.py` |
 | `matching/tools/`, `matching/tests/` | the matching build's tools and their unit tests | by hand |
@@ -59,7 +58,7 @@ applies.
 | `python3 matching/tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 matching/tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 matching/tools/version_check.py` | checks every C function at its PAL counterpart and writes `matching/config/eu/c_status.tsv` |
-| `python3 matching/tools/check.py matching/src/eu/FILE/FUNC.cpp FUNC` | checks a PAL-only definition, compiled in the unit of its shared file, against PAL |
+| `python3 matching/tools/check.py src/eu/FILE/FUNC.cpp FUNC` | checks a PAL-only definition, compiled in the unit of its shared file, against PAL |
 | `python3 matching/tools/version_src.py todo` | lists PAL-only functions not defined yet, with tags and file |
 | `python3 matching/tools/sitesearch.py GENERATOR [--eu] [--summary]` | tries candidate statements at one site of a function (one generator per site), compiling and scoring each; can resume; output in `matching/build/sitesearch/` |
 | `python3 matching/tools/permute.py FILE FUNC [--auto]` | tries all orderings of the lines marked `/*P*/` (or of each run of simple statements), compiling and scoring each; stops on EXACT |
@@ -73,7 +72,7 @@ applies.
 | `python3 matching/tools/nonmatching.py check` | scores the near misses in `matching/nonmatching/` again and writes the index (`--check` checks it is current) |
 | `python3 matching/tools/progress.py [--check]` | ByteMatch reports and the README table |
 | `python3 matching/tools/padding.py [--check]` | alignment padding between C data, in `matching/config/<version>/padding.tsv` (`--check` requires the disc, `matching/asm/us/` and the latest rebuild) |
-| `python3 matching/tools/layout.py [--check]` | the game's build's layout facts, in `layout/us/` (requires `matching/asm/us/` and splat's output in `matching/build/us/`) |
+| `python3 matching/tools/layout.py [--version eu] [--check]` | the game's build's layout facts, in `layout/<version>/` (requires `matching/asm/<version>/` and splat's output in `matching/build/<version>/`; for PAL also US's, both retail executables and `matching/config/eu/c_data_status.tsv`) |
 | `python3 matching/tools/inventory.py [--check]` | function tables and the PAL pairing |
 | `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/`) |
 | `python3 matching/tools/classes.py [--check]` | the class map: classes, methods and creators (requires `matching/asm/us/`) |

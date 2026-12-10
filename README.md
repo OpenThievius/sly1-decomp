@@ -10,7 +10,7 @@
 
 A complete **decompilation** of the PlayStation 2 game *Sly Cooper and the Thievius Raccoonus* (Sucker Punch Productions, 2002). It covers two releases: NTSC-U v1.00 (`SCUS_971.98`) and PAL (`SCES_509.17`, *Sly Raccoon*). The project is part of **[OpenThievius](https://github.com/OpenThievius/OpenThievius)**.
 
-`make` builds the NTSC-U executable from this repository and the original compiler, with no disc. The same C++ also rebuilds the NTSC-U and PAL retail executables byte for byte ([`matching/`](matching/README.md)), but that build needs your disc: its assembly functions and VU microprograms exist only as retail's instructions, which can't be hosted here. `make` uses replacements written for this project instead (`src/asm/`, `src/vu/`).
+`make` builds the NTSC-U executable from this repository and the original compiler, with no disc, and `make VERSION=eu` the PAL one. The same C++ also rebuilds the NTSC-U and PAL retail executables byte for byte ([`matching/`](matching/README.md)), but that build needs your disc: its assembly functions and VU microprograms exist only as retail's instructions, which can't be hosted here. `make` uses replacements written for this project instead (`src/asm/`, `src/vu/`).
 
 > [!NOTE]
 > The repository contains **no game assets, retail executables or disassembly**. Playing the game requires a legally owned copy of it. Read [`LEGAL.md`](LEGAL.md) before contributing.
@@ -46,9 +46,10 @@ A complete **decompilation** of the PlayStation 2 game *Sly Cooper and the Thiev
 3. Build.
    ```sh
    make                              # built: build/SCUS_971.98
+   make VERSION=eu                   # built: build/eu/SCES_509.17, the PAL version
    ```
 
-4. Run it in a PS2 emulator with your disc for the game's data: `pcsx2-qt -elf build/SCUS_971.98 -- <disc image>`.
+4. Run it in a PS2 emulator with your disc for the game's data: `pcsx2-qt -elf build/SCUS_971.98 -- <disc image>` (the PAL executable with the PAL disc).
 
 [`docs/BUILDING.md`](docs/BUILDING.md) describes what the build does and how its hand-written parts (`src/asm/`, `src/vu/`) were checked against retail's.
 
@@ -85,13 +86,13 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
 ## Supported versions
 
 - **NTSC-U** (`SCUS_971.98`) is the primary target.
-- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same C; its bytes are reproduced exactly from its own assembly. [`matching/docs/VERSIONS.md`](matching/docs/VERSIONS.md) compares the two.
+- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same C, with its own definitions where its bytes differ (`src/eu/`): `make VERSION=eu` builds it in its own layout (`layout/eu/`), and the matching build reproduces its bytes exactly from its own assembly. [`matching/docs/VERSIONS.md`](matching/docs/VERSIONS.md) compares the two.
 - The E3 prototype of May 2002 is detected by the tools, but nothing is derived from it ([`docs/PROTOTYPE.md`](docs/PROTOTYPE.md)).
 
 ### Build facts
 
 - In the matching build, each function lands at its retail address by link order and alignment alone; the linker script holds no address but the program's base. Most are built from C; 311 are built from their original assembly because they were hand-written or are linker leftovers (the game's build defines those it needs in `src/asm/`).
-- 99.97% of the US data is C. Part of the PAL data is still built from its disassembly ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
+- 99.97% of the US data is C. The game's build makes all of both versions' data from C; the matching build still takes part of PAL's from its disassembly ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
 - The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)).
 - The game data is stored on the disc outside the file system and contains no code ([`docs/DISC.md`](docs/DISC.md)).
 

@@ -45,11 +45,11 @@ SIMPLE = re.compile(r"^\s+(?!return\b|if\b|else\b|for\b|while\b|do\b|switch\b|ca
 def function_lines(lines, func):
     """(first, end) line indices of FUNC's definition in a file, or None when it has none: a near
     miss holds its whole unit, and statements outside the function only cost compiles."""
-    import version_src
+    import version_units
     text = "\n".join(lines)
     try:
-        start, end = version_src.definition_span(text, func)
-    except version_src.VersionSourceError:
+        start, end = version_units.definition_span(text, func)
+    except version_units.VersionSourceError:
         return None
     return text.count("\n", 0, start), text.count("\n", 0, end) + 1
 
@@ -94,13 +94,13 @@ class Scorer:
         src = WORK / ("%s_%s%s" % (self.func, tag, ".c" if self.source.suffix == ".c" else ".cpp"))
         obj = WORK / ("%s_%s.o" % (self.func, tag))
         if self.unit:
-            import version_src
-            mine = {n: p for n, p in version_src.overrides(self.key).items()
-                    if version_src.version_of(p)[1] == self.unit}
+            import version_units
+            mine = {n: p for n, p in version_units.overrides(self.key).items()
+                    if version_units.version_of(p)[1] == self.unit}
             body = WORK / ("%s_%s_def.cpp" % (self.func, tag))
             body.write_text(text)
             mine[self.func] = body
-            src.write_text(version_src.unit_text(self.unit, mine))
+            src.write_text(version_units.unit_text(self.unit, mine))
         else:
             src.write_text(text)
         try:

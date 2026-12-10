@@ -8,15 +8,14 @@ assembly and the VU microprograms exist only as retail's own instructions, so th
 them from the disassembly of your disc, while the game's build uses non-matching replacements
 written for this project (`src/asm/`, `src/vu/`). Every change to `src/` (but `src/asm/` and
 `src/vu/`) must still print `MATCH` here. Everything it needs or makes lives under `matching/`; it shares the
-source, the headers, `config/` and `layout/us/` with the game's build, and imports the shared
-modules of `tools/`. Paths below are relative to the repository's root.
+source (PAL's own definitions, `src/eu/`, among it), the headers, `config/` and `layout/` with the
+game's build, and imports the shared modules of `tools/`. Paths below are relative to the repository's root.
 
 | Path | Contents |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | the matching rules, the tables and every command of this build |
 | `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables) and their unit tests |
 | `config/` | the splat configurations, retail's symbols, the function tables and PAL's pairing, the class and function-pointer maps, the results of the PAL checks |
-| `src/eu/` | PAL's own definitions ([docs/VERSIONS.md](docs/VERSIONS.md)) |
 | `nonmatching/` | near misses, never linked |
 | `docs/` | the matching method ([AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)), the compiler's behavior (`toolchain/`), the original assembly ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)), the versions ([VERSIONS.md](docs/VERSIONS.md)) |
 | `baserom/`, `asm/`, `assets/`, `build/` | your discs and what is made from them; git ignores them |

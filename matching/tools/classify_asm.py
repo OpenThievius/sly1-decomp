@@ -29,7 +29,7 @@ Three kinds, over game code and Sony's libraries; a function matched in C is C a
   the start of the code, before the entry routine, though code takes their address.
 
 PAL's functions that US has are classified through their US counterpart (matching/tools/progress.py).
-The functions only PAL has (matching/tools/version_src.py) go through the same rules over PAL's own
+The functions only PAL has (tools/version_units.py) go through the same rules over PAL's own
 code, into matching/config/eu/original_asm.tsv.
 
 What these rules do not classify (kernel and cache instructions, max.s/min.s/sqrt.s,
@@ -295,7 +295,7 @@ def derive():
 
 
 def derive_only_eu():
-    """The rows for the functions only PAL has and matching/src/eu/ does not define, under PAL's names."""
+    """The rows for the functions only PAL has and src/eu/ does not define, under PAL's names."""
     import version_check
     import version_src
     done = {"func_" + n[len("func_eu_"):] for n in version_check.only_eu()}

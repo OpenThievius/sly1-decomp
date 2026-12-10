@@ -5,12 +5,12 @@
 
 Each file of src/ is compiled once, as the US build compiles it, and each
 function it defines is compared with PAL's at its counterpart
-(matching/config/eu/map.tsv), every address translated as matching/tools/check.py does. A
-function with a PAL definition of its own (matching/src/eu/,
-matching/tools/version_src.py) is checked as that definition builds in its shared
+(layout/eu/map.tsv), every address translated as matching/tools/check.py does. A
+function with a PAL definition of its own (src/eu/,
+tools/version_units.py) is checked as that definition builds in its shared
 file's unit, and noted `version-specific`. A function only PAL has is noted
 `only in PAL`: defined in a shared file's unit, or in a whole file only PAL
-links (matching/src/eu/only/, matching/config/eu/files_only.tsv), built as its own unit.
+links (src/eu/only/, matching/config/eu/files_only.tsv), built as its own unit.
 The results go to matching/config/eu/c_status.tsv, one row per C function: `match`,
 `differs` (PAL's bytes are not what this C builds), `absent` (PAL has no
 counterpart) or `error` (the check could not place it). matching/tools/progress.py
@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
 import version_src  # noqa: E402
+import version_units  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -53,7 +54,7 @@ def defined_in_src():
     import todo
     out = dict(todo.generated())
     for path in versions.sources():
-        for m in todo.definitions(path.read_text()):
+        for m in version_units.definitions(path.read_text()):
             out[m.group(1)] = path
     return out
 
@@ -68,9 +69,9 @@ def eu_names():
 
 
 def only_eu():
-    """{func_eu_XXXXXXXX: file} for the functions only PAL has that matching/src/eu/ defines: in a
+    """{func_eu_XXXXXXXX: file} for the functions only PAL has that src/eu/ defines: in a
     shared file's unit, or in a whole file only PAL links."""
-    own = {n: p for n, p in version_src.overrides("eu").items() if version_src.OWN_NAME.match(n)}
+    own = {n: p for n, p in version_units.overrides("eu").items() if version_units.OWN_NAME.match(n)}
     own.update(version_src.only_definitions("eu"))
     return own
 
@@ -90,12 +91,12 @@ def run():
     for name, path in only_eu().items():
         # Functions only PAL has: no US name; their PAL name is their address name. Each is built
         # in its shared file's unit, or in a whole file only PAL links, as that file's own unit.
-        by_file.setdefault(path if version_src.only_of(path) else version_src.version_of(path)[1], []).append(name)
+        by_file.setdefault(path if version_units.only_of(path) else version_units.version_of(path)[1], []).append(name)
         names[name] = "func_" + name[len("func_eu_"):]
     for path, funcs in sorted(by_file.items()):
         with tempfile.TemporaryDirectory(prefix="sly1-vc-") as tmp:
             obj_path = Path(tmp) / "unit.o"
-            if version_src.only_of(path):
+            if version_units.only_of(path):
                 version_src.compile_only(path, "eu", obj_path)
                 own = set(funcs)
             else:
@@ -111,7 +112,7 @@ def run():
                 rows[name] = (names[name], "error", str(e).strip("'\""))
                 continue
             status = {"EXACT": "match", "DIFFER": "differs"}.get(r["status"], "error")
-            mark = "only in PAL" if version_src.OWN_NAME.match(name) else "version-specific" if name in own else ""
+            mark = "only in PAL" if version_units.OWN_NAME.match(name) else "version-specific" if name in own else ""
             note = ", ".join(n for n in (mark, r.get("note", "")) if n)
             rows[name] = (names[name], status, note)
     text = HEADER + "\n" + "".join("%s\t%s\t%s\t%s\n" % (n, *rows[n]) for n in sorted(rows))
@@ -131,10 +132,10 @@ def check_current():
     problems = ["%s has no row in matching/config/eu/c_status.tsv (run matching/tools/version_check.py)" % n for n in sorted(defined - rows)]
     problems += ["matching/config/eu/c_status.tsv has %s, which src/ no longer defines" % n for n in sorted(rows - defined)]
     problems += ["%s defines %s, which its shared file does not" % (p.relative_to(ROOT), n)
-                 for n, p in version_src.overrides("eu").items() if n not in defined and n not in version_src.data_overrides("eu")]
+                 for n, p in version_units.overrides("eu").items() if n not in defined and n not in version_units.data_overrides("eu")]
     problems += ["%s defines %s, which is not where PAL has a function of its own" % (p.relative_to(ROOT), n)
                  for n, p in only_eu().items()
-                 if not version_src.only_of(p) and version_src.version_of(p)[1] not in own_files.get(n, ())]
+                 if not version_units.only_of(p) and version_units.version_of(p)[1] not in own_files.get(n, ())]
     problems += version_src.only_problems("eu")
     for p in problems:
         print("stale: " + p)

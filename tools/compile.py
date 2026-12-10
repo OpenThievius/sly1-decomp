@@ -82,7 +82,7 @@ def generated_names(source):
     return {sym: func for f, sym, func in rows if f == rel}
 
 
-# A function only one version has (the matching build's version_src.py): the compiler makes it only in that
+# A function only one version has (tools/version_units.py): the compiler makes it only in that
 # version's unit, from the version's own definition.
 VERSION_ONLY = re.compile(r"^func_[a-z]+_[0-9A-F]{8}$")
 

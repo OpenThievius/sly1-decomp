@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
-import version_src  # noqa: E402
+import version_units  # noqa: E402
 import symbols  # noqa: E402
 import versions  # noqa: E402
 
@@ -55,9 +55,9 @@ def splice(near_miss, candidate, func):
         return None         # matched and removed while the run was on it
     text, cand = Path(near_miss).read_text(), Path(candidate).read_text()
     try:
-        s, e = version_src.definition_span(text, func)
-        cs, ce = version_src.definition_span(cand, func)
-    except version_src.VersionSourceError:
+        s, e = version_units.definition_span(text, func)
+        cs, ce = version_units.definition_span(cand, func)
+    except version_units.VersionSourceError:
         return None
     import permuter_compile
     import permuter_setup

@@ -21,12 +21,12 @@ def body(text):
 
 def results(src, func="func_00100000", only=None):
     """{label: function text} of every rewrite that passes the guard."""
-    import version_src
+    import version_units
     # One-line definitions read as declarations to matching/tools/todo.py: open each body on a new line.
     text = HEAD + re.sub(r"\) \{ ", ") {\n", src)
     out = {}
     for label, new in tsearch.rewrites(text, func, only=only):
-        s, e = version_src.definition_span(new, func)
+        s, e = version_units.definition_span(new, func)
         out.setdefault(label, body(new[s:e]))
         out[label + " #%d" % len(out)] = body(new[s:e])
     return out

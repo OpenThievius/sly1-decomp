@@ -18,7 +18,7 @@ reads the last full build), a single line, no default argument, one spelling in 
 declaration that differs is a view the file keeps on purpose (#148 lists them) and stays, and
 the file then does not include that function's header, whose declaration would conflict; nor
 a header that forward-declares a name the file typedefs, nor its own header where PAL
-redefines some of its functions (matching/src/eu/game/<file>/). The libraries keep their own
+redefines some of its functions (src/eu/game/<file>/). The libraries keep their own
 declarations: Sony's compiler, which builds them, does not take the game's headers. The build
 must print the same MATCH after, and matching/tools/version_check.py the same counts.
 """
@@ -357,7 +357,7 @@ def cmd_apply(args):
         drop = {}
         own_types = local_typedefs(src)
         blocked = set()
-        if (ROOT / "matching" / "src" / "eu" / "game" / src.stem).is_dir():
+        if (ROOT / "src" / "eu" / "game" / src.stem).is_dir():
             # PAL redefines some of this file's functions, at times with other parameters, in
             # the file's own unit (matching/docs/VERSIONS.md): its own header would add the US overloads.
             blocked.add(header_of(src))

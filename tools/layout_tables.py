@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Retail's link layout, as the tables of layout/us/ give it (docs/BUILDING.md).
+"""Retail's link layout, as the tables of layout/<version>/ give it (docs/BUILDING.md).
 
 The build places each part of the game where retail has it, by order and alignment alone; these
 tables are what it knows of retail to do so, and never retail's bytes:
@@ -12,16 +12,40 @@ tables are what it knows of retail to do so, and never retail's bytes:
   function-local statics);
 - original_asm.tsv: the functions that are original assembly or the linker's leftovers;
 - script.ld, symbols.tsv, labels.tsv: the linker script's skeleton, the names given to
-  addresses outside every label, and the data labels with their alignment and zero sizes.
+  addresses outside every label, and the data labels with their alignment and zero sizes;
+- checksums.tsv, program.tsv: the game's checks of its own code, and where the program entry
+  clears and puts the main thread's stack.
 
-The parsers take a path, so that the matching build reads its other version's tables the same way.
+A version other than the primary has two more (layout/eu/): map.tsv, which pairs each of its
+functions with the primary's, and names.tsv, the version's address of every name the shared C uses
+that has one there (the build renames its objects with it).
+
+The tables read are the primary version's until select() names another: a build builds one
+version. The parsers take a path, so that the matching build reads any version's tables the same
+way.
 """
 
 import re
 
 import versions
 
+KEY = versions.primary()
 LAYOUT = versions.LAYOUT
+SCRIPT = LAYOUT / "script.ld"
+
+
+def layout_dir(key):
+    """A version's tables: layout/<key>/."""
+    return versions.ROOT / "layout" / key
+
+
+def select(key):
+    """Read `key`'s tables from now on."""
+    global KEY, LAYOUT, SCRIPT, _GENERATED
+    KEY = key
+    LAYOUT = layout_dir(key)
+    SCRIPT = LAYOUT / "script.ld"
+    _GENERATED = None
 ADDR_NAME = re.compile(r"^(?:func|D|jtbl|L)_([0-9A-Fa-f]{6,8})(?:__|$)")
 
 
@@ -45,8 +69,7 @@ def read_libcalls(path, functions):
     if not path.exists():
         return {}
     out = {}
-    for line in path.read_text().splitlines()[1:]:
-        name, target = line.split("\t")[:2]
+    for name, target, *_ in rows(path):
         out[name] = functions[target][0] if target in functions else int(target[2:], 16)
     return out
 
@@ -98,12 +121,15 @@ def whole_files():
     return read_whole_files(LAYOUT / "files.tsv")
 
 
-def generated_rows():
-    """[(file, compiler's symbol, function)] of generated.tsv."""
-    path = LAYOUT / "generated.tsv"
+def read_generated(path):
+    """[(file, compiler's symbol, function)] of a generated.tsv."""
     if not path.exists():
         return []
-    return [tuple(l.split("\t")) for l in path.read_text().splitlines()[1:] if l]
+    return [tuple(r) for r in rows(path)]
+
+
+def generated_rows():
+    return read_generated(LAYOUT / "generated.tsv")
 
 
 _GENERATED = None
@@ -130,6 +156,19 @@ def read_original_asm(path):
 
 def original_asm():
     return read_original_asm(LAYOUT / "original_asm.tsv")
+
+
+def read_map(path):
+    """[(name, address, size, primary's name or None, primary's address or None, how)] of a
+    version's map.tsv: each of its functions with its counterpart in the primary version, None for
+    one only the version has."""
+    rows = []
+    for line in path.read_text().splitlines()[1:]:
+        if line:
+            name, addr, size, us_name, us_addr, how = line.split("\t")
+            rows.append((name, int(addr, 16), int(size), None if us_name == "-" else us_name,
+                         None if us_addr == "-" else int(us_addr, 16), how))
+    return rows
 
 
 def base_name(sym):
@@ -159,9 +198,6 @@ class Addresses:
         return int(m.group(1), 16) if m else None
 
 
-SCRIPT = LAYOUT / "script.ld"
-
-
 def symbols_text(kind):
     """The names of symbols.tsv of `kind` ("data" or "func") in splat's own form, `NAME = 0xVALUE;`."""
     out = []
@@ -180,3 +216,26 @@ def labels(kind):
         if k == kind:
             out.append((name, int(addr, 16), int(align), None if size == "-" else int(size, 16)))
     return out
+
+
+def rows(path):
+    """The rows of a table with a header line, its comments left out."""
+    lines = [l for l in path.read_text().splitlines() if l and not l.startswith("#")]
+    return [l.split("\t") for l in lines[1:]]
+
+
+def checksums():
+    """[(first address, the name whose address is the range's length, the address of the word that
+    brings the range's CRC to zero)] of checksums.tsv."""
+    return [(int(start, 16), length, int(word, 16)) for start, length, word in rows(LAYOUT / "checksums.tsv")]
+
+
+def program():
+    """{name: value} of program.tsv: bss_start, stack, stack_size."""
+    return {name: int(value, 16) for name, value in rows(LAYOUT / "program.tsv")}
+
+
+def names():
+    """{US address name: the version's address} of a version's names.tsv (the primary has none)."""
+    path = LAYOUT / "names.tsv"
+    return {name: int(addr, 16) for name, addr in rows(path)} if path.exists() else {}

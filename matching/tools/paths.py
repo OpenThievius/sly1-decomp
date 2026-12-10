@@ -2,11 +2,11 @@
 """The matching build's paths (matching/README.md).
 
 Everything the matching build reads or makes lives under matching/: your discs (baserom/), splat's
-output (asm/, assets/), what it builds (build/), its tables (config/), PAL's own definitions
-(src/eu/) and the near misses (nonmatching/). It shares the source (src/), the headers
-(include/), the build's configuration (config/) and retail's link layout (layout/us/) with the
-build of the game, and the shared tools of tools/ (versions.py and the others), which the matching
-tools import.
+output (asm/, assets/), what it builds (build/), its tables (config/) and the near misses
+(nonmatching/). It shares the source (src/, PAL's own definitions in src/eu/ among it), the
+headers (include/), the build's configuration (config/) and retail's link layout
+(layout/<version>/) with the build of the game, and the shared tools of tools/ (versions.py and
+the others), which the matching tools import.
 """
 
 import versions
@@ -19,7 +19,6 @@ ASSETS = MATCHING / "assets"
 BUILD = MATCHING / "build"
 CONFIG = MATCHING / "config"
 NONMATCHING = MATCHING / "nonmatching"
-VERSION_SRC = MATCHING / "src"
 
 
 def table(key, name):

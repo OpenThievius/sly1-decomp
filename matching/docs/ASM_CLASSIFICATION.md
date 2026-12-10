@@ -19,7 +19,7 @@ A function is exact C when `src/` defines it and the build links it and still pr
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
 `src/` defines a listed function, and `tests/test_tools.py` checks the table.
 
-A PAL function is original assembly when its US counterpart (`matching/config/eu/map.tsv`) is: the
+A PAL function is original assembly when its US counterpart (`layout/eu/map.tsv`) is: the
 same source, built for the other region.
 
 Data can be original assembly too. `matching/config/<version>/original_data.tsv` (by hand) lists the
@@ -48,7 +48,7 @@ has (matching/docs/VERSIONS.md) have no counterpart, so the same rules run over 
 (`matching/asm/eu/`) and write `matching/config/eu/original_asm.tsv` for them: on 2026-11-05, 7 remnants (stray
 stack increments and lone words, like US's) and 2 handwritten (`max.s`, `min.s`).
 `matching/tools/version_src.py todo` leaves them out. The library functions only PAL has (a `-` row of
-`matching/config/eu/map.tsv`; `version_src.only_here` lists game code only) go through the same rules
+`layout/eu/map.tsv`; `version_src.only_here` lists game code only) go through the same rules
 after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68 bytes after PAL's
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
 func_001F9638 and func_0020B208). Counts are of `layout/us/original_asm.tsv` as written on 2026-11-01.

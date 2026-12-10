@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Lay out a build of the US executable: the C of src/, in retail's order.
+"""Lay out a build of a version's executable: the C of src/, in retail's order.
 
-tools/build.py calls this for the build of the game (Flow). Every C and C++
+tools/build.py calls this for the build of the game (Flow, or VersionFlow for a version other
+than the primary). Every C and C++
 file of src/game/, src/sdk/ and src/libm/ is compiled with its flags
 (tools/compile.py) into build/src/, and the hand-written files of src/asm/
 (config/asm_files.tsv) into build/asm/. Each file's sections go into the
-linker script's skeleton (layout/us/script.ld) in retail's order, and the
+linker script's skeleton (layout/<version>/script.ld) in retail's order, and the
 linker places them as the original link did: each section where the one
 before it ends, rounded up to its own alignment. No address is written into
 the script. The output sections follow one another the same way, the data
@@ -43,7 +44,6 @@ import layout_tables  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
-WHOLE = layout_tables.whole_files()
 DATA_SECTIONS = (".data", ".rodata", ".bss", ".sdata", ".sbss", ".lit4", ".lit8")
 DATA_NAME = re.compile(r"^\.(?:data|rodata)\.(D_[0-9A-F]{8})$")
 ADDR_LABEL = re.compile(r"^D_[0-9A-F]{8}$")
@@ -51,10 +51,6 @@ ADDR_LABEL = re.compile(r"^D_[0-9A-F]{8}$")
 
 class LayoutError(Exception):
     pass
-
-
-def sources():
-    return versions.sources()
 
 
 class Flow:
@@ -68,6 +64,25 @@ class Flow:
 
     def __init__(self, base=ROOT, out=ROOT / "build"):
         self.base, self.out = Path(base), Path(out)
+
+    def sources(self):
+        """The C and C++ files the flow compiles (the hand-written ones aside)."""
+        return versions.sources()
+
+    def deps(self, src):
+        """What a source's object depends on besides the file itself, the flags and the headers."""
+        return []
+
+    def finish(self, src, obj):
+        """What becomes of the object of `src` once it is built: nothing here."""
+
+    def original_asm(self):
+        """{function: kind} of the original assembly (layout/<version>/original_asm.tsv)."""
+        return layout_tables.original_asm()
+
+    def version_name(self, name):
+        """A name of the source as the version's layout knows it: the same here."""
+        return name
 
     def rel(self, path):
         """A path as the linker script names it."""
@@ -139,6 +154,138 @@ class Flow:
         return ".space 0x%X\n" % (hi - lo)
 
 
+# A name the source gives by an address (func_0011A338, D_00217380, a C++ symbol that starts with
+# one: func_0011A338__Fi), or by a version's own address (func_eu_001387C8).
+SOURCE_NAME = re.compile(r"^(func|D)_(?:([a-z]+)_)?([0-9A-F]{8})((?:__\w*)?)$")
+DATA_ADDRESS = re.compile(r"^D_[0-9A-F]{8}$")
+# A section -fdata-sections names for the global it holds.
+GLOBAL_SECTION = re.compile(r"^(\.(?:data|rodata|bss|sdata|sbss))\.(D_[0-9A-F]{8})$")
+
+
+class VersionFlow(Flow):
+    """The build of the game for a version other than the primary (layout/<key>/): the shared C,
+    each file in the version's unit (tools/version_units.py: the version's own definitions of
+    src/<key>/ in place of the shared ones), the whole files only the version links
+    (src/<key>/only/), and the hand-written files of src/asm/. The source names everything by its
+    US address; each object is renamed to the version's addresses as it is built (names.tsv), so
+    that the link places it in the version's layout as the primary's build places its own. It
+    builds into build/<key>/."""
+
+    def __init__(self, key):
+        import version_units
+        super().__init__(ROOT, ROOT / "build" / key)
+        self.key = key
+        self._names = None
+        # {shared file: {name: the version's own definition built in its unit}}
+        self.own = {}
+        for name, path in version_units.overrides(key).items():
+            self.own.setdefault(version_units.version_of(path)[1], {})[name] = path
+
+    def linked(self, src):
+        """Whether the version links a shared file: a whole file of US's that the version's
+        files.tsv lists, or a file with data alone (no row in either)."""
+        rel = str(src.relative_to(ROOT))
+        us = layout_tables.read_whole_files(layout_tables.layout_dir(versions.primary()) / "files.tsv")
+        return rel not in us or rel in layout_tables.whole_files()
+
+    def sources(self):
+        import version_units
+        return [s for s in versions.sources() if self.linked(s)] + version_units.only_sources(self.key)
+
+    def hand_written(self):
+        return [row for row in super().hand_written() if self.linked(row[1])]
+
+    def deps(self, src):
+        """The version's own definitions in src's unit, names.tsv, and a list of those
+        definitions that changes when one is added or removed (a removed one leaves no file
+        newer than the object)."""
+        own = sorted(str(p.relative_to(ROOT)) for p in self.own.get(src, {}).values())
+        stamp = self.out / "units" / (str(src.relative_to(ROOT)) + ".own")
+        write_if_changed(stamp, "".join(p + "\n" for p in own))
+        return [ROOT / p for p in own] + [layout_tables.LAYOUT / "names.tsv", stamp]
+
+    def compile(self, src, obj, **kw):
+        """Compile the version's unit for a shared file: the file itself where the version has
+        nothing of its own in it."""
+        import version_units
+        if version_units.only_of(src):
+            text = version_units.only_text(src, self.key)
+        elif src in self.own or "VERSION_%s" % self.key.upper() in src.read_text():
+            text = version_units.unit_text(src, self.own.get(src, {}), self.key)
+        else:
+            return cc.compile_file(src, obj, **kw)
+        unit = self.out / "units" / src.relative_to(ROOT / "src")
+        write_if_changed(unit, text)
+        cc.compile_file(unit, obj, source=src, **kw)
+
+    def names(self):
+        if self._names is None:
+            self._names = layout_tables.names()
+        return self._names
+
+    def version_name(self, name):
+        """The version's address name of a source's name (func_0011A338 to the version's address
+        name of that function, func_eu_001387C8 to func_001387C8), or None if the version has none;
+        any other name stays."""
+        m = SOURCE_NAME.match(name)
+        if not m:
+            return name
+        kind, key, addr, rest = m.groups()
+        if key is not None:
+            return "%s_%s%s" % (kind, addr, rest) if key == self.key else None
+        at = self.names().get("%s_%s" % (kind, addr))
+        return None if at is None else "%s_%08X%s" % (kind, at, rest)
+
+    def finish(self, src, obj):
+        """Rename the object's names and its globals' sections to the version's addresses. A global
+        a whole file defines in one of its sections that names.tsv has no address for (data the
+        version reads by no code, which no pairing places) is where the file's section starts
+        (layout/<key>/files.tsv) plus its offset there. Any other name the version has no address
+        for is an error: the source would link something the version does not have."""
+        image = elf.Elf(Path(obj).read_bytes())
+        w = layout_tables.whole_files().get(str(src.relative_to(ROOT)), {})
+        starts = {sec["index"]: w.get(sec["name"][1:]) for sec in image.sections
+                  if sec["name"] in (".rodata", ".data", ".bss")}
+        renames, missing = {}, set()
+        for s in image.symbols:
+            name = s["name"]
+            if name and name not in renames and SOURCE_NAME.match(name):
+                new = self.version_name(name)
+                if new is None and starts.get(s["shndx"]) is not None and DATA_ADDRESS.match(name):
+                    new = "D_%08X" % (starts[s["shndx"]] + s["value"])
+                if new is None:
+                    missing.add(name)
+                elif new != name:
+                    renames[name] = new
+        sections = []
+        for sec in image.sections:
+            m = GLOBAL_SECTION.match(sec["name"])
+            if m:
+                new = self.version_name(m.group(2))
+                if new is None:
+                    missing.add(m.group(2))
+                elif new != m.group(2):
+                    sections.append("--rename-section=%s=%s.%s" % (sec["name"], m.group(1), new))
+        if missing:
+            raise LayoutError("%s names %s, which %s does not have (layout/%s/names.tsv)"
+                              % (Path(obj).relative_to(ROOT), ", ".join(sorted(missing)), self.key, self.key))
+        if not renames and not sections:
+            return
+        table = Path(str(obj) + ".names")
+        table.write_text("".join("%s %s\n" % kv for kv in sorted(renames.items())))
+        proc = subprocess.run([cc.objcopy(), "--redefine-syms=%s" % table] + sections + [str(obj)],
+                              capture_output=True, text=True)
+        table.unlink()
+        if proc.returncode:
+            raise LayoutError("objcopy: " + (proc.stderr or proc.stdout).strip())
+
+    def original_asm(self):
+        """The primary's original assembly, under the version's names: the version's counterparts
+        are the same functions."""
+        table = layout_tables.read_original_asm(layout_tables.layout_dir(versions.primary()) / "original_asm.tsv")
+        return {self.version_name(n): kind for n, kind in table.items() if self.version_name(n)}
+
+
 def compile_sources(jobs, flow):
     """{source: object path} for every src/ file, compiled where it changed. A file with code is
     compiled whole (as the original was); one with data only (layout/us/files.tsv gives it no
@@ -147,6 +294,7 @@ def compile_sources(jobs, flow):
     its shared file's compiler and flags, a .s file by GNU as."""
     out = {}
     headers = sorted((ROOT / "include").rglob("*.h"))
+    wholes = layout_tables.whole_files()
 
     def stale(obj, deps):
         return not obj.exists() or obj.stat().st_mtime < max(d.stat().st_mtime for d in deps if d.exists())
@@ -154,8 +302,8 @@ def compile_sources(jobs, flow):
     def one(src):
         obj = flow.object_of(src)
         obj.parent.mkdir(parents=True, exist_ok=True)
-        deps = [src, ROOT / "config" / "cflags.tsv"] + headers
-        whole = str(src.relative_to(ROOT)) in WHOLE
+        deps = [src, ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)
+        whole = str(src.relative_to(ROOT)) in wholes
         deps.append(layout_tables.LAYOUT / "files.tsv")
         if stale(obj, deps):
             try:
@@ -166,6 +314,7 @@ def compile_sources(jobs, flow):
                     flow.compile(src, obj, whole=True)
                 elif not whole:
                     drop_frame_tables(obj)
+                flow.finish(src, obj)
             except cc.CompileError as e:
                 raise LayoutError("%s does not compile:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
@@ -174,19 +323,20 @@ def compile_sources(jobs, flow):
         src, shared = row
         obj = flow.out / "asm" / (src.name + ".o")
         obj.parent.mkdir(parents=True, exist_ok=True)
-        if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers):
+        if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)):
             try:
                 if src.suffix == ".s":
                     import build
                     build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(obj)])
                 else:
                     cc.compile_file(src, obj, source=shared, whole=True)
+                flow.finish(src, obj)
             except (cc.CompileError, RuntimeError) as e:
                 raise LayoutError("%s does not build:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
 
     missing = {}
-    for src in sources():
+    for src in flow.sources():
         release = cc.compiler_for(src)
         if release in cc.LINUX_COMPANION and cc.linux_cc1plus(release) is None:
             missing.setdefault(release, []).append(src)
@@ -195,7 +345,7 @@ def compile_sources(jobs, flow):
     skipped = {s for srcs in missing.values() for s in srcs}
 
     with ThreadPoolExecutor(jobs) as pool:
-        for src, obj in pool.map(one, [s for s in sources() if s not in skipped]):
+        for src, obj in pool.map(one, [s for s in flow.sources() if s not in skipped]):
             out[src] = obj
         for src, obj in pool.map(one_hand_written, flow.hand_written()):
             out[src] = obj
@@ -249,6 +399,7 @@ def placements(objects, flow):
     functions = addresses.functions
     starts = {a: n for n, (a, s, k) in functions.items()}
     placed, aliases, defined, data, texts, extras = [], {}, set(), [], [], []
+    wholes = layout_tables.whole_files()
     libcalls = addresses.libcalls  # named by address in the script: no alias for them
     # The functions layout/us/generated.tsv renames in the file that writes them out (a class's
     # methods under #pragma implementation): other files call them by the compiler's name.
@@ -256,7 +407,7 @@ def placements(objects, flow):
     for src, path in objects.items():
         obj = elf.Elf(path.read_bytes())
         rel = flow.rel(path)
-        w = WHOLE.get(str(src.relative_to(ROOT)))
+        w = wholes.get(str(src.relative_to(ROOT)))
         code = [s for s in obj.sections if s["name"].startswith(".text") and s["size"]]
         if w is None and code:
             # A file of our own, not one of retail's: it goes after everything of each kind.
@@ -388,9 +539,7 @@ def data_plan(chunks, data_placed, section_end=None):
     a C global covers. A global starts at a label and ends where a later one starts, or where the
     section ends (section_end: the last label runs on through the zeros before the next section)."""
     at = {d[0]: d for d in data_placed}
-    missing = sorted(set(at) - {a for _, a, _ in chunks})
-    if missing:
-        raise LayoutError("no label of .data starts at 0x%X, where a C global is defined" % missing[0])
+    chunks = split_labels(chunks, data_placed)
     plan, covered, end = [], {}, 0
     for i, (name, addr, lines) in enumerate(chunks):
         if addr < end:
@@ -420,6 +569,52 @@ def data_plan(chunks, data_placed, section_end=None):
         else:
             plan.append(("run", [(name, addr, lines)]))
     return plan, covered
+
+
+def split_labels(chunks, data_placed):
+    """The labels, cut where a C global starts or ends inside one (a version's disassembly cut
+    none there where no code names the address): a global that starts inside a label another
+    global covers gets a label of its own, and the zeros of a label that runs on past the end of
+    the global it starts in get one at that end (what runs on of a label of retail's data is the
+    padding before the next label). Raises LayoutError for a C global that starts anywhere else
+    but at a label."""
+    out = list(chunks)
+    spans = sorted((d[0], d[0] + d[1]) for d in data_placed)
+
+    def holder(addr):
+        """The label that holds addr, and whether a C global that starts before addr covers it."""
+        starts = [c[1] for c in out]
+        i = bisect.bisect_right(starts, addr) - 1
+        if i < 0:
+            return None, False
+        return out[i], any(lo <= out[i][1] < hi and lo < addr for lo, hi in spans)
+
+    for addr in sorted({lo for lo, _ in spans} - {c[1] for c in out}):
+        label, covered = holder(addr)
+        if not covered:
+            raise LayoutError("no label starts at 0x%X, where a C global is defined" % addr)
+        out.append(("D_%08X" % addr, addr, []))
+        out.sort(key=lambda c: c[1])
+    for lo, hi in spans:
+        if hi in {c[1] for c in out}:
+            continue
+        label, covered = holder(hi)
+        if label is None or not lo <= label[1] < hi:
+            continue
+        size = label_size(label[2])
+        if size is not None and label[1] + size > hi:
+            out.append(("D_%08X" % hi, hi, ["dlabel D_%08X" % hi, "    .space 0x%X" % (label[1] + size - hi)]))
+        out.sort(key=lambda c: c[1])
+    return out
+
+
+SPACE_LINE = re.compile(r"^\s*\.space\s+(0x[0-9A-Fa-f]+|\d+)\s*$")
+
+
+def label_size(lines):
+    """The size of a label as label_data writes it (zeros: one .space), or None (retail's data)."""
+    sizes = [int(m.group(1), 0) for m in map(SPACE_LINE.match, lines) if m]
+    return sizes[0] if len(sizes) == 1 and not any(l.startswith(RETAIL_DATA) for l in lines) else None
 
 
 def data_entries(data_placed, script, kind, flow):
@@ -613,20 +808,6 @@ def run_alignment(lines):
     return max([4] + [1 << b for b in bits])
 
 
-# The game's checks of its own code, CRC-32 each (the render thread at start, the movie player, a
-# placed object and a per-frame pass): (first address, the name whose address is the range's
-# length, the retail address of the word that ends the range and brings its CRC to zero). The
-# words sit together at the end of g_colliderBoundsStartMax. tools/build.py computes them again
-# after the link, so a changed build still passes the checks; for retail's source they are
-# retail's words.
-CHECKSUMS = [
-    (0x100000, "D_00148D74", 0x248D70),
-    (0x100010, "D_00148D68", 0x248D74),
-    (0x100018, "D_00148D64", 0x248D78),
-    (0x100004, "D_00148D7C", 0x248D7C),
-]
-
-
 def checksum_word(word):
     """The script's name for where a checksum word lands."""
     return "__layout_checksum_%08X" % word
@@ -711,16 +892,17 @@ def layout(ld_script, objects, flow, vutext=None):
     # makes), and the section headers retail has at the end go after the last.
     text = re.sub(r"AT\((vutext|main)_ROM_START\)", r"AT(ADDR(.\1) - ADDR(.text) + text_ROM_START)", text)
     text = text.replace("AT(elf_tail_ROM_START)", "AT(MAX(elf_tail_ROM_START, LOADADDR(.main) + SIZEOF(.main)))")
-    marker = re.compile(r"^\s*build/us/asm/us/text\.s\.o\((\.[a-z]+)\);$", re.M)
+    marker = re.compile(r"^\s*%s\((\.[a-z]+)\);$" % re.escape(skeleton_object("asm/%(key)s/text.s.o")), re.M)
     if not marker.search(text):
         raise LayoutError("%s has no text.s object to replace" % ld_script.relative_to(ROOT))
     text = marker.sub(lambda m: "\n".join(entries) if m.group(1) == ".text" else "", text)
     vu_names = {}
     if vutext:
         vu_obj, vu_names = vutext
-        if VUTEXT_ASSET not in text:
-            raise LayoutError("%s has no %s to replace" % (ld_script.relative_to(ROOT), VUTEXT_ASSET))
-        text = text.replace(VUTEXT_ASSET, "%s(.vutext);" % vu_obj, 1)
+        asset = skeleton_object(VUTEXT_ASSET)
+        if asset not in text:
+            raise LayoutError("%s has no %s to replace" % (ld_script.relative_to(ROOT), asset))
+        text = text.replace(asset, "%s(.vutext);" % vu_obj, 1)
         missing = sorted(n for n in address_names(objects) if vu_names.get(n) is None and vutext_address(n))
         if missing:
             raise LayoutError("the C refers to %s, which the VU section source does not export" % ", ".join(missing))
@@ -731,7 +913,7 @@ def layout(ld_script, objects, flow, vutext=None):
         if not mine:
             continue
         data_lines, data_runs, covered = data_entries(mine, script, kind, flow)
-        dmarker = re.compile(r"^\s*build/us/asm/us/data/%s\.%s\.s\.o\(\.%s\);$" % (kind, kind, kind), re.M)
+        dmarker = re.compile(r"^\s*%s\(\.%s\);$" % (re.escape(skeleton_object("asm/%%(key)s/data/%s.%s.s.o" % (kind, kind))), kind), re.M)
         if not dmarker.search(text):
             raise LayoutError("%s has no %s.%s.s object to replace" % (ld_script.relative_to(ROOT), kind, kind))
         text = dmarker.sub(lambda m: "\n".join(data_lines), text)
@@ -776,7 +958,11 @@ def layout(ld_script, objects, flow, vutext=None):
                                                  if (str(flow.rel(p)), "COMMON") in extras})
     if missing:
         raise LayoutError("%s is a common symbol, which layout/us/libcalls.tsv gives no address" % missing[0])
-    lengths = {length for _, length, _ in CHECKSUMS}
+    # The game's checks of its own code (layout/<version>/checksums.tsv): tools/build.py computes
+    # the words again after the link, so a changed build still passes them; for retail's source
+    # they are retail's words.
+    checksums = layout_tables.checksums()
+    lengths = {length for _, length, _ in checksums}
     assigns += [(n, a, n not in commons) for n, a in sorted(libcalls.items())]
     # A global C names by its address that the disassembly has no label for (an address inside
     # another label): defined there, unless something else defines it.
@@ -805,30 +991,31 @@ def layout(ld_script, objects, flow, vutext=None):
             raise LayoutError("%s is at 0x%X in retail's .vutext, which the build replaces" % (name, addr))
         value = relocator.expression(addr)
         lines.append(("PROVIDE(%s = %s);" if provide else "%s = %s;") % (name, value))
-    for start, length, word in CHECKSUMS:
+    for start, length, word in checksums:
         lines.append("%s = %s;" % (checksum_word(word), relocator.expression(word)))
         lines.append("%s = %s + 4 - 0x%X;" % (length, checksum_word(word), start))
     lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items()) if a not in vu_names]
     if not flow.from_disc:
         # What the build's program entry (src/asm/entry.cpp) clears and where it puts the main
-        # thread's stack: from .sbss's start (retail 0x27B300) to the stack's end, the stack
-        # (0x20000 bytes, retail's size) starting on 128 bytes after the image.
-        lines += ["_bss_start = %s;" % relocator.expression(ENTRY_BSS_START),
-                  "_stack = %s;" % relocator.expression(ENTRY_STACK),
-                  "_stack_size = 0x%X;" % ENTRY_STACK_SIZE,
+        # thread's stack (layout/<version>/program.tsv): from .sbss's start to the stack's end,
+        # the stack (retail's size) starting on 128 bytes after the image.
+        program = layout_tables.program()
+        lines += ["_bss_start = %s;" % relocator.expression(program["bss_start"]),
+                  "_stack = %s;" % relocator.expression(program["stack"]),
+                  "_stack_size = 0x%X;" % program["stack_size"],
                   "_end = _stack + _stack_size;"]
     text += "\n" + "\n".join(lines) + "\n"
-    out = flow.out / ("%s.ld" % versions.get("us")["boot"]["name"])
+    out = flow.out / ("%s.ld" % versions.get(layout_tables.KEY)["boot"]["name"])
     write_if_changed(out, text)
     return out, runs, placed, data_placed
 
 
-# Retail's program entry clears from .sbss's start through the main thread's stack, which follows
-# the image on 128 bytes (.stack in retail's section headers).
-ENTRY_BSS_START, ENTRY_STACK, ENTRY_STACK_SIZE = 0x27B300, 0x62C700, 0x20000
+def skeleton_object(path):
+    """How the skeleton of the version's script names one of splat's objects (build/<version>/...)."""
+    return "build/%s/%s" % (layout_tables.KEY, path % {"key": layout_tables.KEY})
 
 
-VUTEXT_ASSET = "build/us/assets/us/vutext.bin.o(.data);"
+VUTEXT_ASSET = "assets/%(key)s/vutext.bin.o(.data);"
 
 
 def vutext_range():
@@ -849,7 +1036,7 @@ def vutext_address(name):
                                              if image in ("vu1_group", "vu1_alternate") for a in entries}
 
 
-EXCEPT_ASSET = "build/us/assets/us/gcc_except_table.bin.o(.data);"
+EXCEPT_ASSET = "assets/%(key)s/gcc_except_table.bin.o(.data);"
 
 
 def except_entries(text, tables, script, flow):
@@ -858,8 +1045,9 @@ def except_entries(text, tables, script, flow):
     (Flow.except_run), the first on SECTION_ALIGN as retail's output section. Returns (script, run
     sources). The build's runs are zeros, and it ends with the section (the zeros after it align
     .sbss, which aligns itself)."""
-    if EXCEPT_ASSET not in text:
-        raise LayoutError("the linker script has no %s to place .gcc_except_table in" % EXCEPT_ASSET)
+    asset = skeleton_object(EXCEPT_ASSET)
+    if asset not in text:
+        raise LayoutError("the linker script has no %s to place .gcc_except_table in" % asset)
     start, end = layout_tables.region("gcc_except_table")
     size = flow.except_size(start, end)
     entries, runs, at = [". = ALIGN(., %d);" % SECTION_ALIGN], [], start
@@ -886,7 +1074,7 @@ def except_entries(text, tables, script, flow):
     for stale in out_dir.glob("except_*.s"):
         if stale not in runs:
             stale.unlink()
-    return text.replace(EXCEPT_ASSET, "\n".join(e.strip() for e in entries), 1), runs
+    return text.replace(asset, "\n".join(e.strip() for e in entries), 1), runs
 
 
 SHN_COMMON = 0xFFF2

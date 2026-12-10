@@ -6851,7 +6851,6 @@
 #define FindLevelInfoByAnyKey                             func_eu_00160680
 #define InitIopRingSinkByKind                             func_eu_0018ED38
 #define GroupRingBlockColumns                             func_eu_0018EE08
-#define PutIopRingSinkByKind                              func_eu_0018EF40
 #define WriteIopRingBlockByKind                           func_eu_0018F118
 #define UpdateIopRingSinkByKind                           func_eu_0018F210
 #define SetScreenElementByteText                          func_eu_001AB238

@@ -9,7 +9,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "tools"), str(Path(__f
 import layout_tables  # noqa: E402
 import symbols  # noqa: E402
 import todo  # noqa: E402
-import version_src  # noqa: E402
+import version_units  # noqa: E402
 
 PAIRS = [("func_0016F588", "RegisterButtonCodes"), ("func_0016F188", "AdvanceButtonCodes"),
          ("D_00262DFC", "g_buttonCodes")]
@@ -24,20 +24,20 @@ class DefinitionTest(unittest.TestCase):
         text = ("void RegisterButtonCodes();\n\nvoid RegisterButtonCodes()\n{\n    AdvanceButtonCodes();\n}\n\n"
                 "void func_0016F188()\n{\n}\n")
         with mock.patch.object(symbols, "load", return_value=table()):
-            self.assertEqual([m.group(1) for m in todo.definitions(text)], ["func_0016F588", "func_0016F188"])
+            self.assertEqual([m.group(1) for m in version_units.definitions(text)], ["func_0016F588", "func_0016F188"])
             for name in ("RegisterButtonCodes", "func_0016F588"):
-                start, end = version_src.definition_span(text, name)
+                start, end = version_units.definition_span(text, name)
                 self.assertTrue(text[start:end].startswith("void RegisterButtonCodes()\n{"), name)
                 self.assertTrue(text[start:end].endswith("}"))
-            start, end = version_src.definition_span(text, "AdvanceButtonCodes")
+            start, end = version_units.definition_span(text, "AdvanceButtonCodes")
             self.assertEqual(text[start:end], "void func_0016F188()\n{\n}")
-            with self.assertRaises(version_src.VersionSourceError):
-                version_src.definition_span(text, "func_00100000")
+            with self.assertRaises(version_units.VersionSourceError):
+                version_units.definition_span(text, "func_00100000")
 
     def test_a_struct_line_is_a_definition_only_with_an_address_name_in_it(self):
         text = "struct Obj* RegisterButtonCodes(struct Size* n)\n{\n}\n\nstruct Obj Make(int a)\n{\n}\n"
         with mock.patch.object(symbols, "load", return_value=table()):
-            self.assertEqual([m.group(1) for m in todo.definitions(text)], ["func_0016F588"])
+            self.assertEqual([m.group(1) for m in version_units.definitions(text)], ["func_0016F588"])
 
     def test_a_class_member_is_found_by_the_symbol_the_compiler_gives_it(self):
         text = ("class Font : public FontBase {\n    f32 Width(s32 c);\n};\n\n"
@@ -48,12 +48,12 @@ class DefinitionTest(unittest.TestCase):
                 "__10TextReaderPcP4Font": "func_0015DB28"}
         with mock.patch.object(symbols, "load", return_value=table()), \
                 mock.patch.object(layout_tables, "generated_functions", return_value=rows):
-            span = lambda name: text[slice(*version_src.definition_span(text, name))]
+            span = lambda name: text[slice(*version_units.definition_span(text, name))]
             self.assertEqual(span("func_0015CA60"), "f32 Font::Width(s32 c)\n{\n    return 0.0f;\n}")
             self.assertEqual(span("func_0015C2E8"), "void FontBase::Begin(Vec4U* clip)\n{\n}")
             self.assertTrue(span("func_0015DB28").startswith("TextReader::TextReader(char* text"))
-            with self.assertRaises(version_src.VersionSourceError):
-                version_src.definition_span(text, "func_00100000")
+            with self.assertRaises(version_units.VersionSourceError):
+                version_units.definition_span(text, "func_00100000")
 
 
 if __name__ == "__main__":

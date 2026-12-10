@@ -48,6 +48,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
 import symbols  # noqa: E402
+import version_units  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -152,8 +153,13 @@ def signatures_ex(text, types=None):
     return out
 
 
+def version_dirs():
+    """The folders of the versions' own definitions (src/<version>/)."""
+    return [d for d in (version_units.VERSIONS / k for k in version_units.version_keys()) if d.exists()]
+
+
 def source_files():
-    for top in [ROOT / "src" / sub for sub in ("game", "sdk", "libm")] + [paths.VERSION_SRC]:
+    for top in [ROOT / "src" / sub for sub in ("game", "sdk", "libm")] + version_dirs():
         yield from sorted(top.rglob("*.cpp"))
         yield from sorted(top.rglob("*.c"))
 
@@ -348,7 +354,7 @@ def problems(uses=None, near_misses=False, bodies=None, stats=None):
     types = read_types(texts.values())
     for path, text in texts.items():
         for name, kind, line, definition, cls in signatures_ex(text, types):
-            if definition and paths.VERSION_SRC not in path.parents:
+            if definition and not any(d in path.parents for d in version_dirs()):
                 defined.setdefault(name, kind)
                 defined_class.setdefault(name, cls)
             decls.append((path, line, name, kind, definition, cls))

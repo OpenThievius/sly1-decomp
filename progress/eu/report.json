@@ -26049,7 +26049,8 @@
      "fuzzy_match_percent": 100.0,
      "address": "4048",
      "metadata": {
-      "virtual_address": "1634112"
+      "virtual_address": "1634112",
+      "demangled_name": "PutIopRingSink"
      }
     },
     {
@@ -51965,7 +51966,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "matching/src/eu/only/sdk/system_configuration.c"
+    "source_path": "src/eu/only/sdk/system_configuration.c"
    }
   },
   {
