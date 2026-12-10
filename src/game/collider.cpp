@@ -426,6 +426,9 @@ void UpdateColliderBounds(Collider* self)
     Vu0::Vec center = Vu0::MulXSum(lo, half, hi, half);
     Vu0::Q(self->boundsCenter) = center.q;
     f32 radius = 0.0f;
+    // Set by the first part that reaches past radius. A first part with no reach (at the center,
+    // with no radius) compares against it unset: retail reads whatever $f3 holds there, and
+    // initializing it changes retail's code. A port sets it to 0 (docs/PORTING.md).
     f32 radiusSquared;
     for (part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
         if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == 0) {

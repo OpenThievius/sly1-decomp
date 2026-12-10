@@ -47,6 +47,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
 | Hardware registers and scratchpad | `volatile` accesses at fixed addresses (`*(volatile u32*)0x10002010`), DMA channel blocks, the scratchpad transfers (`StartToSprChain`, `StartFromSprChain`) |
 | Inline-assembly helpers other than vu0.h | include/system.h (system and MMI instructions), include/mul_wide.h (`MUL_WIDE`, the runtime's multiply with hi and lo), include/fpu.h |
 | A stand-in statement | `func_0020BB18` (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp): a test that is never true and produces no instruction, there only because retail's code needs what it leaves behind in the compiler; it is not the original's statement |
+| A local retail reads unset | `func_001B8540` (UpdateColliderBounds, src/game/collider.cpp): `radiusSquared` is compared before it is set when the first part it measures has no reach, as in retail, whose code an initializer would change; a port initializes it to 0 |
 
 ## Data and types a port meets
 
