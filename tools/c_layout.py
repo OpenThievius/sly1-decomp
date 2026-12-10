@@ -537,7 +537,9 @@ ALIGNS = {}
 def data_plan(chunks, data_placed, section_end=None):
     """The order of .data: [("run", [(label, address, lines)]) or ("c", placement)], and the labels
     a C global covers. A global starts at a label and ends where a later one starts, or where the
-    section ends (section_end: the last label runs on through the zeros before the next section)."""
+    section ends (section_end: the last label runs on through the zeros before the next section).
+    A run is cut at a label aligned further than its start (run_align), so that each of its labels
+    keeps retail's alignment of its address however the build moves the run."""
     at = {d[0]: d for d in data_placed}
     chunks = split_labels(chunks, data_placed)
     plan, covered, end = [], {}, 0
@@ -564,7 +566,8 @@ def data_plan(chunks, data_placed, section_end=None):
                      % (d[4], d[1], d[3].split(".")[1]))
             end = later[0] if later else end
             plan.append(("c", d))
-        elif plan and plan[-1][0] == "run" and not aligned(lines):
+        elif plan and plan[-1][0] == "run" and not aligned(lines) and \
+                run_align(addr, ".data") <= run_align(plan[-1][1][0][1], ".data"):
             plan[-1][1].append((name, addr, lines))
         else:
             plan.append(("run", [(name, addr, lines)]))
@@ -627,7 +630,7 @@ def data_entries(data_placed, script, kind, flow):
     ends = [r[3] for r in layout_tables.regions() if r[0] == "data" and r[1] == kind]
     plan, covered = data_plan(chunks, data_placed, ends[0] if ends else None)
     data_dir = flow.out / kind
-    entries, runs = ["        . = ALIGN(., %d);" % SECTION_ALIGN], []
+    entries, runs = ["        . = ALIGN(%d);" % SECTION_ALIGN], []
     for what, item in plan:
         if what == "c":
             entries += script.place(item[0], item[2], item[3])
@@ -665,10 +668,13 @@ RUN_KINDS = ("text", "data", "rodata", "bss")
 
 def run_align(start, section):
     """The alignment a run of the disassembly is given (tools/build.py assembles it after the
-    script is written): 8 or 4 for code, as much of 8 as its start has for data."""
+    script is written): 8 or 4 for code; for data, the largest power of two its start has, up to
+    SECTION_ALIGN. data_plan starts a new run at every label whose address is aligned further, so
+    that a buffer anywhere in a run keeps the alignment retail gave it however the build moved
+    what is before it."""
     if section == ".text":
         return 8 if start % 8 == 0 else 4
-    return next(a for a in (8, 4, 2, 1) if start % a == 0)
+    return min(start & -start, SECTION_ALIGN) if start else SECTION_ALIGN
 
 
 def link_aligns(flow):
@@ -699,10 +705,12 @@ class Script:
         return max(own, self.aligns.get((path, section), 1))
 
     def place(self, start, path, section):
+        """The lines that place an input section: aligned on its address (ALIGN(n) is the absolute
+        address's; ALIGN(., n) would align the offset in its output section), the anchor, the section."""
         path = str(path)
         name = "__layout_%08X" % start
         self.anchors.append((start, name))
-        return ["        . = ALIGN(., %d);" % self.align_of(path, section, start),
+        return ["        . = ALIGN(%d);" % self.align_of(path, section, start),
                 "        %s = .;" % name,
                 "        %s(%s);" % (path, section)]
 
@@ -1051,7 +1059,7 @@ def except_entries(text, tables, script, flow):
         raise LayoutError("the linker script has no %s to place .gcc_except_table in" % asset)
     start, end = layout_tables.region("gcc_except_table")
     size = flow.except_size(start, end)
-    entries, runs, at = [". = ALIGN(., %d);" % SECTION_ALIGN], [], start
+    entries, runs, at = [". = ALIGN(%d);" % SECTION_ALIGN], [], start
     out_dir = flow.out / "data"
 
     def run_of(lo, hi):

@@ -60,17 +60,22 @@ def run(cmd, cwd=None):
 
 def build_run(src):
     """Assemble a run the layout wrote (tools/c_layout.py): code, data or the bytes between
-    exception tables."""
+    exception tables. Assembled again when its source changed or its section's alignment is not
+    the one c_layout.run_align gives it now."""
+    import c_layout
     out = src.with_suffix(".s.o")
-    if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
-        run([tool("as")] + AS_FLAGS + [str(src), "-o", str(out)])
-        # GNU as aligns a MIPS .text to 16; a run starts wherever its first function does
-        # (8-byte aligned, or 4 in the libraries), so its section asks for no more than that.
-        import c_layout
-        start = int(src.stem.split("_")[-1], 16)
-        section = "." + src.parent.name if src.parent.name in ("rodata", "data", "bss") else ".text"
-        align = c_layout.run_align(start, section)
-        run([tool("objcopy"), "--set-section-alignment", "%s=%d" % (section, align), str(out)])
+    start = int(src.stem.split("_")[-1], 16)
+    section = "." + src.parent.name if src.parent.name in ("rodata", "data", "bss") else ".text"
+    align = c_layout.run_align(start, section)
+    if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
+        sec = elf_file.Elf(out.read_bytes()).section(section)
+        if sec is None or sec["align"] == align:
+            return
+    run([tool("as")] + AS_FLAGS + [str(src), "-o", str(out)])
+    # GNU as aligns a MIPS .text to 16; a run of code starts wherever its first function does
+    # (8-byte aligned, or 4 in the libraries), and a run of data on what its address has: its
+    # section asks for that, no more and no less.
+    run([tool("objcopy"), "--set-section-alignment", "%s=%d" % (section, align), str(out)])
 
 
 class BuildError(Exception):

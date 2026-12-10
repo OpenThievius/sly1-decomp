@@ -51,8 +51,10 @@ To play it, a PS2 emulator boots it with your disc for the game's data ("Checkin
   address is pinned but the program's start: each section follows the one before it at its
   object's own alignment, and the sections of `src/asm/` go after the last code. A data label that
   no C global covers is defined as zeros of its size; the build fails if such a label holds
-  anything else. The linker script sets the names the program entry uses (`_bss_start`, `_stack`,
-  `_stack_size`, `_end`).
+  anything else. Each such label keeps the alignment of its retail address (up to the section's
+  128 bytes) wherever the build moves it: a run of these labels starts on its address's
+  alignment, and a new run starts at each label aligned further than that. The linker script
+  sets the names the program entry uses (`_bss_start`, `_stack`, `_stack_size`, `_end`).
 - **Headers and checksums.** The ELF header is written from the ELF and MIPS ABI specifications
   (`ELF_HEADER` in tools/build.py), with no section header table. The game checks its own code
   with four CRC-32 sums (`layout/us/checksums.tsv`); the build computes them again after the link.

@@ -120,6 +120,23 @@ class RunAlignmentTest(unittest.TestCase):
         self.assertEqual(c_layout.run_alignment([".align 3", "glabel a", ".align 2", "nop"]), 8)
         self.assertEqual(c_layout.run_alignment(["  .align 4"]), 16)
 
+    def test_a_data_run_keeps_the_alignment_of_its_address_up_to_a_sections(self):
+        self.assertEqual(c_layout.run_align(0x2BE510, ".bss"), 16)
+        self.assertEqual(c_layout.run_align(0x27B340, ".data"), 64)
+        self.assertEqual(c_layout.run_align(0x27B300, ".bss"), c_layout.SECTION_ALIGN)
+        self.assertEqual(c_layout.run_align(0x2BE48C, ".rodata"), 4)
+        self.assertEqual(c_layout.run_align(0x2BE48D, ".data"), 1)
+
+    def test_a_code_run_asks_for_8_or_4(self):
+        self.assertEqual(c_layout.run_align(0x100100, ".text"), 8)
+        self.assertEqual(c_layout.run_align(0x100104, ".text"), 4)
+
+    def test_the_script_aligns_addresses_not_offsets_in_the_output_section(self):
+        script = c_layout.Script(c_layout.Flow())
+        lines = script.place(0x27B340, "build/bss/run_0027B340.s.o", ".bss")
+        self.assertEqual(lines[0].strip(), ". = ALIGN(64);")
+        self.assertEqual(script.anchors, [(0x27B340, "__layout_0027B340")])
+
 
 @contextlib.contextmanager
 def noted(test):
@@ -141,6 +158,20 @@ class DataPlanTest(unittest.TestCase):
         self.assertEqual(plan[1][1], d)
         self.assertEqual([c[0] for c in plan[2][1]], ["D_00000110"])
         self.assertEqual(covered, {"D_00000104": 0x104, "D_00000108": 0x108})
+
+    def test_a_run_is_cut_at_each_label_aligned_further_than_its_start(self):
+        chunks = [("D_002BE510", 0x2BE510, ["a"]), ("D_002BE540", 0x2BE540, ["b"]),
+                  ("D_002C2B00", 0x2C2B00, ["c"]), ("D_002C3B00", 0x2C3B00, ["d"]),
+                  ("D_002CBB40", 0x2CBB40, ["e"])]
+        plan, _ = c_layout.data_plan(chunks, [])
+        runs = [[c[0] for c in item] for _, item in plan]
+        self.assertEqual(runs, [["D_002BE510"], ["D_002BE540"], ["D_002C2B00", "D_002C3B00", "D_002CBB40"]])
+        for run in plan:
+            start = run[1][0][1]
+            for _, addr, _ in run[1]:
+                align = c_layout.run_align(addr, ".bss")
+                self.assertLessEqual(align, c_layout.run_align(start, ".bss"))
+                self.assertEqual((addr - start) % align, 0)
 
     def test_a_c_global_must_start_and_end_at_labels(self):
         with self.assertRaises(c_layout.LayoutError):
