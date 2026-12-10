@@ -8,6 +8,7 @@ tools on the import path. The matching build builds on these modules, never the 
 in src/, and its layout in layout/eu/.
 """
 import ast
+import os
 import re
 import sys
 import unittest
@@ -15,7 +16,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools"
-STDLIB = set(sys.stdlib_module_names)
+
+
+def stdlib_modules():
+    """The standard library's top-level module names: sys.stdlib_module_names from Python 3.10 on;
+    before it, the interpreter's built-in modules and what its library folder (where os is) holds,
+    site-packages, a third party's, aside."""
+    if hasattr(sys, "stdlib_module_names"):
+        return set(sys.stdlib_module_names)
+    names = set(sys.builtin_module_names)
+    lib = Path(os.__file__).parent
+    for p in [*lib.iterdir(), *(lib / "lib-dynload").glob("*")]:
+        if p.name != "site-packages" and (p.suffix in (".py", ".so", ".pyd") or (p / "__init__.py").exists()):
+            names.add(p.name.split(".")[0])
+    return names
+
+
+STDLIB = stdlib_modules()
 
 
 def imports(path):
