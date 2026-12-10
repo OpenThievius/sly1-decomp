@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import c_layout  # noqa: E402
@@ -27,6 +28,26 @@ class VersionsTest(unittest.TestCase):
             self.assertIn(v["role"], ("primary", "secondary", "reference"))
             self.assertRegex(v["boot"]["sha1"], "^[0-9a-f]{40}$")
         self.assertEqual(table[versions.primary()]["role"], "primary")
+
+    def test_asm_files_counts_only_source_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            asm, game = root / "src" / "asm", root / "src" / "game"
+            asm.mkdir(parents=True)
+            game.mkdir(parents=True)
+            (game / "a.cpp").write_text("")
+            (asm / "a.s").write_text("")
+            # an editor's swap file and backup, a dotfile and a folder are not the build's
+            for name in (".a.s.swp", "a.s~", ".keep"):
+                (asm / name).write_text("")
+            (asm / "notes").mkdir()
+            table = root / "asm_files.tsv"
+            table.write_text("file\tshared\nsrc/asm/a.s\tsrc/game/a.cpp\n")
+            with mock.patch.object(versions, "ROOT", root), mock.patch.object(versions, "ASM_FILES", table):
+                self.assertEqual(versions.asm_files(), [(asm / "a.s", game / "a.cpp")])
+                (asm / "b.cpp").write_text("")
+                with self.assertRaisesRegex(ValueError, r"has no row for src/asm/b\.cpp$"):
+                    versions.asm_files()
 
     def test_sources_take_c_files(self):
         found = versions.sources()

@@ -40,8 +40,9 @@ To play it, a PS2 emulator boots it with your disc for the game's data ("Checkin
   instead. `config/asm_files.tsv` has one row per file of `src/asm/`, naming the file of `src/`
   whose `ASM_FUNC` functions it defines (`src/asm/memory_copy.c` for `src/sdk/memory_copy.cpp`),
   in link order. A C or C++ file is compiled with that file's compiler and flags; a `.s` file is
-  assembled with GNU as. The build fails if a file of `src/asm/` has no row, if a row names a file
-  that does not exist, if an assembly function is left undefined (including one named by address
+  assembled with GNU as. Other files there (an editor's backup, a note) are ignored. The build
+  fails if a C, C++ or `.s` file of `src/asm/` has no row, if a row names a file that does not
+  exist, if an assembly function is left undefined (including one named by address
   inside another, such as func_001FAD68 inside ResumeFromSavedContext), or if two files define the
   same one.
 - **Linker leftovers.** The 151 leftovers of stripped functions (`LINKER_REMNANT`, kind `remnant`)

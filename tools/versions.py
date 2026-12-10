@@ -43,6 +43,8 @@ def get(key):
 SHARED = ("game", "sdk", "libm")
 # The hand-written files of src/asm/ and the shared file each completes (docs/BUILDING.md).
 ASM_FILES = ROOT / "config" / "asm_files.tsv"
+# The kinds of source file src/asm/ holds.
+ASM_SUFFIXES = (".c", ".cpp", ".s")
 
 
 def sources():
@@ -54,7 +56,8 @@ def sources():
 def asm_files():
     """[(file, shared file)] of config/asm_files.tsv, in link order: each file of src/asm/ (C, C++
     or assembly) defines the original assembly functions its shared file marks ASM_FUNC. Raises
-    ValueError when a file of src/asm/ has no row or a row names a file that does not exist."""
+    ValueError when a source file of src/asm/ has no row or a row names a file that does not exist
+    (anything else there, a dotfile or an editor's backup, is not the build's)."""
     rows = []
     for line in ASM_FILES.read_text().splitlines():
         if line and not line.startswith(("#", "file\t")):
@@ -62,7 +65,8 @@ def asm_files():
             rows.append((ROOT / path, ROOT / shared))
     missing = [str(p.relative_to(ROOT)) for row in rows for p in row if not p.is_file()]
     listed = {p for p, _ in rows}
-    unlisted = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "src" / "asm").iterdir() if p not in listed)
+    unlisted = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "src" / "asm").iterdir()
+                      if p.suffix in ASM_SUFFIXES and not p.name.startswith(".") and p.is_file() and p not in listed)
     if missing or unlisted:
         raise ValueError("config/asm_files.tsv " + "; ".join(
             (["names %s, which does not exist" % ", ".join(missing)] if missing else []) +
