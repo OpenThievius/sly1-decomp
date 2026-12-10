@@ -6,10 +6,10 @@
 # (docs/TOOLCHAIN.md). Data: the sections with bytes in the file, without their trailing
 # padding.
 kind	name	start	end	category	source
-code	game	00100000	001F59C4	game	src/main
-code	lib	001F59C4	00204F68	lib	src/lib
+code	game	00100000	001F59C4	game	src/game
+code	lib	001F59C4	00204F68	lib	src/sdk
 code	libm	00204F68	002093F0	lib	src/libm
-code	lib	002093F0	00211E0C	lib	src/lib
+code	lib	002093F0	00211E0C	lib	src/sdk
 data	vutext	00211E10	00217360	data	-
 data	rodata	00217380	0025053B	data	-
 data	data	00250580	0027B1B4	data	-

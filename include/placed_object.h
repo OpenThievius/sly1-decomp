@@ -3,7 +3,7 @@
 // load method 0x1289C0 reads is the common block of docs/DISC.md ("Objects"). Written for this
 // project from what retail's code does (config/us/classes.tsv).
 //
-// The fields are the ones the class's own methods (src/main/pose_source.cpp,
+// The fields are the ones the class's own methods (src/game/pose_source.cpp,
 // placed_object.cpp, game_progress.cpp) and the families under it read. Records only the class points
 // to, which its readers see in different shapes, stay `void*` until their own types exist.
 #ifndef PLACED_OBJECT_H

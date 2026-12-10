@@ -1,2 +1,2 @@
 file	text	end	rodata	data	bss	except
-src/versions/eu/only/lib/system_configuration.c	0020A730	0020A8B8	00251270	00284638	-	-
+src/versions/eu/only/sdk/system_configuration.c	0020A730	0020A8B8	00251270	00284638	-	-

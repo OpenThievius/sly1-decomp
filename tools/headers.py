@@ -5,20 +5,20 @@
     python3 tools/headers.py check     # the headers agree with the definitions (CI)
     python3 tools/headers.py apply     # replace the files' own declarations by the headers
 
-Each C++ file of src/main/ and src/lib/ that defines functions gets include/functions/<file>.h:
+Each C++ file of src/game/ and src/sdk/ that defines functions gets include/functions/<file>.h:
 the prototype of every free function it defines, as the definition spells it, in the file's
 order, with the types it names forward-declared or, where a header of include/ defines them,
 that header included. A file that calls another file's functions includes that file's header
 instead of declaring them itself, so a signature is written once, where it is defined.
 
-`apply` (a one-time conversion of src/main/, kept for files that still declare their own)
+`apply` (a one-time conversion of src/game/, kept for files that still declare their own)
 removes a file's own declaration of a function only where it agrees with the definition: the
 same return type, the same parameter types in the object's symbol (tools/params.py, which
 reads the last full build), a single line, no default argument, one spelling in the file. A
 declaration that differs is a view the file keeps on purpose (#148 lists them) and stays, and
 the file then does not include that function's header, whose declaration would conflict; nor
 a header that forward-declares a name the file typedefs, nor its own header where PAL
-redefines some of its functions (src/versions/eu/main/<file>/). The libraries keep their own
+redefines some of its functions (src/versions/eu/game/<file>/). The libraries keep their own
 declarations: Sony's compiler, which builds them, does not take the game's headers. The build
 must print the same MATCH after, and tools/version_check.py the same counts.
 """
@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "include" / "functions"
 NAMES = ROOT / "include" / "names.h"
-SOURCES = ("src/main", "src/lib")
+SOURCES = ("src/game", "src/sdk")
 
 KEYWORDS = set("""auto bool break case char class const continue default delete do double else enum
 extern float for goto if inline int long new operator private protected public register return
@@ -348,7 +348,7 @@ def cmd_apply(args):
         rel = src.relative_to(ROOT / "src").as_posix()
         # The libraries are built by Sony's compiler, which does not take the game's class
         # headers: they keep their own declarations.
-        if not rel.startswith("main/"):
+        if not rel.startswith("game/"):
             continue
         if only and str(src.relative_to(ROOT)) not in only:
             continue
@@ -356,7 +356,7 @@ def cmd_apply(args):
         drop = {}
         own_types = local_typedefs(src)
         blocked = set()
-        if (ROOT / "src" / "versions" / "eu" / "main" / src.stem).is_dir():
+        if (ROOT / "src" / "versions" / "eu" / "game" / src.stem).is_dir():
             # PAL redefines some of this file's functions, at times with other parameters, in
             # the file's own unit (docs/VERSIONS.md): its own header would add the US overloads.
             blocked.add(header_of(src))

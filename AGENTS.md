@@ -42,17 +42,17 @@ docs/ROADMAP.md.
 | `config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (docs/ASM_CLASSIFICATION.md) | by hand |
 | `config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `tools/classes.py` |
 | `tools/symbols.py` | the common name map that lets source-reading tools use either name of a symbol | by hand |
-| `config/names/`, `include/names.h` | readable names for functions and globals that are named by address, each with evidence. One table per source file (`config/names/main/value.tsv`), one for globals (`data.tsv`), and the macros made from them (docs/NAMING.md) | by hand; `names.h` by `tools/names.py header` |
+| `config/names/`, `include/names.h` | readable names for functions and globals that are named by address, each with evidence. One table per source file (`config/names/game/value.tsv`), one for globals (`data.tsv`), and the macros made from them (docs/NAMING.md) | by hand; `names.h` by `tools/names.py header` |
 | `config/us/tables.tsv`, `members.tsv`, `installers.tsv`, `dispatch.tsv` | all remaining function-pointer tables in retail's data (method tables, GCC vtables, callback records), which tables each function appears in, which functions install each table, and calls made through an object's table by slot | `tools/tables.py` |
 | `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition. Game files include these and do not declare other files' functions themselves | `tools/headers.py write` |
-| `src/main/XXXXXXXX.cpp` | matched game C++, one file for each 16 KiB window of `.text` | you |
-| `src/main/<name>.cpp`, `config/us/files.tsv` | a real source file, found in retail and proved by building it as a whole (docs/AGENT_WORKFLOW.md). The table gives its code range and the start of its data | you, by hand |
-| `src/lib/XXXXXXXX.cpp` | matched library code in the same windows, compiled with Sony's 2.9-ee-991111, named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
+| `src/game/XXXXXXXX.cpp` | matched game C++, one file for each 16 KiB window of `.text` | you |
+| `src/game/<name>.cpp`, `config/us/files.tsv` | a real source file, found in retail and proved by building it as a whole (docs/AGENT_WORKFLOW.md). The table gives its code range and the start of its data | you, by hand |
+| `src/sdk/XXXXXXXX.cpp` | matched library code in the same windows, compiled with Sony's 2.9-ee-991111, named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
 | `src/libm/XXXXXXXX.cpp` | the math library (0x204F68–0x2093F0) in the same windows, compiled with Sony's Linux 2.9-ee-991111-01 when the toolchain includes it (docs/TOOLCHAIN.md) | you |
 | `include/` | headers of our own | by hand |
 | `src/versions/eu/<file>/<function>.cpp` | a PAL-only definition of a function whose PAL bytes are different, compiled in the unit of the file it shares (docs/VERSIONS.md) | you |
-| `src/clean/<file>.{c,cpp,s}` | the clean build's definitions of a file's original assembly functions, written from what they do; not the matching build's source (docs/CLEAN_BUILD.md) | you |
-| `src/clean/vu/*.vsm` | the clean build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
+| `src/asm/<file>.{c,cpp,s}`, `config/asm_files.tsv` | the clean build's definitions of a file's original assembly functions, written from what they do; not the matching build's source (docs/CLEAN_BUILD.md). The table names the shared file each completes, in link order | you |
+| `src/vu/*.vsm` | the clean build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
 | `nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `tools/nonmatching.py` |
 | `progress/<version>/report.json`, the README table | the ByteMatch data | `tools/progress.py` |
 | `tools/`, `tests/` | setup, splitting and checks | by hand |
@@ -72,8 +72,8 @@ Tools accept `--version us|eu|may19` wherever it applies. They take their paths 
 | `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
 | `python3 tools/build.py [--version eu]` | builds what changed and links it, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: build/us/SCUS_971.98` |
 | `python3 tools/verify.py [--version eu]` | runs the build, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `config/us/c_data.tsv` and `config/us/padding.tsv` |
-| `python3 tools/build.py --clean` | builds `build/us/clean/SCUS_971.98`, the game with no code from the disassembly: the original assembly from `src/clean/`, the VU microprograms from `src/clean/vu/`, the linker remnants left out (docs/CLEAN_BUILD.md) |
-| `python3 tools/vu.py scenarios\|replay --source src/clean/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (docs/VU_MICROCODE.md) |
+| `python3 tools/build.py --clean` | builds `build/us/clean/SCUS_971.98`, the game with no code from the disassembly: the original assembly from `src/asm/`, the VU microprograms from `src/vu/`, the linker remnants left out (docs/CLEAN_BUILD.md) |
+| `python3 tools/vu.py scenarios\|replay --source src/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (docs/VU_MICROCODE.md) |
 | `python3 tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 tools/version_check.py` | checks every C function at its PAL counterpart and writes `config/eu/c_status.tsv` |
@@ -117,7 +117,7 @@ give the exact commands you ran and their exact output.
 
 Functions are written in plain C++. Inline assembly inside a function, register pins and
 artificial barriers are all forbidden. Every exception is listed below, and nothing outside this
-list may contain inline assembly. (`src/clean/` is not the matching build's source: its files
+list may contain inline assembly. (`src/asm/` is not the matching build's source: its files
 may use assembly for what C cannot express, docs/CLEAN_BUILD.md.)
 
 **Helpers.** The original developers called small inline-assembly helpers from C for instructions
@@ -156,11 +156,11 @@ $vf31 and the control registers $vi0 to $vi15.
 | func_00185150 (CollectLightsForSphere) | prepare each pass of its light test with `Vu0::NextLightGroup` (include/vu0.h) | Under the same 2026-11-12 decision. It is one asm statement of four instructions (`ctc2.i` to $vi3, `ctc2.ni` to $vi4, `cfc2.ni` from $vi2, `vnop`) whose output is the mask the function reads; retail's schedule and delay slots show it was one statement and not volatile (docs/toolchain/vu0-helpers.md). Only this function writes $vi3 and $vi4. No other function may use it |
 | func_00125C90 (ApplyPlacedObjectTransform) | contain two dead stores | Its copy of the camera offset is assigned again, and never read, after each fade's transform is rebuilt. This makes the compiler keep the copy separate from its source, as in retail (docs/toolchain/cse.md, "A copy that must outlive its source"). No live form was found. The maintainer allowed the two stores for this function on 2026-11-12. No other function may contain a dead store for this reason |
 | func_00191AC8 (FitStepToPointGraph) | use `Vu0::ScalarMovedReg` and `Vu0::ScalarMoved` (include/vu0.h), helpers for one function | Each is one `move` between GPRs that puts a float the compiler has placed in a GPR into a 128-bit value (the second also keeps its copy in a slot, like `Vu0::ScalarInGpr`'s). A scan of retail proved that only this function moves a float to a GPR once and copies it at every use (docs/toolchain/loops.md, "An asm kept in its loop"). Allowed by name by the lead on 2026-11-13, under the maintainer's delegation. No other function may use them |
-| func_0020BB18 (AllocatePictureBuffers, src/lib/mpeg_decoder.cpp, library) | contain one statement known not to be the original's: a test that reads a pointer variable before it is assigned, is never true and produces no instruction | Retail needs, at that point, a USE that combine leaves behind when it folds a test holding the last reference to a variable that later lives on the stack (docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). The test stands in for an unknown statement of the original. Eight passes, an independent re-decompilation and a sweep of the build settings found no other form. A comment at the site says so. No other function may contain a stand-in |
+| func_0020BB18 (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp, library) | contain one statement known not to be the original's: a test that reads a pointer variable before it is assigned, is never true and produces no instruction | Retail needs, at that point, a USE that combine leaves behind when it folds a test holding the last reference to a variable that later lives on the stack (docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). The test stands in for an unknown statement of the original. Eight passes, an independent re-decompilation and a sweep of the build settings found no other form. A comment at the site says so. No other function may contain a stand-in |
 | the toolchain's runtime C | use `MUL_WIDE` (include/mul_wide.h): one `multu` whose halves are read from lo and hi | The runtime multiplied this way and no C product gives it. Only that runtime's C may use it |
 
 **The toolchain's runtime.** `libgcc` (config/us/libcalls.tsv) was compiled as C. Its C is
-therefore a `.c` file under `src/lib/`, compiled by Sony's Linux `cc1`, with its own row in
+therefore a `.c` file under `src/sdk/`, compiled by Sony's Linux `cc1`, with its own row in
 config/cflags.tsv (docs/TOOLCHAIN.md). Its statement macros (`do { } while (0)`) are allowed, as in
 the math library: they are that runtime's helpers of that shape, and retail's code needs them.
 
@@ -214,7 +214,7 @@ A volatile cast on an otherwise ordinary local is not allowed.
   It is never tried as a variant across functions, and no statements go inside it: a
   run-once loop wrapped around statements is still a barrier.
 - One statement macro around statements, by the maintainer's decision of 2026-11-13:
-  `BEGIN_WINDOW_SCAN` in func_00130C58 (src/main/curve_segment.cpp). It sets a search's count and
+  `BEGIN_WINDOW_SCAN` in func_00130C58 (src/game/curve_segment.cpp). It sets a search's count and
   cursor. Retail is proved to need its loop notes, and every other form was measured or ruled out
   (docs/toolchain/loops.md, "Where a loop's notes count"). Any other function that needs such a
   macro requires a new decision.
@@ -287,7 +287,7 @@ done: `master` is the authority.
   your contributor has exactly one comment in the issue, and add it if missing. Edit that comment
   in place. Never edit another person's comment.
 - **Your own reservations only.** Put the scope first: one or a few source files
-  (`src/main/00118000.cpp`), then single functions where a file scope would be too large. Do not
+  (`src/game/00118000.cpp`), then single functions where a file scope would be too large. Do not
   copy or summarize other people's reservations.
 - **A cap of 500 unfinished functions per contributor**, counting all branches, worktrees and
   agents. Functions already on `master` are not counted; local matches and open pull requests are.

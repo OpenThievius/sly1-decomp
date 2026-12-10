@@ -2,7 +2,7 @@
 // Class 0x36 (descriptor g_contactTrackerClass, 0x860 bytes), a part with collision that keeps a list of
 // the objects it touches in a record of its own (+0x550), and class 0x37 (g_overlapTrackerClass, the same
 // size) under it. Written for this project from what retail's code does
-// (config/us/classes.tsv; src/main/oscillator.cpp).
+// (config/us/classes.tsv; src/game/oscillator.cpp).
 //
 // Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.

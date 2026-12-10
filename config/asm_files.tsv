@@ -1,0 +1,24 @@
+# The hand-written files of src/asm/ (docs/CLEAN_BUILD.md): each defines, for the build, the
+# functions its shared file marks ASM_FUNC (original assembly), which that file leaves out
+# there. One row per file; the build fails if a file of src/asm/ has no row, if a row's files
+# do not exist, or if the files leave out an original assembly function or define one twice.
+# The rows are in link order: their sections go after the last of their kind, in this order.
+file	shared
+src/asm/command_channel.cpp	src/sdk/command_channel.cpp
+src/asm/global_constructors.cpp	src/sdk/global_constructors.cpp
+src/asm/graph.c	src/sdk/graph.c
+src/asm/iop_reset.s	src/sdk/iop_reset.cpp
+src/asm/memory_compare.c	src/sdk/memory_compare.cpp
+src/asm/memory_copy.c	src/sdk/memory_copy.cpp
+src/asm/memory_move.c	src/sdk/memory_move.cpp
+src/asm/memory_set.c	src/sdk/memory_set.cpp
+src/asm/mpeg_motion_compensation.c	src/sdk/mpeg_motion_compensation.cpp
+src/asm/pad.c	src/sdk/pad.c
+src/asm/patch_installer_1.s	src/sdk/patch_installer_1.cpp
+src/asm/patch_installer_2.s	src/sdk/patch_installer_2.cpp
+src/asm/patch_installer_3.s	src/sdk/patch_installer_3.cpp
+src/asm/string_compare.c	src/sdk/string_compare.cpp
+src/asm/strncpy.c	src/sdk/strncpy.c
+src/asm/system_calls.s	src/sdk/system_calls.cpp
+src/asm/tlb.s	src/sdk/tlb.cpp
+src/asm/entry.cpp	src/game/entry.cpp

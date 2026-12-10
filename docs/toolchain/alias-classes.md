@@ -2942,7 +2942,7 @@ paths in expand_expr's PLUS_EXPR (2026-11-08, read from expr.c and optabs.c):
 ### Sony's compiler separates memory by type; a stack argument's load (func_001F8290)
 
 Read from local-alloc.c, haifa-sched.c and the `-dS -dl -dg -fsched-verbose-6` dumps of
-CallRemoteService (src/lib/remote_call.cpp, 2.9-ee-991111, 2026-11-08):
+CallRemoteService (src/sdk/remote_call.cpp, 2.9-ee-991111, 2026-11-08):
 
 - **2.9-ee-991111 at -O2 has type-based alias analysis on.** Its sched1 lets a store of a
   pointer member (`self->packet`, `self->callback`) pass an int load through another pointer
@@ -3162,7 +3162,7 @@ ints), not confirmed by a compile:
 
 ### A run of stores in two alias classes (func_001F7BE8)
 
-Read from the `-dS -dl -fsched-verbose-6` dumps of InitRemoteCalls (src/lib/remote_call.cpp,
+Read from the `-dS -dl -fsched-verbose-6` dumps of InitRemoteCalls (src/sdk/remote_call.cpp,
 2.9-ee-991111, 2026-11-09):
 
 - **The `%lo` store is a barrier for its own alias class only.** The record's word at offset 0
@@ -3188,7 +3188,7 @@ Read from the `-dS -dl -fsched-verbose-6` dumps of InitRemoteCalls (src/lib/remo
 ### Sony's compiler balances a chain of | and + (func_00202140)
 
 Measured with 2.9-ee-991111's `-dr` dumps (2026-11-10), on test functions and on
-sceGsSetDefDispEnv's DISPLAY register (src/lib/graph.c, func_00202140):
+sceGsSetDefDispEnv's DISPLAY register (src/sdk/graph.c, func_00202140):
 
 - **A left chain is rebuilt as a balanced tree as it is folded.** SN 2.95.3 expands
   `a | b | c | d` as written; the libraries' compiler re-associates each step (the same for `+`,
@@ -3227,7 +3227,7 @@ sceGsSetDefDispEnv's DISPLAY register (src/lib/graph.c, func_00202140):
 
 ### Reading a library function's source off its code: types, sums and spill slots (func_0020CAF8)
 
-Measured 2026-11-10 on the MPEG macroblock prediction (src/lib/mpeg_macroblock.cpp, 2.9-ee-991111;
+Measured 2026-11-10 on the MPEG macroblock prediction (src/sdk/mpeg_macroblock.cpp, 2.9-ee-991111;
 nonmatching/func_0020CAF8.cpp). The near miss had the wrong frame (0xA0 against 0xB0) and 49% of
 retail's code; these readings gave the frame, the spill slots in retail's order (but one), the
 branch layout and 68% of the code:
@@ -3267,7 +3267,7 @@ branch layout and 68% of the code:
 
 ### A copy keeps two tests of one flag apart (func_001F8DB8, func_001F9028)
 
-Read from the `-dr -ds -dG` dumps of ReadFile and WriteFile (src/lib/iop_file_client.cpp,
+Read from the `-dr -ds -dG` dumps of ReadFile and WriteFile (src/sdk/iop_file_client.cpp,
 2.9-ee-991111, 2026-11-10), with gcse.c's hash_scan_set, cprop and pre_delete:
 
 - **What retail shows.** Both functions test the handle's mode `& 0x8000` before registering the

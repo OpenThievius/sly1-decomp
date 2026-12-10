@@ -2,7 +2,7 @@
 
 The `.vutext` section of the executable holds the game's microprograms for the two vector units
 (21,840 bytes; US 0x211E10..0x217360, PAL 0x2132D0..0x218820). The clean build
-(docs/CLEAN_BUILD.md) assembles it from our own source (`src/clean/vu/`, below). This page is the
+(docs/CLEAN_BUILD.md) assembles it from our own source (`src/vu/`, below). This page is the
 map a rewrite needs: where each program sits, how the EE uploads and starts it, what it reads and
 writes, and which addresses and sizes the EE depends on. It describes what the programs do, never
 their instructions: a disassembly of retail's microcode is written only under build/
@@ -10,8 +10,8 @@ their instructions: a disassembly of retail's microcode is written only under bu
 
     python3 tools/vu.py roundtrip [--version eu]   # 2702 pairs, 0 failures
     python3 tools/vu.py analyze                    # per entry: code reached, memory, GIF packets
-    python3 tools/vu.py scenarios [--source src/clean/vu/section.vsm] [--coverage]
-    python3 tools/vu.py replay STATE.p2s ... [--source src/clean/vu/section.vsm] [--coverage]
+    python3 tools/vu.py scenarios [--source src/vu/section.vsm] [--coverage]
+    python3 tools/vu.py replay STATE.p2s ... [--source src/vu/section.vsm] [--coverage]
     python3 tools/vu.py asm SOURCE.vsm -o OUT.bin --gas OUT.s --symbols OUT.sym
 
 ## The section
@@ -239,7 +239,7 @@ names are). Retail's section disassembled and assembled again is identical to it
 
 ### The section source
 
-`src/clean/vu/section.vsm` is the clean build's `.vutext` (docs/CLEAN_BUILD.md). It holds the
+`src/vu/section.vsm` is the clean build's `.vutext` (docs/CLEAN_BUILD.md). It holds the
 section's layout, the per-version guard-band constant (`GUARD_BAND_Y`, 18.1 or 15.8, which the
 clipper loads with `loi GUARD_BAND_Y`) and the exports, and wraps the programs, which it
 includes: each part file holds only pairs, labels and constants, its image starting at address
@@ -343,7 +343,7 @@ of the group program's pairs, the clipper among them, and 501 of the alternate p
 the scenarios, 1,843 of 1,875 (98%) and all 730. Savestates hold the game's memory and are never
 committed.
 
-Both take `--source src/clean/vu/section.vsm` (or a stand-in of the same shape): our programs
+Both take `--source src/vu/section.vsm` (or a stand-in of the same shape): our programs
 then run on the same inputs, each MSCAL turned to our address of the same entry, and each run is
 compared with retail's (`compare_runs`). An output must be equal: the GIF packets kicked, VU0's
 results (the particle filter's vf21, vf22, vf25.xyz, vf26.xyz; the light tests' mask, its low

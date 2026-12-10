@@ -2,7 +2,7 @@
 """Find declarations whose parameters disagree with the function's C definition.
 
     python3 tools/params.py                         # every function whose declarations disagree
-    python3 tools/params.py --file main/player.cpp  # only the declarations in one file (or a few)
+    python3 tools/params.py --file game/player.cpp  # only the declarations in one file (or a few)
     python3 tools/params.py --summary               # the counts only
     python3 tools/params.py --version eu            # PAL's units
 

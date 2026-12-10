@@ -64,7 +64,7 @@ Sony's 2.9-ee-991111, like SN's 2.95.3, adds nothing to the locals' area: mips.c
 compute_frame_size takes get_frame_size(), the sum of the locals' slots, and rounds it to 16.
 The three other callers of StartIopDma have exactly their records' bytes below their saves
 (0x10 for one record in func_0018E7C0 and func_001F9AD8, 0x20 for command_channel's
-`recs[2]`). SendPadDma (src/lib/pad.c) has 0x100, with its one record at 0: its local was
+`recs[2]`). SendPadDma (src/sdk/pad.c) has 0x100, with its one record at 0: its local was
 256 bytes. Ruled out, with dumps of the frame (2026-11-09):
 
 - **A variable's alignment does nothing.** expand_decl allocates a BLKmode local from its
@@ -200,7 +200,7 @@ Read again with the brace initializer's CLOBBER (2026-11-12, w40-fa):
 ### A pointer field's type picks its store's partner (func_002042C8)
 
 Read from haifa-sched.c (priority, rank_for_schedule) and the `-dS -dl -dg -fsched-verbose-6`
-dumps of OpenPadPort (src/lib/pad.c, 2.9-ee-991111, 2026-11-09):
+dumps of OpenPadPort (src/sdk/pad.c, 2.9-ee-991111, 2026-11-09):
 
 - **A store's priority is its type's next store.** In a run of stores into one struct through
   separate address computations, a store's only dependents in sched1 are the later stores of
@@ -229,7 +229,7 @@ dumps of OpenPadPort (src/lib/pad.c, 2.9-ee-991111, 2026-11-09):
 ### A stack record filled by an inline: only the constant-zero store loses the pointer (func_001A7800)
 
 Read from integrate.c (expand_inline_function, try_constants) and cse.c (find_best_addr), with
-the `-dr -ds` dumps of UpdateObjectCreator (src/main/pair_controller.cpp, 2026-11-09):
+the `-dr -ds` dumps of UpdateObjectCreator (src/game/pair_controller.cpp, 2026-11-09):
 
 - **Retail's mark.** A local profile filled with three constants and passed by address: retail
   stores the first two fields frame-relative (`swc1 $f1,16(sp)`, `sw zero,20(sp)`) and the third
@@ -258,7 +258,7 @@ the `-dr -ds` dumps of UpdateObjectCreator (src/main/pair_controller.cpp, 2026-1
 
 ### One layout helper for three layouts, and what each difference was (func_001366A0)
 
-DrawBinocucomScreen (src/main/binocucom.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
+DrawBinocucomScreen (src/game/binocucom.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
 with its registers off in every block. Each difference had its own cause, found from the bytes
 and the `-dr -ds -dG -dl -dg` dumps:
 

@@ -273,7 +273,7 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
 
 Read from haifa-sched.c (schedule_block, rank_for_schedule, sched_analyze_insn), reorg.c
 (fill_eager_delay_slots, fill_slots_from_thread, own_thread_p) and the `-dS -dR -fsched-verbose-6`
-dumps of func_0020BB18 (src/lib/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-10):
+dumps of func_0020BB18 (src/sdk/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-10):
 
 - **What retail shows.** After `if (w == pic->width && h == pic->height) return;` retail has
   `bne s7,v1,L` and `beq s6,v0,RET` with the same `addiu v0,s8,1320` (the last plane's address,
@@ -638,7 +638,7 @@ Landed (2026-11-13) as a named exception: func_0020BB18 is EXACT on US and PAL w
 test at the head of the body, `if ((u32)p3 & (w & 15)) pic->width = 0;`, with p3 the fourth
 plane's pointer named as a local. The statement is a stand-in: it reproduces the USE, and it is
 not claimed to be what the original's programmer wrote (it reads a variable that has no value
-yet). It is commented as such in src/lib/mpeg_decoder.cpp and named in AGENTS.md. What the
+yet). It is commented as such in src/sdk/mpeg_decoder.cpp and named in AGENTS.md. What the
 original's statement was stays open: within this mechanism it must be a test that only combine
 can fold, at the head of the body, whose condition reads one of the six plane pointers before
 its assignment.
@@ -837,7 +837,7 @@ Read from haifa-sched.c, flow.c, reload1.c and toplev.c of GCC 2.95.3 and the `-
 
 ### A store in each arm leaves the join block to sched2 (func_0013BE18, matched 2026-11-13: the theory was wrong, see the end of the next section)
 
-func_0013BE18 (src/main/child_group_object.cpp) has func_0014F168's tail (2026-11-09): d
+func_0013BE18 (src/game/child_group_object.cpp) has func_0014F168's tail (2026-11-09): d
 normalized through NormalizeOr into `*p`, then `r = d * w1 + Z * w2` (MulXSum of two ScalarAt
 weights) passed to ConstrainVectorByParentAnchor and the method at 0x90. With Vu0::ScalarAt for
 the weights every register is retail's; what is left is the section above's: `addiu s0,sp,16`
@@ -1856,7 +1856,7 @@ The analysis below is kept as it was written.
 
 
 Measured 2026-11-10 with 2.9-ee-991111's `-dS -dR -fsched-verbose-6` dumps of the near miss
-(src/lib/graph.c's DISPLAY register; build/swarm/w15-202140/tp.sh prints the sched2 table of
+(src/sdk/graph.c's DISPLAY register; build/swarm/w15-202140/tp.sh prints the sched2 table of
 the block holding the first trap):
 
 - **A TRAP_IF only orders memory.** haifa's sched_analyze_2 calls `flush_pending_lists (insn,
@@ -2124,7 +2124,7 @@ Limit gives the same code here.
 
 ### A variable reused for a second half: no birthing raise, more references (func_0020CAF8)
 
-Measured 2026-11-10 on the MPEG macroblock prediction (src/lib/mpeg_macroblock.cpp,
+Measured 2026-11-10 on the MPEG macroblock prediction (src/sdk/mpeg_macroblock.cpp,
 2.9-ee-991111; nonmatching/func_0020CAF8.cpp), which computes a luma and a chroma part with the
 same arithmetic. The near miss was three words short with separate chroma variables; retail's
 registers show some of the luma variables holding the chroma values (the column sum in t0 both
@@ -2249,7 +2249,7 @@ compute_block_backward_dependences) and checked in the `-dS` dump (w25, 2026-11-
   at 0 for each single-block region (a loop's region carries it from block to block), and every
   call resets it (a call is itself a flush). The same happens in sched2 on the reloaded insns,
   where spill loads and stores count as well.
-- **Where it acts.** WriteMemoryCardSaveHeader (func_0018CA10, matched, src/main/memory_card.cpp)
+- **Where it acts.** WriteMemoryCardSaveHeader (func_0018CA10, matched, src/game/memory_card.cpp)
   fills a 0x3C4-byte frame record after FillMemory: two loads and 34 stores in one block. Insn
   209 (`c.f0A0 = 0.33f`, the 34th reference after the call) carries anti links to all 33
   references before it, and every store after it (215, 221, ...) has exactly one memory link,
@@ -2316,7 +2316,7 @@ func_0017ECE8), as if retail had insns that left no code. Read from GCC 2.95.3's
 
 ### Which of two sums issues first: a structure store ends a chain that a u128 store extends (func_0019ED58)
 
-HandleEffectContact (src/main/effect.cpp) adds an impulse to the effect's velocity and its spin
+HandleEffectContact (src/game/effect.cpp) adds an impulse to the effect's velocity and its spin
 after MeasurePointToSegment, then tests the velocity's z against a floor. Read from the `-dS
 -dR -fsched-verbose-6` dumps and alias.c (w40-fc, 2026-11-12):
 
@@ -2389,7 +2389,7 @@ sets and uses: it reproduces every block of the function):
 
 ### A weight written again in the next statement, and the rows read before a later store (func_00144540, matched)
 
-UpdateCameraMatrices (src/main/camera.cpp) had two walls that earlier passes read as one alias
+UpdateCameraMatrices (src/game/camera.cpp) had two walls that earlier passes read as one alias
 fact: the product's rows `0x10(s0)`, `0x20(s0)` loaded before corner's store, and the weight in
 vf5. Read from the `-da -fsched-verbose-6` dumps and the replay (w46-c, 2026-11-13):
 
@@ -2420,4 +2420,4 @@ vf5. Read from the `-da -fsched-verbose-6` dumps and the replay (w46-c, 2026-11-
 - A grid over the four uses (named or in place) and the place of corner's declaration: EXACT
   with all four in place and corner, tilt and proj declared together after the product (and
   with corner declared before the product, or pos on a named weight). PAL's projection uses
-  256 where US has 224 (src/versions/eu/main/camera/func_00144540.cpp).
+  256 where US has 224 (src/versions/eu/game/camera/func_00144540.cpp).

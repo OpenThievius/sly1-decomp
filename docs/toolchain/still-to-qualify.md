@@ -22,13 +22,13 @@
    library functions matched with 2.95.3 are EXACT with 2.9-ee-991111 as
    well (the other two sit among `sd`-saving functions and were rewritten).
    config/cflags.tsv names 2.9-ee-991111 in the third column of every
-   `src/lib` file's row, and tools/compile.py runs that release's
+   `src/sdk` file's row, and tools/compile.py runs that release's
    `cc1plus.exe`. Nothing here
    comes from GCC's sources: the runtime's functions (the double-precision
    float support among them) are decompiled from retail like the rest
    (LEGAL.md).
 
-   **The C++ runtime (once src/lib/001FC000.cpp, now its whole files) was built with exceptions on**
+   **The C++ runtime (once src/sdk/001FC000.cpp, now its whole files) was built with exceptions on**
    (measured on 2026-11-02), 2.9-ee-991111's default. Its throw and
    exception-specification functions (func_001FEC10, func_001FEE48, and
    func_001FEDC8, which splat joins to func_001FEC10) match only so, and so
@@ -128,7 +128,7 @@ Record every result here: the function, the compiler, the flags, and whether
 it matched.
 
 Additional US checks on 2026-10-29: 80 small functions across
-`src/main/00104000.cpp`, `0011C000.cpp`, `00128000.cpp`, `00134000.cpp`, and
+`src/game/00104000.cpp`, `0011C000.cpp`, `00128000.cpp`, `00134000.cpp`, and
 `00140000.cpp` matched with SN GCC 2.95.3 and `-O2 -G0 -fno-exceptions`.
 The full US build, linked with GNU binutils using `-march=r5900 -mabi=eabi`,
 printed `MATCH: build/us/SCUS_971.98 sha1
@@ -161,8 +161,8 @@ driver's C predefines. Like the math library, the runtime was built by Sony's Li
 quotient keep their code but lose the unused stack slots retail's frames have (48 bytes for
 func_001FC3D0, where cc1.exe gives 16), and with the Linux `cc1` all four divisions match. Each
 division is its own file, as each is its own object in retail with its own copy of the table of
-significant bits (src/lib/divide.c, remainder.c, divide_unsigned.c, remainder_unsigned.c, on
-include/divide.h). src/lib/throw.c matches with `-O2 -G0 -fexceptions`; without `-fexceptions`
+significant bits (src/sdk/divide.c, remainder.c, divide_unsigned.c, remainder_unsigned.c, on
+include/divide.h). src/sdk/throw.c matches with `-O2 -G0 -fexceptions`; without `-fexceptions`
 the stub of func_001FE4C8 moves and cc1 fails on func_001FE6A8. Without the Linux build these
 files stay assembly in the build, as the math library's do. The
 divide helpers multiply with one `multu`, read from lo and hi, which no C product gives (GCC
@@ -172,7 +172,7 @@ the kind of its source; the C is written from retail's code.
 
 **The runtime's files (2026-11-06).** From 0x1FAE38 to 0x1FFFD0 the runtime is proved file by file
 (config/us/files.tsv), every file C built by the Linux cc1: the four division files, three
-conversions (src/lib/double_to_u64.c, s64_to_double.c, s64_to_float.c), abstract_call.c, the double
+conversions (src/sdk/double_to_u64.c, s64_to_double.c, s64_to_float.c), abstract_call.c, the double
 and single software floating point (soft_float.c, soft_float_single.c), the exception runtime
 (throw.c, with its frame tables in .data from -fexceptions), the 64-bit product (multiply.c) and
 the unwinder (unwind.c, no frame tables, so no -fexceptions). Each boundary is where one object's

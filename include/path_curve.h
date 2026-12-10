@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Path curves (PathCurve): key-frame curves (src/main/path_curve.cpp). A curve is a heap object that
+// Path curves (PathCurve): key-frame curves (src/game/path_curve.cpp). A curve is a heap object that
 // CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at
 // +0 and the kind at +4; the slot-10 loaders of classes 0x50 (LoadEffectSpawner, EffectSpawnerRecord+0x20), 0x79
 // (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E (LoadPathCurveObject, PathCurveObject+0x34) and 0x63

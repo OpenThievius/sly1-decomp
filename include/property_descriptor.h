@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which FillObjectPropertyTable fills at
-// startup (src/main/object_host_functions.cpp). ApplyPropertyRecord reads a
+// startup (src/game/object_host_functions.cpp). ApplyPropertyRecord reads a
 // value of the record's type from a stream and stores it in the object at the record's offset,
 // or hands it to the record's setter; ApplyObjectClassDefaults applies the
 // records flagged 0x800 from the four bytes at +8. Written for this project from what retail's

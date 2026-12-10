@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The values the pad library (src/lib/pad.c) reports about a port's slot. */
+/* The values the pad library (src/sdk/pad.c) reports about a port's slot. */
 #ifndef PAD_LIBRARY_H
 #define PAD_LIBRARY_H
 

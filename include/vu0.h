@@ -1271,7 +1271,7 @@ struct Vu0 {
     // their number), and returns $vi2, the mask the previous run left: bit (count-1-k) of that group's
     // count is set when its light k reaches the sphere in $vf31 (x, y, z center, w radius). The two
     // microprograms (0x60 for kind 1, 0x168 for kind 2) are not decompiled; a port reimplements the
-    // test of a light of that kind against the sphere (src/main/main_loop.cpp, CollectLightsForSphere).
+    // test of a light of that kind against the sphere (src/game/main_loop.cpp, CollectLightsForSphere).
     static u32 NextLightGroup(u32 firstSlot, u32 count)
     {
         u32 mask;

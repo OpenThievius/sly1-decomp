@@ -59,9 +59,9 @@ def compile_sources(jobs, clean=False, retail_asm=()):
     row) with -fdata-sections, so that each global is placed at its own label.
 
     clean: the clean build (docs/CLEAN_BUILD.md): the files compiled with SLY1_CLEAN, which leaves
-    out the original assembly they include, into build/us/clean/, and src/clean/'s files, which
+    out the original assembly they include, into build/us/clean/, and src/asm/'s files, which
     define it, with them. retail_asm: shared files whose original assembly the clean build takes
-    from the disassembly after all, in place of their src/clean/ file (to find which replacement
+    from the disassembly after all, in place of their src/asm/ file (to find which replacement
     a difference in behavior comes from)."""
     out = {}
     retail_asm = {(ROOT / f).resolve() for f in retail_asm}
@@ -93,10 +93,10 @@ def compile_sources(jobs, clean=False, retail_asm=()):
                 raise LayoutError("%s does not compile:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
 
-    def one_clean(src):
-        obj = base / "clean" / src.relative_to(ROOT / "src" / "clean").with_suffix(src.suffix + ".o")
+    def one_clean(row):
+        src, shared = row
+        obj = base / "asm" / (src.name + ".o")
         obj.parent.mkdir(parents=True, exist_ok=True)
-        shared = versions.clean_shared(src)
         if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers):
             try:
                 if src.suffix == ".s":
@@ -128,8 +128,11 @@ def compile_sources(jobs, clean=False, retail_asm=()):
         for src, obj in pool.map(one, [s for s in sources() if s not in skipped]):
             out[src] = obj
         if clean:
-            for src, obj in pool.map(one_clean, [s for s in versions.clean_sources()
-                                                 if versions.clean_shared(s).resolve() not in retail_asm]):
+            try:
+                rows = versions.asm_files()
+            except ValueError as e:
+                raise LayoutError(str(e))
+            for src, obj in pool.map(one_clean, [r for r in rows if r[1].resolve() not in retail_asm]):
                 out[src] = obj
     return out
 
@@ -828,7 +831,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
         if provide and name in defined and defined[name][0] != "common":
             continue  # defined by its object: the PROVIDE would do nothing
         if clean and name in defined and defined[name][0] != "common":
-            continue  # the clean build's own definition (src/clean/), not retail's address
+            continue  # the clean build's own definition (src/asm/), not retail's address
         if name in vu_names or (aliases.get("D_%08X" % addr) == name and "D_%08X" % addr in vu_names):
             continue  # the clean build's .vutext defines it (splat's short name of one too)
         if name in lengths:
@@ -842,7 +845,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
         lines.append("%s = %s + 4 - 0x%X;" % (length, checksum_word(word), start))
     lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items()) if a not in vu_names]
     if clean:
-        # What the clean build's program entry (src/clean/main/entry.cpp) clears and where it puts
+        # What the clean build's program entry (src/asm/entry.cpp) clears and where it puts
         # the main thread's stack: from .sbss's start (retail 0x27B300) to the stack's end, the
         # stack (0x20000 bytes, retail's size) starting on 128 bytes after the image.
         lines += ["_bss_start = %s;" % relocator.expression(CLEAN_BSS_START),

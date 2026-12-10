@@ -47,7 +47,7 @@ skip path keeps the count. Both are needed.
 
 Read from jump.c (delete_jump, delete_computation), reload1.c (reload_cse_regs), reorg.c and
 local-alloc.c (block_alloc's widened lifetimes) with `-ds -dG -dl -dg -dR -dJ` dumps and the
-`-dp` assembly (2026-11-10, ComputePlayerJumpVelocity, src/main/player_state2.cpp). Retail's tail
+`-dp` assembly (2026-11-10, ComputePlayerJumpVelocity, src/game/player_state2.cpp). Retail's tail
 is `lq; li v1,3; sq; swc1 $f0,8(a1); lw v0,0x2220(a2); lwc1 $f1,0x158(a2); lwc1 $f0,8(a1);
 max.s`: a dead constant, a dead load, and out->z read back right after it was stored.
 
@@ -78,7 +78,7 @@ max.s`: a dead constant, a dead load, and out->z read back right after it was st
 ### A constant the loop does not own: an untied product (func_001389D0)
 
 Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c with `-dL -dl
--dg -dr` dumps (2026-11-08, SortSweepAxes, src/main/world_contacts.cpp):
+-dg -dr` dumps (2026-11-08, SortSweepAxes, src/game/world_contacts.cpp):
 
 - **Retail's sign.** `li v0,0x1800; mult a0,a1,v0`: the constant and the product in different
   registers. In ours the constant's pseudo died in the multiply and block_alloc tied the product
@@ -134,7 +134,7 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
 
 ### A hoisted address after NOTE_INSN_LOOP_BEG is a scheduling barrier (func_0014D680)
 
-func_0014D680 (src/main/path_curve.cpp) differed only in its prologue: retail's `addiu
+func_0014D680 (src/game/path_curve.cpp) differed only in its prologue: retail's `addiu
 s2,sp,16` (the address of the loop's local d, passed to two calls) sits among the
 callee-saved saves; ours came after all of them, in the entry jump's delay slot (2026-11-09).
 
@@ -160,7 +160,7 @@ callee-saved saves; ours came after all of them, in the entry jump's delay slot 
 
 ### A loop bound from the copy, a call's result stored first (func_00142B78)
 
-Three statement shapes closed func_00142B78 (src/main/collider_span.cpp) from 93.7% to EXACT,
+Three statement shapes closed func_00142B78 (src/game/collider_span.cpp) from 93.7% to EXACT,
 each read off the diff's registers (2026-11-09):
 
 - **The bound computed from the loop's copy.** Retail's `move t1,s1; mult a1,v0,s2; addu
@@ -211,7 +211,7 @@ params at 4*17/438 = 0.155 against nOffsets at 2*5/68 = 0.147 took s8 from it.
 
 ### A weight's address hoisted out of the loop: a reference's block notes (func_0017E3C8)
 
-func_0017E3C8 (src/main/player_state2.cpp) went from 92.5% to EXACT on one change, a float
+func_0017E3C8 (src/game/player_state2.cpp) went from 92.5% to EXACT on one change, a float
 weight passed to its helper by value instead of by reference (2026-11-09). Its loop body
 ends `p = from + tmp * -D_00264020 + unitZ * D_00264024` (MulAddX2); retail loads the second
 weight `lui v1; lw v1, %lo(D_00264024)(v1); qmtc2 v1, vf5`, and gives `from` and the result
@@ -416,7 +416,7 @@ against the 30 in the `.rtl` dump.
 
 ### A search loop that loop.c leaves alone: a member read at each use (func_00165AE8)
 
-Retail's strip search in CopyAttachmentPart (src/main/placed_object_model.cpp) is a rolled `break`
+Retail's strip search in CopyAttachmentPart (src/game/placed_object_model.cpp) is a rolled `break`
 loop (`b` into the test, the increment above it) that reloads the mesh's count, its strips and
 its frame on every pass: loop.c moved nothing. Ours, with `StripMesh* mesh = e->mesh;` before
 the loop, had the count hoisted (`Insn 485 ... moved`), and jump2 then copied the test in
@@ -776,7 +776,7 @@ it straight into a3.
 
 ### A 2-bit field's type in its read, and a switch's dispatch (func_00128598)
 
-Measured 2026-11-10 on a follow step of src/main/placed_object.cpp. Two causes, both in the
+Measured 2026-11-10 on a follow step of src/game/placed_object.cpp. Two causes, both in the
 source's shape, not in a pass's tie:
 
 - **The field's type.** Retail reads a 2-bit field at bits 30-31 of the doubleword at 0x2C8 as
@@ -798,7 +798,7 @@ source's shape, not in a pass's tie:
 
 ### A switch case that repeats the variable's value: three passes delete it (func_0020A190)
 
-Measured 2026-11-09 on the MPEG demultiplexer's stream-id lookup (src/lib/mpeg_demultiplexer.cpp,
+Measured 2026-11-09 on the MPEG demultiplexer's stream-id lookup (src/sdk/mpeg_demultiplexer.cpp,
 Sony's 2.9-ee-991111; nonmatching/func_0020A190.cpp). `s32 sh = 0;` then a switch on a 64-bit
 mask with cases 0xFFFF000000 (24), 0xFF00000000 (32) and 0xFFFFFFFFFF (`sh = 0`). Retail tests
 `== 0xFFFF000000`, then `> 0xFFFF000000` with a `bnezl` whose annulled slot is `move a1,zero`,
@@ -1007,7 +1007,7 @@ StartNextQueueEntry (2026-11-10):
 ### A float constant declared in the loop body: loop.c's hoist, cse2's copy (func_001D36F0)
 
 Read from gcse.c (cprop_insn, one_cprop_pass) and the `.gcse`, `.loop` dumps of
-func_001D36F0 (2026-11-10, src/main/player_request.cpp):
+func_001D36F0 (2026-11-10, src/game/player_request.cpp):
 
 - **Retail's sign.** `items[0].weight = 1.0f` is stored from `$f0` (`lui at,0x3f80; mtc1`)
   and `mov.s $f20,$f0` follows; the loop's four mover calls pass `mov.s $f13,$f20`, with
@@ -1038,7 +1038,7 @@ func_001D36F0 (2026-11-10, src/main/player_request.cpp):
 ### A constant passed through an inline is no pseudo for cse2 to copy (func_0016BEA0)
 
 Read from calls.c, integrate.c and cse.c with `-dt -dL -dS -dl` dumps (2026-11-10,
-DrawMovieSelector, src/main/selection_menus.cpp):
+DrawMovieSelector, src/game/selection_menus.cpp):
 
 - **Retail's sign.** `lui/ori/mtc1 $f12` for the push's 1.3 after GetFontById, a second
   `lui/ori/mtc1 $f27` for the loop's 1.3, and `mov.s $f13,$f12` in the call's delay slot. Ours
@@ -1274,7 +1274,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
 
 ### A case that seems to store the compare's register: reorg's redundant constant (func_001E8A50)
 
-The keyed cone guard's state hook (src/main/warp_menu.cpp) was 8 bytes long. Read from cse.c
+The keyed cone guard's state hook (src/game/warp_menu.cpp) was 8 bytes long. Read from cse.c
 and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 
 - **The size was a wrong constant.** In its inner switch, retail's case 0x2DA is `b S; li s3,2`,
@@ -1327,7 +1327,7 @@ form gives the copy: `s16 a = f()` and `s32 a = (s16)f()` add an `sll`/`sra` pai
 (392 and 384 bytes for retail's 376); the forms in the earlier note (an assignment in the test, a
 ternary, an inline taking the index or returning the link) read one pseudo.
 
-Every other caller is indifferent (2026-11-10): the 22 functions of src/main that call it
+Every other caller is indifferent (2026-11-10): the 22 functions of src/game that call it
 (ReadSequenceSteps, LoadGroupMembers, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
 LoadAimBlendGrid, LoadCollider, LoadWorld, LoadArrivalPoint, LoadObjectSubGroup, LoadAnimation,
 LoadFollowRecord, ReadAnimationEvents, func_001289C0, the seven readers of pose_source.cpp and

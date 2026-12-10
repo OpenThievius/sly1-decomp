@@ -5,7 +5,7 @@
     python3 tools/todo.py --untried --summary
 
 One row per unfinished function: name, address, size, its source file (the
-16 KiB window that holds it, in src/main/ for game code and src/lib/ for the
+16 KiB window that holds it, in src/game/ for game code and src/sdk/ for the
 libraries, config/us/layout.tsv) and tags read from its disassembly:
 
 - leaf: makes no calls;  calls: makes calls (jal)
@@ -49,8 +49,8 @@ What stops a function from being matched, the blocker column:
 - rodata: refers to named .rodata. C reads the constant through an extern
   (extern u8 D_00219718[];), so the object keeps no .rodata of its own
 - compiler: saves registers with 8-byte sd in its prologue: Sony's library code, built with
-  Sony's 2.9-ee-991111, which config/cflags.tsv names for every src/lib file (docs/TOOLCHAIN.md).
-  Not a blocker: write it in its src/lib file as any other
+  Sony's 2.9-ee-991111, which config/cflags.tsv names for every src/sdk file (docs/TOOLCHAIN.md).
+  Not a blocker: write it in its src/sdk file as any other
 - none: nothing blocks it
 
 A function is finished when src/ defines it (tools/progress.py reads the same
@@ -70,7 +70,7 @@ import versions  # noqa: E402
 ROOT = versions.ROOT
 WINDOW = 0x4000
 RODATA = (0x217380, 0x250580)          # US .rodata (docs/VERSIONS.md)
-# A C++ file's `extern "C"` definition counts as well (src/lib/type_info_kinds.cpp).
+# A C++ file's `extern "C"` definition counts as well (src/sdk/type_info_kinds.cpp).
 DEFINITION = re.compile(r"^(?!\s)(?!.*;\s*$)(?:extern \"C\" )?[A-Za-z_][\w \t\*&:<>,]*?\b(\w+)\s*\((?:[^;\n]*$|[^;\n]*\)\s*\{.*$)", re.M)
 TYPE_LINE = re.compile(r"(?:struct|union|class|enum|typedef)\b")
 
@@ -105,7 +105,7 @@ def definitions(text):
         # A class's own constructor or method (`Node::Node()`) is named by the compiler: a whole
         # file's takes retail's name from config/us/generated.tsv.
         member = text[:m.start(1)].endswith("::") and not address
-        # An inline helper (static inline in a C file such as src/lib/divide.c, inline in C++) is
+        # An inline helper (static inline in a C file such as src/sdk/divide.c, inline in C++) is
         # compiled into its callers only.
         helper = m.group(0).startswith(("static inline ", "static __inline__ ", "inline ")) and not address
         # A template's parameter list (`template <s32 (*Call)(s32)>`) is not a function.
@@ -133,7 +133,7 @@ MMI = re.compile(r"^(p[a-z]|qfsrv|mfhi1|mflo1|mthi1|mtlo1|mult1|multu1|div1|divu
 # seeing it proves nothing. Add an instruction here only with such a function; a function in
 # config/us/original_asm.tsv that src/ defines is an error (tests/test_tools.py). mult1 is the
 # second of two multiplies the compiler issues together, to the EE's second pipeline (the 64-bit
-# product, src/lib/multiply.c, and the pad library's slot readers, src/lib/pad.c).
+# product, src/sdk/multiply.c, and the pad library's slot readers, src/sdk/pad.c).
 COMPILER_EMITS = {"por", "pref", "mult1"}
 
 

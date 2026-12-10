@@ -101,7 +101,7 @@ python3 tools/verify.py     # DIFFER: ... (MATCH once the source is retail's aga
 
 - **The check** is `tools/verify.py`'s last line: `MATCH` for retail's bytes, or `DIFFER` with the first offset that differs, and exit status 1. Notes before it name the files that no longer have retail's shape.
 - **The game's code checksums** (four CRC-32 checks of its own code) are computed after the link, so an edited build does not trip them; for retail's source they come out as retail's words.
-- **A new file** goes after everything else of its kind (code, constants, data, zero-filled data). A static initializer in it does not run: the game's list of initializers is a table in `src/lib/constructor_list.cpp`.
+- **A new file** goes after everything else of its kind (code, constants, data, zero-filled data). A static initializer in it does not run: the game's list of initializers is a table in `src/sdk/constructor_list.cpp`.
 
 ---
 

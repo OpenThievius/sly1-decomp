@@ -224,7 +224,7 @@ Read further with tools/globalalloc.py, tools/sched1.py, reload1.c and `-dR` sch
 
 ### A second spill register from a rematerialized constant (func_0014C858)
 
-ChickenHuntManager's agent placement (src/main/chicken_hunt.cpp), read from `-dL -dS -dl -dg` dumps
+ChickenHuntManager's agent placement (src/game/chicken_hunt.cpp), read from `-dL -dS -dl -dg` dumps
 (2026-11-10):
 
 - **The sign: four reloads in v1 where ours has v0.** Retail's posp output reload, the first

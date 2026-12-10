@@ -61,7 +61,7 @@ def named(name, shndx=0):
     return {"name": name, "type": 0, "shndx": shndx, "value": 0}
 
 
-ROW = ("D_00200010", 0x200010, 8, ".data.D_00200010", "src/main/x.cpp")
+ROW = ("D_00200010", 0x200010, 8, ".data.D_00200010", "src/game/x.cpp")
 
 
 class TranslateTests(unittest.TestCase):
@@ -137,7 +137,7 @@ class TableTests(unittest.TestCase):
             self.assertEqual(data_check.check_current(), 1)     # a size that disagrees
 
     def test_check_wants_a_row_for_each_section_of_a_file_only_pal_links(self):
-        only = [("D_eu_00284638", 0x284638, ".data", "src/versions/eu/only/lib/x.c")]
+        only = [("D_eu_00284638", 0x284638, ".data", "src/versions/eu/only/sdk/x.c")]
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(data_check, "STATUS", Path(tmp) / "s.tsv"), \
                 mock.patch.object(data_check, "us_globals", lambda: []), \

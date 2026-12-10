@@ -4,7 +4,7 @@
 // docs/DISC.md ("Collision"). Written for this project from what retail's code does
 // (config/us/classes.tsv).
 //
-// The fields are the ones the class's own methods (src/main/collider.cpp, collider_contact.cpp,
+// The fields are the ones the class's own methods (src/game/collider.cpp, collider_contact.cpp,
 // game_progress.cpp) and the families under it read. A 0x03 object is a part of a body: the
 // topmost 0x03 object above it (PlacedObject::root, root03()) is the body, which keeps the list of its
 // parts, the contacts between bodies and the flags that sum up its parts.
@@ -116,7 +116,7 @@ struct ColliderSpan {
     u8 pad58[0x70 - 0x58];
 };
 
-// BodyContact::kind as this file's contact builders give it (src/main/collider_contact.cpp); the
+// BodyContact::kind as this file's contact builders give it (src/game/collider_contact.cpp); the
 // "sphere" kinds have their end on a sphere part's surface (RefreshContactEndPoints).
 enum ContactKind {
     CONTACT_KIND_VERTEX_FACE = 1,   // a mesh vertex against a mesh face

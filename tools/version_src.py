@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """A version's own C: the functions whose bytes differ there from the shared C.
 
-    python3 tools/version_src.py unit src/versions/eu/main/00134000/func_001365A8.cpp
+    python3 tools/version_src.py unit src/versions/eu/game/00134000/func_001365A8.cpp
     python3 tools/version_src.py list [--version eu]
 
 Every function has one C source for every version, its file in src/. Where a version's
@@ -433,7 +433,7 @@ def only_here(key):
     """
     import todo
     rows = [l.split("\t") for l in (ROOT / "config" / key / "map.tsv").read_text().splitlines()[1:]]
-    game = [(r[2], r[3]) for r in todo.layout(key) if r[0] == "code" and r[5] == "src/main"]
+    game = [(r[2], r[3]) for r in todo.layout(key) if r[0] == "code" and r[5] == "src/game"]
     out, before = [], None
     for name, addr, size, us_name, us_addr, how in sorted(rows, key=lambda r: int(r[1], 16)):
         a = int(addr, 16)

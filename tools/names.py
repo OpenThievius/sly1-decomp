@@ -13,7 +13,7 @@ turns it back, so the objects are byte for byte the same, and the tools find a s
 name (tools/symbols.py).
 
 A function's row is in the table of the source file that holds it (config/us/files.tsv):
-src/main/value.cpp's in config/names/main/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
+src/game/value.cpp's in config/names/game/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
 in the table of the shared file its own definition under src/versions/eu/ is built in. A global's
 row is in config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
 which no US global is the counterpart of).
@@ -113,11 +113,11 @@ def table_for(symbol, files, own=None):
     i = bisect.bisect_right([f[0] for f in files], addr) - 1
     if i < 0 or addr >= files[i][1]:
         return _relative(OTHER_TABLE)
-    return source_table(files[i][2])                    # src/main/value.cpp
+    return source_table(files[i][2])                    # src/game/value.cpp
 
 
 def source_table(source):
-    """The table of a source file (src/main/value.cpp -> config/names/main/value.tsv)."""
+    """The table of a source file (src/game/value.cpp -> config/names/game/value.tsv)."""
     source = Path(_relative(source))
     return _relative(TABLES / source.parent.relative_to("src") / (source.stem + ".tsv"))
 

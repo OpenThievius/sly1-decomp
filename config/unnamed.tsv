@@ -62,8 +62,8 @@ type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
 type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)
 type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes (four words moved as one quadword)
 type Quadratic16	kept: the number is a size or standard	keep: 16 is the size in bytes (four 16-aligned floats, a quadratic's coefficients)
-type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in bits of the unaligned halfword access (src/lib/unwind.c)
-type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/lib/unwind.c)
+type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in bits of the unaligned halfword access (src/sdk/unwind.c)
+type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/sdk/unwind.c)
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	float read last from the stream)
 include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in pooled_object.cpp)
 include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
@@ -131,60 +131,60 @@ include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only)
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read)
 include/vertex_batch.h:VertexBatch.f98	no reader	set to 1 in one place)
 include/world_listed_object.h:WorldListedObject.f61C	role not shown	copied from the source's +0x194 and uploaded as a VU1 word)
-src/lib/command_channel.cpp:CommandChannel.f20	no reader	
-src/lib/command_channel.cpp:CommandChannel.f24	no reader	
-src/lib/iop_file_client.cpp:FileControlRequest.f414	no reader	only cleared)
-src/lib/iop_file_client.cpp:FileControlRequest.f418	no reader	only cleared)
-src/lib/iop_file_client.cpp:FileReadRequest.f18	no reader	
-src/lib/memory_card_client.cpp:CardFormatRequest.f0	no reader	never written or read; RequestCardFormat sets only the port and slot after it
-src/lib/memory_card_client.cpp:CardInfoRequest.f00	no reader	
-src/lib/memory_card_client.cpp:CardInfoRequest.f18	no reader	
-src/lib/pad.c:PadFrame.f67	no reader	only cleared)
-src/lib/pad.c:PadSlot.f14	no reader	only cleared)
-src/lib/pad.c:PadSlot.f18	no reader	only cleared)
-src/lib/remote_call.cpp:IopCallPacket.f2C	role not shown	lookup result word the client never reads)
-src/lib/remote_call.cpp:IopCallPacket.f30	no reader	
-src/lib/remote_call.cpp:IopCallPacket.f34	no reader	
-src/lib/remote_call.cpp:IopCallPacket.f38	no reader	
-src/lib/remote_call.cpp:IopCallPacket.f3C	no reader	
-src/lib/remote_call.cpp:RemoteCallPacket.f38	no reader	
-src/lib/remote_call.cpp:RemoteCallPacket.f3C	no reader	
-src/lib/remote_call.cpp:RemoteCallState.f10	no reader	only cleared)
-src/lib/remote_call.cpp:RemoteCallState.f2C	no reader	
-src/lib/remote_call.cpp:RemoteCallState.f30	no reader	
-src/lib/remote_call.cpp:RemoteCallState.f34	no reader	
-src/lib/remote_call.cpp:RemoteCallState.f38	no reader	
-src/lib/remote_call.cpp:RemoteCallState.f3C	no reader	
-src/lib/remote_call.cpp:RemoteCallState.fC	no reader	only cleared)
-src/lib/remote_call.cpp:ServerRequestEntry.f08	role not shown	copied from the request packet, never read here)
-src/lib/remote_call.cpp:ServerRequestEntry.f14	role not shown	copied from the request packet, never read here)
-src/lib/remote_call.cpp:ServerRequestEntry.f18	role not shown	copied from the request packet, never read here)
-src/lib/remote_call.cpp:ServerRequestEntry.f38	role not shown	copied from the request packet, never read here)
-src/lib/remote_call.cpp:ServiceGroup.f0	no reader	
-src/lib/remote_call.cpp:ServiceGroup.f10	no reader	
-src/lib/remote_call.cpp:ServiceGroup.f4	no reader	
-src/lib/remote_call.cpp:ServiceGroup.fC	no reader	
-src/lib/remote_call.cpp:ServiceRecord.f10	no reader	
-src/lib/remote_call.cpp:ServiceRecord.f14	no reader	
-src/lib/remote_call.cpp:ServiceRecord.f18	no reader	
-src/lib/remote_call.cpp:ServiceRecord.f4	no reader	
-src/lib/remote_call.cpp:ServiceRecord.fC	no reader	
-src/main/collider.cpp:ColliderMoveNote.q20	no reader	not written by SetColliderPosition; listeners read only the first two fields (MoveNotice)
-src/main/effect_spawner.cpp:BroadcastMessage.f34	no reader	no C function reads it
-src/main/effect_spawner.cpp:MemberTargetObject.f20	no reader	no C function reads it
-src/main/effect_spawner.cpp:ParticleChunk.f1080	no reader	no C function reads it
-src/main/effect_spawner.cpp:ParticleChunk.f108C	no reader	no C function reads it
-src/main/effect_spawner.cpp:SplashTail.f08	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
-src/main/effect_spawner.cpp:SplashTail.f0C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
-src/main/effect_spawner.cpp:SplashTail.f1C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
-src/main/effect_spawner.cpp:SplashTail.f38	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
-src/main/effect_spawner.cpp:SplashTail.f3C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
-src/main/path_follower.cpp:HitMessage.f30	role not shown	a float in the hit message)
-src/main/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
-src/main/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
-src/main/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
-src/main/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
-src/main/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
-src/main/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
-src/main/script_machine.cpp:MarkEntry.f10	no reader	
-src/main/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)
+src/sdk/command_channel.cpp:CommandChannel.f20	no reader	
+src/sdk/command_channel.cpp:CommandChannel.f24	no reader	
+src/sdk/iop_file_client.cpp:FileControlRequest.f414	no reader	only cleared)
+src/sdk/iop_file_client.cpp:FileControlRequest.f418	no reader	only cleared)
+src/sdk/iop_file_client.cpp:FileReadRequest.f18	no reader	
+src/sdk/memory_card_client.cpp:CardFormatRequest.f0	no reader	never written or read; RequestCardFormat sets only the port and slot after it
+src/sdk/memory_card_client.cpp:CardInfoRequest.f00	no reader	
+src/sdk/memory_card_client.cpp:CardInfoRequest.f18	no reader	
+src/sdk/pad.c:PadFrame.f67	no reader	only cleared)
+src/sdk/pad.c:PadSlot.f14	no reader	only cleared)
+src/sdk/pad.c:PadSlot.f18	no reader	only cleared)
+src/sdk/remote_call.cpp:IopCallPacket.f2C	role not shown	lookup result word the client never reads)
+src/sdk/remote_call.cpp:IopCallPacket.f30	no reader	
+src/sdk/remote_call.cpp:IopCallPacket.f34	no reader	
+src/sdk/remote_call.cpp:IopCallPacket.f38	no reader	
+src/sdk/remote_call.cpp:IopCallPacket.f3C	no reader	
+src/sdk/remote_call.cpp:RemoteCallPacket.f38	no reader	
+src/sdk/remote_call.cpp:RemoteCallPacket.f3C	no reader	
+src/sdk/remote_call.cpp:RemoteCallState.f10	no reader	only cleared)
+src/sdk/remote_call.cpp:RemoteCallState.f2C	no reader	
+src/sdk/remote_call.cpp:RemoteCallState.f30	no reader	
+src/sdk/remote_call.cpp:RemoteCallState.f34	no reader	
+src/sdk/remote_call.cpp:RemoteCallState.f38	no reader	
+src/sdk/remote_call.cpp:RemoteCallState.f3C	no reader	
+src/sdk/remote_call.cpp:RemoteCallState.fC	no reader	only cleared)
+src/sdk/remote_call.cpp:ServerRequestEntry.f08	role not shown	copied from the request packet, never read here)
+src/sdk/remote_call.cpp:ServerRequestEntry.f14	role not shown	copied from the request packet, never read here)
+src/sdk/remote_call.cpp:ServerRequestEntry.f18	role not shown	copied from the request packet, never read here)
+src/sdk/remote_call.cpp:ServerRequestEntry.f38	role not shown	copied from the request packet, never read here)
+src/sdk/remote_call.cpp:ServiceGroup.f0	no reader	
+src/sdk/remote_call.cpp:ServiceGroup.f10	no reader	
+src/sdk/remote_call.cpp:ServiceGroup.f4	no reader	
+src/sdk/remote_call.cpp:ServiceGroup.fC	no reader	
+src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	
+src/sdk/remote_call.cpp:ServiceRecord.f14	no reader	
+src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	
+src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	
+src/sdk/remote_call.cpp:ServiceRecord.fC	no reader	
+src/game/collider.cpp:ColliderMoveNote.q20	no reader	not written by SetColliderPosition; listeners read only the first two fields (MoveNotice)
+src/game/effect_spawner.cpp:BroadcastMessage.f34	no reader	no C function reads it
+src/game/effect_spawner.cpp:MemberTargetObject.f20	no reader	no C function reads it
+src/game/effect_spawner.cpp:ParticleChunk.f1080	no reader	no C function reads it
+src/game/effect_spawner.cpp:ParticleChunk.f108C	no reader	no C function reads it
+src/game/effect_spawner.cpp:SplashTail.f08	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/game/effect_spawner.cpp:SplashTail.f0C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/game/effect_spawner.cpp:SplashTail.f1C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/game/effect_spawner.cpp:SplashTail.f38	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/game/effect_spawner.cpp:SplashTail.f3C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
+src/game/path_follower.cpp:HitMessage.f30	role not shown	a float in the hit message)
+src/game/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
+src/game/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
+src/game/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
+src/game/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
+src/game/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
+src/game/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
+src/game/script_machine.cpp:MarkEntry.f10	no reader	
+src/game/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)

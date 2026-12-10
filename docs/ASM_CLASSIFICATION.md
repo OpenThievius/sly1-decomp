@@ -64,11 +64,11 @@ written as assembly:
   the table today, all in the libraries (game code's last two, ComputeJetpackAnchor and
   ConvertRgbToHsv, matched in C on 2026-12-07 over `Vu0::FromFloats`). `mult1`
   is not one: the compiler issues the second of two multiplies to the EE's second pipeline as
-  `mult1` (the 64-bit product, func_001FE890 in src/lib/multiply.c, and the pad library's slot
-  readers in src/lib/00204000.cpp matched with it), so tools/todo.py counts it among the
+  `mult1` (the 64-bit product, func_001FE890 in src/sdk/multiply.c, and the pad library's slot
+  readers in src/sdk/00204000.cpp matched with it), so tools/todo.py counts it among the
   instructions the compiler emits, and the functions that held only it are code to match.
   The 19 left were examined on 2026-12-09 and are assembly on other evidence too. The 18
-  motion-compensation routines of the MPEG library (src/lib/mpeg_motion_compensation.cpp) each
+  motion-compensation routines of the MPEG library (src/sdk/mpeg_motion_compensation.cpp) each
   count their loop with a trapping `addi`, which neither compiler emits (no function of the 4,541
   matched in C has one; GCC writes `addiu`), return with `jr $ra; nop` though the delay slot could
   hold their last instruction, and AddAndClampMacroblock and ClampMacroblock load their clamp
@@ -157,7 +157,7 @@ a boundary for a person to look at. 151 remnants are in the table today.
 
 ### Two kernel-library functions examined (2026-11-08)
 
-func_001FAA00 (src/lib/tlb.cpp) and func_001F71D0 (src/lib/request_thread.cpp) are `inline`
+func_001FAA00 (src/sdk/tlb.cpp) and func_001F71D0 (src/sdk/request_thread.cpp) are `inline`
 only through the disassembler's mark, and each has a feature no other function has, so they were
 examined for whether they are assembly or C. Neither classification was changed; the maintainers
 decide. The experiments are in `build/swarm/handwritten-research/` (not committed), each a copy

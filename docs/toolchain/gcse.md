@@ -130,7 +130,7 @@ func_001F0AE0):
 ### Sony's compiler: the same bucket order, and what it hashes (func_00211618)
 
 The libraries' compiler (2.9-ee-991111) has the same PRE and the same tie. In the MPEG bit
-reader's advance (src/lib/mpeg_bit_reader.cpp, 2026-11-08), the update after the refill loop,
+reader's advance (src/sdk/mpeg_bit_reader.cpp, 2026-11-08), the update after the refill loop,
 `self->consumed += n`, joins the loop's exit and the branch around it; PRE copies the load of
 `consumed` and `(s64)n` (a `sign_extend:DI` of n's pseudo) into both arms, and their reaching
 registers tie in global-alloc (4 refs over 24 insns each: sched1 puts the load first in one arm
@@ -1033,7 +1033,7 @@ its life. Read from the `-dG`, `-dl` and `-dg` dumps and tools/globalalloc.py:
 
 ### A test written in each arm: PRE shares nothing behind a call, and cross-jumping hides the copies (func_00187F40, near miss)
 
-CollideColliderParts (src/main/collider_contact.cpp) reloads `p->colliderFlags` and
+CollideColliderParts (src/game/collider_contact.cpp) reloads `p->colliderFlags` and
 `other->colliderFlags` at every read after the top of its loop body, where our form kept them in
 registers through PRE, and ranks its bit-53 constant above three argument copies. Both follow
 from one source fact (w40-fc, 2026-11-12, `-dG -dl -dg` dumps and jump.c):

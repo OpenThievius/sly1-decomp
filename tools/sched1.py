@@ -44,7 +44,7 @@ with the trace the compiler printed. --prio UID=N sets an insn's priority (its d
 recomputed), to test a hypothesis without compiling; --order prints the replayed order;
 --trace UID prints when an insn became ready and issued and what was ahead of it.
 
-Validated (2026-11-10) on every function of src/main and 29 of the largest near misses: of
+Validated (2026-11-10) on every function of src/game and 29 of the largest near misses: of
 30,639 blocks scheduled alone (185,363 insns) the replay issues all but 4 in the trace's exact
 order and cycles, func_00109488's 8,808-insn block included; 52 blocks of regions of several
 blocks (interblock scheduling) are not replayed. The 4 involve the R5900's multiply-add and

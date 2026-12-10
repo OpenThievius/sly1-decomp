@@ -7,21 +7,21 @@ The matching build (`tools/build.py`, checked by `tools/verify.py`) takes the fu
 original assembly (config/us/original_asm.tsv) from the disassembly of your disc, so that the
 executable is retail's byte for byte. The clean build is a second build of the US executable that
 takes no code from the disassembly. It is not retail's executable and is never checked against it;
-it is the same game, from the C of `src/` and the files of `src/clean/`.
+it is the same game, from the C of `src/` and the files of `src/asm/`.
 
 ## What it changes
 
 - **Original assembly.** Every whole file is compiled with `SLY1_CLEAN` defined, which makes
   `ASM_FUNC` and the linker remnants' markers empty (include/asm_func.h). Each function marked
-  `ASM_FUNC` is defined instead by a file of `src/clean/`, at the path of its shared file:
-  `src/clean/lib/memory_copy.c` defines the original assembly of `src/lib/memory_copy.cpp`. A C or
+  `ASM_FUNC` is defined instead by a file of `src/asm/`, which config/asm_files.tsv lists with its shared file:
+  `src/asm/memory_copy.c` defines the original assembly of `src/sdk/memory_copy.cpp`. A C or
   C++ file is compiled with its shared file's compiler and flags; a `.s` file is assembled with
-  GNU as. `tools/build.py --clean` fails if a file of `src/clean/` leaves out an original assembly
+  GNU as. `tools/build.py --clean` fails if a file of `src/asm/` leaves out an original assembly
   function (or one splat names by address, such as func_001FAD68 inside ResumeFromSavedContext),
   or if two define the same one.
 - **Linker remnants.** The 152 leftovers of stripped functions are left out: nothing reaches them.
 - **Layout.** The link is the matching build's (tools/c_layout.py), with no address pins: each
-  file follows the one before it, and the functions of `src/clean/` go after the last code. The
+  file follows the one before it, and the functions of `src/asm/` go after the last code. The
   program entry's names (`_bss_start`, `_stack`, `_stack_size`, `_end`) are set by the script.
   What the link needs of retail's layout comes from config/us/clean/ (tools/clean_layout.py),
   never from splat's output: splat's linker script as the skeleton, the names splat gives
@@ -34,7 +34,7 @@ it is the same game, from the C of `src/` and the files of `src/clean/`.
   (tools/build.py, `CLEAN_ELF_HEADER`), the section header table is left out, and the padding
   after `.gcc_except_table` is zeros.
 - **VU microprograms.** The `.vutext` section is assembled by tools/vu.py from
-  `src/clean/vu/section.vsm` (docs/VU_MICROCODE.md): the two startup DMA chains and the two blocks
+  `src/vu/section.vsm` (docs/VU_MICROCODE.md): the two startup DMA chains and the two blocks
   the draws send, around our own microprograms, which it includes from the files beside it
   (`vu0.vsm`, `vu1_startup.vsm`, `group_main.vsm` and `group_finish.vsm` as one image,
   `alternate.vsm`). It goes where retail's section was. The six names the EE gives the section's
@@ -49,7 +49,7 @@ builds it. Run `python3 tools/clean_layout.py --check` after `tools/setup_asm.py
 config/us/clean/ still agrees with the disassembly, and `python3 tools/clean_layout.py` to write
 it again when splat's configuration changes.
 
-## The files of src/clean/
+## The files of src/asm/
 
 They are not the matching build's source, and the matching rules (AGENTS.md, "Plain C++") do
 not bind them: what binds them is doing what retail's function does. Plain C where C can say it;
@@ -62,15 +62,15 @@ confidential.
 
 | File | Functions | How |
 |---|---|---|
-| lib/memory_compare.c, memory_copy.c, memory_move.c, memory_set.c, string_compare.c, strncpy.c | CompareMemory, CopyBytes, MoveMemory, FillMemory, CompareStrings, CopyStringBounded | C on 8- and 16-byte words, with one-instruction helpers for the EE's multimedia instructions where C has no form (building a fill pattern, comparing 16 bytes); faster than retail's at the sizes and alignments the game's callers use, much faster on unaligned ones |
-| lib/mpeg_motion_compensation.c | the 16 prediction routines, AddAndClampMacroblock, ClampMacroblock | C on 128-bit values with one-instruction helpers for the EE's multimedia instructions, 0.75 to 0.98 times retail's cycles in the cost model below: written one pixel at a time in C, the movies ran several times too slowly to keep up with their sound |
-| lib/graph.c | ResetGsPaths, WaitGsPaths, DefineClearPacket | C, with one-instruction helpers for VU0's control registers and `sync` |
-| lib/command_channel.cpp, lib/pad.c | WriteBackDataCacheRange, InvalidateDataCacheRange | C around one-instruction `cache` helpers, eight lines to a pair of `sync`s |
-| lib/global_constructors.cpp | ResumeFromSavedContext, and the constructor walk at func_001FAD68 | an exception return: a saved context of our own layout (a C struct), restored by a file-scope asm block generated from a register list, its handler entry kept at +0x40 (which the kernel patch installs); the walk in C |
-| lib/iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |
-| lib/system_calls.s, patch_installer_1/2/3.s, tlb.s | the kernel call stubs | assembly |
-| main/entry.cpp | EnterProgram, EndMainThread, ExitProgram | C, but for a six-instruction prologue that sets `$gp` and a boot stack (nothing in C can run before): the C clears `.bss` and the stack, makes the main thread and heap with kernel calls, then runs the game |
-| vu/vu0.vsm, vu1_startup.vsm, group_main.vsm, group_finish.vsm, alternate.vsm | the VU0 programs, the VU1 startup, the group program (prologues, skinning, morphs, lighting, tails; finishing, clipper, range record) and the alternate program (particles, morph targets) | VU microcode of our own structure, assembled by tools/vu.py; no run of five or more instruction pairs equals retail's. The VU0 particle step keeps retail's arithmetic on retail's cycles: FilterParticleVerticesVu0 stores two of its results without waiting for it, so the EE races it |
+| memory_compare.c, memory_copy.c, memory_move.c, memory_set.c, string_compare.c, strncpy.c | CompareMemory, CopyBytes, MoveMemory, FillMemory, CompareStrings, CopyStringBounded | C on 8- and 16-byte words, with one-instruction helpers for the EE's multimedia instructions where C has no form (building a fill pattern, comparing 16 bytes); faster than retail's at the sizes and alignments the game's callers use, much faster on unaligned ones |
+| mpeg_motion_compensation.c | the 16 prediction routines, AddAndClampMacroblock, ClampMacroblock | C on 128-bit values with one-instruction helpers for the EE's multimedia instructions, 0.75 to 0.98 times retail's cycles in the cost model below: written one pixel at a time in C, the movies ran several times too slowly to keep up with their sound |
+| graph.c | ResetGsPaths, WaitGsPaths, DefineClearPacket | C, with one-instruction helpers for VU0's control registers and `sync` |
+| command_channel.cpp, pad.c | WriteBackDataCacheRange, InvalidateDataCacheRange | C around one-instruction `cache` helpers, eight lines to a pair of `sync`s |
+| global_constructors.cpp | ResumeFromSavedContext, and the constructor walk at func_001FAD68 | an exception return: a saved context of our own layout (a C struct), restored by a file-scope asm block generated from a register list, its handler entry kept at +0x40 (which the kernel patch installs); the walk in C |
+| iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |
+| system_calls.s, patch_installer_1/2/3.s, tlb.s | the kernel call stubs | assembly |
+| entry.cpp | EnterProgram, EndMainThread, ExitProgram | C, but for a six-instruction prologue that sets `$gp` and a boot stack (nothing in C can run before): the C clears `.bss` and the stack, makes the main thread and heap with kernel calls, then runs the game |
+| src/vu/: vu0.vsm, vu1_startup.vsm, group_main.vsm, group_finish.vsm, alternate.vsm | the VU0 programs, the VU1 startup, the group program (prologues, skinning, morphs, lighting, tails; finishing, clipper, range record) and the alternate program (particles, morph targets) | VU microcode of our own structure, assembled by tools/vu.py; no run of five or more instruction pairs equals retail's. The VU0 particle step keeps retail's arithmetic on retail's cycles: FilterParticleVerticesVu0 stores two of its results without waiting for it, so the EE races it |
 
 Each function was checked against retail's: the computing ones by running retail's instructions
 in a simulator and the new code side by side on thousands of random and edge-case inputs (equal
@@ -110,5 +110,5 @@ section source, such as one including parts of `build/us/vu/vutext.vsm` (`tools/
 never committed).
 
 To find which replacement a difference in behavior comes from, take a file's original assembly
-from the disassembly after all: `python3 tools/build.py --clean --retail-asm src/lib/pad.c`
+from the disassembly after all: `python3 tools/build.py --clean --retail-asm src/sdk/pad.c`
 (repeatable).

@@ -62,7 +62,7 @@ ERROR = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+): error: (?P<m
 
 def units():
     out = []
-    for d in ("src/main", "src/lib", "src/libm"):
+    for d in ("src/game", "src/sdk", "src/libm"):
         out += sorted(str(p.relative_to(ROOT)) for p in (ROOT / d).glob("*.c*"))
     return out
 

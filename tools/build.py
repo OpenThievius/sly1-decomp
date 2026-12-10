@@ -15,9 +15,9 @@ tools/setup_asm.py run first, and GNU binutils for mips (MIPS_PREFIX, default
 mips-linux-gnu-).
 
 --clean builds build/us/clean/SCUS_971.98, which takes no code from the
-disassembly: the original assembly functions come from src/clean/, the
+disassembly: the original assembly functions come from src/asm/, the
 linker's remnants are left out, and the VU microprograms of .vutext are
-assembled from src/clean/vu/section.vsm by tools/vu.py (docs/CLEAN_BUILD.md).
+assembled from src/vu/section.vsm by tools/vu.py (docs/CLEAN_BUILD.md).
 """
 
 import argparse
@@ -182,7 +182,7 @@ def check_clean(objects, retail_asm=()):
     import clean_layout
     kept = {(ROOT / f).resolve() for f in retail_asm}
     clean = {src: obj for src, obj in objects.items()
-             if (ROOT / "src" / "clean") in src.parents or src.resolve() in kept}
+             if (ROOT / "src" / "asm") in src.parents or src.resolve() in kept}
     owners = {}
     for src, obj in clean.items():
         for s in elf_file.Elf(obj.read_bytes()).symbols:
@@ -194,7 +194,7 @@ def check_clean(objects, retail_asm=()):
     missing = sorted(n for n in need if n not in owners)
     twice = sorted(n for n, srcs in owners.items() if len(srcs) > 1)
     if missing or twice:
-        raise BuildError("src/clean/ %s" % "; ".join(
+        raise BuildError("src/asm/ %s" % "; ".join(
             (["defines no %s" % ", ".join(missing[:8]) + (" (and %d more)" % (len(missing) - 8) if len(missing) > 8 else "")] if missing else []) +
             (["defines %s twice" % ", ".join(twice)] if twice else [])))
 
@@ -203,7 +203,7 @@ CLEAN_SCRIPT = ROOT / "config" / "us" / "clean" / "script.ld"
 
 
 # The clean build's .vutext: our own microprograms (docs/VU_MICROCODE.md), assembled by tools/vu.py.
-VU_SOURCE = ROOT / "src" / "clean" / "vu" / "section.vsm"
+VU_SOURCE = ROOT / "src" / "vu" / "section.vsm"
 
 
 def clean_vutext(key, out_dir, source):

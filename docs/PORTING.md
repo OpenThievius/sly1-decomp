@@ -40,12 +40,12 @@ of plain C++; their bodies are one `__asm__` statement of VU0 instructions each.
 | --- | --- |
 | VU microprograms (VU0 and VU1 microcode) | `.vutext` (0x211E10, 0x5550 bytes in the US executable, docs/VERSIONS.md), counted as original assembly; not decompiled, no C of them exists |
 | Hand-written assembly functions and linker leftovers | `config/us/original_asm.tsv` (`config/eu/original_asm.tsv` for PAL's own), marked `ASM_FUNC` and `LINKER_REMNANT` in the sources (include/asm_func.h, docs/ASM_CLASSIFICATION.md); a port reimplements each from its role in the name tables |
-| Graphics: GS and VIF packet building, DMA chains | game code writes the packets with the packet writer (`g_vifPacketWriter`, include/globals.h; `AddDmaEndTag`, `SubmitPacketBuffer` in src/main) and the DMA helpers of src/lib (`dma.c`, `graph.c`); the packets' contents are the PS2's GIF, VIF and DMA formats |
-| Sony libraries (kernel calls, IOP clients, memory card, pad, CD, IPU and MPEG, the C and C++ runtime) | `src/lib/` (`system_calls.cpp`, `iop_*`, `memory_card_client.cpp`, `cdvd.c`, `pad.c`, `ipu_*`, `mpeg_*`, `exception.cpp`, `unwind.c`...), built with Sony's compiler; the IOP side's modules are on the disc and are not here |
+| Graphics: GS and VIF packet building, DMA chains | game code writes the packets with the packet writer (`g_vifPacketWriter`, include/globals.h; `AddDmaEndTag`, `SubmitPacketBuffer` in src/game) and the DMA helpers of src/sdk (`dma.c`, `graph.c`); the packets' contents are the PS2's GIF, VIF and DMA formats |
+| Sony libraries (kernel calls, IOP clients, memory card, pad, CD, IPU and MPEG, the C and C++ runtime) | `src/sdk/` (`system_calls.cpp`, `iop_*`, `memory_card_client.cpp`, `cdvd.c`, `pad.c`, `ipu_*`, `mpeg_*`, `exception.cpp`, `unwind.c`...), built with Sony's compiler; the IOP side's modules are on the disc and are not here |
 | The math library | `src/libm/`, the toolchain's own C library functions; a port uses its platform's |
 | Hardware registers and scratchpad | `volatile` accesses at fixed addresses (`*(volatile u32*)0x10002010`), DMA channel blocks, the scratchpad transfers (`StartToSprChain`, `StartFromSprChain`) |
 | Inline-assembly helpers other than vu0.h | include/system.h (system and MMI instructions), include/mul_wide.h (`MUL_WIDE`, the runtime's multiply with hi and lo), include/fpu.h |
-| A stand-in statement | `func_0020BB18` (AllocatePictureBuffers, src/lib/mpeg_decoder.cpp): a test that is never true, there only because retail's code needs the instruction it leaves; it is not the original's statement (AGENTS.md) |
+| A stand-in statement | `func_0020BB18` (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp): a test that is never true, there only because retail's code needs the instruction it leaves; it is not the original's statement (AGENTS.md) |
 
 ## Data and types a port meets
 
@@ -57,7 +57,7 @@ of plain C++; their bodies are one `__asm__` statement of VU0 instructions each.
   descriptors' getters and setters (include/property_descriptor.h), the list walks' frames
   (`WordListFrame`, include/list_iter.h), the stream readers' buffer addresses
   (include/stream_reader.h, include/buffered_stream.h), the spawners' arrays (`SpawnSetup`), the
-  value tree's children (`PlaneNode`, src/main/warp_menu.cpp), and the address arithmetic that
+  value tree's children (`PlaneNode`, src/game/warp_menu.cpp), and the address arithmetic that
   aligns a buffer or indexes an array of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer
   stored at an address the code does not trust to be aligned is `PtrP` (include/shapes.h).
   What still carries an address in 32 bits:
@@ -65,7 +65,7 @@ of plain C++; their bodies are one `__asm__` statement of VU0 instructions each.
     and sound-level handles (PushSoundLevelBuiltin, ReadPropertyValue's property references):
     a port makes the value's word pointer-sized or hands scripts a handle table;
   - **the hardware's words**: DMA tags and channel addresses (`g_vif0Channel` and the other
-    channels in src/main/pooled_object.cpp, `dma.c`), the uncached `0x20000000` segment, the
+    channels in src/game/pooled_object.cpp, `dma.c`), the uncached `0x20000000` segment, the
     IOP request words and the VU microcode addresses, all of which a port replaces with its own
     graphics, sound and file layers;
   - the free-function declarations PR #148 left (its description lists them), which a normal
@@ -89,7 +89,7 @@ starts a sound by bank handle and record number with a volume and pitch word, an
 stops the voice the driver returns (docs/DISC.md, "Sound banks", lists the calls and the
 banks' layout). A port answers those calls with its own sound
 engine, which reads the banks and decodes their SPU ADPCM samples itself, and it must answer
-every call the game waits on: src/main/iop_commands.cpp loops until a call is no longer
+every call the game waits on: src/game/iop_commands.cpp loops until a call is no longer
 pending or its reply word is no longer -1, and hangs on a call no one answers.
 
 ## A modern compiler
@@ -99,7 +99,7 @@ target), and CI fails if code a modern compiler rejects comes back (`config/mode
 zero port errors). What it reports apart, and what a port must change:
 
 - **g++ 2.95's named return values**, `T F(args) return r { ... }`: nine matrix functions
-  (`Vu0::Transpose` in include/vu0.h, `MultiplyMatrices` in src/main/matrix.cpp, and small
+  (`Vu0::Transpose` in include/vu0.h, `MultiplyMatrices` in src/game/matrix.cpp, and small
   inline helpers in link_constraint.cpp, player_aim.cpp, collider.cpp and
   tint_blend_collider.cpp) need them to match retail's code. A port declares `r` at the top of
   the body and returns it.
@@ -107,7 +107,7 @@ zero port errors). What it reports apart, and what a port must change:
   `a < b ? a : b` and the like.
 - **The old compiler's internals**: its variable-argument builtins (`__builtin_next_arg`) in the
   formatted-output and script-argument code, the C++ runtime's exception records
-  (src/lib/exception.cpp, throw.c) and its three-argument `__builtin_eh_return`. A port uses its
+  (src/sdk/exception.cpp, throw.c) and its three-argument `__builtin_eh_return`. A port uses its
   own compiler's `<stdarg.h>` and C++ runtime.
 - **The PS2-only helpers** (include/vu0.h, system.h, fpu.h, mul_wide.h), which a port replaces
   anyway (above).

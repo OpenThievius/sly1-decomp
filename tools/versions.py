@@ -34,31 +34,36 @@ def get(key):
     return table[key]
 
 
+# The shared source, every version's: the game's C++, Sony's libraries and the compiler's
+# runtime, and the math library.
+SHARED = ("game", "sdk", "libm")
+# The hand-written files of src/asm/ and the shared file each completes (docs/CLEAN_BUILD.md).
+ASM_FILES = ROOT / "config" / "asm_files.tsv"
+
+
 def sources():
-    """The shared C of src/, every version's: src/versions/ holds what one version builds instead,
-    and src/clean/ what the clean build defines in place of the original assembly (clean_sources)."""
-    src = ROOT / "src"
-    if not src.exists():
-        return []
-    return sorted(p for p in src.rglob("*") if p.suffix in (".cpp", ".c")
-                  and (src / "versions") not in p.parents and (src / "clean") not in p.parents)
+    """The shared C of src/ (SHARED), every version's: src/versions/ holds what one version builds
+    instead, and src/asm/ what the build defines in place of the original assembly (asm_files)."""
+    return sorted(p for d in SHARED for p in (ROOT / "src" / d).rglob("*") if p.suffix in (".cpp", ".c"))
 
 
-def clean_sources():
-    """The files of src/clean/ (docs/CLEAN_BUILD.md): C, C++ or assembly, each defining the
-    original assembly functions of the shared file at the same path under src/."""
-    base = ROOT / "src" / "clean"
-    return sorted(p for p in base.rglob("*") if p.suffix in (".cpp", ".c", ".s")) if base.exists() else []
-
-
-def clean_shared(path):
-    """The shared file of src/ whose original assembly a file of src/clean/ replaces."""
-    rel = Path(path).relative_to(ROOT / "src" / "clean").with_suffix("")
-    for suffix in (".cpp", ".c"):
-        shared = ROOT / "src" / rel.with_suffix(suffix)
-        if shared.exists():
-            return shared
-    raise ValueError("%s replaces no file of src/" % path)
+def asm_files():
+    """[(file, shared file)] of config/asm_files.tsv, in link order: each file of src/asm/ (C, C++
+    or assembly) defines the original assembly functions its shared file marks ASM_FUNC. Raises
+    ValueError when a file of src/asm/ has no row or a row names a file that does not exist."""
+    rows = []
+    for line in ASM_FILES.read_text().splitlines():
+        if line and not line.startswith(("#", "file\t")):
+            path, shared = line.split("\t")
+            rows.append((ROOT / path, ROOT / shared))
+    missing = [str(p.relative_to(ROOT)) for row in rows for p in row if not p.is_file()]
+    listed = {p for p, _ in rows}
+    unlisted = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "src" / "asm").iterdir() if p not in listed)
+    if missing or unlisted:
+        raise ValueError("config/asm_files.tsv " + "; ".join(
+            (["names %s, which does not exist" % ", ".join(missing)] if missing else []) +
+            (["has no row for %s" % ", ".join(unlisted)] if unlisted else [])))
+    return rows
 
 
 def boot_path(key):

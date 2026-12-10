@@ -7,29 +7,29 @@
 # library's C files with its Linux build 2.9-ee-991111-01 (docs/TOOLCHAIN.md).
 compiler	2.95.3
 default	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
-src/main/world_listed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
-src/main/path_follower_helpers.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
-src/main/curve_segment.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
-src/main/font.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
-src/lib/constructor_list.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/divide.c	-O2 -G0	2.9-ee-991111-01
-src/lib/divide_unsigned.c	-O2 -G0	2.9-ee-991111-01
-src/lib/remainder.c	-O2 -G0	2.9-ee-991111-01
-src/lib/remainder_unsigned.c	-O2 -G0	2.9-ee-991111-01
-src/lib/soft_float.c	-O2 -G0	2.9-ee-991111-01
-src/lib/soft_float_single.c	-O2 -G0	2.9-ee-991111-01
-src/lib/unwind.c	-O2 -G0	2.9-ee-991111-01
-src/lib/throw.c	-O2 -G0 -fexceptions	2.9-ee-991111-01
-src/lib/double_to_u64.c	-O2 -G0	2.9-ee-991111-01
-src/lib/s64_to_double.c	-O2 -G0	2.9-ee-991111-01
-src/lib/s64_to_float.c	-O2 -G0	2.9-ee-991111-01
-src/lib/abstract_call.c	-O2 -G0	2.9-ee-991111-01
-src/lib/multiply.c	-O2 -G0	2.9-ee-991111-01
-src/lib/new_handler.cpp	-O2 -G0	2.9-ee-991111-01
-src/lib/type_info.cpp	-O2 -G0	2.9-ee-991111-01
-src/lib/type_info_kinds.cpp	-O2 -G0	2.9-ee-991111-01
-src/lib/allocate.cpp	-O2 -G0	2.9-ee-991111-01
-src/lib/exception.cpp	-O2 -G0	2.9-ee-991111-01
+src/game/world_listed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/path_follower_helpers.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/curve_segment.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/font.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/sdk/constructor_list.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/divide.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/divide_unsigned.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/remainder.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/remainder_unsigned.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/soft_float.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/soft_float_single.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/unwind.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/throw.c	-O2 -G0 -fexceptions	2.9-ee-991111-01
+src/sdk/double_to_u64.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/s64_to_double.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/s64_to_float.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/abstract_call.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/multiply.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/new_handler.cpp	-O2 -G0	2.9-ee-991111-01
+src/sdk/type_info.cpp	-O2 -G0	2.9-ee-991111-01
+src/sdk/type_info_kinds.cpp	-O2 -G0	2.9-ee-991111-01
+src/sdk/allocate.cpp	-O2 -G0	2.9-ee-991111-01
+src/sdk/exception.cpp	-O2 -G0	2.9-ee-991111-01
 src/libm/arctangent.c	-O2 -G0	2.9-ee-991111-01
 src/libm/cosine.c	-O2 -G0	2.9-ee-991111-01
 src/libm/absolute_value.c	-O2 -G0	2.9-ee-991111-01
@@ -65,46 +65,46 @@ src/libm/scale_by_power_of_two.c	-O2 -G0	2.9-ee-991111-01
 src/libm/copy_sign.c	-O2 -G0	2.9-ee-991111-01
 src/libm/infinity.c	-O2 -G0	2.9-ee-991111-01
 src/libm/error_mode.c	-O2 -G0	2.9-ee-991111-01
-src/lib/memory_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/memory_copy.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/memory_move.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/memory_set.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/sort.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/random.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/string_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/substring.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/tlb.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/patch_installer_3.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/patch_installer_2.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/patch_installer_1.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/request_thread.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/formatted_output.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/frame_info_registration.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/versions/eu/only/lib/system_configuration.c	-O2 -G0	2.9-ee-991111
-src/lib/memory_card_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/mpeg_demultiplexer.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/mpeg_motion_compensation.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/mpeg_decoder.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/mpeg_macroblock.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/mpeg_ipu_decode.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/mpeg_bit_reader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/ipu_transfer.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/ipu_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/abort.c	-O2 -G0	2.9-ee-991111-01
-src/lib/errno.c	-O2 -G0	2.9-ee-991111-01
-src/lib/char_class_table.c	-O2 -G0	2.9-ee-991111-01
-src/lib/library_state.c	-O2 -G0	2.9-ee-991111-01
-src/lib/signal.c	-O2 -G0	2.9-ee-991111-01
-src/lib/signal_calls.c	-O2 -G0	2.9-ee-991111-01
-src/lib/strncpy.c	-O2 -G0	2.9-ee-991111-01
-src/lib/pad.c	-O2 -G0	2.9-ee-991111
-src/lib/graph.c	-O2 -G0	2.9-ee-991111
-src/lib/dma.c	-O2 -G0	2.9-ee-991111
-src/lib/cdvd.c	-O2 -G0	2.9-ee-991111
-src/lib/global_constructors.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/remote_call.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/system_calls.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/iop_file_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/iop_module_loader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/lib/iop_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_copy.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_move.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_set.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/sort.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/random.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/string_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/substring.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/tlb.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/patch_installer_3.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/patch_installer_2.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/patch_installer_1.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/request_thread.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/formatted_output.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/frame_info_registration.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/versions/eu/only/sdk/system_configuration.c	-O2 -G0	2.9-ee-991111
+src/sdk/memory_card_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_demultiplexer.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_motion_compensation.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_decoder.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_macroblock.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_ipu_decode.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_bit_reader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/ipu_transfer.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/ipu_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/abort.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/errno.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/char_class_table.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/library_state.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/signal.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/signal_calls.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/strncpy.c	-O2 -G0	2.9-ee-991111-01
+src/sdk/pad.c	-O2 -G0	2.9-ee-991111
+src/sdk/graph.c	-O2 -G0	2.9-ee-991111
+src/sdk/dma.c	-O2 -G0	2.9-ee-991111
+src/sdk/cdvd.c	-O2 -G0	2.9-ee-991111
+src/sdk/global_constructors.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/remote_call.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/system_calls.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/iop_file_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/iop_module_loader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/iop_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111

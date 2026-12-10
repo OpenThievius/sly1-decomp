@@ -61,7 +61,7 @@ pseudo's turn. --set changes a pseudo's refs, life or local placement before the
 hypothesis without compiling (local=-1 removes it). Reload's spills and retry_global_alloc are not
 replayed.
 
-Validated (2026-11-10) on every function of src/main, src/lib, src/libm and 39 of the largest near
+Validated (2026-11-10) on every function of src/game, src/sdk, src/libm and 39 of the largest near
 misses, 4,501 functions: the global replay agrees with the dumps on the order, preferences,
 conflicts and dispositions of all 88,502 pseudos, 20,799 global placements and 22 evictions, and
 on func_00109488 (2,068 pseudos, six evictions). The local replay differs from the dumps on 970

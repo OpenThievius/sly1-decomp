@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The button codes (kind t262a of config/us/tables.tsv): the nine static records in .data
 // (g_reloadButtonCode .. g_passwordMessageButtonCode). Written for this project from what retail's code does
-// (config/us/tables.tsv, src/main/pad_input.cpp); the names are ours (docs/NAMING.md).
+// (config/us/tables.tsv, src/game/pad_input.cpp); the names are ours (docs/NAMING.md).
 //
 // Each record holds a sequence of pad button masks (its data block precedes it in .data), the
 // callback to run when the player has pressed them in order, and the record's place in the list

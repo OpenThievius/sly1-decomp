@@ -235,7 +235,7 @@ Measured on this compiler; add to this list when you learn something.
   docs/toolchain/large-functions.md, "A brace initializer's union member is a CLOBBER").
 - **A real source file.** A 16 KiB window is our cut, not the original's. Where retail shows one
   of the original files (a static initializer ends a file; data used together sits together, in
-  code order), its functions move to a file of their own, `src/main/<name>.cpp`, in retail's
+  code order), its functions move to a file of their own, `src/game/<name>.cpp`, in retail's
   order, and `config/us/files.tsv` gives its code range and the addresses of its `.rodata`,
   `.data` and `.bss`. Such a file is compiled whole, as the original was (no `-fdata-sections`,
   no literal baking), and each of its sections is
@@ -466,8 +466,8 @@ function removes its staged file.
 
 A worker's `EXACT` is not a match: the full build is. The lead (or you, alone):
 
-1. puts each EXACT function into its source file, the 16 KiB window of `src/main/` (game code) or
-   `src/lib/` (libraries) or `src/libm/` (the math library; config/us/layout.tsv) its address falls in (`tools/todo.py` names it), in address order, with the declarations it needs;
+1. puts each EXACT function into its source file, the 16 KiB window of `src/game/` (game code) or
+   `src/sdk/` (libraries) or `src/libm/` (the math library; config/us/layout.tsv) its address falls in (`tools/todo.py` names it), in address order, with the declarations it needs;
 2. runs `python3 tools/verify.py`: it must print `MATCH ... with N functions from C`. A function
    that broke it goes back to `nonmatching/`;
 3. runs `python3 tools/version_check.py`, `python3 tools/progress.py`, the tests and

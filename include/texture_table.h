@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x14-byte texture table an AnimRecord keeps nelem of (ReadTextureTable reads them; GetTextureRegisterBits
-// and SendTextureRegisters, src/main/anim_record.cpp, take one as the first parameter): flags, two counts,
+// and SendTextureRegisters, src/game/anim_record.cpp, take one as the first parameter): flags, two counts,
 // the record it belongs to, then the entries (first image records) and cells (second image records). DrawTitleElement hands one on. Written for this project from what
 // retail's code does (build/swarm/st3/groups.tsv, g2800).
 #ifndef TEXTURE_TABLE_H

@@ -6,7 +6,7 @@
 // methods text is measured and drawn with; of those it defines only the clip rectangle's (Begin
 // sets it, End puts the full screen back). Font adds the font's images and glyph table and
 // defines the rest. GCC 2.95 puts a class's vtable pointer after its own fields, so FontBase's is
-// at 0x4C and Font's fields follow it. src/main/font.cpp defines the methods, so the compiler
+// at 0x4C and Font's fields follow it. src/game/font.cpp defines the methods, so the compiler
 // writes both vtables there: Font's, then FontBase's (0x24A220, g_fontMethods, and 0x58 bytes
 // on), FontBase's abstract slots holding the runtime's pure-virtual handler (HandleAbstractCall).
 #ifndef FONT_H

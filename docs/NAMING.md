@@ -22,7 +22,7 @@ whose only role is its value). Name one when its role turns up, and take its row
 
 | File | What it is |
 | --- | --- |
-| `config/names/` | the tables: one row per named symbol, with the symbol, its name, and the evidence for the name. A function's row is in the table of the source file that holds it (`config/names/main/value.tsv` for `src/main/value.cpp`), a global's in `config/names/data.tsv` |
+| `config/names/` | the tables: one row per named symbol, with the symbol, its name, and the evidence for the name. A function's row is in the table of the source file that holds it (`config/names/game/value.tsv` for `src/game/value.cpp`), a global's in `config/names/data.tsv` |
 | `include/names.h` | generated from the tables by `tools/names.py header`: `#define RegisterButtonCodes func_0016F588` for each row |
 | `tools/names.py` | `header` writes `names.h`, moves each row to its table and sorts each table; `check` checks the rules, each row's table, and that `names.h` agrees with the tables; `apply` writes the readable names in declarations and definitions |
 | `tools/symbols.py` | the shared helper: a name to its address name and back, for the tools that read source text |
@@ -44,7 +44,7 @@ address on purpose stay as they are. File names (`src/versions/eu/.../func_00142
 
 The functions only PAL has (`func_eu_XXXXXXXX`, docs/VERSIONS.md) are named the same way. Their
 row is in the table of the shared file their own definition under `src/versions/eu/` is built in
-(`func_eu_0015DF58`, defined in `src/versions/eu/main/font/`, in `config/names/main/font.tsv`), or,
+(`func_eu_0015DF58`, defined in `src/versions/eu/game/font/`, in `config/names/game/font.tsv`), or,
 for one with no definition of its own, in the table of the file that holds the closest function
 before it that both versions have. `check` requires the symbol to be a row of `config/eu/map.tsv`
 without a US name, and the name follows every other rule (one symbol per name, no Hungarian

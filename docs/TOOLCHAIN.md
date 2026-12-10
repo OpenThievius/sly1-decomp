@@ -88,10 +88,10 @@ Some files therefore have their own row with `-mvu0-use-vf0-vf30`:
 
 | File | Why |
 |---|---|
-| src/main/world_listed_object.cpp | func_0013AD80's frame loop matches retail only at a threshold of 87 to 94. Nothing else in the file changes with the range. |
-| src/main/path_follower_helpers.cpp | Split out on 2026-11-12 for func_001D9488 (retail only at a threshold of 94 to 96). It sat between two files whose functions need thresholds of 79 to 83 and 79 to 88. |
-| src/main/curve_segment.cpp | Split from placed_object.cpp for func_00130C58. |
-| src/main/font.cpp | Since 2026-12-05. The font classes' methods are real virtual functions, and the compiler writes both of the file's vtables (include/font.h). A virtual call keeps the vtable entry's address in a register of its own: one insn per call more than the explicit-table form it replaced. That puts DrawAlignedText's draw loop at 80 insns, and retail hoists the loop's constant 2, which needs a threshold of 80 or more. func_0015C638 needs 86 or more and func_0015E318 83 or more, so the whole file is retail's from vf22 to vf30. DrawAlignedText and DrawFontString no longer need locals standing in for their constants. |
+| src/game/world_listed_object.cpp | func_0013AD80's frame loop matches retail only at a threshold of 87 to 94. Nothing else in the file changes with the range. |
+| src/game/path_follower_helpers.cpp | Split out on 2026-11-12 for func_001D9488 (retail only at a threshold of 94 to 96). It sat between two files whose functions need thresholds of 79 to 83 and 79 to 88. |
+| src/game/curve_segment.cpp | Split from placed_object.cpp for func_00130C58. |
+| src/game/font.cpp | Since 2026-12-05. The font classes' methods are real virtual functions, and the compiler writes both of the file's vtables (include/font.h). A virtual call keeps the vtable entry's address in a register of its own: one insn per call more than the explicit-table form it replaced. That puts DrawAlignedText's draw loop at 80 insns, and retail hoists the loop's constant 2, which needs a threshold of 80 or more. func_0015C638 needs 86 or more and func_0015E318 83 or more, so the whole file is retail's from vf22 to vf30. DrawAlignedText and DrawFontString no longer need locals standing in for their constants. |
 
 The threshold work is in docs/toolchain/loops.md, "A threshold of 94" and
 "The splits on the threshold".
@@ -197,7 +197,7 @@ settings different from the row shared by the six mpeg files (`-O2 -G0
 
 ### Method
 
-- Each setting compiled all of src/lib/mpeg_decoder.cpp, using a scratch copy
+- Each setting compiled all of src/sdk/mpeg_decoder.cpp, using a scratch copy
   with the near miss in place of its INCLUDE_ASM. The other five files were
   compiled unchanged. Every function was scored against retail.
 - Counting differing words by position inflates a one-instruction shift. So

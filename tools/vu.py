@@ -2884,7 +2884,7 @@ class Programs:
 
     @classmethod
     def source(cls, path, version="us", defines=None):
-        """Assembles a section source (src/clean/vu/section.vsm or a stand-in of the same shape)."""
+        """Assembles a section source (src/vu/section.vsm or a stand-in of the same shape)."""
         path = Path(path)
         syms = version_defines(version)
         syms.update(defines or {})
@@ -3995,7 +3995,7 @@ def main(argv=None):
     p.add_argument("--gas", help="also write a GNU as source of the section and its symbols")
     p.add_argument("--symbols", help="also write the symbols (name, value, kind)")
     p = sub.add_parser("scenarios", help="run retail's programs on the scenarios' inputs (and ours, compared)")
-    p.add_argument("--source", help="also run the section source's programs (src/clean/vu/section.vsm) and "
+    p.add_argument("--source", help="also run the section source's programs (src/vu/section.vsm) and "
                    "compare each run with retail's")
     p.add_argument("--version", default="us")
     p.add_argument("-D", dest="defines", action="append", default=[], metavar="NAME=EXPR",

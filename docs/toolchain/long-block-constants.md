@@ -13,7 +13,7 @@ order type (+0), flags (+4), getter (+0xC), f10 (+0x10), putter (+0x14), offset 
 (+0x1C), then the default value (+8) last, with `p++;` after it. The 29 entries with flags
 0x401, which read and call the same function, set both fields in one assignment,
 `p->getter = p->f10 = (s32)Function;`. Nothing else: no helper, no macro, no merged integer.
-EXACT on US and PAL (src/main/object_host_functions.cpp).
+EXACT on US and PAL (src/game/object_host_functions.cpp).
 
 **Why inline helpers could not match.** A helper's constant arguments are all set at the start
 of the entry, in parameter order, and the stores follow; a statement sets its constant just
@@ -482,7 +482,7 @@ copies into a1 against one into a0, so a1. That gave retail's size and took the 
 
 ### Pass 0 takes no new saved register: a variable split off to lower a priority (func_0020CAF8)
 
-Measured 2026-11-10 on the MPEG macroblock prediction (src/lib/mpeg_macroblock.cpp,
+Measured 2026-11-10 on the MPEG macroblock prediction (src/sdk/mpeg_macroblock.cpp,
 2.9-ee-991111; nonmatching/func_0020CAF8.cpp; an emulation of the pass below on the `.greg` and
 `.lreg` dumps reproduced our allocation exactly). global.c's find_reg tries each
 allocno in two passes. Pass 0 skips every register not yet in `regs_used_so_far` (the

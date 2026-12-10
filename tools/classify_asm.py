@@ -169,7 +169,7 @@ def game_tail_jump(addr, lines, key="us"):
     """Why a game-code function that ends in a tail jump is original assembly, or None: SN GCC
     2.95.3, which builds the game, never turns a call into a jump (Sony's 2.9-ee, which builds
     the libraries, does)."""
-    if addr >= todo.code_range_of(addr, key)[3] or todo.code_range_of(addr, key)[5] != "src/main":
+    if addr >= todo.code_range_of(addr, key)[3] or todo.code_range_of(addr, key)[5] != "src/game":
         return None
     ins = [line.split() for line in lines if line.split() and not line.startswith(("jlabel", ".L"))]
     while ins and ins[-1][0] == "nop":

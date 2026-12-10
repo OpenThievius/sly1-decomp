@@ -152,7 +152,7 @@ def signatures_ex(text, types=None):
 
 
 def source_files():
-    for sub in ("main", "lib", "libm", "versions"):
+    for sub in ("game", "sdk", "libm", "versions"):
         yield from sorted((ROOT / "src" / sub).rglob("*.cpp"))
         yield from sorted((ROOT / "src" / sub).rglob("*.c"))
 

@@ -84,7 +84,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/entry.cpp"
+    "source_path": "src/game/entry.cpp"
    }
   },
   {
@@ -2134,7 +2134,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/object_host_functions.cpp"
+    "source_path": "src/game/object_host_functions.cpp"
    }
   },
   {
@@ -3524,7 +3524,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/script_builtins.cpp"
+    "source_path": "src/game/script_builtins.cpp"
    }
   },
   {
@@ -3994,7 +3994,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/script_machine.cpp"
+    "source_path": "src/game/script_machine.cpp"
    }
   },
   {
@@ -4440,7 +4440,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/value.cpp"
+    "source_path": "src/game/value.cpp"
    }
   },
   {
@@ -4827,7 +4827,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/value_pools.cpp"
+    "source_path": "src/game/value_pools.cpp"
    }
   },
   {
@@ -5539,7 +5539,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/iop_commands.cpp"
+    "source_path": "src/game/iop_commands.cpp"
    }
   },
   {
@@ -6639,7 +6639,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/pose_source.cpp"
+    "source_path": "src/game/pose_source.cpp"
    }
   },
   {
@@ -9685,7 +9685,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/placed_object.cpp"
+    "source_path": "src/game/placed_object.cpp"
    }
   },
   {
@@ -9785,7 +9785,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/curve_segment.cpp"
+    "source_path": "src/game/curve_segment.cpp"
    }
   },
   {
@@ -10252,7 +10252,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/binocucom.cpp"
+    "source_path": "src/game/binocucom.cpp"
    }
   },
   {
@@ -10609,7 +10609,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/buffered_stream.cpp"
+    "source_path": "src/game/buffered_stream.cpp"
    }
   },
   {
@@ -10759,7 +10759,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world_contacts.cpp"
+    "source_path": "src/game/world_contacts.cpp"
    }
   },
   {
@@ -10868,7 +10868,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/blend_animation.cpp"
+    "source_path": "src/game/blend_animation.cpp"
    }
   },
   {
@@ -11088,7 +11088,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world_listed_object.cpp"
+    "source_path": "src/game/world_listed_object.cpp"
    }
   },
   {
@@ -11268,7 +11268,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/child_group_object.cpp"
+    "source_path": "src/game/child_group_object.cpp"
    }
   },
   {
@@ -11387,7 +11387,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/ring_buffer.cpp"
+    "source_path": "src/game/ring_buffer.cpp"
    }
   },
   {
@@ -12266,7 +12266,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/zone_collider.cpp"
+    "source_path": "src/game/zone_collider.cpp"
    }
   },
   {
@@ -12415,7 +12415,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/disc_access.cpp"
+    "source_path": "src/game/disc_access.cpp"
    }
   },
   {
@@ -12655,7 +12655,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/flagged_object.cpp"
+    "source_path": "src/game/flagged_object.cpp"
    }
   },
   {
@@ -12823,7 +12823,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/collider_span.cpp"
+    "source_path": "src/game/collider_span.cpp"
    }
   },
   {
@@ -12923,7 +12923,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/game_clock.cpp"
+    "source_path": "src/game/game_clock.cpp"
    }
   },
   {
@@ -13692,7 +13692,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/camera.cpp"
+    "source_path": "src/game/camera.cpp"
    }
   },
   {
@@ -14202,7 +14202,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/pickup.cpp"
+    "source_path": "src/game/pickup.cpp"
    }
   },
   {
@@ -14432,7 +14432,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/camera_controller.cpp"
+    "source_path": "src/game/camera_controller.cpp"
    }
   },
   {
@@ -14542,7 +14542,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/item_column.cpp"
+    "source_path": "src/game/item_column.cpp"
    }
   },
   {
@@ -14592,7 +14592,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/symmetric_solve.cpp"
+    "source_path": "src/game/symmetric_solve.cpp"
    }
   },
   {
@@ -14682,7 +14682,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/agent_registration.cpp"
+    "source_path": "src/game/agent_registration.cpp"
    }
   },
   {
@@ -14932,7 +14932,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/chicken_hunt.cpp"
+    "source_path": "src/game/chicken_hunt.cpp"
    }
   },
   {
@@ -15400,7 +15400,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/path_curve.cpp"
+    "source_path": "src/game/path_curve.cpp"
    }
   },
   {
@@ -16367,7 +16367,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/pooled_object.cpp"
+    "source_path": "src/game/pooled_object.cpp"
    }
   },
   {
@@ -16497,7 +16497,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/active_set_solver.cpp"
+    "source_path": "src/game/active_set_solver.cpp"
    }
   },
   {
@@ -17554,7 +17554,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/effect_spawner.cpp"
+    "source_path": "src/game/effect_spawner.cpp"
    }
   },
   {
@@ -17744,7 +17744,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/object_cycler.cpp"
+    "source_path": "src/game/object_cycler.cpp"
    }
   },
   {
@@ -18192,7 +18192,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/font.cpp"
+    "source_path": "src/game/font.cpp"
    }
   },
   {
@@ -18382,7 +18382,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/render_frame.cpp"
+    "source_path": "src/game/render_frame.cpp"
    }
   },
   {
@@ -19344,7 +19344,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/game_progress.cpp"
+    "source_path": "src/game/game_progress.cpp"
    }
   },
   {
@@ -19564,7 +19564,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/placed_object_model.cpp"
+    "source_path": "src/game/placed_object_model.cpp"
    }
   },
   {
@@ -19634,7 +19634,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/cone_guard.cpp"
+    "source_path": "src/game/cone_guard.cpp"
    }
   },
   {
@@ -19794,7 +19794,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/display.cpp"
+    "source_path": "src/game/display.cpp"
    }
   },
   {
@@ -20024,7 +20024,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/texture_upload.cpp"
+    "source_path": "src/game/texture_upload.cpp"
    }
   },
   {
@@ -20324,7 +20324,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/target_lists.cpp"
+    "source_path": "src/game/target_lists.cpp"
    }
   },
   {
@@ -20563,7 +20563,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/selection_menus.cpp"
+    "source_path": "src/game/selection_menus.cpp"
    }
   },
   {
@@ -20652,7 +20652,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/link_constraint.cpp"
+    "source_path": "src/game/link_constraint.cpp"
    }
   },
   {
@@ -20922,7 +20922,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/target_follower.cpp"
+    "source_path": "src/game/target_follower.cpp"
    }
   },
   {
@@ -21209,7 +21209,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/pad_input.cpp"
+    "source_path": "src/game/pad_input.cpp"
    }
   },
   {
@@ -21818,7 +21818,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player.cpp"
+    "source_path": "src/game/player.cpp"
    }
   },
   {
@@ -21918,7 +21918,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/target_arc.cpp"
+    "source_path": "src/game/target_arc.cpp"
    }
   },
   {
@@ -22258,7 +22258,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/clockwerk_boss.cpp"
+    "source_path": "src/game/clockwerk_boss.cpp"
    }
   },
   {
@@ -22548,7 +22548,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/entry_queue.cpp"
+    "source_path": "src/game/entry_queue.cpp"
    }
   },
   {
@@ -22758,7 +22758,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_state2.cpp"
+    "source_path": "src/game/player_state2.cpp"
    }
   },
   {
@@ -22868,7 +22868,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/colored_triangle_set.cpp"
+    "source_path": "src/game/colored_triangle_set.cpp"
    }
   },
   {
@@ -23108,7 +23108,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/mode_walker.cpp"
+    "source_path": "src/game/mode_walker.cpp"
    }
   },
   {
@@ -23188,7 +23188,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/path_speed_collider.cpp"
+    "source_path": "src/game/path_speed_collider.cpp"
    }
   },
   {
@@ -23947,7 +23947,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/base_object.cpp"
+    "source_path": "src/game/base_object.cpp"
    }
   },
   {
@@ -24107,7 +24107,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/main_loop.cpp"
+    "source_path": "src/game/main_loop.cpp"
    }
   },
   {
@@ -24357,7 +24357,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/collider_contact.cpp"
+    "source_path": "src/game/collider_contact.cpp"
    }
   },
   {
@@ -24792,7 +24792,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/matrix.cpp"
+    "source_path": "src/game/matrix.cpp"
    }
   },
   {
@@ -25022,7 +25022,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/muggshot_boss.cpp"
+    "source_path": "src/game/muggshot_boss.cpp"
    }
   },
   {
@@ -25499,7 +25499,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/memory_card.cpp"
+    "source_path": "src/game/memory_card.cpp"
    }
   },
   {
@@ -25728,7 +25728,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/heap.cpp"
+    "source_path": "src/game/heap.cpp"
    }
   },
   {
@@ -26267,7 +26267,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/movie_player.cpp"
+    "source_path": "src/game/movie_player.cpp"
    }
   },
   {
@@ -26827,7 +26827,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/point_graph.cpp"
+    "source_path": "src/game/point_graph.cpp"
    }
   },
   {
@@ -27196,7 +27196,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/switched_collider.cpp"
+    "source_path": "src/game/switched_collider.cpp"
    }
   },
   {
@@ -27485,7 +27485,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/pause_menu.cpp"
+    "source_path": "src/game/pause_menu.cpp"
    }
   },
   {
@@ -27845,7 +27845,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/swamp_skiff.cpp"
+    "source_path": "src/game/swamp_skiff.cpp"
    }
   },
   {
@@ -28725,7 +28725,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/object_gatherer.cpp"
+    "source_path": "src/game/object_gatherer.cpp"
    }
   },
   {
@@ -28915,7 +28915,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/group_marker.cpp"
+    "source_path": "src/game/group_marker.cpp"
    }
   },
   {
@@ -29913,7 +29913,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/effect.cpp"
+    "source_path": "src/game/effect.cpp"
    }
   },
   {
@@ -30823,7 +30823,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/pair_controller.cpp"
+    "source_path": "src/game/pair_controller.cpp"
    }
   },
   {
@@ -31283,7 +31283,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/object_pool.cpp"
+    "source_path": "src/game/object_pool.cpp"
    }
   },
   {
@@ -32171,7 +32171,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/screen_element.cpp"
+    "source_path": "src/game/screen_element.cpp"
    }
   },
   {
@@ -32701,7 +32701,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/timed_object.cpp"
+    "source_path": "src/game/timed_object.cpp"
    }
   },
   {
@@ -32961,7 +32961,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/range_record.cpp"
+    "source_path": "src/game/range_record.cpp"
    }
   },
   {
@@ -33529,7 +33529,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/anim_record.cpp"
+    "source_path": "src/game/anim_record.cpp"
    }
   },
   {
@@ -34086,7 +34086,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/state_walker.cpp"
+    "source_path": "src/game/state_walker.cpp"
    }
   },
   {
@@ -35131,7 +35131,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/collider.cpp"
+    "source_path": "src/game/collider.cpp"
    }
   },
   {
@@ -36009,7 +36009,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/sound_system.cpp"
+    "source_path": "src/game/sound_system.cpp"
    }
   },
   {
@@ -36248,7 +36248,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/object_properties.cpp"
+    "source_path": "src/game/object_properties.cpp"
    }
   },
   {
@@ -36318,7 +36318,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/trail_ribbon.cpp"
+    "source_path": "src/game/trail_ribbon.cpp"
    }
   },
   {
@@ -36518,7 +36518,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/hit_count_collider.cpp"
+    "source_path": "src/game/hit_count_collider.cpp"
    }
   },
   {
@@ -36878,7 +36878,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/turning_collider.cpp"
+    "source_path": "src/game/turning_collider.cpp"
    }
   },
   {
@@ -36998,7 +36998,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_aim.cpp"
+    "source_path": "src/game/player_aim.cpp"
    }
   },
   {
@@ -37947,7 +37947,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/agent.cpp"
+    "source_path": "src/game/agent.cpp"
    }
   },
   {
@@ -38107,7 +38107,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_link.cpp"
+    "source_path": "src/game/player_link.cpp"
    }
   },
   {
@@ -38337,7 +38337,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_target.cpp"
+    "source_path": "src/game/player_target.cpp"
    }
   },
   {
@@ -38437,7 +38437,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_path.cpp"
+    "source_path": "src/game/player_path.cpp"
    }
   },
   {
@@ -38587,7 +38587,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_mode.cpp"
+    "source_path": "src/game/player_mode.cpp"
    }
   },
   {
@@ -38887,7 +38887,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/player_request.cpp"
+    "source_path": "src/game/player_request.cpp"
    }
   },
   {
@@ -39196,7 +39196,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/path_follower.cpp"
+    "source_path": "src/game/path_follower.cpp"
    }
   },
   {
@@ -39276,7 +39276,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/path_follower_helpers.cpp"
+    "source_path": "src/game/path_follower_helpers.cpp"
    }
   },
   {
@@ -40304,7 +40304,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world.cpp"
+    "source_path": "src/game/world.cpp"
    }
   },
   {
@@ -40544,7 +40544,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/tint_blend_collider.cpp"
+    "source_path": "src/game/tint_blend_collider.cpp"
    }
   },
   {
@@ -40634,7 +40634,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/aim_spot.cpp"
+    "source_path": "src/game/aim_spot.cpp"
    }
   },
   {
@@ -40762,7 +40762,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/commentary_best_time.cpp"
+    "source_path": "src/game/commentary_best_time.cpp"
    }
   },
   {
@@ -41127,7 +41127,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/text_format.cpp"
+    "source_path": "src/game/text_format.cpp"
    }
   },
   {
@@ -41477,7 +41477,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/on_off_object.cpp"
+    "source_path": "src/game/on_off_object.cpp"
    }
   },
   {
@@ -41847,7 +41847,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/arc_element.cpp"
+    "source_path": "src/game/arc_element.cpp"
    }
   },
   {
@@ -43989,7 +43989,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/warp_menu.cpp"
+    "source_path": "src/game/warp_menu.cpp"
    }
   },
   {
@@ -44659,7 +44659,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/oscillator.cpp"
+    "source_path": "src/game/oscillator.cpp"
    }
   },
   {
@@ -44699,7 +44699,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/memory_compare.cpp"
+    "source_path": "src/sdk/memory_compare.cpp"
    }
   },
   {
@@ -44739,7 +44739,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/memory_copy.cpp"
+    "source_path": "src/sdk/memory_copy.cpp"
    }
   },
   {
@@ -44779,7 +44779,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/memory_move.cpp"
+    "source_path": "src/sdk/memory_move.cpp"
    }
   },
   {
@@ -44819,7 +44819,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/memory_set.cpp"
+    "source_path": "src/sdk/memory_set.cpp"
    }
   },
   {
@@ -44859,7 +44859,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/sort.cpp"
+    "source_path": "src/sdk/sort.cpp"
    }
   },
   {
@@ -44909,7 +44909,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/random.cpp"
+    "source_path": "src/sdk/random.cpp"
    }
   },
   {
@@ -44949,7 +44949,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/string_compare.cpp"
+    "source_path": "src/sdk/string_compare.cpp"
    }
   },
   {
@@ -44989,7 +44989,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/substring.cpp"
+    "source_path": "src/sdk/substring.cpp"
    }
   },
   {
@@ -45739,7 +45739,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/system_calls.cpp"
+    "source_path": "src/sdk/system_calls.cpp"
    }
   },
   {
@@ -45819,7 +45819,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/patch_installer_1.cpp"
+    "source_path": "src/sdk/patch_installer_1.cpp"
    }
   },
   {
@@ -45888,7 +45888,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/request_thread.cpp"
+    "source_path": "src/sdk/request_thread.cpp"
    }
   },
   {
@@ -45998,7 +45998,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/formatted_output.cpp"
+    "source_path": "src/sdk/formatted_output.cpp"
    }
   },
   {
@@ -46167,7 +46167,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/remote_call.cpp"
+    "source_path": "src/sdk/remote_call.cpp"
    }
   },
   {
@@ -46354,7 +46354,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/iop_file_client.cpp"
+    "source_path": "src/sdk/iop_file_client.cpp"
    }
   },
   {
@@ -46452,7 +46452,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/iop_module_loader.cpp"
+    "source_path": "src/sdk/iop_module_loader.cpp"
    }
   },
   {
@@ -46601,7 +46601,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/iop_reset.cpp"
+    "source_path": "src/sdk/iop_reset.cpp"
    }
   },
   {
@@ -46691,7 +46691,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/patch_installer_2.cpp"
+    "source_path": "src/sdk/patch_installer_2.cpp"
    }
   },
   {
@@ -46955,7 +46955,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/command_channel.cpp"
+    "source_path": "src/sdk/command_channel.cpp"
    }
   },
   {
@@ -47035,7 +47035,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/patch_installer_3.cpp"
+    "source_path": "src/sdk/patch_installer_3.cpp"
    }
   },
   {
@@ -47095,7 +47095,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/tlb.cpp"
+    "source_path": "src/sdk/tlb.cpp"
    }
   },
   {
@@ -47145,7 +47145,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/global_constructors.cpp"
+    "source_path": "src/sdk/global_constructors.cpp"
    }
   },
   {
@@ -47185,7 +47185,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/divide.c"
+    "source_path": "src/sdk/divide.c"
    }
   },
   {
@@ -47225,7 +47225,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/double_to_u64.c"
+    "source_path": "src/sdk/double_to_u64.c"
    }
   },
   {
@@ -47265,7 +47265,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/s64_to_double.c"
+    "source_path": "src/sdk/s64_to_double.c"
    }
   },
   {
@@ -47305,7 +47305,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/s64_to_float.c"
+    "source_path": "src/sdk/s64_to_float.c"
    }
   },
   {
@@ -47345,7 +47345,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/remainder.c"
+    "source_path": "src/sdk/remainder.c"
    }
   },
   {
@@ -47385,7 +47385,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/abstract_call.c"
+    "source_path": "src/sdk/abstract_call.c"
    }
   },
   {
@@ -47425,7 +47425,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/divide_unsigned.c"
+    "source_path": "src/sdk/divide_unsigned.c"
    }
   },
   {
@@ -47465,7 +47465,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/remainder_unsigned.c"
+    "source_path": "src/sdk/remainder_unsigned.c"
    }
   },
   {
@@ -47635,7 +47635,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/soft_float.c"
+    "source_path": "src/sdk/soft_float.c"
    }
   },
   {
@@ -47724,7 +47724,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/soft_float_single.c"
+    "source_path": "src/sdk/soft_float_single.c"
    }
   },
   {
@@ -47764,7 +47764,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/allocate.cpp"
+    "source_path": "src/sdk/allocate.cpp"
    }
   },
   {
@@ -48034,7 +48034,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/throw.c"
+    "source_path": "src/sdk/throw.c"
    }
   },
   {
@@ -48074,7 +48074,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/multiply.c"
+    "source_path": "src/sdk/multiply.c"
    }
   },
   {
@@ -48354,7 +48354,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/exception.cpp"
+    "source_path": "src/sdk/exception.cpp"
    }
   },
   {
@@ -48524,7 +48524,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/unwind.c"
+    "source_path": "src/sdk/unwind.c"
    }
   },
   {
@@ -48614,7 +48614,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/new_handler.cpp"
+    "source_path": "src/sdk/new_handler.cpp"
    }
   },
   {
@@ -48914,7 +48914,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/type_info.cpp"
+    "source_path": "src/sdk/type_info.cpp"
    }
   },
   {
@@ -49354,7 +49354,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/type_info_kinds.cpp"
+    "source_path": "src/sdk/type_info_kinds.cpp"
    }
   },
   {
@@ -49394,7 +49394,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/abort.c"
+    "source_path": "src/sdk/abort.c"
    }
   },
   {
@@ -49434,7 +49434,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/errno.c"
+    "source_path": "src/sdk/errno.c"
    }
   },
   {
@@ -49512,7 +49512,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/signal.c"
+    "source_path": "src/sdk/signal.c"
    }
   },
   {
@@ -49562,7 +49562,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/signal_calls.c"
+    "source_path": "src/sdk/signal_calls.c"
    }
   },
   {
@@ -49602,7 +49602,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/strncpy.c"
+    "source_path": "src/sdk/strncpy.c"
    }
   },
   {
@@ -49791,7 +49791,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/graph.c"
+    "source_path": "src/sdk/graph.c"
    }
   },
   {
@@ -49918,7 +49918,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/dma.c"
+    "source_path": "src/sdk/dma.c"
    }
   },
   {
@@ -50204,7 +50204,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/cdvd.c"
+    "source_path": "src/sdk/cdvd.c"
    }
   },
   {
@@ -50489,7 +50489,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/pad.c"
+    "source_path": "src/sdk/pad.c"
    }
   },
   {
@@ -52034,7 +52034,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/memory_card_client.cpp"
+    "source_path": "src/sdk/memory_card_client.cpp"
    }
   },
   {
@@ -52143,7 +52143,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/mpeg_demultiplexer.cpp"
+    "source_path": "src/sdk/mpeg_demultiplexer.cpp"
    }
   },
   {
@@ -52590,7 +52590,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/mpeg_decoder.cpp"
+    "source_path": "src/sdk/mpeg_decoder.cpp"
    }
   },
   {
@@ -52660,7 +52660,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/mpeg_macroblock.cpp"
+    "source_path": "src/sdk/mpeg_macroblock.cpp"
    }
   },
   {
@@ -52870,7 +52870,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/mpeg_motion_compensation.cpp"
+    "source_path": "src/sdk/mpeg_motion_compensation.cpp"
    }
   },
   {
@@ -53380,7 +53380,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/mpeg_ipu_decode.cpp"
+    "source_path": "src/sdk/mpeg_ipu_decode.cpp"
    }
   },
   {
@@ -53480,7 +53480,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/mpeg_bit_reader.cpp"
+    "source_path": "src/sdk/mpeg_bit_reader.cpp"
    }
   },
   {
@@ -53560,7 +53560,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/ipu_transfer.cpp"
+    "source_path": "src/sdk/ipu_transfer.cpp"
    }
   },
   {
@@ -53610,7 +53610,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/ipu_reset.cpp"
+    "source_path": "src/sdk/ipu_reset.cpp"
    }
   },
   {
@@ -53660,7 +53660,7 @@
     "progress_categories": [
      "lib"
     ],
-    "source_path": "src/lib/frame_info_registration.cpp"
+    "source_path": "src/sdk/frame_info_registration.cpp"
    }
   },
   {

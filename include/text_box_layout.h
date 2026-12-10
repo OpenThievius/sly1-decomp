@@ -3,7 +3,7 @@
 // drawBox, which takes its first four words as the rectangle): the rectangle, the text's color and
 // where the text sits in the rectangle on each axis. Other files fill it through setters they call
 // and never inline. With `#pragma interface`, the one file that names this header in
-// `#pragma implementation` (src/main/binocucom.cpp) writes them out, after its static
+// `#pragma implementation` (src/game/binocucom.cpp) writes them out, after its static
 // initializer; every other file refers to them by name.
 //
 // PAL's layout is a word longer: the word at 0x14 holds a record of the text's lines (its

@@ -4,7 +4,7 @@
 // world's active follower and starts that mode's blend animation), it shows its power meter
 // (ShowClockwerkBossBar), turns its head to the jetpack (its look blend) and plays a hit animation
 // when a shot hits the object the script sets (weakPoint) [inference: the spot Carmelita marks]. Written for this project from what retail's code does
-// (config/us/classes.tsv; src/main/clockwerk_boss.cpp).
+// (config/us/classes.tsv; src/game/clockwerk_boss.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.

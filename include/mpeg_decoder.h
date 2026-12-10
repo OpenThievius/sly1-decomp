@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's decoder (src/lib/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the
+// The MPEG library's decoder (src/sdk/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the
 // game's code calls it by, and the decoder state that handle keeps at +0x40. The fields are the
 // ones the library's functions read; the state's first words are also the table of callbacks
 // (SetMpegCallback sets one, RunMpegCallback runs one), and its last pointer leads back to the
@@ -104,7 +104,7 @@ struct MpegPositionQuery : MpegMessage {
 s32 RunMpegCallback(MpegHandle* p, MpegMessage* message);
 s32 RunMpegStallCallback(MpegHandle* q);
 
-// A packet the demultiplexer hands to its stream's handler (src/lib/mpeg_demultiplexer.cpp): what
+// A packet the demultiplexer hands to its stream's handler (src/sdk/mpeg_demultiplexer.cpp): what
 // kind of event it is, where the packet and its payload start in the ring buffer, the payload's
 // size and the packet's two time stamps.
 enum MpegStreamEvent { MPEG_STREAM_PACKET = 6 };

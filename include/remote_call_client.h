@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A client of a service on the IOP, reached through the remote calls of src/lib/remote_call.cpp:
+// A client of a service on the IOP, reached through the remote calls of src/sdk/remote_call.cpp:
 // BindRemoteService binds it to a service id and CallRemoteService sends its requests. Each
 // library keeps one for every service it uses (the disc, pad, memory card, file and module
 // loader clients). Written for this project from retail's code.
@@ -36,7 +36,7 @@ typedef struct RemoteCallClient {
     s32 server;                      // 0x24: the service's record on the IOP, 0 until bound
 } RemoteCallClient;
 
-// src/lib/remote_call.cpp defines them, with C linkage; every client library declares them here.
+// src/sdk/remote_call.cpp defines them, with C linkage; every client library declares them here.
 #ifdef __cplusplus
 extern "C" {
 #endif

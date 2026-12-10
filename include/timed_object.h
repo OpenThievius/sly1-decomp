@@ -4,7 +4,7 @@
 // state), and the three classes under it: 0x31 (g_timedGroupClass, 0xB10 bytes: a group of child
 // objects), 0x32 (g_sequencedObjectClass, 0x5F0 bytes) and 0x33 (g_blinkObjectClass, 0x620 bytes: three frame
 // ranges and a blink). Written for this project from what retail's code does
-// (config/us/classes.tsv; src/main/timed_object.cpp).
+// (config/us/classes.tsv; src/game/timed_object.cpp).
 //
 // Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.

@@ -23,7 +23,7 @@ prints MATCH.
 
 Generators:
 
-head-test     func_0020BB18 (AllocatePictureBuffers, src/lib/mpeg_decoder.cpp): a test at the
+head-test     func_0020BB18 (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp): a test at the
               head of the body, after the early return and before the picture stores, that only
               combine can fold and whose condition reads one of the plane pointers before its
               assignment (docs/toolchain/sched1.md, "A block whose first cycle holds one insn").
@@ -61,7 +61,7 @@ def guard(start, text):
 # head-test: func_0020BB18
 
 
-BB18_FILE = "src/lib/mpeg_decoder.cpp"
+BB18_FILE = "src/sdk/mpeg_decoder.cpp"
 BB18_FUNC = "func_0020BB18"
 STORES = "    handle->pictureWidth = w;\n    handle->pictureHeight = h;\n"
 DECL_AFTER = "    s32 rows;\n"

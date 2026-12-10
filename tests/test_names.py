@@ -50,10 +50,10 @@ class NamesTest(unittest.TestCase):
 class TablesTest(unittest.TestCase):
     """Each function's row is in its source file's table, each global's in data.tsv."""
 
-    FILES = [(0x16F000, 0x170000, "src/main/button.cpp"), (0x204F68, 0x205000, "src/libm/sqrt.c")]
+    FILES = [(0x16F000, 0x170000, "src/game/button.cpp"), (0x204F68, 0x205000, "src/libm/sqrt.c")]
 
     def test_each_row_goes_to_its_files_table(self):
-        self.assertEqual(names.table_for("func_0016F588", self.FILES), "config/names/main/button.tsv")
+        self.assertEqual(names.table_for("func_0016F588", self.FILES), "config/names/game/button.tsv")
         self.assertEqual(names.table_for("func_00204F68", self.FILES), "config/names/libm/sqrt.tsv")
         self.assertEqual(names.table_for("D_00262DFC", self.FILES), "config/names/data.tsv")
         self.assertEqual(names.table_for("func_00100000", self.FILES), "config/names/other.tsv")
@@ -61,21 +61,21 @@ class TablesTest(unittest.TestCase):
     def test_tables_are_sorted_and_a_misplaced_row_is_reported(self):
         rows = [row("func_0016F588", "RegisterButtonCodes"), row("func_0016F188", "AddButtonCode", line=3)]
         texts = names.table_texts(rows, self.FILES)
-        self.assertEqual(list(texts), ["config/names/main/button.tsv"])
-        self.assertLess(texts["config/names/main/button.tsv"].index("AddButtonCode"),
-                        texts["config/names/main/button.tsv"].index("RegisterButtonCodes"))
-        placed = [dict(r, table="config/names/main/button.tsv") for r in rows]
+        self.assertEqual(list(texts), ["config/names/game/button.tsv"])
+        self.assertLess(texts["config/names/game/button.tsv"].index("AddButtonCode"),
+                        texts["config/names/game/button.tsv"].index("RegisterButtonCodes"))
+        placed = [dict(r, table="config/names/game/button.tsv") for r in rows]
         self.assertEqual(names.problems(placed, FUNCS, files=self.FILES), [])
         errs = names.problems([dict(rows[0], table="config/names/data.tsv")], FUNCS, files=self.FILES)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("belongs in config/names/main/button.tsv", errs[0])
+        self.assertIn("belongs in config/names/game/button.tsv", errs[0])
 
 
 class OwnFunctionsTest(unittest.TestCase):
     """A function only PAL has (func_eu_XXXXXXXX) is named like any other, in its shared file's table."""
 
     FILES = TablesTest.FILES
-    OWN = {"func_eu_0016F600": "config/names/main/button.tsv"}
+    OWN = {"func_eu_0016F600": "config/names/game/button.tsv"}
 
     def test_a_pal_only_function_takes_a_row_and_a_macro(self):
         rows = [row("func_eu_0016F600", "ReadWideButtonCode")]
@@ -90,16 +90,16 @@ class OwnFunctionsTest(unittest.TestCase):
         self.assertTrue(any("not an address name" in e for e in errs), errs)
 
     def test_its_row_goes_to_its_shared_files_table(self):
-        self.assertEqual(names.table_for("func_eu_0016F600", self.FILES, self.OWN), "config/names/main/button.tsv")
+        self.assertEqual(names.table_for("func_eu_0016F600", self.FILES, self.OWN), "config/names/game/button.tsv")
         self.assertEqual(names.table_for("func_eu_0016F700", self.FILES, self.OWN), "config/names/other.tsv")
         rows = [dict(row("func_eu_0016F600", "ReadWideButtonCode"), table="config/names/data.tsv")]
         errs = names.problems(rows, FUNCS | {"func_eu_0016F600"}, files=self.FILES, own=self.OWN)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("belongs in config/names/main/button.tsv", errs[0])
+        self.assertIn("belongs in config/names/game/button.tsv", errs[0])
 
     def test_the_committed_pal_only_functions_have_tables(self):
         own = names.own_tables(names.proved_files())
-        self.assertEqual(own.get("func_eu_0015DF58"), "config/names/main/font.tsv")
+        self.assertEqual(own.get("func_eu_0015DF58"), "config/names/game/font.tsv")
         self.assertTrue(all(t.startswith("config/names/") and t != "config/names/other.tsv" for t in own.values()))
 
 

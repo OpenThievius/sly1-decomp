@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's built-in functions (src/main/script_builtins.cpp): their shared signature, the
+// The script machine's built-in functions (src/game/script_builtins.cpp): their shared signature, the
 // record of their table, the host function a tag 0x21 value points to, and the scope every
 // evaluation runs in. Written for this project from what retail's code does
 // (build/swarm/v2/NOTES.md); the value itself is ScriptValue (script_value.h).

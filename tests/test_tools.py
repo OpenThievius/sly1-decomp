@@ -144,7 +144,7 @@ class VersionsTest(unittest.TestCase):
 
     def test_sources_take_c_files(self):
         found = versions.sources()
-        self.assertIn(versions.ROOT / "src" / "lib" / "throw.c", found)
+        self.assertIn(versions.ROOT / "src" / "sdk" / "throw.c", found)
         self.assertTrue(all(p.suffix in (".cpp", ".c") for p in found))
 
     def test_static_inline_helpers_are_not_functions(self):
@@ -254,30 +254,30 @@ class VersionSourceTest(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("void func_eu_00100030(void)\n{\n}"))
 
     def test_a_version_file_names_its_version_and_shared_file(self):
-        path = versions.ROOT / "src" / "versions" / "eu" / "main" / "00140000" / "func_00142F10.cpp"
+        path = versions.ROOT / "src" / "versions" / "eu" / "game" / "00140000" / "func_00142F10.cpp"
         self.assertEqual(version_src.version_of(path),
-                         ("eu", versions.ROOT / "src" / "main" / "00140000.cpp"))
-        self.assertIsNone(version_src.version_of(versions.ROOT / "src" / "main" / "00140000.cpp"))
+                         ("eu", versions.ROOT / "src" / "game" / "00140000.cpp"))
+        self.assertIsNone(version_src.version_of(versions.ROOT / "src" / "game" / "00140000.cpp"))
 
     def test_the_shared_sources_leave_the_versions_out(self):
         self.assertFalse(any("versions" in p.parts for p in versions.sources()))
 
     def test_a_file_only_the_version_links_is_no_definition_of_a_shared_file(self):
-        path = version_src.VERSIONS / "eu" / version_src.ONLY / "lib" / "system_configuration.c"
+        path = version_src.VERSIONS / "eu" / version_src.ONLY / "sdk" / "system_configuration.c"
         self.assertIsNone(version_src.version_of(path))
         self.assertEqual(version_src.only_of(path), "eu")
-        self.assertIsNone(version_src.only_of(versions.ROOT / "src" / "lib" / "pad.c"))
-        self.assertIsNone(version_src.only_of(version_src.VERSIONS / "eu" / "lib" / "pad" / "func_00100000.cpp"))
+        self.assertIsNone(version_src.only_of(versions.ROOT / "src" / "sdk" / "pad.c"))
+        self.assertIsNone(version_src.only_of(version_src.VERSIONS / "eu" / "sdk" / "pad" / "func_00100000.cpp"))
         only = version_src.VERSIONS / "eu" / version_src.ONLY
         self.assertFalse([p for p in version_src.overrides("eu").values() if only in p.parents])
 
     def test_each_section_of_a_file_only_the_version_links_is_named_by_its_start(self):
-        files = {"src/versions/eu/only/lib/x.c": {"text": 0x20A730, "end": 0x20A8B8, "rodata": 0x251270,
+        files = {"src/versions/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8, "rodata": 0x251270,
                                                  "data": 0x284638, "bss": None, "except": None}}
         with mock.patch.object(version_src, "only_files", lambda key: files):
             self.assertEqual(version_src.only_rows("eu"), [
-                ("D_eu_00251270", 0x251270, ".rodata", "src/versions/eu/only/lib/x.c"),
-                ("D_eu_00284638", 0x284638, ".data", "src/versions/eu/only/lib/x.c")])
+                ("D_eu_00251270", 0x251270, ".rodata", "src/versions/eu/only/sdk/x.c"),
+                ("D_eu_00284638", 0x284638, ".data", "src/versions/eu/only/sdk/x.c")])
 
     def only_problems(self, text, kinds, listed=True):
         """version_src.only_problems for one file only PAL links, in a scratch tree: `text` is the
@@ -285,12 +285,12 @@ class VersionSourceTest(unittest.TestCase):
         import classify_asm
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            source = root / "src" / "versions" / "eu" / "only" / "lib" / "x.c"
+            source = root / "src" / "versions" / "eu" / "only" / "sdk" / "x.c"
             source.parent.mkdir(parents=True)
             source.write_text(text)
             table = root / "files_only.tsv"
             table.write_text("file\ttext\tend\trodata\tdata\tbss\texcept\n"
-                             + ("src/versions/eu/only/lib/x.c\t00200000\t00200020\t-\t-\t-\t-\n" if listed else ""))
+                             + ("src/versions/eu/only/sdk/x.c\t00200000\t00200020\t-\t-\t-\t-\n" if listed else ""))
             funcs = [("func_00200000", 0x200000, 16, "code"), ("func_00200010", 0x200010, 8, "code"),
                      ("func_00200020", 0x200020, 8, "code")]
             with mock.patch.object(version_src, "ROOT", root), \
@@ -321,13 +321,13 @@ class VersionSourceTest(unittest.TestCase):
     def test_a_file_only_the_version_links_is_built_without_its_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            source = root / "src" / "versions" / "eu" / "only" / "lib" / "x.c"
+            source = root / "src" / "versions" / "eu" / "only" / "sdk" / "x.c"
             source.parent.mkdir(parents=True)
             source.write_text(self.WHOLE)
             with mock.patch.object(version_src, "ROOT", root), \
                     mock.patch.object(version_src, "VERSIONS", root / "src" / "versions"):
                 unit = version_src.only_unit(source, "eu")
-                self.assertEqual(unit, root / "build" / "eu" / "only" / "lib" / "x.c")
+                self.assertEqual(unit, root / "build" / "eu" / "only" / "sdk" / "x.c")
                 self.assertEqual(version_src.only_object(source, "eu"), unit.with_suffix(".o"))
                 text = unit.read_text()
         self.assertTrue(text.startswith("#define VERSION_EU 1\n"))
@@ -502,12 +502,12 @@ class OriginalAsmTableTest(unittest.TestCase):
 
 class ProgressCountTest(unittest.TestCase):
     def test_a_function_of_a_file_only_pal_links_is_counted_in_that_file(self):
-        files = {"src/versions/eu/only/lib/x.c": {"text": 0x20A730, "end": 0x20A8B8}}
+        files = {"src/versions/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8}}
         with mock.patch.object(version_src, "only_files", lambda key: files):
             unit = progress.unit_of("eu")
-        self.assertEqual(unit("func_0020A730", 0x20A730)[1], "src/versions/eu/only/lib/x.c")
-        self.assertEqual(unit("func_0020A870", 0x20A870)[1], "src/versions/eu/only/lib/x.c")
-        self.assertNotEqual(unit("func_0020A8B8", 0x20A8B8)[1], "src/versions/eu/only/lib/x.c")
+        self.assertEqual(unit("func_0020A730", 0x20A730)[1], "src/versions/eu/only/sdk/x.c")
+        self.assertEqual(unit("func_0020A870", 0x20A870)[1], "src/versions/eu/only/sdk/x.c")
+        self.assertNotEqual(unit("func_0020A8B8", 0x20A8B8)[1], "src/versions/eu/only/sdk/x.c")
 
     def test_original_assembly_counts_as_finished_but_not_as_exact_c(self):
         asm = progress.original_asm("us")
@@ -768,14 +768,14 @@ class DeclsTest(unittest.TestCase):
         import decls
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "src" / "main").mkdir(parents=True)
+            (root / "src" / "game").mkdir(parents=True)
             (root / "include").mkdir()
-            (root / "src" / "main" / "a.cpp").write_text(
+            (root / "src" / "game" / "a.cpp").write_text(
                 "void* func_00100000(s32 a)\n{\n    return 0;\n}\n"
                 "s32 func_00100008(s32 a)\n{\n    return a;\n}\n"
                 "u32 func_00100010(s32 a)\n{\n    return a;\n}\n"
                 "ScriptValue func_00100018(s32 a)\n{\n    return a;\n}\n")
-            (root / "src" / "main" / "b.cpp").write_text(
+            (root / "src" / "game" / "b.cpp").write_text(
                 "s32 func_00100000(s32 a);\nvoid* func_00100008(s32 a);\nu32 func_00100010(s32 a);\n"
                 "s32 func_00100018(s32 a);\n")
             (root / "include" / "c.h").write_text("typedef int s32;\ntypedef unsigned int u32;\ntypedef int Handle;\nHandle func_00100000(s32 a);\n")
@@ -788,33 +788,33 @@ class DeclsTest(unittest.TestCase):
                 decls.ROOT = old
         got = sorted((str(r[0]), r[2], r[3], r[4]) for r in rows)
         self.assertEqual(got, [("include/c.h", "func_00100000", "integer", "defined pointer"),
-                               ("src/main/b.cpp", "func_00100000", "integer", "defined pointer"),
-                               ("src/main/b.cpp", "func_00100008", "pointer", "defined integer")])
+                               ("src/game/b.cpp", "func_00100000", "integer", "defined pointer"),
+                               ("src/game/b.cpp", "func_00100008", "pointer", "defined integer")])
         self.assertEqual(stats["unclassified"], 1)     # the class returned by value is not compared
 
     def test_the_expected_table_applies_to_pointer_and_integer_rows(self):
         import decls
-        rows = [("src/main/a.cpp", 3, "func_00100000", "integer", "defined pointer"),
-                ("src/main/a.cpp", 9, "func_00100008", "pointer", "defined integer")]
-        left, known, stale = decls.split_expected(rows, {("func_00100000", "src/main/a.cpp", "integer"): "a script int"})
+        rows = [("src/game/a.cpp", 3, "func_00100000", "integer", "defined pointer"),
+                ("src/game/a.cpp", 9, "func_00100008", "pointer", "defined integer")]
+        left, known, stale = decls.split_expected(rows, {("func_00100000", "src/game/a.cpp", "integer"): "a script int"})
         self.assertEqual([r[2] for r in left], ["func_00100008"])
         self.assertEqual([r[2] for r in known], ["func_00100000"])
         self.assertEqual(stale, [])
 
     def test_expected_declarations_need_a_reason_and_must_not_go_stale(self):
         import decls
-        rows = [("src/main/a.cpp", 3, "func_00100000", "void", "defined value"),
-                ("src/main/b.cpp", 9, "func_00100008", "void", "defined value")]
-        expected = {("func_00100000", "src/main/a.cpp", "void"): "retail's callers need it",
-                    ("func_00100010", "src/main/c.cpp", "void"): "no longer reported"}
+        rows = [("src/game/a.cpp", 3, "func_00100000", "void", "defined value"),
+                ("src/game/b.cpp", 9, "func_00100008", "void", "defined value")]
+        expected = {("func_00100000", "src/game/a.cpp", "void"): "retail's callers need it",
+                    ("func_00100010", "src/game/c.cpp", "void"): "no longer reported"}
         left, known, stale = decls.split_expected(rows, expected)
         self.assertEqual([r[2] for r in left], ["func_00100008"])
         self.assertEqual([r[2] for r in known], ["func_00100000"])
-        self.assertEqual(stale, [("func_00100010", "src/main/c.cpp")])
+        self.assertEqual(stale, [("func_00100010", "src/game/c.cpp")])
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "t.tsv")
             with open(path, "w") as f:
-                f.write("function\tfile\tdeclared\treason\nfunc_00100000\tsrc/main/a.cpp\tvoid\t\n")
+                f.write("function\tfile\tdeclared\treason\nfunc_00100000\tsrc/game/a.cpp\tvoid\t\n")
             with self.assertRaises(SystemExit):
                 decls.read_expected(path)
 
@@ -936,9 +936,9 @@ class CompilerTagTest(unittest.TestCase):
     def test_the_library_files_name_sonys_compiler(self):
         import compile as cc
         # Sony's release, in its Windows build or (the toolchain's runtime) its Linux build.
-        for path in sorted((versions.ROOT / "src" / "lib").glob("*.cpp")):
+        for path in sorted((versions.ROOT / "src" / "sdk").glob("*.cpp")):
             self.assertIn(cc.row_for(path)[1], ("2.9-ee-991111", "2.9-ee-991111-01"), path.name)
-        self.assertEqual(cc.row_for(versions.ROOT / "src" / "main" / "00100000.cpp")[1], "2.95.3")
+        self.assertEqual(cc.row_for(versions.ROOT / "src" / "game" / "00100000.cpp")[1], "2.95.3")
 
 
 class NonmatchingTest(unittest.TestCase):
@@ -1164,12 +1164,12 @@ class WholeFileTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "config" / "us").mkdir(parents=True)
             (Path(d) / "config" / "us" / "files.tsv").write_text(
-                "file\ttext\tend\trodata\tdata\tbss\nsrc/main/value.cpp\t0011AE78\t0011C128\t002492F0\t0025C250\t-\n")
+                "file\ttext\tend\trodata\tdata\tbss\nsrc/game/value.cpp\t0011AE78\t0011C128\t002492F0\t0025C250\t-\n")
             old = todo.ROOT
             todo.ROOT = Path(d)
             try:
-                self.assertEqual(todo.whole_files()["src/main/value.cpp"]["bss"], None)
-                self.assertEqual(todo.source_of(0x11C0A8), "src/main/value.cpp")
+                self.assertEqual(todo.whole_files()["src/game/value.cpp"]["bss"], None)
+                self.assertEqual(todo.source_of(0x11C0A8), "src/game/value.cpp")
             finally:
                 todo.ROOT = old
 

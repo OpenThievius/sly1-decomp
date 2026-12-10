@@ -47,7 +47,7 @@ in the shared file's translation unit, in place of the shared definition, with t
 flags (`tools/version_src.py`): PAL never builds a function with options or a context its object
 did not have. The US build and `tools/todo.py` never see these files.
 
-    python3 tools/check.py src/versions/eu/main/game_clock/func_00142F10.cpp func_00142F10
+    python3 tools/check.py src/versions/eu/game/game_clock/func_00142F10.cpp func_00142F10
     python3 tools/version_check.py      # c_status.tsv notes these rows `version-specific`
 
 What makes PAL differ, from the first `differs` rows read one by one:
@@ -60,8 +60,8 @@ What makes PAL differ, from the first `differs` rows read one by one:
   Where that changes a function's type, not only its body, the shared file declares the type
   for both: a version's unit starts with `#define VERSION_EU 1`, so the declaration can read
   `#ifdef VERSION_EU` / `typedef u8 GlyphChar;` / `#else` / `typedef s8 ...` / `#endif`
-  (src/main/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
-  `MovieStream` (src/main/movie_player.cpp) is a word longer in PAL, which the static initializer
+  (src/game/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
+  `MovieStream` (src/game/movie_player.cpp) is a word longer in PAL, which the static initializer
   GCC generates for that file needs, having no definition of its own to replace. That is the
   macro's one use: it never selects code, which is PAL's own definition's job.
 - **Other calls and arguments.** A call to a function only PAL has, or one more argument.
@@ -82,8 +82,8 @@ the next one's alignment.
 
 ### PAL's own data
 
-The class descriptors (`D_00217380`, one row for the whole of src/main/class_descriptors.cpp) match
-through two tables of their own, `src/versions/eu/main/class_descriptors/`: `D_00218330`, whose slot 8
+The class descriptors (`D_00217380`, one row for the whole of src/game/class_descriptors.cpp) match
+through two tables of their own, `src/versions/eu/game/class_descriptors/`: `D_00218330`, whose slot 8
 holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetCaptionTextAndSize` is absent from
 PAL, as is `SetScreenElementText`, which the pairing already sends to the same function), and
 `D_002184C0`, whose slot 16 holds the generic `SetScreenElementMode` where US has
@@ -218,7 +218,7 @@ bytes are one of US's original-assembly functions (func_001F7738, US func_002017
 a second time) is classified as that by tools/classify_asm.py, as US's is.
 
     python3 tools/version_src.py todo      # the functions only PAL has, not yet defined: size, tags, file
-    python3 tools/check.py src/versions/eu/main/00134000/func_eu_001374E0.cpp func_eu_001374E0
+    python3 tools/check.py src/versions/eu/game/00134000/func_eu_001374E0.cpp func_eu_001374E0
 
 A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US.
 
@@ -253,7 +253,7 @@ version:
   disassembly, since PAL links no C. A file of PAL's own includes no labels from the disassembly:
   its data is its own C.
 
-PAL has one: `src/versions/eu/only/lib/system_configuration.c`, between libm's copy_sign.c and
+PAL has one: `src/versions/eu/only/sdk/system_configuration.c`, between libm's copy_sign.c and
 memory_card_client.cpp in every section, whose identification string reads `PsIIlibscf  2400`. Its
 `.text` (0x20A730 to 0x20A8B8) holds ReadRomVersion, IsRomVersionRegionT and GetSystemLanguage,
 then func_eu_0020A870, the leftover words (`insn; nop` pairs) of a function the linker stripped,
@@ -266,4 +266,4 @@ which the math library uses), not with the game's 2.95.3. Its three functions we
 memory_card_client.cpp's unit before (a function only PAL has after a `.c` file's last cannot be
 built in that file's unit), which left its data uncounted.
 
-    python3 tools/check.py src/versions/eu/only/lib/system_configuration.c ReadRomVersion IsRomVersionRegionT GetSystemLanguage
+    python3 tools/check.py src/versions/eu/only/sdk/system_configuration.c ReadRomVersion IsRomVersionRegionT GetSystemLanguage

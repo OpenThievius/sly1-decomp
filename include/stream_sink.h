@@ -4,8 +4,8 @@
 // the SIF; vptr at +0). Written for this project from what retail's code does
 // (config/us/tables.tsv, kinds.tsv).
 //
-// DrainRingBuffer (src/main/ring_buffer.cpp) calls the sink through its virtual methods, and
-// src/main/movie_player.cpp defines the two classes derived from it (IopRingSink and IpuDmaSink,
+// DrainRingBuffer (src/game/ring_buffer.cpp) calls the sink through its virtual methods, and
+// src/game/movie_player.cpp defines the two classes derived from it (IopRingSink and IpuDmaSink,
 // include/movie_player.h; their vtables and the Put/Idle methods are compiler-generated,
 // config/us/generated.tsv). One declaration for both files: the compiler's own table is used
 // everywhere, so the call is right with whatever layout the compiler gives it. On retail's

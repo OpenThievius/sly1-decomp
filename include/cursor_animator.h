@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Kind 0x21E3: cursor animators, objects that move a cursor (a frame index or a pair of
-// coordinates) over a record (src/main/anim_record.cpp and effect_spawner.cpp). Each is read from the
+// coordinates) over a record (src/game/anim_record.cpp and effect_spawner.cpp). Each is read from the
 // level stream by ReadAnimator: a type (1 to 8), an
 // object of GetAnimatorSize(type) bytes on the heap whose table GetAnimatorMethods(type) is stored at
 // +0 and the type at +8, then slot 0 with the 0x1C-byte block the stream holds. LoadScreenResources

@@ -2,7 +2,7 @@
 // Class 0x4C (descriptor g_countedColliderClass, 0x560 bytes), a counted collider: a part with collision
 // that counts its touches down and then goes away (TakeCountedColliderTouch sends its message,
 // lets go of its handle and removes it). Written for this project from what retail's code does
-// (config/us/classes.tsv; src/main/player_mode.cpp).
+// (config/us/classes.tsv; src/game/player_mode.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.

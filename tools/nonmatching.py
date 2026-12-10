@@ -11,7 +11,7 @@ instead of starting over. Nothing builds these files into the game.
 
 - nonmatching/func_XXXXXXXX.cpp: a US function, checked as tools/check.py checks it.
 - nonmatching/eu/FUNC.cpp: PAL's own definition (docs/VERSIONS.md), checked in the shared file
-  its header names (`--unit src/main/....cpp`).
+  its header names (`--unit src/game/....cpp`).
 
 Each file's second line is its verdict, written by `check`:
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's type information, its classes named as retail's type-name strings spell them
 // (docs/NAMING.md). The one file that says `#pragma implementation "typeinfo.h"`
-// (src/lib/type_info.cpp) writes out their inline members, vtables and type information.
+// (src/sdk/type_info.cpp) writes out their inline members, vtables and type information.
 // Written for this project from retail's code.
 #ifndef TYPEINFO_H
 #define TYPEINFO_H

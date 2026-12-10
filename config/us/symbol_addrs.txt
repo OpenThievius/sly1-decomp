@@ -58,20 +58,20 @@ D_0024B660 = 0x0024B660;
 // The end of a proved file's .rodata inside a coarse label: remainder_unsigned.c's table of
 // significant bits (D_0024EFB0) is followed by the next object's string at 0x24F0B0.
 D_0024F0B0 = 0x0024F0B0;
-// The start of src/lib/library_state.c's .rodata: the string "C" its state record points to at
+// The start of src/sdk/library_state.c's .rodata: the string "C" its state record points to at
 // +0x34, after the character class table (D_0024E879).
 D_0024E980 = 0x0024E980;
-// The end of src/lib/new_handler.cpp's .rodata (its type name "9bad_alloc"), where the next
+// The end of src/sdk/new_handler.cpp's .rodata (its type name "9bad_alloc"), where the next
 // object's string begins.
 D_0024F220 = 0x0024F220;
-// The end of src/lib/type_info.cpp's .rodata (its type name "9type_info"), where the next
+// The end of src/sdk/type_info.cpp's .rodata (its type name "9type_info"), where the next
 // object's string begins.
 D_0024F330 = 0x0024F330;
 // The start of the kernel library's identification string "PsIIlibkernl2430" (16 bytes, the
-// .data of the system call stubs' object src/lib/system_calls.cpp), inside the coarse label
+// .data of the system call stubs' object src/sdk/system_calls.cpp), inside the coarse label
 // D_0027696C; func_001F9790 reads its last four bytes.
 D_00276970 = 0x00276970;
-// The end of the 32 words D_006294C0 of src/lib/command_channel.cpp (func_001FA1E8 clears 32, and
+// The end of the 32 words D_006294C0 of src/sdk/command_channel.cpp (func_001FA1E8 clears 32, and
 // func_001FA1C0 reads them), inside splat's 0x1080-byte label: the 0x1000 bytes after them, which
 // no code reads, belong to that object or the next.
 D_00629540 = 0x00629540;
@@ -137,7 +137,7 @@ D_00250008 = 0x00250008;
 // The MPEG library's identification string, which no code reads, inside a coarse label
 // (D_0027AED0): the end of the demultiplexer's stream table and of its file's .data.
 D_0027AF70 = 0x0027AF70;
-// The pad library's file (src/lib/pad.c): its .data starts with its identification string
+// The pad library's file (src/sdk/pad.c): its .data starts with its identification string
 // inside the label of the CD library's last buffer (D_0027AE48), holds two tables of state
 // names and a word no code reads, and ends where the memory card library's string begins; its
 // .rodata ends with those tables' strings, which no code reads, before the math library's. Its
@@ -148,11 +148,11 @@ D_0027AE70 = 0x0027AE70;
 D_0027AE88 = 0x0027AE88;
 D_0027AEA8 = 0x0027AEA8;
 D_0027AEB4 = 0x0027AEB4;
-// The graphics library's identification string (src/lib/graph.c's .data), inside the label of
+// The graphics library's identification string (src/sdk/graph.c's .data), inside the label of
 // the VIF1 words before it, which no code reads.
 D_00279320 = 0x00279320;
-// The end of the DMA library's .data (src/lib/dma.c): its last settings (D_002793D8, 0x14
-// bytes) end at 0x2793EC; the CD library's .data (src/lib/cdvd.c) starts on 64 bytes, with its
+// The end of the DMA library's .data (src/sdk/dma.c): its last settings (D_002793D8, 0x14
+// bytes) end at 0x2793EC; the CD library's .data (src/sdk/cdvd.c) starts on 64 bytes, with its
 // identification string at 0x279400. The DMA library's .rodata (one message) is followed by the
 // CD library's: first six messages of functions the linker stripped, which no code reads.
 D_00279400 = 0x00279400;
@@ -168,14 +168,14 @@ D_0024F5E0 = 0x0024F5E0;
 D_002793F0 = 0x002793F0;
 // The end of the MPEG library's .data inside a coarse label (D_0027B068): its last table (16
 // words) ends at 0x27B0A8, then 8 zero bytes of padding to the IPU library's .data, which starts
-// on 16 with its identification string (src/lib/ipu_reset.cpp), which no code reads.
+// on 16 with its identification string (src/sdk/ipu_reset.cpp), which no code reads.
 D_0027B0A8 = 0x0027B0A8;
 D_0027B0B0 = 0x0027B0B0;
 // The end of the MPEG library's .rodata: its last message (D_00250528) ends at 0x25053B; the
 // zeros after it, to 0x250580, are the padding before .data.
 D_00250540 = 0x00250540;
-// The kernel library's objects from 0x1F84D8 (src/lib/iop_file_client.cpp, src/lib/iop_module_loader.cpp,
-// src/lib/iop_reset.cpp): the second "...." string (0x24EB80), read through D_002771D0 by the
+// The kernel library's objects from 0x1F84D8 (src/sdk/iop_file_client.cpp, src/sdk/iop_module_loader.cpp,
+// src/sdk/iop_reset.cpp): the second "...." string (0x24EB80), read through D_002771D0 by the
 // second object, and the string "all" (0x24EB88), which no code reads, inside splat's label
 // D_0024EB78; and the first object's last word, the pointer to its "...." (0x2771C8), inside
 // D_002771C4.

@@ -41,7 +41,7 @@
     __asm__(".section .rodata\n\t.include \"build/us/asm_func/" #LABEL ".s\"\n\t.previous")
 
 // The clean build (tools/build.py --clean, docs/CLEAN_BUILD.md) takes no code from the
-// disassembly: the functions that stay assembly are defined by src/clean/ instead, and the
+// disassembly: the functions that stay assembly are defined by src/asm/ instead, and the
 // linker's remnants, which nothing reaches, are left out.
 #ifdef SLY1_CLEAN
 #undef ASM_FUNC
