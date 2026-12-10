@@ -1,0 +1,210 @@
+; SPDX-License-Identifier: CC0-1.0
+;
+; The VU0 program (docs/VU_MICROCODE.md, "VU0"), a fragment of the image vu0_main (section.vsm
+; wraps it): loaded once at VU0 micro address 0 by the startup chain, which then starts it at 0.
+; The EE starts the other three entries with `vcallms` whose immediates are in its C
+; (include/vu0.h), so each entry stays at its address: 0x10, 0x60 and 0x168. None of them writes
+; VU0's data memory; each touches only the registers listed in its head comment, all of them
+; scratch for the EE.
+
+; Startup: nothing to prepare; the chain's MSCAL 0 just has to find an end.
+V0_startup:
+        nop[e]
+        nop
+
+; ---------------------------------------------------------------------------------------------
+; Particle step (0x10), one call per particle from FilterParticleVerticesVu0.
+;   in:  vf31..vf28  the rows of the particle system's matrix (vf28: the translation row)
+;        vf27.x      the time step
+;        vf24        the particle's velocity (w: its expiry time), vf23 its position
+;        vf26, vf25  the running minimum and maximum of the positions so far
+;   out: vf22.xyz    the velocity through the matrix (rows 0..2 by x, y, z, then row 3);
+;                    vf22.w = vf24.w
+;        vf21.xyz    position + vf22 * step; vf21.w = vf23.w
+;        vf26, vf25  widened by vf21 (xyz)
+;   Uses ACC only besides its outputs.
+; ---------------------------------------------------------------------------------------------
+.org 0x10
+V0_particleStep:
+        ; This entry's arithmetic AND its timing are fixed by the EE: FilterParticleVerticesVu0
+        ; stores $vf26 and $vf25 after its last `vcallms 0x10` without waiting for the program,
+        ; so which run's bounds it stores depends on the cycle each is written (that last run is
+        ; on the slot after the last particle, whose bounds the EE must not get). The bounds are
+        ; therefore written on the same cycles as retail's program writes them, and everything
+        ; else the EE can see afterwards (ACC, the flags) is left as retail leaves it. Only the
+        ; copies of the w fields are free.
+        mulax.xyz acc, vf31, vf24           | move.w vf22, vf24      ; the w fields go along
+        madday.xyz acc, vf30, vf24
+        maddaz.xyz acc, vf29, vf24          | move.w vf21, vf23
+        maddw.xyz vf22, vf28, vf0           ; + the translation row, times 1
+        mulx.xyz vf21, vf22, vf27
+        add.xyz vf21, vf21, vf23
+        mini.xyz vf26, vf26, vf21
+        max.xyz vf25, vf25, vf21
+        ; (the E bit only ever on an otherwise empty pair, as retail's programs have it)
+        nop[e]
+        nop
+
+; ---------------------------------------------------------------------------------------------
+; Point-light reach test (0x60), CollectLightsForSphere for a group of kind 1.
+;   in:  vf31        the sphere: center (xyz), radius (w)
+;        vi3         the group's first quadword in data memory; one per light:
+;                    (-position, range)
+;        vi4         the number of lights
+;   out: vi2         light k sets bit count-1-k when
+;                    |center - position|^2 < (range + radius)^2
+;                    (the EE reads only the low `count` bits; the ones above are left over)
+;   Uses vf1..vf4, vf11..vf14, vi3, vi4, vi8, vi11..vi14.
+;
+; Lights go four at a time: a pass takes the four sums of one group in vf11..vf14 while the next
+; group loads into vf1..vf4. The differences' sign flags are read (FMEQ against "only x
+; negative": 0 or 1) the cycle each arrives, at the top of the following pass, and shifted into
+; vi2 there; the first pass so shifts in four bits from before the call. The last group's
+; answers are read after the loop, and V0_pointLast shifts in only its real lights. Only the
+; lights' quadwords and the group after the last are read.
+; ---------------------------------------------------------------------------------------------
+.org 0x60
+V0_pointLightTest:
+        nop                                 | iaddiu vi8, vi0, 0x80
+        nop                                 | iaddi vi4, vi4, -4      ; lights after the first group
+        nop                                 | lqi.xyzw vf1, (vi3++)
+        nop                                 | lqi.xyzw vf2, (vi3++)
+        nop                                 | lqi.xyzw vf3, (vi3++)
+        nop                                 | lqi.xyzw vf4, (vi3++)
+V0_pointGroup:
+        ; d = center - position, s = range + radius; the last group's answers arrive
+        add.xyzw vf11, vf1, vf31            | fmeq vi11, vi8
+        add.xyzw vf12, vf2, vf31            | fmeq vi12, vi8
+        add.xyzw vf13, vf3, vf31            | fmeq vi13, vi8
+        add.xyzw vf14, vf4, vf31            | fmeq vi14, vi8
+        ; squares; the next group can be loaded now
+        mul.xyzw vf11, vf11, vf11           | lqi.xyzw vf1, (vi3++)
+        mul.xyzw vf12, vf12, vf12           | lqi.xyzw vf2, (vi3++)
+        mul.xyzw vf13, vf13, vf13           | lqi.xyzw vf3, (vi3++)
+        mul.xyzw vf14, vf14, vf14           | lqi.xyzw vf4, (vi3++)
+        ; dx^2 + dy^2, while the last group's answers go into the mask
+        addy.x vf11, vf11, vf11             | iadd vi2, vi2, vi2
+        addy.x vf12, vf12, vf12             | iadd vi2, vi2, vi11
+        addy.x vf13, vf13, vf13             | iadd vi2, vi2, vi2
+        addy.x vf14, vf14, vf14             | iadd vi2, vi2, vi12
+        ; ... + dz^2
+        addz.x vf11, vf11, vf11             | iadd vi2, vi2, vi2
+        addz.x vf12, vf12, vf12             | iadd vi2, vi2, vi13
+        addz.x vf13, vf13, vf13             | iadd vi2, vi2, vi2
+        addz.x vf14, vf14, vf14             | iadd vi2, vi2, vi14
+        ; - s^2: negative when the light reaches the sphere. Again while lights are left
+        ; (only branch opcodes retail's programs use: iblez out, b back; the exit repeats the
+        ; last two subtractions, which sit in the delay slots here)
+        subw.x vf11, vf11, vf11             | iblez vi4, V0_pointEnd
+        subw.x vf12, vf12, vf12             | iaddi vi4, vi4, -4
+        subw.x vf13, vf13, vf13             | b V0_pointGroup
+        subw.x vf14, vf14, vf14
+V0_pointEnd:
+        subw.x vf13, vf13, vf13
+        subw.x vf14, vf14, vf14
+        ; the last group's answers, each the cycle it arrives (the last stays)
+        nop                                 | fmeq vi11, vi8
+        nop                                 | fmeq vi12, vi8
+        nop                                 | fmeq vi13, vi8
+        nop                                 | b V0_pointLast
+        nop                                 | fmeq vi14, vi8
+
+; ---------------------------------------------------------------------------------------------
+; Volume-light touch test (0x168), CollectLightsForSphere for a group of kind 2.
+;   in:  vf31        the sphere: center (xyz), radius (w)
+;        vi3         the group's first quadword; six per light, one plane each:
+;                    (normal, distance)
+;        vi4         the number of lights
+;   out: vi2         light k sets bit count-1-k when normal . center + distance < radius
+;                    for all six planes (the EE reads only the low `count` bits)
+;   Uses vf1..vf6, vf11..vf16, vi3, vi4, vi8, vi10.
+;
+; One light per pass: its six planes are in vf1..vf6, their sums in vf11..vf16, and the next
+; light's planes are fetched once each plane's distance has been added. The sphere touches the
+; volume when the largest of the six differences is negative, so the differences are folded
+; with MAX and that one value's sign is tested (FMEQ against "only x negative": 0 or 1). The
+; test's flags are read five cycles after the instruction that sets them, with no other FMAC
+; instruction issued in the three cycles after it, so the answer does not depend on the exact
+; flag latency. It is read in the next pass and shifted into vi2 there; the first pass so shifts
+; in one bit from before the call, and the pass after the last light only does that.
+; ---------------------------------------------------------------------------------------------
+.org 0x168
+V0_volumeLightTest:
+        nop                                 | lqi.xyzw vf1, (vi3++)
+        nop                                 | lqi.xyzw vf2, (vi3++)
+        nop                                 | lqi.xyzw vf3, (vi3++)
+        nop                                 | lqi.xyzw vf4, (vi3++)
+        nop                                 | lqi.xyzw vf5, (vi3++)
+        nop                                 | lqi.xyzw vf6, (vi3++)
+        nop                                 | iaddiu vi8, vi0, 0x80
+V0_volumeLight:
+        ; products of the center with each plane's normal; the last light's answer arrives
+        mul.xyz vf11, vf1, vf31
+        mul.xyz vf12, vf2, vf31
+        mul.xyz vf13, vf3, vf31             | fmeq vi10, vi8
+        mul.xyz vf14, vf4, vf31             | iadd vi2, vi2, vi2
+        mul.xyz vf15, vf5, vf31             | iadd vi2, vi2, vi10
+        mul.xyz vf16, vf6, vf31             | iblez vi4, V0_volumeDone
+        ; the dot products: (x + y) ...
+        addy.x vf11, vf11, vf11             | iaddi vi4, vi4, -1
+        addy.x vf12, vf12, vf12
+        addy.x vf13, vf13, vf13
+        addy.x vf14, vf14, vf14
+        addy.x vf15, vf15, vf15
+        addy.x vf16, vf16, vf16
+        ; ... + z (taken in an order that leaves each sum longest before its distance is added)
+        addz.x vf11, vf11, vf11
+        addz.x vf14, vf14, vf14
+        addz.x vf12, vf12, vf12
+        addz.x vf15, vf15, vf15
+        addz.x vf13, vf13, vf13
+        addz.x vf16, vf16, vf16
+        ; + the plane's distance; that frees the plane, so the next light's is loaded
+        addw.x vf11, vf11, vf1              | lqi.xyzw vf1, (vi3++)
+        addw.x vf12, vf12, vf2              | lqi.xyzw vf2, (vi3++)
+        addw.x vf13, vf13, vf3              | lqi.xyzw vf3, (vi3++)
+        addw.x vf14, vf14, vf4              | lqi.xyzw vf4, (vi3++)
+        addw.x vf15, vf15, vf5              | lqi.xyzw vf5, (vi3++)
+        addw.x vf16, vf16, vf6              | lqi.xyzw vf6, (vi3++)
+        ; - radius: negative when the sphere reaches inside the plane
+        subw.x vf11, vf11, vf31
+        subw.x vf12, vf12, vf31
+        subw.x vf13, vf13, vf31
+        subw.x vf14, vf14, vf31
+        subw.x vf15, vf15, vf31
+        subw.x vf16, vf16, vf31
+        ; the largest of the six, and its sign
+        max.x vf11, vf11, vf12
+        max.x vf13, vf13, vf14
+        max.x vf15, vf15, vf16
+        max.x vf11, vf11, vf13
+        max.x vf11, vf11, vf15
+        addx.x vf11, vf11, vf0
+        nop                                 | b V0_volumeLight
+        nop
+V0_volumeDone:
+        nop[e]
+        nop
+
+; ---------------------------------------------------------------------------------------------
+; V0_pointLast: the end of the point-light test (kept out of the way of the entry at 0x168).
+; vi11..vi14 hold the last group's answers and vi4 = r - 8, where r (1..4) is the number of
+; real lights in it; only those r answers are shifted into vi2, so that light k ends at bit
+; count-1-k. (No branch tests a VI register written by the pair just before it.)
+; ---------------------------------------------------------------------------------------------
+V0_pointLast:
+        nop                                 | iadd vi2, vi2, vi2
+        nop                                 | iadd vi2, vi2, vi11     ; the group's first light
+        nop                                 | iaddi vi4, vi4, 7       ; its other lights
+        nop                                 | iadd vi11, vi12, vi0
+V0_pointLastLight:
+        nop                                 | iblez vi4, V0_pointDone
+        nop                                 | iaddi vi4, vi4, -1
+        nop                                 | iadd vi2, vi2, vi2
+        nop                                 | iadd vi2, vi2, vi11
+        nop                                 | iadd vi11, vi13, vi0    ; the answers move down
+        nop                                 | b V0_pointLastLight
+        nop                                 | iadd vi13, vi14, vi0
+V0_pointDone:
+        nop[e]
+        nop

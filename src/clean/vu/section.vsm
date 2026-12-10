@@ -1,0 +1,89 @@
+; SPDX-License-Identifier: CC0-1.0
+;
+; The .vutext section: the VU microprograms as the EE sends them (docs/VU_MICROCODE.md, "The
+; section"). Two DMA chains the startup initializers send once, with the tag's upper half sent as
+; VIF codes, then two blocks of VIF codes a draw group sends by reference. The programs come from
+; the files included below; tools/vu.py assembles this file and the clean build links the result
+; where retail's section was, giving the EE's address names the values of these labels.
+
+; The clipper's second guard-band constant (group_finish.vsm, `loi GUARD_BAND_Y`), which is the
+; one value the two versions' sections differ in.
+.if VERSION_EU
+GUARD_BAND_Y = 15.8
+.else
+GUARD_BAND_Y = 18.1
+.endif
+
+; The images. Each part file holds only pairs, labels and constants; the group program is one
+; image of both its parts, part A first.
+.vu0
+.micro vu0_main, 0
+.include "vu0.vsm"
+.endmicro
+
+.vu1
+.micro vu1_init, 0
+.include "vu1_startup.vsm"
+.endmicro
+
+.micro vu1_group, 0
+.include "group_main.vsm"
+.include "group_finish.vsm"
+.endmicro
+
+.micro vu1_alternate, 0
+.include "alternate.vsm"
+.endmicro
+
+; The VU1 entries the EE starts with MSCAL or MSCALF (config/names/data.tsv). VU0's entries are
+; fixed by the `vcallms` immediates in the C (include/vu0.h) and need no names here.
+.global g_flushBatchProgram, g_stripMeshMode1Program, g_nodeLinkProgram
+.global g_skinWeightProgram, g_litSkinWeightProgram
+.global g_positionDeltaProgram, g_normalDeltaProgram, g_normalDeltaFinishProgram
+.global g_extraStreamFirstProgram, g_unlitExtraStreamSecondProgram, g_litExtraStreamSecondProgram
+.global g_litBatchProgram, g_coneProgramMode0, g_coneProgramMode1, g_coneProgramMode23
+.global g_litBatchSecondProgram
+.global g_unlitBatchProgram, g_unlitKind4BatchProgram, g_litBatchThirdProgram
+.global g_unlitBatchFinishProgram, g_unlitKind4BatchFinishProgram
+.global g_litBatchFinishProgram, g_litBatchSecondFinishProgram, g_rangeRecordProgram
+.global g_listedParticleProgram0, g_listedParticleProgram1, g_listedParticleProgram2
+.global g_morphTargetMode0Program, g_morphTargetMode1Program, g_morphTargetBlendProgram
+.global g_morphTargetTailProgram, g_morphTargetEndProgram
+
+; The EE's names in the section.
+.global g_vu0ProgramChain, g_vu1ProgramChain
+.global g_groupMicroprogram, g_groupMicroprogramEnd
+.global g_alternateMicroprogram, g_alternateMicroprogramEnd
+
+; VIF0's chain: upload the VU0 program and start it at 0, then end. Each tag's data and the end
+; tag's VIF half are padded with zeros (VIF NOPs) to a quadword.
+g_vu0ProgramChain:
+.dma cnt
+.mpg vu0_main
+.vif mscal 0
+.align 16
+.dma end
+.align 16
+.enddma
+
+; VIF1's chain: the same for the VU1 startup program.
+g_vu1ProgramChain:
+.dma cnt
+.mpg vu1_init
+.vif mscal 0
+.align 16
+.dma end
+.align 16
+.enddma
+
+; The blocks a draw sends with a DMA ref tag of whole quadwords from each start: each starts on a
+; quadword, and the zeros after its end are what that rounding sends too.
+g_groupMicroprogram:
+.mpg vu1_group
+g_groupMicroprogramEnd:
+.align 16
+
+g_alternateMicroprogram:
+.mpg vu1_alternate
+g_alternateMicroprogramEnd:
+.align 16

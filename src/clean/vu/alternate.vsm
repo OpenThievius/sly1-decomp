@@ -1,0 +1,895 @@
+; SPDX-License-Identifier: CC0-1.0
+;
+; The alternate VU1 program (docs/VU_MICROCODE.md, "The alternate program"), a fragment of the
+; image vu1_alternate (section.vsm wraps it and exports the eight entries). The EE sends the
+; whole image ahead of a draw group of marker rows 5, 9, 14 and 15, over the group program, and
+; starts its entries with MSCAL; the next group block puts the group program back.
+;
+; Two families of programs live here:
+;   - the listed particles (WriteListedObjectParticlePacket): one program per kind of sprite,
+;     each turning every point of the record into a four-vertex strip in the record's own GIF
+;     packet and kicking it once;
+;   - the morph targets (BuildMorphTargetPacket): a prologue that sets up the transform, a blend
+;     per weight, and a tail that projects the target's vectors and kicks outlines along them.
+;
+; Shared conventions: vf0 = (0, 0, 0, 1) and vf1 = (1, 1, 1, 1) (left by the VU1 startup program;
+; nothing here writes vf1). Data memory 0 and 1 hold the projection's scale and offset, 4..7 the
+; camera's matrix (UploadProjectionConstants, WriteCameraMatricesPacket).
+
+; =============================================================================================
+; Listed particles
+; =============================================================================================
+;
+; A record's layout, from TOP (world_listed_object.cpp):
+;   +0          x: first point, y: end of the points (both from TOP), z: the point count
+;   +1..+4      four curves of the age, (k0, k1, k2) each: k0 + k1 age + k2 age^2. They give the
+;               opacity (clamped to 0..1), the size, the color index (truncated) and the
+;               weight between two colors (clamped to 0..1)
+;   +5          the view: x, y the sprite's extent per unit of size, z the stretch per second,
+;               w the current time
+;   +6          x: flags (bit 0: blend two colors), z: the number of texture entries (a power
+;               of two), w: the frame's time step
+;   +7..+10     the record's matrix (rows; the fourth is the translation)
+;   +11         x: the fade
+;   +15..       the texture entries (one quadword each, A+D data)
+;   ..+47       the color table, indexed down from +47 by the point's color index
+;   +48         the GS state packet that starts the record's GIF packet; its last quadword,
+;               just before the first point, is the points' tag (NLOOP written here)
+;   points      ten quadwords each:
+;                 +0 texture entry, +1 ST, +2 RGBAQ, +3 XYZF2, +4 ST, +5 XYZF2, +6 ST,
+;                 +7 XYZF2, +8 ST, +9 XYZF2: a strip of four corners
+;               on input: +1 the velocity (stretched sprites), +2 x the color index, y the
+;               texture base, w the spin angle (spinning sprites), +3 the position (w: the
+;               time it was born)
+;
+; The first two corners of every strip carry the ADC bit, so each sprite starts its own strip.
+; A sprite with any corner outside the view's clip volume is dropped by giving all four
+; corners the ADC bit.
+;
+; All three programs share Alt_particleSetup and these registers:
+;   vi4 TOP, vi5 0x8000 (ADC), vi6 the point, vi7 the end, vi8 the flags, vi9 the texture index
+;   mask, vi13 0x80 (MAC: x negative)
+;   vf2, vf3 the projection's scale and offset, vf4 the view
+;   vf5, vf6, vf7 the curves' k0, k1, k2, one curve per field (x opacity, y size, z color
+;   index, w color weight)
+;   vf8 x: the fade, z: the stretch per frame (view.z * time step), w: the time step
+;   vf9..vf12 the camera's matrix, vf13..vf16 the record's matrix
+
+; ---------------------------------------------------------------------------------------------
+; Alt_particleSetup (bal vi15): loads the record's constants, writes the points' NLOOP.
+; ---------------------------------------------------------------------------------------------
+Alt_particleSetup:
+        nop                             | xtop vi4
+        nop                             | iaddiu vi5, vi0, 0x4000
+        nop                             | lq.xyzw vf17, 1(vi4)
+        nop                             | lq.xyzw vf18, 2(vi4)
+        nop                             | lq.xyzw vf19, 3(vi4)
+        nop                             | lq.xyzw vf20, 4(vi4)
+        nop                             | ilw.x vi6, 0(vi4)
+        nop                             | ilw.y vi7, 0(vi4)
+        nop                             | ilw.z vi1, 0(vi4)
+        nop                             | iadd vi5, vi5, vi5
+        ; the curves turned on their side: each coefficient times 1, exactly
+        mulx.x vf5, vf1, vf17           | iadd vi6, vi6, vi4
+        mulx.y vf5, vf1, vf18           | iadd vi7, vi7, vi4
+        mulx.z vf5, vf1, vf19           | iadd vi1, vi1, vi5
+        mulx.w vf5, vf1, vf20           | isw.x vi1, -1(vi6)          ; NLOOP = count, EOP
+        muly.x vf6, vf1, vf17           | ilw.x vi8, 6(vi4)
+        muly.y vf6, vf1, vf18           | ilw.z vi9, 6(vi4)
+        muly.z vf6, vf1, vf19           | lq.xyzw vf4, 5(vi4)
+        muly.w vf6, vf1, vf20           | lq.xyzw vf2, 0(vi0)
+        mulz.x vf7, vf1, vf17           | lq.xyzw vf3, 1(vi0)
+        mulz.y vf7, vf1, vf18           | lq.xyzw vf9, 4(vi0)
+        mulz.z vf7, vf1, vf19           | lq.xyzw vf10, 5(vi0)
+        mulz.w vf7, vf1, vf20           | lq.xyzw vf11, 6(vi0)
+        nop                             | lq.xyzw vf12, 7(vi0)
+        nop                             | lq.xyzw vf13, 7(vi4)
+        nop                             | lq.xyzw vf14, 8(vi4)
+        nop                             | lq.xyzw vf15, 9(vi4)
+        nop                             | lq.xyzw vf16, 10(vi4)
+        nop                             | lq.x vf8, 11(vi4)
+        nop                             | lq.w vf8, 6(vi4)
+        nop                             | iaddi vi9, vi9, -1
+        mulw.z vf8, vf4, vf8            | jr vi15
+        nop                             | iaddiu vi13, vi0, 0x80
+
+; ---------------------------------------------------------------------------------------------
+; Plain sprites: each point's sprite is a screen-aligned rectangle around its projected
+; position, of half extent view.xy * size, added in clip space.
+;
+; The color: the table entry at the point's index; with blending (flag bit 0) the next entry
+; down, scaled by the color weight, stands in for it. Its alpha is then scaled by the opacity
+; and the fade.
+;
+; Per point: vf17 the position, then the clip-space center; vf18 (_, age, _, age^2 after age);
+; vf19 the curves; vf20 the half extent (z stays 0); vf21..vf24 the corners; vf25 the screen
+; scale; vf26 the color; vf27 the texture entry; vf28..vf30 the ST of corners 0, 2 and 3.
+; ---------------------------------------------------------------------------------------------
+g_listedParticleProgram0:
+        nop                             | bal vi15, Alt_particleSetup
+        nop                             | nop
+        nop                             | bal vi14, Alt_particleSt
+        addx.z vf20, vf0, vf0
+Alt_p0Point:
+        nop                             | lq.xyzw vf17, 3(vi6)
+        nop                             | ilw.x vi11, 2(vi6)
+        nop                             | ilw.y vi12, 2(vi6)
+        nop                             | iaddiu vi2, vi0, 1
+        sub.w vf18, vf4, vf17           | iand vi2, vi2, vi8          ; age; the blend flag
+        ; the position through the record's matrix
+        mulax.xyzw acc, vf13, vf17      | isub vi1, vi4, vi11
+        madday.xyzw acc, vf14, vf17     | isub vi1, vi1, vi2          ; blending: one entry down
+        maddaz.xyzw acc, vf15, vf17     | sq.xyzw vf28, 1(vi6)
+        maddw.xyzw vf17, vf16, vf0      | lq.xyzw vf26, 47(vi1)
+        addw.y vf18, vf0, vf18          | sq.xyzw vf1, 4(vi6)
+        mul.w vf18, vf18, vf18          | sq.xyzw vf29, 6(vi6)
+        ; the curves at this age: k0 + k1 age + k2 age^2, the weight's as k0 + k2 age^2 + k1 age
+        mulaw.xyzw acc, vf5, vf0        | sq.xyzw vf30, 8(vi6)
+        madday.xyz acc, vf6, vf18
+        maddaw.w acc, vf7, vf18
+        maddw.xyz vf19, vf7, vf18
+        maddy.w vf19, vf6, vf18
+        ; and through the camera
+        mulax.xyzw acc, vf9, vf17
+        madday.xyzw acc, vf10, vf17
+        maddaz.xyzw acc, vf11, vf17
+        maddw.xyzw vf17, vf12, vf17
+        ftoi0.z vf18, vf19
+        miniw.xw vf19, vf19, vf0
+        maxx.xw vf19, vf19, vf0
+        muly.xy vf20, vf4, vf19         | div q, vf0.w, vf17.w
+        nop                             | mtir vi3, vf18.z
+        nop                             | iadd vi10, vi12, vi3
+        nop                             | iand vi10, vi10, vi9
+        nop                             | iadd vi10, vi10, vi4
+        sub.xyz vf21, vf17, vf20        | lq.xyzw vf27, 15(vi10)
+        add.x vf22, vf17, vf20          | ibeq vi2, vi0, Alt_p0Alpha
+        sub.yz vf22, vf17, vf20
+        itof0.xyzw vf26, vf26
+        mulw.xyzw vf26, vf26, vf19
+        ftoi0.xyzw vf26, vf26
+Alt_p0Alpha:
+        itof0.w vf26, vf26              | sq.xyzw vf27, 0(vi6)
+        sub.x vf23, vf17, vf20
+        add.yz vf23, vf17, vf20
+        add.xyz vf24, vf17, vf20
+        mulx.w vf26, vf26, vf19         ; opacity
+        clipw.xyz vf21, vf17
+        clipw.xyz vf22, vf17
+        clipw.xyz vf23, vf17
+        clipw.xyz vf24, vf17
+        mulx.w vf26, vf26, vf8          ; fade
+        mulq.xyz vf25, vf2, q           | waitq
+        nop
+        nop
+        ftoi0.w vf26, vf26              | fcand vi1, 0xffffff
+        nop                             | iaddiu vi6, vi6, 10
+        nop                             | ibne vi1, vi0, Alt_p0Hidden
+        nop                             | sq.xyzw vf26, -8(vi6)
+        mula.xyz acc, vf25, vf21        | mfir.w vf21, vi5
+        maddw.xyz vf21, vf3, vf0        | mfir.w vf22, vi5
+        mula.xyz acc, vf25, vf22        | mfir.w vf23, vi0
+        maddw.xyz vf22, vf3, vf0        | mfir.w vf24, vi0
+        mula.xyz acc, vf25, vf23
+        maddw.xyz vf23, vf3, vf0        | sq.xyzw vf21, -7(vi6)
+        mula.xyz acc, vf25, vf24
+        maddw.xyz vf24, vf3, vf0        | sq.xyzw vf22, -5(vi6)
+        nop                             | sq.xyzw vf23, -3(vi6)
+        nop
+        nop                             | ibne vi6, vi7, Alt_p0Point
+        nop                             | sq.xyzw vf24, -1(vi6)
+        nop                             | b Alt_particleKick
+        nop                             | nop
+Alt_p0Hidden:
+        nop                             | isw.w vi5, -7(vi6)
+        nop                             | isw.w vi5, -5(vi6)
+        nop                             | isw.w vi5, -3(vi6)
+        nop                             | ibne vi6, vi7, Alt_p0Point
+        nop                             | isw.w vi5, -1(vi6)
+Alt_particleKick:
+        ; at least four cycles after the last store into the packet, on every path here (a store
+        ; lands through the FMAC pipeline; the GIF must not read the quadword before it)
+        nop                             | iaddiu vi1, vi4, 48
+        nop
+        nop
+        nop                             | xgkick vi1
+        ; (the E bit only ever on an empty pair with an empty pair after it, as in retail)
+        nop[e]
+        nop
+
+; Alt_particleSt (bal vi14): the ST of three corners, for the plain and stretched sprites:
+; vf28 = (0, 1), vf29 = (0, 0), vf30 = (1, 0), each with q = 1 and w = 0 (unused by the GS);
+; the fourth corner's (1, 1) is vf1.
+Alt_particleSt:
+        addw.yz vf28, vf0, vf0
+        sub.xw vf28, vf0, vf0
+        addw.z vf29, vf0, vf0
+        sub.xyw vf29, vf0, vf0
+        addw.xz vf30, vf0, vf0          | jr vi14
+        sub.yw vf30, vf0, vf0
+
+; ---------------------------------------------------------------------------------------------
+; Stretched sprites: each sprite is drawn from its point along its velocity. The stretch is the
+; velocity through the record's matrix (without translation) times view.z and the time step;
+; when |stretch|^4 < (2 size)^2 it is set to length 2 size instead. The width runs across, along
+; stretch x E, where E = (camera[0].w, camera[1].w, camera[2].w), normalized and scaled by the
+; size. The corners, in world space then through the camera: point + stretch + side,
+; point + stretch - side, point + side, point - side; the first pair is divided by the first
+; corner's w, the second by the third's, and each corner is clipped against its own w.
+;
+; The color: the table entry at the point's index, blended with blending (flag bit 0) towards the
+; next entry down by the color weight; then the opacity and fade as for the plain sprites.
+;
+; Per point: vf17 the position, then in the record's space; vf18 (_, age, _, age^2), then the
+; color index, then the texture entry; vf19 the curves; vf20 the velocity, then the stretch,
+; then point + stretch; vf21 the side; vf22, vf23 squared lengths, then the corners with vf24,
+; vf25; vf26 a scale; vf27 the color; vf31 E.
+; ---------------------------------------------------------------------------------------------
+g_listedParticleProgram1:
+        nop                             | bal vi15, Alt_particleSetup
+        nop                             | nop
+        nop                             | bal vi14, Alt_particleSt
+        addw.x vf31, vf0, vf9
+        addw.y vf31, vf0, vf10
+        addw.z vf31, vf0, vf11
+Alt_p1Point:
+        nop                             | lq.xyzw vf17, 3(vi6)
+        nop                             | lq.xyzw vf20, 1(vi6)        ; velocity
+        nop                             | ilw.x vi11, 2(vi6)
+        nop                             | ilw.y vi12, 2(vi6)
+        sub.w vf18, vf4, vf17           | iaddiu vi2, vi0, 1          ; age
+        mulax.xyzw acc, vf13, vf17      | iand vi2, vi2, vi8          ; the blend flag
+        madday.xyzw acc, vf14, vf17     | isub vi1, vi4, vi11
+        maddaz.xyzw acc, vf15, vf17     | sq.xyzw vf28, 1(vi6)
+        maddw.xyzw vf17, vf16, vf0      | lq.xyzw vf27, 47(vi1)
+        mulax.xyzw acc, vf13, vf20      | sq.xyzw vf1, 4(vi6)
+        madday.xyzw acc, vf14, vf20     | sq.xyzw vf29, 6(vi6)
+        maddz.xyzw vf20, vf15, vf20     | sq.xyzw vf30, 8(vi6)
+        addw.y vf18, vf0, vf18
+        mul.w vf18, vf18, vf18
+        mulaw.xyzw acc, vf5, vf0
+        madday.xyz acc, vf6, vf18
+        maddaw.w acc, vf7, vf18
+        maddw.xyz vf19, vf7, vf18
+        maddy.w vf19, vf6, vf18
+        mulz.xyz vf20, vf20, vf8        ; the stretch
+        ftoi0.z vf18, vf19
+        muly.yz vf23, vf1, vf19         ; size
+        mul.xyz vf22, vf20, vf20        | mtir vi3, vf18.z
+        opmula.xyz acc, vf20, vf31      | iadd vi10, vi12, vi3
+        opmsub.xyz vf21, vf31, vf20     | iand vi10, vi10, vi9
+        addy.x vf22, vf22, vf22         | iadd vi10, vi10, vi4
+        add.yz vf23, vf23, vf23         | lq.xyzw vf18, 15(vi10)
+        miniw.xw vf19, vf19, vf0
+        addz.x vf22, vf22, vf22
+        mul.z vf23, vf23, vf23
+        mul.x vf22, vf22, vf22
+        maxx.xw vf19, vf19, vf0         | sq.xyzw vf18, 0(vi6)
+        subz.x vf22, vf22, vf23         ; |stretch|^4 - (2 size)^2
+        nop                             | ibeq vi2, vi0, Alt_p1Solid
+        nop                             | nop
+        itof0.xyzw vf27, vf27           | lq.xyzw vf18, 46(vi1)
+Alt_p1Solid:
+        nop
+        nop                             | fmand vi1, vi13
+        nop                             | nop
+        nop                             | ibeq vi1, vi0, Alt_p1Long
+        nop                             | nop
+        ; too short: length 2 size
+        nop                             | erleng.xyz p, vf20
+        nop                             | waitp
+        nop                             | mfp.x vf26, p
+        mulx.xyz vf20, vf20, vf26
+        muly.xyz vf20, vf20, vf23
+        opmula.xyz acc, vf20, vf31
+        opmsub.xyz vf21, vf31, vf20
+Alt_p1Long:
+        add.xyz vf20, vf17, vf20        | erleng.xyz p, vf21
+        nop                             | ibeq vi2, vi0, Alt_p1Alpha
+        nop                             | nop
+        sub.w vf22, vf1, vf19           ; blending
+        itof0.xyzw vf18, vf18
+        mulaw.xyzw acc, vf27, vf22
+        maddw.xyzw vf27, vf18, vf19
+        ftoi0.xyzw vf27, vf27
+Alt_p1Alpha:
+        itof0.w vf27, vf27              | waitp
+        nop                             | mfp.x vf26, p
+        mulx.w vf27, vf27, vf19         ; opacity
+        mulx.xyz vf21, vf21, vf26
+        mulx.w vf27, vf27, vf8          ; fade
+        muly.xyz vf21, vf21, vf19
+        ftoi0.w vf27, vf27
+        add.xyz vf22, vf20, vf21
+        sub.xyz vf23, vf20, vf21
+        add.xyz vf24, vf17, vf21        | sq.xyzw vf27, 2(vi6)
+        sub.xyz vf25, vf17, vf21
+        ; the corners through the camera
+        mulax.xyzw acc, vf9, vf24
+        madday.xyzw acc, vf10, vf24
+        maddaz.xyzw acc, vf11, vf24
+        maddw.xyzw vf24, vf12, vf0
+        mulax.xyzw acc, vf9, vf22
+        madday.xyzw acc, vf10, vf22
+        maddaz.xyzw acc, vf11, vf22
+        maddw.xyzw vf22, vf12, vf0      | div q, vf0.w, vf24.w
+        mulax.xyzw acc, vf9, vf25
+        madday.xyzw acc, vf10, vf25
+        maddaz.xyzw acc, vf11, vf25
+        maddw.xyzw vf25, vf12, vf0
+        mulax.xyzw acc, vf9, vf23
+        madday.xyzw acc, vf10, vf23
+        maddaz.xyzw acc, vf11, vf23
+        maddw.xyzw vf23, vf12, vf0
+        mulq.xyz vf26, vf2, q           | waitq
+        clipw.xyz vf24, vf24            | div q, vf0.w, vf22.w
+        clipw.xyz vf25, vf25
+        mula.xyz acc, vf26, vf24        | mfir.w vf24, vi0
+        maddw.xyz vf24, vf3, vf0        | mfir.w vf25, vi0
+        mula.xyz acc, vf26, vf25
+        maddw.xyz vf25, vf3, vf0
+        clipw.xyz vf22, vf22
+        clipw.xyz vf23, vf23
+        mulq.xyz vf26, vf2, q           | waitq
+        nop
+        nop
+        nop
+        mula.xyz acc, vf26, vf22        | mfir.w vf22, vi5
+        maddw.xyz vf22, vf3, vf0        | fcand vi1, 0xffffff
+        mula.xyz acc, vf26, vf23        | mfir.w vf23, vi5
+        maddw.xyz vf23, vf3, vf0        | iaddiu vi6, vi6, 10
+        nop                             | ibne vi1, vi0, Alt_p1Hidden
+        nop
+        nop                             | sq.xyzw vf22, -7(vi6)
+        nop                             | sq.xyzw vf23, -5(vi6)
+        nop                             | sq.xyzw vf24, -3(vi6)
+        nop                             | ibne vi6, vi7, Alt_p1Point
+        nop                             | sq.xyzw vf25, -1(vi6)
+        nop                             | b Alt_particleKick
+        nop                             | nop
+Alt_p1Hidden:
+        nop                             | sq.xyzw vf22, -7(vi6)
+        nop                             | isw.w vi5, -5(vi6)
+        nop                             | isw.w vi5, -3(vi6)
+        nop                             | ibne vi6, vi7, Alt_p1Point
+        nop                             | isw.w vi5, -1(vi6)
+        nop                             | b Alt_particleKick
+        nop                             | nop
+
+; ---------------------------------------------------------------------------------------------
+; Spinning sprites: the plain sprite turned by the point's spin angle (+2.w) in screen space.
+; The angle is first brought nearer to zero by a quarter turn when it is a quarter turn or more
+; from zero (below -1/4 turn, or from +1/4 turn up), and the corners are handed round a quarter
+; turn the other way to match. The corner offsets are then the unit corners (+-1, +-1) turned by the angle (sine
+; from ESIN, cosine as the square root of 1 - sine^2), scaled by the size and by view.xy, and
+; added to the clip-space center.
+;
+; The color is blended as for the stretched sprites; all four curves are k0 + k1 age + k2 age^2.
+;
+; Per draw: vf17..vf20 the unit corners (-1,-1), (1,-1), (-1,1), (1,1) (z 0; vf17.w the fade),
+; vf8 = (0, +1/4 turn, -1/4 turn), vi13 0xE0 (MAC: x, y, z negative).
+; Per point: vf21 the position, then the clip-space center; vf22 (_, age, _, age^2), then the
+; color index, entries and ST; vf23 the curves; vf24 the color; vf25 the angle +- a quarter
+; turn, then a scale; vf26..vf29 the corners; vf30 (cos, sin) * size, w the angle; vf31
+; (-sin, cos) * size.
+; ---------------------------------------------------------------------------------------------
+g_listedParticleProgram2:
+        nop                             | bal vi15, Alt_particleSetup
+        nop                             | loi 1.5707963705062866
+        mulx.w vf17, vf1, vf8           | iaddiu vi13, vi0, 0xE0
+        addi.y vf8, vf0, i
+        subi.z vf8, vf0, i
+        add.x vf8, vf0, vf0
+        subw.xy vf17, vf0, vf0
+        add.z vf17, vf0, vf0
+        addw.x vf18, vf0, vf0
+        subw.y vf18, vf0, vf0
+        add.z vf18, vf0, vf0
+        subw.x vf19, vf0, vf0
+        addw.y vf19, vf0, vf0
+        add.z vf19, vf0, vf0
+        addw.xy vf20, vf0, vf0
+        add.z vf20, vf0, vf0
+Alt_p2Point:
+        nop                             | lq.w vf30, 2(vi6)           ; spin angle
+        nop                             | lq.xyzw vf21, 3(vi6)
+        nop                             | ilw.x vi11, 2(vi6)
+        nop                             | ilw.y vi12, 2(vi6)
+        addw.xyz vf25, vf8, vf30        | iaddiu vi2, vi0, 1
+        nop                             | iand vi2, vi2, vi8          ; the blend flag
+        nop                             | isub vi1, vi4, vi11
+        nop                             | lq.xyzw vf24, 47(vi1)
+        sub.w vf22, vf4, vf21           | fmand vi3, vi13             ; age; the angle's signs
+        mulax.xyzw acc, vf13, vf21
+        madday.xyzw acc, vf14, vf21
+        maddaz.xyzw acc, vf15, vf21
+        maddw.xyzw vf21, vf16, vf0
+        addw.y vf22, vf0, vf22          | ibeq vi3, vi0, Alt_p2Back
+        mul.w vf22, vf22, vf22
+        nop                             | ibeq vi3, vi13, Alt_p2Ahead
+        nop
+        ; within a quarter turn: as it is
+        nop                             | esin p, vf30.w
+        nop                             | move.xyz vf26, vf17
+        nop                             | move.xyz vf27, vf18
+        nop                             | move.xyz vf28, vf19
+        nop                             | b Alt_p2Turned
+        nop                             | move.xyz vf29, vf20
+Alt_p2Ahead:
+        ; below a quarter turn back: a quarter turn on, the corners a quarter back
+        muly.w vf30, vf1, vf25          | esin p, vf25.y
+        nop                             | move.xyz vf26, vf19
+        nop                             | move.xyz vf27, vf17
+        nop                             | move.xyz vf28, vf20
+        nop                             | b Alt_p2Turned
+        nop                             | move.xyz vf29, vf18
+Alt_p2Back:
+        ; a quarter turn or more: a quarter turn back, the corners a quarter on
+        mulz.w vf30, vf1, vf25          | esin p, vf25.z
+        nop                             | move.xyz vf26, vf18
+        nop                             | move.xyz vf27, vf20
+        nop                             | move.xyz vf28, vf17
+        nop                             | move.xyz vf29, vf19
+Alt_p2Turned:
+        mulaw.xyzw acc, vf5, vf0
+        madday.xyzw acc, vf6, vf22
+        maddw.xyzw vf23, vf7, vf22
+        mulax.xyzw acc, vf9, vf21
+        madday.xyzw acc, vf10, vf21
+        maddaz.xyzw acc, vf11, vf21
+        maddw.xyzw vf21, vf12, vf21
+        ftoi0.z vf22, vf23
+        miniw.xw vf23, vf23, vf0
+        maxx.xw vf23, vf23, vf0         | waitp
+        nop                             | mfp.yz vf31, p             ; sine
+        nop                             | mtir vi3, vf22.z
+        nop                             | iadd vi10, vi12, vi3
+        mul.z vf31, vf31, vf31          | iand vi10, vi10, vi9
+        muly.y vf30, vf31, vf23         | iadd vi10, vi10, vi4
+        suby.x vf31, vf0, vf31          | lq.xyzw vf22, 15(vi10)
+        nop                             | div q, vf0.w, vf21.w
+        sub.z vf31, vf1, vf31
+        muly.x vf31, vf31, vf23         | sq.xyzw vf22, 0(vi6)
+        nop                             | esqrt p, vf31.z
+        nop                             | ibeq vi2, vi0, Alt_p2Alpha
+        nop                             | nop
+        sub.w vf25, vf1, vf23           | lq.xyzw vf22, 46(vi1)       ; blending
+        itof0.xyzw vf24, vf24
+        itof0.xyzw vf22, vf22
+        mulaw.xyzw acc, vf24, vf25
+        maddw.xyzw vf24, vf22, vf23
+        ftoi0.xyzw vf24, vf24
+Alt_p2Alpha:
+        itof0.w vf24, vf24              | waitp
+        mulx.w vf24, vf24, vf23         | mfp.x vf30, p               ; cosine
+        mulw.w vf24, vf24, vf17         | mfp.y vf31, p
+        muly.x vf30, vf30, vf23
+        muly.y vf31, vf31, vf23
+        ftoi0.w vf24, vf24
+        ; the corners: unit corner turned, then scaled by the view
+        mulax.xy acc, vf30, vf26        | sq.xyzw vf24, 2(vi6)
+        maddy.xy vf26, vf31, vf26
+        mulax.xy acc, vf30, vf27
+        maddy.xy vf27, vf31, vf27
+        mulax.xy acc, vf30, vf28
+        maddy.xy vf28, vf31, vf28
+        mulax.xy acc, vf30, vf29
+        maddy.xy vf29, vf31, vf29
+        mul.xy vf26, vf26, vf4
+        mul.xy vf27, vf27, vf4
+        mul.xy vf28, vf28, vf4
+        mul.xy vf29, vf29, vf4
+        add.xyz vf26, vf21, vf26
+        add.xyz vf27, vf21, vf27
+        add.xyz vf28, vf21, vf28
+        add.xyz vf29, vf21, vf29
+        clipw.xyz vf26, vf21
+        clipw.xyz vf27, vf21
+        clipw.xyz vf28, vf21
+        clipw.xyz vf29, vf21
+        mulq.xyz vf25, vf2, q           | waitq
+        nop                             | iaddiu vi6, vi6, 10
+        nop
+        nop                             | fcand vi1, 0xffffff
+        nop
+        nop                             | ibne vi1, vi0, Alt_p2Hidden
+        nop
+        mula.xyz acc, vf25, vf26        | mfir.w vf26, vi5
+        maddw.xyz vf26, vf3, vf0        | mfir.w vf27, vi5
+        mula.xyz acc, vf25, vf27        | mfir.w vf28, vi0
+        maddw.xyz vf27, vf3, vf0        | mfir.w vf29, vi0
+        mula.xyz acc, vf25, vf28        | move.w vf22, vf30
+        maddw.xyz vf28, vf3, vf0        | move.w vf23, vf30
+        mula.xyz acc, vf25, vf29        | move.w vf24, vf30
+        maddw.xyz vf29, vf3, vf0        | sq.xyzw vf26, -7(vi6)
+        ; ST, each with the angle in w (unused by the GS)
+        add.x vf22, vf0, vf0            | sq.xyzw vf27, -5(vi6)
+        addw.yz vf22, vf0, vf0          | sq.xyzw vf28, -3(vi6)
+        addw.xyz vf30, vf0, vf0         | sq.xyzw vf29, -1(vi6)
+        add.xy vf23, vf0, vf0
+        addw.z vf23, vf0, vf0           | sq.xyzw vf22, -9(vi6)
+        add.y vf24, vf0, vf0            | sq.xyzw vf30, -6(vi6)
+        addw.xz vf24, vf0, vf0          | sq.xyzw vf23, -4(vi6)
+        nop
+        nop                             | ibne vi6, vi7, Alt_p2Point
+        nop                             | sq.xyzw vf24, -2(vi6)
+        nop                             | b Alt_particleKick
+        nop                             | nop
+Alt_p2Hidden:
+        nop                             | isw.w vi5, -7(vi6)
+        nop                             | isw.w vi5, -5(vi6)
+        nop                             | isw.w vi5, -3(vi6)
+        nop                             | ibne vi6, vi7, Alt_p2Point
+        nop                             | isw.w vi5, -1(vi6)
+        nop                             | b Alt_particleKick
+        nop                             | nop
+
+; =============================================================================================
+; Morph targets
+; =============================================================================================
+;
+; BuildMorphTargetPacket's layout, from TOP:
+;   +0..+3      the part's transform (rows), +0..+10 the part's header (batch_header)
+;   +14..+17    the transform combined with the camera (written by the prologue)
+;   +22         V4-16: x the first vector, y the end of the vectors, z the first index
+;               quadword, w the end of the index quadwords (all from TOP)
+;   +23         V4-16: x the bone matrices (0: none), y the weights, z the deltas
+;   +24..       GIF data: a state packet at +24, then two buffers at +27 and +35, each a tag
+;               of three loops of (A+D, XYZF2, XYZF2) whose XYZF2 at +2, +3, +6, +7 this program
+;               fills
+;   +29.x       during a blend, the index of its weight
+;   vectors     one quadword each (xyz)
+;   indices     four bytes per quadword: a run of four vectors a, b, c, d
+
+; ---------------------------------------------------------------------------------------------
+; g_morphTargetMode0Program: TOP+14..17 = the part's transform times the camera: row k is
+; camera[0] * T[k].x + camera[1] * T[k].y + camera[2] * T[k].z + camera[3] * T[k].w.
+; ---------------------------------------------------------------------------------------------
+g_morphTargetMode0Program:
+        nop                             | xtop vi4
+        nop                             | lq.xyzw vf2, 4(vi0)
+        nop                             | lq.xyzw vf3, 5(vi0)
+        nop                             | lq.xyzw vf6, 0(vi4)
+        nop                             | lq.xyzw vf4, 6(vi0)
+        nop                             | lq.xyzw vf5, 7(vi0)
+        nop                             | lq.xyzw vf7, 1(vi4)
+        mulax.xyzw acc, vf2, vf6        | lq.xyzw vf8, 2(vi4)
+        madday.xyzw acc, vf3, vf6       | lq.xyzw vf9, 3(vi4)
+        maddaz.xyzw acc, vf4, vf6
+        maddw.xyzw vf6, vf5, vf6
+        mulax.xyzw acc, vf2, vf7
+        madday.xyzw acc, vf3, vf7
+        maddaz.xyzw acc, vf4, vf7
+        maddw.xyzw vf7, vf5, vf7        | sq.xyzw vf6, 14(vi4)
+        mulax.xyzw acc, vf2, vf8
+        madday.xyzw acc, vf3, vf8
+        maddaz.xyzw acc, vf4, vf8
+        maddw.xyzw vf8, vf5, vf8        | sq.xyzw vf7, 15(vi4)
+        mulax.xyzw acc, vf2, vf9
+        madday.xyzw acc, vf3, vf9
+        maddaz.xyzw acc, vf4, vf9
+        maddw.xyzw vf9, vf5, vf9        | sq.xyzw vf8, 16(vi4)
+        nop
+        nop
+        nop
+        nop                             | sq.xyzw vf9, 17(vi4)
+        nop[e]
+        nop
+
+; g_morphTargetEndProgram: the packet's last MSCAL; nothing left to do.
+g_morphTargetEndProgram:
+        nop[e]
+        nop
+
+; ---------------------------------------------------------------------------------------------
+; g_morphTargetMode1Program: takes the header and the combined transform from the other buffer
+; (base 0x23C - TOP): its +0..+10 and +14..+21 to the same places here.
+; ---------------------------------------------------------------------------------------------
+g_morphTargetMode1Program:
+        nop                             | xtop vi4
+        nop                             | iaddiu vi5, vi0, 0x23C
+        nop                             | isub vi5, vi5, vi4
+        nop                             | lq.xyzw vf2, 0(vi5)
+        nop                             | lq.xyzw vf3, 1(vi5)
+        nop                             | lq.xyzw vf4, 2(vi5)
+        nop                             | lq.xyzw vf5, 3(vi5)
+        nop                             | sq.xyzw vf2, 0(vi4)
+        nop                             | lq.xyzw vf2, 4(vi5)
+        nop                             | sq.xyzw vf3, 1(vi4)
+        nop                             | lq.xyzw vf3, 5(vi5)
+        nop                             | sq.xyzw vf4, 2(vi4)
+        nop                             | lq.xyzw vf4, 6(vi5)
+        nop                             | sq.xyzw vf5, 3(vi4)
+        nop                             | lq.xyzw vf5, 7(vi5)
+        nop                             | sq.xyzw vf2, 4(vi4)
+        nop                             | lq.xyzw vf2, 8(vi5)
+        nop                             | sq.xyzw vf3, 5(vi4)
+        nop                             | lq.xyzw vf3, 9(vi5)
+        nop                             | sq.xyzw vf4, 6(vi4)
+        nop                             | lq.xyzw vf4, 10(vi5)
+        nop                             | sq.xyzw vf5, 7(vi4)
+        nop                             | lq.xyzw vf5, 14(vi5)
+        nop                             | sq.xyzw vf2, 8(vi4)
+        nop                             | lq.xyzw vf2, 15(vi5)
+        nop                             | sq.xyzw vf3, 9(vi4)
+        nop                             | lq.xyzw vf3, 16(vi5)
+        nop                             | sq.xyzw vf4, 10(vi4)
+        nop                             | lq.xyzw vf4, 17(vi5)
+        nop                             | sq.xyzw vf5, 14(vi4)
+        nop                             | lq.xyzw vf5, 18(vi5)
+        nop                             | sq.xyzw vf2, 15(vi4)
+        nop                             | lq.xyzw vf2, 19(vi5)
+        nop                             | sq.xyzw vf3, 16(vi4)
+        nop                             | lq.xyzw vf3, 20(vi5)
+        nop                             | sq.xyzw vf4, 17(vi4)
+        nop                             | lq.xyzw vf4, 21(vi5)
+        nop                             | sq.xyzw vf5, 18(vi4)
+        nop                             | sq.xyzw vf2, 19(vi4)
+        nop                             | sq.xyzw vf3, 20(vi4)
+        nop                             | sq.xyzw vf4, 21(vi4)
+        nop[e]
+        nop
+
+; ---------------------------------------------------------------------------------------------
+; g_morphTargetBlendProgram, once per weight: vector += delta * weight (per field, xyz), for
+; every vector; the weight is the quadword at TOP+23.y + TOP+29.x, the deltas follow TOP+23.z.
+; Four vectors per pass while four remain, then one at a time.
+; ---------------------------------------------------------------------------------------------
+g_morphTargetBlendProgram:
+        nop                             | xtop vi4
+        nop                             | ilw.x vi10, 29(vi4)        ; this weight's index
+        nop                             | ilw.y vi11, 23(vi4)        ; the weights
+        nop                             | ilw.z vi9, 23(vi4)         ; the deltas
+        nop                             | ilw.x vi6, 22(vi4)         ; the vectors
+        nop                             | ilw.y vi7, 22(vi4)         ; their end
+        nop                             | iadd vi11, vi11, vi4
+        nop                             | iadd vi11, vi11, vi10
+        nop                             | iadd vi9, vi9, vi4
+        nop                             | iadd vi6, vi6, vi4
+        nop                             | iadd vi7, vi7, vi4
+        nop                             | isub vi12, vi7, vi6         ; vectors left
+        nop                             | iaddi vi12, vi12, -4        ; left after the next four
+        nop                             | lq.xyzw vf3, 0(vi11)        ; the weight
+Alt_blendFour:
+        nop                             | ibltz vi12, Alt_blendRest
+        nop                             ; (no load here: past the last vector is not ours to read)
+        nop                             | lq.xyzw vf4, 0(vi9)
+        nop                             | lq.xyzw vf5, 1(vi9)
+        nop                             | lq.xyzw vf6, 2(vi9)
+        nop                             | lq.xyzw vf7, 3(vi9)
+        mul.xyz vf4, vf4, vf3           | lq.xyzw vf8, 0(vi6)
+        mul.xyz vf5, vf5, vf3           | lq.xyzw vf9, 1(vi6)
+        mul.xyz vf6, vf6, vf3           | lq.xyzw vf10, 2(vi6)
+        mul.xyz vf7, vf7, vf3           | lq.xyzw vf11, 3(vi6)
+        add.xyz vf8, vf8, vf4           | iaddiu vi9, vi9, 4
+        add.xyz vf9, vf9, vf5           | iaddi vi12, vi12, -4
+        add.xyz vf10, vf10, vf6
+        add.xyz vf11, vf11, vf7
+        nop                             | sqi.xyz vf8, (vi6++)
+        nop                             | sqi.xyz vf9, (vi6++)
+        nop                             | sqi.xyz vf10, (vi6++)
+        nop                             | b Alt_blendFour
+        nop                             | sqi.xyz vf11, (vi6++)
+        ; (a branch never tests a VI register written by the pair just before it: the
+        ; pairs between are retail's rule too, and the hardware's result may not be ready)
+Alt_blendRest:
+        nop                             | iaddi vi12, vi12, 4
+        nop
+Alt_blendOne:
+        nop                             | iblez vi12, Alt_blendDone
+        nop                             | iaddi vi12, vi12, -1
+        nop                             | lqi.xyzw vf4, (vi9++)
+        nop                             | lq.xyzw vf8, 0(vi6)
+        mul.xyz vf4, vf4, vf3
+        add.xyz vf8, vf8, vf4
+        nop                             | b Alt_blendOne
+        nop                             | sqi.xyz vf8, (vi6++)
+Alt_blendDone:
+        nop[e]
+        nop
+
+; ---------------------------------------------------------------------------------------------
+; g_morphTargetTailProgram, after the blends:
+;  1. with bone matrices (TOP+23.x not 0): each vector becomes the sum of its four bones'
+;     transforms of it (four matrices of four rows from TOP+23.x, translation times 1),
+;     weighted by its weights quadword (from TOP+23.y, one per vector). The bones stay in
+;     vf8..vf23 (bone k's rows in vf8+4k..vf11+4k), the four transforms go to vf4..vf7.
+;  2. each vector through TOP+14..17 (translation times 1), divided by its w: xyz replaced,
+;     w left as zero, zero, then the w of the quadword before the first vector, repeating;
+;  3. the state packet at +24 is kicked, then for each index quadword (a, b, c, d): when all
+;     four vectors are inside the unit clip volume (against w = 1) and the faces (a, b, c) and
+;     (b, c, d) turn opposite ways in z (the edge b-c is on the outline), the edge is pushed out
+;     a little across (0.00024 of its 2D normal, outwards by the first face's z) and along,
+;     scaled by 1 / its 2D length, mapped to the screen and written twice into a GIF buffer,
+;     which is kicked; the buffers at +27 and +35 alternate.
+; ---------------------------------------------------------------------------------------------
+g_morphTargetTailProgram:
+        nop                             | xtop vi4
+        nop                             | ilw.x vi8, 23(vi4)         ; the bones (0: none)
+        nop                             | ilw.x vi5, 22(vi4)
+        nop                             | ilw.y vi6, 22(vi4)
+        nop                             | ilw.y vi7, 23(vi4)         ; the weights
+        nop                             | iadd vi5, vi5, vi4
+        nop                             | ibeq vi8, vi0, Alt_tailProject
+        nop                             | iadd vi6, vi6, vi4
+        nop                             | iadd vi8, vi8, vi4
+        nop                             | iadd vi7, vi7, vi4
+        nop                             | lqi.xyzw vf8, (vi8++)
+        nop                             | lqi.xyzw vf9, (vi8++)
+        nop                             | lqi.xyzw vf10, (vi8++)
+        nop                             | lqi.xyzw vf11, (vi8++)
+        nop                             | lqi.xyzw vf12, (vi8++)
+        nop                             | lqi.xyzw vf13, (vi8++)
+        nop                             | lqi.xyzw vf14, (vi8++)
+        nop                             | lqi.xyzw vf15, (vi8++)
+        nop                             | lqi.xyzw vf16, (vi8++)
+        nop                             | lqi.xyzw vf17, (vi8++)
+        nop                             | lqi.xyzw vf18, (vi8++)
+        nop                             | lqi.xyzw vf19, (vi8++)
+        nop                             | lqi.xyzw vf20, (vi8++)
+        nop                             | lqi.xyzw vf21, (vi8++)
+        nop                             | lqi.xyzw vf22, (vi8++)
+        nop                             | lqi.xyzw vf23, (vi8++)
+        nop                             | ibeq vi5, vi6, Alt_tailProject
+        nop                             | iadd vi10, vi5, vi0
+        ; vi14 is where the last result goes. On the first pass it is the first vector, and
+        ; vf28 holds that vector unchanged, so only quadwords of the vectors are ever written.
+        nop                             | lq.xyzw vf28, 0(vi5)
+        nop                             | lq.xyzw vf2, 0(vi5)
+        nop                             | lqi.xyzw vf3, (vi7++)
+        nop                             | iadd vi14, vi5, vi0
+Alt_tailSkin:
+        mulax.xyz acc, vf8, vf2
+        madday.xyz acc, vf9, vf2
+        maddaz.xyz acc, vf10, vf2
+        maddw.xyz vf4, vf11, vf0        | sq.xyz vf28, 0(vi14)
+        mulax.xyz acc, vf12, vf2        | iadd vi14, vi10, vi0
+        madday.xyz acc, vf13, vf2
+        maddaz.xyz acc, vf14, vf2
+        maddw.xyz vf5, vf15, vf0
+        mulax.xyz acc, vf16, vf2
+        madday.xyz acc, vf17, vf2
+        maddaz.xyz acc, vf18, vf2
+        maddw.xyz vf6, vf19, vf0
+        mulax.xyz acc, vf20, vf2
+        madday.xyz acc, vf21, vf2
+        maddaz.xyz acc, vf22, vf2       | lq.xyzw vf2, 1(vi10)
+        maddw.xyz vf7, vf23, vf0        | iaddiu vi10, vi10, 1
+        mulax.xyz acc, vf4, vf3
+        madday.xyz acc, vf5, vf3
+        maddaz.xyz acc, vf6, vf3        | ibne vi10, vi6, Alt_tailSkin
+        maddw.xyz vf28, vf7, vf3        | lqi.xyzw vf3, (vi7++)
+        nop
+        nop
+        nop
+        nop                             | sq.xyz vf28, 0(vi14)
+Alt_tailProject:
+        nop                             | lq.xyzw vf4, 14(vi4)
+        nop                             | lq.xyzw vf5, 15(vi4)
+        nop                             | lq.xyzw vf6, 16(vi4)
+        nop                             | lq.xyzw vf7, 17(vi4)
+        nop                             | lq.xyzw vf8, 0(vi5)
+        nop                             | lq.xyzw vf9, 1(vi5)
+        sub.xyzw vf20, vf0, vf0         | lq.xyzw vf10, 2(vi5)
+        sub.xyzw vf21, vf0, vf0         | lq.w vf22, -1(vi5)
+        mulax.xyzw acc, vf4, vf8        | iadd vi7, vi5, vi0
+        madday.xyzw acc, vf5, vf8
+        maddaz.xyzw acc, vf6, vf8
+        maddw.xyzw vf8, vf7, vf0
+        mulax.xyzw acc, vf4, vf9
+        madday.xyzw acc, vf5, vf9
+        maddaz.xyzw acc, vf6, vf9
+        maddw.xyzw vf9, vf7, vf0        | div q, vf0.w, vf8.w
+        nop                             | ibeq vi7, vi6, Alt_tailOutlines
+        nop
+        ; three vectors per pass, each register in turn: the one divided now, the one whose
+        ; divide starts, the one transformed (and the next loaded behind the first)
+Alt_tailProject0:
+        mulq.xyz vf20, vf8, q           | waitq
+        mulax.xyzw acc, vf4, vf10       | div q, vf0.w, vf9.w
+        madday.xyzw acc, vf5, vf10      | iaddiu vi7, vi7, 1
+        maddaz.xyzw acc, vf6, vf10      | lq.xyzw vf8, 2(vi7)
+        maddw.xyzw vf10, vf7, vf0       | sq.xyzw vf20, -1(vi7)
+        nop                             | ibeq vi7, vi6, Alt_tailOutlines
+        nop
+        mulq.xyz vf21, vf9, q           | waitq
+        mulax.xyzw acc, vf4, vf8        | div q, vf0.w, vf10.w
+        madday.xyzw acc, vf5, vf8       | iaddiu vi7, vi7, 1
+        maddaz.xyzw acc, vf6, vf8       | lq.xyzw vf9, 2(vi7)
+        maddw.xyzw vf8, vf7, vf0        | sq.xyzw vf21, -1(vi7)
+        nop                             | ibeq vi7, vi6, Alt_tailOutlines
+        nop
+        mulq.xyz vf22, vf10, q          | waitq
+        mulax.xyzw acc, vf4, vf9        | div q, vf0.w, vf8.w
+        madday.xyzw acc, vf5, vf9       | iaddiu vi7, vi7, 1
+        maddaz.xyzw acc, vf6, vf9       | lq.xyzw vf10, 2(vi7)
+        maddw.xyzw vf9, vf7, vf0        | sq.xyzw vf22, -1(vi7)
+        nop                             | ibne vi7, vi6, Alt_tailProject0
+        nop
+Alt_tailOutlines:
+        nop                             | ilw.z vi8, 22(vi4)
+        nop                             | ilw.w vi9, 22(vi4)
+        nop                             | lq.xyzw vf2, 0(vi0)
+        nop                             | lq.xyzw vf3, 1(vi0)
+        nop                             | iaddiu vi10, vi4, 27
+        nop                             | iadd vi12, vi4, vi4
+        nop                             | iaddiu vi12, vi12, 62       ; the two buffers add up to this
+        nop                             | iaddiu vi13, vi0, 0x20      ; MAC: z negative
+        nop                             | iadd vi8, vi8, vi4
+        nop                             | iadd vi9, vi9, vi4
+        nop                             | iaddiu vi1, vi4, 24
+        nop                             | xgkick vi1
+Alt_tailRun:
+        nop                             | ilw.x vi1, 0(vi8)
+        nop                             | ilw.y vi2, 0(vi8)
+        nop                             | ilw.z vi3, 0(vi8)
+        nop                             | ilw.w vi11, 0(vi8)
+        nop                             | iaddiu vi8, vi8, 1          ; the next run
+        nop                             | iadd vi1, vi1, vi5
+        nop                             | iadd vi2, vi2, vi5
+        nop                             | iadd vi3, vi3, vi5
+        nop                             | iadd vi11, vi11, vi5
+        nop                             | lq.xyzw vf8, 0(vi1)         ; a
+        nop                             | lq.xyzw vf9, 0(vi2)         ; b
+        nop                             | lq.xyzw vf10, 0(vi3)        ; c
+        nop                             | lq.xyzw vf11, 0(vi11)       ; d
+        clipw.xyz vf8, vf0
+        sub.xyz vf14, vf9, vf8
+        sub.xyz vf15, vf10, vf9         ; the edge
+        sub.xyz vf16, vf11, vf10
+        clipw.xyz vf9, vf0
+        clipw.xyz vf10, vf0
+        clipw.xyz vf11, vf0
+        opmula.xyz acc, vf14, vf15
+        opmsub.xyz vf18, vf15, vf14     ; the face before the edge
+        opmula.xyz acc, vf16, vf15
+        opmsub.xyz vf17, vf15, vf16     ; the face after
+        ; The two sign tests are each read five cycles after the FMAC instruction that sets
+        ; them, with no other FMAC instruction in the two cycles after it, so the answers do not
+        ; depend on the exact flag latency.
+        mul.xy vf12, vf15, vf15
+        mul.z vf13, vf18, vf17          ; negative when they turn opposite ways
+        nop                             | fcand vi1, 0xffffff
+        nop
+        addx.z vf19, vf18, vf0          ; negative when the first turns away
+        nop                             | ibne vi1, vi0, Alt_tailNext
+        nop                             | fmand vi2, vi13
+        addy.x vf12, vf12, vf12         ; the edge's 2D length squared
+        nop                             | ibeq vi2, vi0, Alt_tailNext
+        nop                             | fmand vi3, vi13
+        addy.x vf23, vf0, vf15          | ersqrt p, vf12.x
+        subx.y vf23, vf0, vf15          | loi 0.00024
+        muli.xy vf24, vf15, i           | ibeq vi3, vi0, Alt_tailOut
+        nop                             | nop
+        nop                             | loi -0.00024
+Alt_tailOut:
+        muli.xy vf23, vf23, i           ; across
+        add.xy vf24, vf24, vf23         ; along + across
+        nop                             | waitp
+        nop                             | mfp.x vf22, p
+        mulx.xy vf23, vf23, vf22        | move.zw vf25, vf9
+        mulx.xy vf24, vf24, vf22        | move.zw vf26, vf10
+        ; (no pair has its two halves write the same register: one of the writes is lost)
+        add.xy vf25, vf9, vf23
+        add.xy vf26, vf10, vf24
+        mula.xyzw acc, vf25, vf2
+        maddw.xyzw vf27, vf3, vf0
+        mula.xyzw acc, vf26, vf2
+        maddw.xyzw vf28, vf3, vf0
+        nop
+        nop                             | sq.xyzw vf27, 2(vi10)
+        nop                             | sq.xyzw vf27, 6(vi10)
+        nop                             | sq.xyzw vf28, 3(vi10)
+        nop                             | sq.xyzw vf28, 7(vi10)
+        ; The kick comes four cycles after the last store into its packet, as in all of
+        ; retail's kicks: a store goes through the FMAC pipeline, and the GIF must not read the
+        ; quadword before it has landed.
+        nop                             | iadd vi1, vi10, vi0
+        nop                             | isub vi10, vi12, vi10
+        nop
+        nop                             | xgkick vi1
+Alt_tailNext:
+        nop                             | ibne vi8, vi9, Alt_tailRun
+        nop
+        nop[e]
+        nop

@@ -51,6 +51,7 @@ docs/ROADMAP.md.
 | `include/` | headers of our own | by hand |
 | `src/versions/eu/<file>/<function>.cpp` | a PAL-only definition of a function whose PAL bytes are different, compiled in the unit of the file it shares (docs/VERSIONS.md) | you |
 | `src/clean/<file>.{c,cpp,s}` | the clean build's definitions of a file's original assembly functions, written from what they do; not the matching build's source (docs/CLEAN_BUILD.md) | you |
+| `src/clean/vu/*.vsm` | the clean build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
 | `nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `tools/nonmatching.py` |
 | `progress/<version>/report.json`, the README table | the ByteMatch data | `tools/progress.py` |
 | `tools/`, `tests/` | setup, splitting and checks | by hand |
@@ -70,7 +71,8 @@ Tools accept `--version us|eu|may19` wherever it applies. They take their paths 
 | `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
 | `python3 tools/build.py [--version eu]` | builds what changed and links it, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: build/us/SCUS_971.98` |
 | `python3 tools/verify.py [--version eu]` | runs the build, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `config/us/c_data.tsv` and `config/us/padding.tsv` |
-| `python3 tools/build.py --clean` | builds `build/us/clean/SCUS_971.98`, the game with no code from the disassembly: the original assembly from `src/clean/`, the linker remnants left out (docs/CLEAN_BUILD.md) |
+| `python3 tools/build.py --clean` | builds `build/us/clean/SCUS_971.98`, the game with no code from the disassembly: the original assembly from `src/clean/`, the VU microprograms from `src/clean/vu/`, the linker remnants left out (docs/CLEAN_BUILD.md) |
+| `python3 tools/vu.py scenarios\|replay --source src/clean/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (docs/VU_MICROCODE.md) |
 | `python3 tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 tools/version_check.py` | checks every C function at its PAL counterpart and writes `config/eu/c_status.tsv` |

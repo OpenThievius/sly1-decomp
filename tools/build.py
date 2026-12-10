@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Build a version's executable.
 
-    python3 tools/build.py [--version us] [-j N] [--clean]
+    python3 tools/build.py [--version us] [-j N] [--clean [--vu-source FILE]]
 
 Assembles every .s splat wrote under asm/<version>/, turns splat's binary
 units into objects, and for the primary version (us) compiles the files of
@@ -15,8 +15,9 @@ tools/setup_asm.py run first, and GNU binutils for mips (MIPS_PREFIX, default
 mips-linux-gnu-).
 
 --clean builds build/us/clean/SCUS_971.98, which takes no code from the
-disassembly: the original assembly functions come from src/clean/ and the
-linker's remnants are left out (docs/CLEAN_BUILD.md).
+disassembly: the original assembly functions come from src/clean/, the
+linker's remnants are left out, and the VU microprograms of .vutext are
+assembled from src/clean/vu/section.vsm by tools/vu.py (docs/CLEAN_BUILD.md).
 """
 
 import argparse
@@ -95,11 +96,12 @@ class BuildError(Exception):
     pass
 
 
-def build(key, jobs, clean=False, retail_asm=()):
+def build(key, jobs, clean=False, retail_asm=(), vu_source=None):
     """Builds the version's executable. Returns (its path, the C functions placed, the C globals
     placed: tools/c_layout.py's lists, empty but for the primary version). clean: the clean build
     (the primary version only), in build/<key>/clean/; retail_asm: shared files whose original
-    assembly it takes from the disassembly after all (c_layout.compile_sources)."""
+    assembly it takes from the disassembly after all (c_layout.compile_sources); vu_source: the
+    clean build's section source of the VU microprograms (VU_SOURCE by default)."""
     v = versions.get(key)
     name = v["boot"]["name"]
     out_dir = ROOT / "build" / key
@@ -114,10 +116,12 @@ def build(key, jobs, clean=False, retail_asm=()):
         if key == versions.primary():
             import c_layout
             objects = c_layout.compile_sources(jobs, clean=clean, retail_asm=retail_asm)
+            vutext = None
             if clean:
                 check_clean(objects, out_dir, retail_asm)
                 out_dir = out_dir / "clean"
-            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects, out_dir, clean)
+                vutext = clean_vutext(key, out_dir, Path(vu_source) if vu_source else VU_SOURCE)
+            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects, out_dir, clean, vutext)
             if clean:
                 clean_headers(ld_script, out_dir)
         objs = [o for o in objects_of(ld_script) if not o.startswith(("build/%s/src/" % key, "build/%s/text/" % key, "build/%s/data/" % key,
@@ -152,9 +156,12 @@ def main(argv=None):
     parser.add_argument("--clean", action="store_true", help="build without code from the disassembly")
     parser.add_argument("--retail-asm", action="append", default=[], metavar="FILE",
                         help="with --clean: take FILE's original assembly from the disassembly after all")
+    parser.add_argument("--vu-source", metavar="FILE",
+                        help="with --clean: the VU microprograms' section source (default %s)"
+                        % VU_SOURCE.relative_to(ROOT))
     args = parser.parse_args(argv)
     try:
-        flat, _, _ = build(args.version, args.jobs, args.clean, args.retail_asm)
+        flat, _, _ = build(args.version, args.jobs, args.clean, args.retail_asm, args.vu_source)
     except BuildError as e:
         print("error: %s" % e)
         return 1
@@ -187,6 +194,41 @@ def check_clean(objects, out_dir, retail_asm=()):
         raise BuildError("src/clean/ %s" % "; ".join(
             (["defines no %s" % ", ".join(missing[:8]) + (" (and %d more)" % (len(missing) - 8) if len(missing) > 8 else "")] if missing else []) +
             (["defines %s twice" % ", ".join(twice)] if twice else [])))
+
+
+# The clean build's .vutext: our own microprograms (docs/VU_MICROCODE.md), assembled by tools/vu.py.
+VU_SOURCE = ROOT / "src" / "clean" / "vu" / "section.vsm"
+
+
+def clean_vutext(key, out_dir, source):
+    """Assembles the VU microprograms' section source for `key` into build/<key>/clean/vu/vutext.s.o.
+    Each name the source exports goes by its address name (config/names/: g_flushBatchProgram is
+    D_000018C0): its section labels mark the EE's addresses in the section, its image labels are
+    absolute symbols, the VU addresses the EE passes to MSCAL. Returns (the object, relative to
+    the root, {address name: section label or absolute})."""
+    import c_layout
+    import symbols
+    import vu
+    try:
+        asm = vu.assemble(source.read_text(encoding="utf-8"), str(source), vu.version_defines(key))
+    except OSError as e:
+        raise BuildError("cannot read the VU section source %s: %s" % (source, e.strerror))
+    except vu.AsmError as e:
+        raise BuildError(str(e))
+    names = {n: symbols.canonical(n) for n in asm.exports}
+    unnamed = sorted(n for n, a in names.items() if not c_layout.ADDRESS_NAME.match(a))
+    if unnamed:
+        raise BuildError("%s exports %s, which config/names/ gives no address name" % (source, ", ".join(unnamed)))
+    src = out_dir / "vu" / "vutext.s"
+    src.parent.mkdir(parents=True, exist_ok=True)
+    text = asm.gas(".vutext", names)
+    if not src.exists() or src.read_text() != text:
+        src.write_text(text)
+    obj = src.with_suffix(".s.o")
+    if not obj.exists() or obj.stat().st_mtime < src.stat().st_mtime:
+        run([tool("as")] + AS_FLAGS + [str(src), "-o", str(obj)])
+    return (str(obj.relative_to(ROOT)),
+            {a: "section" if n in asm.section_labels else "absolute" for n, a in names.items()})
 
 
 # The clean build's ELF header, written from the ELF and MIPS ABI specifications instead of taken

@@ -623,11 +623,13 @@ def checksum_word(word):
     return "__layout_checksum_%08X" % word
 
 
-def layout(ld_script, objects, out_dir=None, clean=False):
+def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
     """Write the runs of disassembly and the linker script with the C placed. Returns (script,
     run sources, functions placed, globals placed). out_dir: where the script goes (the splat
     script's folder by default). clean: the clean build, which may take no code from the
-    disassembly, and whose objects define what splat's lists name by address."""
+    disassembly, and whose objects define what splat's lists name by address. vutext: the clean
+    build's own .vutext (tools/build.py clean_vutext): (its object, {address name it defines:
+    kind}), placed where splat's binary of the section was."""
     placed, aliases, data_placed, texts, extras = placements(objects)
     syms = ld_script.with_name("undefined_syms_auto.txt")
     if syms.exists():
@@ -706,6 +708,15 @@ def layout(ld_script, objects, out_dir=None, clean=False):
     if not marker.search(text):
         raise LayoutError("%s has no text.s object to replace" % ld_script.relative_to(ROOT))
     text = marker.sub(lambda m: "\n".join(entries) if m.group(1) == ".text" else "", text)
+    vu_names = {}
+    if vutext:
+        vu_obj, vu_names = vutext
+        if VUTEXT_ASSET not in text:
+            raise LayoutError("%s has no %s to replace" % (ld_script.relative_to(ROOT), VUTEXT_ASSET))
+        text = text.replace(VUTEXT_ASSET, "%s(.vutext);" % vu_obj, 1)
+        missing = sorted(n for n in address_names(objects) if vu_names.get(n) is None and vutext_address(n))
+        if missing:
+            raise LayoutError("the C refers to %s, which the VU section source does not export" % ", ".join(missing))
     # The names the script sets: (name, retail address or expression, PROVIDE or outright).
     assigns = []
     for kind in ("rodata", "data", "bss"):
@@ -773,19 +784,24 @@ def layout(ld_script, objects, out_dir=None, clean=False):
     defined = defined_symbols(objects.values())
     relocator = Relocator(defined, script.anchors, image_end())
     lines = []
+    vu_range = vutext_range() if vutext else None
     for name, addr, provide in assigns:
         if provide and name in defined and defined[name][0] != "common":
             continue  # defined by its object: the PROVIDE would do nothing
         if clean and name in defined and defined[name][0] != "common":
             continue  # the clean build's own definition (src/clean/), not retail's address
+        if name in vu_names or (aliases.get("D_%08X" % addr) == name and "D_%08X" % addr in vu_names):
+            continue  # the clean build's .vutext defines it (splat's short name of one too)
         if name in lengths:
             continue  # set below, from where its checksum word lands
+        if vu_range and vu_range[0] <= addr < vu_range[1]:
+            raise LayoutError("%s is at 0x%X in retail's .vutext, which the clean build replaces" % (name, addr))
         value = relocator.expression(addr)
         lines.append(("PROVIDE(%s = %s);" if provide else "%s = %s;") % (name, value))
     for start, length, word in CHECKSUMS:
         lines.append("%s = %s;" % (checksum_word(word), relocator.expression(word)))
         lines.append("%s = %s + 4 - 0x%X;" % (length, checksum_word(word), start))
-    lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items())]
+    lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items()) if a not in vu_names]
     if clean:
         # What the clean build's program entry (src/clean/main/entry.cpp) clears and where it puts
         # the main thread's stack: from .sbss's start (retail 0x27B300) to the stack's end, the
@@ -803,6 +819,28 @@ def layout(ld_script, objects, out_dir=None, clean=False):
 # Retail's program entry clears from .sbss's start through the main thread's stack, which follows
 # the image on 128 bytes (.stack in retail's section headers).
 CLEAN_BSS_START, CLEAN_STACK, CLEAN_STACK_SIZE = 0x27B300, 0x62C700, 0x20000
+
+
+VUTEXT_ASSET = "build/us/assets/us/vutext.bin.o(.data);"
+
+
+def vutext_range():
+    """Retail's .vutext (config/us/layout.tsv): (start, end)."""
+    row = next(r for r in todo.layout("us") if r[1] == "vutext")
+    return row[2], row[3]
+
+
+def vutext_address(name):
+    """Whether an address name is one of retail's .vutext: an address inside it, or a VU1
+    microprogram entry the EE passes to MSCAL (tools/vu.py ENTRY_IMAGES)."""
+    import vu
+    m = ADDRESS_NAME.match(name)
+    if not m or not name.startswith("D_"):
+        return False
+    addr = int(m.group(1), 16)
+    start, end = vutext_range()
+    return start <= addr < end or addr in {a for image, entries in vu.ENTRY_IMAGES.items()
+                                             if image in ("vu1_group", "vu1_alternate") for a in entries}
 
 
 EXCEPT_ASSET = "build/us/assets/us/gcc_except_table.bin.o(.data);"

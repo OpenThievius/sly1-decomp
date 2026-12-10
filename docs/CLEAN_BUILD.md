@@ -1,6 +1,7 @@
 # The clean build
 
     python3 tools/build.py --clean        # build/us/clean/SCUS_971.98
+    python3 tools/build.py --clean --vu-source FILE   # with another VU section source
 
 The matching build (`tools/build.py`, checked by `tools/verify.py`) takes the functions that are
 original assembly (config/us/original_asm.tsv) from the disassembly of your disc, so that the
@@ -26,9 +27,17 @@ it is the same game, from the C of `src/` and the files of `src/clean/`.
 - **Headers.** The ELF header is written from the ELF and MIPS ABI specifications
   (tools/build.py, `CLEAN_ELF_HEADER`), the section header table is left out, and the padding
   after `.gcc_except_table` is zeros.
+- **VU microprograms.** The `.vutext` section is assembled by tools/vu.py from
+  `src/clean/vu/section.vsm` (docs/VU_MICROCODE.md): the two startup DMA chains and the two blocks
+  the draws send, around our own microprograms, which it includes from the files beside it
+  (`vu0.vsm`, `vu1_startup.vsm`, `group_main.vsm` and `group_finish.vsm` as one image,
+  `alternate.vsm`). It goes where retail's section was. The six names the EE gives the section's
+  parts and the 32 VU1 entries it passes to MSCAL (`D_0000XXXX`) take the values of the source's
+  labels, through config/names/: the script assigns them no retail value, and the build fails if
+  the C refers to one the source does not export. The clipper's guard-band constant, the one
+  value the versions' sections differ in, is chosen by `.if VERSION_EU` in the section source.
 
-What the clean build still takes from your disc is the `.vutext` section: the VU
-microprograms (21,840 bytes), which are not C and which the renderer needs.
+The clean build takes nothing from your disc's executable.
 
 ## The files of src/clean/
 
@@ -51,19 +60,33 @@ confidential.
 | lib/iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |
 | lib/system_calls.s, patch_installer_1/2/3.s, tlb.s | the kernel call stubs | assembly |
 | main/entry.cpp | EnterProgram, EndMainThread, ExitProgram | C, but for a six-instruction prologue that sets `$gp` and a boot stack (nothing in C can run before): the C clears `.bss` and the stack, makes the main thread and heap with kernel calls, then runs the game |
+| vu/vu0.vsm, vu1_startup.vsm, group_main.vsm, group_finish.vsm, alternate.vsm | the VU0 programs, the VU1 startup, the group program (prologues, skinning, morphs, lighting, tails; finishing, clipper, range record) and the alternate program (particles, morph targets) | VU microcode of our own structure, assembled by tools/vu.py; no run of five or more instruction pairs equals retail's. The VU0 particle step keeps retail's arithmetic on retail's cycles: FilterParticleVerticesVu0 stores two of its results without waiting for it, so the EE races it |
 
 Each function was checked against retail's: the computing ones by running retail's instructions
 in a simulator and the new code side by side on thousands of random and edge-case inputs (equal
-in every case), the system ones by a written comparison of what each instruction does.
+in every case), the system ones by a written comparison of what each instruction does. The
+microprograms were run side by side in tools/vu.py's simulator on 133 scenarios and on two real
+frames of four PCSX2 savestates (`scenarios --variants`, `replay`): equal output everywhere but
+the unused w word of some particle packets' ST quadwords, which the GS ignores, and none of the
+hardware hazards the simulator checks (docs/VU_MICROCODE.md) in our code that retail lacks.
 
 ## Checking it runs
 
 In PCSX2, boot `build/us/clean/SCUS_971.98` with your disc for its data
-(`pcsx2-qt -elf build/us/clean/SCUS_971.98 -- <disc image>`). On 2026-12-09 it reached the title
-screen in the same time as the matching build (19.5 s to the end of the boot videos, 36 s to
-frame 1000), ran at 60 frames a second with the game's three code checks passing
-(`g_memoryChecksumFailed`, `g_codeChecksumFailed`, `g_movieChecksumFailed` all 0), and played a
-movie with the same picture, speed and sound as the matching build.
+(`pcsx2-qt -elf build/us/clean/SCUS_971.98 -- <disc image>`). On 2026-12-09, with the C
+replacements, it reached the title screen in the same time as the matching build (19.5 s to the
+end of the boot videos, 36 s to frame 1000), ran at 60 frames a second with the game's three
+code checks passing (`g_memoryChecksumFailed`, `g_codeChecksumFailed`, `g_movieChecksumFailed`
+all 0), and played a movie with the same picture, speed and sound as the matching build. With
+our microprograms, the title screen, play in a level (lit and skinned characters, outlines,
+particles, the HUD and menus) and a movie looked and played as in the real game, at 59.9 frames a
+second with the code checks passing.
+
+The simulator alone was not enough: the first rewrite was equal to retail in it and drew garbage
+in PCSX2. The hazards it then learned (docs/VU_MICROCODE.md) came from comparing builds that take
+one part of `.vutext` from retail's disassembly in PCSX2: `--vu-source FILE` builds with another
+section source, such as one including parts of `build/us/vu/vutext.vsm` (`tools/vu.py disasm`,
+never committed).
 
 To find which replacement a difference in behavior comes from, take a file's original assembly
 from the disassembly after all: `python3 tools/build.py --clean --retail-asm src/lib/pad.c`
