@@ -587,8 +587,8 @@ struct Player : TurningCollider {
     Animation* jumpAttackAnim; // 0x25C0: link 0x107; SetPlayerState plays it in PLAYER_SUBSTATE_JUMP_ATTACK
     u8 pad25C4[0x25C8 - 0x25C4];
     Animation* markerAnim;  // 0x25C8: the animation whose markers state 8 reads (StepPlayerInAir) and whose marker 0x1BB UpdatePlayerInAir reads
-    Animation* binocucomRaiseAnim; // 0x25CC: link 0x109; SetPlayerState plays it on BINOCUCOM_RAISE; ControlPlayer waits 0.5 s instead when it is null [inference]
-    Animation* binocucomLowerAnim; // 0x25D0: link 0x10A; the same for BINOCUCOM_LOWER (0.25 s) [inference]
+    Animation* binocucomRaiseAnim; // 0x25CC: link 0x109; SetPlayerState plays it on BINOCUCOM_RAISE, and its end queues BINOCUCOM_LOOK (HandlePlayerNotification); when it is null, ControlPlayer moves on after 0.5 s
+    Animation* binocucomLowerAnim; // 0x25D0: link 0x10A; the same for BINOCUCOM_LOWER, whose end queues standing (after 0.25 s when it is null)
     Animation* rollAnim;    // 0x25D4: link 0x11A; SetPlayerState plays it in ROLL, ROLL_AIRBORNE and ROLL_END
     Collider* attackVolumes[5]; // 0x25D8: by AttackVolume; the collider ApplyPlayerAttackHits reaches with in each attack
     s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (ApplyPlayerAttackHits adds up to 32); cleared by the cane attacks (SetPlayerCaneMode)
