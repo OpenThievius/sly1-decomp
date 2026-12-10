@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's decoder front end, from 0x20ADA0 to 0x20C1A0, built whole
-// (config/us/files.tsv): the library's initialization (InitMpegLibrary), the decoder's creation,
+// (layout/us/files.tsv): the library's initialization (InitMpegLibrary), the decoder's creation,
 // reset and deletion and the setters the game calls (CreateMpegDecoder to SetMpegCallback), its message
 // queue, ring buffer and error reporting, the picture loop (RunMpegPictureLoop to OutputPendingPicture), the
 // sequence header and the extensions it reads (ReadSequenceHeader to RejectTemporalScalableExtension), and the IPU's DMA
@@ -666,7 +666,7 @@ void AllocatePictureBuffers(MpegHandle* handle)
     // condition held the last reference to a variable that later lives on the stack: combine
     // then leaves a USE of that variable at the body's head, which the two picture stores
     // must wait for, so the last plane's address issues alone in the body's first cycle
-    // (docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). Eight passes,
+    // (matching/docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). Eight passes,
     // an independent re-decompilation and a sweep of 2,247 build settings found no other
     // form; what the original's statement was is not known. Allowed for this one function
     // (AGENTS.md's named exceptions).

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// An object of the kernel library from 0x1F84D8 to 0x1F9690, built whole (config/us/files.tsv):
+// An object of the kernel library from 0x1F84D8 to 0x1F9690, built whole (layout/us/files.tsv):
 // the client of the IOP's file service over the command channel. OpenFileClient opens it once
 // (the flag g_fileClientOpen): the reply handler HandleFileReply and the command handler RunFileClientCallback
 // are set for the commands 0x80000011 and 0x80000013, the client g_fileClient is bound to the

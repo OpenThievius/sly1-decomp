@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The clean build's C library overlapping memory copy (MoveMemory), in place of the toolchain's
+/* The build's C library overlapping memory copy (MoveMemory), in place of the toolchain's
  * hand-written assembly kept by src/sdk/memory_move.cpp. Written for this project. */
 #include "common.h"
 

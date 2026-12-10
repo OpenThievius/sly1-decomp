@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A class descriptor (tools/classes.py, config/us/classes.tsv): the parent's descriptor, the class
+// A class descriptor (matching/tools/classes.py, matching/config/us/classes.tsv): the parent's descriptor, the class
 // id, its flags, the size of its objects, then its N method slots, each its own method, one it
 // inherits, or zero. The descriptors are in src/game/class_descriptors.cpp; g_classDescriptorTable
 // (src/game/global_tables.cpp) lists them by class id.

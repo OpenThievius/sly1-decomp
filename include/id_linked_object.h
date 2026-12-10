@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x66 (descriptor g_idLinkedObjectClass, 0x340 bytes), a placed object (class 0x02) that follows
 // another object it names by id. Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -43,7 +43,7 @@ struct IdLinkedObject : PlacedObject {
 
 typedef char check_IdLinkedObject[sizeof(IdLinkedObject) == 0x340 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitIdLinkedObject(IdLinkedObject* self);                        // 0x66 slot 0
 void StartIdLinkedObject(IdLinkedObject* self);                       // 0x66 slot 16
 void SetObjectLinkId(IdLinkedObject* self, s32 id);                   // sets linkId (called by slot 16)

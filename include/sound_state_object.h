@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x44 (descriptor g_soundStateObjectClass, 0x570 bytes), a direct child of class 0x03: a state
 // (0x550) with a sound (0x560). Written for this project from what retail's code does
-// (config/us/classes.tsv); one struct. Its descriptor
+// (matching/config/us/classes.tsv); one struct. Its descriptor
 // has class 0x03's slots (desc03()).
 #ifndef SOUND_STATE_OBJECT_H
 #define SOUND_STATE_OBJECT_H

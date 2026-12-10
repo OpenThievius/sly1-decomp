@@ -485,7 +485,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
                 else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return ((ScriptEventArg*)call->eventArg)->value == *value; }
                 else return 1;
                 // Not reached. Retail's code keeps the loop notes of the compiled-out macro
-                // (docs/toolchain/cse.md, "A reload after an if whose body returns").
+                // (matching/docs/toolchain/cse.md, "A reload after an if whose body returns").
                 ASSERT(0);
             }
             // The opposite event is still queued: the two cancel, so unlink it and release it.

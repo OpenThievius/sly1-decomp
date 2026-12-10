@@ -12,16 +12,16 @@ readable name; the preprocessor
 turns it back, so the objects are byte for byte the same, and the tools find a symbol under either
 name (tools/symbols.py).
 
-A function's row is in the table of the source file that holds it (config/us/files.tsv):
+A function's row is in the table of the source file that holds it (layout/us/files.tsv):
 src/game/value.cpp's in config/names/game/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
-in the table of the shared file its own definition under src/versions/eu/ is built in. A global's
+in the table of the shared file its own definition under matching/src/eu/ is built in. A global's
 row is in config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
 which no US global is the counterpart of).
 `header` moves each row to its table and sorts every table by symbol, so a row may be added to any
 of them first.
 
-`apply` rewrites the address names of named symbols to their readable names in src/, nonmatching/
-and include/ (or in the files it is given): definitions, prototypes, extern declarations, bodies,
+`apply` rewrites the address names of named symbols to their readable names in src/, matching/src/,
+include/ and matching/nonmatching/ (or in the files it is given): definitions, prototypes, extern declarations, bodies,
 initializers. It keeps the markers (INCLUDE_ASM and the others), comments, strings and #include
 lines as they are, changes a file only from the point where it has seen names.h, and reports a
 name that is also another identifier in a file instead of converting it there. It is idempotent,
@@ -41,6 +41,11 @@ import versions  # noqa: E402
 
 ROOT = versions.ROOT
 TABLES = ROOT / "config" / "names"
+# The matching build's folder: PAL's own functions and definitions are named here too, from its
+# tables (matching/config/<key>/map.tsv) and its source (matching/src/<key>/).
+MATCHING = ROOT / "matching"
+# The folders whose source the names are checked and applied in.
+SOURCE_TOPS = ("src", "matching/src", "include", "matching/nonmatching")
 DATA_TABLE = TABLES / "data.tsv"
 # A function no proved file holds; none should be once every file is proved.
 OTHER_TABLE = TABLES / "other.tsv"
@@ -48,7 +53,7 @@ HEADER = ROOT / "include" / "names.h"
 COLUMNS = ["symbol", "name", "evidence"]
 
 SYMBOL = re.compile(r"^(func|D)(_[a-z]+)?_[0-9A-F]{8}$")
-# A function only one version has (func_eu_XXXXXXXX, tools/version_src.py): its table is the shared
+# A function only one version has (func_eu_XXXXXXXX, matching/tools/version_src.py): its table is the shared
 # file's its own definition is built in, or the one of the closest function before it both have.
 OWN = re.compile(r"^func_([a-z]+)_([0-9A-F]{8})$")
 # A global only one version has (D_eu_XXXXXXXX): its address is the version's, and its row is in
@@ -95,8 +100,8 @@ def read_tables(top=TABLES):
 
 
 def proved_files():
-    """[(start, end, source path)] of the proved files (config/us/files.tsv), by start address."""
-    path = ROOT / "config" / "us" / "files.tsv"
+    """[(start, end, source path)] of the proved files (layout/us/files.tsv), by start address."""
+    path = versions.LAYOUT / "files.tsv"
     rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l] if path.exists() else []
     return sorted((int(r[1], 16), int(r[2], 16), r[0]) for r in rows if int(r[2], 16) > int(r[1], 16))
 
@@ -117,17 +122,20 @@ def table_for(symbol, files, own=None):
 
 
 def source_table(source):
-    """The table of a source file (src/game/value.cpp -> config/names/game/value.tsv)."""
+    """The table of a source file, in config/names/ as the file is in src/ or matching/src/
+    (src/game/value.cpp -> config/names/game/value.tsv; matching/src/eu/only/sdk/x.c ->
+    config/names/eu/only/sdk/x.tsv)."""
     source = Path(_relative(source))
-    return _relative(TABLES / source.parent.relative_to("src") / (source.stem + ".tsv"))
+    top = "matching/src" if source.parts[:2] == ("matching", "src") else "src"
+    return _relative(TABLES / source.parent.relative_to(top) / (source.stem + ".tsv"))
 
 
 def own_functions():
     """[(version key, func_<key>_XXXXXXXX, the address of the closest function before it that
-    the version shares with US, or None)] of the functions only a version has (config/<key>/map.tsv
+    the version shares with US, or None)] of the functions only a version has (matching/config/<key>/map.tsv
     rows without a US name)."""
     out = []
-    for path in sorted((ROOT / "config").glob("*/map.tsv")):
+    for path in sorted((MATCHING / "config").glob("*/map.tsv")):
         key = path.parent.name
         rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l]
         before = None
@@ -141,9 +149,10 @@ def own_functions():
 
 def own_tables(files):
     """{func_<key>_XXXXXXXX: table} of the functions only a version has: the table of the shared file
-    that its own definition (src/versions/<key>/<shared file>/<function>.cpp) is built in, or of the
-    whole file only the version links that defines it (src/versions/<key>/only/), or, with no
+    that its own definition (matching/src/<key>/<shared file>/<function>.cpp) is built in, or of the
+    whole file only the version links that defines it (matching/src/<key>/only/), or, with no
     definition, of the file that holds the closest function before it that both versions have."""
+    sys.path.insert(0, str(MATCHING / "tools"))
     import version_src
     out, defined = {}, {}
     for key, name, before in own_functions():
@@ -189,20 +198,20 @@ def header_text(rows):
 
 def known_functions():
     """Every US function, and every function only a version has (func_eu_XXXXXXXX)."""
-    rows = (ROOT / "config" / "us" / "functions.tsv").read_text().splitlines()[1:]
+    rows = (versions.LAYOUT / "functions.tsv").read_text().splitlines()[1:]
     return {r.split("\t")[0] for r in rows if r} | {name for _, name, _ in own_functions()}
 
 
 def own_keys():
     """The versions that can have data of their own (D_<key>_XXXXXXXX): those paired with US by a
-    config/<key>/map.tsv."""
-    return {path.parent.name for path in (ROOT / "config").glob("*/map.tsv")}
+    matching/config/<key>/map.tsv."""
+    return {path.parent.name for path in (MATCHING / "config").glob("*/map.tsv")}
 
 
 def identifiers_in_sources():
-    """{identifier: first file} of every identifier in src/, include/ and nonmatching/ (names.h aside)."""
+    """{identifier: first file} of every identifier in the source (SOURCE_TOPS; names.h aside)."""
     found = {}
-    for top in ("src", "include", "nonmatching"):
+    for top in SOURCE_TOPS:
         for path in sorted((ROOT / top).rglob("*")):
             if path.suffix not in (".c", ".cpp", ".h") or path == HEADER:
                 continue
@@ -234,10 +243,10 @@ def problems(rows, functions=None, idents=None, header=None, files=None, own=Non
             errs.append("%s: %s does not name a version with data of its own (%s)"
                         % (where, sym, ", ".join(sorted(keys)) or "none"))
         elif OWN.match(sym) and sym not in functions:
-            errs.append("%s: %s is not a function only that version has (config/%s/map.tsv)"
+            errs.append("%s: %s is not a function only that version has (matching/config/%s/map.tsv)"
                         % (where, sym, OWN.match(sym).group(1)))
         elif sym.startswith("func_") and sym not in functions:
-            errs.append("%s: %s is not in config/us/functions.tsv" % (where, sym))
+            errs.append("%s: %s is not in layout/us/functions.tsv" % (where, sym))
         style = FUNC_NAME if sym.startswith("func_") else DATA_NAME
         if not style.match(name):
             errs.append("%s: %s does not follow docs/NAMING.md (%s)" % (
@@ -299,9 +308,9 @@ SCAN = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'
                   r"""|\b[A-Za-z_]\w*\b""" % "|".join(symbols.MARKERS), re.S)
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
 SOURCE_SUFFIXES = (".c", ".cpp", ".h")
-# Units the build assembles from several files (src/versions/, nonmatching/eu/): names.h comes
+# Units the build assembles from several files (matching/src/, matching/nonmatching/eu/): names.h comes
 # from the shared file, so these files have it from their first line.
-SPLICED = ("src/versions/", "nonmatching/eu/")
+SPLICED = ("matching/src/", "matching/nonmatching/eu/")
 
 
 def include_target(name, home):
@@ -428,7 +437,7 @@ def apply_files(paths, rows=None, write=True):
 
 def default_files():
     out = []
-    for top in ("src", "nonmatching", "include"):
+    for top in SOURCE_TOPS:
         out += [p for p in sorted((ROOT / top).rglob("*")) if p.suffix in SOURCE_SUFFIXES]
     return out
 
@@ -436,7 +445,8 @@ def default_files():
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("command", choices=("header", "check", "apply"))
-    parser.add_argument("files", nargs="*", help="apply: the files to convert (default: src/, nonmatching/, include/)")
+    parser.add_argument("files", nargs="*", help="apply: the files to convert (default: %s)"
+                        % ", ".join(t + "/" for t in SOURCE_TOPS))
     parser.add_argument("--dry-run", action="store_true", help="apply: report what would change, write nothing")
     args = parser.parse_args(argv)
     try:

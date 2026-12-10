@@ -4,7 +4,7 @@
 // the world's pool at +0x1B14 (TakePoolSlot; InitWorldPools makes the pool of 0x400 entries of
 // 0x14 bytes) and clears its 0x14 bytes; AppendQueuedCallOnce, AppendQueuedCall, RemoveQueuedCalls,
 // RunQueuedCalls (world.cpp) and CollectScriptPools (script_machine.cpp) walk them. Written for this
-// project from what retail's code does (build/swarm/st3/groups.tsv, g3296).
+// project from what retail's code does (matching/build/swarm/st3/groups.tsv, g3296).
 #ifndef QUEUED_CALL_H
 #define QUEUED_CALL_H
 

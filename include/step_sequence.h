@@ -3,7 +3,7 @@
 // list of steps (docs/DISC.md, "Events"): LoadStepSequence loads the common block, then the step
 // list (ReadSequenceSteps reads the count and the steps into 0x2DC and 0x2E0). A small state
 // machine (UpdateStepSequence, every frame) moves it between idle, waiting, playing and finished.
-// Written for this project from what retail's code does (config/us/classes.tsv).
+// Written for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h): the id at
 // 0x08 and the flags word at 0x2C8.

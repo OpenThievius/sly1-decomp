@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The clean build's original-assembly functions of src/game/entry.cpp: the program's entry
+// The build's original-assembly functions of src/game/entry.cpp: the program's entry
 // EnterProgram, the exit ExitProgram, and EndMainThread, the main thread's return address.
 // Written for this project from what retail's entry does (the C library's start-up of a PS2
 // program: clear .bss, make the main thread and the heap, start the kernel library, run the

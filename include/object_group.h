@@ -2,7 +2,7 @@
 // Class 0x53 (descriptor g_objectGroupClass, 0x2F0 bytes, flags 0x101), a group of placed objects: it
 // holds the cells of the objects it loaded (their class ids and their own data come from the
 // level stream, LoadObjectGroup). Written for this project from what retail's code does
-// (config/us/classes.tsv, docs/DISC.md "Objects").
+// (matching/config/us/classes.tsv, docs/DISC.md "Objects").
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset. The group creates class 0x65 objects (CreateTypedRecord with their id);
@@ -49,7 +49,7 @@ struct ObjectGroup : PlacedObject {
 
 typedef char check_ObjectGroup[sizeof(ObjectGroup) == 0x2F0 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitObjectGroup(ObjectGroup* self);                       // 0x53 slot 0
 void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);       // 0x53 slot 10
 void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);     // 0x53 slot 9

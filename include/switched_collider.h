@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x05 (descriptor g_switchedColliderClass, 0x610 bytes) and the 24 classes under it: 0x06 (0x07,
 // 0x08 with 0x09..0x13, 0x14), 0x15, 0x16, 0x17, 0x18, 0x19 (0x1A), 0x1B, 0x1C, 0x1D. Written
-// for this project from what retail's code does (config/us/classes.tsv); one struct per class,
+// for this project from what retail's code does (matching/config/us/classes.tsv); one struct per class,
 // named by class id until the naming step, each derived from its parent's with its fields at
 // their retail offsets. Fields are named by offset where no reader shows more.
 #ifndef SWITCHED_COLLIDER_H
@@ -238,7 +238,7 @@ struct __attribute__((packed)) AgentListLink {
 };
 
 // Class 0x05's descriptor: 0x03's slots, then twelve more (slot n at 0x10 + 4n), named for what
-// their methods do (config/us/classes.tsv, config/names/).
+// their methods do (matching/config/us/classes.tsv, config/names/).
 struct SwitchedColliderDescriptor : ColliderDescriptor {
     void (*handleActivation)(SwitchedCollider* self, s32 mode);  // 0x130: slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...)
     void (*control)(SwitchedCollider* self, f32 dt, PadRecord* pad); // 0x134: slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05)

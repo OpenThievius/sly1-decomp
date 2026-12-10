@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x46 (descriptor g_pooledObjectClass, 0x590 bytes): a collision object with a state of its own
 // (SetPooledObjectState sets it; slot 17, UpdatePooledObject, runs it), kept in the world's list at +0x1C78.
-// Written for this project from what retail's code does (config/us/classes.tsv).
+// Written for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef POOLED_OBJECT_H
 #define POOLED_OBJECT_H
 

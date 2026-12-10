@@ -2,7 +2,7 @@
 // The 0x24-byte record at PlacedObject::soundRecord (placed_object.h): EnsureSoundRecord has InitSoundParams make it when the
 // field is empty, class 0x02's slot 9 (CopyPlacedObject) copies it with CopyToFrontMemory(0x24, src),
 // and HandlePlacedObjectNotification (slot 13) and SetPlacedObjectFrozen (slot 20) read it. Written for this project from
-// what retail's code does (build/swarm/st3/groups.tsv, g885). InitSoundParams makes it with its
+// what retail's code does (matching/build/swarm/st3/groups.tsv, g885). InitSoundParams makes it with its
 // defaults.
 #ifndef SOUND_RECORD_H
 #define SOUND_RECORD_H

@@ -2,7 +2,7 @@
 /* The C library's character class table (0x24E878 to 0x24E979): one byte of class bits for the
  * end-of-file value and each of the 256 characters, read from +1 (g_charClassFlags)
  * by the game's text code (UppercaseString, the text formatter, number parsing). A file with no
- * code (an empty range in config/us/files.tsv), its .rodata at 0x24E878: the first of the
+ * code (an empty range in layout/us/files.tsv), its .rodata at 0x24E878: the first of the
  * libraries' data, after oscillator.cpp's jump tables and before library_state.c's string at
  * 0x24E980, which the 7 bytes of zeros pad to 8. The table is one object of 257 bytes, the label
  * at +1 inside it: nothing reads the first byte by itself. Built like the C library's other files

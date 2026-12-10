@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-# The clean build's kernel call stub of src/sdk/tlb.cpp: its own copy of call 0x56, which writes
+# The build's kernel call stub of src/sdk/tlb.cpp: its own copy of call 0x56, which writes
 # one TLB entry and which only the TLB set-up of that file calls. A stub of the same shape as
 # those of src/asm/system_calls.s.
 

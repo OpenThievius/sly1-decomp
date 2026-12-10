@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The rest of the MPEG library's decoder, from 0x20DEE8
-// to 0x2115C0, built whole (config/us/files.tsv): the IPU's control (SetIpuMpeg1Mode), the slice and
+// to 0x2115C0, built whole (layout/us/files.tsv): the IPU's control (SetIpuMpeg1Mode), the slice and
 // macroblock layer that drives the IPU's decoding (WaitIpuDecodeDone to ReadMotionVector), the IPU's
 // commands and its bit reading (SendIpuCommand to ReadIpuBits), the picture header and its
 // extensions, dispatched through the table g_mpegExtensionHandlers (FindNextStartCode to DecodePictureData), the

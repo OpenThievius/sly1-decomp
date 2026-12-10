@@ -2,7 +2,7 @@
 // Class 0x4E (descriptor g_lookupObjectClass, 0x320 bytes), a placed object that looks up another
 // object by id (StartLookupObject finds it in its level and keeps it in one of two fields by the
 // kind of object it is). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset.
@@ -28,7 +28,7 @@ struct LookupObject : PlacedObject {
 
 typedef char check_LookupObject[sizeof(LookupObject) == 0x320 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitLookupObject(LookupObject* self);                       // 0x4E slot 0
 void StartLookupObject(LookupObject* self);                      // 0x4E slot 16
 

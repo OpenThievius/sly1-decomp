@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x1A7FE8 to 0x1AA268, built whole (config/us/files.tsv): the object pool
+// The source file from 0x1A7FE8 to 0x1AA268, built whole (layout/us/files.tsv): the object pool
 // (class 0x8C, from its init method InitObjectPool), the agent of class 0x0D, and the set-up,
 // update and drawing of the 37 screen elements (InstallScreenElements ... InitScreenElement), whose objects
 // it defines. Its .rodata is the FLT_MAX literal of InitObjectPool (0x24CBC4); its .data

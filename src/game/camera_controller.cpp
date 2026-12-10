@@ -8,7 +8,7 @@
 // the same bytes: the functions between read no .rodata or .data of either file, their code is
 // on 8 as every file's is, and the one .bss they use, g_chickenCounter, can be a file's whole .bss (a
 // file of words aligns its .bss to 4). Built whole, the cuts at 0x14A7B8, 0x14A888, 0x14ABD0,
-// 0x14B608 and 0x14B6A8 all printed MATCH (docs/AGENT_WORKFLOW.md, "Finding and proving a
+// 0x14B608 and 0x14B6A8 all printed MATCH (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a
 // file"). The functions between are now three files cut by role only (item_column.cpp,
 // symmetric_solve.cpp, agent_registration.cpp); this one ends at 0x14ABD0, where the item column, a
 // screen element, begins. The name is ours, after its role.

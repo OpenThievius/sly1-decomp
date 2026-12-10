@@ -7,7 +7,7 @@
 // with a destructor keeps a slot"). The original's class is unknown, plausibly a scope object
 // whose body is compiled out in release builds. Used only where a retail frame shows exactly
 // this slot: UpdateChickenFleeGoal, GatherCollidersInBox, GatherCollidersInSphere, GatherObjectsByMode and CollideColliderParts (whose
-// slot is at the bottom of the frame: docs/toolchain/stack-slots.md, "A 4-byte slot nothing
+// slot is at the bottom of the frame: matching/docs/toolchain/stack-slots.md, "A 4-byte slot nothing
 // touches", says why a one-byte object whose address a destructor takes is homed at once).
 #ifndef SCOPE_MARKER_H
 #define SCOPE_MARKER_H

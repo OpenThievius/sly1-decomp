@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x19D410 to 0x19E040, built whole (config/us/files.tsv): the deferred
+// The source file from 0x19D410 to 0x19E040, built whole (layout/us/files.tsv): the deferred
 // requests (QueueDeferredRequest queues one in g_deferredRequests, BucketDeferredRequests sorts them by group), the VIF
 // set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup), a GS sprite writer
 // (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group

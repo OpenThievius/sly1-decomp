@@ -6,7 +6,7 @@
 // before it takes the default (79).
 // Evidence: FindEarliestTimeWithinCurveLimits's near miss comes within 6 lines of retail only at N = 29 to 31 (179
 // lines at the default), while SampleAnimationFrameChain in placed_object.cpp matches only up to N = 25 and
-// AccumulateFrameChain up to 21 (docs/toolchain/loops.md, "The threshold by function"); the other
+// AccumulateFrameChain up to 21 (matching/docs/toolchain/loops.md, "The threshold by function"); the other
 // functions here match at any N.
 // Choice: no boundary signal shows the edge; the cut was decided on 2026-11-12 on the threshold
 // evidence. By the data it could lie at any function start from 0x12E5D0 to 0x130C58 (.rodata
@@ -267,7 +267,7 @@ f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, co
 // The search's start, a statement macro: how many window ends there are, and the cursor before
 // the first. It is the original's run-once loop: its loop notes make flow count the count's
 // references at loop depth 2 and keep the next insn behind it, which is retail's block after the
-// loops, and no other form gives it (docs/toolchain/loops.md, "Where a loop's notes count").
+// loops, and no other form gives it (matching/docs/toolchain/loops.md, "Where a loop's notes count").
 // The maintainer judged a macro of this form plausible for this function on 2026-11-13.
 #define BEGIN_WINDOW_SCAN(count, cursor, end, base) do { (count) = (end) - (base); (cursor) = -1; } while (0)
 

@@ -2,7 +2,7 @@
 // Class 0x03 (descriptor g_colliderClass, 0x550 bytes), the parent of every object with collision:
 // what its load method 0x1BAC30 reads before the common block is the collision prefix of
 // docs/DISC.md ("Collision"). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // The fields are the ones the class's own methods (src/game/collider.cpp, collider_contact.cpp,
 // game_progress.cpp) and the families under it read. A 0x03 object is a part of a body: the
@@ -204,7 +204,7 @@ struct TouchedObjectLink {
 };
 
 // Class 0x03's descriptor: 0x02's slots, then twenty-four more (slot n at 0x10 + 4n), named for
-// what their methods do (config/us/classes.tsv, config/names/). Slots 58 and 60 to 66 are empty
+// what their methods do (matching/config/us/classes.tsv, config/names/). Slots 58 and 60 to 66 are empty
 // in 0x03; ResolveContactHandler looks for the nearest object with slot 60, 61, 62 or 65 set.
 struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*applyPendingImpulse)(Collider* self, s32 moved);          // 0xD0: slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)

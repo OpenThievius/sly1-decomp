@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-# The clean build's kernel call stubs of src/sdk/patch_installer_3.cpp: the third kernel patch
+# The build's kernel call stubs of src/sdk/patch_installer_3.cpp: the third kernel patch
 # installer's own copies of the calls 0x74 (sets a system call's handler), 0x5A (the word copy
 # the installer installs) and 0x5B (returns the handler the copied code holds for a number),
 # which only that installer calls. Each is a stub of the same shape as those of

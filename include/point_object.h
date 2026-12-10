@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x7E (descriptor g_pointObjectClass, 0x50 bytes), an object with a point of its own, and the
 // four classes under it: 0x7F (0x80), 0x80 (0x70), 0x81 (0x60) and 0x82 (0x60). Written for
-// this project from what retail's code does (config/us/classes.tsv).
+// this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its retail offset. Fields are named for what the code does with
@@ -84,7 +84,7 @@ typedef char check_TargetFindingPoint[sizeof(TargetFindingPoint) == 0x70 ? 1 : -
 typedef char check_ListedPointObject[sizeof(ListedPointObject) == 0x60 ? 1 : -1];
 typedef char check_TextPointObject[sizeof(TextPointObject) == 0x60 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void LoadPointObject(PointObject* self, void* other);                      // 0x7E slot 10
 void ReparentPointObject(PointObject* self, BaseObject* value);            // 0x7E slot 21
 void ConvertPointObjectPosition(PointObject* self, void* other);           // 0x7E slot 22

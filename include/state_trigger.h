@@ -2,7 +2,7 @@
 // Class 0x2F (descriptor g_stateTriggerClass, 0x6C0 bytes): a collision object with three states (0, 1, 2)
 // that watches lists of other objects: the ones it keeps (countedIds), the ones it asks for in
 // state 2 (itemIds), the ones it found and tells (outItems) and a last list of ids (agentIds).
-// Written for this project from what retail's code does (config/us/classes.tsv).
+// Written for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef STATE_TRIGGER_H
 #define STATE_TRIGGER_H
 

@@ -7,40 +7,40 @@ splits are taken from other projects or from the prototype
 
 ## Done
 
-- [x] Disc recognition and executable extraction (`tools/setup.py`, `tools/disc.py`)
-- [x] Both executables split by splat and built byte for byte from assembly (`tools/build.py`)
-- [x] Every function of each version, and PAL's pairing with US (`tools/inventory.py`)
+- [x] Disc recognition and executable extraction (`matching/tools/setup.py`, `matching/tools/disc.py`)
+- [x] Both executables split by splat and built byte for byte from assembly (`matching/tools/rebuild.py`)
+- [x] Every function of each version, and PAL's pairing with US (`matching/tools/inventory.py`)
 - [x] The compiler qualified: SN GCC 2.95.3, C++, `-O2 -G0 -fno-exceptions` ([TOOLCHAIN.md](TOOLCHAIN.md))
-- [x] The per-function checker, on US and on PAL (`tools/check.py`)
+- [x] The per-function checker, on US and on PAL (`matching/tools/check.py`)
 - [x] C linked into the US build at each function's address (`tools/c_layout.py`)
-- [x] The ByteMatch reports and their CI (`tools/progress.py`, `.github/workflows/progress.yml`):
-  units for game code, libraries and data sections, each in its category (`config/<version>/layout.tsv`)
-- [x] The coordination issue and the matching workflow ([AGENT_WORKFLOW.md](AGENT_WORKFLOW.md))
+- [x] The ByteMatch reports and their CI (`matching/tools/progress.py`, `.github/workflows/progress.yml`):
+  units for game code, libraries and data sections, each in its category (`matching/config/<version>/layout.tsv`)
+- [x] The coordination issue and the matching workflow ([AGENT_WORKFLOW.md](../matching/docs/AGENT_WORKFLOW.md))
 - [x] Repository checks and CI that need no game data, with a scan for proprietary material
 - [x] **Matching** (2026-11-13): every function of both versions. US 4,807 of 4,807 (4,498
   exact C, 311 original assembly), PAL 4,831 of 4,831 (4,520 exact C, 311 original assembly), no
-  C with inline assembly left to match. `nonmatching/` holds no near misses.
+  C with inline assembly left to match. `matching/nonmatching/` holds no near misses.
 - [x] **Original assembly**: the 311 functions not made from C, and the linker's leftovers,
-  classified in `config/us/original_asm.tsv` and `config/eu/original_asm.tsv`
-  ([ASM_CLASSIFICATION.md](ASM_CLASSIFICATION.md)).
+  classified in `layout/us/original_asm.tsv` and `matching/config/eu/original_asm.tsv`
+  ([ASM_CLASSIFICATION.md](../matching/docs/ASM_CLASSIFICATION.md)).
 - [x] **File boundaries**: every byte of code, 0x100000 to 0x211E0C, in one of 195 proved
-  source files named by role (`config/us/files.tsv`); where an edge is not proved by retail, the
+  source files named by role (`layout/us/files.tsv`); where an edge is not proved by retail, the
   file's head says so and gives the range it could lie in.
-- [x] **PAL's own code**: every function only PAL has defined under `src/versions/eu/`, and every
-  C function checked at its PAL counterpart (`tools/version_check.py`: 4,520 match, 24 have none).
+- [x] **PAL's own code**: every function only PAL has defined under `matching/src/eu/`, and every
+  C function checked at its PAL counterpart (`matching/tools/version_check.py`: 4,520 match, 24 have none).
 - [x] **Declarations** (2026-11-14, #148): declarations agree with their functions' C
-  definitions in parameters and return type (`tools/params.py`, `tools/decls.py`), so the source
+  definitions in parameters and return type (`matching/tools/params.py`, `matching/tools/decls.py`), so the source
   links with a normal linker; what is left, and the places a 64-bit port must change, are listed
   in #148.
 
 ## Next
 
-What is still open, on 2026-12-06 (the README's table and `tools/progress.py` have the counts):
+What is still open, on 2026-12-06 (the README's table and `matching/tools/progress.py` have the counts):
 
 1. **Data from C.** US: 99.97% of data counts (430,959 of 431,059 bytes). PAL: its data is checked at its counterparts
-   (`tools/version_check.py`, `tools/data_check.py`, `config/eu/c_data_status.tsv`): 232 of the
+   (`matching/tools/version_check.py`, `matching/tools/data_check.py`, `matching/config/eu/c_data_status.tsv`): 232 of the
    273 globals match (85.8% of PAL's data counts), 25 are absent (`.bss`, no bytes in the file) and 16 differ, each for a cause
-   docs/VERSIONS.md lists (a PAL function with no C, a global C++ cannot write, tables PAL grew past
+   matching/docs/VERSIONS.md lists (a PAL function with no C, a global C++ cannot write, tables PAL grew past
    US's labels, included labels, the hash tables of `global_tables.cpp`).
 2. **Names and types.** Ours, from what the code does (docs/NAMING.md). Done: every C function has
    a readable name (the 151 left with their address names are the linker's leftovers of stripped
@@ -57,7 +57,7 @@ What is still open, on 2026-12-06 (the README's table and `tools/progress.py` ha
      same way (92 never read, 31 whose role the code does not show, 1 whose only role is its
      value);
    - types still defined locally rather than shared in `include/`: 524 in game code and 25 PAL
-     per-function copies (`src/versions/eu/`), among them views of a class kept for a stated
+     per-function copies (`matching/src/eu/`), among them views of a class kept for a stated
      reason;
    - 136 fields of `include/` still typed `void*`: method slots; unions and generic arguments that
      hold several kinds; fields a function serving several kinds fills through a `void**`
@@ -83,8 +83,8 @@ What is still open, on 2026-12-06 (the README's table and `tools/progress.py` ha
 - **The assembly macros** (2026-11-11). `include/macro.inc` is the project's own: the label
   macros the listings use (`glabel`, `endlabel`, `alabel`, `jlabel`, `dlabel`, `enddlabel`, and
   `nonmatching`, which emits nothing), for GNU as. splat's generated copies are off
-  (`generate_asm_macros_files: False` in `config/splat/`). The toolchain's own 1999 assembler
-  never reads them: `tools/asm_func.py` writes the macros out for the functions a whole file
+  (`generate_asm_macros_files: False` in `matching/config/splat/`). The toolchain's own 1999 assembler
+  never reads them: `matching/tools/asm_func.py` writes the macros out for the functions a whole file
   includes.
 
 ## Open decisions

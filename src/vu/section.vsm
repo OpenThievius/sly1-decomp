@@ -3,7 +3,7 @@
 ; The .vutext section: the VU microprograms as the EE sends them (docs/VU_MICROCODE.md, "The
 ; section"). Two DMA chains the startup initializers send once, with the tag's upper half sent as
 ; VIF codes, then two blocks of VIF codes a draw group sends by reference. The programs come from
-; the files included below; tools/vu.py assembles this file and the clean build links the result
+; the files included below; tools/vu.py assembles this file and the build links the result
 ; where retail's section was, giving the EE's address names the values of these labels.
 
 ; The clipper's second guard-band constant (group_finish.vsm, `loi GUARD_BAND_Y`), which is the

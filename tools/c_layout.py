@@ -1,23 +1,32 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Lay out the US build: the C of src/ and what is left of the disassembly, in retail's order.
+"""Lay out a build of the US executable: the C of src/, in retail's order.
 
-tools/build.py calls this for the primary version. Every src/**/*.cpp is
-compiled with its flags (tools/compile.py) into build/us/src/. Each file's
-sections, and the runs of disassembly between them, go into splat's linker
-script in retail's order, and the linker places them as the original link did:
-each section where the one before it ends, rounded up to its own alignment.
-No address is written into the script. The output sections follow one another
-the same way, the data ones on 128 bytes as retail's section headers show; a
-section that retail started further on than its object asks is listed with
-its alignment in config/us/link_align.tsv. A name the script must define (a
-label inside a function or a global, a runtime routine, a common symbol, an
-address past the image such as the stack) is set relative to what holds it.
-tools/verify.py's MATCH is what shows the result is retail.
+tools/build.py calls this for the build of the game (Flow). Every C and C++
+file of src/game/, src/sdk/ and src/libm/ is compiled with its flags
+(tools/compile.py) into build/src/, and the hand-written files of src/asm/
+(config/asm_files.tsv) into build/asm/. Each file's sections go into the
+linker script's skeleton (layout/us/script.ld) in retail's order, and the
+linker places them as the original link did: each section where the one
+before it ends, rounded up to its own alignment. No address is written into
+the script. The output sections follow one another the same way, the data
+ones on 128 bytes as retail's section headers show. (The matching build also
+starts the few sections that retail started further on than their object
+asks where retail has them: Flow.link_aligns.) A name the script must define (a label inside a
+function or a global, a runtime routine, a common symbol, an address past
+the image such as the stack) is set relative to what holds it. A label of
+retail's data that no C global covers is defined as zeros of its size
+(layout/us/labels.tsv); the build fails if one that holds anything else
+would need it.
 
 Source that no longer has retail's shape links the same way: a whole file's
 sections still go where its retail ones went in the order, whatever their
 size, so what follows moves along; a file of our own, or a section a file did
 not have, goes after the last of its kind. NOTES says where this happened.
+
+A Flow says what a build reads and where it writes. The matching build
+subclasses it to rebuild retail's executable byte for byte, with what is left
+of the disassembly between the C; its MATCH is what shows that this layout is
+retail's.
 """
 
 import bisect
@@ -28,18 +37,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import check  # noqa: E402
 import compile as cc  # noqa: E402
 import elf  # noqa: E402
-import todo  # noqa: E402
+import layout_tables  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
-WHOLE = todo.whole_files()
+WHOLE = layout_tables.whole_files()
 DATA_SECTIONS = (".data", ".rodata", ".bss", ".sdata", ".sbss", ".lit4", ".lit8")
 DATA_NAME = re.compile(r"^\.(?:data|rodata)\.(D_[0-9A-F]{8})$")
 ADDR_LABEL = re.compile(r"^D_[0-9A-F]{8}$")
-ALIGN = re.compile(r"^\s*\.align\s+\d+\s*$")
 
 
 class LayoutError(Exception):
@@ -50,52 +57,122 @@ def sources():
     return versions.sources()
 
 
-CLEAN_DEFINES = ["-DSLY1_CLEAN"]
+class Flow:
+    """What a build reads and where it writes. This class is the build of the game: retail's
+    layout from layout/us/, every function from src/, nothing from a disc. base is the folder the
+    linker script's paths are relative to (the linker runs there); out is where the objects, the
+    runs, the script and the executable go."""
+
+    # Whether code and data may come from the disassembly of a disc (the matching build's).
+    from_disc = False
+
+    def __init__(self, base=ROOT, out=ROOT / "build"):
+        self.base, self.out = Path(base), Path(out)
+
+    def rel(self, path):
+        """A path as the linker script names it."""
+        return Path(path).relative_to(self.base)
+
+    def object_of(self, src):
+        return self.out / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
+
+    def compile(self, src, obj, **kw):
+        """Compile a shared file. Nothing is defined for the preprocessor: ASM_FUNC and the
+        linker remnants' markers are empty (include/asm_func.h), src/asm/ defines the first."""
+        cc.compile_file(src, obj, **kw)
+
+    def hand_written(self):
+        """[(file, shared file)] of src/asm/ to link (config/asm_files.tsv)."""
+        try:
+            return versions.asm_files()
+        except ValueError as e:
+            raise LayoutError(str(e))
+
+    def own_original_asm(self, src):
+        """Whether a shared file's own object defines its original assembly functions (a matching
+        compile includes them), so that no file of src/asm/ does."""
+        return False
+
+    def missing_compiler(self, release, srcs):
+        """A file whose compiler is a Linux build the toolchain lacks (the math library's)."""
+        raise LayoutError("no Linux %s (docs/TOOLCHAIN.md): the build takes no code from a disassembly, "
+                          "and %s need it" % (release, ", ".join(str(s.relative_to(ROOT)) for s in srcs)))
+
+    def text(self):
+        """(header lines, {function: its lines}) of the disassembly's code: none here."""
+        return [], {}
+
+    def data(self, kind):
+        """(header lines, [(label, address, its lines)]) of retail's .rodata, .data or .bss labels."""
+        return label_data(kind)
+
+    def splat_names(self, ld_script, kind):
+        """The names given to addresses outside every label, `NAME = 0xVALUE;`: kind "data" or
+        "func" (layout/us/symbols.tsv)."""
+        return layout_tables.symbols_text(kind)
+
+    def image_end(self):
+        """Where retail's image ends: the end of the last label of .bss, which the image ends with
+        (the names past it, the stack and the heap, are placed from there)."""
+        name, addr, _, size = layout_tables.labels("bss")[-1]
+        return addr + size
+
+    def case_labels(self, placed):
+        """{.LXXXXXXXX: address} the script defines for jump tables into C: none here."""
+        return {}
+
+    def except_size(self, start, end):
+        """The size of retail's .gcc_except_table, which starts at `start` (layout.tsv's row ends at
+        `end`)."""
+        return end - start
+
+    def link_aligns(self):
+        """[(source, section, alignment)] of the sections to start further on than their object
+        asks: none here. The build of the game places each section at its object's own alignment;
+        retail's few exceptions came from the original assembly at their start, which this build
+        moves to src/asm/."""
+        return []
+
+    def except_run(self, lo, hi, start):
+        """The assembly of the bytes of .gcc_except_table between the C's tables, from `lo` to `hi`:
+        zeros (retail's are the padding after the tables)."""
+        return ".space 0x%X\n" % (hi - lo)
 
 
-def compile_sources(jobs, clean=False, retail_asm=()):
+def compile_sources(jobs, flow):
     """{source: object path} for every src/ file, compiled where it changed. A file with code is
-    compiled whole (as the original was); one with data only (config/us/files.tsv gives it no
-    row) with -fdata-sections, so that each global is placed at its own label.
-
-    clean: the clean build (docs/CLEAN_BUILD.md): the files compiled with SLY1_CLEAN, which leaves
-    out the original assembly they include, into build/us/clean/, and src/asm/'s files, which
-    define it, with them. retail_asm: shared files whose original assembly the clean build takes
-    from the disassembly after all, in place of their src/asm/ file (to find which replacement
-    a difference in behavior comes from)."""
+    compiled whole (as the original was); one with data only (layout/us/files.tsv gives it no
+    row) with -fdata-sections, so that each global is placed at its own label. The hand-written
+    files of src/asm/ the flow links (Flow.hand_written) are built with them: a C or C++ file with
+    its shared file's compiler and flags, a .s file by GNU as."""
     out = {}
-    retail_asm = {(ROOT / f).resolve() for f in retail_asm}
-    base = ROOT / "build" / "us" / ("clean" if clean else "")
-    defines = CLEAN_DEFINES if clean else []
     headers = sorted((ROOT / "include").rglob("*.h"))
 
     def stale(obj, deps):
         return not obj.exists() or obj.stat().st_mtime < max(d.stat().st_mtime for d in deps if d.exists())
 
     def one(src):
-        # A file whose original assembly the clean build takes after all: the matching build's object.
-        mine, flags = (ROOT / "build" / "us", []) if src.resolve() in retail_asm else (base, defines)
-        obj = mine / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
+        obj = flow.object_of(src)
         obj.parent.mkdir(parents=True, exist_ok=True)
         deps = [src, ROOT / "config" / "cflags.tsv"] + headers
         whole = str(src.relative_to(ROOT)) in WHOLE
-        deps.append(ROOT / "config" / "us" / "files.tsv")
+        deps.append(layout_tables.LAYOUT / "files.tsv")
         if stale(obj, deps):
             try:
-                cc.compile_file(src, obj, whole=whole, defines=flags)
+                flow.compile(src, obj, whole=whole)
                 if not whole and any(s["name"] == ".text" and s["size"] for s in elf.Elf(obj.read_bytes()).sections):
                     # A file of our own (code, and no row): built as a whole file is, its globals
                     # under their own names and its constants its own.
-                    cc.compile_file(src, obj, whole=True, defines=flags)
+                    flow.compile(src, obj, whole=True)
                 elif not whole:
                     drop_frame_tables(obj)
             except cc.CompileError as e:
                 raise LayoutError("%s does not compile:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
 
-    def one_clean(row):
+    def one_hand_written(row):
         src, shared = row
-        obj = base / "asm" / (src.name + ".o")
+        obj = flow.out / "asm" / (src.name + ".o")
         obj.parent.mkdir(parents=True, exist_ok=True)
         if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers):
             try:
@@ -103,37 +180,25 @@ def compile_sources(jobs, clean=False, retail_asm=()):
                     import build
                     build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(obj)])
                 else:
-                    cc.compile_file(src, obj, source=shared, whole=True, defines=defines)
+                    cc.compile_file(src, obj, source=shared, whole=True)
             except (cc.CompileError, RuntimeError) as e:
                 raise LayoutError("%s does not build:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
 
-    # A file whose compiler is a Linux build the toolchain lacks (the math library's) stays
-    # assembly: the Windows build of that release cannot give its functions, and the image
-    # still matches with them taken from the disassembly.
     missing = {}
     for src in sources():
         release = cc.compiler_for(src)
         if release in cc.LINUX_COMPANION and cc.linux_cc1plus(release) is None:
             missing.setdefault(release, []).append(src)
     for release, srcs in missing.items():
-        if clean:
-            raise LayoutError("no Linux %s (docs/TOOLCHAIN.md): the clean build takes no code from the "
-                              "disassembly, and %s need it" % (release, ", ".join(str(s.relative_to(ROOT)) for s in srcs)))
-        print("note: no Linux %s (docs/TOOLCHAIN.md): %s stay assembly"
-              % (release, ", ".join(str(s.relative_to(ROOT)) for s in srcs)))
+        flow.missing_compiler(release, srcs)
     skipped = {s for srcs in missing.values() for s in srcs}
 
     with ThreadPoolExecutor(jobs) as pool:
         for src, obj in pool.map(one, [s for s in sources() if s not in skipped]):
             out[src] = obj
-        if clean:
-            try:
-                rows = versions.asm_files()
-            except ValueError as e:
-                raise LayoutError(str(e))
-            for src, obj in pool.map(one_clean, [r for r in rows if r[1].resolve() not in retail_asm]):
-                out[src] = obj
+        for src, obj in pool.map(one_hand_written, flow.hand_written()):
+            out[src] = obj
     return out
 
 
@@ -167,7 +232,7 @@ def drop_frame_tables(path):
 
 
 # What the layout noticed that keeps the build from being retail's (an edited file, a file of our
-# own), for tools/verify.py to print; the link goes ahead.
+# own), for the matching build's verify.py to print; the link goes ahead.
 NOTES = []
 
 
@@ -175,39 +240,33 @@ def note(text):
     NOTES.append(text)
 
 
-def placements(objects):
+def placements(objects, flow):
     """[(address, size, object, section, symbol)] of every C function that has a retail address,
     the aliases the link needs, the same list of every global a C file defines
     (.data.D_XXXXXXXX, -fdata-sections), each whole file's .text [(retail start, retail end,
     object)], and the sections that have no retail place [(object, section)]."""
-    resolver = check.Resolver("us")
-    functions = check.load_functions("us")
+    addresses = layout_tables.Addresses()
+    functions = addresses.functions
     starts = {a: n for n, (a, s, k) in functions.items()}
     placed, aliases, defined, data, texts, extras = [], {}, set(), [], [], []
-    libcalls = check.load_libcalls("us")  # named by address in the script: no alias for them
-    # The functions config/us/generated.tsv renames in the file that writes them out (a class's
+    libcalls = addresses.libcalls  # named by address in the script: no alias for them
+    # The functions layout/us/generated.tsv renames in the file that writes them out (a class's
     # methods under #pragma implementation): other files call them by the compiler's name.
-    gen_path = ROOT / "config" / "us" / "generated.tsv"
-    generated = {}
-    if gen_path.exists():
-        for line in gen_path.read_text().splitlines()[1:]:
-            parts = line.split("\t")
-            if len(parts) == 3 and not parts[1].endswith("*"):
-                generated[parts[1]] = parts[2]
+    generated = layout_tables.generated_functions()
     for src, path in objects.items():
         obj = elf.Elf(path.read_bytes())
-        rel = path.relative_to(ROOT)
+        rel = flow.rel(path)
         w = WHOLE.get(str(src.relative_to(ROOT)))
         code = [s for s in obj.sections if s["name"].startswith(".text") and s["size"]]
         if w is None and code:
             # A file of our own, not one of retail's: it goes after everything of each kind.
-            note("%s is no file of config/us/files.tsv: its sections go after the last of their kind"
+            note("%s is no file of layout/us/files.tsv: its sections go after the last of their kind"
                  % src.relative_to(ROOT))
             extras += [(str(rel), s["name"]) for s in obj.sections
                        if s["name"] in (".text", ".rodata", ".data", ".bss") and s["size"]]
             w = {}
         elif w is not None:
-            p, d, e = whole_placements(obj, w, rel, src, resolver, starts)
+            p, d, e = whole_placements(obj, w, rel, src, addresses, starts)
             for f in p:
                 if f[0] in {q[0] for q in placed}:
                     raise LayoutError("two definitions of the function at 0x%X (%s)" % (f[0], f[4]))
@@ -244,7 +303,7 @@ def placements(objects):
                 aliases.setdefault(sym["name"], generated[sym["name"]])  # a class's method another file writes out
                 continue
             if sym["shndx"] == elf.SHN_UNDEF and sym["name"] and sym["name"] not in libcalls:
-                base = check.base_name(sym["name"])
+                base = layout_tables.base_name(sym["name"])
                 if base != sym["name"]:
                     aliases.setdefault(sym["name"], base)  # C calls func_X__Fi; the disassembly defines func_X
     # A name both defined in C and aliased to its base would loop: keep the C definition.
@@ -259,8 +318,8 @@ def placements(objects):
     return placed, aliases, data, sorted(texts), extras
 
 
-def whole_placements(obj, w, rel, src, resolver, starts):
-    """The functions, data and extra sections of a whole file (config/us/files.tsv). Its .text goes
+def whole_placements(obj, w, rel, src, addresses, starts):
+    """The functions, data and extra sections of a whole file (layout/us/files.tsv). Its .text goes
     in one piece where retail's range starts; each function counts under its retail address, by
     its name (one with no address name, or none in the file's range, counts for none). Its .rodata,
     .data and .bss go in one piece each where retail's start; a section retail's file did not have
@@ -280,7 +339,7 @@ def whole_placements(obj, w, rel, src, resolver, starts):
                    if s["type"] == elf.STT_FUNC and text is not None and s["shndx"] == text["index"])
     moved = None
     for off, fname, size in funcs:
-        addr = resolver.us_address(fname)
+        addr = addresses.of(fname)
         if addr is None or addr not in starts or not w["text"] <= addr < w["end"]:
             note("%s: %s is no function of retail's file; it counts for none" % (name, fname))
             continue
@@ -313,68 +372,6 @@ def bss_placement(obj, sec, rel, src):
             raise LayoutError("%s: %s is at .bss+0x%X, not at its address's place from %s"
                               % (src.relative_to(ROOT), n, off, inside[0][1]))
     return (base, sec["size"], rel, ".bss", inside[0][1])
-
-
-LABEL = re.compile(r"\.word\s+(\.L([0-9A-Fa-f]{8}))\b")
-
-
-def case_labels(placed):
-    """{.LXXXXXXXX: address} of the jump-table targets that fall inside a C function.
-
-    The disassembly's tables name the labels of its own text; with that text replaced by C, the link
-    gets them as absolute symbols at the same addresses.
-    """
-    spans = [(a, a + size) for a, size, *_ in placed]
-    out = {}
-    for path in (ROOT / "asm" / "us" / "data").glob("*.s"):
-        for m in LABEL.finditer(path.read_text()):
-            addr = int(m.group(2), 16)
-            if any(lo <= addr < hi for lo, hi in spans):
-                out[m.group(1)] = addr
-    return out
-
-
-def split_text(key):
-    """The header lines of asm/<key>/text.s and {function: its lines}, in address order."""
-    lines = (ROOT / "asm" / key / "text.s").read_text().splitlines()
-    starts = [i for i, l in enumerate(lines) if l.startswith("nonmatching ")]
-    if not starts:
-        raise LayoutError("asm/%s/text.s has no functions" % key)
-
-    def back(i):
-        # A function's own preamble: the alignment and the comment just above it.
-        while i > 0 and (lines[i - 1].startswith((".align", "/* Handwritten")) or not lines[i - 1].strip()):
-            i -= 1
-        return i
-
-    cuts = [back(i) for i in starts]
-    header = lines[:cuts[0]]
-    chunks = {}
-    for n, cut in enumerate(cuts):
-        name = lines[starts[n]].split()[1].rstrip(",")
-        chunks[name] = lines[cut:cuts[n + 1] if n + 1 < len(cuts) else len(lines)]
-    return header, chunks
-
-
-def split_data(key, kind="data"):
-    """The header lines of asm/<key>/data/<kind>.<kind>.s and [(label, address, its lines)] in order."""
-    lines = (ROOT / "asm" / key / "data" / ("%s.%s.s" % (kind, kind))).read_text().splitlines()
-    starts = [i for i, l in enumerate(lines) if l.startswith("nonmatching ")]
-    if not starts:
-        raise LayoutError("asm/%s/data/%s.%s.s has no labels" % (key, kind, kind))
-    header = lines[:starts[0]]
-    chunks = []
-    for n, i in enumerate(starts):
-        name = lines[i].split()[1].rstrip(",")  # D_XXXXXXXX, or a jump table's jtbl_XXXXXXXX
-        chunks.append([name, int(name.rsplit("_", 1)[1], 16), lines[i:starts[n + 1] if n + 1 < len(starts) else len(lines)]])
-    # An .align between two labels aligns the next one: it goes with it.
-    for prev, nxt in zip(chunks, chunks[1:]):
-        body = prev[2]
-        while body and (not body[-1].strip() or ALIGN.match(body[-1])):
-            line = body.pop()
-            if line.strip():
-                nxt[2].insert(0, line)
-    return header, [tuple(c) for c in chunks]
 
 
 def aligned(lines):
@@ -425,15 +422,15 @@ def data_plan(chunks, data_placed, section_end=None):
     return plan, covered
 
 
-def data_entries(data_placed, script, kind="data", clean=False):
+def data_entries(data_placed, script, kind, flow):
     """The linker-script lines for .rodata, .data or .bss with the C globals placed, the run
     sources, and the labels a C global covers ({name: retail address}). The kind's first entry
-    starts on SECTION_ALIGN, where retail's output section of that kind starts. clean: the labels
-    come from config/us/clean/labels.tsv, and a run may hold only zeros (clean_data)."""
-    header, chunks = clean_data(kind) if clean else split_data("us", kind)
-    ends = [r[3] for r in todo.layout("us") if r[0] == "data" and r[1] == kind]
+    starts on SECTION_ALIGN, where retail's output section of that kind starts. The labels and
+    the runs between the C's globals come from the flow (Flow.data)."""
+    header, chunks = flow.data(kind)
+    ends = [r[3] for r in layout_tables.regions() if r[0] == "data" and r[1] == kind]
     plan, covered = data_plan(chunks, data_placed, ends[0] if ends else None)
-    data_dir = ROOT / "build" / "us" / ("clean/" + kind if clean else kind)
+    data_dir = flow.out / kind
     entries, runs = ["        . = ALIGN(., %d);" % SECTION_ALIGN], []
     for what, item in plan:
         if what == "c":
@@ -447,11 +444,11 @@ def data_entries(data_placed, script, kind="data", clean=False):
         body = first + [l for _, _, ls in item[1:] for l in ls]
         held = [l.split(None, 1)[1] for l in body if l.startswith(RETAIL_DATA)]
         if held:
-            raise LayoutError("the clean build would take %s from the disassembly: it holds retail's data "
-                              "(config/us/clean/labels.tsv), which a C global must define" % held[0])
+            raise LayoutError("the build would take %s from the disassembly: it holds retail's data "
+                              "(layout/us/labels.tsv), which a C global must define" % held[0])
         write_if_changed(path, "\n".join(header + body) + "\n")
         runs.append(path)
-        entries += script.place(start, path.relative_to(ROOT).with_suffix(".s.o"), "." + kind)
+        entries += script.place(start, flow.rel(path).with_suffix(".s.o"), "." + kind)
     for stale in data_dir.glob("run_*.s"):
         if stale not in runs:
             stale.unlink()
@@ -467,8 +464,7 @@ def write_if_changed(path, text):
 # Retail's data output sections (.rodata, .data, .gcc_except_table, .sbss, .bss and .stack) all
 # start on 128 bytes, as the original linker script aligned them (retail's section headers).
 SECTION_ALIGN = 128
-LINK_ALIGN = ROOT / "config" / "us" / "link_align.tsv"
-RUN_DIRS = tuple("build/us/%s%s/" % (c, d) for c in ("", "clean/") for d in ("text", "data", "rodata", "bss"))
+RUN_KINDS = ("text", "data", "rodata", "bss")
 
 
 def run_align(start, section):
@@ -479,29 +475,29 @@ def run_align(start, section):
     return next(a for a in (8, 4, 2, 1) if start % a == 0)
 
 
-def link_aligns():
-    """{(object, section): alignment} from config/us/link_align.tsv."""
-    out = {}
-    for line in LINK_ALIGN.read_text().splitlines()[1:]:
-        src, section, align = line.split("\t")[:3]
-        out[("build/us/" + str(Path(src).with_suffix(".o")), section)] = int(align)
-    return out
+def link_aligns(flow):
+    """{(object as the script names it, section): alignment} of the flow's sections that start
+    further on than their object asks (Flow.link_aligns)."""
+    return {(str(flow.rel(flow.object_of(ROOT / src))), section): align
+            for src, section, align in flow.link_aligns()}
 
 
 class Script:
     """The input sections of the script in order, each preceded by its alignment and an anchor
     symbol, __layout_XXXXXXXX, that names where retail has it (for relative names)."""
 
-    def __init__(self):
+    def __init__(self, flow):
+        self.flow = flow
         self.anchors = []
-        self.aligns = link_aligns()
+        self.aligns = link_aligns(flow)
         self.objects = {}
+        self.run_dirs = tuple("%s/" % flow.rel(flow.out / kind) for kind in RUN_KINDS)
 
     def align_of(self, path, section, start):
-        if path.startswith(RUN_DIRS):
+        if path.startswith(self.run_dirs):
             return run_align(start, section)
         if path not in self.objects:
-            self.objects[path] = elf.Elf((ROOT / path).read_bytes())
+            self.objects[path] = elf.Elf((self.flow.base / path).read_bytes())
         sec = self.objects[path].section(section)
         own = max(1, sec["align"]) if sec else 1
         return max(own, self.aligns.get((path, section), 1))
@@ -539,7 +535,7 @@ class Relocator:
     follows the image's end, on the 128 bytes the stack starts on."""
 
     def __init__(self, defined, anchors, image_end):
-        functions = {a: s for a, s, _ in check.load_functions("us").values()}
+        functions = {a: s for a, s, _ in layout_tables.functions().values()}
         spans = []
         for name, (section, size) in defined.items():
             m = ADDRESS_NAME.match(name)
@@ -573,52 +569,23 @@ class Relocator:
 ASSIGNMENT = re.compile(r"^(\S+)\s*=\s*0x([0-9A-Fa-f]+);$")
 
 
-SPACE = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.space\s+(0x[0-9A-Fa-f]+|\d+)\s*$")
-
-
-def image_end(clean=False):
-    """Where the disassembly's image ends: the end of the last label of .bss, which the image ends
-    with (the names past it, the stack and the heap, are placed from there)."""
-    if clean:
-        import clean_layout
-        name, addr, _, size = clean_layout.labels("bss")[-1]
-        return addr + size
-    _, chunks = split_data("us", "bss")
-    _, addr, lines = chunks[-1]
-    sizes = [int(m.group(1), 0) for m in map(SPACE.match, lines) if m]
-    if not sizes:
-        raise LayoutError("the last label of .bss (0x%X) has no size" % addr)
-    return addr + sum(sizes)
-
-
-# The first line of a label clean_data cannot write: retail's data that is not zeros.
+# The first line of a label label_data cannot write: retail's data that is not zeros.
 RETAIL_DATA = "# retail's data "
 SECTION_FLAGS = {"rodata": "a", "data": "wa", "bss": "wa"}
 
 
-def clean_data(kind):
-    """split_data for the clean build, from config/us/clean/labels.tsv: each label as zeros of its
-    size (.space), after the .align the disassembly gives it; a label that holds anything else
+def label_data(kind):
+    """The labels of retail's .rodata, .data or .bss from layout/us/labels.tsv, as splat's listing
+    would give them: the header lines and [(label, address, its lines)], each label as zeros of
+    its size (.space) after the .align the disassembly gives it; a label that holds anything else
     gets a line saying so in place of its data, which data_entries refuses to write."""
-    import clean_layout
     header = ['.include "macro.inc"', '.section .%s, "%s"' % (kind, SECTION_FLAGS[kind])]
     chunks = []
-    for name, addr, align, size in clean_layout.labels(kind):
+    for name, addr, align, size in layout_tables.labels(kind):
         lines = [".align %d" % (align.bit_length() - 1)] if align > 1 else []
         lines += ["dlabel %s" % name, "    .space 0x%X" % size] if size is not None else [RETAIL_DATA + name]
         chunks.append((name, addr, lines))
     return header, chunks
-
-
-def splat_names(ld_script, kind, clean=False):
-    """The names splat gives addresses outside its labels, in its own form (`NAME = 0xVALUE;`):
-    kind "data" (undefined_syms_auto.txt) or "func" (undefined_funcs_auto.txt), from beside the
-    script, or for the clean build from config/us/clean/symbols.tsv."""
-    if clean:
-        import clean_layout
-        return clean_layout.symbols_text(kind)
-    path = ld_script.with_name("undefined_syms_auto.txt" if kind == "data" else "undefined_funcs_auto.txt")
-    return path.read_text() if path.exists() else ""
 
 
 ABSOLUTE = re.compile(r"^(D_[0-9A-Fa-f]+)\s*=\s*0x([0-9A-Fa-f]+);", re.M)
@@ -627,7 +594,7 @@ ABSOLUTE = re.compile(r"^(D_[0-9A-Fa-f]+)\s*=\s*0x([0-9A-Fa-f]+);", re.M)
 def absolute_aliases(syms_text):
     """{8-digit name: splat's name} for the data symbols splat pins to an address outside the executable.
 
-    The disassembly knows D_FA0; C, like tools/check.py, spells it D_00000FA0.
+    The disassembly knows D_FA0; C spells it D_00000FA0.
     """
     out = {}
     for m in ABSOLUTE.finditer(syms_text):
@@ -665,31 +632,29 @@ def checksum_word(word):
     return "__layout_checksum_%08X" % word
 
 
-def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
-    """Write the runs of disassembly and the linker script with the C placed. Returns (script,
-    run sources, functions placed, globals placed). out_dir: where the script goes (the splat
-    script's folder by default). clean: the clean build, which may take no code from the
-    disassembly, and whose objects define what splat's lists name by address; it reads retail's
-    layout from config/us/clean/ (tools/clean_layout.py), ld_script being its script.ld, and
-    needs nothing of splat's output. vutext: the clean build's own .vutext (tools/build.py
-    clean_vutext): (its object, {address name it defines: kind}), placed where splat's binary of
-    the section was."""
-    placed, aliases, data_placed, texts, extras = placements(objects)
-    aliases.update(absolute_aliases(splat_names(ld_script, "data", clean)))
-    functions = check.load_functions("us")
+def layout(ld_script, objects, flow, vutext=None):
+    """Write the runs and the linker script with the C placed. Returns (script, run sources,
+    functions placed, globals placed). ld_script: the skeleton (the build's layout/us/script.ld,
+    or splat's script for the matching build); the script goes to the flow's output folder. Code
+    only comes from the disassembly where the flow takes it (Flow.from_disc). vutext: the build's
+    own .vutext (tools/build.py assemble_vutext): (its object, {address name it defines: kind}),
+    placed where splat's binary of the section was."""
+    placed, aliases, data_placed, texts, extras = placements(objects, flow)
+    aliases.update(absolute_aliases(flow.splat_names(ld_script, "data")))
+    functions = layout_tables.functions()
     order = sorted(functions.items(), key=lambda kv: kv[1][0])
     text_starts = [t[0] for t in texts]
-    header, chunks = ([], {}) if clean else split_text("us")
-    text_dir = ROOT / "build" / "us" / "text"
+    header, chunks = flow.text()
+    text_dir = flow.out / "text"
     # Every entry follows the one before it, on its own alignment; the linker fills the gap with
     # zeros, which is retail's padding (nop).
-    script = Script()
+    script = Script(flow)
     entries, runs, run = [], [], []
 
     def emit(names):
         start = functions[names[0]][0]
-        if clean:
-            raise LayoutError("the clean build would take code from the disassembly (from 0x%X): "
+        if not flow.from_disc:
+            raise LayoutError("the build would take code from the disassembly (from 0x%X): "
                               "every function must come from a file of src/" % start)
         body = header + [l for name in names for l in chunks[name]]
         need = run_alignment(body)
@@ -705,7 +670,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
         path = text_dir / ("run_%08X.s" % start)
         write_if_changed(path, "\n".join(body) + "\n")
         runs.append(path)
-        entries.extend(script.place(start, path.relative_to(ROOT).with_suffix(".s.o"), ".text"))
+        entries.extend(script.place(start, flow.rel(path).with_suffix(".s.o"), ".text"))
 
     def flush():
         if not run:
@@ -726,7 +691,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
             continue
         run.append(name)
     flush()
-    for stale in [] if clean else text_dir.glob("run_*.s"):
+    for stale in text_dir.glob("run_*.s"):
         if stale not in runs:
             stale.unlink()
 
@@ -765,7 +730,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
         mine = [d for d in data_placed if d[3].split(".")[1] == kind]
         if not mine:
             continue
-        data_lines, data_runs, covered = data_entries(mine, script, kind, clean)
+        data_lines, data_runs, covered = data_entries(mine, script, kind, flow)
         dmarker = re.compile(r"^\s*build/us/asm/us/data/%s\.%s\.s\.o\(\.%s\);$" % (kind, kind, kind), re.M)
         if not dmarker.search(text):
             raise LayoutError("%s has no %s.%s.s object to replace" % (ld_script.relative_to(ROOT), kind, kind))
@@ -774,12 +739,12 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
         assigns += [(n, a, True) for n, a in sorted(covered.items())]
     tables = sorted(d for d in data_placed if d[3] == ".gcc_except_table")
     if tables:
-        text, table_runs = except_entries(text, tables, script, clean)
+        text, table_runs = except_entries(text, tables, script, flow)
         runs += table_runs
     # Sections retail has no place for (a file of our own, a kind of section a file did not have,
     # a common symbol of our own) go after the last of their kind.
     commons = common_symbols(objects)
-    libcalls = check.load_libcalls("us")
+    libcalls = layout_tables.libcalls()
     for path in objects.values():
         own = common_symbols({None: path}) - set(libcalls)
         if own:
@@ -788,7 +753,7 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
                                   "the new one an initializer" % (path.relative_to(ROOT), ", ".join(sorted(own))))
             note("%s has common symbols of its own (%s): they go after the last .bss"
                  % (path.relative_to(ROOT), ", ".join(sorted(own))))
-            extras.append((str(path.relative_to(ROOT)), "COMMON"))
+            extras.append((str(flow.rel(path)), "COMMON"))
     kinds = {".text": "        . = ALIGN(., 16);\n        text_TEXT_END = .;",
              ".rodata": "        . = ALIGN(., 16);\n        main_RODATA_END = .;",
              ".data": "        . = ALIGN(., 16);\n        main_DATA_END = .;",
@@ -804,13 +769,13 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
             lines.append("        __layout_image_end = .;")
         if lines:
             text = text.replace(marker, "\n".join(lines) + "\n" + marker, 1)
-    if not clean:  # the jump tables of the disassembly's data, which the clean build has none of
-        assigns += [(n, a, True) for n, a in sorted(case_labels(placed).items())]
+    # The jump tables of the disassembly's data (the build's own data has none).
+    assigns += [(n, a, True) for n, a in sorted(flow.case_labels(placed).items())]
     missing = sorted(commons - set(libcalls) - {n for p in objects.values()
                                                  for n in common_symbols({None: p})
-                                                 if (str(p.relative_to(ROOT)), "COMMON") in extras})
+                                                 if (str(flow.rel(p)), "COMMON") in extras})
     if missing:
-        raise LayoutError("%s is a common symbol, which config/us/libcalls.tsv gives no address" % missing[0])
+        raise LayoutError("%s is a common symbol, which layout/us/libcalls.tsv gives no address" % missing[0])
     lengths = {length for _, length, _ in CHECKSUMS}
     assigns += [(n, a, n not in commons) for n, a in sorted(libcalls.items())]
     # A global C names by its address that the disassembly has no label for (an address inside
@@ -819,57 +784,56 @@ def layout(ld_script, objects, out_dir=None, clean=False, vutext=None):
     # splat's names for what the disassembly reaches by address outside its labels (the stack,
     # constants), which the script defines too.
     for kind in ("data", "func"):
-        for line in splat_names(ld_script, kind, clean).splitlines():
+        for line in flow.splat_names(ld_script, kind).splitlines():
             m = ASSIGNMENT.match(line.strip())
             if m:
                 assigns.append((m.group(1), int(m.group(2), 16), False))
     defined = defined_symbols(objects.values())
-    relocator = Relocator(defined, script.anchors, image_end(clean))
+    relocator = Relocator(defined, script.anchors, flow.image_end())
     lines = []
     vu_range = vutext_range() if vutext else None
     for name, addr, provide in assigns:
         if provide and name in defined and defined[name][0] != "common":
             continue  # defined by its object: the PROVIDE would do nothing
-        if clean and name in defined and defined[name][0] != "common":
-            continue  # the clean build's own definition (src/asm/), not retail's address
+        if not flow.from_disc and name in defined and defined[name][0] != "common":
+            continue  # the build's own definition (src/asm/), not retail's address
         if name in vu_names or (aliases.get("D_%08X" % addr) == name and "D_%08X" % addr in vu_names):
-            continue  # the clean build's .vutext defines it (splat's short name of one too)
+            continue  # the build's .vutext defines it (splat's short name of one too)
         if name in lengths:
             continue  # set below, from where its checksum word lands
         if vu_range and vu_range[0] <= addr < vu_range[1]:
-            raise LayoutError("%s is at 0x%X in retail's .vutext, which the clean build replaces" % (name, addr))
+            raise LayoutError("%s is at 0x%X in retail's .vutext, which the build replaces" % (name, addr))
         value = relocator.expression(addr)
         lines.append(("PROVIDE(%s = %s);" if provide else "%s = %s;") % (name, value))
     for start, length, word in CHECKSUMS:
         lines.append("%s = %s;" % (checksum_word(word), relocator.expression(word)))
         lines.append("%s = %s + 4 - 0x%X;" % (length, checksum_word(word), start))
     lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items()) if a not in vu_names]
-    if clean:
-        # What the clean build's program entry (src/asm/entry.cpp) clears and where it puts
-        # the main thread's stack: from .sbss's start (retail 0x27B300) to the stack's end, the
-        # stack (0x20000 bytes, retail's size) starting on 128 bytes after the image.
-        lines += ["_bss_start = %s;" % relocator.expression(CLEAN_BSS_START),
-                  "_stack = %s;" % relocator.expression(CLEAN_STACK),
-                  "_stack_size = 0x%X;" % CLEAN_STACK_SIZE,
+    if not flow.from_disc:
+        # What the build's program entry (src/asm/entry.cpp) clears and where it puts the main
+        # thread's stack: from .sbss's start (retail 0x27B300) to the stack's end, the stack
+        # (0x20000 bytes, retail's size) starting on 128 bytes after the image.
+        lines += ["_bss_start = %s;" % relocator.expression(ENTRY_BSS_START),
+                  "_stack = %s;" % relocator.expression(ENTRY_STACK),
+                  "_stack_size = 0x%X;" % ENTRY_STACK_SIZE,
                   "_end = _stack + _stack_size;"]
     text += "\n" + "\n".join(lines) + "\n"
-    out = (out_dir or ld_script.parent) / ("%s.ld" % versions.get("us")["boot"]["name"])
+    out = flow.out / ("%s.ld" % versions.get("us")["boot"]["name"])
     write_if_changed(out, text)
     return out, runs, placed, data_placed
 
 
 # Retail's program entry clears from .sbss's start through the main thread's stack, which follows
 # the image on 128 bytes (.stack in retail's section headers).
-CLEAN_BSS_START, CLEAN_STACK, CLEAN_STACK_SIZE = 0x27B300, 0x62C700, 0x20000
+ENTRY_BSS_START, ENTRY_STACK, ENTRY_STACK_SIZE = 0x27B300, 0x62C700, 0x20000
 
 
 VUTEXT_ASSET = "build/us/assets/us/vutext.bin.o(.data);"
 
 
 def vutext_range():
-    """Retail's .vutext (config/us/layout.tsv): (start, end)."""
-    row = next(r for r in todo.layout("us") if r[1] == "vutext")
-    return row[2], row[3]
+    """Retail's .vutext (layout/us/layout.tsv): (start, end)."""
+    return layout_tables.region("vutext")
 
 
 def vutext_address(name):
@@ -888,29 +852,26 @@ def vutext_address(name):
 EXCEPT_ASSET = "build/us/assets/us/gcc_except_table.bin.o(.data);"
 
 
-def except_entries(text, tables, script, clean=False):
+def except_entries(text, tables, script, flow):
     """The linker script with the whole files' .gcc_except_table sections in place of splat's
-    binary of that section (config/us/layout.tsv), whose other bytes stay, cut into runs between
-    them, the first on SECTION_ALIGN as retail's output section. Returns (script, run sources).
-    clean: the clean build, which takes nothing from the binary: its runs are zeros (retail's are
-    the padding after the tables) and it ends with the section (the zeros after it align .sbss,
-    which aligns itself)."""
+    binary of that section (layout/us/layout.tsv), with the flow's bytes between them in runs
+    (Flow.except_run), the first on SECTION_ALIGN as retail's output section. Returns (script, run
+    sources). The build's runs are zeros, and it ends with the section (the zeros after it align
+    .sbss, which aligns itself)."""
     if EXCEPT_ASSET not in text:
         raise LayoutError("the linker script has no %s to place .gcc_except_table in" % EXCEPT_ASSET)
-    row = next(r for r in todo.layout("us") if r[1] == "gcc_except_table")
-    start = row[2]
-    asset = ROOT / "assets" / "us" / "gcc_except_table.bin"
-    size = row[3] - start if clean else asset.stat().st_size
+    start, end = layout_tables.region("gcc_except_table")
+    size = flow.except_size(start, end)
     entries, runs, at = [". = ALIGN(., %d);" % SECTION_ALIGN], [], start
-    out_dir = ROOT / "build" / "us" / ("clean/data" if clean else "data")
+    out_dir = flow.out / "data"
 
     def run_of(lo, hi):
         path = out_dir / ("except_%08X.s" % lo)
         out_dir.mkdir(parents=True, exist_ok=True)
-        body = (".space 0x%X\n" % (hi - lo)) if clean else ('.incbin "%s", 0x%X, 0x%X\n' % (asset, lo - start, hi - lo))
+        body = flow.except_run(lo, hi, start)
         write_if_changed(path, '.section .data, "wa"\n' + body)
         runs.append(path)
-        entries.extend(script.place(lo, path.relative_to(ROOT).with_suffix(".s.o"), ".data"))
+        entries.extend(script.place(lo, flow.rel(path).with_suffix(".s.o"), ".data"))
 
     for addr, length, obj, section, _ in tables:
         if addr < at or addr + length > start + size:
@@ -934,7 +895,7 @@ SHN_COMMON = 0xFFF2
 def common_symbols(objects):
     """The common symbols the C objects define (a C++ class's type information, which GCC 2.95
     leaves to the linker as a common symbol). The linker script discards COMMON, so each is set to
-    its retail address from config/us/libcalls.tsv, outright, as PROVIDE would not override it."""
+    its retail address from layout/us/libcalls.tsv, outright, as PROVIDE would not override it."""
     out = set()
     for path in objects.values():
         for sym in elf.Elf(path.read_bytes()).symbols:

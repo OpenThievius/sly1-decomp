@@ -29,7 +29,7 @@ extern u32 g_scriptStreamExtras;
 
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
 // empties them all. Built at startup: the compiler's initializer, constructor and destructor for this
-// file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (config/us/generated.tsv).
+// file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (layout/us/generated.tsv).
 EntryPool g_valueNodePool;
 EntryPool g_scopePool;
 EntryPool g_keyedValuePool;

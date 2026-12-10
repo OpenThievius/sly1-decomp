@@ -31,36 +31,36 @@ Function bodies, declarations, prototypes and definitions may all use the readab
 preprocessor turns it back into the address name, so the objects are byte for byte the same either
 way. A source may mix the two while a family is being named. The tools find a symbol under either
 name: `tools/symbols.py` reads the tables once and maps a name to its address name and back
-(`canonical`, `readable`, `normalize`, `find_definition`). `tools/check.py`, `permute.py`,
+(`canonical`, `readable`, `normalize`, `find_definition`). `matching/tools/check.py`, `permute.py`,
 `permuter_setup.py`, `permute_night.py` and `regdiff.py` take either name as FUNC, and `todo.py`,
 `decls.py`, `version_check.py` and `version_src.py` read a definition written either way. No
 name is read from symbol files or another decompilation. Every name here is a name we gave.
 
 Three things keep the address name always. The markers `INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA` and `INCLUDE_DATA` name the disassembly file they
-include, and the build checks them against `config/us/original_asm.tsv`. Comments that cite an
-address on purpose stay as they are. File names (`src/versions/eu/.../func_00142F10.cpp`,
-`nonmatching/func_X.cpp`) stay address names too.
+include, and the build checks them against `layout/us/original_asm.tsv`. Comments that cite an
+address on purpose stay as they are. File names (`matching/src/eu/.../func_00142F10.cpp`,
+`matching/nonmatching/func_X.cpp`) stay address names too.
 
-The functions only PAL has (`func_eu_XXXXXXXX`, docs/VERSIONS.md) are named the same way. Their
-row is in the table of the shared file their own definition under `src/versions/eu/` is built in
-(`func_eu_0015DF58`, defined in `src/versions/eu/game/font/`, in `config/names/game/font.tsv`), or,
+The functions only PAL has (`func_eu_XXXXXXXX`, matching/docs/VERSIONS.md) are named the same way. Their
+row is in the table of the shared file their own definition under `matching/src/eu/` is built in
+(`func_eu_0015DF58`, defined in `matching/src/eu/game/font/`, in `config/names/game/font.tsv`), or,
 for one with no definition of its own, in the table of the file that holds the closest function
-before it that both versions have. `check` requires the symbol to be a row of `config/eu/map.tsv`
+before it that both versions have. `check` requires the symbol to be a row of `matching/config/eu/map.tsv`
 without a US name, and the name follows every other rule (one symbol per name, no Hungarian
 prefix). `header` writes its macro into `include/names.h` with the others, and `apply` writes
-the readable name in the definitions under `src/versions/eu/`, whose file names stay address
+the readable name in the definitions under `matching/src/eu/`, whose file names stay address
 names. Where a PAL-only function is PAL's version of something US does another way, its evidence
-says so. The leftovers of stripped functions (`remnant` in `config/us/original_asm.tsv` and
-`config/eu/original_asm.tsv`) have no role and keep their address names, in both versions.
+says so. The leftovers of stripped functions (`remnant` in `layout/us/original_asm.tsv` and
+`matching/config/eu/original_asm.tsv`) have no role and keep their address names, in both versions.
 
-The globals only PAL has (`D_eu_XXXXXXXX`, docs/VERSIONS.md) are named the same way too, in
+The globals only PAL has (`D_eu_XXXXXXXX`, matching/docs/VERSIONS.md) are named the same way too, in
 `config/names/data.tsv` with the other globals (`D_eu_00263710` is `g_languageIndex`). `check` requires
-the version in the symbol to be one paired with US (`config/<version>/map.tsv`), and the name follows
+the version in the symbol to be one paired with US (`matching/config/<version>/map.tsv`), and the name follows
 every rule of a global. Only PAL's own data takes such a row: a datum PAL has as a copy of a US
 global is written under the US global's name (or as a field of a PAL view of a US object,
 `((PalCopiedTextCaption*)&g_copiedTextCaption)->announce`), and where the tools do not pair its PAL
-address, `config/eu/data_map.tsv` pairs it by hand (docs/VERSIONS.md). Where PAL keeps a table of
+address, `matching/config/eu/data_map.tsv` pairs it by hand (matching/docs/VERSIONS.md). Where PAL keeps a table of
 another kind in place of a US one (text ids where US has records), the PAL table has its own name
 and its evidence names the US table. A PAL global written but never read keeps its address name and
 its `config/unnamed.tsv` row (`D_eu_00263624`).
@@ -68,7 +68,7 @@ its `config/unnamed.tsv` row (`D_eu_00263624`).
 ### Writing the readable name everywhere
 
 `python3 tools/names.py apply [--dry-run] [FILE ...]` rewrites the address name of every named
-symbol to its readable name in `src/`, `nonmatching/` and `include/` (or in the files given):
+symbol to its readable name in `src/`, `matching/nonmatching/` and `include/` (or in the files given):
 definitions, prototypes, extern declarations, bodies, function-pointer initializers and `#define`
 bodies. It leaves markers, comments, string literals, `#include` and `#undef` lines and `names.h`
 alone. It changes a file only from the first `#include` that brings in `names.h` (usually
@@ -76,7 +76,7 @@ alone. It changes a file only from the first `#include` that brings in `names.h`
 the names it kept are in its report. A name that the file also uses as another identifier (a field
 read through `.` or `->`, or a type, field, local or parameter declared with it) is reported and
 left alone in that file, because the macro would rewrite that identifier too. Running it again
-changes nothing. After it, run the full build (`MATCH`), `tools/version_check.py` and
+changes nothing. After it, run the full build (`MATCH`), `matching/tools/version_check.py` and
 `tools/names.py check`.
 
 ## Types, fields and locals
@@ -137,9 +137,9 @@ symbols, types, fields or files.
 One kind of name is retail's own: the type-name strings the C++ runtime's type information keeps
 in `.rodata` (`9bad_alloc`, `13bad_exception`, `9exception`: a length, then the class's name).
 GCC writes that string from the class's name, so a whole file that defines the class (a proved
-file, config/us/files.tsv) can only match retail's `.rodata` under that name. Such a name is
+file, layout/us/files.tsv) can only match retail's `.rodata` under that name. Such a name is
 allowed only where retail's bytes spell it and a proved file needs it, and the mangled names
-that follow from it (`_vt$9bad_alloc`, `__tf9bad_alloc`) go into `config/us/libcalls.tsv` with
+that follow from it (`_vt$9bad_alloc`, `__tf9bad_alloc`) go into `layout/us/libcalls.tsv` with
 it. It is read from retail's data, never remembered, and it opens no door to any other name.
 
 ## Workflow
@@ -150,4 +150,4 @@ it. It is read from retail's data, never remembered, and it opens no door to any
 2. Run `python3 tools/names.py header`, then use the readable names (in bodies, or everywhere with
    `python3 tools/names.py apply`).
 3. Check that nothing changed: `tools/names.py check`, the full build (`MATCH`) and
-   `tools/version_check.py` (the same counts), and `tests/check_repository.py`.
+   `matching/tools/version_check.py` (the same counts), and `tests/check_repository.py`.

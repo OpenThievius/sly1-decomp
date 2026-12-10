@@ -263,7 +263,7 @@ struct Vu0 {
     // places it among the other VU0 values, and reload's qmfc2 brings it to a GPR. With a plain
     // "r" the set and the read tie and regclass picks the union TI_REGS, which puts the product
     // in a GPR and its VU0 register at the asm's output reload, after every other VU0 value
-    // (docs/toolchain/vu0-helpers.md, "A GPR operand that leaves the class to the producer").
+    // (matching/docs/toolchain/vu0-helpers.md, "A GPR operand that leaves the class to the producer").
     // Computes: a.x as a float (a bit move, no arithmetic), as ToFloat.
     static f32 ToFloatMoved(u128 a)
     {
@@ -445,7 +445,7 @@ struct Vu0 {
     // (lw v0, 4(s2); por a2, zero, v0; sq v0, 0x50(sp)).
     // Used by MultiplyScriptValues only, under AGENTS.md's named exception
     // (maintainer, 2026-11-12): the sequence occurs at that one site in retail
-    // (docs/toolchain/cse.md), so it does not meet the rule that a helper recurs. No other
+    // (matching/docs/toolchain/cse.md), so it does not meet the rule that a helper recurs. No other
     // function may use it.
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarInGprAt(const f32& f)
@@ -462,7 +462,7 @@ struct Vu0 {
     // from $f12 is the mfc1, into a saved register), and the move repeats at each use. As an
     // asm with a float operand it may trap for loop.c (may_trap_p), so written after a call in
     // a loop it stays there, and gcse shares it between two uses of the same float
-    // (docs/toolchain/loops.md, "An asm kept in its loop").
+    // (matching/docs/toolchain/loops.md, "An asm kept in its loop").
     // Used by FitStepToPointGraph only, under AGENTS.md's named exception
     // (the lead's decision of 2026-11-13 under the maintainer's delegation): of the eleven
     // functions whose retail code stores a float moved to a GPR with sq, it alone has the mfc1
@@ -917,7 +917,7 @@ struct Vu0 {
     // structure member's load at a varying address does not wait for the Scalar slot stores
     // of the weights that made v (alias.c, fixed_scalar_and_varying_struct_p), where
     // RotateTransposed's u128 reads wait for every store to the frame (ControlTintBlendCollider's
-    // velocity; docs/toolchain/alias-classes.md).
+    // velocity; matching/docs/toolchain/alias-classes.md).
     // Computes: RotateTransposed(m, v): x, y, z = the dots of m[0], m[1], m[2] (xyz) with v; w not
     // defined.
     template <class M> static u128 RotateTransposedMembers(const M& m, u128 v);
@@ -1261,7 +1261,7 @@ struct Vu0 {
     // (CollectLightsForSphere) runs once per light group; no other function may use it
     // (AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail writes
     // $vi3 and $vi4 in that one function). One statement, as the original's was
-    // (docs/toolchain/vu0-helpers.md, "func_00185150's vi block was one non-volatile asm"):
+    // (matching/docs/toolchain/vu0-helpers.md, "func_00185150's vi block was one non-volatile asm"):
     // ctc2.i waits for the group before to finish and gives the next group's first slot,
     // ctc2.ni its count, cfc2.ni reads the mask the group before left in $vi2 (one bit per
     // light that reaches the sphere), and the vnop lets the writes settle before the caller
@@ -1290,7 +1290,7 @@ struct Vu0 {
     // moves (retail schedules its register saves and spills among them, which no asm of ours
     // allows), and the vcallms names all nine as its inputs: the seven that stay from one run
     // to the next are then live through the caller's loop, as retail's order of its first
-    // loads needs (docs/toolchain/vu0-helpers.md, "func_0013A498 matched").
+    // loads needs (matching/docs/toolchain/vu0-helpers.md, "func_0013A498 matched").
     // Interface of the microprogram at 0x10 (the .vutext microcode, not decompiled: a port must
     // reimplement what it does). In: $vf31..$vf28 the four rows of a matrix, $vf27 a scale (its x is
     // the time step the caller also uses), $vf26 and $vf25 the running bounds (the caller starts
@@ -1341,7 +1341,7 @@ struct Vu0 {
         // Wait until the microprogram has ended: an interlocked read of $vi0 (always zero) into
         // $v0, a scratch register the statement does not declare. Retail's allocation says so:
         // an output the compiler chose would be a quantity of its block and take $v0 from the
-        // address computed after it (docs/toolchain/vu0-helpers.md).
+        // address computed after it (matching/docs/toolchain/vu0-helpers.md).
         // Computes: waits until the microprogram has ended; no value.
         static void Wait()
         {

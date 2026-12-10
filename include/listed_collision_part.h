@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x3A (descriptor g_listedCollisionPartClass, 0x570 bytes), a part with collision that is kept in a list
 // of its own (the one at g_partList, linked at +0x558). Written for this project from what
-// retail's code does (config/us/classes.tsv; src/game/target_lists.cpp).
+// retail's code does (matching/config/us/classes.tsv; src/game/target_lists.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.
@@ -26,7 +26,7 @@ struct ListedCollisionPart : Collider {
 
 typedef char check_ListedCollisionPart[sizeof(ListedCollisionPart) == 0x570 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitListedCollisionPart(ListedCollisionPart* self);                       // 0x3A slot 0
 void AddToPartList(ListedCollisionPart* self);                                 // 0x3A slot 6
 void RemoveFromPartList(ListedCollisionPart* self);                            // 0x3A slot 7

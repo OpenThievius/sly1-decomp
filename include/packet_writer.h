@@ -2,7 +2,7 @@
 // The packet writer (PacketWriter), the display-list writer (a C++ object with one virtual, vptr at +0x18), two GCC
 // vtables: g_packetWriterVtable (the base: InitPacketBuffer and InitPacketWriter store it) and g_gifPacketMethods (the
 // writer InitGifPacket makes). Written for this project from what retail's code does
-// (config/us/tables.tsv, kinds.tsv).
+// (matching/config/us/tables.tsv, kinds.tsv).
 //
 // A plain struct with an explicit vptr: the entries are GCC 2.95's {s16 delta; s16 index; fn},
 // entry 0 being {offset-to-top, rtti} = {0, 0, 0}, so the one virtual is entry 1, called as

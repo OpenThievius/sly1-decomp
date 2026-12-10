@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The clean build's motion compensation for the MPEG library: the eighteen routines that retail
+// The build's motion compensation for the MPEG library: the eighteen routines that retail
 // wrote in the EE's 128-bit multimedia instructions (src/sdk/mpeg_motion_compensation.cpp), here
 // in C over 128-bit values. Written for this project from what retail's code does.
 //

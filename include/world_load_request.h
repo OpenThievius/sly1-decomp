@@ -12,7 +12,7 @@ struct WorldKeyBlock { u32 w[8]; };
 
 // Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initializer and
 // constructor for on_off_object.cpp are ConstructWorldLoadRequestGlobal and
-// ConstructWorldLoadRequestGlobalAtStartup (config/us/generated.tsv).
+// ConstructWorldLoadRequestGlobalAtStartup (layout/us/generated.tsv).
 struct WorldLoadRequest {
     s32 state;              // 0x00: 1 while a load is queued
     WorldKeyBlock* key;     // 0x04: the level to load, or 0 to stay

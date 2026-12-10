@@ -3,7 +3,7 @@
 // Class 0x5D (descriptor g_stateWalkerGroupClass, 0x330 bytes), a placed object (under 0x02) like 0x5C with
 // its own table (g_stateWalkerGroupLoadLinks): LoadStateWalkerGroup loads the common block and registers it,
 // StartStateWalkerGroup does the same after loading. Written for this project from what retail's code
-// does (config/us/classes.tsv).
+// does (matching/config/us/classes.tsv).
 //
 // StartStateWalkerGroup reads the ids of the objects it works on from a list and collects them with the
 // ones found in the level (class 0x5C), then gives each a handle and the whole object one.

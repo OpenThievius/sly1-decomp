@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x50 (descriptor 0x350 bytes, parent 0x02), an object that owns a 0x200-byte record
 // (+0x2D0) shared with its copies and resolves the objects its ids name after loading. Written
-// for this project from what retail's code does (config/us/classes.tsv).
+// for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. Class 0x4D's slot 23 also copies class 0x02's float at 0x80

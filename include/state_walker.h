@@ -4,7 +4,7 @@
 // g_stateWalkerMethods stored at +0, and put in the world's list at +0x1B94 and the owner's at +0x48.
 // StateTrigger::walker holds one, and so do TintBlendCollider+0x75C, Vault+0x614, ModeWalker+0xBBC and PathSpeedCollider+0x6C8. GetStateWalkerTargetKey,
 // TeleportStateWalker, StartNextStateWalkerEdge and NotifyStateWalkerChange (state_walker.cpp) read it. Written for this project
-// from what retail's code does (build/swarm/st3/groups.tsv, g1937).
+// from what retail's code does (matching/build/swarm/st3/groups.tsv, g1937).
 #ifndef STATE_WALKER_H
 #define STATE_WALKER_H
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x198980 to 0x19D410, built whole (config/us/files.tsv): one file between
+// The source file from 0x198980 to 0x19D410, built whole (layout/us/files.tsv): one file between
 // two exact edges, which could be several. It holds the object sets (class 0x2C) and the
 // classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the object
 // gatherer (class 0x41), class 0x7C and class 0x8B with the VU0 helpers only it and

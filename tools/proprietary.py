@@ -40,9 +40,11 @@ BINARY_SUFFIXES = {
     ".7z", ".zip", ".gz", ".tgz", ".xz", ".bz2", ".rar", ".tar", ".zst",
 }
 
-# Folders that only ever hold game data, generated assembly, build output or toolchains.
-# A README.md directly inside one is allowed (baserom/README.md, toolchains/README.md).
-DATA_DIRS = ("asm/", "assets/", "build/", "baserom/", "toolchain/", "toolchains/", "venv/", ".venv/")
+# Folders that only ever hold game data, generated assembly, build output or toolchains: the
+# matching build's (your discs and what is made from them), and their older places at the top.
+# A README.md directly inside one is allowed (matching/baserom/README.md, toolchains/README.md).
+DATA_DIRS = ("matching/asm/", "matching/assets/", "matching/build/", "matching/baserom/",
+             "asm/", "assets/", "build/", "baserom/", "toolchain/", "toolchains/", "venv/", ".venv/")
 
 # Headers of Sony's PS2 SDK. Their contents are proprietary: never include, copy or recreate them
 # under these names. The project writes its own declarations from the retail code.

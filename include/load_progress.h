@@ -4,7 +4,7 @@
 // buffered stream it loads the world from as the stream's owner. The record InitLoadProgress fills and returns (pause_menu.cpp): five words, then
 // four words it stores one by one with swl/swr (its arguments 1 to 4 are such words too).
 // RunPendingWorldLoad keeps one in a 0x28-byte local. Written for this project from what retail's code
-// does (build/swarm/st3/groups.tsv, g4869 and g4870).
+// does (matching/build/swarm/st3/groups.tsv, g4869 and g4870).
 #ifndef LOAD_PROGRESS_H
 #define LOAD_PROGRESS_H
 

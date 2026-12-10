@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's second patch installer, its own object from 0x1F9EE8 to 0x1FA068, built
-// whole (config/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (SetSystemCallHandlerSecondPatch, CopyKernelWordsSyscallSecondPatch, RunSyscall5BSecondPatch, original assembly: config/us/original_asm.tsv),
+// whole (layout/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
+// (SetSystemCallHandlerSecondPatch, CopyKernelWordsSyscallSecondPatch, RunSyscall5BSecondPatch, original assembly: layout/us/original_asm.tsv),
 // which only InstallSecondKernelPatch calls; the word copy CopyKernelWordsSecondPatch that the table g_secondKernelPatchHandlers hands
 // the kernel; IsSecondKernelPatchNeeded, which checks a field of a kernel word through the stubs 0x4B and
 // 0x4A; and the installer InstallSecondKernelPatch, which, when that check passes, copies the code

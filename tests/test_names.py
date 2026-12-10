@@ -35,7 +35,7 @@ class NamesTest(unittest.TestCase):
         errs = names.problems(rows, FUNCS)
         self.assertTrue(any("names two symbols" in e for e in errs))
         self.assertTrue(any("named twice" in e for e in errs))
-        self.assertTrue(any("not in config/us/functions.tsv" in e for e in errs))
+        self.assertTrue(any("not in layout/us/functions.tsv" in e for e in errs))
 
     def test_every_name_needs_evidence(self):
         self.assertEqual(len(names.problems([row("func_0016F588", "RegisterButtonCodes", evidence=" ")], FUNCS)), 1)
@@ -85,7 +85,7 @@ class OwnFunctionsTest(unittest.TestCase):
     def test_it_must_be_a_function_only_that_version_has(self):
         errs = names.problems([row("func_eu_0016F700", "ReadWideButtonCode")], FUNCS)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("config/eu/map.tsv", errs[0])
+        self.assertIn("matching/config/eu/map.tsv", errs[0])
         errs = names.problems([row("func_EU_0016F600", "ReadWideButtonCode")], FUNCS)
         self.assertTrue(any("not an address name" in e for e in errs), errs)
 

@@ -4,7 +4,7 @@
 // g_screenElements), each with a 20-slot table of functions (g_livesCaptionMethods ... g_timerCaptionMethods).
 // InstallScreenElements installs the tables and calls slot 0 on each; the frame code calls slot 5 (reset),
 // slot 9 (draw), and slots 14 and 15 (show, hide) from many files. Written for this project from
-// what retail's code does (config/us/tables.tsv, dispatch.tsv).
+// what retail's code does (matching/config/us/tables.tsv, dispatch.tsv).
 //
 // ScreenElement is the base: the fields the generic slots (InitScreenElement ... SetScreenElementClock) use, up to
 // 0x260; the derived elements add their own from 0x260 on. Fields are named for what the code

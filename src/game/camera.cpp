@@ -150,7 +150,7 @@ f32 g_cameraDefaultFogNear = 5e+02f;
 f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
 // Built at startup: the compiler's initializer and constructor for this file are ConstructCameraStaticColor
-// and ConstructCameraStaticColorAtStartup (config/us/generated.tsv).
+// and ConstructCameraStaticColorAtStartup (layout/us/generated.tsv).
 ColorWord g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraSwingDuration = 0.5f;

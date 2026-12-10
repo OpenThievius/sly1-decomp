@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
-# The clean build's kernel call stubs of src/sdk/system_calls.cpp: the 68 stubs that file
-# holds as original assembly (config/us/original_asm.tsv), each under its address name, with its
+# The build's kernel call stubs of src/sdk/system_calls.cpp: the 68 stubs that file
+# holds as original assembly (layout/us/original_asm.tsv), each under its address name, with its
 # readable name (include/names.h) and call number beside it. The four C wrappers of that file
 # (DisableInterruptCause and the like) stay in its own unit.
 

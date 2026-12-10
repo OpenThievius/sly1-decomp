@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's macroblock layer, from 0x20C1A0 to
-// 0x20D138, built whole (config/us/files.tsv): the decoding of a macroblock's modes and motion
+// 0x20D138, built whole (layout/us/files.tsv): the decoding of a macroblock's modes and motion
 // vectors (PrepareMacroblockPrediction, ComputeMotionVectors, ComputeDualPrimeVectors's prediction set-up), the prediction that
 // calls the hand-written routines of src/sdk/mpeg_motion_compensation.cpp through the two tables of
 // this file's .data (PredictMacroblock), and the residual's addition (AddMacroblockResiduals). Its start is the

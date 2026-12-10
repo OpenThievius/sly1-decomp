@@ -1,0 +1,201 @@
+// Function starts that no jal reaches, so that splat's own analysis misses them: each one is
+// entered through a pointer (a table of callbacks or a static initializer) and begins with its
+// own stack frame right after a branch. Found by matching/tools/inventory.py's neighbor, named by us.
+func_001858F8 = 0x001858F8; // type:func
+func_0018E5E8 = 0x0018E5E8; // type:func
+func_001FEE48 = 0x001FEE48; // type:func
+func_001FEEC8 = 0x001FEEC8; // type:func
+
+// Function starts behind the linker's leftovers: each follows 8-byte runs of words the linker left
+// of stripped functions (an `addiu $sp` or a store, then a nop) and begins with its own frame; code
+// takes its address as func_X + N, or nothing reaches it. Without a name splat joins it to the
+// leftovers, which then look like a fragment of a function. Named by us.
+func_001000C8 = 0x001000C8; // type:func
+func_00127478 = 0x00127478; // type:func
+func_00135E30 = 0x00135E30; // type:func
+func_00135E48 = 0x00135E48; // type:func
+func_00142998 = 0x00142998; // type:func
+func_0014DB78 = 0x0014DB78; // type:func
+func_0015A8B8 = 0x0015A8B8; // type:func
+func_0015E6A8 = 0x0015E6A8; // type:func
+func_0016C4E8 = 0x0016C4E8; // type:func
+func_0016F478 = 0x0016F478; // type:func
+func_001E2398 = 0x001E2398; // type:func
+func_001EB460 = 0x001EB460; // type:func
+func_001FA190 = 0x001FA190; // type:func
+func_00202D08 = 0x00202D08; // type:func
+func_00202DA0 = 0x00202DA0; // type:func
+func_00202E50 = 0x00202E50; // type:func
+func_00203010 = 0x00203010; // type:func
+func_002097E0 = 0x002097E0; // type:func
+
+// A throw function that splat joins to the exception-specification check before it, after that
+// function's padding: nothing calls it directly. Named by us.
+func_001FEDC8 = 0x001FEDC8; // type:func
+// Functions that splat joins to the one before them: each follows a call to a function that never
+// returns, so nothing ends the one before. Named by us.
+func_001FE908 = 0x001FE908; // type:func
+func_001FE918 = 0x001FE918; // type:func
+func_001FE950 = 0x001FE950; // type:func
+func_001FDC68 = 0x001FDC68; // type:func
+func_001FDD80 = 0x001FDD80; // type:func
+
+// More function starts behind the linker's leftovers, which only class method tables reach
+// (as func_X + 8 or + 0x18 before). Named by us.
+func_0012B6B8 = 0x0012B6B8; // type:func
+func_00152E28 = 0x00152E28; // type:func
+func_00159680 = 0x00159680; // type:func
+func_001A1030 = 0x001A1030; // type:func
+func_001A3AE0 = 0x001A3AE0; // type:func
+func_001B5F50 = 0x001B5F50; // type:func
+func_001B9940 = 0x001B9940; // type:func
+
+// Data labels no instruction names: the start of a proved file's .rodata, reached only through a
+// pointer table in its .data (binocucom.cpp's compass strings, pointed to by D_00261128; pause_menu's
+// menu strings, pointed to by its menu table D_00269D50).
+D_00249CA0 = 0x00249CA0;
+D_0024B660 = 0x0024B660;
+// The end of a proved file's .rodata inside a coarse label: remainder_unsigned.c's table of
+// significant bits (D_0024EFB0) is followed by the next object's string at 0x24F0B0.
+D_0024F0B0 = 0x0024F0B0;
+// The start of src/sdk/library_state.c's .rodata: the string "C" its state record points to at
+// +0x34, after the character class table (D_0024E879).
+D_0024E980 = 0x0024E980;
+// The end of src/sdk/new_handler.cpp's .rodata (its type name "9bad_alloc"), where the next
+// object's string begins.
+D_0024F220 = 0x0024F220;
+// The end of src/sdk/type_info.cpp's .rodata (its type name "9type_info"), where the next
+// object's string begins.
+D_0024F330 = 0x0024F330;
+// The start of the kernel library's identification string "PsIIlibkernl2430" (16 bytes, the
+// .data of the system call stubs' object src/sdk/system_calls.cpp), inside the coarse label
+// D_0027696C; func_001F9790 reads its last four bytes.
+D_00276970 = 0x00276970;
+// The end of the 32 words D_006294C0 of src/sdk/command_channel.cpp (func_001FA1E8 clears 32, and
+// func_001FA1C0 reads them), inside splat's 0x1080-byte label: the 0x1000 bytes after them, which
+// no code reads, belong to that object or the next.
+D_00629540 = 0x00629540;
+// The starts of the math library's files' .rodata (src/libm/file_*.c), each object's literals
+// and tables in one piece, where a coarse label or one an instruction names spans two of them.
+D_0024F8E4 = 0x0024F8E4;
+D_0024F8E8 = 0x0024F8E8;
+D_0024F968 = 0x0024F968;
+D_0024F9A0 = 0x0024F9A0;
+D_0024F9DC = 0x0024F9DC;
+D_0024F9F8 = 0x0024F9F8;
+D_0024FA08 = 0x0024FA08;
+D_0024FA38 = 0x0024FA38;
+D_0024FE98 = 0x0024FE98;
+D_0024FEA0 = 0x0024FEA0;
+D_0024FF0C = 0x0024FF0C;
+D_0024FF28 = 0x0024FF28;
+D_0024FF90 = 0x0024FF90;
+// The end of soft_float.c's .bss inside a coarse label: the double routines' NaN result
+// (D_0062A770, 0x18 bytes, the unpacked double type) is followed by 0x10 bytes no code reads.
+D_0062A788 = 0x0062A788;
+// Floats no instruction names inside a coarse label, which a proved file defines in C: after
+// the float at 0x274B74 that func_001C5338 reads, two more (2.0 and 1/30) that no code reads,
+// each a 4-byte global of its own (an object of 8 bytes or more would sit on 8).
+D_00274B78 = 0x00274B78;
+D_00274B7C = 0x00274B7C;
+// The same in the player's file (player): after the float at 0x263704 (238689) that
+// func_0016F810 loads, two zero floats no code reads before the vector at 0x263710.
+D_00263708 = 0x00263708;
+D_0026370C = 0x0026370C;
+
+// Constructors (_GLOBAL_$I$) behind the linker's leftovers: retail's constructor list
+// (D_0027B130) names each as func_X + 0x10, after the two 8-byte runs (a store, then a nop) the
+// linker left of the layout setters each file wrote out after its static initializer. Named by us.
+func_0016C450 = 0x0016C450; // type:func
+func_001963B8 = 0x001963B8; // type:func
+func_001AEC90 = 0x001AEC90; // type:func
+func_001E08D8 = 0x001E08D8; // type:func
+func_001F2738 = 0x001F2738; // type:func
+// The end of the game's last .data before the libraries' inside a coarse label: warp_menu's
+// last global D_00276654 (the warp entry func_001F08F0 stores) is followed by a build stamp
+// ("jojo", a date and time) that no code reads.
+D_00276658 = 0x00276658;
+// Two ranges at D_00275C60 (0 to 1, then -1 to 1): every reader takes the first (g_unitRange,
+// ValueRange); the second has no reader, so the disassembly has no label for it.
+D_00275C68 = 0x00275C68;
+// A second FLT_MAX after func_001419E8's (D_00249E44) that no code loads: the constant of a
+// function the linker stripped, ending collider_span.cpp's .rodata.
+D_00249E48 = 0x00249E48;
+// The vtable of the ring buffer reader's base class (one virtual, func_0013CCE8): ring_buffer.cpp's
+// .rodata starts with it, after class 0x3B's FLT_MAX at D_00249D78.
+D_00249D80 = 0x00249D80;
+// Two nops after func_0013E430's return, 8 bytes that no alignment explains (functions are
+// 8-aligned and func_0013E430 ends on 16): the words the linker left of a stripped function.
+// Named so that zone_collider.cpp can hold them (LINKER_REMNANT).
+func_0013E650 = 0x0013E650; // type:func
+// The start of the memory card library's .data inside a coarse label (D_0027AE84): its
+// identification string, which no code reads, after the previous object's table.
+D_0027AEB8 = 0x0027AEB8;
+// The end of the memory card library's .rodata: a message no code reads (that of a function the
+// linker stripped), after the binding's message at D_0024FFE0.
+D_00250008 = 0x00250008;
+// The MPEG library's identification string, which no code reads, inside a coarse label
+// (D_0027AED0): the end of the demultiplexer's stream table and of its file's .data.
+D_0027AF70 = 0x0027AF70;
+// The pad library's file (src/sdk/pad.c): its .data starts with its identification string
+// inside the label of the CD library's last buffer (D_0027AE48), holds two tables of state
+// names and a word no code reads, and ends where the memory card library's string begins; its
+// .rodata ends with those tables' strings, which no code reads, before the math library's. Its
+// second message (0x24F758) has no reader either: a stripped function's.
+D_0024F758 = 0x0024F758;
+D_0024F830 = 0x0024F830;
+D_0027AE70 = 0x0027AE70;
+D_0027AE88 = 0x0027AE88;
+D_0027AEA8 = 0x0027AEA8;
+D_0027AEB4 = 0x0027AEB4;
+// The graphics library's identification string (src/sdk/graph.c's .data), inside the label of
+// the VIF1 words before it, which no code reads.
+D_00279320 = 0x00279320;
+// The end of the DMA library's .data (src/sdk/dma.c): its last settings (D_002793D8, 0x14
+// bytes) end at 0x2793EC; the CD library's .data (src/sdk/cdvd.c) starts on 64 bytes, with its
+// identification string at 0x279400. The DMA library's .rodata (one message) is followed by the
+// CD library's: first six messages of functions the linker stripped, which no code reads.
+D_00279400 = 0x00279400;
+D_0024F560 = 0x0024F560;
+D_0024F588 = 0x0024F588;
+D_0024F5A8 = 0x0024F5A8;
+D_0024F5C0 = 0x0024F5C0;
+D_0024F5D0 = 0x0024F5D0;
+D_0024F5E0 = 0x0024F5E0;
+// bytes) end at 0x2793EC; after the padding to 16, 16 zero bytes no code reads, then the CD
+// library's identification string; its .rodata (one message) is followed by the CD library's
+// messages, which no code reads.
+D_002793F0 = 0x002793F0;
+// The end of the MPEG library's .data inside a coarse label (D_0027B068): its last table (16
+// words) ends at 0x27B0A8, then 8 zero bytes of padding to the IPU library's .data, which starts
+// on 16 with its identification string (src/sdk/ipu_reset.cpp), which no code reads.
+D_0027B0A8 = 0x0027B0A8;
+D_0027B0B0 = 0x0027B0B0;
+// The end of the MPEG library's .rodata: its last message (D_00250528) ends at 0x25053B; the
+// zeros after it, to 0x250580, are the padding before .data.
+D_00250540 = 0x00250540;
+// The kernel library's objects from 0x1F84D8 (src/sdk/iop_file_client.cpp, src/sdk/iop_module_loader.cpp,
+// src/sdk/iop_reset.cpp): the second "...." string (0x24EB80), read through D_002771D0 by the
+// second object, and the string "all" (0x24EB88), which no code reads, inside splat's label
+// D_0024EB78; and the first object's last word, the pointer to its "...." (0x2771C8), inside
+// D_002771C4.
+D_0024EB80 = 0x0024EB80;
+D_0024EB88 = 0x0024EB88;
+D_002771C8 = 0x002771C8;
+// pointer table in its .data (binocucom.cpp's compass strings, pointed to by D_00261128; pause_menu's
+// function the linker stripped, ending collider_span's .rodata.
+// The vtable of the ring buffer reader's base class (one virtual, func_0013CCE8): ring_buffer's
+// Named so that zone_collider can hold them (LINKER_REMNANT).
+// The end of muggshot_boss.cpp's .bss: DrawMuggshotBossMarkerRing's static record (D_002BE490, 0x80
+// bytes) ends here, and the zeros up to memory_card.cpp's 64-aligned buffer (D_002BE540) are the
+// linker's padding, inside splat's label D_002BE490.
+D_002BE510 = 0x002BE510;
+// The end of InitSpawnRecord's second static (func_001549C8's spawn block, D_0027C0A0, 0x80
+// bytes), inside splat's label D_0027C0A0: what follows, up to D_0027C220, no instruction names.
+D_0027C120 = 0x0027C120;
+// The word after the element stack's resumeState (D_00275BF0) and the unread table that follows it,
+// up to D_00275C18: no instruction names them.
+D_00275BF4 = 0x00275BF4;
+// unwind.c's .data: its frame table lock, initialized and never read, the word between
+// exception.cpp's .data (ending at D_00278644's frame records) and new_handler.cpp's.
+D_002789D4 = 0x002789D4;

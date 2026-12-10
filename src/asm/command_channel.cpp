@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The clean build's original-assembly function of src/sdk/command_channel.cpp:
+// The build's original-assembly function of src/sdk/command_channel.cpp:
 // WriteBackDataCacheRange, which writes back and invalidates the data cache lines that hold a
 // buffer, so that a DMA transfer out of the buffer reads what the CPU wrote and a later read of
 // it misses the cache. The callers use it before handing a buffer to the IOP.

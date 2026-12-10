@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script machine's value (src/game/value.cpp): a tag and one word. Written for this project
-// from what retail's code does (build/swarm/st3/PLAN.md, section 5; build/swarm/v1/NOTES.md).
+// from what retail's code does (matching/build/swarm/st3/PLAN.md, section 5; matching/build/swarm/v1/NOTES.md).
 //
 // Eight bytes. The copy constructor and the assignment copy words 0x0 and 0x4
 // and nothing else; CompareScriptNumbers walks its two arguments 8 bytes apart; the records that hold

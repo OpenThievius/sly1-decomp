@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The reduction of a float argument by pi / 2: the quadrant and the remainder in two floats.
- * One of the math library's files, each its own object (config/us/files.tsv). Written for this
+ * One of the math library's files, each its own object (layout/us/files.tsv). Written for this
  * project from retail's code. */
 #include "common.h"
 #include "float_bits.h"

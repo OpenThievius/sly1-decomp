@@ -2,7 +2,7 @@
 // PAL's layouts of the screen element family (screen_element.h). PAL keeps an element's text as
 // 16-bit characters (0x400 bytes where US has 0x200) and its line breaks in a record of their own
 // after it, so every field from `color` on sits 0x310 later than in US, and a derived element's
-// own fields start at 0x570 (US 0x260). Only PAL's own definitions (src/versions/eu/) use these
+// own fields start at 0x570 (US 0x260). Only PAL's own definitions (matching/src/eu/) use these
 // types: every PAL file of a directory is built in one unit, so each layout is written once here.
 // Written for this project from what PAL's code does.
 #ifndef PAL_SCREEN_ELEMENT_H

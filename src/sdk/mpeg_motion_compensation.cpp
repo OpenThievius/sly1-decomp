@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's motion compensation, written in the EE's 128-bit multimedia instructions
-// (config/us/original_asm.tsv): sixteen routines that fetch a prediction block from the reference
+// (layout/us/original_asm.tsv): sixteen routines that fetch a prediction block from the reference
 // picture into the prediction buffer, whole or half pixel in either direction, for luma or
 // chroma, either as the prediction (Fetch...) or averaged with the one already there for a second
 // prediction (Blend...); g_lumaBlockFunctions and g_chromaBlockFunctions list them and

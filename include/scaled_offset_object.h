@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x39 (descriptor g_scaledOffsetObjectClass, 0x560 bytes): a collision object with a scale and two
 // factors that set the position of one of its children's tag-6 entry (ApplyScaledOffset). Written
-// for this project from what retail's code does (config/us/classes.tsv).
+// for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef SCALED_OFFSET_OBJECT_H
 #define SCALED_OFFSET_OBJECT_H
 

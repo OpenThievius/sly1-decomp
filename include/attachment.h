@@ -2,7 +2,7 @@
 // The attachments of a placed object (class 0x02, placed_object.h): a record that gives the
 // object a position, an orientation and values of its own, or takes them from somewhere else
 // (another object, a track of an animation, an aim). Written for this project from what
-// retail's code does (config/us/tables.tsv, docs/DISC.md "Objects").
+// retail's code does (matching/config/us/tables.tsv, docs/DISC.md "Objects").
 //
 // The records come from the world's pool at World::attachmentPool (CreatePoseSource takes one, stores the
 // table at +0 and calls its slot 0; ReleasePoseSource, slot 2, gives it back). An object keeps its

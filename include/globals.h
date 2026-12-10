@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The globals many files read whose type is a class or a type of the existing headers: the
 // world, the camera, the player, the constant vectors, the packet streams, the list heads.
-// Written for this project from what retail's code does (build/swarm/st3/globals.tsv).
+// Written for this project from what retail's code does (matching/build/swarm/st3/globals.tsv).
 //
 // One declaration each; a global defined in C stays defined where it is (the file named), and
 // takes this type there. The records that have a type of their own are declared with it, in
@@ -21,7 +21,7 @@
 
 // The player, an object of class 0x07 (switched_collider.h): its views reach 0x2758..0x275C, inside the class's
 // 0x2BF0 bytes and past the 0x720 of its parent 0x06; no class derives from 0x07
-// (config/us/classes.tsv), and SelectPowerUp and SetStunActive, which name it, are class 0x07's
+// (matching/config/us/classes.tsv), and SelectPowerUp and SetStunActive, which name it, are class 0x07's
 // (methods.tsv). player.cpp defines it (= 0).
 extern Player* g_player;
 

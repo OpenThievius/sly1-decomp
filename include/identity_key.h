@@ -3,7 +3,7 @@
 // are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
 // FindLevelInfoByKey runs over g_levelInfos and that PlayMovie, StartFadeSkip and
 // SessionKey::Same inline. Written for this project from what retail's code does
-// (build/swarm/st3/groups.tsv, g2307 and g4680).
+// (matching/build/swarm/st3/groups.tsv, g2307 and g4680).
 //
 // FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
 // g_watchedMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its

@@ -3,7 +3,7 @@
 // one type, read by the functions of pad_input.cpp (InitPadRecord, UpdatePadConnection, SetPadConnectionState,
 // PollPadInput, ClearPadPressedBits, StartPadRecordPattern, ResetPadStepRepeat, GetPadVerticalStep, GetPadButtonAnalog,
 // AdvanceButtonCodes) and by twelve other files. Written for this project from what retail's code
-// does (build/swarm/st3/groups.tsv, g1917).
+// does (matching/build/swarm/st3/groups.tsv, g1917).
 //
 // The size is the labels': each runs 0xC4 bytes to the next one.
 #ifndef PAD_RECORD_H

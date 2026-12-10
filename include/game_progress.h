@@ -114,7 +114,7 @@ struct EpisodeRecord {
 
 // The block. The head's words are ChecksumGameProgress's and ReadMemoryCardSlotFile's; the words after the
 // records are read by twenty functions in fourteen files
-// (build/swarm/st3/groups.tsv, g1481).
+// (matching/build/swarm/st3/groups.tsv, g1481).
 struct GameProgress {
     s32 type;               // 0x00: ResetGameProgress, ChecksumGameProgress, ReadMemoryCardSlotFile
     s32 size;               // 0x04

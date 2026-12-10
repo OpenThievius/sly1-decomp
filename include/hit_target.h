@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x43 (descriptor g_hitTargetClass, 0x5B0 bytes), a direct child of class 0x03: a state
 // (0x550) that counts up through eight steps (0x568) as it is hit, then is done at 9. Written
-// for this project from what retail's code does (config/us/classes.tsv); one struct.
+// for this project from what retail's code does (matching/config/us/classes.tsv); one struct.
 // Its descriptor has class 0x03's slots (desc03()).
 #ifndef HIT_TARGET_H
 #define HIT_TARGET_H

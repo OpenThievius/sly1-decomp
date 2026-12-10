@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: CC0-1.0
-"""The game versions this repository knows, from config/versions.json.
+"""The repository's paths, and the game versions it knows (config/versions.json).
 
-Every tool takes its paths from here: a version's boot executable lives at
-baserom/<version>/<boot name>, its splat configuration at
-config/splat/<version>.yaml, and its generated assembly under asm/<version>/.
+The shared source is src/: the game (src/game/), Sony's libraries and the compiler's runtime
+(src/sdk/), the math library (src/libm/), the hand-written parts (src/asm/, config/asm_files.tsv)
+and the VU microprograms (src/vu/). What the build knows of retail's link layout is in
+layout/us/ (LAYOUT). The build reads nothing else of the repository but include/ and config/.
 """
 
 import json
@@ -11,7 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config" / "versions.json"
-BASEROM = ROOT / "baserom"
+# Retail's link layout: what the build needs to place each part where retail has it.
+LAYOUT = ROOT / "layout" / "us"
 
 
 def load():
@@ -37,13 +39,13 @@ def get(key):
 # The shared source, every version's: the game's C++, Sony's libraries and the compiler's
 # runtime, and the math library.
 SHARED = ("game", "sdk", "libm")
-# The hand-written files of src/asm/ and the shared file each completes (docs/CLEAN_BUILD.md).
+# The hand-written files of src/asm/ and the shared file each completes (docs/BUILDING.md).
 ASM_FILES = ROOT / "config" / "asm_files.tsv"
 
 
 def sources():
-    """The shared C of src/ (SHARED), every version's: src/versions/ holds what one version builds
-    instead, and src/asm/ what the build defines in place of the original assembly (asm_files)."""
+    """The shared C of src/ (SHARED), every version's: src/asm/ holds what the build defines in
+    place of the original assembly (asm_files)."""
     return sorted(p for d in SHARED for p in (ROOT / "src" / d).rglob("*") if p.suffix in (".cpp", ".c"))
 
 
@@ -65,18 +67,3 @@ def asm_files():
             (["has no row for %s" % ", ".join(unlisted)] if unlisted else [])))
     return rows
 
-
-def boot_path(key):
-    return BASEROM / key / get(key)["boot"]["name"]
-
-
-def splat_config(key):
-    return ROOT / "config" / "splat" / ("%s.yaml" % key)
-
-
-def identify_boot(name, sha1):
-    """The version whose boot executable has this name and SHA-1, or None."""
-    for key, v in versions().items():
-        if v["boot"]["name"] == name and v["boot"]["sha1"] == sha1:
-            return key
-    return None

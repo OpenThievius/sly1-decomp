@@ -11,14 +11,14 @@ assembler matters: it expands `move` to `daddu`, where a modern GNU as writes
 `or`. A file's flags and compiler come from config/cflags.tsv: its own row
 (`file<TAB>flags<TAB>compiler`, the compiler optional), or the `default` row
 and the `compiler` row. The game is SN GCC 2.95.3; Sony's libraries are Sony's
-own 2.9-ee-991111. A file that is not yet a whole file of config/us/files.tsv
+own 2.9-ee-991111. A file that is not yet a whole file of layout/us/files.tsv
 also gets -fdata-sections, so that each global it defines can be found and
-placed at its address (tools/c_layout.py, tools/check.py); its functions share
+placed at its address (tools/c_layout.py, the matching build's check.py); its functions share
 one .text, as in the original, and the tools find each by its symbol. The
 functions the compiler makes for a file (a static initializer, the constructor
-that calls it) take retail's names from config/us/generated.tsv, and a
+that calls it) take retail's names from layout/us/generated.tsv, and a
 function's local static variables (and the guard of one with a constructor)
-take retail's labels from config/us/statics.tsv.
+take retail's labels from layout/us/statics.tsv.
 
 A `.c` file is C, built by the release's cc1 (cc1.exe, or a Linux build's cc1) with the
 driver's C predefines: the toolchain's own runtime (libgcc, compiled from C) has C that only
@@ -44,7 +44,6 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import asm_func  # noqa: E402
 import toolchain  # noqa: E402
 import versions  # noqa: E402
 import volatile_slots  # noqa: E402
@@ -74,8 +73,8 @@ LINUX_IMAGE = "i386/busybox:1.36"
 
 def generated_names(source):
     """{compiler's symbol: function name} of what the compiler makes for `source`
-    (config/us/generated.tsv: file, symbol, function)."""
-    path = ROOT / "config" / "us" / "generated.tsv"
+    (layout/us/generated.tsv: file, symbol, function)."""
+    path = versions.LAYOUT / "generated.tsv"
     if not path.exists():
         return {}
     rel = os.path.relpath(source, ROOT)
@@ -83,7 +82,7 @@ def generated_names(source):
     return {sym: func for f, sym, func in rows if f == rel}
 
 
-# A function only one version has (tools/version_src.py): the compiler makes it only in that
+# A function only one version has (the matching build's version_src.py): the compiler makes it only in that
 # version's unit, from the version's own definition.
 VERSION_ONLY = re.compile(r"^func_[a-z]+_[0-9A-F]{8}$")
 
@@ -102,15 +101,15 @@ def rename_generated(asm, names, strict=True):
         if not pattern.search(asm):
             if not strict or VERSION_ONLY.match(func):
                 continue
-            raise CompileError("config/us/generated.tsv names %s, which the compiler did not make" % sym)
+            raise CompileError("layout/us/generated.tsv names %s, which the compiler did not make" % sym)
         asm = pattern.sub(func, asm)
     return asm
 
 
 def static_names(source):
     """[(function, variable, object label, guard label or None)] of the function-local statics
-    config/us/statics.tsv gives `source` (file, function, variable, object, guard)."""
-    path = ROOT / "config" / "us" / "statics.tsv"
+    layout/us/statics.tsv gives `source` (file, function, variable, object, guard)."""
+    path = versions.LAYOUT / "statics.tsv"
     if not path.exists():
         return []
     rel = os.path.relpath(source, ROOT)
@@ -127,7 +126,7 @@ def rename_statics(asm, rows, strict=True):
     or .data), and the guard of one with a constructor (tested, and set once it is built) a
     temporary (`_$tmp_0.7`, in .data, its own section .data._$tmp_0 with -fdata-sections). Both
     are written out ahead of the function's code, the guard after its variable: a row names the
-    function, the variable and the labels retail has for them (config/us/statics.tsv), and both
+    function, the variable and the labels retail has for them (layout/us/statics.tsv), and both
     are looked for between the previous function's end and this one's start. Not strict, a
     function the file does not define in C (still INCLUDE_ASM, or a near miss's other functions)
     is skipped; one defined without the static is an error, except outside src/ (a near miss
@@ -142,13 +141,13 @@ def rename_statics(asm, rows, strict=True):
         if label is None:
             if not strict:
                 continue  # a near miss may write it another way
-            raise CompileError("config/us/statics.tsv names %s's static %s, which the compiler did not make"
+            raise CompileError("layout/us/statics.tsv names %s's static %s, which the compiler did not make"
                                % (func, var))
         names = [(label.group(1), obj)]
         if guard:
             tmp = STATIC_GUARD.search(chunk, label.end())
             if tmp is None:
-                raise CompileError("config/us/statics.tsv gives %s's static %s a guard, which the compiler "
+                raise CompileError("layout/us/statics.tsv gives %s's static %s a guard, which the compiler "
                                    "did not make (no constructor?)" % (func, var))
             # Its section (.data._$tmp_N, -fdata-sections) takes the label too.
             names += [(tmp.group(0)[:-1], guard), (".data." + tmp.group(1), ".data." + guard)]
@@ -320,17 +319,17 @@ def place_remnants(asm):
 
 
 # An included assembly function, and an included .data label, as include/asm_func.h writes them.
-INCLUDED_TEXT = re.compile(r'\.section \.text(\n\t\.set noat\n\t\.set noreorder\n\t\.include "build/\w+/asm_func/(func_[0-9A-F]{8})\.s")')
-INCLUDED_FUNC = re.compile(r'\.include "build/\w+/asm_func/func_[0-9A-F]{8}\.s"')
-INCLUDED_DATA = re.compile(r'\.section \.data(\n\t\.include "build/\w+/asm_func/(D_[0-9A-F]{8})\.s")')
-INCLUDED_LABEL = re.compile(r'\.include "build/\w+/asm_func/D_[0-9A-F]{8}\.s"')
-INCLUDED_RODATA = re.compile(r'\.section \.rodata\n\t\.include "build/\w+/asm_func/D_[0-9A-F]{8}\.s"')
+INCLUDED_TEXT = re.compile(r'\.section \.text(\n\t\.set noat\n\t\.set noreorder\n\t\.include "[\w/]+/asm_func/(func_[0-9A-F]{8})\.s")')
+INCLUDED_FUNC = re.compile(r'\.include "[\w/]+/asm_func/func_[0-9A-F]{8}\.s"')
+INCLUDED_DATA = re.compile(r'\.section \.data(\n\t\.include "[\w/]+/asm_func/(D_[0-9A-F]{8})\.s")')
+INCLUDED_LABEL = re.compile(r'\.include "[\w/]+/asm_func/D_[0-9A-F]{8}\.s"')
+INCLUDED_RODATA = re.compile(r'\.section \.rodata\n\t\.include "[\w/]+/asm_func/D_[0-9A-F]{8}\.s"')
 
 
 def included_sections(asm):
     """`asm` with each included assembly function and each included .data label in a section of its
     own, as -fdata-sections gives each C global: packed in the one .text or .data, a reference past
-    one's end (func_X + 8) would resolve to the next one (tools/check.py). A branch from one
+    one's end (func_X + 8) would resolve to the next one (the matching build's check.py). A branch from one
     included function to a label of another would then cross sections; none does. After the
     function, .text is current again, as the macro leaves it: the compiler goes on writing the
     file's functions there."""
@@ -404,12 +403,12 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
 
     source: the file whose config/cflags.tsv row applies (a version's unit takes its shared file's).
     whole: compile it as the original was, without -fdata-sections (a whole file of
-    config/us/files.tsv, linked as one object).
+    layout/us/files.tsv, linked as one object).
     keep: a test of a function's name; the other functions' code is left out of the object (for
     a tool that scores one function by the object's whole .text).
     keep_dumps: a folder to copy the compiler's RTL dumps into (unit.ii.lreg and the others the
-    flags ask for with -d, tools/regalloc.py), with the final assembly as unit.s.
-    defines: preprocessor options added to the file's (-DSLY1_CLEAN for the clean build).
+    flags ask for with -d, the matching build's regalloc.py), with the final assembly as unit.s.
+    defines: preprocessor options added to the file's (the matching build's SLY1_MATCHING).
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
@@ -424,14 +423,8 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         if not cc1plus.exists():
             raise CompileError("no %s" % cc1plus)
     flags = flags if flags is not None else flags_for(source)
-    # The original assembly functions the file includes (include/asm_func.h), written from the
-    # disassembly before the assembler reads them; the clean build (SLY1_CLEAN) includes none.
     text = src.read_text()
     defines = list(defines)
-    if "-DSLY1_CLEAN" not in defines:
-        asm_func.write(asm_func.included(text))
-        asm_func.write_rodata(asm_func.included_rodata(text))
-        asm_func.write_data(asm_func.included_data(text))
     with tempfile.TemporaryDirectory(prefix="sly1-cc-") as tmp:
         ii, s = Path(tmp).resolve() / "unit.ii", Path(tmp).resolve() / "unit.s"
         if linux:
@@ -449,7 +442,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
             if name == "cpp" and "#pragma implementation" in text:
                 implementation_marker(ii)
         asm = s.read_text()
-        # -dp (tools/regalloc.py) marks each instruction with its insn; the steps below read
+        # -dp (the matching build's regalloc.py) marks each instruction with its insn; the steps below read
         # instruction lines without comments, so the marks come off first and go back after them.
         marked, asm = asm, INSN_MARK.sub("", asm)
         placed = place_remnants(asm)

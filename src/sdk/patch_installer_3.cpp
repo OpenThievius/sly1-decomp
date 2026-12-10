@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's third patch installer, its own object from 0x1FA890 to 0x1FA9B0, built
-// whole (config/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
-// (CopyKernelWordsSyscallThirdPatch, RunSyscall5BThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: config/us/original_asm.tsv),
+// whole (layout/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
+// (CopyKernelWordsSyscallThirdPatch, RunSyscall5BThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: layout/us/original_asm.tsv),
 // which only InstallThirdKernelPatch calls; the word copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands
 // the kernel; and the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to 0x80075000
 // and sets the handlers g_thirdKernelPatchHandlers lists. Its .data is the code and the table.

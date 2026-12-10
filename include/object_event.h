@@ -4,7 +4,7 @@
 // the bosses', clue bottles', hit targets'...). Its senders (the player's attacks, guards, shots,
 // blasts, held and blinking objects) build it on their stacks, 0x40 bytes cleared, and hand it to
 // DeliverObjectEvent, which picks the object it reaches and its flags. Written for this project
-// from what retail's code does (build/swarm/st3/groups.tsv, g1452, g2011).
+// from what retail's code does (matching/build/swarm/st3/groups.tsv, g1452, g2011).
 #ifndef OBJECT_EVENT_H
 #define OBJECT_EVENT_H
 

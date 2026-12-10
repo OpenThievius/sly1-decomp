@@ -9,7 +9,7 @@ readable names (`include/names.h`).
 ## Object classes
 
 A level's objects name their class by an s16 index into the 149 entries at 0x247448; 0x01 to
-0x91 are classes, each with a parent (`config/us/classes.tsv`). 56 have their own load method
+0x91 are classes, each with a parent (`matching/config/us/classes.tsv`). 56 have their own load method
 (descriptor +0x38); most of those call their parent's and then resolve a few linked objects by
 fixed id, and 24 read data of their own from the level (02, 03, 39, 50, 53, 60, 63, 65, 6C, 6E,
 73, 74, 78, 79, 7B, 7D, 7E, 82, 83, 86, 88, 8A, 8B, 8E).

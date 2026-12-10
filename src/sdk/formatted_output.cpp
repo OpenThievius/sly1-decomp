@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's formatted output, its own object from 0x1F7270 to 0x1F7BE8, built whole
-// (config/us/files.tsv): the serial port's character output WriteSerialChar (it waits on the
+// (layout/us/files.tsv): the serial port's character output WriteSerialChar (it waits on the
 // status word at 0x1000F130 and writes to 0x1000F180), BufferOutputChar, which gathers characters
 // in the line g_outputLine and hands each full line to PrintToDebugConsole, WriteConsoleChar, which writes
 // a newline as a carriage return and a line feed, the output hook g_outputHook (WriteConsoleChar by

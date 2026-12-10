@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The memory card library's client, the whole object, 0x2093F0-0x20A190 (config/us/files.tsv):
+// The memory card library's client, the whole object, 0x2093F0-0x20A190 (layout/us/files.tsv):
 // the binding to the IOP's memory card server and its version checks (InitMemoryCardClient), the calls
 // that each send one request to the server through the SIF remote call (CallRemoteService) and record
 // it as the one in flight (g_cardRequestInFlight), the wait for its end (SyncCardRequest), and the two

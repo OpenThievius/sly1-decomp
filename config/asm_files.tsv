@@ -1,4 +1,4 @@
-# The hand-written files of src/asm/ (docs/CLEAN_BUILD.md): each defines, for the build, the
+# The hand-written files of src/asm/ (docs/BUILDING.md): each defines, for the build, the
 # functions its shared file marks ASM_FUNC (original assembly), which that file leaves out
 # there. One row per file; the build fails if a file of src/asm/ has no row, if a row's files
 # do not exist, or if the files leave out an original assembly function or define one twice.

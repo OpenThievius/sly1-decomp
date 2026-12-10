@@ -589,4 +589,4 @@ void* GetSwitchedColliderTarget(SwitchedCollider* self)
 }
 
 // The file's static initializer (ConstructSwitchedColliderDefaults) and its _GLOBAL_$I$ (ConstructSwitchedColliderDefaultsAtStartup) follow: the
-// compiler makes them from g_defaultSwitchedColliderData's and g_switchedEffectBlock's initializers (config/us/generated.tsv).
+// compiler makes them from g_defaultSwitchedColliderData's and g_switchedEffectBlock's initializers (layout/us/generated.tsv).

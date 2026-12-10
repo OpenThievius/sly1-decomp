@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Kind v249d: a memory reader, a C++ object with one virtual (GCC vtable g_memoryReaderMethods). Written for
-// this project from what retail's code does (config/us/tables.tsv, kinds.tsv).
+// this project from what retail's code does (matching/config/us/tables.tsv, kinds.tsv).
 //
 // FillRingBufferFromMemory builds one on its stack and hands it to FillRingBuffer, which asks it for bytes
 // through entry 1 (ReadMemoryReader): `fn((u8*)port + delta, count, dst)`. A plain struct with an

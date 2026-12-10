@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x02 (descriptor g_placedObjectClass, 0x2D0 bytes), the parent of every placed object: what its
 // load method 0x1289C0 reads is the common block of docs/DISC.md ("Objects"). Written for this
-// project from what retail's code does (config/us/classes.tsv).
+// project from what retail's code does (matching/config/us/classes.tsv).
 //
 // The fields are the ones the class's own methods (src/game/pose_source.cpp,
 // placed_object.cpp, game_progress.cpp) and the families under it read. Records only the class points
@@ -107,7 +107,7 @@ struct __attribute__((aligned(16))) ColorRecord {
 };
 
 // Class 0x02's descriptor: the root's slots, then twenty more (slot n at 0x10 + 4n), named for
-// what their methods do (config/us/classes.tsv, config/names/).
+// what their methods do (matching/config/us/classes.tsv, config/names/).
 struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*stepBeforeMove)(PlacedObject* self);              // 0x80: slot 28, run by slot 27 with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...)
     void (*setPosition)(PlacedObject* self, const Vec4* pos); // 0x84: slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition)

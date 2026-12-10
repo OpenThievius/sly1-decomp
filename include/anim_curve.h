@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Animation curves (AnimCurve): the curves of a class 0x83 (animation.h), four families of objects with a
 // table of functions each. Written for this project from what retail's code does
-// (config/us/tables.tsv, docs/DISC.md "Animations").
+// (matching/config/us/tables.tsv, docs/DISC.md "Animations").
 //
 // Four factories make them, each by the curve's kind (stored at +4): CreatePositionCurve the
 // position curves (tables g_positionCurveKind0Methods, g_positionCurveKind1Methods, g_positionCurveKind2Methods), CreateRotationCurve the rotation

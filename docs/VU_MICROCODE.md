@@ -1,17 +1,17 @@
 # The VU microprograms
 
 The `.vutext` section of the executable holds the game's microprograms for the two vector units
-(21,840 bytes; US 0x211E10..0x217360, PAL 0x2132D0..0x218820). The clean build
-(docs/CLEAN_BUILD.md) assembles it from our own source (`src/vu/`, below). This page is the
+(21,840 bytes; US 0x211E10..0x217360, PAL 0x2132D0..0x218820). The game's build
+(docs/BUILDING.md) assembles it from our own source (`src/vu/`, below). This page is the
 map a rewrite needs: where each program sits, how the EE uploads and starts it, what it reads and
 writes, and which addresses and sizes the EE depends on. It describes what the programs do, never
 their instructions: a disassembly of retail's microcode is written only under build/
-(`python3 tools/vu.py disasm`, which writes build/us/vu/vutext.vsm) and is never committed.
+(`python3 matching/tools/vu_retail.py disasm`, which writes matching/build/us/vu/vutext.vsm) and is never committed.
 
-    python3 tools/vu.py roundtrip [--version eu]   # 2702 pairs, 0 failures
-    python3 tools/vu.py analyze                    # per entry: code reached, memory, GIF packets
-    python3 tools/vu.py scenarios [--source src/vu/section.vsm] [--coverage]
-    python3 tools/vu.py replay STATE.p2s ... [--source src/vu/section.vsm] [--coverage]
+    python3 matching/tools/vu_retail.py roundtrip [--version eu]   # 2702 pairs, 0 failures
+    python3 matching/tools/vu_retail.py analyze                    # per entry: code reached, memory, GIF packets
+    python3 matching/tools/vu_retail.py scenarios [--source src/vu/section.vsm] [--coverage]
+    python3 matching/tools/vu_retail.py replay STATE.p2s ... [--source src/vu/section.vsm] [--coverage]
     python3 tools/vu.py asm SOURCE.vsm -o OUT.bin --gas OUT.s --symbols OUT.sym
 
 ## The section
@@ -131,7 +131,7 @@ group program relies on vf1 keeping that value; no program writes vf1.
 ### The group program (`g_groupMicroprogram`)
 
 1,878 pairs at VU1 0x0000..0x3AB0. Every pair is reached from the entries below (the static
-analysis of `tools/vu.py analyze`, which follows calls through `bal`, `jalr` to constant addresses
+analysis of `matching/tools/vu_retail.py analyze`, which follows calls through `bal`, `jalr` to constant addresses
 and returns), except the two-pair stub at 0x0000 and one pair at 0x3900. The same programs serve
 batches (game_progress.cpp) and model parts (placed_object_model.cpp); a draw runs them in this
 order: a prologue, the optional passes, a tail, and a finishing program started with MSCALF so
@@ -239,7 +239,7 @@ names are). Retail's section disassembled and assembled again is identical to it
 
 ### The section source
 
-`src/vu/section.vsm` is the clean build's `.vutext` (docs/CLEAN_BUILD.md). It holds the
+`src/vu/section.vsm` is the build's `.vutext` (docs/BUILDING.md). It holds the
 section's layout, the per-version guard-band constant (`GUARD_BAND_Y`, 18.1 or 15.8, which the
 clipper loads with `loi GUARD_BAND_Y`) and the exports, and wraps the programs, which it
 includes: each part file holds only pairs, labels and constants, its image starting at address
@@ -248,7 +248,7 @@ includes: each part file holds only pairs, labels and constants, its image start
 namespace of labels; the entries are labeled by their names in config/names/data.tsv, which the
 build turns into the EE's address names. With retail's programs in its place (a stand-in built
 from the disassembly under build/), the section it gives differs from retail's only in two
-quadwords of zeros retail has after each block, and in retail's layout the clean executable is
+quadwords of zeros retail has after each block, and in retail's layout the game's executable is
 byte-identical to the one built from retail's section.
 
 ### The simulator
@@ -324,7 +324,7 @@ Assumptions not established by the allowed sources, applied alike to retail and 
 
 ### Checking a rewrite
 
-`tools/vu.py scenarios` (and tests/test_vu.py with the disc) builds the VIF stream the EE's packet
+`matching/tools/vu_retail.py scenarios` (and matching/tests/test_vu_retail.py with the disc) builds the VIF stream the EE's packet
 builders write, from small plausible data (vertices in front of a simple perspective camera, the
 game's own projection constants, one light of each mode, every lighting mode with and without
 lights, particles of each kind with their options, points out of view and spinning both ways, a
@@ -333,7 +333,7 @@ and runs retail's programs on it. Every entry above runs to its end. Together th
 VU0's 89 reachable pairs, 1,440 of the group program's 1,875 (77%) and 680 of the alternate
 program's 730 (93%); `--coverage` lists the rest.
 
-`tools/vu.py replay STATE.p2s ...` runs real frames: a PCSX2 savestate is a zip whose
+`matching/tools/vu_retail.py replay STATE.p2s ...` runs real frames: a PCSX2 savestate is a zip whose
 `eeMemory.bin` is the EE's main memory, where each of the two frames' VIF1 DMA chains starts at
 its RenderFrame's bufB (g_renderFrames). The chain is walked as the DMA controller sends it
 (without TTE), its references to retail's blocks replaced by the programs under test, and fed to

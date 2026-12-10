@@ -8,7 +8,7 @@
 //
 // Used only where retail's code is proved to need those notes and the site is one where an
 // assertion plausibly stood (AGENTS.md, "Matching rules"); each use says so in a comment and
-// names its section of docs/toolchain/. Written for this project; the name is our own.
+// names its section of matching/docs/toolchain/. Written for this project; the name is our own.
 #define ASSERT(cond) do { } while (0)
 
 #endif

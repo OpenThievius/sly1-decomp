@@ -2,7 +2,7 @@
 // A record an owner object (WorldListedObject, list at +0x624) keeps: the 0x10C0-byte record AcquireOwnedRecord takes from the world's pool at World+0x1B40
 // (PopFreeSlot) and clears (FillMemory, 0x10C0 bytes): it keeps a 0x580-byte record from the
 // pool at +0x1B4C and its owner. Written for this project from what retail's code does
-// (build/swarm/st3/groups.tsv, g1340; the 0x70-byte record of SendMessageAfterDelay there is another pool's).
+// (matching/build/swarm/st3/groups.tsv, g1340; the 0x70-byte record of SendMessageAfterDelay there is another pool's).
 #ifndef OWNED_RECORD_H
 #define OWNED_RECORD_H
 

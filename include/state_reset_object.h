@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Role: an object with a three-state value (0, 1, 2) that returns to 0 on a message for its id or when state 2 times out (UpdateItemTimeouts), and keeps its keyed entries while in state 2.
 // Class 0x62 (descriptor g_stateResetObjectClass, 0x330 bytes), a placed object that watches for one object
-// id. Written for this project from what retail's code does (config/us/classes.tsv).
+// id. Written for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset.
@@ -45,7 +45,7 @@ struct StateResetGroup {
 
 typedef char check_StateResetGroup[sizeof(StateResetGroup) == 0x30 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitStateResetObject(StateResetObject* self);                       // 0x62 slot 0
 void HandleStateResetNotification(StateResetObject* self, s32 kind, BaseObject* msg); // 0x62 slot 13
 void StartStateResetObject(StateResetObject* self);                      // 0x62 slot 16

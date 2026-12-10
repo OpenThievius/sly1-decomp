@@ -4,7 +4,7 @@
 # ByteMatch takes objdiff's report.json from an artifact called "<VERSION>_report"
 # of a successful push run on the default branch. Nothing is built here, because
 # neither the compiler nor the retail executable may be redistributed. Instead,
-# tools/progress.py generates the reports from committed tables and they are
+# matching/tools/progress.py generates the reports from committed tables and they are
 # committed as progress/<version>/report.json. This workflow makes sure they are
 # up to date, has objdiff validate them, and uploads them. The reports contain
 # names, addresses and sizes only, never retail bytes.
@@ -37,9 +37,9 @@ jobs:
           python-version: "3.12"
 
       # Stops the run when C was added or removed but the reports were not
-      # regenerated, or when a C function lacks a row in config/eu/c_status.tsv.
+      # regenerated, or when a C function lacks a row in matching/config/eu/c_status.tsv.
       - name: Make sure the committed reports are up to date
-        run: python tools/progress.py --check
+        run: python matching/tools/progress.py --check
 
       # A pinned objdiff-cli release, verified by its SHA-256, reads each report.
       - name: Have objdiff validate both reports

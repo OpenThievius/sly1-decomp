@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's TLB set-up, its own object from 0x1FA9B0 to 0x1FAC00, built whole
-// (config/us/files.tsv): a file-local copy of the system call stub 0x56 (WriteTlbEntryForSetUp,
+// (layout/us/files.tsv): a file-local copy of the system call stub 0x56 (WriteTlbEntryForSetUp,
 // which only SetUpTlbEntries calls; the public one is WriteTlbEntrySyscall), the entry
 // SetUpTlbForMemory, which sets the TLB up through SetUpTlbEntries when QueryMemorySize reports
 // 0x2000000 and calls SetUpTlbSyscall otherwise, and SetUpTlbEntries itself, which reports the entry
 // counts and writes the three tables of entries g_tlbSetup points to (C with a register variable
-// and the TLB's system sequence: docs/ASM_CLASSIFICATION.md, "Two kernel-library functions
+// and the TLB's system sequence: matching/docs/ASM_CLASSIFICATION.md, "Two kernel-library functions
 // examined"). Its .rodata (the four messages) and .data (the three tables and the record pointing
 // to them) are this object's.
 #include "common.h"

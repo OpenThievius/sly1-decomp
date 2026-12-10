@@ -4,7 +4,7 @@
 // (include/new.h), whose inline member, vtable, type information and destructor the compiler
 // writes out here (`#pragma implementation`), and the empty tag object of the allocations that do
 // not throw. C++, built by the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv,
-// docs/TOOLCHAIN.md); the functions the compiler makes keep retail's names (config/us/generated.tsv).
+// docs/TOOLCHAIN.md); the functions the compiler makes keep retail's names (layout/us/generated.tsv).
 // Written for this project from retail's code.
 #include "common.h"
 #pragma implementation "new.h"

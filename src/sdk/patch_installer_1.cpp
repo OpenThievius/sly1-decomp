@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's first patch installer, its own object from 0x1F6EE0 to 0x1F7020, built
-// whole (config/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (SetSystemCallHandlerFirstPatch, CopyKernelWordsSyscallFirstPatch, RunSyscall5BFirstPatch, original assembly: config/us/original_asm.tsv),
+// whole (layout/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
+// (SetSystemCallHandlerFirstPatch, CopyKernelWordsSyscallFirstPatch, RunSyscall5BFirstPatch, original assembly: layout/us/original_asm.tsv),
 // which only InstallFirstKernelPatch calls; the word copy CopyKernelWords that the table g_kernelPatchHandlers hands
 // the kernel; and the installer InstallFirstKernelPatch, which, unless the hardware word at 0x10001810
 // has bit 8 set, copies the code g_firstKernelPatchCode to 0x80076000 and g_secondKernelPatchCode to 0x82000 and sets

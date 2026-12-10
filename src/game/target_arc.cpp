@@ -15,7 +15,7 @@
 // 16, for a cut up to ComputeTargetArc, and at g_targetArcDurations, 0x2639E8, an array on 8, for a
 // later one). The cut is at ComputeTargetArc, where the role changes: the functions before it are
 // class 0x07's methods (ReceivePlayerNode, SetPlayerPosition, RegisterPlayer;
-// config/us/methods.tsv) and the player's activation queue, followed by a linker remnant
+// matching/config/us/methods.tsv) and the player's activation queue, followed by a linker remnant
 // (func_001782A8, a stripped vector function's tail, not an inline function emitted at the end of a
 // file) that ends player.cpp as remnants end effect.cpp and agent.cpp; from it on, every function
 // computes, times, scores or chooses a leap to a target, none is a class method, and

@@ -13,14 +13,14 @@ instead of declaring them itself, so a signature is written once, where it is de
 
 `apply` (a one-time conversion of src/game/, kept for files that still declare their own)
 removes a file's own declaration of a function only where it agrees with the definition: the
-same return type, the same parameter types in the object's symbol (tools/params.py, which
+same return type, the same parameter types in the object's symbol (matching/tools/params.py, which
 reads the last full build), a single line, no default argument, one spelling in the file. A
 declaration that differs is a view the file keeps on purpose (#148 lists them) and stays, and
 the file then does not include that function's header, whose declaration would conflict; nor
 a header that forward-declares a name the file typedefs, nor its own header where PAL
-redefines some of its functions (src/versions/eu/game/<file>/). The libraries keep their own
+redefines some of its functions (matching/src/eu/game/<file>/). The libraries keep their own
 declarations: Sony's compiler, which builds them, does not take the game's headers. The build
-must print the same MATCH after, and tools/version_check.py the same counts.
+must print the same MATCH after, and matching/tools/version_check.py the same counts.
 """
 
 import argparse
@@ -328,6 +328,7 @@ def returns(sig):
 
 
 def cmd_apply(args):
+    sys.path.insert(0, str(ROOT / "matching" / "tools"))
     import params
     texts, exported, readable = generate()
     defs, _ = definitions(readable)
@@ -356,9 +357,9 @@ def cmd_apply(args):
         drop = {}
         own_types = local_typedefs(src)
         blocked = set()
-        if (ROOT / "src" / "versions" / "eu" / "game" / src.stem).is_dir():
+        if (ROOT / "matching" / "src" / "eu" / "game" / src.stem).is_dir():
             # PAL redefines some of this file's functions, at times with other parameters, in
-            # the file's own unit (docs/VERSIONS.md): its own header would add the US overloads.
+            # the file's own unit (matching/docs/VERSIONS.md): its own header would add the US overloads.
             blocked.add(header_of(src))
         for kind, name, sig, a, b, linkage in items(src):
             if kind != "decl":

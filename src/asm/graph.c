@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The clean build's graphics-library routines that src/sdk/graph.c keeps as original assembly:
+/* The build's graphics-library routines that src/sdk/graph.c keeps as original assembly:
  * the reset of the paths to the GS (ResetGsPaths) and the wait for them to go idle
  * (WaitGsPaths), which need the VU control registers, and the clear packet (DefineClearPacket).
  * Written for this project from what retail's routines do; the registers and their bits are

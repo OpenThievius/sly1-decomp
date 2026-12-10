@@ -4,7 +4,7 @@
 2002-05-19, three months before the NTSC-U release (2002-08-24 on its disc). It
 is a raw CD dump (`MODE2/2352` `.img` with `.cue`, `.ccd` and `.sub`); the
 disc's SHA-1 and its executable's are in [`config/versions.json`](../config/versions.json)
-under `may19`. `tools/setup.py` recognizes it, says so, and extracts nothing
+under `may19`. `matching/tools/setup.py` recognizes it, says so, and extracts nothing
 from it.
 
 Its executable (12,523,740 bytes, against retail's 1,712,328) was not

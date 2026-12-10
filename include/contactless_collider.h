@@ -4,7 +4,7 @@
 // SetColliderContactsDropped sets, which span collection, part contacts and notifier targeting
 // skip; class 0x37 and the player's body parts set it the same way. It adds nothing of its own
 // that the matched code reads. Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 #ifndef CONTACTLESS_COLLIDER_H
 #define CONTACTLESS_COLLIDER_H
 

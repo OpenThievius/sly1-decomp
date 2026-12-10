@@ -2,7 +2,7 @@
 // Class 0x47 (descriptor g_targetFollowerClass, 0x5E0 bytes): a collision object that keeps a path of
 // records it loads at +0x550, a list of the class 0x2A objects (include/zone_collider.h) at +0x55C, and a
 // few tuning values (+0x5B0). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 #ifndef TARGET_FOLLOWER_H
 #define TARGET_FOLLOWER_H
 

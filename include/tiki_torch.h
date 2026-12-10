@@ -2,7 +2,7 @@
 // Class 0x48 (descriptor g_tikiTorchClass, 0x560 bytes), a tiki torch of Piranha Lake: when it starts
 // (StartTikiTorch) it resolves the three objects of its link table (g_tikiTorchLinks) and adds
 // one to the swamp skiff's count of torches; the skiff's flamethrower lights it
-// (ControlSwampSkiff). Written for this project from what retail's code does (config/us/classes.tsv).
+// (ControlSwampSkiff). Written for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef TIKI_TORCH_H
 #define TIKI_TORCH_H
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x6C (descriptor g_worldClass, 0x2360 bytes): the world, the object every level object
 // has as its level (BaseObject::world). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // The fields follow the parent's and end at the size the descriptor gives; the pads keep
 // every field at its retail offset. Only the fields the matched methods read are named, and

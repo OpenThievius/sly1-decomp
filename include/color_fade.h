@@ -2,7 +2,7 @@
 // The 0x60-byte record DrawScreenFill and UpdateColorFade (effect_spawner.cpp) take as the first
 // parameter (RemoveFromList takes it out of its list): a method table at +0, three colors and the
 // times to go from the first to the second, hold the second and go to the third, then the
-// start time. Written for this project from what retail's code does (build/swarm/st3/groups.tsv,
+// start time. Written for this project from what retail's code does (matching/build/swarm/st3/groups.tsv,
 // g1786). The views end at 0x60; no code shows the size.
 #ifndef COLOR_FADE_H
 #define COLOR_FADE_H

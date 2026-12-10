@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x80-byte requests QueueDeferredRequest (group_marker.cpp) queues in the table at g_deferredRequests (.bss),
 // 16-aligned; UpdateColorFade fills one. Written for this project from what retail's code does
-// (build/swarm/st3/groups.tsv, g1785).
+// (matching/build/swarm/st3/groups.tsv, g1785).
 #ifndef DEFERRED_REQUEST_H
 #define DEFERRED_REQUEST_H
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// An object of the kernel library from 0x1F9690 to 0x1F9AD8, built whole (config/us/files.tsv):
+// An object of the kernel library from 0x1F9690 to 0x1F9AD8, built whole (layout/us/files.tsv):
 // a client of an IOP service over the command channel (0x80000006). BindModuleLoader binds the
 // client g_moduleLoaderClient once (g_moduleLoaderBound, -1 until then) and keeps the service's
 // version word in g_moduleLoaderVersion; IsModuleLoaderMismatched tells whether that word, the

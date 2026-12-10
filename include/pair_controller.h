@@ -2,7 +2,7 @@
 // Class 0x5F (descriptor g_pairControllerClass, 0x660 bytes), a placed object with a blended pose and a
 // small state machine (ChoosePairControllerState picks the state, UpdatePairController acts on it, BlendPairControllerPose
 // blends two poses). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset. Fields are named for what the code does with them; the naming
@@ -137,7 +137,7 @@ struct PairController : PlacedObject {
 
 typedef char check_PairController[sizeof(PairController) == 0x660 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitPairController(PairController* self);                       // 0x5F slot 0
 void BlendPairControllerPose(PairController* self);                  // 0x5F slot 16
 void UpdatePairController(PairController* self, f32 dt);             // 0x5F slot 17

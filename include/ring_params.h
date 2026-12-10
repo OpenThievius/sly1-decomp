@@ -4,7 +4,7 @@
 // from what retail's code does: the reader's offsets give the layout, and the functions that
 // build a block (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing, DrawMuggshotBossMarkerRing, DrawMzRubyBossHurtRing)
 // give the form of its members, since each builds it once as a function-local static with a
-// brace initializer (docs/toolchain/large-functions.md, "A brace initializer's union member is
+// brace initializer (matching/docs/toolchain/large-functions.md, "A brace initializer's union member is
 // a CLOBBER"):
 //  - the compiler clears the block with its own memset call and stores the non-zero members in
 //    declaration order, which is the order retail's stores have before the scheduler;

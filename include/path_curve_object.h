@@ -2,7 +2,7 @@
 // Class 0x6E (descriptor g_pathCurveObjectClass, 0x38 bytes), a path curve object: an object that keeps a
 // key-frame curve (include/path_curve.h) read from the level stream and moves it with its frame,
 // and the four classes under it: 0x6F (0x60), 0x70, 0x71 (0x5C) and 0x72 (0x40).
-// Written for this project from what retail's code does (config/us/classes.tsv).
+// Written for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its retail offset. Fields are named for what the code does with
@@ -91,7 +91,7 @@ typedef char check_TargetVector[sizeof(TargetVector) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_ListedKeepObject[sizeof(ListedKeepObject) == 0x40 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // 0x6E slot 10
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // 0x6E slot 21
 void InitTargetCurve(TargetCurve* self);                          // 0x6F slot 0

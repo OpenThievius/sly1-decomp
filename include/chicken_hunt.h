@@ -3,7 +3,7 @@
 // Cooking: whack 50 chickens in 1:30, with bomb roosters released in pairs): the count and its
 // goal, a table of spawns (+0x2E0), the pools of chickens and roosters, its stage walker
 // (ChickenHuntStage, minigame_stage.h), a timer, and two sets of parameters blended by the count. Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.

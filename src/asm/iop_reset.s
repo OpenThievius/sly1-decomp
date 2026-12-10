@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-# The clean build's original-assembly functions of src/sdk/iop_reset.cpp: the interrupt switches
+# The build's original-assembly functions of src/sdk/iop_reset.cpp: the interrupt switches
 # DisableInterrupts and EnableInterrupts, and the file's two kernel call stubs.
 #
 # The switches work on the COP0 Status register ($12): bit 16, EIE, enables interrupts as a

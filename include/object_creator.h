@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x45 (descriptor g_objectCreatorClass, 0x570 bytes), a direct child of class 0x03: a state
 // (0x550) with an object it creates (0x55C). Written for this project from what retail's code
-// does (config/us/classes.tsv); one struct. Its
+// does (matching/config/us/classes.tsv); one struct. Its
 // descriptor has class 0x03's slots (desc03()).
 #ifndef OBJECT_CREATOR_H
 #define OBJECT_CREATOR_H

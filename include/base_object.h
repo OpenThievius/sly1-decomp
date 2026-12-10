@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x01, the root of every object class (descriptor g_objectClass, 0x34 bytes), and the
 // class descriptor every object points to. Written for this project from what retail's code
-// does (config/us/classes.tsv, docs/DISC.md "Objects").
+// does (matching/config/us/classes.tsv, docs/DISC.md "Objects").
 //
 // The fields are the ones the class's own methods (src/game/base_object.cpp, pose_source.cpp) and its
 // subclasses read; 0x0C, 0x10 and 0x24 stay padding until a reader names them.
@@ -39,8 +39,8 @@ struct ObjectAlias {
     s32 id;         // 0x04
 };
 
-// A class descriptor (tools/classes.py): parent, id, flags, object size, then the method slots.
-// Slot n is at 0x10 + 4n. Each slot is named for what its methods do (config/us/classes.tsv
+// A class descriptor (matching/tools/classes.py): parent, id, flags, object size, then the method slots.
+// Slot n is at 0x10 + 4n. Each slot is named for what its methods do (matching/config/us/classes.tsv
 // lists every class's methods, config/names/ their evidence). The types are those of class
 // 0x01's own methods (and 0x02's where 0x01 has none); a slot no matched method fixes stays
 // `void*`.
@@ -82,7 +82,7 @@ struct BaseObjectDescriptor {
     };
 };
 
-// A class descriptor that is only a head (tools/classes.py's `head`): the parent's descriptor
+// A class descriptor that is only a head (matching/tools/classes.py's `head`): the parent's descriptor
 // and the class id, no size and no methods (classes 0x92 and 0x93; the root, g_classRoot, is one
 // of zeros).
 struct ClassHead {

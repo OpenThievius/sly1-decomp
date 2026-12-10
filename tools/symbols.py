@@ -9,11 +9,10 @@ that both forms work:
     canonical("RegisterButtonCodes")    -> "func_0016F588"   (an address name stays as it is)
     readable("func_0016F588")           -> "RegisterButtonCodes"
     normalize(text)                     -> the text with every readable name turned into its address
-    find_definition(text, "RegisterButtonCodes")  -> (start, end) of the definition, or None
 
 The markers INCLUDE_ASM, ASM_FUNC, LINKER_REMNANT, LINKER_REMNANT_AFTER_INIT, INCLUDE_RODATA and
-INCLUDE_DATA always take the address name: the build checks them against
-config/us/original_asm.tsv, and they name the disassembly file they include.
+INCLUDE_DATA always take the address name: the matching build checks them against
+layout/us/original_asm.tsv, and they name the disassembly file they include.
 
 The tables are read once per process. This module reads them without tools/names.py (which uses
 this module for its converter).
@@ -93,13 +92,3 @@ def readable(symbol):
 
 def normalize(text):
     return load().normalize(text)
-
-
-def find_definition(text, symbol):
-    """(start, end) of `symbol`'s definition in a source text, from its first line to its closing
-    brace, whether the file writes the address name or the readable one; None when there is none."""
-    import version_src
-    try:
-        return version_src.definition_span(text, canonical(symbol))
-    except version_src.VersionSourceError:
-        return None

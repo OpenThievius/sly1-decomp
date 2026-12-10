@@ -5,7 +5,7 @@
 // touches the bodies it is in contact with, CollideEffects). The objects are pooled: the world
 // keeps the unused ones in a list at +0x1B38 (linked at +0x564) and the last one it handed out
 // at +0x1B3C (AcquireEffectOwner). Written for this project from what retail's code does
-// (config/us/classes.tsv; src/game/class_descriptors.cpp).
+// (matching/config/us/classes.tsv; src/game/class_descriptors.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. The class adds no slot to 0x03's descriptor.
@@ -27,7 +27,7 @@ struct EffectOwner : Collider {
 
 typedef char check_EffectOwner[sizeof(EffectOwner) == 0x570 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitEffectOwner(EffectOwner* self);                      // 0x1E slot 0
 void ReleaseEffectOwner(EffectOwner* self);                   // 0x1E slot 7
 void UpdateEffectOwner(EffectOwner* self, f32 t);             // 0x1E slot 17

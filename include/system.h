@@ -53,7 +53,7 @@ static __inline__ u64 ReadCop0Count(void)
 // mtc0 n, $6; sync.p: sets the TLB's Wired register (COP0 $6), the number of entries a random
 // replacement never overwrites, and waits for the pipeline. Only the TLB set-up SetUpTlbEntries
 // uses it, once with 0 and once with the count it wrote; it is one of the two system sequences
-// AGENTS.md lets a helper hold although it occurs in one function only (docs/ASM_CLASSIFICATION.md,
+// AGENTS.md lets a helper hold although it occurs in one function only (matching/docs/ASM_CLASSIFICATION.md,
 // "Two kernel-library functions examined").
 static __inline__ void SetTlbWired(u32 n)
 {

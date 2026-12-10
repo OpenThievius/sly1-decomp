@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x87 (descriptor g_idLookupObjectClass, 0x68 bytes), a direct child of 0x01. Written for this
-// project from what retail's code does (config/us/classes.tsv). Fields follow the parent's
+// project from what retail's code does (matching/config/us/classes.tsv). Fields follow the parent's
 // 0x34 bytes; pads keep each at its retail offset.
 #ifndef ID_LOOKUP_OBJECT_H
 #define ID_LOOKUP_OBJECT_H

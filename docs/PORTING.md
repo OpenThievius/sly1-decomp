@@ -38,8 +38,8 @@ of plain C++; their bodies are one `__asm__` statement of VU0 instructions each.
 
 | What | Where |
 | --- | --- |
-| VU microprograms (VU0 and VU1 microcode) | `.vutext` (0x211E10, 0x5550 bytes in the US executable, docs/VERSIONS.md), counted as original assembly; not decompiled, no C of them exists |
-| Hand-written assembly functions and linker leftovers | `config/us/original_asm.tsv` (`config/eu/original_asm.tsv` for PAL's own), marked `ASM_FUNC` and `LINKER_REMNANT` in the sources (include/asm_func.h, docs/ASM_CLASSIFICATION.md); a port reimplements each from its role in the name tables |
+| VU microprograms (VU0 and VU1 microcode) | `.vutext` (0x211E10, 0x5550 bytes in the US executable, matching/docs/VERSIONS.md), counted as original assembly; not decompiled, no C of them exists |
+| Hand-written assembly functions and linker leftovers | `layout/us/original_asm.tsv` (`matching/config/eu/original_asm.tsv` for PAL's own), marked `ASM_FUNC` and `LINKER_REMNANT` in the sources (include/asm_func.h, matching/docs/ASM_CLASSIFICATION.md); a port reimplements each from its role in the name tables |
 | Graphics: GS and VIF packet building, DMA chains | game code writes the packets with the packet writer (`g_vifPacketWriter`, include/globals.h; `AddDmaEndTag`, `SubmitPacketBuffer` in src/game) and the DMA helpers of src/sdk (`dma.c`, `graph.c`); the packets' contents are the PS2's GIF, VIF and DMA formats |
 | Sony libraries (kernel calls, IOP clients, memory card, pad, CD, IPU and MPEG, the C and C++ runtime) | `src/sdk/` (`system_calls.cpp`, `iop_*`, `memory_card_client.cpp`, `cdvd.c`, `pad.c`, `ipu_*`, `mpeg_*`, `exception.cpp`, `unwind.c`...), built with Sony's compiler; the IOP side's modules are on the disc and are not here |
 | The math library | `src/libm/`, the toolchain's own C library functions; a port uses its platform's |
@@ -120,10 +120,10 @@ Adding or removing lines in include/vu0.h can change the compiled code of a func
 includes it: inserting three comment lines near the top made func_001D7778 (StepPathFollower)
 differ, and the same lines folded into existing ones did not (2026-11-13). The cause is not
 yet traced (line positions reach some pass through the inline helpers' expansion). Verify with
-tools/verify.py after any edit to the header, comments included.
+matching/tools/verify.py after any edit to the header, comments included.
 
 ## Where to read more
 
-docs/toolchain/vu0-helpers.md (why each helper is built as it is), docs/toolchain/mmi-system-helpers.md,
-docs/ASM_CLASSIFICATION.md, docs/VERSIONS.md (the sections of each version), and the class and
-table maps in `config/us/` (AGENTS.md's table).
+matching/docs/toolchain/vu0-helpers.md (why each helper is built as it is), matching/docs/toolchain/mmi-system-helpers.md,
+matching/docs/ASM_CLASSIFICATION.md, matching/docs/VERSIONS.md (the sections of each version), and the class and
+table maps in `matching/config/us/` (AGENTS.md's table).

@@ -2,7 +2,7 @@
 // Class 0x38 (descriptor g_flaggedObjectClass, 0x5C0 bytes): a collision object that keeps two small lists
 // of the objects it works on, the children of kind 0x83 (A) and 0x7B (B), found by id from its
 // level data or from its children (slot 10, CollectChildLists), and one more object (kind 0x74).
-// Written for this project from what retail's code does (config/us/classes.tsv).
+// Written for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef FLAGGED_OBJECT_H
 #define FLAGGED_OBJECT_H
 

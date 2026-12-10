@@ -3,7 +3,7 @@
 // takes the node too), which BuildStripMeshPacket and BuildLitStripMeshPacket (placed_object_model.cpp) pass it: a mesh,
 // one of its strips and a node its hook gives. They are filled by their callers' data, so they
 // are named by what they hold and where the code reads them. Written for this project from
-// what retail's code does (build/swarm/st3/groups.tsv, g1864, g1865, g1868).
+// what retail's code does (matching/build/swarm/st3/groups.tsv, g1864, g1865, g1868).
 #ifndef STRIP_MESH_H
 #define STRIP_MESH_H
 

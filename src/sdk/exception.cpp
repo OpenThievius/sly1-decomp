@@ -6,7 +6,7 @@
 // exception::what; the compiler writes out (`#pragma implementation`) the inline members of
 // include/exception.h, the vtables of exception and bad_exception and their type information.
 // C++, built by the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md); the
-// functions the compiler makes keep their address names (config/us/generated.tsv). Written for
+// functions the compiler makes keep their address names (layout/us/generated.tsv). Written for
 // this project from the game's code.
 #include "common.h"
 #pragma implementation "exception.h"

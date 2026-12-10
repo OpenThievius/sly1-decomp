@@ -5,7 +5,7 @@
 // (RebuildAttachedSet) and keeps the tracked-node record a contact tracker keeps
 // (include/contact_tracker.h) at +0x590 (InitTrackedNodes sets it up, FillTrackedNodes and
 // PrepareTrackedNodeHit work on it). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 #ifndef ATTACHED_SET_H
 #define ATTACHED_SET_H
 

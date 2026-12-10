@@ -1,15 +1,20 @@
 # Contributing
 
 Thank you for wanting to help. Two files hold the rules: [AGENTS.md](AGENTS.md), which serves
-people and agents equally, and [LEGAL.md](LEGAL.md).
+people and agents equally, and [LEGAL.md](LEGAL.md). Matching work has rules of its own on top:
+[matching/AGENTS.md](matching/AGENTS.md).
 
 ## In four steps
 
-1. Get your own disc, the Python tools and the compiler ready
-   ([README](README.md#quick-start), [docs/TOOLCHAIN.md](docs/TOOLCHAIN.md)).
+1. Get the compiler ready and build the game ([README](README.md#building-the-game),
+   [docs/TOOLCHAIN.md](docs/TOOLCHAIN.md)). For matching work, also your own disc and the
+   Python tools ([matching/README.md](matching/README.md)).
 2. Choose a task from [docs/ROADMAP.md](docs/ROADMAP.md). During the project's setup phase, the
    build, the file split and qualifying the compiler come before single functions.
-3. Run `python3 -m unittest discover -s tests` and `python3 tests/check_repository.py`.
+3. Run `make check` (the source checks, `python3 -m unittest discover -s tests` and
+   `python3 tests/check_repository.py`); after a change to the matching build, also
+   `python3 -m unittest discover -s matching/tests -t matching/tests`, and with your disc
+   `python3 matching/tools/verify.py` after a change to `src/`.
 4. Push a branch of your fork and open a pull request against `master`. State what you checked.
 
 ## Rules

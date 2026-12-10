@@ -1,9 +1,9 @@
 item	reason	what the code shows
 D_0020DED0	no reader	constant in .text of original assembly, only a comment)
 D_00217380	no reader	24 zero bytes defined as a ClassDescriptor<2>, nothing reads it)
-D_00219260	role not shown	class descriptor of class 0x4F, which has no methods of its own (config/us/classes.tsv)
-D_00219330	role not shown	class descriptor of class 0x2B, which has no methods of its own (config/us/classes.tsv)
-D_002194E0	role not shown	class descriptor of class 0x85, which has no methods of its own (config/us/classes.tsv)
+D_00219260	role not shown	class descriptor of class 0x4F, which has no methods of its own (matching/config/us/classes.tsv)
+D_00219330	role not shown	class descriptor of class 0x2B, which has no methods of its own (matching/config/us/classes.tsv)
+D_002194E0	role not shown	class descriptor of class 0x85, which has no methods of its own (matching/config/us/classes.tsv)
 D_0022F690	role not shown	property list of class 0x2B, whose descriptor D_00219330 stays unnamed
 D_0023A6B8	role not shown	property list of class 0x4F, whose descriptor D_00219260 stays unnamed
 D_00243CC8	role not shown	property list of class 0x85, whose descriptor D_002194E0 stays unnamed
@@ -67,8 +67,8 @@ type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	float read last from the stream)
 include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in pooled_object.cpp)
 include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
-include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (config/us/classes.tsv) and never called
-include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (config/us/classes.tsv) and never called
+include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
+include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/camera.h:Camera.f100	no reader	union member, never accessed by name)
 include/camera.h:Camera.f140	no reader	union member, never accessed by name)
 include/camera.h:Camera.f150	no reader	union member, never accessed by name; ->f150 belongs to another struct)
@@ -78,7 +78,7 @@ include/camera.h:Camera.f2EC	role not shown	BaseObject pointer; uses are through
 include/camera.h:Camera.m110	no reader	union member with viewProjection, never accessed by name)
 include/camera_controller.h:CameraControllerVt.m05	no reader	slot 5: 0 in all five tables (D_00217398 to D_002173F8), never called
 include/collider.h:BodyContact.fD4	no reader	a 12-byte tail copied with the rest of the record)
-include/collider.h:ColliderDescriptor.m42	no reader	slot 66: 0 in every class's descriptor (config/us/classes.tsv) and never called
+include/collider.h:ColliderDescriptor.m42	no reader	slot 66: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/contact_tracker.h:ContactTrackerRecord.f08	no reader	150.0 at set-up)
 include/cursor_animator.h:AnimatorParams.f10	role not shown	a block word each animator type reads differently in its Load function)
 include/cursor_animator.h:AnimatorParams.f4	role not shown	a block word each animator type reads differently in its Load function)
@@ -90,7 +90,7 @@ include/font.h:Font.f00	no reader	the header's fifth byte, stored by LoadFont an
 include/font.h:FontBase.f00	role not shown	byte 4 of a font's header, copied in when the font is read and with a copied font (font.cpp); nothing reads it otherwise
 include/group_marker.h:GroupMarker.f04	no reader	no C reads or writes it
 include/group_marker.h:GroupMarker.f08	no reader	only set to -1 at start; never read in C
-include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (config/us/classes.tsv), never called through this type
+include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (matching/config/us/classes.tsv), never called through this type
 include/memory_card.h:MemoryCard.f00	no reader	
 include/model_part.h:ModelLink.f24	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f28	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
@@ -99,7 +99,7 @@ include/model_part.h:ModelLink.f30	no reader	read from the stream when the bone 
 include/mpeg_decoder.h:MpegDecoder.f814	no reader	cleared only)
 include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
 include/pal_screen_element.h:PalSprintCaption.f270	no reader	PAL's SprintCaption.f270: only cleared (func_001DFEB8)
-include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (config/us/tables.tsv) and never called
+include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (matching/config/us/tables.tsv) and never called
 include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService)
 include/remote_call_client.h:RemoteCallClient.f18	no reader	word of the bind reply, never read)
@@ -111,7 +111,7 @@ include/screen_element.h:SprintCaption.f270	no reader	only cleared)
 include/screen_fade.h:ScreenFade.f00	no reader	only asm-named callers; no C reads it
 include/sound_record.h:SoundRecord.p00	no reader	a pointer view of soundId, not accessed by name
 include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (config/us/classes.tsv) and never called
+include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/switched_collider.h:EffectSpawnData.q60	role not shown	set only by the two brace initializers and copied with the block
 include/switched_collider.h:EffectSpawnData.v00	role not shown	set only by the two brace initializers and copied with the block
 include/switched_collider.h:EffectSpawnData.v10	role not shown	set only by the two brace initializers and copied with the block

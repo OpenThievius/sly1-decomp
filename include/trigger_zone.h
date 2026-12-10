@@ -3,7 +3,7 @@
 // (TriggerZoneRecord: the objects that set it off, a mode, a clock) and four lists of ids and kinds that
 // say which objects count (PassesTriggerFilters); mode 4 is the last, then the state follows
 // (slot 17, UpdateTriggerZone). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 #ifndef TRIGGER_ZONE_H
 #define TRIGGER_ZONE_H
 

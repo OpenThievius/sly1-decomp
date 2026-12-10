@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's text reader and the line record its layout fills (src/versions/eu/game/font/). PAL reads a
+// PAL's text reader and the line record its layout fills (matching/src/eu/game/font/). PAL reads a
 // text of byte or 16-bit characters, so its reader starts with the kind and keeps US's fields
 // (text_reader.h) from the cursor on 4 to 8 bytes later. Only PAL's own definitions use these
 // types. Written for this project from what PAL's code does.

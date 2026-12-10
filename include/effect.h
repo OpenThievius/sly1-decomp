@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Kind t219c: the records of class 0x1E's list (EffectOwner::effects) -- the effects a part with
 // collision shows: a spark, a flash, a ring that follows a body. Written for this project from
-// what retail's code does (config/us/tables.tsv, src/game/class_descriptors.cpp, effect.cpp).
+// what retail's code does (matching/config/us/tables.tsv, src/game/class_descriptors.cpp, effect.cpp).
 //
 // CreateEffect(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records
 // of 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is g_basicEffectMethods, kind

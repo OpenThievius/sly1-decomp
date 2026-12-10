@@ -3,7 +3,7 @@
 // 64 bytes and returns rec): DestroyBufferedStream, OpenBufferedMemoryStream, OpenBufferedSectorStreamRange, CloseBufferedStream,
 // RefillBufferedStream, UnpackBufferedStream, ReadBufferedStreamBytes and the readers ReadBufferedU8 .. ReadBufferedFloat
 // (buffered_stream.cpp) work on it. Written for this project from what retail's code does
-// (build/swarm/st3/groups.tsv, g828).
+// (matching/build/swarm/st3/groups.tsv, g828).
 //
 // No code shows its size: three of its callers (ApplyObjectClassDefaults, WriteMemoryCardKeyedFile, RunPendingWorldLoad)
 // give it 0x60 bytes of their frames, RunPendingWorldLoad with fields up to 0x60, so the record runs

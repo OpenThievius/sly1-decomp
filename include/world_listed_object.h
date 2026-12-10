@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x4D (descriptor 0x640 bytes, parent 0x02), an object that registers itself in its
 // level's list at +0x1CC0 and keeps a list of its own at +0x624. Written for this project from
-// what retail's code does (config/us/classes.tsv).
+// what retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. Its methods also use two of class 0x02's fields (include/placed_object.h):

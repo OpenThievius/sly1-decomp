@@ -7,23 +7,23 @@ The tools look for them outside the tree.
 ## Where the research notes live
 
 This file once held every note, and it outgrew the repository's 512 KiB file
-limit. The notes now sit under [docs/toolchain/](toolchain/), one file per
+limit. The notes now sit under [matching/docs/toolchain/](../matching/docs/toolchain/), one file per
 compiler pass. When another file cites a section of docs/TOOLCHAIN.md, that
-section is in one of these files; search docs/toolchain/ for the title.
+section is in one of these files; search matching/docs/toolchain/ for the title.
 
-- [The VU0 helpers](toolchain/vu0-helpers.md)
-- [The MMI and system helpers](toolchain/mmi-system-helpers.md)
-- [Reloads and stores](toolchain/reloads-and-stores.md)
-- [Loops](toolchain/loops.md)
-- [CSE](toolchain/cse.md)
-- [GCSE](toolchain/gcse.md)
-- [sched1](toolchain/sched1.md)
-- [Conditional moves (jump.c)](toolchain/conditional-moves.md)
-- [Alias classes in the schedule](toolchain/alias-classes.md)
-- [Stack slots](toolchain/stack-slots.md)
-- [Shapes of large functions](toolchain/large-functions.md)
-- [Constants in one very long block](toolchain/long-block-constants.md)
-- [Still to qualify](toolchain/still-to-qualify.md)
+- [The VU0 helpers](../matching/docs/toolchain/vu0-helpers.md)
+- [The MMI and system helpers](../matching/docs/toolchain/mmi-system-helpers.md)
+- [Reloads and stores](../matching/docs/toolchain/reloads-and-stores.md)
+- [Loops](../matching/docs/toolchain/loops.md)
+- [CSE](../matching/docs/toolchain/cse.md)
+- [GCSE](../matching/docs/toolchain/gcse.md)
+- [sched1](../matching/docs/toolchain/sched1.md)
+- [Conditional moves (jump.c)](../matching/docs/toolchain/conditional-moves.md)
+- [Alias classes in the schedule](../matching/docs/toolchain/alias-classes.md)
+- [Stack slots](../matching/docs/toolchain/stack-slots.md)
+- [Shapes of large functions](../matching/docs/toolchain/large-functions.md)
+- [Constants in one very long block](../matching/docs/toolchain/long-block-constants.md)
+- [Still to qualify](../matching/docs/toolchain/still-to-qualify.md)
 
 ## The compiler the game was built with
 
@@ -47,7 +47,7 @@ Every candidate is a folder under `lib/gcc-lib/ee/` of Sony's PlayStation 2 SDK:
 
 The seven cannot separate the three SN builds. SN BUILD 1.14 was the working
 choice because other 2002 games of the time used it; the near misses confirmed
-it on 2026-11-11. Of the 48 functions in `nonmatching/`:
+it on 2026-11-11. Of the 48 functions in `matching/nonmatching/`:
 
 - 30 get the same score under all three builds;
 - 18 get worse under v2.74 and v1.07, mostly by changing size. Examples:
@@ -55,7 +55,7 @@ it on 2026-11-11. Of the 48 functions in `nonmatching/`:
   func_001930B8 drops from 77.2% to 54.2%;
 - none gets better under another build.
 
-So the open walls in `nonmatching/` do not come from a file compiled with a
+So the open walls in `matching/nonmatching/` do not come from a file compiled with a
 different release.
 
 ### Flags and options
@@ -64,7 +64,7 @@ different release.
 |---|---|
 | `-fno-exceptions` | Without it, each file gets C++ exception frame records in `.data`. Retail has just four, all in library code. |
 | `-fno-rtti` | Retail's game vtables (method tables of its C++ classes) begin with a zero word, where RTTI would put the type descriptor. GCC 2.95 with RTTI fills that word and emits descriptors, so a whole file with classes stops matching. Matched game files build identically either way. The library's vtables (the runtime's `bad_alloc` and its exception classes) do fill the word; they use their own compiler and rows. |
-| `-fdata-sections` | Added where a tool compiles a file to check its functions one by one (tools/check.py, a worker's attempt, a near miss), so that it can find each global the file defines by its section. The build compiles each whole file of `config/us/files.tsv` without it, as the original was. No compile gets `-ffunction-sections`: functions share one `.text`, as in the original, and the tools find each by its symbol. |
+| `-fdata-sections` | Added where a tool compiles a file to check its functions one by one (matching/tools/check.py, a worker's attempt, a near miss), so that it can find each global the file defines by its section. The build compiles each whole file of `layout/us/files.tsv` without it, as the original was. No compile gets `-ffunction-sections`: functions share one `.text`, as in the original, and the tools find each by its symbol. |
 | `-mvu0-use-vf0-vf15` | Opens the VU0 registers to the compiler; details below. |
 
 The preprocessor is `cpp.exe` from the toolchain. tools/compile.py passes it
@@ -93,7 +93,7 @@ Some files therefore have their own row with `-mvu0-use-vf0-vf30`:
 | src/game/curve_segment.cpp | Split from placed_object.cpp for func_00130C58. |
 | src/game/font.cpp | Since 2026-12-05. The font classes' methods are real virtual functions, and the compiler writes both of the file's vtables (include/font.h). A virtual call keeps the vtable entry's address in a register of its own: one insn per call more than the explicit-table form it replaced. That puts DrawAlignedText's draw loop at 80 insns, and retail hoists the loop's constant 2, which needs a threshold of 80 or more. func_0015C638 needs 86 or more and func_0015E318 83 or more, so the whole file is retail's from vf22 to vf30. DrawAlignedText and DrawFontString no longer need locals standing in for their constants. |
 
-The threshold work is in docs/toolchain/loops.md, "A threshold of 94" and
+The threshold work is in matching/docs/toolchain/loops.md, "A threshold of 94" and
 "The splits on the threshold".
 
 ### The assembler matters
@@ -116,7 +116,7 @@ options (`-G0 -O2`). Its behavior:
   - Retail's short loops, in the game and in Sony's libraries, carry the same
     padding. The CD library's waits (func_002030C0, func_002033D8) match with
     nothing added.
-  - tools/check.py shows every zero word (`objdump -z`). Without that, a run of
+  - matching/tools/check.py shows every zero word (`objdump -z`). Without that, a run of
     nops folded into `...` and the padding looked absent on both sides.
 
 GNU objcopy then reorders the object's symbol table the way modern ld expects.
@@ -191,7 +191,7 @@ that matched before still matches with it.
 ## The mpeg library's flags
 
 Question, settled on 2026-11-13 (w52-c): was func_0020BB18, the last unmatched
-function (nonmatching/func_0020BB18.cpp, 102 differing words), built with
+function (matching/nonmatching/func_0020BB18.cpp, 102 differing words), built with
 settings different from the row shared by the six mpeg files (`-O2 -G0
 -fno-exceptions`, 2.9-ee-991111)?
 
@@ -203,7 +203,7 @@ settings different from the row shared by the six mpeg files (`-O2 -G0
 - Counting differing words by position inflates a one-instruction shift. So
   func_0020BB18 was also scored by instruction edits (difflib over the
   disassembly). Under the row it has 15 edits.
-- Scripts and results: build/swarm/w52-c/ (sweep.py, run.py, dd.py), the
+- Scripts and results: matching/build/swarm/w52-c/ (sweep.py, run.py, dd.py), the
   worker's scratch folder.
 
 What was tried:
@@ -274,7 +274,7 @@ the row's bytes, so it cannot vouch for any of them either.
 **Conclusion.** The cause is not a build setting. The library's matched
 functions fix the row; the settings they leave free do not affect
 func_0020BB18; the settings that do affect it break matched functions and move
-it away from retail. Its wall lies in the source (docs/toolchain/sched1.md,
+it away from retail. Its wall lies in the source (matching/docs/toolchain/sched1.md,
 "A block whose first cycle holds one insn").
 
 ## Index of the techniques that matched
@@ -371,7 +371,7 @@ walls are at the end.
   compiler, func_001F8290).
 - **After reload, a tie goes to the store with more dependents.** A union
   member's store (alias set 0) has every class's stores behind it
-  (func_001F8290; docs/toolchain/alias-classes.md, "A store that conflicts with
+  (func_001F8290; matching/docs/toolchain/alias-classes.md, "A store that conflicts with
   two classes").
 
 ### Register allocation (local-alloc, global-alloc, reload)
@@ -504,7 +504,7 @@ walls are at the end.
   order. A non-zero initializer for a union member adds a CLOBBER around which
   sched1 orders all the record's stores (reload then deletes it). A member with
   a constructor makes the initializer run at run time
-  (docs/toolchain/large-functions.md, "A brace initializer's union member is a
+  (matching/docs/toolchain/large-functions.md, "A brace initializer's union member is a
   CLOBBER": the five ring records, func_001930B8, func_001549C8 and the two
   locals of func_001A1030).
 

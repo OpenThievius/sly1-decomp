@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The reduction of a large float argument by pi / 2 on a table of the digits of 2 / pi, 8 bits
- * to a float. One of the math library's files, each its own object (config/us/files.tsv).
+ * to a float. One of the math library's files, each its own object (layout/us/files.tsv).
  * Written for this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The clean build's C library bounded string copy (CopyStringBounded, strncpy), in place of the
+/* The build's C library bounded string copy (CopyStringBounded, strncpy), in place of the
  * hand-written assembly kept by src/sdk/strncpy.c. Written for this project. */
 #include "common.h"
 

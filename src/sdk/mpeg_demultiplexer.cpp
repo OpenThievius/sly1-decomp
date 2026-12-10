@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's program stream demultiplexer, the whole object, 0x20A190-0x20ADA0
-// (config/us/files.tsv): the table of stream ids (g_streamIds) and the lookup that turns a stream
+// (layout/us/files.tsv): the table of stream ids (g_streamIds) and the lookup that turns a stream
 // number into its id (GetStreamId), the registration of a callback for a stream
 // (SetStreamCallback), the walk over a buffer of packs that hands each packet to its stream's callback
 // (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers of a pack header

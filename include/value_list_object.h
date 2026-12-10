@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x86 (descriptor g_valueListObjectClass, 0x44 bytes), a direct child of 0x01. Written for this
-// project from what retail's code does (config/us/classes.tsv). Fields follow the parent's
+// project from what retail's code does (matching/config/us/classes.tsv). Fields follow the parent's
 // 0x34 bytes; pads keep each at its retail offset.
 #ifndef VALUE_LIST_OBJECT_H
 #define VALUE_LIST_OBJECT_H

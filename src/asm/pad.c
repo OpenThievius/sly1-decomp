@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The clean build's original-assembly function of src/sdk/pad.c: InvalidateDataCacheRange,
+// The build's original-assembly function of src/sdk/pad.c: InvalidateDataCacheRange,
 // which writes back and invalidates every data cache line whose memory lies in a range, found
 // by reading the tag of every line of the cache. The pad code uses it on the buffer the pad's DMA
 // writes, so that the CPU's next reads come from memory.

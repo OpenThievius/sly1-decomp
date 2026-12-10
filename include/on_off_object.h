@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x63 (descriptor g_onOffObjectClass, 0x470 bytes), a placed object (under 0x02) that is either
 // on or off (a state at 0x394, set by SetOnOffObjectState) and draws a shape from a stream-loaded
-// record. Written for this project from what retail's code does (config/us/classes.tsv).
+// record. Written for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Its methods also use class 0x02's fields (include/placed_object.h): the flags word at 0x2C8, and the
 // placement matrix and position the loader reads at 0xD0 and 0x100.

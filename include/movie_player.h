@@ -5,7 +5,7 @@
 // whether movies are queued. Written for this project from what retail's code does.
 //
 // TransferSink and its two classes have real virtual functions: their vtables and methods are
-// compiler-generated in movie_player.cpp (config/us/generated.tsv), so their names stay.
+// compiler-generated in movie_player.cpp (layout/us/generated.tsv), so their names stay.
 #ifndef MOVIE_PLAYER_H
 #define MOVIE_PLAYER_H
 

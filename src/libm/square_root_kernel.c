@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The square root of a float, bit by bit (the kernel, unchecked). One of the math library's
- * files, each its own object (config/us/files.tsv), written in C (config/cflags.tsv). */
+ * files, each its own object (layout/us/files.tsv), written in C (config/cflags.tsv). */
 #include "common.h"
 #include "float_bits.h"
 

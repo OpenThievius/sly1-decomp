@@ -4,7 +4,7 @@
 // (returning the old one), ResetBumpAllocator puts the cursor back at the start, PlaceMaskedImages
 // reads the cursor. g_bumpAllocator is one (texture_upload.cpp defines it; its label runs 0x10 bytes),
 // UploadImagesByMask and LoadScreenResources keep one on their stacks. Written for this project from what
-// retail's code does (build/swarm/st3/groups.tsv, g1873).
+// retail's code does (matching/build/swarm/st3/groups.tsv, g1873).
 #ifndef BUMP_ALLOCATOR_H
 #define BUMP_ALLOCATOR_H
 

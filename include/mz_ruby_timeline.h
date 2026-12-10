@@ -2,7 +2,7 @@
 // Class 0x90 (descriptor g_mzRubyTimelineClass, 0x48 bytes), a direct child of 0x01: a timeline of Mz. Ruby's
 // fight, the notes she plays and the windows Sly answers in, by bar and beat of her beat clock
 // (MzRubyTimelineEntryKind, boss_stage.h). Written for this project from what retail's code does
-// (config/us/classes.tsv). Fields follow the parent's 0x34 bytes; pads keep each at its retail
+// (matching/config/us/classes.tsv). Fields follow the parent's 0x34 bytes; pads keep each at its retail
 // offset.
 #ifndef MZ_RUBY_TIMELINE_H
 #define MZ_RUBY_TIMELINE_H

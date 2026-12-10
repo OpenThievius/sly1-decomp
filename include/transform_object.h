@@ -2,7 +2,7 @@
 // Class 0x73 (descriptor g_transformObjectClass, 0x80 bytes), an object with a place of its own, and the
 // classes under it that form groups: 0x77 (a member, 0x90), 0x78 (a group of up to eight
 // members, 0xC0), 0x79 (a member with a shared record, 0xA0) and 0x7A (0xD0). Written for this
-// project from what retail's code does (config/us/classes.tsv).
+// project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its retail offset. Fields are named for what the code does with
@@ -154,7 +154,7 @@ typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
 typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitTransformObject(TransformObject* self);                       // 0x73 slot 0
 void ReadTransformObject(TransformObject* self, void* stream);         // 0x73 slot 10
 void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other); // 0x73 slot 21

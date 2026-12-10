@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// An object of the kernel library from 0x1F7BE8 to 0x1F84D8, built whole (config/us/files.tsv):
+// An object of the kernel library from 0x1F7BE8 to 0x1F84D8, built whole (layout/us/files.tsv):
 // a client of the command channel to the IOP. InitRemoteCalls sets it up once (the flag
 // g_remoteCallsReady, cleared again by ShutDownRemoteCalls): the record g_remoteCallState with its three pools of
 // 0x40-byte packets in .bss (g_remoteRequestPackets, g_remoteReplyPackets, g_remoteThirdPackets, used through their uncached

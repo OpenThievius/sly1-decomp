@@ -4,7 +4,7 @@
 // what it accepts or what it leaves out (slot 56, TestIdFilterMatch, answers for an object). At set-up
 // it takes the placement of a child object (StartIdFilterObject, slot 16) or finds an object by id,
 // and slot 17 (UpdateIdFilterObject) hands that placement on to an object it keeps at +0x5A0. Written
-// for this project from what retail's code does (config/us/classes.tsv;
+// for this project from what retail's code does (matching/config/us/classes.tsv;
 // src/game/placed_object.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
@@ -34,7 +34,7 @@ struct IdFilterObject : Collider {
 
 typedef char check_IdFilterObject[sizeof(IdFilterObject) == 0x5B0 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitIdFilterObject(IdFilterObject* self);                      // 0x34 slot 0
 void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src); // 0x34 slot 9
 void StartIdFilterObject(IdFilterObject* self);                     // 0x34 slot 16

@@ -2,7 +2,7 @@
 // Class 0x67 (descriptor g_warpPageClass, 0x570 bytes), a placed object: a warp page, a screen of
 // eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens,
 // shows and closes it (SetWarpPageMode). Written for this project from what retail's code does
-// (config/us/classes.tsv).
+// (matching/config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset.
@@ -86,7 +86,7 @@ typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 // The warp page on view, or none: warp_menu.cpp changes its mode and cursor. No C defines it.
 extern WarpPage* g_currentWarpPage;
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67 slot 13
 void PostLoadWarpPage(WarpPage* self);                                 // 0x67 slot 15
 void StartWarpPage(WarpPage* self);                                    // 0x67 slot 16

@@ -4,7 +4,7 @@
 // level stream (LoadAimBlendGrid) that is made of a grid of positions, a list of points on it, and
 // triangles linked to their neighbors; after loading (StartAimBlendGrid) it finds its
 // objects, fills a table of 24 slots, and measures it. Written for this project from what
-// retail's code does (config/us/classes.tsv).
+// retail's code does (matching/config/us/classes.tsv).
 //
 // The slots are 0x20 bytes each from 0xE4; the stream's 24 ids land in their last word
 // (0xF0, stride 0x20), so the loader's own fields (0xA0..0xE0) end where the first slot starts.

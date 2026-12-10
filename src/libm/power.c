@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The checked power x ** y of floats: the kernel's result, or a domain, singularity, overflow
  * or underflow error reported through the error hook. One of the math library's files, each its
- * own object in retail (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01
+ * own object in retail (layout/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01
  * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "libm.h"
 #include "math_constants.h"

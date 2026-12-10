@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x69 (descriptor g_currentPlacedObjectClass, 0x350 bytes), a placed object (class 0x02) that makes
 // itself the current one (g_currentPlacedObject) after loading. Written for this project from what
-// retail's code does (config/us/classes.tsv).
+// retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -49,7 +49,7 @@ struct CurrentPlacedObject : PlacedObject {
 
 typedef char check_CurrentPlacedObject[sizeof(CurrentPlacedObject) == 0x350 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void BecomeCurrentObject(CurrentPlacedObject* self);                       // 0x69 slot 16
 
 #endif

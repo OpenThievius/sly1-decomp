@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's code from 0x1FA068 to 0x1FA890 (config/us/files.tsv). It holds the small
+// The kernel library's code from 0x1FA068 to 0x1FA890 (layout/us/files.tsv). It holds the small
 // calls SetUpTlb to SignalProcess (TerminateProgram runs the TLB set-up SetUpTlbForMemory through
 // SetUpTlb, then the system call stub 4, ExitProgramSyscall) and the request PrintToDebugConsole,
 // then the command channel to
@@ -8,7 +8,7 @@
 // g_commandReceiveBuffer and g_commandReceiveBuffer2, the interrupt handler HandleCommandInterrupt), SetCommandHandler and
 // ClearCommandHandler set and clear a command's handler, and SendCommandPacket (through SendCommand and
 // SendCommandFromInterrupt) sends a packet by DMA. WriteBackDataCacheRange is original assembly, and the six
-// leftovers are LINKER_REMNANT (config/us/original_asm.tsv).
+// leftovers are LINKER_REMNANT (layout/us/original_asm.tsv).
 #include "common.h"
 #include "asm_func.h"
 #include "system.h"

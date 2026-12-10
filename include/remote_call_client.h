@@ -15,7 +15,7 @@ typedef void (*RemoteCallEndFn)(void* arg);
 
 // The client's packet word: the request packet in flight, 0 when none. It is a member of a
 // union because CallRemoteService's code needs its store to conflict with every other store,
-// which only a union member's does (docs/toolchain/alias-classes.md, "A store that conflicts
+// which only a union member's does (matching/docs/toolchain/alias-classes.md, "A store that conflicts
 // with two classes"). The pointer is the member the code uses; the plain word is our choice of
 // a second member.
 typedef union RemoteCallPacketRef {

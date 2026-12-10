@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x7D (descriptor g_objectSubGroupClass, 0x330 bytes), a placed object that holds the objects it
 // creates from the level stream (LoadObjectSubGroup loads them; StartObjectSubGroup starts each one).
-// Written for this project from what retail's code does (config/us/classes.tsv).
+// Written for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset.
@@ -55,7 +55,7 @@ struct ObjectSubGroup : PlacedObject {
 
 typedef char check_ObjectSubGroup[sizeof(ObjectSubGroup) == 0x330 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void LoadObjectSubGroup(ObjectSubGroup* self, BufferedStream* stream); // 0x7D slot 10
 void StartObjectSubGroup(ObjectSubGroup* self);                  // 0x7D slot 16
 

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The clean build's C library memory copy (CopyBytes), in place of the toolchain's hand-written
+/* The build's C library memory copy (CopyBytes), in place of the toolchain's hand-written
  * assembly kept by src/sdk/memory_copy.cpp. Written for this project. */
 #include "common.h"
 

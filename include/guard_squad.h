@@ -2,7 +2,7 @@
 // Class 0x89 (descriptor g_guardSquadClass, 0x190 bytes), the squad: a group of guards that share one
 // alert (GuardSquadState, agent_state.h). When one of them sees Sly the whole squad is alerted;
 // when none does any more they search where he was last seen, then calm down. Written for this
-// project from what retail's code does (config/us/classes.tsv).
+// project from what retail's code does (matching/config/us/classes.tsv).
 //
 // The fields follow the parent's and end at the size the descriptor gives; the pads keep
 // every field at its retail offset. Fields are named for what the code does with them.

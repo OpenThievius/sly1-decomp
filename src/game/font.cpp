@@ -4,7 +4,7 @@
 // (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading and
 // image upload, and the text reader with its color, font and scale codes. Its .rodata is the two
 // vtables the compiler writes for the font's classes (g_fontMethods), which come after a file's
-// literals and jump tables (docs/AGENT_WORKFLOW.md, "Finding
+// literals and jump tables (matching/docs/AGENT_WORKFLOW.md, "Finding
 // and proving a file"): they end the range's .rodata at 0x24A2D0, consistent with this file but
 // not proving its start. Its edges are cut by role only, from the object cycler
 // (object_cycler.cpp) and to the render frames (render_frame.cpp); the cut before could lie

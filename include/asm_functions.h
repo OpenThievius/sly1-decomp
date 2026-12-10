@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The functions of retail's original assembly (config/us/original_asm.tsv) that several files
+// The functions of retail's original assembly (layout/us/original_asm.tsv) that several files
 // call, declared once, so that every caller names the same symbol with the same parameters. The
 // types are the ones their callers' code shows.
 #ifndef ASM_FUNCTIONS_H

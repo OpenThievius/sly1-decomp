@@ -2,7 +2,7 @@
 // Class 0x54 (descriptor g_cameraPositionedObjectClass, 0x2E0 bytes), a camera-positioned object: a placed object
 // that each update moves itself to the camera's position (MoveObjectToCamera), keeping its own
 // height unless its one field of its own, at 0x2D0, is set. Written for this project from what
-// retail's code does (config/us/classes.tsv).
+// retail's code does (matching/config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset.
@@ -18,7 +18,7 @@ struct CameraPositionedObject : PlacedObject {
 
 typedef char check_CameraPositionedObject[sizeof(CameraPositionedObject) == 0x2E0 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void StartCameraPositionedObject(CameraPositionedObject* self);   // 0x54 slot 16
 void MoveObjectToCamera(CameraPositionedObject* self, f32 dt);    // 0x54 slot 17
 

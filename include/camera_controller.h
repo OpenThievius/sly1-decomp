@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/camera.h)
 // at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in action. Written for
-// this project from what retail's code does (config/us/tables.tsv, src/game/pickup.cpp,
+// this project from what retail's code does (matching/config/us/tables.tsv, src/game/pickup.cpp,
 // camera.cpp, on_off_object.cpp).
 //
 // InitCamera (0x6D slot 0) stores each table and calls the base set-up SetCameraControllerOwner (it

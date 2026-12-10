@@ -1461,10 +1461,10 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 // output reload, 0x1C0, read again for the second fade call) and holds q in $vf6 for the plane
 // test and the first fade call (`lqc2 $vf6,448(sp)`, `qmfc2 a1,$vf6`). cse keeps a copy only
 // while it is its class's first register: q has to be named after offset's last use, and its
-// equivalence has to end between the two calls (docs/toolchain/cse.md, "A copy that must
+// equivalence has to end between the two calls (matching/docs/toolchain/cse.md, "A copy that must
 // outlive its source"). The two assignments to q marked DEAD below do that and nothing else:
 // each recomputes the offset from the rebuilt transform, as the statement that sets offset does, and
-// is never read, so flow deletes it. No live form was found (docs/toolchain/cse.md lists what
+// is never read, so flow deletes it. No live form was found (matching/docs/toolchain/cse.md lists what
 // was tried: an inline's by-value parameter, a reference to a temporary, a record, one variable
 // recomputed), and the maintainer allowed these two dead stores for this function on
 // 2026-11-12 (AGENTS.md).

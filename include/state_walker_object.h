@@ -3,7 +3,7 @@
 // Class 0x5C (descriptor g_stateWalkerObjectClass, 0x2E0 bytes), a placed object (under 0x02) whose own
 // methods only set it up (LoadStateWalkerObject loads the common block and registers one table,
 // g_stateWalkerObjectLoadLinks; StartStateWalkerObject does the same after loading). Written for this project from what
-// retail's code does (config/us/classes.tsv).
+// retail's code does (matching/config/us/classes.tsv).
 //
 // It declares no field of its own yet: after the common block it is padding up to the
 // descriptor's size.

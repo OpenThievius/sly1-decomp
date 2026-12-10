@@ -5,7 +5,7 @@
 // sits with the other classes whose methods are in the same file, but the groups are not in the
 // order of those files: a file's read-only data all lands in its own .rodata, so these were
 // defined in a file of their own, linked before every file with code (its empty code range in
-// config/us/files.tsv is where it sits in the link; docs/AGENT_WORKFLOW.md, "Finding and proving
+// layout/us/files.tsv is where it sits in the link; matching/docs/AGENT_WORKFLOW.md, "Finding and proving
 // a file"). Named after what it holds.
 #include "common.h"
 #include "class_descriptor.h"
@@ -128,7 +128,7 @@ extern const Fn_Table g_targetCameraControllerMethods[6] = { (Fn_Table)ActivateT
 extern const Fn_Table g_frameCameraControllerMethods[6] = { (Fn_Table)ActivateFrameCameraController, 0, 0, 0, (Fn_Table)UpdateFrameCameraController, 0 };
 extern const Fn_Table g_valueCameraControllerMethods[6] = { (Fn_Table)ActivateValueCameraController, (Fn_Table)DeactivateValueCameraController, 0, 0, (Fn_Table)UpdateValueCameraController, 0 };
 extern const Fn_Table g_onOffCameraControllerMethods[6] = { (Fn_Table)ActivateOnOffCameraController, (Fn_Table)DeactivateOnOffCameraController, (Fn_Table)NoteOnOffCameraControllerPushed, (Fn_Table)NoteOnOffCameraControllerRemoved, (Fn_Table)UpdateOnOffCameraController, 0 };
-// The root every chain of parents ends at (tools/classes.py's `root`).
+// The root every chain of parents ends at (matching/tools/classes.py's `root`).
 extern const ClassHead g_classRoot = { 0, 0 };
 extern const ClassDescriptor<28> g_objectClass = { &g_classRoot, CLASS_OBJECT, 0, 0x34, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

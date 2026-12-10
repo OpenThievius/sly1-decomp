@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* A double rounded to an integer in the current rounding direction, with software double arithmetic.
- * One of the math library's files, each its own object (config/us/files.tsv). Written for
+ * One of the math library's files, each its own object (layout/us/files.tsv). Written for
  * this project from retail's code. */
 #include "common.h"
 #include "float_bits.h"

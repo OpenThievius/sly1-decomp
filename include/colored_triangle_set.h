@@ -2,7 +2,7 @@
 // Class 0x8E (descriptor g_coloredTriangleSetClass, 0xA0 bytes), a direct child of 0x01: a single object
 // (setup stores it in g_coloredTriangleSet) that loads a list of points, two ranges and five lists of
 // index triples with a color each (LoadColoredTriangles). Written for this project from what
-// retail's code does (config/us/classes.tsv).
+// retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -47,7 +47,7 @@ struct ColoredTriangleSet : BaseObject {
 typedef char check_ColoredTriangleSet[sizeof(ColoredTriangleSet) == 0xA0 ? 1 : -1];
 typedef char check_TriangleList[sizeof(TriangleList) == 0x0C ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitColoredTriangles(ColoredTriangleSet* self);                       // 0x8E slot 0
 void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* stream); // 0x8E slot 10
 

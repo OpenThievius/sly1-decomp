@@ -51,7 +51,7 @@ ends. Nothing from them enters the repository (AGENTS.md, "Rules").
 None of the following may be committed, even for a moment on a branch:
 
 - a disc image, a boot executable, or any other file from a disc;
-- anything generated from those files: `asm/`, `assets/`, `build/`, dumps;
+- anything generated from those files: `matching/asm/`, `matching/assets/`, `build/`, dumps;
 - a compiler, assembler, linker or other SDK binary;
 - Sony SDK source, samples or headers, or a recreation of them;
 - leaked or NDA material.

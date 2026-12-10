@@ -20,7 +20,7 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
-A version's own definitions (src/versions/, docs/VERSIONS.md) are checked in the unit the version
+A version's own definitions (matching/src/, matching/docs/VERSIONS.md) are checked in the unit the version
 builds for their shared file, with VERSION_EU defined; `#line` directives point each error at its
 own file.
 
@@ -70,6 +70,7 @@ def units():
 def version_units(tmp):
     """The units each version builds for the shared files it defines something of its own in,
     written from the mirror in tmp under versions/<key>/, as paths relative to tmp."""
+    sys.path.insert(0, str(ROOT / "matching" / "tools"))
     import version_src
     out = []
     for key in sorted(p.name for p in version_src.VERSIONS.iterdir() if p.is_dir()):
@@ -158,7 +159,7 @@ def standard_returns(text):
 
 def mirror(tmp):
     named = []
-    for d in ("include", "src"):
+    for d in ("include", "src", "matching/src"):
         for path in (ROOT / d).rglob("*"):
             if path.is_dir() or path.suffix not in (".h", ".c", ".cpp", ".inc"):
                 continue

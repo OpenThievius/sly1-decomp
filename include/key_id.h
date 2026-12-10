@@ -3,7 +3,7 @@
 // OpenBufferedSectorStreamRange take as their second parameter: the identity of an IdentityKey (identity_key.h),
 // words 0 ^ 5 and 1 ^ 7 of it (WriteMemoryCardKeyedFile and PlayMovie inline the filling).
 // WriteMemoryCardKeyedFile, PlayMovie, EnsureSoundBankLoaded and RunPendingWorldLoad keep one on their stacks.
-// Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g1273).
+// Written for this project from what retail's code does (matching/build/swarm/st3/groups.tsv, g1273).
 #ifndef KEY_ID_H
 #define KEY_ID_H
 

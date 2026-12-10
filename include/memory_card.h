@@ -2,7 +2,7 @@
 // The 0x4F50-byte record at g_memoryCard (memory_card.cpp defines it as zeros): the state of the
 // memory-card functions of memory_card.cpp (StartBackgroundJob .. PollMemoryCard), which take it as their
 // first parameter, and of UpdatePauseMenu, ActivatePauseMenuSelection and UpdateElementStack, which name it.
-// Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g2213).
+// Written for this project from what retail's code does (matching/build/swarm/st3/groups.tsv, g2213).
 //
 // The size is the label's (0x4F50 to the next one), which memory_card.cpp's definition spans.
 //

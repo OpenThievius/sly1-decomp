@@ -2,7 +2,7 @@
 // Class 0x41 (descriptor g_objectGathererClass, 0x670 bytes), an object with collision that gathers the
 // objects of ids 0x269..0x287 around it when it is loaded (LoadObjectGatherer) and keeps a record
 // for one of them (FindOrBuildMemberGroup) at 0x5F8. Written for this project from what retail's code
-// does (config/us/classes.tsv; src/game/object_gatherer.cpp).
+// does (matching/config/us/classes.tsv; src/game/object_gatherer.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.

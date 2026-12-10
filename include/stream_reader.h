@@ -2,7 +2,7 @@
 // A double-buffered stream reader, set up by InitStreamReader(rec, buffer): it aligns
 // the buffer address to 64 at 0x14, sets 0x04 to -1, clears the rest and returns rec: DestroyStreamReader, OpenSectorStreamRange, CloseStreamReader, StartChunkRead,
 // IsReadPending, PollChunkRead and CommitChunk (placed_object.cpp) work on it, PlayMovie keeps one
-// on its stack. Written for this project from what retail's code does (build/swarm/st3/groups.tsv,
+// on its stack. Written for this project from what retail's code does (matching/build/swarm/st3/groups.tsv,
 // g1158). No code shows its size: the set-up and the views end at 0x2C.
 #ifndef STREAM_READER_H
 #define STREAM_READER_H

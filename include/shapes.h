@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The small shapes many files declare for themselves: blocks of four words, vectors and
 // matrices of floats, an unaligned word and a color. Written for this project from what
-// retail's code does with them (build/swarm/st3/PLAN.md, section 6).
+// retail's code does with them (matching/build/swarm/st3/PLAN.md, section 6).
 //
 // The alignment is part of each shape: GCC 2.95 copies a 16-aligned block with lq/sq, a
 // 4-aligned one with four lw/sw, a packed one with lwl/lwr (ldl/ldr for a doubleword), and it
@@ -21,7 +21,7 @@ struct __attribute__((aligned(16))) Quad16 {
 // The coefficients of a quadratic, constant first (c.x + t * (c.y + t * c.z)): four floats,
 // 16-aligned. Its first float is a union's member, which retail's brace initializers show: the
 // compiler puts a CLOBBER of a union member's storage before its non-zero initializer's store,
-// and the scheduler orders the object's other stores around it (docs/toolchain/large-functions.md,
+// and the scheduler orders the object's other stores around it (matching/docs/toolchain/large-functions.md,
 // "A brace initializer's union member is a CLOBBER": a ring's rows, the spawn block's first and
 // last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {

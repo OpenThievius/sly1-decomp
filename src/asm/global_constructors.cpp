@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The clean build's original-assembly function of src/sdk/global_constructors.cpp:
+// The build's original-assembly function of src/sdk/global_constructors.cpp:
 // ResumeFromSavedContext (func_001FAC00), and func_001FAD68, the second entry retail's
 // assembly holds, which RunConstructorsOnce calls to run the constructor list.
 //

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's system call stubs, their own object from 0x1F6900 to 0x1F6EE0, built whole
-// (config/us/files.tsv): 68 stubs of four instructions each (the call number into $v1, syscall,
+// (layout/us/files.tsv): 68 stubs of four instructions each (the call number into $v1, syscall,
 // return), Syscall00 to SetUpTlbSyscall, and four wrappers, DisableInterruptCause to EnableDmaInterrupt,
 // which call a stub between DisableInterrupts and EnableInterrupts when the status register's bit 16
-// is set. The stubs are original assembly (config/us/original_asm.tsv); the wrappers are C around
+// is set. The stubs are original assembly (layout/us/original_asm.tsv); the wrappers are C around
 // the system helpers (include/system.h). Its .data is the library's
 // identification string, which IsModuleLoaderMismatched compares with the IOP's.
 #include "common.h"

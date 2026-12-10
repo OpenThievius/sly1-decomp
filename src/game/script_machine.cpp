@@ -33,7 +33,7 @@
 // The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
 // CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are defined below at
 // their places; the compiler's initializer, constructor and destructor for this file are
-// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and DestroyScriptMachineStaticsAtExit (config/us/generated.tsv).
+// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and DestroyScriptMachineStaticsAtExit (layout/us/generated.tsv).
 // A pooled entry the collector marks: a scope (a count and that many values from 0x04, its
 // chain of keyed values at 0x14) or a value node (a tag, a payload, the next node at 0x08).
 struct MarkEntry {

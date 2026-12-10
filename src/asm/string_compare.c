@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The clean build's C library string comparison (CompareStrings, strcmp), in place of the
+/* The build's C library string comparison (CompareStrings, strcmp), in place of the
  * toolchain's hand-written assembly kept by src/sdk/string_compare.cpp. Written for this
  * project. */
 #include "common.h"

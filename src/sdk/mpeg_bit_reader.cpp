@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's bit reader over a ring buffer, from 0x2115C0 to 0x2117D0, built whole
-// (config/us/files.tsv): its set-up (InitBitReader), the peek at the next bits (PeekBits), the
+// (layout/us/files.tsv): its set-up (InitBitReader), the peek at the next bits (PeekBits), the
 // advance that refills the 64-bit window a byte at a time, wrapping at the buffer's end
 // (AdvanceBits), the read of n bits and of one bit (ReadBits, ReadBit), the skip of whole bytes
 // (SkipBytes) and the position a number of bits ahead (GetPositionAhead). The demultiplexer

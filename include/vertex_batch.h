@@ -2,7 +2,7 @@
 // The 0x1850-byte builder DrawTrailRibbon (trail_ribbon.cpp) keeps on its stack and hands to
 // InitVertexBatch, DestroyVertexBatch, SetVertexBatchTransform, SelectVertexBatchLights, SetVertexBatchMode, FlushVertexBatch,
 // SetVertexPosition, SetVertexColor, SetVertexTexCoord and AddVertex (game_progress.cpp). Written for this
-// project from what retail's code does (build/swarm/st3/groups.tsv, g4664). Only a few of its
+// project from what retail's code does (matching/build/swarm/st3/groups.tsv, g4664). Only a few of its
 // words are known; the frame gives the size, no code checks it.
 #ifndef VERTEX_BATCH_H
 #define VERTEX_BATCH_H

@@ -3,7 +3,7 @@
 // collects by touching it, and its subclasses: 0x56 a lucky charm, 0x57 an extra life, 0x58 a
 // coin, 0x59 a treasure key, 0x5A the Master Thief Sprint's hourglass, 0x5B a nitro of the Cooper
 // Van races [inference]. 0x57 and 0x58 add a life for dropped ones (0x3A0 bytes). Written for this
-// project from what retail's code does (config/us/classes.tsv; pickup.cpp).
+// project from what retail's code does (matching/config/us/classes.tsv; pickup.cpp).
 //
 // A pickup lies at rest, falls and bounces when dropped, is collected on touch, and is then gone
 // for good when its flag-table bit is set (collectedFlagIndex). Coins and extra lives dropped by
@@ -111,7 +111,7 @@ typedef char check_SaveNotifier[sizeof(TreasureKey) == 0x390 ? 1 : -1];
 typedef char check_DeadlineNotifier[sizeof(SprintHourglass) == 0x390 ? 1 : -1];
 typedef char check_ArmedStateNotifier[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
-// The methods (config/us/classes.tsv); a slot's function takes its class's object.
+// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitPickup(Pickup* self);                               // 0x55 slot 0
 void LoadPickup(Pickup* self, void* arg);                    // 0x55 slot 10
 void CopyPickup(Pickup* self, void* arg);                    // 0x55 slot 9

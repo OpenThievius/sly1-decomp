@@ -3,7 +3,7 @@
 // items of 0x60 bytes (AllocateBackMemory) and makes four lists (SetListLinkOffset, link at 0x4C).
 // PivotActiveSet pivots items between the lists, solving the linear system of the active ones
 // each round; RunActiveSetSolver feeds the pending items to it; SolveActiveSetSystem keeps one on its
-// stack. Written for this project from what retail's code does (build/swarm/st3/groups.tsv,
+// stack. Written for this project from what retail's code does (matching/build/swarm/st3/groups.tsv,
 // g1657).
 #ifndef ACTIVE_SET_SOLVER_H
 #define ACTIVE_SET_SOLVER_H
