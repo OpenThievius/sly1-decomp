@@ -31,6 +31,7 @@ retail's.
 """
 
 import bisect
+import contextlib
 import re
 import subprocess
 import sys
@@ -307,14 +308,7 @@ def compile_sources(jobs, flow):
         deps.append(layout_tables.LAYOUT / "files.tsv")
         if stale(obj, deps):
             try:
-                flow.compile(src, obj, whole=whole)
-                if not whole and any(s["name"] == ".text" and s["size"] for s in elf.Elf(obj.read_bytes()).sections):
-                    # A file of our own (code, and no row): built as a whole file is, its globals
-                    # under their own names and its constants its own.
-                    flow.compile(src, obj, whole=True)
-                elif not whole:
-                    drop_frame_tables(obj)
-                flow.finish(src, obj)
+                build_object(flow, src, obj, whole)
             except cc.CompileError as e:
                 raise LayoutError("%s does not compile:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
@@ -325,12 +319,13 @@ def compile_sources(jobs, flow):
         obj.parent.mkdir(parents=True, exist_ok=True)
         if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)):
             try:
-                if src.suffix == ".s":
-                    import build
-                    build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(obj)])
-                else:
-                    cc.compile_file(src, obj, source=shared, whole=True)
-                flow.finish(src, obj)
+                with unfinished(obj):
+                    if src.suffix == ".s":
+                        import build
+                        build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(obj)])
+                    else:
+                        cc.compile_file(src, obj, source=shared, whole=True)
+                    flow.finish(src, obj)
             except (cc.CompileError, RuntimeError) as e:
                 raise LayoutError("%s does not build:\n%s" % (src.relative_to(ROOT), e))
         return src, obj
@@ -350,6 +345,32 @@ def compile_sources(jobs, flow):
         for src, obj in pool.map(one_hand_written, flow.hand_written()):
             out[src] = obj
     return out
+
+
+@contextlib.contextmanager
+def unfinished(obj):
+    """Remove the object if the block building it fails: one left behind would be newer than its
+    sources, and the next build would link it as it is, never finished (Flow.finish)."""
+    try:
+        yield
+    except BaseException:
+        Path(obj).unlink(missing_ok=True)
+        raise
+
+
+def build_object(flow, src, obj, whole):
+    """Compile a source of src/ to its object with the flow and finish it, leaving no object if
+    either fails (unfinished). A file of our own (code, and no row in files.tsv) is built as a whole
+    file is; any other file with no row has its frame tables dropped (drop_frame_tables)."""
+    with unfinished(obj):
+        flow.compile(src, obj, whole=whole)
+        if not whole and any(s["name"] == ".text" and s["size"] for s in elf.Elf(Path(obj).read_bytes()).sections):
+            # A file of our own (code, and no row): built as a whole file is, its globals
+            # under their own names and its constants its own.
+            flow.compile(src, obj, whole=True)
+        elif not whole:
+            drop_frame_tables(obj)
+        flow.finish(src, obj)
 
 
 FRAME_SYMBOLS = ("__FRAME_BEGIN__", "_GLOBAL_$F$")

@@ -138,6 +138,26 @@ class RunAlignmentTest(unittest.TestCase):
         self.assertEqual(script.anchors, [(0x27B340, "__layout_0027B340")])
 
 
+class UnfinishedObjectTest(unittest.TestCase):
+    class Flow(c_layout.Flow):
+        """A flow whose compile writes an object and whose finish refuses it, as VersionFlow.finish
+        refuses a name the version does not have."""
+
+        def compile(self, src, obj, **kw):
+            Path(obj).write_bytes(b"object")
+
+        def finish(self, src, obj):
+            raise c_layout.LayoutError("x.o names func_00100000, which eu does not have")
+
+    def test_a_failed_finish_leaves_no_object_to_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = Path(tmp) / "x.o"
+            obj.write_bytes(b"stale")
+            with self.assertRaises(c_layout.LayoutError):
+                c_layout.build_object(self.Flow(), Path(tmp) / "x.cpp", obj, whole=True)
+            self.assertFalse(obj.exists())
+
+
 @contextlib.contextmanager
 def noted(test):
     """Asserts that the layout notes something (a global that no longer ends at retail's label)."""
