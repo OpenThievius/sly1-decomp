@@ -49,7 +49,7 @@ s32 PrintFormatted(const char* fmt, ...);
 void ReadSystemConfig(SystemConfig* out);
 
 /* The library's identification string. */
-char D_eu_00284638[16] = "PsIIlibscf  2400";
+char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";
 /* A word no code of PAL reads (a stripped function's [inference]). */
 s32 D_eu_00284648 = 0x21C;
 /* The language GetSystemLanguage returns for a tool's ROM. */

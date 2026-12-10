@@ -2177,6 +2177,7 @@
 #define g_textTableCount                                  D_eu_0027EE8C
 #define g_loadedKeyRecords                                D_eu_0027EEA0
 #define g_emptyText                                       D_eu_0027F0B0
+#define g_systemConfigLibraryVersion                      D_eu_00284638
 #define g_toolRomLanguage                                 D_eu_0028464C
 #define g_romVersion                                      D_eu_00284650
 #define EnterProgram                                      func_00100008
