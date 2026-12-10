@@ -9,10 +9,12 @@ one (config/versions.json). It ends with one line:
     MATCH: matching/build/us/SCUS_971.98 sha1 57dc305db57932ad3f1122966cdb695d2e62a47a with N functions from C
 
 or DIFFER, with the first differing offset, and exits with 1. Notes before it
-say where the source no longer has retail's shape (tools/c_layout.py). Before
-building, it checks that each whole file's assembly markers agree with
+say where the source no longer has retail's shape (tools/c_layout.py). PAL
+(--version eu) links PAL's units of the same C (matching/tools/rebuild.py).
+Before building, it checks that each whole file's assembly markers agree with
 layout/us/original_asm.tsv. On MATCH it records the C's globals
-(matching/config/us/c_data.tsv) and the padding between them (matching/config/us/padding.tsv),
+(matching/config/<version>/c_data.tsv) and the padding between them
+(matching/config/<version>/padding.tsv),
 which matching/tools/progress.py counts as matched data.
 """
 
@@ -39,6 +41,17 @@ def included_asm():
     for line in (paths.table("us", "files.tsv")).read_text().splitlines()[1:]:
         names |= set(asm_func.included((ROOT / line.split("\t")[0]).read_text()))
     return names
+
+
+def asm_functions(key):
+    """The functions of the whole files that are not C, under the version's names: the original
+    assembly (layout/us/original_asm.tsv, and the version's own) and those included with
+    INCLUDE_ASM."""
+    if key == versions.primary():
+        return set(classify_asm.read_table()) | included_asm()
+    import version_units
+    address, _before = version_units.version_layout(key)
+    return set(rebuild.flow_of(key).original_asm()) | {"func_%08X" % address[n] for n in included_asm() if n in address}
 
 
 EXPECTED_MARKER = {"handwritten": "ASM_FUNC", "inline": "INCLUDE_ASM", "remnant": "LINKER_REMNANT"}
@@ -120,20 +133,18 @@ def main(argv=None):
     rel = flat.relative_to(ROOT)
     # A whole file also holds the assembly functions inside its range (include/asm_func.h): the
     # original assembly, and the functions not matched yet. They are placed with it, but not C.
-    asm = set(classify_asm.read_table()) | included_asm()
+    asm = asm_functions(key)
     from_c = [p for p in placed if p[-1] not in asm]
     linked = (" with %d function%s from C" % (len(from_c), "" if len(from_c) == 1 else "s")) if from_c else ""
     if data_placed:
         linked += " and %d global%s" % (len(data_placed), "" if len(data_placed) == 1 else "s")
-    if primary:
-        import c_layout
-        for text in c_layout.NOTES:
-            print("note: %s" % text)
+    import c_layout
+    for text in c_layout.NOTES:
+        print("note: %s" % text)
     if sha1 == v["boot"]["sha1"]:
-        if primary:
-            write_c_data(key, data_placed)
-            import padding
-            padding.write(key)  # the alignment padding between that data (matching/config/us/padding.tsv)
+        write_c_data(key, data_placed)
+        import padding
+        padding.write(key)  # the alignment padding between that data (matching/config/<key>/padding.tsv)
         print("MATCH: %s sha1 %s%s" % (rel, sha1, linked))
         return 0
     retail = paths.boot_path(key).read_bytes()

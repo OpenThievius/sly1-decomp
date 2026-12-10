@@ -5,12 +5,12 @@
     python3 matching/tools/rebuild.py --game --retail-asm src/sdk/pad.c [--retail-asm ...]
 
 Assembles every .s splat wrote under matching/asm/<version>/, turns splat's
-binary units into objects, and for the primary version (us) compiles the
-files of src/ that changed, with SLY1_MATCHING (include/asm_func.h: the
-original assembly at its place in each whole file, from the disassembly), and
-links them in retail's order with what is left of the disassembly
-(tools/c_layout.py). Edited source builds too, as the build of the game does.
-It ends with `built: matching/build/us/SCUS_971.98`. Whether that is retail's
+binary units into objects, compiles the files of src/ that changed (for PAL,
+its unit of each, tools/version_units.py), with SLY1_MATCHING=<version>
+(include/asm_func.h: the original assembly at its place in each whole file,
+from the version's disassembly), and links them in retail's order with what is
+left of the disassembly (tools/c_layout.py). Edited source builds too, as the
+build of the game does. It ends with `built: matching/build/us/SCUS_971.98`. Whether that is retail's
 executable is matching/tools/verify.py's question; it runs this first. Needs
 matching/tools/setup_asm.py run first, and GNU binutils for mips
 (MIPS_PREFIX, default mips-linux-gnu-).
@@ -35,6 +35,7 @@ import asm_func  # noqa: E402
 import build  # noqa: E402
 import c_layout  # noqa: E402
 import elf as elf_file  # noqa: E402
+import layout_tables  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = paths.ROOT
@@ -102,18 +103,11 @@ def case_labels(placed, data_dir=None):
     return out
 
 
-class Disassembly(c_layout.Flow):
-    """The matching build's rebuild of the US executable: the C, compiled with SLY1_MATCHING, and
-    what is left of the disassembly between it, in splat's linker script. Its paths are relative
-    to matching/, as splat's are; it builds into matching/build/us/."""
+class FromDisc:
+    """What the matching build's flows take from the disassembly of the version's disc (self.key):
+    the original assembly, the code and data between the C, splat's names and binaries."""
 
     from_disc = True
-
-    def __init__(self):
-        super().__init__(paths.MATCHING, paths.BUILD / "us")
-
-    def compile(self, src, obj, **kw):
-        asm_func.compile_file(src, obj, **kw)
 
     def hand_written(self):
         return []  # the original assembly comes from the disassembly
@@ -129,10 +123,10 @@ class Disassembly(c_layout.Flow):
               % (release, ", ".join(str(s.relative_to(ROOT)) for s in srcs)))
 
     def text(self):
-        return split_text("us")
+        return split_text(self.key)
 
     def data(self, kind):
-        return split_data("us", kind)
+        return split_data(self.key, kind)
 
     def splat_names(self, ld_script, kind):
         """splat's own lists beside its script: undefined_syms_auto.txt ("data") or
@@ -141,7 +135,7 @@ class Disassembly(c_layout.Flow):
         return path.read_text() if path.exists() else ""
 
     def image_end(self):
-        _, chunks = split_data("us", "bss")
+        _, chunks = split_data(self.key, "bss")
         _, addr, lines = chunks[-1]
         sizes = [int(m.group(1), 0) for m in map(SPACE.match, lines) if m]
         if not sizes:
@@ -149,24 +143,136 @@ class Disassembly(c_layout.Flow):
         return addr + sum(sizes)
 
     def case_labels(self, placed):
-        return case_labels(placed)
+        return case_labels(placed, paths.ASM / self.key / "data")
 
     def except_size(self, start, end):
-        return (paths.ASSETS / "us" / "gcc_except_table.bin").stat().st_size
+        return (paths.ASSETS / self.key / "gcc_except_table.bin").stat().st_size
 
     def except_run(self, lo, hi, start):
         """splat's binary of the section, whose other bytes stay."""
-        asset = paths.ASSETS / "us" / "gcc_except_table.bin"
+        asset = paths.ASSETS / self.key / "gcc_except_table.bin"
         return '.incbin "%s", 0x%X, 0x%X\n' % (asset, lo - start, hi - lo)
 
     def link_aligns(self):
         """The sections retail starts further on than their object asks, with the alignment they
-        had (matching/config/us/link_align.tsv, with the evidence for each)."""
+        had (matching/config/<version>/link_align.tsv, with the evidence for each)."""
         out = []
-        for line in (paths.CONFIG / "us" / "link_align.tsv").read_text().splitlines()[1:]:
+        for line in (paths.CONFIG / self.key / "link_align.tsv").read_text().splitlines()[1:]:
             src, section, align = line.split("\t")[:3]
             out.append((src, section, int(align)))
         return out
+
+
+class Disassembly(FromDisc, c_layout.Flow):
+    """The matching build's rebuild of the US executable: the C, compiled with SLY1_MATCHING, and
+    what is left of the disassembly between it, in splat's linker script. Its paths are relative
+    to matching/, as splat's are; it builds into matching/build/us/."""
+
+    key = "us"
+
+    def __init__(self):
+        c_layout.Flow.__init__(self, paths.MATCHING, paths.BUILD / "us")
+
+    def compile(self, src, obj, **kw):
+        asm_func.compile_file(src, obj, **kw)
+
+
+class VersionDisassembly(FromDisc, c_layout.VersionFlow):
+    """The matching build's rebuild of another version's executable (PAL): the version's unit of
+    each shared file and its own whole files, as the build of the game composes them
+    (tools/c_layout.py VersionFlow), compiled with SLY1_MATCHING=<version> so that each assembly
+    marker includes the version's own function from its disassembly; the linker's leftovers only
+    the version has (matching/config/<version>/original_asm.tsv) get a marker where the version's
+    own functions go (tools/version_units.py). The objects are renamed to the version's addresses,
+    and linked with what is left of its disassembly in splat's script, into
+    matching/build/<version>/."""
+
+    def __init__(self, key):
+        c_layout.VersionFlow.__init__(self, key)
+        self.base, self.out = paths.MATCHING, paths.BUILD / key
+        self._us_names = None
+        table = paths.table(key, "original_asm.tsv")
+        rows = [l.split("\t") for l in table.read_text().splitlines()[1:]] if table.exists() else []
+        # {func_eu_XXXXXXXX: kind} of the original assembly only the version has
+        self.only_asm = {"func_%s_%s" % (key, r[0][len("func_"):]): r[3] for r in rows}
+
+    def deps(self, src):
+        return super().deps(src) + [paths.ASM / self.key / "text.s", paths.table(self.key, "original_asm.tsv")]
+
+    def us_names(self):
+        """{(kind, the version's address): a US name the source gives it}, the inverse of
+        names.tsv: what the version's listings name is written so (asm_func.write_version)."""
+        if self._us_names is None:
+            out = {}
+            for name, addr in sorted(self.names().items(), reverse=True):
+                m = c_layout.SOURCE_NAME.match(name)
+                if m and not m.group(4):
+                    out[(m.group(1), addr)] = name
+            self._us_names = out
+        return self._us_names
+
+    def name_of(self, kind, addr):
+        return self.us_names().get((kind, addr)) or "%s_%s_%08X" % (kind, self.key, addr)
+
+    def compile(self, src, obj, **kw):
+        import compile as cc
+        import version_units
+        if version_units.only_of(src):
+            text = version_units.only_text(src, self.key, markers=True)
+        else:
+            remnants = [n for n, (_a, shared) in self.own_remnants().items() if shared == src]
+            text = version_units.unit_text(src, self.own.get(src, {}), self.key, markers=True, remnants=remnants)
+        included = {}
+        address, _before = version_units.version_layout(self.key)
+
+        def mark(m):
+            name = m.group(2)
+            if name not in address:
+                return ""   # a function the version does not have (no row of its map.tsv)
+            own = "func_%08X" % address[name]
+            if m.group(1).startswith("INCLUDE_") and m.group(1) != "INCLUDE_ASM":
+                raise c_layout.LayoutError("%s: %s(%s): the matching build of %s includes no data"
+                                           % (src.relative_to(ROOT), m.group(1), name, self.key))
+            included[name] = own
+            return m.group(0)
+        text = MARKER.sub(mark, text)
+        asm_func.write_version(self.key, included, self.name_of)
+        unit = self.out / "units" / src.relative_to(ROOT / "src")
+        c_layout.write_if_changed(unit, text)
+        cc.compile_file(unit, obj, source=src, defines=[asm_func.MATCHING % self.key], **kw)
+
+    def own_remnants(self):
+        """{func_eu_XXXXXXXX: (address, the shared file whose unit holds it)} of the linker's
+        leftovers only the version has inside a shared whole file: in the unit of the file that
+        holds the function the version puts before it (tools/version_units.py version_layout)."""
+        import version_units
+        address, before = version_units.version_layout(self.key)
+        us = layout_tables.read_functions(layout_tables.layout_dir(versions.primary()) / "functions.tsv")
+        files = layout_tables.read_whole_files(layout_tables.layout_dir(versions.primary()) / "files.tsv")
+        out = {}
+        for name, kind in self.only_asm.items():
+            prev = before.get(name)
+            if kind != "remnant" or prev not in us:
+                continue
+            at = us[prev][0]
+            for path, w in files.items():
+                if w["text"] <= at < w["end"]:
+                    out[name] = (address[name], ROOT / path)
+        return out
+
+    def original_asm(self):
+        """The primary's original assembly the version has (its map.tsv pairs it) and the
+        version's own, under the version's names."""
+        import version_units
+        address, _before = version_units.version_layout(self.key)
+        table = layout_tables.read_original_asm(layout_tables.layout_dir(versions.primary()) / "original_asm.tsv")
+        out = {"func_%08X" % address[n]: kind for n, kind in table.items() if n in address}
+        out.update({self.version_name(n): kind for n, kind in self.only_asm.items()})
+        return out
+
+
+MARKER = re.compile(r"^(INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT_AFTER_INIT|LINKER_REMNANT|INCLUDE_RODATA|INCLUDE_DATA)"
+                    r"\(\s*(\w+)\s*\);", re.M)
 
 
 class RetailAsm(c_layout.Flow):
@@ -221,33 +327,33 @@ def build_object(obj, key):
     build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(out)])
 
 
+def flow_of(key):
+    """The matching build's flow for a version."""
+    return Disassembly() if key == versions.primary() else VersionDisassembly(key)
+
+
 def rebuild(key, jobs):
     """Rebuilds the version's executable. Returns (its path, the C functions placed, the C globals
-    placed: tools/c_layout.py's lists, empty but for the primary version)."""
+    placed: tools/c_layout.py's lists)."""
     name = versions.get(key)["boot"]["name"]
     out_dir = paths.BUILD / key
     ld_script = out_dir / ("%s.splat.ld" % name)
     if not ld_script.exists():
         raise build.BuildError("%s is missing; run python3 matching/tools/setup_asm.py --version %s"
                                % (ld_script.relative_to(ROOT), key))
-    primary = key == versions.primary()
-    flow = Disassembly() if primary else c_layout.Flow(paths.MATCHING, out_dir)
-    placed, data_placed, runs = [], [], []
+    layout_tables.select(key)
+    flow = flow_of(key)
     try:
-        if primary:
-            objects = c_layout.compile_sources(jobs, flow)
-            ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects, flow)
+        objects = c_layout.compile_sources(jobs, flow)
+        ld_script, runs, placed, data_placed = c_layout.layout(ld_script, objects, flow)
         own = tuple("build/%s/%s/" % (key, d) for d in ("src",) + c_layout.RUN_KINDS)
         objs = [o for o in objects_of(ld_script) if not o.startswith(own)]
         with ThreadPoolExecutor(jobs) as pool:
             list(pool.map(lambda o: build_object(o, key), objs))
             list(pool.map(build.build_run, runs))
-        # The primary version's script defines splat's names itself, relative to the image.
-        scripts = [] if primary else [p for p in (out_dir / "undefined_syms_auto.txt", out_dir / "undefined_funcs_auto.txt")
-                                      if p.exists()]
-        elf, flat = build.link(flow, ld_script, name, scripts)
-        if primary:
-            flat.write_bytes(build.finish(flat.read_bytes(), elf_file.Elf(elf.read_bytes())))
+        # The script defines splat's names itself, relative to the image.
+        elf, flat = build.link(flow, ld_script, name)
+        flat.write_bytes(build.finish(flat.read_bytes(), elf_file.Elf(elf.read_bytes())))
     except Exception as e:  # LayoutError, RuntimeError, ValueError
         raise build.BuildError(str(e))
     return flat, placed, data_placed

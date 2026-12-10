@@ -4,7 +4,7 @@
 
 A whole file (layout/us/files.tsv) is built as one object, as the original was, so an original
 assembly function inside its range has to be in that object too. `INCLUDE_ASM(func_X);`
-(include/asm_func.h, with SLY1_MATCHING) includes matching/build/us/asm_func/func_X.s, which
+(include/asm_func.h, with SLY1_MATCHING=us) includes matching/build/us/asm_func/func_X.s, which
 compile_file() writes from matching/asm/us/text.s before compiling: the function's lines, from
 its label to its size, with the listing's macros written out (the toolchain's 1999 assembler does
 not read splat's) and its registers as numbers (that assembler rejects most of their names).
@@ -22,7 +22,7 @@ import paths  # noqa: E402
 
 ROOT = paths.ROOT
 # What the matching build compiles with: the markers of include/asm_func.h include the disassembly.
-MATCHING = "-DSLY1_MATCHING"
+MATCHING = "-DSLY1_MATCHING=%s"
 
 
 def compile_file(src, out, *args, defines=(), **kw):
@@ -34,7 +34,7 @@ def compile_file(src, out, *args, defines=(), **kw):
     write(included(text))
     write_rodata(included_rodata(text))
     write_data(included_data(text))
-    return cc.compile_file(src, out, *args, defines=list(defines) + [MATCHING], **kw)
+    return cc.compile_file(src, out, *args, defines=list(defines) + [MATCHING % "us"], **kw)
 
 
 INCLUDE = re.compile(r"^\s*(?:INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT_AFTER_INIT|LINKER_REMNANT)\(\s*(func_[0-9A-F]{8})\s*\)", re.M)
@@ -207,6 +207,39 @@ def write_rodata(labels, key="us", listing_name="rodata.rodata.s"):
                 listing = text.read_text()
             out_dir.mkdir(parents=True, exist_ok=True)
             path.write_text(rodata_source(listing, label))
+        written.append(path)
+    return written
+
+
+# A name of a version's listing for an address: a function's or a global's.
+ADDRESS_NAME = re.compile(r"\b(func|D)_([0-9A-F]{8})\b")
+_LISTINGS = {}
+
+
+def listing(path):
+    """A listing's text, read once."""
+    if path not in _LISTINGS:
+        _LISTINGS[path] = path.read_text()
+    return _LISTINGS[path]
+
+
+def write_version(key, functions, name_of):
+    """Write matching/build/<key>/asm_func/<name>.s for each function a version's unit includes,
+    from that version's own listing: functions is {the name the unit's marker gives (a US name, or
+    the version's func_eu_XXXXXXXX): the version's name of it}. The source names everything by its
+    US name and the build renames each object to the version's (tools/c_layout.py VersionFlow), so
+    the file does too: its label is the marker's name, and each function or global of the
+    version's listing it names is written as name_of(kind, address) gives it. Returns the paths."""
+    text = listing(paths.ASM / key / "text.s")
+    out_dir = paths.BUILD / key / "asm_func"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, own in functions.items():
+        body = ADDRESS_NAME.sub(lambda m: name if m.group(0) == own else name_of(m.group(1), int(m.group(2), 16)),
+                                source(text, own))
+        path = out_dir / ("%s.s" % name)
+        if not path.exists() or path.read_text() != body:
+            path.write_text(body)
         written.append(path)
     return written
 

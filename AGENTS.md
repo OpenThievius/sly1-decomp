@@ -22,8 +22,8 @@ top of these: read [matching/AGENTS.md](matching/AGENTS.md) before that work.
     definitions (`src/eu/`), in PAL's layout (`layout/eu/`).
   - **The matching build** (`matching/`, secondary) rebuilds each version's retail executable byte
     for byte from the disassembly of your own disc and the same C. Both versions print `MATCH`,
-    and in the US build every C function lands at its retail address by order and alignment
-    alone. Nothing in the game's build reads `matching/` (tests/test_separation.py).
+    each linking the C (PAL's units with its own definitions), and every C function lands at its
+    retail address by order and alignment alone. Nothing in the game's build reads `matching/` (tests/test_separation.py).
 - **`src/` is the matching build's source too.** Every change to it (but `src/asm/` and `src/vu/`)
   follows matching/AGENTS.md's matching rules, and the matching build must still print `MATCH`
   after it.

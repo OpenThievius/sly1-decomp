@@ -27,15 +27,14 @@ layout/us/files.tsv (game/player, lib/cdvd...), and a 16 KiB window
 (game/<window>, lib/<window>) for code no proved file holds yet; PAL's functions
 take their US counterpart's file. A unit is complete when every function in it is.
 Data units are the sections with bytes (data/<section>): they measure data, which comes from
-the disassembly until C can place it (docs/ROADMAP.md). The US build's matched data is the
-globals C defines (matching/config/us/c_data.tsv); PAL's is those of them whose bytes, with every
-pointer translated, equal PAL's at their PAL address (matching/config/eu/c_data_status.tsv, from
-matching/tools/data_check.py). PAL links no C, so none of it is complete data. Data that is original
-assembly counts as matched too, as original-assembly functions do: the sections no compiler made
-(matching/config/<version>/original_data.tsv, by hand; the .vutext section of VU microprograms).
-So does the US build's alignment padding between the data it credits: zeros the assembler or
-the linker put before a C section or global up to its alignment (matching/config/us/padding.tsv, and
-matching/config/eu/padding.tsv between the data PAL matches, from matching/tools/padding.py, which says the rule).
+the disassembly until C can place it (docs/ROADMAP.md). Each version's matched data is the
+globals its matching build links from C (matching/config/<version>/c_data.tsv, written by
+matching/tools/verify.py on MATCH), and it is complete data, since that build is retail's. Data
+that is original assembly counts as matched too, as original-assembly functions do: the sections
+no compiler made (matching/config/<version>/original_data.tsv, by hand; the .vutext section of VU
+microprograms). So does the alignment padding between the data a build credits: zeros the
+assembler or the linker put before a C section or global up to its alignment
+(matching/config/<version>/padding.tsv, from matching/tools/padding.py, which says the rule).
 Each unit is in one category, game, lib or data, and every category has its
 own measures.
 """
@@ -149,19 +148,13 @@ def fuzzy(key):
 def c_data(key):
     """[(address, size)] of the globals C defines whose bytes are retail's in the version.
 
-    The primary version: every global of matching/config/<key>/c_data.tsv, from the last build that printed
-    MATCH. PAL: the globals of that table that matching/tools/data_check.py found equal to PAL's bytes at
-    their PAL address, and the sections of the whole files only PAL links that it found equal
-    (D_eu_XXXXXXXX, matching/config/eu/files_only.tsv) (matching/config/eu/c_data_status.tsv, `match` rows)."""
-    path = paths.table("us", "c_data.tsv")
-    if key == versions.primary():
-        if not path.exists():
-            return []
-        rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l]
-        return [(int(a, 16), int(s)) for _n, a, s, _sec, _o in rows]
-    import data_check
-    return [(int(a, 16), size) for a, size, status, _n in data_check.read_status().values()
-            if status == "match"] if key == "eu" else []
+    Every global of matching/config/<key>/c_data.tsv, from the version's last build that printed
+    MATCH (matching/tools/verify.py --version <key>)."""
+    path = paths.table(key, "c_data.tsv")
+    if not path.exists():
+        return []
+    rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l]
+    return [(int(a, 16), int(s)) for _n, a, s, _sec, _o in rows]
 
 
 def original_data(key):
@@ -174,9 +167,8 @@ def original_data(key):
 
 
 def padding(key):
-    """[(address, size)] of the alignment padding between credited data: matching/config/us/padding.tsv
-    (matching/tools/padding.py) in the primary version, matching/config/eu/padding.tsv in PAL (between the globals
-    it credits at their PAL addresses)."""
+    """[(address, size)] of the alignment padding between credited data:
+    matching/config/<key>/padding.tsv (matching/tools/padding.py)."""
     import padding as pad
     return pad.read_table(pad.table_path(key))
 
@@ -287,7 +279,7 @@ def unit_of(key):
 def report(key):
     funcs = functions(key)
     done = finished(key)
-    linked = key == versions.primary()
+    linked = paths.table(key, "c_data.tsv").exists()  # the version's build links its C
     near = fuzzy(key)
     globals_ = c_data(key) + original_data(key) + padding(key)
     unit = unit_of(key)
@@ -367,7 +359,8 @@ def readme_table(reports):
             format(len(exact_c(key)), ","), format(len(asm - inline), ","), format(len(inline), ",")))
     lines.append("")
     lines.append("A US function counts when the build links its C and still prints `MATCH`; a PAL function "
-                 "when that same C also builds PAL's bytes at its counterpart (`matching/tools/version_check.py`). "
+                 "when that same C also builds PAL's bytes at its counterpart (`matching/tools/version_check.py`) "
+                 "and PAL's build, linking it, still prints `MATCH`. "
                  "Original assembly (hand-written code and the linker's leftovers, `matching/docs/ASM_CLASSIFICATION.md`) "
                  "counts as finished too and is shown apart from the exact C. C with inline assembly "
                  "(compiled C around a few instructions the compiler cannot emit) is C still to match, "

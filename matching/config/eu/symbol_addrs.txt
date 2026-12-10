@@ -24,6 +24,10 @@ func_00204190 = 0x00204190; // type:func
 func_00204350 = 0x00204350; // type:func
 func_0020ACA8 = 0x0020ACA8; // type:func
 
+// The two nops after func_0013E730's return, as after func_0013E430's in US: the words the linker
+// left of a stripped function. Named so that zone_collider.cpp can hold them (LINKER_REMNANT).
+func_0013E950 = 0x0013E950; // type:func
+
 // The same throw function, at PAL's address.
 func_00200188 = 0x00200188; // type:func
 // Functions that splat joins to the one before them: each follows a call to a function that never

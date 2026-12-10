@@ -78,21 +78,21 @@ Live figures: **[bytematch.dev/OpenThievius/sly1-decomp](https://bytematch.dev/O
 | Version | Region | Target | Code | Functions | In the committed report |
 |---|---|---|---|---|---|
 | v1.00 | NTSC-U (North America) | `SCUS_971.98` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | 4,807 of 4,807 functions, 100.00% of code (4,541 exact C, 266 original assembly; 0 C with inline assembly to match) |
-| v1.00 | PAL (Europe; En, Fr, De, Es, It) | `SCES_509.17` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | 4,831 of 4,831 functions, 100.00% of code (4,565 exact C, 266 original assembly; 0 C with inline assembly to match) |
+| v1.00 | PAL (Europe; En, Fr, De, Es, It) | `SCES_509.17` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | 4,832 of 4,832 functions, 100.00% of code (4,565 exact C, 267 original assembly; 0 C with inline assembly to match) |
 
-A US function counts when the build links its C and still prints `MATCH`; a PAL function when that same C also builds PAL's bytes at its counterpart (`matching/tools/version_check.py`). Original assembly (hand-written code and the linker's leftovers, `matching/docs/ASM_CLASSIFICATION.md`) counts as finished too and is shown apart from the exact C. C with inline assembly (compiled C around a few instructions the compiler cannot emit) is C still to match, with shared helpers (AGENTS.md).
+A US function counts when the build links its C and still prints `MATCH`; a PAL function when that same C also builds PAL's bytes at its counterpart (`matching/tools/version_check.py`) and PAL's build, linking it, still prints `MATCH`. Original assembly (hand-written code and the linker's leftovers, `matching/docs/ASM_CLASSIFICATION.md`) counts as finished too and is shown apart from the exact C. C with inline assembly (compiled C around a few instructions the compiler cannot emit) is C still to match, with shared helpers (AGENTS.md).
 <!-- progress:end -->
 
 ## Supported versions
 
 - **NTSC-U** (`SCUS_971.98`) is the primary target.
-- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same C, with its own definitions where its bytes differ (`src/eu/`): `make VERSION=eu` builds it in its own layout (`layout/eu/`), and the matching build reproduces its bytes exactly from its own assembly. [`matching/docs/VERSIONS.md`](matching/docs/VERSIONS.md) compares the two.
+- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same C, with its own definitions where its bytes differ (`src/eu/`): `make VERSION=eu` builds it in its own layout (`layout/eu/`), and the matching build links the same units with PAL's original assembly from its own disassembly and reproduces its bytes exactly. [`matching/docs/VERSIONS.md`](matching/docs/VERSIONS.md) compares the two.
 - The E3 prototype of May 2002 is detected by the tools, but nothing is derived from it ([`docs/PROTOTYPE.md`](docs/PROTOTYPE.md)).
 
 ### Build facts
 
 - In the matching build, each function lands at its retail address by link order and alignment alone; the linker script holds no address but the program's base. Most are built from C; 311 are built from their original assembly because they were hand-written or are linker leftovers (the game's build defines those it needs in `src/asm/`).
-- 99.97% of the US data is C. The game's build makes all of both versions' data from C; the matching build still takes part of PAL's from its disassembly ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
+- All of both versions' data counts as complete: the C, the VU microprograms and the alignment padding between them. The game's build makes all of it from C ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
 - The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)).
 - The game data is stored on the disc outside the file system and contains no code ([`docs/DISC.md`](docs/DISC.md)).
 

@@ -41,30 +41,6 @@ class PaddingRuleTest(unittest.TestCase):
         objects = [(0x1000, 0x10F4, 4, "a"), (0x1100, 0x1110, 16, "b")]
         self.assertEqual(padding.find(objects, self.SECTION + [(0x1100, 0x1200)], image()), [])
 
-    def test_a_matching_section_of_a_file_only_pal_links_is_credited_with_its_alignment(self):
-        import tempfile
-        from unittest import mock
-        import elf
-        import version_src
-        rows = [("D_eu_00251270", 0x251270, ".rodata", "x.c"), ("D_eu_00284638", 0x284638, ".data", "x.c")]
-        status = {"D_eu_00251270": ("00251270", 76, "match", ""), "D_eu_00284638": ("00284638", 40, "differs", "")}
-
-        class Obj:
-            def __init__(self, data):
-                pass
-
-            def section(self, name):
-                return {"align": 8}
-        with tempfile.NamedTemporaryFile() as obj, \
-                mock.patch.object(version_src, "only_rows", lambda key: rows), \
-                mock.patch.object(version_src, "only_object", lambda path, key: Path(obj.name)), \
-                mock.patch.object(elf, "Elf", Obj):
-            credited = padding.only_credited("eu", status)
-        self.assertEqual(credited, [(0x251270, 0x2512BC, 8, "x.c .rodata")])
-        # the zeros after it up to the next file's 8-aligned section are padding
-        objects = credited + [(0x2512C0, 0x2512D8, 8, "next")]
-        self.assertEqual(padding.find(objects, [(0x251000, 0x252000)], image()), [(0x2512BC, 4, 8, "next")])
-
     def test_the_table_lies_between_credited_data(self):
         # Every committed run is zeros the rule allows, outside every C global and original data.
         rows = padding.read_table()

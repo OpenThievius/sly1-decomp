@@ -608,11 +608,12 @@ def split_labels(chunks, data_placed):
     return out
 
 
-SPACE_LINE = re.compile(r"^\s*\.space\s+(0x[0-9A-Fa-f]+|\d+)\s*$")
+SPACE_LINE = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.space\s+(0x[0-9A-Fa-f]+|\d+)\s*$")
 
 
 def label_size(lines):
-    """The size of a label as label_data writes it (zeros: one .space), or None (retail's data)."""
+    """The size of a label of zeros (one .space, as label_data or splat writes it), or None (retail's
+    data)."""
     sizes = [int(m.group(1), 0) for m in map(SPACE_LINE.match, lines) if m]
     return sizes[0] if len(sizes) == 1 and not any(l.startswith(RETAIL_DATA) for l in lines) else None
 

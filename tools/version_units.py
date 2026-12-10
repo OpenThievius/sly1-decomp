@@ -89,11 +89,12 @@ def only_sources(key):
     return sorted(p for p in base.rglob("*") if p.suffix in (".c", ".cpp")) if base.exists() else []
 
 
-def only_text(path, key):
+def only_text(path, key, markers=False):
     """The translation unit of a whole file only the version links: its text with VERSION_<KEY>
     defined and its markers left out (as unit_text leaves them out: the version's assembly is not
-    linked with the C)."""
-    return "#define VERSION_%s 1\n" % key.upper() + MARKER.sub("", Path(path).read_text())
+    linked with the C), or kept (markers: the matching build's unit, which includes them)."""
+    text = Path(path).read_text()
+    return "#define VERSION_%s 1\n" % key.upper() + (text if markers else MARKER.sub("", text))
 
 
 DEFINITION = re.compile(r"^(?!\s)(?!.*;\s*$)(?:extern \"C\" )?[A-Za-z_][\w \t\*&:<>,]*?\b(\w+)\s*\((?:[^;\n]*$|[^;\n]*\)\s*\{.*$)", re.M)
@@ -332,7 +333,7 @@ def only_comments(text):
     return True
 
 
-def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
+def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, markers=False, remnants=()):
     """The shared file's text with each function or global of `definitions` ({name: file}) defined by its file.
 
     The version's code decides the order of its functions where it differs from the shared file's:
@@ -349,6 +350,11 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
     lines_root: a directory the files lie in; when given, `#line` directives name each part's own
     file (relative to it) and line, so a compiler's messages point at the files (tools/modern_check.py).
     The units the builds compile have none.
+
+    markers: keep the whole file's assembly markers (include/asm_func.h), for the matching build of
+    the version, which includes the version's own assembly; and put a marker for each of
+    `remnants` (func_eu_XXXXXXXX: the linker's leftovers only the version has) where a function only
+    the version has goes.
     """
     def mark(path, line):
         return '#line %d "%s"\n' % (line, Path(path).relative_to(lines_root).as_posix()) if lines_root else ""
@@ -357,7 +363,13 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
     # the line of the shared file a position of `text` is on, past the lines added before it
     added = 1 + bool(lines_root)
     address, before = version_layout(key)
-    own = sorted(n for n in definitions if OWN_NAME.match(n))
+    pieces = dict(definitions)
+    pieces.update({n: "LINKER_REMNANT(%s);" % n for n in remnants})
+
+    def read(source):
+        return source if source in remnants_text else Path(source).read_text()
+    remnants_text = {pieces[n] for n in remnants}
+    own = sorted(n for n in pieces if OWN_NAME.match(n))
     spans = sorted((definition_span(text, name), name) for name in definitions if name not in own)
     # each run of replaced functions with nothing between them gets its pieces in the version's order
     sources, run = {}, []
@@ -382,13 +394,17 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
             at = definition_span(text, before.get(name))[1] if before.get(name) else None
         except VersionSourceError:
             at = None       # the function before it is in another file
+            marker = re.search(r"^(?:INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?)\(%s\);\n"
+                               % before[name], text, re.M) if markers else None
+            if marker:
+                at = marker.end() - 1   # or a marker of the version's unit
         if at is not None:
-            edits.append((at, at, address.get(name, 0), definitions[name], False))
+            edits.append((at, at, address.get(name, 0), pieces[name], False))
     for start, end, _addr, path, replaces in sorted(edits, key=lambda e: (e[0], e[2]), reverse=True):
         if replaces is None:
             text = text[:start] + path + text[end:]
             continue
-        piece = Path(path).read_text().rstrip() + "\n"
+        piece = read(path).rstrip() + "\n"
         if not replaces:
             piece = "\n\n" + mark(path, 1) + piece
             if lines_root:
@@ -397,14 +413,16 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
             piece = ("" if text[start - 1] == "\n" else "\n") + mark(path, 1) + piece \
                 + mark(shared, text.count("\n", 0, end) + 1 - added)
         text = text[:start] + piece + text[end:]
-    placed = {Path(e[3]) for e in edits if e[4] is False}
+    placed = {e[3] for e in edits if e[4] is False}
     for name in own:
-        if Path(definitions[name]) not in placed:
-            text = text.rstrip("\n") + "\n\n" + mark(definitions[name], 1) + Path(definitions[name]).read_text().rstrip() + "\n"
+        if pieces[name] not in placed:
+            text = text.rstrip("\n") + "\n\n" + mark(pieces[name], 1) + read(pieces[name]).rstrip() + "\n"
     # A whole file includes US assembly (include/asm_func.h); the version's unit leaves it out, so
     # its C reaches those functions and data by name, at the version's addresses. A unit built to
     # check the version's data (keep_data) keeps the data it includes, which is part of the
     # sections it builds and is compared with the version's bytes like the C's own.
+    if markers:
+        return text
     kinds = "INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
     if not keep_data:
         kinds = "INCLUDE_(?:ASM|RODATA|DATA)|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"

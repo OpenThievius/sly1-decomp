@@ -49,6 +49,19 @@ never builds a function with options or a context its object did not have. The U
 `matching/tools/todo.py` never see these files. The game's build of PAL (`make VERSION=eu`,
 docs/BUILDING.md "The PAL version") compiles the same units and links them in PAL's layout.
 
+The matching build of PAL (`matching/tools/verify.py --version eu`) links those units too, with
+the whole files only PAL links, in PAL's retail layout with what is left of PAL's disassembly,
+and prints `MATCH` with the number of functions from C (matching/tools/rebuild.py,
+`VersionDisassembly`). Each unit is compiled with `SLY1_MATCHING=eu`: its assembly markers
+include PAL's own functions, which matching/tools/asm_func.py writes to `matching/build/eu/asm_func/`
+from PAL's listing under the marker's name, with every function and global the listing names
+written by its US name (or as `func_eu_XXXXXXXX`, `D_eu_XXXXXXXX` where US has none), so that the
+object is renamed to PAL's addresses like the rest of the unit. A marker whose function PAL does
+not have (no row of `layout/eu/map.tsv` pairs it) is left out, and each linker's leftover only PAL
+has (`matching/config/eu/original_asm.tsv`) gets a `LINKER_REMNANT` where PAL's own functions go
+(`tools/version_units.py`, `unit_text`). The sections PAL starts further on than their object
+asks are in `matching/config/eu/link_align.tsv`.
+
     python3 matching/tools/check.py src/eu/game/game_clock/func_00142F10.cpp func_00142F10
     python3 matching/tools/version_check.py      # c_status.tsv notes these rows `version-specific`
 
@@ -68,19 +81,22 @@ What makes PAL differ, from the first `differs` rows read one by one:
   macro's one use: it never selects code, which is PAL's own definition's job.
 - **Other calls and arguments.** A call to a function only PAL has, or one more argument.
 
-PAL's data is credited the same way (`matching/tools/data_check.py`, run by `matching/tools/version_check.py`,
+PAL's data is checked the same way (`matching/tools/data_check.py`, run by `matching/tools/version_check.py`,
 `matching/config/eu/c_data_status.tsv`). Each global of `matching/config/us/c_data.tsv` is built (a whole file's
 section, which is one row) and its bytes, with every relocated word resolved to the PAL address of
 its target, are compared with PAL's retail bytes at the global's PAL address. A row is `match`,
 `differs` or `absent` (`.bss`, which no file holds, or no PAL address). Nothing is masked: a table
 whose pointers reach something PAL does not have, or whose bytes PAL changed, is `differs`; the
 row's note says where the bytes first differ and what the words that differ are (text, pointers,
-other data). The report counts the `match` rows' bytes as PAL's matched data (never as complete
-data: PAL links no C), on 2026-11-11 330,370 of 464,563 (71.11%; 288,919, 62.19%, before PAL's own data), which with the original assembly the reports count (the `.vutext` microprograms) is 352,210 bytes, 75.82% of PAL's data (66.89% before).
+other data). On 2026-12-10 every row matches but the 26 `absent` ones.
 
-PAL's alignment padding follows the US rule (matching/tools/padding.py, `matching/config/eu/padding.tsv`, written
-by `matching/tools/data_check.py`): the zeros between the globals that match, at their PAL addresses, up to
-the next one's alignment.
+PAL's data is credited as US's is: on `MATCH`, `matching/tools/verify.py --version eu` writes the
+globals PAL's build links from C, under their PAL names and addresses
+(`matching/config/eu/c_data.tsv`, PAL's own `D_eu_` sections among them), and the padding between
+them by the US rule (matching/tools/padding.py, `matching/config/eu/padding.tsv`).
+`matching/tools/progress.py` counts those, the `.vutext` microprograms and the padding as complete
+data: all 464,563 bytes of PAL's data on 2026-12-10 (0 before, when only the data check credited
+them, as matched data).
 
 ### PAL's own data
 
@@ -256,8 +272,8 @@ version:
 - like a US whole file it accounts for its whole `.text` range: every PAL function of the range is
   defined, or marked (`LINKER_REMNANT`, `ASM_FUNC` as `matching/config/eu/original_asm.tsv` classifies it,
   `INCLUDE_ASM` while it is still to match), which `matching/tools/version_check.py --check` checks
-  (`version_src.only_problems`); the markers name the functions by their PAL names and include no
-  disassembly, since PAL links no C. A file of PAL's own includes no labels from the disassembly:
+  (`version_src.only_problems`); the markers name the functions by their PAL names (`func_eu_XXXXXXXX`) and
+  include PAL's disassembly in the matching build. A file of PAL's own includes no labels from the disassembly:
   its data is its own C.
 
 PAL has one: `src/eu/only/sdk/system_configuration.c`, between libm's copy_sign.c and

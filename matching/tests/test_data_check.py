@@ -11,7 +11,6 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "tools"), str(Path(__f
 import check  # noqa: E402
 import data_check  # noqa: E402
 import elf  # noqa: E402
-import progress  # noqa: E402
 import version_src  # noqa: E402
 import version_units  # noqa: E402
 
@@ -151,11 +150,6 @@ class TableTests(unittest.TestCase):
             self.assertEqual(data_check.check_current(), 1)     # placed elsewhere than its table says
             data_check.write({"D_eu_00284638": ("00284638", 40, "match", ""), "D_eu_00284660": ("00284660", 4, "match", "")})
             self.assertEqual(data_check.check_current(), 1)     # a section no file only PAL links starts
-
-    def test_progress_counts_only_match_rows_for_pal(self):
-        status = {"A": ("00210010", 8, "match", ""), "B": ("00210020", 4, "differs", ""), "C": ("-", 4, "absent", "")}
-        with mock.patch.object(data_check, "read_status", lambda: status):
-            self.assertEqual(progress.c_data("eu"), [(0x210010, 8)])
 
 
 class OnlyFileSectionTests(unittest.TestCase):

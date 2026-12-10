@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""The alignment padding between the data C defines: matching/config/us/padding.tsv.
+"""The alignment padding between the data C defines: matching/config/<version>/padding.tsv.
 
     python3 matching/tools/padding.py           # writes matching/config/us/padding.tsv
     python3 matching/tools/padding.py --check   # fails when the table is out of date
@@ -25,9 +25,8 @@ to one is not padding until the label is C. The table is written by matching/too
 matching/config/us/c_data.tsv after each build that prints MATCH, and needs the disc, matching/asm/us/ and that
 build's objects to be written or checked; matching/tools/progress.py and CI read only the table.
 
-In PAL the credited objects also include the sections of the whole files only PAL links
-(matching/config/eu/files_only.tsv) that matching/tools/data_check.py found equal to PAL's bytes, with the
-alignment of the object it kept for each (matching/tools/version_src.py, only_object).
+PAL's table is written the same way, from matching/config/eu/c_data.tsv and the objects of PAL's
+last build (matching/tools/verify.py --version eu).
 """
 
 import argparse
@@ -70,13 +69,14 @@ def find(objects, sections, read):
     return out
 
 
-def section_alignment(source, section, name):
+def section_alignment(source, section, name, key="us"):
     """The alignment of a C file's section (a global's own section: .data.D_XXXXXXXX), from the
-    object of the last build."""
+    object of the version's last build."""
     import elf
-    obj = paths.BUILD / "us" / Path(source).with_suffix(".o")
+    obj = paths.BUILD / key / Path(source).with_suffix(".o")
     if not obj.exists():
-        raise SystemExit("error: %s is missing; run python3 matching/tools/verify.py" % obj.relative_to(ROOT))
+        raise SystemExit("error: %s is missing; run python3 matching/tools/verify.py --version %s"
+                         % (obj.relative_to(ROOT), key))
     o = elf.Elf(obj.read_bytes())
     sec = o.section(section) if section.count(".") > 1 else (o.section("%s.%s" % (section, name)) or o.section(section))
     if sec is None:
@@ -84,14 +84,14 @@ def section_alignment(source, section, name):
     return sec["align"]
 
 
-def pieces_of(row, listings):
-    """[(start, end, align or None, label)] of one global of matching/config/us/c_data.tsv at its US
-    address. A whole file's section that includes labels from the disassembly is split around
-    them (c_data.tsv gives its size without them)."""
+def pieces_of(row, listings, key="us"):
+    """[(start, end, align or None, label)] of one global of matching/config/<key>/c_data.tsv. A
+    whole file's section that includes labels from the disassembly is split around them
+    (c_data.tsv gives its size without them)."""
     import asm_func
     name, addr, size, section, source = row
     addr, size = int(addr, 16), int(size)
-    align = section_alignment(source, section, name)
+    align = section_alignment(source, section, name, key)
     label = "%s %s" % (source, section)
     if section not in (".rodata", ".data"):
         return [(addr, addr + size, align, label)]
@@ -101,7 +101,7 @@ def pieces_of(row, listings):
         return [(addr, addr + size, align, label)]
     listing = "%s.%s.s" % (section[1:], section[1:])
     if listing not in listings:
-        listings[listing] = (paths.ASM / "us" / "data" / listing).read_text()
+        listings[listing] = (paths.ASM / key / "data" / listing).read_text()
     pieces = sorted((int(l[-8:], 16), asm_func.label_size(listings[listing], l)) for l in included)
     end = addr + size + sum(s for _a, s in pieces)
     out = []
@@ -117,57 +117,17 @@ def pieces_of(row, listings):
 
 def credited(key="us"):
     """[(start, end, align, name)] of the objects the version credits: the globals of
-    matching/config/us/c_data.tsv and original_data.tsv. In PAL only the globals that
-    matching/config/eu/c_data_status.tsv found equal to PAL's bytes, at their PAL address (a file's
-    section, with its included labels, keeps its layout there)."""
+    matching/config/<key>/c_data.tsv (written by the version's last build that printed MATCH) and
+    original_data.tsv."""
     import progress
-    status = {}
-    if key != "us":
-        import data_check
-        status = data_check.read_status()
     listings = {}
     out = []
-    for line in (paths.table("us", "c_data.tsv")).read_text().splitlines()[1:]:
-        if not line:
-            continue
-        row = line.split("\t")
-        shift = 0
-        if key != "us":
-            st = status.get(row[0])
-            if st is None or st[2] != "match" or st[0] == "-":
-                continue
-            shift = int(st[0], 16) - int(row[1], 16)
-            if int(st[1]) != int(row[2]):
-                # PAL's C builds a section of another size (its own globals or layout): it ends
-                # where PAL's ends. A file that includes labels from the disassembly keeps US's
-                # pieces, since PAL's size counts those labels too.
-                import asm_func
-                text = (ROOT / row[4]).read_text()
-                if not (asm_func.included_rodata(text) if row[3] == ".rodata" else asm_func.included_data(text)):
-                    row = row[:2] + [st[1]] + row[3:]
-        out += [(a + shift, e + shift, al, lb) for a, e, al, lb in pieces_of(row, listings)]
-    if key != "us":
-        out += only_credited(key, status)
+    path = paths.table(key, "c_data.tsv")
+    for line in path.read_text().splitlines()[1:] if path.exists() else []:
+        if line:
+            out += pieces_of(line.split("\t"), listings, key)
     out += [(a, a + s, None, "original data") for a, s in progress.original_data(key)]
     return sorted(out)
-
-
-def only_credited(key, status):
-    """[(start, end, align, name)] of the sections of the whole files only the version links whose
-    rows of the version's data status match, aligned as the object the data check kept says."""
-    import elf
-    import version_src
-    out = []
-    for name, address, section, source in version_src.only_rows(key):
-        st = status.get(name)
-        if st is None or st[2] != "match":
-            continue
-        obj = version_src.only_object(ROOT / source, key)
-        if not obj.exists():
-            raise SystemExit("error: %s is missing; run python3 matching/tools/data_check.py" % obj.relative_to(ROOT))
-        sec = elf.Elf(obj.read_bytes()).section(section)
-        out.append((address, address + st[1], sec["align"], "%s %s" % (source, section)))
-    return out
 
 
 def compute(key="us"):

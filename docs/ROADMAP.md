@@ -40,11 +40,8 @@ splits are taken from other projects or from the prototype
 
 What is still open, on 2026-12-06 (the README's table and `matching/tools/progress.py` have the counts):
 
-1. **Data from C.** US: 99.97% of data counts (430,959 of 431,059 bytes). PAL: its data is checked at its counterparts
-   (`matching/tools/version_check.py`, `matching/tools/data_check.py`, `matching/config/eu/c_data_status.tsv`): 232 of the
-   273 globals match (85.8% of PAL's data counts), 25 are absent (`.bss`, no bytes in the file) and 16 differ, each for a cause
-   matching/docs/VERSIONS.md lists (a PAL function with no C, a global C++ cannot write, tables PAL grew past
-   US's labels, included labels, the hash tables of `global_tables.cpp`).
+1. **Data from C.** Done for both versions: every byte of data counts as complete in the matching
+   build (US 431,059 bytes, PAL 464,563 since 2026-12-10, `matching/config/<version>/c_data.tsv`).
 2. **Names and types.** Ours, from what the code does (docs/NAMING.md). Done: every C function has
    a readable name (the 151 left with their address names are the linker's leftovers of stripped
    functions, which have no role and keep them by rule; `ScriptValue`'s constructors, destructor

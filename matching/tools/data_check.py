@@ -258,8 +258,6 @@ def run():
             rows[row[0]] = ("-" if eu is None else "%08X" % eu, pal_size(obj, row, status), status, note)
     rows.update(check_only_files(resolver, image))
     write(rows)
-    import padding
-    padding.write("eu")     # the alignment padding between the data that matches (matching/config/eu/padding.tsv)
     return 0
 
 

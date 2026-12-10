@@ -51,12 +51,13 @@ own: NTSC-U `SCUS-97198`, optionally PAL `SCES-50917`.
 
 `matching/tools/verify.py` rebuilds the version (`matching/tools/rebuild.py`: the C of `src/`,
 compiled with `SLY1_MATCHING` so that each `ASM_FUNC` marker includes its original assembly from
-the disassembly, linked in retail's order with what is left of it) and prints `MATCH` when the
+the disassembly, linked in retail's order with what is left of it; PAL's build compiles PAL's unit
+of each file, as `make VERSION=eu` does, with the markers including PAL's own assembly) and prints `MATCH` when the
 output is identical to the retail executable.
 
 ```sh
 python3 matching/tools/verify.py                 # MATCH: matching/build/us/SCUS_971.98 sha1 57dc305d... with N functions from C
-python3 matching/tools/verify.py --version eu    # PAL only; MATCH: matching/build/eu/SCES_509.17 sha1 f23240fc...
+python3 matching/tools/verify.py --version eu    # PAL only; MATCH: matching/build/eu/SCES_509.17 sha1 f23240fc... with N functions from C
 ```
 
 - **The check** is `verify.py`'s last line: `MATCH` for retail's bytes, or `DIFFER` with the first

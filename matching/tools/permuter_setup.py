@@ -652,7 +652,7 @@ def base(path, dest, func):
     import compile as cc
     run, cpp, _cc1plus, _as = cc.tools()
     ii = dest / "base.ii"
-    proc = subprocess.run(run + [str(cpp)] + cc.CPP_DEFINES + [asm_func.MATCHING, "-P", str(Path(path).resolve().relative_to(ROOT)),
+    proc = subprocess.run(run + [str(cpp)] + cc.CPP_DEFINES + [asm_func.MATCHING % "us", "-P", str(Path(path).resolve().relative_to(ROOT)),
                                                              str(ii.relative_to(ROOT))],
                           cwd=ROOT, capture_output=True, text=True)
     if proc.returncode:
