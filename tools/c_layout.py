@@ -32,6 +32,7 @@ retail's.
 
 import bisect
 import contextlib
+import itertools
 import re
 import subprocess
 import sys
@@ -774,23 +775,36 @@ class Relocator:
             if size:
                 spans.append((addr, addr + size, name))
         self.spans = sorted(spans)
+        self.span_starts = [s[0] for s in self.spans]
+        # reach[i]: the furthest end of spans[:i + 1], below which no span up to i holds an address
+        self.reach = list(itertools.accumulate((s[1] for s in self.spans), max))
         self.anchors = sorted(anchors)
+        self.anchor_starts = [a[0] for a in self.anchors]
         self.image_end = image_end
         self.past = (image_end + SECTION_ALIGN - 1) & -SECTION_ALIGN
+
+    def holder(self, addr):
+        """The span that holds addr, the last in order of those that do (they may nest), or None."""
+        i = bisect.bisect_right(self.span_starts, addr) - 1
+        while i >= 0 and self.reach[i] > addr:
+            if self.spans[i][1] > addr:
+                return self.spans[i]
+            i -= 1
+        return None
 
     def expression(self, addr):
         if addr < 0x100000 or addr >= self.image_end + PAST_IMAGE:
             return "0x%X" % addr  # a hardware register, the scratchpad, a constant
         if addr >= self.image_end:
             return "ALIGN(__layout_image_end, %d) + 0x%X" % (SECTION_ALIGN, addr - self.past)
-        inside = [s for s in self.spans if s[0] <= addr < s[1]]
-        if inside:
-            start, _, name = max(inside)
+        span = self.holder(addr)
+        if span:
+            start, _, name = span
         else:
-            before = [a for a in self.anchors if a[0] <= addr]
-            if not before:
+            i = bisect.bisect_right(self.anchor_starts, addr) - 1
+            if i < 0:
                 raise LayoutError("no anchor before 0x%08X" % addr)
-            start, name = before[-1]
+            start, name = self.anchors[i]
         return name if addr == start else "%s + 0x%X" % (name, addr - start)
 
 

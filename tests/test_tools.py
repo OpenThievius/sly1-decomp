@@ -138,6 +138,46 @@ class RunAlignmentTest(unittest.TestCase):
         self.assertEqual(script.anchors, [(0x27B340, "__layout_0027B340")])
 
 
+class RelocatorTest(unittest.TestCase):
+    ANCHORS = [(0x100000, "__layout_00100000"), (0x200000, "__layout_section_00200000"),
+               (0x200040, "__layout_00200040"), (0x200040, "__layout_section_00200040")]
+    # nested and touching spans: D_00200010 holds D_00200020, which ends where D_00200030 starts
+    DEFINED = {"D_00200010": (".data", 0x40), "D_00200020": (".data", 0x10), "D_00200030": (".data", 4),
+               "D_00200080": (".data", 8), "D_00200090": (".data", 0), "D_002000A0": ("common", 0),
+               "D_002000C0": (".data", 4)}
+
+    def linear(self, relocator, addr):
+        """The search the relocator made before bisect: every span and anchor, one by one."""
+        inside = [s for s in relocator.spans if s[0] <= addr < s[1]]
+        if inside:
+            start, _, name = max(inside)
+        else:
+            before = [a for a in relocator.anchors if a[0] <= addr]
+            if not before:
+                raise c_layout.LayoutError("no anchor before 0x%08X" % addr)
+            start, name = before[-1]
+        return name if addr == start else "%s + 0x%X" % (name, addr - start)
+
+    def test_bisect_finds_what_a_scan_of_every_span_and_anchor_finds(self):
+        with mock.patch.object(layout_tables, "functions", return_value={}):
+            relocator = c_layout.Relocator(self.DEFINED, self.ANCHORS, 0x200100)
+        for addr in range(0x1FFFF0, 0x200100):
+            self.assertEqual(relocator.expression(addr), self.linear(relocator, addr), hex(addr))
+        self.assertEqual(relocator.expression(0x200024), "D_00200020 + 0x4")
+        self.assertEqual(relocator.expression(0x200030), "D_00200030")
+        self.assertEqual(relocator.expression(0x200034), "D_00200010 + 0x24")
+        self.assertEqual(relocator.expression(0x20004C), "D_00200010 + 0x3C")
+        self.assertEqual(relocator.expression(0x200060), "__layout_section_00200040 + 0x20")
+        self.assertEqual(relocator.expression(0x200088), "__layout_section_00200040 + 0x48")
+
+    def test_an_address_before_every_anchor_is_an_error(self):
+        with mock.patch.object(layout_tables, "functions", return_value={}):
+            relocator = c_layout.Relocator({}, [(0x200000, "__layout_00200000")], 0x200100)
+        with self.assertRaises(c_layout.LayoutError):
+            relocator.expression(0x1FFFFC)
+        self.assertEqual(relocator.expression(0x400), "0x400")
+
+
 class UnfinishedObjectTest(unittest.TestCase):
     class Flow(c_layout.Flow):
         """A flow whose compile writes an object and whose finish refuses it, as VersionFlow.finish
