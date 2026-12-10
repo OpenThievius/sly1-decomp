@@ -227,13 +227,12 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
 
         def mark(m):
             name = m.group(2)
-            if name not in address:
-                return ""   # a function the version does not have (no row of its map.tsv)
-            own = "func_%08X" % address[name]
             if m.group(1).startswith("INCLUDE_") and m.group(1) != "INCLUDE_ASM":
                 raise c_layout.LayoutError("%s: %s(%s): the matching build of %s includes no data"
                                            % (src.relative_to(ROOT), m.group(1), name, self.key))
-            included[name] = own
+            if name not in address:
+                return ""   # a function the version does not have (no row of its map.tsv)
+            included[name] = "func_%08X" % address[name]
             return m.group(0)
         text = MARKER.sub(mark, text)
         asm_func.write_version(self.key, included, self.name_of)
