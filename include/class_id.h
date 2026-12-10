@@ -26,7 +26,7 @@ enum ClassId {
     CLASS_MZ_RUBY_BOSS = 0x13,                      // g_mzRubyBossClass
     CLASS_TINT_BLEND_COLLIDER = 0x14,               // g_tintBlendColliderClass
     CLASS_WALKER_COLLIDER = 0x15,                   // g_walkerColliderClass
-    CLASS_TURRET = 0x16,            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A ModeWalker is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
+    CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A ModeWalker is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
     CLASS_VAULT = 0x17,                             // g_vaultClass
     CLASS_SWAMP_SKIFF = 0x18,                       // g_swampSkiffClass
     CLASS_PATH_FOLLOWER = 0x19,                     // g_pathFollowerClass
@@ -109,7 +109,7 @@ enum ClassId {
     CLASS_ID_LINKED_OBJECT = 0x66,                  // g_idLinkedObjectClass
     CLASS_WARP_PAGE = 0x67,                         // g_warpPageClass
     CLASS_CHICKEN_HUNT_MANAGER = 0x68,              // g_chickenHuntManagerClass
-    CLASS_HIDEOUT = 0x69,             // g_hideoutClass
+    CLASS_HIDEOUT = 0x69,                           // g_hideoutClass
     CLASS_PART_HOLDER_OBJECT = 0x6A,                // g_partHolderObjectClass
     CLASS_CODE_CHECKSUM = 0x6B,                     // g_codeChecksumClass
     CLASS_WORLD = 0x6C,                             // g_worldClass
@@ -129,7 +129,7 @@ enum ClassId {
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
     CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a flagged object's trigger shape (flagged_object.h)
     CLASS_GATHER_TARGET = 0x7C,                     // g_gatherTargetClass
-    CLASS_LEVEL_EXIT = 0x7D,                  // g_levelExitClass
+    CLASS_LEVEL_EXIT = 0x7D,                        // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
     CLASS_TARGET_POINT = 0x7F,                      // g_targetPointClass: point_object.h
     CLASS_TARGET_FINDING_POINT = 0x80,              // g_targetFindingPointClass
