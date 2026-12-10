@@ -2198,12 +2198,12 @@ extern const ClassDescriptor<88> g_tintBlendColliderClass = { &g_turningCollider
     (Fn_Table)FinishTintBlendColliderRequest, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, 0,
 } };
-extern const ClassDescriptor<84> g_playerLinkedColliderClass = { &g_switchedColliderClass, CLASS_PLAYER_LINKED_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0x660, {
-    (Fn_Table)InitPlayerLinkedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<84> g_turretClass = { &g_switchedColliderClass, CLASS_TURRET, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0x660, {
+    (Fn_Table)InitTurret, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterSwitchedCollider, (Fn_Table)UnregisterSwitchedCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopySwitchedCollider, (Fn_Table)LoadCollider, 0,
-    0, (Fn_Table)HandlePlayerLinkedColliderNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartPlayerLinkedCollider, (Fn_Table)UpdatePlayerLinkedCollider, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    0, (Fn_Table)HandleTurretNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartTurret, (Fn_Table)UpdateTurret, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -2213,13 +2213,13 @@ extern const ClassDescriptor<84> g_playerLinkedColliderClass = { &g_switchedColl
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleObjectEvent, 0, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateColliderBounds, (Fn_Table)IgnoreColliderAttachmentStep,
     (Fn_Table)CopyColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
-    (Fn_Table)TestPlayerLinkedColliderMayContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
+    (Fn_Table)TestTurretMayContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
-    (Fn_Table)HandlePlayerLinkedColliderActivation, (Fn_Table)ControlPlayerLinkedCollider, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
-    (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartPlayerLinkedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetPlayerLinkedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetPlayerLinkedColliderTarget,
+    (Fn_Table)HandleTurretActivation, (Fn_Table)ControlTurret, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
+    (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartTurretEffect, (Fn_Table)SetSwitchedColliderMode,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetTurretInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetTurretTarget,
 } };
 extern const ClassDescriptor<100> g_seekingAgentClass = { &g_agentClass, CLASS_SEEKING_AGENT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC50, {
     (Fn_Table)InitSeekingAgent, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

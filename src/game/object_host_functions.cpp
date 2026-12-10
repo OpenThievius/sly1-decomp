@@ -3859,7 +3859,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3088; p->putter = 3088; p->offset = 3088; p++;
     p->type = ARG_OBJECT | 0x93; p->flags = PROP_GET_FIELD; p->getter = 3600; p++;
     p->type = ARG_OBJECT | 0x73; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3604; p->putter = 3604; p->offset = 3604; p++;
-    // Muggshot's boss phases, tint blend colliders, player-linked colliders, vault reactions and
+    // Muggshot's boss phases, tint blend colliders, turrets, vault reactions and
     // the chicken hunt.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AdvanceScriptMuggshotBossPhase; p->putter = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetMuggshotBossLevelFactor; p++;
@@ -3878,7 +3878,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1584; p->putter = 1584; p->offset = 1584; p++;
     p->type = ARG_WORD | 0x51; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1604; p->putter = 1604; p->offset = 1604; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1588; p->putter = 1588; p->offset = 1588; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddPlayerLinkedColliderId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTurretLinkedId; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1616; p->putter = 1616; p->offset = 1616; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1624; p->putter = 1624; p->offset = 1624; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1600; p->putter = 1600; p->offset = 1600; p++;

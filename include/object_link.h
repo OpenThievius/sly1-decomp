@@ -10,9 +10,9 @@
 // g_playerObjectLinks, which StartPlayer's assembly passes with 27). They are declared here without a
 // length: their definitions (in C, in the proved files and global_tables.cpp) keep
 // theirs. A few labels end with one more word after the entries (g_partHolderLinks: nine entries and a
-// word; g_playerCharacterLinks: 151 and a word; g_tintBlendColliderLinks: nine and a word; g_playerLinkedColliderLinks: three and a word): the
+// word; g_playerCharacterLinks: 151 and a word; g_tintBlendColliderLinks: nine and a word; g_turretLinks: three and a word): the
 // next table's alignment on 8, so player.cpp defines g_playerCharacterLinks with its 151 entries and
-// arc_element.cpp g_playerLinkedColliderLinks with its three. g_vaultLinks ends with two zero words
+// arc_element.cpp g_turretLinks with its three. g_vaultLinks ends with two zero words
 // that are not alignment (its 26 entries end on 8); object_gatherer.cpp defines it over its whole
 // label, as a struct, so it is not declared here.
 #ifndef OBJECT_LINK_H
@@ -86,7 +86,7 @@ extern ObjectLink g_agentStartLinks[];
 extern ObjectLink g_countedColliderLinkIds[];
 extern ObjectLink g_pathFollowerLinks[];
 extern ObjectLink g_tintBlendColliderLinks[];
-extern ObjectLink g_playerLinkedColliderLinks[];
+extern ObjectLink g_turretLinks[];
 extern ObjectLink g_raleighBossLinks[];
 extern ObjectLink g_mzRubyDodgeColliderLoadLinks[];
 extern ObjectLink g_mzRubyDodgeColliderStartLinks[];

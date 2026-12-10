@@ -411,7 +411,7 @@ enum BinocucomState {
     BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueueArcDraw)
     BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ReceivePlayerNode): no view, the text box in its frame, the portraits beside it
     BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
-    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandlePlayerLinkedColliderActivation, the player-linked collider that aims a launcher: the reticle alone, held 50 below the center, its colors by what it aims at [inference: the blasting stations]
+    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret (class 0x16) is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
 };
 
 // The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
@@ -448,7 +448,7 @@ struct BinocucomScreen : ScreenElement {
     f32 compassScroll;          // 0x314: 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
     void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
-    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (ChoosePlayerLinkedColliderTarget, by what the sight aims at)
+    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (AimTurret, by what the sight aims at)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)

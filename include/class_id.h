@@ -26,7 +26,7 @@ enum ClassId {
     CLASS_MZ_RUBY_BOSS = 0x13,                      // g_mzRubyBossClass
     CLASS_TINT_BLEND_COLLIDER = 0x14,               // g_tintBlendColliderClass
     CLASS_WALKER_COLLIDER = 0x15,                   // g_walkerColliderClass
-    CLASS_PLAYER_LINKED_COLLIDER = 0x16,            // g_playerLinkedColliderClass: a collider that stands for another object (PlayerLinkedCollider, switched_collider.h)
+    CLASS_TURRET = 0x16,            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A ModeWalker is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
     CLASS_VAULT = 0x17,                             // g_vaultClass
     CLASS_SWAMP_SKIFF = 0x18,                       // g_swampSkiffClass
     CLASS_PATH_FOLLOWER = 0x19,                     // g_pathFollowerClass

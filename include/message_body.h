@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // What a message carries to class 0x05's slot 13 (HandleSwitchedColliderNotification, switched_collider.h) and its overrides
-// (HandleJetpackNotification, HandleModeWalkerNotification, HandleTintBlendColliderNotification, HandlePlayerLinkedColliderNotification): three words, built on the
+// (HandleJetpackNotification, HandleModeWalkerNotification, HandleTintBlendColliderNotification, HandleTurretNotification): three words, built on the
 // senders' stacks. Written for this project from what retail's code does (g2027).
 // HandlePathFollowerNotification also receives an object there (a kind at 0x08 and a link at
 // 0x6CC), which is a class's object, not this record.

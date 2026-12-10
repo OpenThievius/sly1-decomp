@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1E5378 to 0x1E88D0: the player-linked collider, the arc (a screen element of 57 points on
+// From 0x1E5378 to 0x1E88D0: the turret (class 0x16), the arc (a screen element of 57 points on
 // a half circle, with its outline and ticks) and the gray color its static initializer builds.
 // Its name is ours, after the arc, which holds most of its code.
 #include "common.h"
@@ -54,27 +54,27 @@
 #define ARC_POINT_COUNT 57
 #define ARC_RADIUS 62.7f
 
-// The player-linked collider's links: its agent's charm anchor and the three charm displays after it.
-#define PLAYER_LINKED_CHARM_ANCHOR_ID 0x160
-#define PLAYER_LINKED_FIRST_CHARM_DISPLAY_ID 0x161
-#define PLAYER_LINKED_CHARM_DISPLAY_COUNT 3
-#define PLAYER_LINKED_ID_LIMIT 0x11 // the linked ids it keeps (one more than its 0x40-byte tables hold)
-#define PLAYER_LINKED_TABLE_SIZE 0x40
+// The turret's links: its agent's charm anchor and the three charm displays after it.
+#define TURRET_CHARM_ANCHOR_ID 0x160
+#define TURRET_FIRST_CHARM_DISPLAY_ID 0x161
+#define TURRET_CHARM_DISPLAY_COUNT 3
+#define TURRET_ID_LIMIT 0x11 // the linked ids it keeps (one more than its 0x40-byte tables hold)
+#define TURRET_TABLE_SIZE 0x40
 
 // From screen units to the -1..1 of the projection: 640 units across, 492.8 down.
 #define SCREEN_TO_PROJECTION_X 0.003125f        // 2 / 640
 #define SCREEN_TO_PROJECTION_Y 0.00405844161f   // 2 / 492.8
 
-// The keys of the player-linked collider's state walker and the messages it reacts to.
-enum PlayerLinkedKey {
-    PLAYER_LINKED_KEY_OFF = 0x358,          // switched off
-    PLAYER_LINKED_KEY_AIMING = 0x359,       // switched on, the sight up
-    PLAYER_LINKED_KEY_FIRE = 0x35A,         // the pool's chosen object is launched
-    PLAYER_LINKED_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
-    PLAYER_LINKED_MESSAGE_ARM = 0x15E,      // from the agent's animation: pressArmed set
-    PLAYER_LINKED_MESSAGE_DISARM = 0x15F,   // from the agent's animation: pressArmed cleared
+// The keys of the turret's state walker and the messages it reacts to.
+enum TurretKey {
+    TURRET_KEY_OFF = 0x358,          // switched off
+    TURRET_KEY_AIMING = 0x359,       // switched on, the sight up
+    TURRET_KEY_FIRE = 0x35A,         // the pool's chosen object is launched
+    TURRET_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
+    TURRET_MESSAGE_ARM = 0x15E,      // from the agent's animation: pressArmed set
+    TURRET_MESSAGE_DISARM = 0x15F,   // from the agent's animation: pressArmed cleared
 };
-#define PLAYER_LINKED_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
+#define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
 // BinocucomScreen::reticlePalette: the sight's colors by what it aims at.
 enum ReticlePalette {
@@ -161,8 +161,8 @@ extern f32 g_coneVolumeSecondAngle;
 extern f32 g_coneVolumeThirdLevel;
 extern f32 g_coneVolumeThirdAngle;
 
-void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self);
-void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self);
+void AimTurret(Turret* self);
+void FireTurret(Turret* self);
 void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* buf, s32 a);
 void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf);
 void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
@@ -172,16 +172,17 @@ void SetArcSpecialObject(HeldItemSparkle* self, void* special);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Class slot Init of the player-linked collider (a turret the player aims through the Binocucom
-// sight [inference]): the switched collider's defaults, camera mode 1, the tables of linked objects
-// and their ids, and how far the camera may turn from the collider's own heading (yaw +-1.5,
-// pitch +-0.7).
-void InitPlayerLinkedCollider(PlayerLinkedCollider* self)
+// Class slot Init of the turret, the fixed launcher aimed through the Binocucom's turret sight and
+// fired with Cross or Square (ControlTurret): the switched collider's defaults, camera mode 1
+// (whose Up follows the pause menu's "Turrets" choice, GAME_OPTION_INVERT_TURRET), the tables of
+// linked objects and their ids, and how far the camera may turn from the collider's own heading in
+// mode 2 (yaw +-1.5, pitch +-0.7).
+void InitTurret(Turret* self)
 {
     InitSwitchedCollider(self);
     self->cameraMode = 1;
-    self->linkedObjects = (BaseObject**)AllocateFrontMemory(PLAYER_LINKED_TABLE_SIZE);
-    self->linkedIds = (s32*)AllocateFrontMemory(PLAYER_LINKED_TABLE_SIZE);
+    self->linkedObjects = (BaseObject**)AllocateFrontMemory(TURRET_TABLE_SIZE);
+    self->linkedIds = (s32*)AllocateFrontMemory(TURRET_TABLE_SIZE);
     self->yawMin = -1.5f;
     self->yawMax = 1.5f;
     self->pitchMin = -0.7f;
@@ -189,20 +190,21 @@ void InitPlayerLinkedCollider(PlayerLinkedCollider* self)
 }
 
 // Appends an object id (from the level's set-up) to the collider's linked ids, up to
-// PLAYER_LINKED_ID_LIMIT of them; StartPlayerLinkedCollider resolves them.
-void AddPlayerLinkedColliderId(PlayerLinkedCollider* self, void* id)
+// TURRET_ID_LIMIT of them; StartTurret resolves them.
+void AddTurretLinkedId(Turret* self, void* id)
 {
     s32 count = self->linkedCount;
-    if (count < PLAYER_LINKED_ID_LIMIT) {
+    if (count < TURRET_ID_LIMIT) {
         self->linkedIds[count] = (s32)id;
         self->linkedCount = count + 1;
     }
 }
 
 // Class slot Start: starts the placed object, resolves its links, creates its state walker, then
-// finds the agent it belongs to (with that agent's charm anchor and charm displays) or else serves
-// the player, resolves its linked ids to objects and takes its base heading from its rotation.
-void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
+// finds the object it stands for, the object of id OBJECT_ID_PARTNER in its nearest group level
+// (with that object's charm anchor and charm displays), or else serves the player, resolves its
+// linked ids to objects and takes its base heading from its rotation.
+void StartTurret(Turret* self)
 {
     BaseObject* linked;
     s32 i;
@@ -210,19 +212,20 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     SeekingAgent* agent;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_playerLinkedColliderLinks);
+    ResolveObjectLinks(self, 3, g_turretLinks);
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
-    // The agent it belongs to (the nearest object of id 7), with its charm anchor and three charm
-    // displays; without one it serves the player
-    agent = (SeekingAgent*)FindFirstObjectByIdMode4(g_currentWorld, CLASS_PLAYER, self);
+    // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
+    // agent though nothing checks its class, with its charm anchor and three charm displays; without
+    // one it serves the player
+    agent = (SeekingAgent*)FindFirstObjectByIdMode4(g_currentWorld, OBJECT_ID_PARTNER, self);
     if (agent != 0) {
         self->target = agent;
         self->agent = agent;
         agent->partner = self;
         self->data.pickupReachObject = agent;
-        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, PLAYER_LINKED_CHARM_ANCHOR_ID, agent);
-        for (i = 0; i < PLAYER_LINKED_CHARM_DISPLAY_COUNT; i++) {
-            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, i + PLAYER_LINKED_FIRST_CHARM_DISPLAY_ID, agent);
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, TURRET_CHARM_ANCHOR_ID, agent);
+        for (i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, i + TURRET_FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;
         agent->desc->addListener(agent, self);
@@ -244,10 +247,10 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     VectorToAngles(&self->worldRot.r[0], &self->baseYaw, &self->basePitch);
 }
 
-// Class slot Update: updates the switched collider; while the object it stands for is hurt, every
-// other guard of the world (up to 8) that is not defeated taunts, and the pickup reach is off;
-// otherwise the reach is on.
-void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
+// Class slot Update: updates the switched collider; while the object it stands for (that agent,
+// else the player) is hurt, up to 8 other agents of the world that are not defeated taunt, and the
+// pickup reach is off; otherwise the reach is on.
+void UpdateTurret(Turret* self, f32 dt)
 {
     void* guards[8];
     s32 found;
@@ -273,14 +276,14 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
 
 // Class slot Control, while the player is linked to it: aims at what the sight points to, fires on
 // cross or square, then lets an attached player run its own control with an empty pad.
-void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* pad, f32 dt)
+void ControlTurret(Turret* self, void* pad, f32 dt)
 {
     PadRecord emptyPad;
 
-    ChoosePlayerLinkedColliderTarget(self);
-    if (((PadRecord*)pad)->flags & PLAYER_LINKED_FIRE_BUTTONS) {
-        ClearPadPressedBits((PadRecord*)pad, PLAYER_LINKED_FIRE_BUTTONS);
-        AdvancePlayerLinkedColliderWalker(self);
+    AimTurret(self);
+    if (((PadRecord*)pad)->flags & TURRET_FIRE_BUTTONS) {
+        ClearPadPressedBits((PadRecord*)pad, TURRET_FIRE_BUTTONS);
+        FireTurret(self);
     }
     if (g_player != 0 && g_player->entryQueue != 0 && IsObjectAttached(g_player)) {
         FillMemory(&emptyPad, 0, sizeof(emptyPad));
@@ -293,9 +296,9 @@ void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* pad, f32 dt)
 
 // Called when the collider is switched on (on non-zero) or off. On: pushes the Binocucom screen in
 // its turret sight and the camera's target controller (anchored on cameraAnchor, taking the
-// collider's rotation when useOwnRotation is set) and walks to PLAYER_LINKED_KEY_AIMING. Off: the
-// reverse, walking to PLAYER_LINKED_KEY_OFF.
-void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* on)
+// collider's rotation when useOwnRotation is set) and walks to TURRET_KEY_AIMING. Off: the
+// reverse, walking to TURRET_KEY_OFF.
+void HandleTurretActivation(Turret* self, u8* on)
 {
     HandleSwitchedColliderActivation(self, on);
     if (on != 0) {
@@ -308,20 +311,20 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* on)
         }
         PushCameraController(g_camera, 6, &g_camera->targetController, self, 0);
         PushStackValue(&g_camera->targetController, self->cameraMode);
-        SetStateWalkerTarget(self->stateWalker, PLAYER_LINKED_KEY_AIMING);
+        SetStateWalkerTarget(self->stateWalker, TURRET_KEY_AIMING);
     } else {
         g_camera->targetController.zoomDivisor = 10.0f;
         PopStackElement(&g_elementStack);
         RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
         PopStackValue(&g_camera->targetController);
-        SetStateWalkerTarget(self->stateWalker, PLAYER_LINKED_KEY_OFF);
+        SetStateWalkerTarget(self->stateWalker, TURRET_KEY_OFF);
     }
 }
 
-// The filter of the colliders the sight's ray may hit (ChoosePlayerLinkedColliderTarget): not one
-// with flag bit 43, not the collider's own parts, not an object already in its pool, and not one
-// that may not touch the pool's chosen object (testMayContact, either way round).
-s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
+// The filter of the colliders the sight's ray may hit (AimTurret): not one with flag bit 43, not
+// the collider's own parts, not an object already in its pool, and not one for which either side's
+// testMayContact with the pool's chosen object is nonzero.
+s32 IsTurretSightCandidate(Turret* self, Collider* node)
 {
     Collider* nodeRoot;
     Collider* chosen;
@@ -346,7 +349,7 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
 // Each control step while an object of the pool is chosen: casts the ray through the sight's
 // crosshair, aims the pool at the first collider it hits (or at the ray's far end), colors the
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
-void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
+void AimTurret(Turret* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
         ObjectPool* pool = self->pool;
@@ -373,7 +376,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
         // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
-        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &colliderCount, &colliders);
+        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
         Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, (ColliderSpan*)&hit);
         if (found != 0 && found->id != 1) {
             target->frameObject = found;
@@ -423,17 +426,17 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
     }
 }
 
-// On the fire buttons: once the walker has settled on PLAYER_LINKED_KEY_AIMING and the pool has an
-// object chosen, walks on to PLAYER_LINKED_KEY_FIRE.
-void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self)
+// On the fire buttons: once the walker has settled on TURRET_KEY_AIMING and the pool has an
+// object chosen, walks on to TURRET_KEY_FIRE.
+void FireTurret(Turret* self)
 {
     s32 currentKey;
     s32 targetKey;
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
-    if (currentKey == PLAYER_LINKED_KEY_AIMING && targetKey == currentKey) {
+    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey) {
         if (HasObjectPoolChoice(self->pool) != 0) {
-            SetStateWalkerTarget(self->stateWalker, PLAYER_LINKED_KEY_FIRE);
+            SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
         }
     }
 }
@@ -441,22 +444,22 @@ void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self)
 // Class slot HandleNotification: passes it to the switched collider and, for an animation marker,
 // launches the pool's chosen object on the walker animation's LAUNCH marker, or sets and clears
 // pressArmed on the agent animation's ARM and DISARM markers.
-void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind, MessageBody* message)
+void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message)
 {
     HandleSwitchedColliderNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
         s32 source = message->sourceId;
         if (source == (s32)walker->player) {
-            if (message->code == PLAYER_LINKED_MESSAGE_LAUNCH) {
+            if (message->code == TURRET_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
         } else if (self->agent != 0 && source == (s32)(self->agent)->statePlayer) {
             switch (message->code) {
-            case PLAYER_LINKED_MESSAGE_ARM:
+            case TURRET_MESSAGE_ARM:
                 self->pressArmed = 1;
                 break;
-            case PLAYER_LINKED_MESSAGE_DISARM:
+            case TURRET_MESSAGE_DISARM:
                 self->pressArmed = 0;
                 break;
             }
@@ -466,7 +469,7 @@ void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind
 
 // Class slot TestMayContact: the ordinary collider test, and also any object of its pool (what it
 // launches).
-s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* other)
+s32 TestTurretMayContact(Turret* self, void* other)
 {
     if (TestCollidersMayContact(self, (Collider*)other)) {
         return 1;
@@ -481,7 +484,7 @@ s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* other)
 
 // Class slot StartEffect: through its agent's startEffect when it has an agent, else as a
 // switched collider's.
-void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, PlacedObject* other)
+void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
 {
     if (self->agent != 0) {
         self->agent->desc05()->startEffect(self->agent, mode, other);
@@ -491,14 +494,14 @@ void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, Place
 }
 
 // Class slot GetInteractFlags: none; this collider never interacts.
-void GetPlayerLinkedColliderInteractFlags(PlayerLinkedCollider* self, void* other, ZeroPair* out)
+void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out)
 {
     out->lo = 0;
     out->hi = 0;
 }
 
 // Class slot GetTarget: the object it stands for, or the collider itself when it has none.
-void* GetPlayerLinkedColliderTarget(PlayerLinkedCollider* self) { return self->target ? self->target : self; }
+void* GetTurretTarget(Turret* self) { return self->target ? self->target : self; }
 
 // Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc
@@ -1363,6 +1366,6 @@ void ConstructGrayColorAtStartup(void)
     ConstructGrayColor(1, 0xFFFF);
 }
 
-ObjectLink g_playerLinkedColliderLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
+ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
 u8 g_arcGrayColor[8] = { 0 };
 f32 g_arcSpriteRange[2] = { 500.0f, 2500.0f };

@@ -65,8 +65,8 @@
 #include "math_constants.h"
 
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 the object
-// pool IsObjectInPool looks a request's source up in [inference: a PlayerLinkedCollider, whose
-// pool is at 0x618].
+// pool IsObjectInPool looks a request's source up: the Turret whose StartTurret found it (the only
+// writer of SeekingAgent::partner), its pool at 0x618.
 typedef void (*ChildFn)(void* self);
 struct SeekPartner {
     ChildFn* vtbl;

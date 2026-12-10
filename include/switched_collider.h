@@ -88,7 +88,7 @@ struct TargetFindingPoint; // class 0x80 (point_object.h)
 struct ListedPointObject; // class 0x81 (point_object.h)
 struct ListedCollisionPart; // class 0x3A (listed_collision_part.h)
 struct Vault;            // class 0x17, below
-struct PlayerLinkedCollider; // below
+struct Turret; // below
 
 // A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block), and the type the
 // block at 0x580 of class 0x05 (SwitchedColliderData) is built and copied whole as: class 0x17's
@@ -251,7 +251,7 @@ struct SwitchedColliderDescriptor : ColliderDescriptor {
     void (*finishHit)(SwitchedCollider* self);                   // 0x150: slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...)
     void (*getInteractFlags)(SwitchedCollider* self, void* other, s32* flags); // 0x154: slot 81, fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider)
     void (*receiveNode)(SwitchedCollider* self, void* node);     // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text
-    SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // 0x15C: slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetPlayerLinkedColliderTarget)
+    SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // 0x15C: slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetTurretTarget)
 };
 
 // Class 0x06's descriptor (also 0x07's and 0x14's): four more slots.
@@ -895,7 +895,7 @@ struct SeekingAgent : Agent {
     Agent* objects[4];      // 0xC14: objects
     BaseObject* walkTarget; // 0xC24: an object whose position slot 89 takes (GetObjectWorldPosition)
     BaseObject* stateTarget; // 0xC28: the same in states 12 and 13; slot 71 clears it
-    PlayerLinkedCollider* partner; // 0xC2C: the player-linked collider that found it (StartPlayerLinkedCollider); slot 91 calls its slot 80
+    Turret* partner; // 0xC2C: the turret that found it (StartTurret); slot 91 calls its slot 80
     s32 requestKind;        // 0xC30
     s32 requestInPool;      // 0xC34: set when the requester is in the partner's pool
     Animation* removeClip;  // 0xC38
@@ -1034,16 +1034,28 @@ struct WalkerCollider : SwitchedCollider {
 
 typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
 
-struct PlayerLinkedCollider : SwitchedCollider {
+// Class 0x16, the turret: a fixed launcher aimed through the Binocucom's turret sight (the only user
+// of BINOCUCOM_STATE_TURRET_SIGHT), controlled by the player while it is the active switched
+// collider. It pushes the target camera in its cameraMode (1 at set-up; in mode 2 the camera is held
+// within its yaw and pitch ranges); the modes 1 and 2 it uses take their Up from the pause menu's
+// "Turrets" choice (GAME_OPTION_INVERT_TURRET), which class 0x1A (ModeWalker, a path-riding turret)
+// also reads. Each control step it aims its pool at what the sight's ray hits (AimTurret); Cross or
+// Square walks its state graph to the fire key (FireTurret), whose animation's launch marker
+// launches the pool's chosen shot (HandleTurretNotification). The reticle turns red on the player
+// or a seeking agent (class 0x0E), yellow on a guard. It stands for the agent it covers (target,
+// agent; OBJECT_ID_PARTNER in its nearest group level), else the player: while the object it
+// stands for is hurt, up to 8 other agents not defeated taunt (UpdateTurret). [inference: the
+// blasting stations of the turret levels, the agent Murray; with no agent, Carmelita's pistol]
+struct Turret : SwitchedCollider {
     StateGraph* stateGraph; // 0x610: the graph of the walker
-    StateWalker* stateWalker; // 0x614: the walker on f610 (StartPlayerLinkedCollider)
-    ObjectPool* pool;       // 0x618: the pool it chooses from (IsPlayerLinkedColliderCandidate, AdvancePlayerLinkedColliderWalker)
-    s32 cameraAnchor;       // 0x61C: the object the camera's target controller is anchored on while it is switched on (HandlePlayerLinkedColliderActivation)
+    StateWalker* stateWalker; // 0x614: the walker on f610 (StartTurret)
+    ObjectPool* pool;       // 0x618: the pool it chooses from (IsTurretSightCandidate, FireTurret)
+    s32 cameraAnchor;       // 0x61C: the object the camera's target controller is anchored on while it is switched on (HandleTurretActivation)
     SwitchedCollider* target; // 0x620: the object this collider stands for
     Agent* agent;           // 0x624: the agent found for it
-    s32 pressArmed;         // 0x628: set by message 0x15E of its agent's state player, cleared by 0x15F (HandlePlayerLinkedColliderNotification), as the other switched colliders' flag [inference: no reader in C]
+    s32 pressArmed;         // 0x628: set by message 0x15E of its agent's state player, cleared by 0x15F (HandleTurretNotification), as the other switched colliders' flag [inference: no reader in C]
     u8 pad62C[0x630 - 0x62C];
-    s32 useOwnRotation;     // 0x630: nonzero, the camera takes its rotation when it is switched on (HandlePlayerLinkedColliderActivation)
+    s32 useOwnRotation;     // 0x630: nonzero, the camera takes its rotation when it is switched on (HandleTurretActivation)
     s32 lookFromKeptObject; // 0x634: nonzero, the camera looks from the kept object (DeactivateTargetCameraController)
     s32 linkedCount;        // 0x638: how many linked objects there are
     BaseObject** linkedObjects; // 0x63C: the objects the ids resolve to
@@ -1395,7 +1407,7 @@ typedef char check_BombRooster[sizeof(BombRooster) == 0xC30 ? 1 : -1];
 typedef char check_MzRubyBoss[sizeof(MzRubyBoss) == 0xCA0 ? 1 : -1];
 typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
 typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
-typedef char check_PlayerLinkedCollider[sizeof(PlayerLinkedCollider) == 0x660 ? 1 : -1];
+typedef char check_Turret[sizeof(Turret) == 0x660 ? 1 : -1];
 typedef char check_Vault[sizeof(Vault) == 0x800 ? 1 : -1];
 typedef char check_SwampSkiff[sizeof(SwampSkiff) == 0x6C0 ? 1 : -1];
 typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];

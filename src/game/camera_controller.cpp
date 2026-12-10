@@ -59,8 +59,8 @@
 // The modes of the target camera controller, the value on top of its stack (PeekStackValue).
 enum TargetCameraMode {
     TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms
-    TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view; the zoom keeps the kept object in view
-    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider within its ranges, zoom as mode 1
+    TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view, Up by the Turrets option; the zoom keeps the kept object in view (a turret's camera mode at set-up)
+    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider (a turret) within its ranges, Up by the Turrets option, zoom as mode 1
     TARGET_CAMERA_MODE_LOOK_AT = 3,     // look at g_cameraLookAtObject, zoom to g_cameraLookAtZoomFraction
     TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of a held item's arc speaker
 };
@@ -484,7 +484,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         ease = 0.0f;
         Vec4 pt;
         pt = GetCameraControllerTargetPoint(self);
-        PlayerLinkedCollider* coll = (PlayerLinkedCollider*)GetActiveSwitchedCollider();
+        Turret* coll = (Turret*)GetActiveSwitchedCollider();
         Mat3 basis;
         Vec4 dir;
         if (coll->lookFromKeptObject != 0) {

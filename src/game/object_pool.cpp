@@ -68,7 +68,7 @@
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for
 #define OBJECT_POOL_MAX_REACH 20000.0f      // the default upper clamp of a shot's reach
-#define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds a launched child group lives by default
+#define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds after which a launched child group blows at the latest, by default
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
 #define PANDA_KING_MESSAGE_HIT 6            // SlotMessage::kind of the hit message (where, which way) [inference]
 
@@ -647,7 +647,7 @@ struct ReleasedObject {
     u8 pad1E0[0x224 - 0x1E0];
     LinkRecord* linkRecord;        // 0x224: PlacedObject::linkRecord
     u8 pad228[0x554 - 0x228];
-    f32 expiryTime;                 // 0x554: the game time at which the released object expires
+    f32 blastTime;                  // 0x554: ChildGroupObject::blastTime, the game time at which a launched child group blows at the latest
     u8 pad558[0x690 - 0x558];
     f32 speed;                      // 0x690
     u8 pad694[0x6E4 - 0x694];
@@ -792,9 +792,9 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             obj->desc->setSpin(obj, &pool->launch.spin);
         }
     }
-    // A child group gets its lifetime
+    // A child group blows at the latest after its lifetime (its blast time; UpdateChildGroupObject)
     if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, CLASS_CHILD_GROUP_OBJECT)) {
-        obj->expiryTime = g_gameTime + pool->launch.lifetime;
+        obj->blastTime = g_gameTime + pool->launch.lifetime;
     }
     // A contact-list object heads for the target point, or, homing, for the target's frame
     if (IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {

@@ -198,7 +198,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         ease = 0.0f;
         Vec4 pt;
         pt = GetCameraControllerTargetPoint(self);
-        PlayerLinkedCollider* coll = (PlayerLinkedCollider*)GetActiveSwitchedCollider();
+        Turret* coll = (Turret*)GetActiveSwitchedCollider();
         Mat3 basis;
         Vec4 dir;
         if (coll->lookFromKeptObject != 0) {

@@ -50,9 +50,10 @@ void StartPathFollower(PathFollower* self)
     default:
         break;
     }
-    // Its partner, the object of id 7 in the world, which it can reach within 200
+    // Its partner, the object of id OBJECT_ID_PARTNER in its nearest group level, which it can
+    // reach within 200
     {
-        void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, 7, self);
+        void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, OBJECT_ID_PARTNER, self);
         if (partner != 0) {
             self->data.pickupReachRadius = 200.0f;
             self->partner = (Agent*)partner;

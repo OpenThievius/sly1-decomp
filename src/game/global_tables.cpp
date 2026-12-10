@@ -137,7 +137,7 @@ extern const ClassDescriptor<28> g_railClass;
 extern const ClassDescriptor<28> g_listedKeepObjectClass;
 extern const ClassDescriptor<28> g_oscillatorClass;
 extern const ClassDescriptor<88> g_tintBlendColliderClass;
-extern const ClassDescriptor<84> g_playerLinkedColliderClass;
+extern const ClassDescriptor<84> g_turretClass;
 extern const ClassDescriptor<100> g_seekingAgentClass;
 extern const ClassDescriptor<84> g_swampSkiffClass;
 extern const ClassDescriptor<100> g_piranhaAgentClass;
@@ -377,7 +377,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_mzRubyBossClass,
     &g_tintBlendColliderClass,
     &g_walkerColliderClass,
-    &g_playerLinkedColliderClass,
+    &g_turretClass,
     &g_vaultClass,
     &g_swampSkiffClass,
     &g_pathFollowerClass,

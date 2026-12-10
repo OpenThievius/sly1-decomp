@@ -41508,7 +41508,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1987448",
-      "demangled_name": "InitPlayerLinkedCollider"
+      "demangled_name": "InitTurret"
      }
     },
     {
@@ -41518,7 +41518,7 @@
      "address": "128",
      "metadata": {
       "virtual_address": "1987576",
-      "demangled_name": "AddPlayerLinkedColliderId"
+      "demangled_name": "AddTurretLinkedId"
      }
     },
     {
@@ -41528,7 +41528,7 @@
      "address": "176",
      "metadata": {
       "virtual_address": "1987624",
-      "demangled_name": "StartPlayerLinkedCollider"
+      "demangled_name": "StartTurret"
      }
     },
     {
@@ -41538,7 +41538,7 @@
      "address": "600",
      "metadata": {
       "virtual_address": "1988048",
-      "demangled_name": "UpdatePlayerLinkedCollider"
+      "demangled_name": "UpdateTurret"
      }
     },
     {
@@ -41548,7 +41548,7 @@
      "address": "808",
      "metadata": {
       "virtual_address": "1988256",
-      "demangled_name": "ControlPlayerLinkedCollider"
+      "demangled_name": "ControlTurret"
      }
     },
     {
@@ -41558,7 +41558,7 @@
      "address": "984",
      "metadata": {
       "virtual_address": "1988432",
-      "demangled_name": "HandlePlayerLinkedColliderActivation"
+      "demangled_name": "HandleTurretActivation"
      }
     },
     {
@@ -41568,7 +41568,7 @@
      "address": "1296",
      "metadata": {
       "virtual_address": "1988744",
-      "demangled_name": "IsPlayerLinkedColliderCandidate"
+      "demangled_name": "IsTurretSightCandidate"
      }
     },
     {
@@ -41578,7 +41578,7 @@
      "address": "1472",
      "metadata": {
       "virtual_address": "1988920",
-      "demangled_name": "ChoosePlayerLinkedColliderTarget"
+      "demangled_name": "AimTurret"
      }
     },
     {
@@ -41588,7 +41588,7 @@
      "address": "2304",
      "metadata": {
       "virtual_address": "1989752",
-      "demangled_name": "AdvancePlayerLinkedColliderWalker"
+      "demangled_name": "FireTurret"
      }
     },
     {
@@ -41598,7 +41598,7 @@
      "address": "2416",
      "metadata": {
       "virtual_address": "1989864",
-      "demangled_name": "HandlePlayerLinkedColliderNotification"
+      "demangled_name": "HandleTurretNotification"
      }
     },
     {
@@ -41608,7 +41608,7 @@
      "address": "2608",
      "metadata": {
       "virtual_address": "1990056",
-      "demangled_name": "TestPlayerLinkedColliderMayContact"
+      "demangled_name": "TestTurretMayContact"
      }
     },
     {
@@ -41618,7 +41618,7 @@
      "address": "2704",
      "metadata": {
       "virtual_address": "1990152",
-      "demangled_name": "StartPlayerLinkedColliderEffect"
+      "demangled_name": "StartTurretEffect"
      }
     },
     {
@@ -41628,7 +41628,7 @@
      "address": "2776",
      "metadata": {
       "virtual_address": "1990224",
-      "demangled_name": "GetPlayerLinkedColliderInteractFlags"
+      "demangled_name": "GetTurretInteractFlags"
      }
     },
     {
@@ -41638,7 +41638,7 @@
      "address": "2792",
      "metadata": {
       "virtual_address": "1990240",
-      "demangled_name": "GetPlayerLinkedColliderTarget"
+      "demangled_name": "GetTurretTarget"
      }
     },
     {

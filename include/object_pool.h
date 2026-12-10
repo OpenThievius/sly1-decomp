@@ -99,7 +99,7 @@ struct ObjectPoolLaunch {
     Vec4 velocity;                  // 0x50: the shot's velocity, preset or aimed (LaunchChosenPoolObject)
     Vec4 spin;                      // 0x60: the shot's spin when spinRange gives none
     ValueRange spinRange;           // 0x70: the size of a random spin, when its upper end is above 0
-    f32 lifetime;                   // 0x78: the time a shot of class 0x3B lives (5 s by default)
+    f32 lifetime;                   // 0x78: the time after which a shot of class 0x3B blows at the latest (its blastTime; 5 s by default)
     u8 pad7C[0x80 - 0x7C];
 };
 

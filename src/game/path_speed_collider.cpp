@@ -101,10 +101,10 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
     s32 key;
     UpdateMaskedCollider(self, dt);
     if (self->curveTable != 0) {
-        // The player, or the object the player's collider stands for.
+        // The active switched collider, or for a turret the object it stands for.
         target = (SwitchedCollider*)GetActiveSwitchedCollider();
-        if (IsObjectOfKind(target, CLASS_PLAYER_LINKED_COLLIDER) != 0) {
-            target = ((PlayerLinkedCollider*)target)->target;
+        if (IsObjectOfKind(target, CLASS_TURRET) != 0) {
+            target = ((Turret*)target)->target;
         }
         // Advance the level, kept between 0 and the limit.
         f32 level = self->level + dt * self->levelRate;

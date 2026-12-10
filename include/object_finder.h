@@ -25,6 +25,11 @@ enum ObjectSearchFlags {
     OBJECT_SEARCH_TRUE_COUNT = 0x200    // return the true count, not capped at max
 };
 
+// The id level data gives the object a turret (class 0x16) stands for and a path follower's partner
+// (class 0x19), both found in the asker's nearest group level (StartTurret, StartPathFollower). The
+// same value as CLASS_PLAYER, but an object id: the finders compare BaseObject::id.
+#define OBJECT_ID_PARTNER 7
+
 s32 GatherObjectsByMode(World* world, s32 flags, s32 id, void* scope, s32 max, void* found);
 BaseObject* FindFirstObjectById(World* world, s32 flags, s32 id, void* scope);
 BaseObject* FindFirstObjectByIdMode4(World* world, s32 id, void* scope);

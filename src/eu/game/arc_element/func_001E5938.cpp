@@ -8,7 +8,7 @@
 // Each control step while an object of the pool is chosen: casts the ray through the sight's
 // crosshair, aims the pool at the first collider it hits (or at the ray's far end), colors the
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
-void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
+void AimTurret(Turret* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
         ObjectPool* pool = self->pool;
@@ -35,7 +35,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
         // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
-        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &colliderCount, &colliders);
+        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
         Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, (ColliderSpan*)&hit);
         if (found != 0 && found->id != 1) {
             target->frameObject = found;
