@@ -27,7 +27,10 @@ own file.
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
 so the rest of each file is still checked: the minimum and maximum operators (`a <? b`,
 `a >? b`, and `a >?= b`), and named return values (`T F(args) return r { ... }`, which retail's matrix
-functions need, docs/TOOLCHAIN.md), listed in the report as changes a port must make. config/modern_baseline.tsv records each file's port errors; `--check`
+functions need, docs/TOOLCHAIN.md), listed in the report as changes a port must make. The report
+also lists the functions a file defines `inline` and other units call (retail has g++ 2.95 write
+them out after the file's static initializer); a syntax-only compile cannot see that standard C++
+needs their definition in every unit that uses them. config/modern_baseline.tsv records each file's port errors; `--check`
 fails when a file has more than its baseline, so a change cannot add new ones. Needs `clang`
 (or $CLANG); without it, `--check` says so and passes.
 """
@@ -156,6 +159,49 @@ def standard_returns(text):
     return NAMED_RETURN.sub(sub, text), found
 
 
+# A function defined `inline` at the top level of a source file: `inline T F(` or `inline T C::F(`.
+FILE_INLINE = re.compile(r"^inline\b[^;{(]*?\b(?:(?P<cls>\w+)::)?(?P<name>\w+)\s*\(", re.M)
+DEFINE = re.compile(r"^#define\s+(\w+)\s+(\w+)\s*$", re.M)
+
+
+def unit_of(rel):
+    """The unit a file of src/ is compiled in: a version's own definitions
+    (src/<version>/<dir>/<file>/) join their shared file's unit; anything else is its own."""
+    parts = rel.parts
+    if len(parts) > 3 and parts[0] == "eu" and parts[1] != "only":
+        return "/".join(parts[1:-1])
+    return rel.with_suffix("").as_posix()
+
+
+def shared_inlines():
+    """[(path, line, name)] of the functions a file of src/ defines `inline` at its top level that
+    another unit calls: a member of a class a header of include/ declares, or a function another
+    unit names (by its readable or its address name, include/names.h)."""
+    src = ROOT / "src"
+    texts = {p.relative_to(src): p.read_text(errors="replace")
+             for p in src.rglob("*") if p.suffix in (".c", ".cpp")}
+    headers = [p.read_text(errors="replace") for p in (ROOT / "include").rglob("*.h")
+               if p.name != "names.h" and p.parent.name != "functions"]
+    alias = {}
+    for readable, address in DEFINE.findall((ROOT / "include" / "names.h").read_text()):
+        alias[readable], alias[address] = address, readable
+    found = []
+    for rel, text in sorted(texts.items()):
+        unit = unit_of(rel)
+        for m in FILE_INLINE.finditer(text):
+            cls, name = m.group("cls"), m.group("name")
+            if cls:
+                declared = re.compile(r"\b(?:struct|class)\s+%s\b" % cls)
+                used = any(declared.search(h) for h in headers)
+            else:
+                word = re.compile(r"\b(?:%s)\b" % "|".join(filter(None, (name, alias.get(name)))))
+                used = any(unit_of(r) != unit and word.search(t) for r, t in texts.items())
+            if used:
+                found.append(("src/" + rel.as_posix(), text.count("\n", 0, m.start()) + 1,
+                              "%s::%s" % (cls, name) if cls else name))
+    return found
+
+
 def mirror(tmp):
     named = []
     for d in ("include", "src"):
@@ -241,6 +287,9 @@ def main(argv=None):
           % (kinds["port"], len(counts), kinds["ps2"], kinds["toolchain"]))
     print("%d g++ named return values, rewritten for the check; a port rewrites them: %s"
           % (len(run.named), ", ".join("%s:%d" % (f, l) for f, l, _ in run.named)))
+    inlines = shared_inlines()
+    print("%d inline functions other units call; a port drops their `inline`: %s"
+          % (len(inlines), ", ".join("%s:%d" % (f, l) for f, l, _ in inlines)))
     if args.baseline:
         write_baseline(counts)
         print("wrote %s" % BASELINE.relative_to(ROOT))
