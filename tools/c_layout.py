@@ -197,13 +197,16 @@ class VersionFlow(Flow):
         return [row for row in super().hand_written() if self.linked(row[1])]
 
     def deps(self, src):
-        """The version's own definitions in src's unit, names.tsv, and a list of those
-        definitions that changes when one is added or removed (a removed one leaves no file
-        newer than the object)."""
+        """The version's own definitions in src's unit, the tables the unit is made from (names.tsv,
+        map.tsv, and the primary's functions.tsv and generated.tsv, which say what the version
+        lacks: tools/version_units.py), and a list of those definitions that changes when one is
+        added or removed (a removed one leaves no file newer than the object)."""
         own = sorted(str(p.relative_to(ROOT)) for p in self.own.get(src, {}).values())
         stamp = self.out / "units" / (str(src.relative_to(ROOT)) + ".own")
         write_if_changed(stamp, "".join(p + "\n" for p in own))
-        return [ROOT / p for p in own] + [layout_tables.LAYOUT / "names.tsv", stamp]
+        primary = layout_tables.layout_dir(versions.primary())
+        return [ROOT / p for p in own] + [layout_tables.LAYOUT / "names.tsv", layout_tables.LAYOUT / "map.tsv",
+                                          primary / "functions.tsv", primary / "generated.tsv", stamp]
 
     def compile(self, src, obj, **kw):
         """Compile the version's unit for a shared file: the file itself where the version has
