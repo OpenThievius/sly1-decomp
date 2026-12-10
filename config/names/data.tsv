@@ -1655,7 +1655,7 @@ D_00274F18	g_pathSpeedEaseRate	times dt gives the blend factor of pathSpeedEased
 D_00274F1C	g_pathTurnThreshold	0.4: ControlPlayerOnPath compares the stick turn f2418 with it (and its negative) before changing direction
 D_00274F20	g_pathPlaceStep	10: distance between the points PlaceOnPathAt samples, multiplied by (i+1) or -i
 D_00274F28	g_pathVelocityRamp	RampProfile ControlPlayerOnPath uses in ApproachPointWithRamp on v2400
-D_00274F38	g_powerUpRewards	the vault rewards each power-up needs, any of them (Dive 0x12, Roll 0x404, Slow 0x1008, Mine, Fast, Decoy, Stun): UpdatePowerUps and FindNextUsablePowerUp test them against GetUsableVaultRewards
+D_00274F38	g_powerUpRewards	the vault rewards each power-up needs, any of them (Dive 0x12, Roll 0x404, Slow 0x1008, Mine, Fast, Decoy, Stun), and an eighth word of 0 that no power-up reads: UpdatePowerUps and FindNextUsablePowerUp test them against GetUsableVaultRewards
 D_00274F58	g_powerUpLabels	the seven labels SelectPowerUp shows under Triangle ("Dive" ... "Stun")
 D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): SelectPowerUp sets it, UpdatePowerUps steps and runs it
 D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to ApproachValueWithRamp to ease the Fast power-up's speed-up (Player::speedUpAmount) back to 0
