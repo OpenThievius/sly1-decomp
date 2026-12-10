@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Conditional moves (jump.c)
 
 What turns a lone `if (c) x = k;` into branch-free code, read from jump.c, optabs.c and

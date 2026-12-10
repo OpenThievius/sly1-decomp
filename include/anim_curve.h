@@ -141,7 +141,7 @@ struct ValueBlendWeightCurve : AngleBlendWeightCurve {
 // (its slot 44); slot 1 reads the curve; slot 2 gives the key times. The order is the weight
 // curves' (WeightCurveEval): retail's callers set $f12 and $f13 before $a3 (ReadAxisPositionCurve),
 // and $f12 or $f13 before the mode's $a2 where nothing else orders them (RefineNearestAnimationPathTime,
-// HandleAgentNotification; docs/TOOLCHAIN.md, "A prototype's parameter order").
+// HandleAgentNotification; matching/docs/toolchain/alias-classes.md, "A prototype's parameter order").
 typedef void (*PositionCurveEval)(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope);
 typedef void (*PositionCurveRead)(PositionCurve* self, BufferedStream* stream);
 typedef void (*PositionCurveTimes)(PositionCurve* self, s32* outCount, f32** outTimes);

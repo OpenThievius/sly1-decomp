@@ -5,7 +5,7 @@
 The EE assembler pads a short loop for the R5900's short-loop erratum: when fewer than five
 instructions lie between a backward branch's target label and the branch, with no other branch
 or jump among them, it puts nops before the branch until there are five (docs/TOOLCHAIN.md, "The
-assembler matters"); some loops it leaves alone (one holding an FPU operation such as `neg.s`).
+pipeline"); some loops it leaves alone (one holding an FPU operation such as `neg.s`).
 Retail never has more than that: no loop of five instructions or more has two nops or more
 before its branch, and no short loop has more than its count needs (2026-11-08, every backward
 branch of SCUS_971.98's .text with no other branch or jump in its loop).

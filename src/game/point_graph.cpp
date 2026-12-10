@@ -1270,7 +1270,7 @@ static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, s, sizeof(M
 // its end tested against the graph, and the furthest point reached kept (a whole step ends the
 // search). The step becomes the way to that point, divided by the scale.
 // The scale is made a vector where the turned matrix is scaled and again for the division after
-// the loop (Vu0::ScalarMovedReg and Vu0::ScalarMoved, this function's own under AGENTS.md's named
+// the loop (Vu0::ScalarMovedReg and Vu0::ScalarMoved, this function's own under matching/AGENTS.md's named
 // exception).
 void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* step)
 {

@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # CSE
 
 ### The same walk twice: Vec values keep the second bound's copy (func_00191C78)
@@ -714,7 +714,7 @@ Matched (2026-11-12): the returning body written as a chain whose branches all r
 (`if (key >= 8) return 1; else if (key >= 6) return ...; else return 1;`) followed by the
 compiled-out assertion of a not-reached check, `ASSERT(0);` (include/debug_assert.h, an empty
 `do { } while (0)`), is EXACT on US and PAL: case 2 above, at a site where an assertion
-plausibly stood. AGENTS.md allows the macro only under those conditions. The same notes
+plausibly stood. matching/AGENTS.md allows the macro only under those conditions. The same notes
 before the tag test, or at the top of the returning body, do not match.
 
 ### A default set in the else arm, not in the walk's test: reorg's stolen slot (func_001CD870)
@@ -1269,7 +1269,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
   move, `qmtc2`, `sq` or a 128-bit MMI operand found only this function's 0x112F90 (the other
   hits are false, the register redefined by a call or across a branch), and of ScaleMatrix's
   five calls only 0x112FA4 loads its weight so; the others use mfc1. A helper must recur
-  across retail's functions, so this one is a named exception in AGENTS.md, allowed by the
+  across retail's functions, so this one is a named exception in matching/AGENTS.md, allowed by the
   maintainer for func_00112C38 alone on 2026-11-12.
 
 ### A case that seems to store the compare's register: reorg's redundant constant (func_001E8A50)
@@ -1351,9 +1351,9 @@ byte first), with no extension after the OR. As `s16`, two things go wrong:
   combination is never split) and the order stays.
 - `s32 hi = (s8)p[1]; ... lo | (hi << 8)` keeps the order but loads with `lb` and shifts by 8.
 
-Twenty-two definition forms were tried. Until a form of the definition gives the low byte first as
-`s16`, func_001E4C48 stays in matching/nonmatching/: its EXACT form is the one above with the `s16`
-declaration (branch w13-1E4C48, commits 41a198d1 and 34c7e29b).
+Twenty-two definition forms were tried. ReadMeshTables matched later with the `s32` declaration
+(commit 8489d90a): each link is set through a static inline function that takes the index as a
+parameter (`SetLink`, src/game/on_off_object.cpp).
 
 ### A vector local declared, then assigned: which copy cse2 makes canonical (func_001ED738, matched 2026-12-07)
 

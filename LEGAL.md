@@ -2,10 +2,10 @@
 
 ## What the project is
 
-The goal is a **matching decompilation** of the PS2 game *Sly Cooper and the
-Thievius Raccoonus*. Source code is rebuilt until it gives back the retail boot
-executable byte for byte. The NTSC-U disc's `SCUS_971.98` came first; the PAL
-disc's `SCES_509.17` followed.
+This is a **decompilation** of the PS2 game *Sly Cooper and the Thievius
+Raccoonus* into C++ source, for the NTSC-U release (`SCUS_971.98`) and the PAL
+release (`SCES_509.17`). With the original compiler, the source builds a
+working executable of each.
 
 ## License
 
@@ -13,9 +13,10 @@ All of the repository is dedicated to the public domain under **CC0 1.0
 Universal** ([LICENSE](LICENSE)). This includes:
 
 - the tools, tests and build files;
-- the configuration tables and the headers;
+- the configuration and layout tables and the headers;
 - the documentation;
-- the decompiled source in `src/`.
+- the decompiled source in `src/`, including the hand-written assembly and VU
+  microprograms that replace retail's.
 
 Every source file begins with the line `SPDX-License-Identifier: CC0-1.0`.
 
@@ -25,9 +26,9 @@ decompiled source reconstructs how that program behaves. The contributors give
 up their own rights in that work. They grant no right at all to the original
 game, its code or its assets.
 
-`config/` holds facts about the retail executables. These are addresses,
-sizes, the layout of sections, checksums, and the names the project chose. No
-game code is in those tables.
+`config/`, `layout/` and `matching/config/` hold facts about the retail
+executables. These are addresses, sizes, the layout of sections, checksums,
+and the names the project chose. No game code is in those tables.
 
 ## Our own work only
 
@@ -56,8 +57,8 @@ None of the following may be committed, even for a moment on a branch:
 - Sony SDK source, samples or headers, or a recreation of them;
 - leaked or NDA material.
 
-CI runs `tests/check_repository.py` on every push to `master` and every pull request against it. It
-calls `tools/proprietary.py`, which refuses:
+CI runs `tests/check_repository.py` on every push to `master` and every pull
+request against it. It calls `tools/proprietary.py`, which refuses:
 
 - binaries, disc images and archives;
 - game data folders;
@@ -80,9 +81,11 @@ When a function resembles SDK sample code, work it out from the assembly.
 
 ## What this means in practice
 
-A game only builds for someone who already owns the disc and supplies it on
-their own machine. A clone holds tools and, as work goes on, source code. It
-never holds assets or the retail executables.
+A clone holds tools and source code. It never holds assets or the retail
+executables. Building the game needs a compiler each contributor supplies, and
+playing it needs the game's data from a disc the player owns. The matching
+build ([matching/README.md](matching/README.md)) reads the retail executable
+from that disc too, on the contributor's own machine.
 
 *Sly Cooper* is a trademark of Sony Interactive Entertainment. This fan
 project is unofficial. Neither Sucker Punch Productions nor Sony Interactive

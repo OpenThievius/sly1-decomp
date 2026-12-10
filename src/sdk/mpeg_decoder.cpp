@@ -669,7 +669,7 @@ void AllocatePictureBuffers(MpegHandle* handle)
     // (matching/docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). Eight passes,
     // an independent re-decompilation and a sweep of 2,247 build settings found no other
     // form; what the original's statement was is not known. Allowed for this one function
-    // (AGENTS.md's named exceptions).
+    // (matching/AGENTS.md's named exceptions).
     if ((u32)p3 & (w & 15))
         handle->pictureWidth = 0;
     handle->pictureWidth = w;

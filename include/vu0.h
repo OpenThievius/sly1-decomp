@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The VU0 macro-mode sequences the game's C used through inline-assembly helpers. Written for
-// this project from retail's code (docs/TOOLCHAIN.md, "The VU0 helpers").
+// this project from retail's code (matching/docs/toolchain/vu0-helpers.md).
 //
 // The game's compiler keeps a 128-bit value in a VU0 register itself: the constraint `j` names
 // the class $vf1..$vfN (-mvu0-use-vf0-vfN, config/cflags.tsv), and the compiler loads and stores
@@ -28,7 +28,7 @@
 //   the GPR qmtc2 takes, which an f32 operand does not give (the compiler loads it into an FPR
 //   and moves it with mfc1); a float computed in an FPR goes in with FromFloat. The word is the
 //   operand itself, which reload loads for the qmtc2: into the register of an address that dies
-//   there (lw s0,0(s0)), or a reload register (docs/TOOLCHAIN.md, "Reloads and stores").
+//   there (lw s0,0(s0)), or a reload register (matching/docs/toolchain/reloads-and-stores.md).
 // - A value retail handles in GPRs (a vector moved there with qmfc2 or lq, floats with mfc1, the
 //   MMI pextlw, pextuw, pcpyld, pcpyud, prot3w, then sq or qmtc2) goes in and out as "r": the
 //   compiler makes the moves and the stores, and the helper holds only the MMI instructions
@@ -171,12 +171,12 @@ struct Vu0 {
     // (MEM_SCALAR_P) at a fixed address, which a structure member's load through a pointer
     // never waits for (alias.c, fixed_scalar_and_varying_struct_p); a 16-byte local of the
     // helper's (an aggregate) or a store through a u128 pointer (no flag) holds such loads
-    // behind it, which retail's schedules never do (docs/TOOLCHAIN.md, "The weight slot is a
+    // behind it, which retail's schedules never do (matching/docs/toolchain/alias-classes.md, "The weight slot is a
     // cast's copy"). The address is taken here, not through Q: Q returns a reference, which
     // leaves the slot's address in a pseudo of its own that CSE then keeps as the canonical
     // register for that frame address, and a later local given the freed slot (a block's Vec4
     // passed by address) is read through that pseudo across the calls in between, one saved
-    // register more than retail (StartNextQueueEntry; docs/TOOLCHAIN.md, "A weight slot's address
+    // register more than retail (StartNextQueueEntry; matching/docs/toolchain/cse.md, "A weight slot's address
     // must not outlive the statement").
     // Computes: FromFloat(f): x = f, the other lanes not defined. It is used as the scale operand of
     // the broadcast forms (MulX, MulAddX, MulXSum...), which read only its x. The 16-byte slot it is
@@ -222,7 +222,7 @@ struct Vu0 {
     // notes, which loop.c counts in the address's life: in a loop it moves the lui out
     // (80 x savings x life >= the loop's insns), global-alloc spills it, and reload rebuilds it
     // in a reload register of its own. By value the life is one insn and it stays
-    // (FindPlayerLedgeContact; docs/TOOLCHAIN.md, "Loops").
+    // (FindPlayerLedgeContact; matching/docs/toolchain/loops.md).
     // Computes: FromFloat(f) with f read from memory: x = f, the other lanes not defined.
     static u128 FromFloatAtCall(f32 f)
     {
@@ -443,7 +443,7 @@ struct Vu0 {
     // value (ScalarInGpr's operand would be loaded into an FPR and moved with mfc1), stored to
     // its slot as ScalarInGpr's is. MultiplyScriptValues scales a matrix by a float operand so
     // (lw v0, 4(s2); por a2, zero, v0; sq v0, 0x50(sp)).
-    // Used by MultiplyScriptValues only, under AGENTS.md's named exception
+    // Used by MultiplyScriptValues only, under matching/AGENTS.md's named exception
     // (maintainer, 2026-11-12): the sequence occurs at that one site in retail
     // (matching/docs/toolchain/cse.md), so it does not meet the rule that a helper recurs. No other
     // function may use it.
@@ -463,7 +463,7 @@ struct Vu0 {
     // asm with a float operand it may trap for loop.c (may_trap_p), so written after a call in
     // a loop it stays there, and gcse shares it between two uses of the same float
     // (matching/docs/toolchain/loops.md, "An asm kept in its loop").
-    // Used by FitStepToPointGraph only, under AGENTS.md's named exception
+    // Used by FitStepToPointGraph only, under matching/AGENTS.md's named exception
     // (the lead's decision of 2026-11-13 under the maintainer's delegation): of the eleven
     // functions whose retail code stores a float moved to a GPR with sq, it alone has the mfc1
     // once and a move per use (the others have ScalarInGpr's mfc1 at the use), so the helper
@@ -500,7 +500,7 @@ struct Vu0 {
     // a + b * s.x: vadda.xyzw ACC, a, vf0; vmaddx.xyzw. The inputs are listed a, s, b: the
     // local allocator ties the result to the first input that dies there, and retail gives it
     // the weight's register where a lives on and b is loaded for the sum (CollectMeshHits's three,
-    // docs/TOOLCHAIN.md, "MulAddX lists its weight before b"). Every matched function builds
+    // matching/docs/toolchain/alias-classes.md, "MulAddX lists its weight before b"). Every matched function builds
     // the same with either order.
     // Computes: a + b*s.x. The sequence adds vf0 = (0, 0, 0, 1) to a, so the lanes are (a.x + b.x*s.x,
     // a.y + b.y*s.x, a.z + b.z*s.x, a.w + 1 + b.w*s.x); callers use xyz. Scale s.x broadcast.
@@ -533,7 +533,7 @@ struct Vu0 {
     // and the loads of a and b need not wait behind the slot stores before them. The asm's
     // operands keep MulAddX2's order (a, b, s, c, t). ApplyPoseSourcePosition's spring step,
     // pos + dt v + (dt dt / 2) c, loads pos before dt's slot store and v after it, as retail
-    // (ApplyPoseSourcePosition; docs/TOOLCHAIN.md, "A weight listed before its vector").
+    // (ApplyPoseSourcePosition; matching/docs/toolchain/alias-classes.md, "A weight listed before its vector").
     // Computes: MulAddX2(a, b, s, c, t) = a + b*s.x + c*t.x (the same value; only the parameter order
     // differs). The lane rule is MulAddX2's: w has vf0's 1.0 added; callers use xyz.
     static u128 MulAddX2WeightFirst(u128 a, u128 s, u128 b, u128 t, u128 c)
@@ -549,7 +549,7 @@ struct Vu0 {
     // retail so far, SimulateChain. Each weight is listed before its vector, as the sum reads
     // (a + s b + t c + u d): an inline call emits its arguments in parameter order, so a weight's
     // slot store comes before the next vector's load, which retail's schedule shows
-    // (docs/TOOLCHAIN.md, "A weight listed before its vector"). The asm's operands keep the order
+    // (matching/docs/toolchain/alias-classes.md, "A weight listed before its vector"). The asm's operands keep the order
     // a, b, s, c, t, d, u, which decides which input's register the result takes.
     // Computes: a + b*s.x + c*t.x + d*u.x (the parameters are listed weight before vector). As in
     // MulAddX, the w lane has vf0's 1.0 added; callers use xyz.
@@ -934,8 +934,8 @@ struct Vu0 {
     // same; but each inline call that takes or returns one copies it from pseudo to pseudo (movti),
     // copies CSE does not fold and only the register allocator removes. loop.c counts them, so a
     // loop over vectors in this form is as big to it as retail's were: big enough that it leaves
-    // the loop's constants and its index multiplication where they are (docs/TOOLCHAIN.md,
-    // "Loops"). In a condition a Vec temporary makes the front end compute the condition as a
+    // the loop's constants and its index multiplication where they are
+    // (matching/docs/toolchain/loops.md). In a condition a Vec temporary makes the front end compute the condition as a
     // value (the temporary's cleanup point) where retail branches on it: Distance keeps its Vecs
     // in an inline function of its own.
     // Computes nothing: a u128 in a struct. Every Vec function below is the u128 function of the same
@@ -1259,7 +1259,7 @@ struct Vu0 {
 
     // The set-up of the light test's microprograms (0x60 and 0x168), which CollectLightsForSphere
     // (CollectLightsForSphere) runs once per light group; no other function may use it
-    // (AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail writes
+    // (matching/AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail writes
     // $vi3 and $vi4 in that one function). One statement, as the original's was
     // (matching/docs/toolchain/vu0-helpers.md, "func_00185150's vi block was one non-volatile asm"):
     // ctc2.i waits for the group before to finish and gives the next group's first slot,
@@ -1281,7 +1281,7 @@ struct Vu0 {
 
     // The interface of the microprogram at 0x10, which FilterParticleVerticesVu0
     // (FilterParticleVerticesVu0) runs once per particle; no other function may use it
-    // (AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail starts this
+    // (matching/AGENTS.md's named exception, the maintainer's decision of 2026-11-12: retail starts this
     // microprogram in that one function, so its interface cannot recur). The microprogram
     // reads a matrix's rows in $vf31..$vf28, a scale in $vf27, two running bounds in $vf26 and
     // $vf25 and one particle's two vectors in $vf24 and $vf23; it leaves that particle's two
@@ -1373,7 +1373,7 @@ struct Vu0 {
     // loaded before it computed v, and the result takes v's register. Loaded first, the rows
     // come before a Scalar's slot store in the insn order, so sched1 does not have to keep them
     // behind it (they may alias it), and the store waits to the end of the block as retail's does
-    // (UpdateTargetCameraController's case 2; docs/TOOLCHAIN.md, "Memory dependences in sched1").
+    // (UpdateTargetCameraController's case 2; matching/docs/toolchain/alias-classes.md, "Memory dependences in sched1").
     // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w unchanged from v (the result is tied to v), as Rotate.
     static u128 RotateRowsTied(u128 r0, u128 r1, u128 r2, u128 v)
     {
@@ -1417,7 +1417,7 @@ template <class M> inline u128 Vu0::RotateTransposedMembers(const M& m, u128 v)
 
 // Vu0::Transpose, out of the class: g++ 2.95 takes a named return value only in a definition
 // at namespace scope (in the class body it is a parse error; on a member template cc1 never
-// finishes). docs/TOOLCHAIN.md, "A matrix returned by value".
+// finishes). matching/docs/toolchain/sched1.md, "A matrix returned by value".
 inline Vu0::Rows Vu0::Transpose(const Rows& m) return y
 {
     const u128* p = (const u128*)&m;

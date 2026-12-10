@@ -92,7 +92,7 @@ struct ScriptValue {
     // The 16-byte vector a tag 0x16 or 0x18 value points to (FindScriptObjectsInBox). Inlined on an
     // element past the first of an array, its `this` is a sum the inliner copies into a fresh
     // pseudo with no pointer flag, so a read through it is reloaded after a store
-    // (docs/TOOLCHAIN.md, "An inline method's this").
+    // (matching/docs/toolchain/alias-classes.md, "An inline method's this").
     Vec4* Vector() const { return (Vec4*)v; }
 
     ScriptValue();

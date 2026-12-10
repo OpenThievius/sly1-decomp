@@ -24,7 +24,7 @@ global-alloc: its printed order; a call crossed needs a saved register), and the
 Where the dump does not say why (a register free over the whole life but not chosen: a copy
 preference or the allocation order), it says so. The model is the dump's: local-alloc measures
 lifetimes its own way (one insn longer at each end), so a priority here is a guide, not the
-compiler's number (docs/TOOLCHAIN.md, "Constants in one very long block").
+compiler's number (matching/docs/toolchain/long-block-constants.md).
 """
 
 import argparse

@@ -1,10 +1,8 @@
 # The retail disc
 
-What the retail discs hold and where, measured by this project on both of
-them. It is the starting point for the asset research in OpenThievius: the
-formats themselves are documented from retail's own code as that code is
-decompiled, never from other projects or the prototype
-([PROTOTYPE.md](PROTOTYPE.md)).
+What the retail discs hold and where, measured by this project on both of them. It is the
+starting point for the asset research in OpenThievius. Every format here is documented from
+retail's own code, never from other projects or the prototype ([PROTOTYPE.md](PROTOTYPE.md)).
 
 ## The file system
 
@@ -35,9 +33,8 @@ VAG sound header.
   immediate.
 - **Data only.** Measured over the whole data area: no MIPS function returns
   (`jr $ra`) at a rate above chance, where the executable's `.text` has about
-  4,500 per MiB. Levels carry no code of their own, so there is no level or
-  shared code to decompile as there is in some other PS2 games: everything is
-  in the executable, and layout/<version>/layout.tsv covers all of it.
+  4,500 per MiB. Levels carry no code of their own: all the game's code is in the
+  executable.
 
 ## How the game finds its data
 
@@ -250,7 +247,6 @@ channels (0x10), each a curve whose s8 kind chooses its reader. Flag 0x20 marks 
 whose position moves the object itself: the loader keeps it apart from the others, and the
 characters' movement reads it.
 
-
 | Curve | Reader | Format |
 | --- | --- | --- |
 | Hermite | 0x11EFC8 | u16 count; per key time, f32 value, s8 never read, s8 mode (5 holds the value to the next key), f32 in and out slopes |
@@ -372,12 +368,11 @@ sound banks, 70 voices and 2,625 event and step sounds (525 per language). What 
 
 ## Next
 
-1. **The extractor,** written in OpenThievius from these readers and the sound banks'
-   layout. Every level field the executable reads has its role above where the code shows
-   one, and the sound banks are measured (2026-11-14); the rest are marked never read, not
-   shown, or by their shape. The roles of the sound banks' other fields, and how the driver
-   plays a tone and a sequence, would need the driver's code and stay open.
+1. **The extractor,** written in OpenThievius from these formats. Every level field the
+   executable reads has its role above where the code shows one; the rest are marked never read,
+   not shown, or described by their shape. The roles of the sound banks' other fields, and how
+   the driver plays a tone and a sequence, would need the driver's code and stay open.
 2. **What the data is in the game.** The event kinds and object classes are in
-   [OBJECTS.md](OBJECTS.md) (2026-11-14), each from the code that loads and runs it; left are
-   the roles the code does not show (described there by their mechanics), and PAL's
-   language-specific music and its voice index 5.
+   [OBJECTS.md](OBJECTS.md), each from the code that loads and runs it. Left: the roles the code
+   does not show (described there by their mechanics), PAL's language-specific music, and its
+   voice index 5.

@@ -1467,7 +1467,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 // is never read, so flow deletes it. No live form was found (matching/docs/toolchain/cse.md lists what
 // was tried: an inline's by-value parameter, a reference to a temporary, a record, one variable
 // recomputed), and the maintainer allowed these two dead stores for this function on
-// 2026-11-12 (AGENTS.md).
+// 2026-11-12 (matching/AGENTS.md).
 s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);

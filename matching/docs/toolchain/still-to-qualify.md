@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Still to qualify
 
 1. **SN build.** A function that compiles differently under the three SN
@@ -105,7 +105,7 @@
    `FLOAT_TO_BITS` and `BITS_TO_FLOAT` (our names), which src/libm uses for
    a float's bits, and the same for a double's words (`DOUBLE_TO_WORDS`,
    `WORDS_TO_DOUBLE`, `DOUBLE_HIGH`, `SET_DOUBLE_HIGH`), which func_00209010
-   needs; AGENTS.md allows `do { } while (0)` there and nowhere else. With
+   needs; matching/AGENTS.md allows `do { } while (0)` there and nowhere else. With
    them all 33 functions of the library match.
 
    **Its files** (2026-11-06). The library is 35 objects, proved whole in
@@ -128,15 +128,15 @@
 Record every result here: the function, the compiler, the flags, and whether
 it matched.
 
-Additional US checks on 2026-10-29: 80 small functions across
-`src/game/00104000.cpp`, `0011C000.cpp`, `00128000.cpp`, `00134000.cpp`, and
-`00140000.cpp` matched with SN GCC 2.95.3 and `-O2 -G0 -fno-exceptions`.
+Additional US checks on 2026-10-29: 80 small functions across the source files
+then cut as the 16 KiB windows at 0x104000, 0x11C000, 0x128000, 0x134000 and
+0x140000 matched with SN GCC 2.95.3 and `-O2 -G0 -fno-exceptions`.
 The full US build, linked with GNU binutils using `-march=r5900 -mabi=eabi`,
 printed `MATCH: matching/build/us/SCUS_971.98 sha1
 57dc305db57932ad3f1122966cdb695d2e62a47a with 1785 functions from C`.
 
-Twenty-two near misses from this wave are retained under `matching/nonmatching/` with
-the remaining differences recorded in each file. PAL version check reported
+Twenty-two near misses from this wave were kept under `matching/nonmatching/` (all
+matched since), each with its remaining differences. PAL version check reported
 27 absent, 42 differs, 7 error, 1709 match; 79 of the 80 functions in this
 wave match at their PAL counterparts, while `func_001365A0` differs there.
 Progress reported US 1785/4766 functions (13.38%) and PAL 1709/4791 (12.62%).
@@ -148,7 +148,7 @@ adds a NaN check and a call to `sqrtf` that retail never has. `-ffast-math` give
 `sqrt.s`, but its result lands in its input's register and the compiler schedules code around
 it, where retail never does either: retail's `sqrt.s` behaves as an inline-assembly helper,
 fixed in place, with an early-clobbered result. include/fpu.h is that helper, `Fpu::Sqrt`, the
-one inline assembly AGENTS.md allows; with it, under the files' own flags, the functions match
+one inline assembly matching/AGENTS.md allows; with it, under the files' own flags, the functions match
 (func_001EDDB0 first).
 
 **The toolchain's runtime is C (2026-11-06).** Retail's 64-bit divide and remainder helpers
@@ -168,7 +168,7 @@ the stub of func_001FE4C8 moves and cc1 fails on func_001FE6A8. Without the Linu
 files stay assembly in the build, as the math library's do. The
 divide helpers multiply with one `multu`, read from lo and hi, which no C product gives (GCC
 multiplies twice or splits a 64-bit product): include/mul_wide.h is that helper, the second
-inline assembly AGENTS.md allows. As with libc and libm, nothing is taken from the archive but
+inline assembly matching/AGENTS.md allows. As with libc and libm, nothing is taken from the archive but
 the kind of its source; the C is written from retail's code.
 
 **The runtime's files (2026-11-06).** From 0x1FAE38 to 0x1FFFD0 the runtime is proved file by file

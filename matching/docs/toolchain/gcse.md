@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # GCSE
 
 What GCC 2.95's gcse.c does with a load, read from its source and `-dG` dumps (2026-11-08,

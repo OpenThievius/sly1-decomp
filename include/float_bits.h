@@ -2,7 +2,7 @@
 // A float's bits as an integer, a double's two words, and back, and a float's fields as bits, for
 // the math library (src/libm/). Written for this project. Retail's math library did this through macros of
 // this do/while(0) form: GCC 2.9-ee takes each one for a loop, which puts the next label on
-// an 8-byte boundary and orders the function's entry as retail has it (docs/TOOLCHAIN.md).
+// an 8-byte boundary and orders the function's entry as retail has it (matching/docs/toolchain/still-to-qualify.md).
 // Only src/libm uses them.
 #ifndef FLOAT_BITS_H
 #define FLOAT_BITS_H

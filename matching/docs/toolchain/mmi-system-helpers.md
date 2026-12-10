@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # The MMI and system helpers
 
 The 37 `inline` functions whose special instructions are MMI or system ones, not VU0
@@ -16,7 +16,7 @@ shared helpers.
   LaunchContactListObject, SetRangeRecordPosition and SetRangeRecordDirection, InitPlayer,
   MatrixToAxisAngle.
 - **include/system.h** holds the system instructions, as static inline functions (C and C++
-  include it: the libraries have .c files), each one volatile asm, as AGENTS.md allows hardware
+  include it: the libraries have .c files), each one volatile asm, as matching/AGENTS.md allows hardware
   access to be: retail never schedules anything across them.
 
   | Helper | Sequence | Form | Users |

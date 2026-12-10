@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Shapes of large functions
 
 What retail's larger functions showed the night of 2026-11-07 (func_001C61E0,

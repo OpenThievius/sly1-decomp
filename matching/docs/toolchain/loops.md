@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Loops
 
 When retail's loop keeps its constants and multiplies its index each time round (`li 0xD0;
@@ -460,7 +460,7 @@ Read from cse.c (cse_end_of_basic_block, record_jump_cond, fold_rtx), loop.c (sc
 combine_movables), jump.c, flow.c and haifa-sched.c of GCC 2.95.3 with the `-dj -ds -dG -dL -dt
 -df -dS -dl` dumps (2026-11-12, w35; matching/nonmatching/func_00130C58.cpp). It answers the section
 above with a probe that is EXACT on US and PAL under the file's own flags. The probe is not
-plain C++ as AGENTS.md has it (two `do { } while (0)`), so it is a result about the compiler
+plain C++ as matching/AGENTS.md has it (two `do { } while (0)`), so it is a result about the compiler
 and not a match:
 
     case 3:

@@ -11,13 +11,13 @@ The rules below are ours, from the evidence in this game's bytes.
 
 The progress report's `matched_functions` and `matched_code` include the listed functions of
 kinds `handwritten` and `remnant`; the kind `inline` is C still to match (below).
-The README table and `matching/tools/progress.py` show the two apart:
+The progress table of matching/README.md and `matching/tools/progress.py` show the two apart:
 
-    3,183 exact C, 670 original assembly, of 4,770 functions
+    4,807 of 4,807 functions, 100.00% of code (4,541 exact C, 266 original assembly; 0 C with inline assembly to match)
 
 A function is exact C when `src/` defines it and the build links it and still prints `MATCH`
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
-`src/` defines a listed function, and `tests/test_tools.py` checks the table.
+`src/` defines a listed function, and `matching/tests/test_matching_tools.py` checks the table.
 
 A PAL function is original assembly when its US counterpart (`layout/eu/map.tsv`) is: the
 same source, built for the other region.
@@ -28,8 +28,8 @@ original-assembly functions as matched code. Its one row in each version is the 
 section (0x5550 bytes; US 0x211E10, PAL 0x2132D0): the VU microprograms, an executable section
 (flags `AX` in both executables' section headers) made by the VU assembler, since cc1plus
 cannot emit VU micro instructions. Its bytes still come from the disassembly. Decided by the
-maintainer on 2026-11-11; `tests/test_tools.py` checks that each row is a whole data unit with
-no C global inside it.
+maintainer on 2026-11-11; `matching/tests/test_matching_tools.py` checks that each row is a whole
+data unit with no C global inside it.
 
 **Changing what the report counts is a policy change and needs the maintainers' review.** The
 exact C count is kept visible so that nothing is hidden by it.
@@ -45,27 +45,30 @@ out.
 
 PAL's functions that US has count through their US counterpart. The game-code functions only PAL
 has (matching/docs/VERSIONS.md) have no counterpart, so the same rules run over PAL's own code
-(`matching/asm/eu/`) and write `matching/config/eu/original_asm.tsv` for them: on 2026-11-05, 7 remnants (stray
-stack increments and lone words, like US's) and 2 handwritten (`max.s`, `min.s`).
+(`matching/asm/eu/`) and write `matching/config/eu/original_asm.tsv` for them: today 6 remnants
+(stray stack increments and lone words, like US's; the 2 `handwritten` of 2026-11-05, `max.s`
+and `min.s`, are plain C since the rule for those changed, below).
 `matching/tools/version_src.py todo` leaves them out. The library functions only PAL has (a `-` row of
 `layout/eu/map.tsv`; `version_src.only_here` lists game code only) go through the same rules
 after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68 bytes after PAL's
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
-func_001F9638 and func_0020B208). Counts are of `layout/us/original_asm.tsv` as written on 2026-11-01.
+func_001F9638 and func_0020B208).
+
+The US table holds 266 functions today: 115 `handwritten` and 151 `remnant`.
 
 ### handwritten
 
 The function holds an instruction the compiler cannot emit, or other evidence says it was
-written as assembly:
+written as assembly. The rules, with the functions each holds today:
 
-- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 563 functions on 2026-11-01, 2 in the table today (the others are `inline`
-  below, leftovers since 2026-11-13: see "remnant", or matched in C since 2026-12-07: see "inline");
-- a 128-bit multimedia (MMI) instruction that no function matched in C contains: 40 at first, 19 in
-  the table today, all in the libraries (game code's last two, ComputeJetpackAnchor and
+- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 2 (563 on 2026-11-01; the
+  others became leftovers on 2026-11-13, see "remnant", or were matched in C, see "inline");
+- a 128-bit multimedia (MMI) instruction that no function matched in C contains: 19 (40 at
+  first), all in the libraries (game code's last two, ComputeJetpackAnchor and
   ConvertRgbToHsv, matched in C on 2026-12-07 over `Vu0::FromFloats`). `mult1`
   is not one: the compiler issues the second of two multiplies to the EE's second pipeline as
   `mult1` (the 64-bit product, func_001FE890 in src/sdk/multiply.c, and the pad library's slot
-  readers in src/sdk/00204000.cpp matched with it), so matching/tools/todo.py counts it among the
+  readers in src/sdk/pad.c matched with it), so matching/tools/todo.py counts it among the
   instructions the compiler emits, and the functions that held only it are code to match.
   The 19 left were examined on 2026-12-09 and are assembly on other evidence too. The 18
   motion-compensation routines of the MPEG library (src/sdk/mpeg_motion_compensation.cpp) each
@@ -75,26 +78,29 @@ written as assembly:
   constant from `.text` (0x20DED0). ResumeFromSavedContext (func_001FAC00) reloads every
   register from the frame at `$k0` with `lq` and returns with `eret`: an exception return no C
   function can be;
-- the disassembler's own "handwritten" mark: 103, among them the crt0 entry (func_00100008),
-  func_001000C0 at the start of game code and the library's kernel call stubs;
+- the disassembler's own "handwritten" mark: 86 (103 on 2026-11-01), among them the crt0 entry
+  (func_00100008), func_001000C0 at the start of game code and the library's kernel call stubs;
 - a kernel, cache or system-control instruction (`syscall`, `ei`, `di`, `eret`, `mfc0`, `mtc0`,
-  `cache`, `sync`), a paired-pipeline instruction (`multu1`, `mtsa`, ...) or `max.s`/`min.s`:
-  35. No function matched in C holds one, and neither compiler emits them from plain C;
-- stores and `nop`s before the stack frame is set up (`swc1`, `nop`, then `addiu $sp`): 5.
-  Neither compiler ever schedules a store before its prologue, and no function matched in C
-  does;
+  `cache`, `sync`) or a paired-pipeline instruction (`multu1`, `mtsa`, ...): 1 (35 on
+  2026-11-01). Neither compiler emits them from plain C; a function matched in C holds one only
+  through a helper of `include/` (include/system.h);
+- stores and `nop`s before the stack frame is set up (`swc1`, `nop`, then `addiu $sp`): none
+  today (5 on 2026-11-01). Neither compiler ever schedules a store before its prologue, and no
+  function matched in C does;
 - a function whose code is, word for word apart from its relocations, a member of the
   toolchain's `libc.a` that was assembled from a `.S` source: 6 (the library's block copy and
   fill routines). The member's `.mdebug` section names its source file; only whether it ends
-  in `.S` or `.c` is read, never its code, names or anything else (`sdk_assembly()`).
+  in `.S` or `.c` is read, never its code, names or anything else (`sdk_assembly()`);
+- a tail jump in game code, which the game's compiler never writes: 1 (func_001000B8).
 
 The evidence these rules count (kernel and system instructions such as `ei`, stores and nops
 scheduled before the stack frame, and the source names in the toolchain's `libc.a`) was decided
 by the maintainers on #18. Three other possible signs are measured here and do not count:
 `max.s`/`min.s` (g++'s `<?` and `>?` emit them; func_001EAC68 is word for word one, below),
 `sqrt.s` (both compilers emit it for `__builtin_sqrtf`, so it is no proof of assembly; but always
-followed by a NaN check that calls `sqrtf`, which no retail function has, so `matching/tools/todo.py` keeps
-it blocked as `nonc`) and a `nop` outside a delay slot (462 functions matched in C have one).
+followed by a NaN check that calls `sqrtf`, which no retail function has: retail's bare `sqrt.s`
+is the helper `Fpu::Sqrt`, include/fpu.h) and a `nop` outside a delay slot (462 functions matched
+in C had one on 2026-11-01).
 `break 0, 7`, the compiler's divide-by-zero trap after a division, is plain C as well.
 
 The MMI rule is evidence-based. Six functions that are matched in C contain `por`, the
@@ -111,7 +117,7 @@ schedules the special instruction among its loads and stores; the special instru
 5% of it. The same short sequences recur across hundreds of functions (`lqc2`/`sqc2` around a
 vector, the three-term dot product `vmul.xyz vaddw.x vadday.x vmaddz.x`, `vwaitq vaddq.x
 qmfc2.ni`): a library of small inline-assembly helpers, called from C. So these functions were
-written in C, as retail's bare `sqrt.s` is (include/fpu.h's `Fpu::Sqrt`, AGENTS.md).
+written in C, as retail's bare `sqrt.s` is (include/fpu.h's `Fpu::Sqrt`, matching/AGENTS.md).
 
 - A function the rules above would call hand-written for a VU0, MMI or system instruction, or the
   disassembler's mark, is `inline` when it has the compiler's frame. A frameless leaf stays
@@ -127,12 +133,13 @@ written in C, as retail's bare `sqrt.s` is (include/fpu.h's `Fpu::Sqrt`, AGENTS.
 - The toolchain's `.S` members, a game-code tail jump and stores scheduled before the frame stay
   hand-written.
 
-On 2026-11-07: 547 functions in US (533 of game code, 14 of the libraries), and one of PAL's
-own. They are C to match, not finished: `matching/tools/progress.py` leaves them out of the count, their
-files include them with `INCLUDE_ASM` (not `ASM_FUNC`), and `matching/tools/todo.py` lists them with the
-tag `inline` and the blocker `helper` until the shared helper headers for their VU0, MMI and
-system sequences exist (AGENTS.md). `matching/tools/version_src.py todo` lists PAL's own one. The 31
-functions whose only special instructions were `max.s` and `min.s` are plain C.
+On 2026-11-07 this rule moved 547 functions in US (533 of game code, 14 of the libraries) and one
+of PAL's own out of `handwritten`, and the 31 functions whose only special instructions were
+`max.s` and `min.s` became plain C. All of them have since been matched in C over the shared
+helpers of `include/` (matching/AGENTS.md, "Helpers"), and the table holds no `inline` row today. A
+function of this kind is C to match, not finished: `matching/tools/progress.py` leaves it out of
+the count, its file includes it with `INCLUDE_ASM` (not `ASM_FUNC`), and `matching/tools/todo.py`
+lists it with the tag `inline`.
 
 ### remnant
 
@@ -152,15 +159,16 @@ func_001ED638: a stripped vector function's `addiu $sp` / `sq $a1` / `qmfc2.ni $
 a lone `sqc2`; each after the `jr` of the function before, with no caller and no label in code or
 data). No other row changed. They keep their address names and are written `LINKER_REMNANT(...)`.
 
-Fragments that fail a test stay unmatched, with the `fragment` blocker in `matching/tools/todo.py`, as
-a boundary for a person to look at. 151 remnants are in the table today.
+A fragment that fails a test would stay unmatched, with the `fragment` blocker in
+`matching/tools/todo.py`, as a boundary for a person to look at; none is left. 151 remnants are
+in the table today.
 
 ### Two kernel-library functions examined (2026-11-08)
 
-func_001FAA00 (src/sdk/tlb.cpp) and func_001F71D0 (src/sdk/request_thread.cpp) are `inline`
+func_001FAA00 (src/sdk/tlb.cpp) and func_001F71D0 (src/sdk/request_thread.cpp) were `inline`
 only through the disassembler's mark, and each has a feature no other function has, so they were
-examined for whether they are assembly or C. Neither classification was changed; the maintainers
-decide. The experiments are in `matching/build/swarm/handwritten-research/` (not committed), each a copy
+examined for whether they are assembly or C, for the maintainers to decide. The experiments were
+kept in `matching/build/swarm/handwritten-research/` (not committed), each a copy
 of the whole file with the function written in C, checked with
 `SLY1_COMPILER=2.9-ee-991111 python3 matching/tools/check.py FILE FUNC --flags "-O2 -G0 -fno-exceptions"`,
 the files' own row in config/cflags.tsv.
@@ -215,9 +223,9 @@ For C:
   `ReadCop0Status`, matched in C).
 
 The remaining doubt is compiler output edited by hand, which the bytes cannot tell from C; the
-register variable is the simpler account of every instruction. Matching it in `src/` needs that
-register variable, which AGENTS.md does not allow ("no register pins"): the choice is between
-allowing it here as the original's own declaration, or leaving the function as it is.
+register variable is the simpler account of every instruction. Matching it in `src/` needed that
+register variable, which matching/AGENTS.md did not allow then ("no register pins"): the choice was between
+allowing it here as the original's own declaration, or leaving the function as it was.
 
 ```c++
 s32 func_001FAA00(void)
@@ -295,14 +303,14 @@ s32 func_001F71D0(s32 tid)
 
 Both are against what the classes above say of the disassembler's mark: here it was raised by
 one system instruction in code the compiler shaped, which is the `inline` rule's case. The 169
-functions classified `handwritten` look different: 87 are marked by the disassembler (80 of them
+functions then classified `handwritten` looked different: 87 were marked by the disassembler (80 of them
 16-byte system call stubs, the others frameless routines of 8 to 172 bytes such as the program's
 entry and func_001FA7D8's unscheduled `sync; cache; sync` with a hand-placed `nop`), the rest
-are VU0/MMI leaves, `.S` members of libc.a, a tail jump and one `sync` routine. None of the 169
-sets up a stack frame in its first four instructions, as these two do.
+were VU0/MMI leaves, `.S` members of libc.a, a tail jump and one `sync` routine. None of the 169
+set up a stack frame in its first four instructions, as these two do.
 
 Decision (2026-11-08, the maintainer): both are matched as the C they were, with the original's
-own forms allowed for these two functions only (AGENTS.md, "Plain C++"): func_001FAA00's
+own forms allowed for these two functions only (matching/AGENTS.md, "Plain C++"): func_001FAA00's
 register variable in $t9, and the two system sequences as helpers in include/system.h
 (`SetTlbWired`, `CurrentThreadIdFromInterrupt`). They are out of the table.
 
@@ -310,7 +318,8 @@ register variable in $t9, and the two system sequences as helpers in include/sys
 
 - **Multimedia instructions the compiler emits** (`por`, `pref`): 9 functions hold only those;
   they are C.
-- **`break 1023, 1023`**: one function; not the divide trap, left for a person to look at.
+- **`break 1023, 1023`**: not the divide trap. Its one occurrence is in ResumeFromSavedContext
+  (func_001FAC00), which its MMI instructions classify as `handwritten`.
 
 ## Keeping it right
 

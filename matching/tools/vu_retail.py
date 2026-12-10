@@ -205,7 +205,7 @@ def disassemble_section(data, entries=()):
 # --------------------------------------------------------------------------------------------
 # The VU's floats
 # --------------------------------------------------------------------------------------------
-# Assumptions (docs/VU_MICROCODE.md, "The simulator"): the VU has no infinities or NaNs; an
+# Assumptions (matching/docs/VU_RETAIL.md, "The simulator"): the VU has no infinities or NaNs; an
 # exponent of 255 is an ordinary exponent (so 0x7F800000 is 2^128), a result too large for it
 # becomes the largest value of its sign (0x7FFFFFFF / 0xFFFFFFFF, MAC overflow), a denormal
 # operand reads as a zero of its sign and a result below the smallest normal becomes a zero of
@@ -273,7 +273,7 @@ P_LATENCY = {"eatan": 54, "eatanxy": 54, "eatanxz": 54, "eexp": 44, "eleng": 18,
 
 # The parts of the model the allowed sources do not establish, each as another value it might
 # have: a rewrite that equals retail under the model but not under one of these depends on a
-# detail of the hardware that retail's programs do not (docs/VU_MICROCODE.md, "The simulator").
+# detail of the hardware that retail's programs do not (matching/docs/VU_RETAIL.md, "The simulator").
 MODEL_VARIANTS = {
     "flags visible after 3 cycles": {"FLAG_LATENCY": 3},
     "flags visible after 5 cycles": {"FLAG_LATENCY": 5},
@@ -661,7 +661,7 @@ class VU:
         branch = None
         lower_result = None
         # A conditional branch sees the old value of a VI register the previous pair's lower
-        # instruction wrote (retail's own code: docs/VU_MICROCODE.md, "The simulator").
+        # instruction wrote (retail's own code: matching/docs/VU_RETAIL.md, "The simulator").
         self.branch_old = self.prev_lower_vi
         if imm is not None:
             pass

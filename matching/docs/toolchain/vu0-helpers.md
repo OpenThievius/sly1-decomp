@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # The VU0 helpers
 
 include/vu0.h holds the VU0 macro-mode sequences of the game's C (2026-11-07,
@@ -392,7 +392,7 @@ With `__asm__("ctc2.i %1,$vi3; ctc2.ni %2,$vi4; cfc2.ni %0,$vi2; vnop" : "=r"(ma
 (matching/build/swarm/w11-185150/h4.cpp, scratch only). What is left is a global-alloc tie: three fewer loop
 insns than the separate asms move the light table's address (3 refs over a 134-insn life, doubled by
 its REG_EQUAL constant) ahead of the out-count pointer (2 refs over 90). A four-instruction asm used
-by one function is not a project helper (AGENTS.md), so the near miss keeps the separate helpers
+by one function is not a project helper (matching/AGENTS.md), so the near miss keeps the separate helpers
 until that is decided.
 
 ### func_0013A498's loads and stores were not asms (2026-11-10)
@@ -416,7 +416,7 @@ func_0013A498 shows the same thing for the loads and stores around its vcallms, 
   order and the branch's filled delay slot (matching/build/swarm/w13-13A498/x.cpp). Left are the
   prologue's order and kept's register: with kept's `= 0` before the vcallms the test is `slt`
   again, and after it kept's life is short enough for a saved register (retail: a0, caller-saved).
-  Register variables are register pins, which AGENTS.md forbids, so the near miss keeps the
+  Register variables are register pins, which matching/AGENTS.md forbids, so the near miss keeps the
   helpers until the user decides.
 - **No order of the helpers reaches retail (2026-11-10, w15).** The vector registers are already
   retail's ($vf21..$vf31 are named by the helpers; the near miss's VU0 numbers all match), so the
@@ -524,7 +524,7 @@ life from retail's: it moves the parameter copies' LUIDs in the first block.
 
 ### New microprogram helpers fail the recurrence rule (2026-11-10, w16)
 
-New VU0 helpers are allowed when they fit AGENTS.md ("Plain C++": one instruction or one short
+New VU0 helpers are allowed when they fit matching/AGENTS.md ("Plain C++": one instruction or one short
 sequence the compiler cannot emit, recurring across retail's functions, once in include/vu0.h).
 Neither near miss above can use one:
 
@@ -619,7 +619,7 @@ and VU, with no `?` or `*`):
   after the call that builds it, and again for the division after the loop. Why that gives the
   mfc1 once and a move per iteration: matching/docs/toolchain/loops.md, "An asm kept in its loop", and
   reloads-and-stores.md, "A SUBREG of a 128-bit register". The two helpers are this function's
-  alone (AGENTS.md's named exception). The notes below are the earlier attempts.
+  alone (matching/AGENTS.md's named exception). The notes below are the earlier attempts.
 
 - Retail holds the loop's scale as `mfc1 s6` (one saved register, frame 512) and copies it each
   iteration into the slot at 304, from which the rows' `vmulx` operands, the k2 copy and the

@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Constants in one very long block
 
 func_00109488 (FillObjectPropertyTable) is 9,348 instructions of stores of

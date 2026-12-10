@@ -42,7 +42,7 @@ then the words that differ. Every improvement is written to matching/build/tsear
 the near miss with the function rewritten, its chain of rewrites in a comment at the top), an
 EXACT one as EXACT.cpp, and log.tsv has every candidate's score and chain.
 
-The rewrites only produce plain C++ (AGENTS.md, "Matching rules"): `forbidden()` rejects any
+The rewrites only produce plain C++ (matching/AGENTS.md, "Matching rules"): `forbidden()` rejects any
 candidate with more inline assembly, `register`, `volatile`, `do { } while (0)`, goto, empty
 statement or self-assignment than its start, or with a local that is never read, or a new array
 local; the unit tests (matching/tests/test_tsearch.py) run the whole library over the near misses and
@@ -3347,7 +3347,7 @@ TRANSFORMS = [
 
 
 # ---------------------------------------------------------------------------------------------
-# What a candidate may not hold (AGENTS.md, "Matching rules").
+# What a candidate may not hold (matching/AGENTS.md, "Matching rules").
 
 FORBIDDEN = [
     ("inline assembly", re.compile(r"\b(?:asm|__asm__|__asm)\b")),

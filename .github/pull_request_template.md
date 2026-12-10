@@ -1,13 +1,12 @@
 ## What changed
 
-<!-- What you matched or changed, and why. -->
+<!-- What you changed, and why. -->
 
 ## What you verified
 
-<!-- The commands you ran and what they printed: tools/toolchain.py, make, the checks, and with your disc matching/tools/verify.py. -->
+<!-- The commands you ran and what they printed. -->
 
-- [ ] `make check` (or `python3 -m unittest discover -s tests` and `python3 tests/check_repository.py`)
-- [ ] `python3 -m unittest discover -s matching/tests -t matching/tests`
-- [ ] `make` builds `build/SCUS_971.98`
-- [ ] With your disc: `python3 matching/tools/verify.py` prints `MATCH` (after a change to `src/`)
+- [ ] `make check`
+- [ ] `make` builds `build/SCUS_971.98` (and `make VERSION=eu` builds `build/eu/SCES_509.17`, if PAL is affected)
+- [ ] If you changed `src/` (other than `src/asm/` and `src/vu/`) or `matching/`: the matching build's checks (`matching/README.md`)
 - [ ] No game data, generated assembly or toolchain files in the diff

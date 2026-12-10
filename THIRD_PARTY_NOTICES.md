@@ -1,15 +1,19 @@
 # Third-party notices
 
-The decompilation holds **no third-party code** and takes none in: everything is written by its
-contributors ([LEGAL.md](LEGAL.md#our-own-work-only)). Library code in the retail executable is
-decompiled from retail like the rest.
+The repository holds **no third-party code** and takes none in: its contributors write everything
+([LEGAL.md](LEGAL.md#our-own-work-only)). Library code in the retail executable is decompiled
+from retail like the rest.
 
 ## Tools
 
-decomp-permuter (MIT) is fetched by each contributor into `matching/tools/ext/` and is never part of the
-repository; `matching/tools/permuter_setup.py` and `matching/tools/permuter_compile.py`, which connect it to this
-build, are ours.
+Each contributor installs the tools the project runs; none of them is distributed with the
+repository.
 
-The Python packages in `matching/tools/requirements.txt` (splat64, spimdisasm, rabbitizer, PyYAML) are
-installed by each contributor and are not distributed with the repository. The compiler is
-proprietary and never part of it ([docs/TOOLCHAIN.md](docs/TOOLCHAIN.md)).
+- The game's build needs only Python's standard library, GNU binutils for MIPS, and wibo or Wine
+  to run the compiler. `tools/modern_check.py` uses Clang.
+- The compiler is proprietary and never part of the repository
+  ([docs/TOOLCHAIN.md](docs/TOOLCHAIN.md)).
+- The matching build installs the Python packages in `matching/tools/requirements.txt` (splat64,
+  spimdisasm, rabbitizer, PyYAML). decomp-permuter (MIT) is fetched into
+  `matching/tools/ext/`; `matching/tools/permuter_setup.py` and
+  `matching/tools/permuter_compile.py`, which connect it to that build, are ours.

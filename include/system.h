@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The system instructions the libraries' C (and a few game functions) used through
 // inline-assembly helpers, around frames the compiler made. Written for this project from
-// retail's code (docs/TOOLCHAIN.md, "The MMI and system helpers").
+// retail's code (matching/docs/toolchain/mmi-system-helpers.md).
 //
 // Each helper is one __asm__ statement for an instruction or a short sequence that recurs across
-// retail's functions and that the compiler cannot emit. They are volatile, as AGENTS.md allows
+// retail's functions and that the compiler cannot emit. They are volatile, as matching/AGENTS.md allows
 // hardware access to be: each reads or changes the processor's state (the COP0 registers, the
 // interrupt enable, the order of memory operations), so the compiler must neither drop nor
 // move them, and retail never schedules anything across them. C and C++ both include it (the
@@ -53,7 +53,7 @@ static __inline__ u64 ReadCop0Count(void)
 // mtc0 n, $6; sync.p: sets the TLB's Wired register (COP0 $6), the number of entries a random
 // replacement never overwrites, and waits for the pipeline. Only the TLB set-up SetUpTlbEntries
 // uses it, once with 0 and once with the count it wrote; it is one of the two system sequences
-// AGENTS.md lets a helper hold although it occurs in one function only (matching/docs/ASM_CLASSIFICATION.md,
+// matching/AGENTS.md lets a helper hold although it occurs in one function only (matching/docs/ASM_CLASSIFICATION.md,
 // "Two kernel-library functions examined").
 static __inline__ void SetTlbWired(u32 n)
 {

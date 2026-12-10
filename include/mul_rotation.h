@@ -4,7 +4,7 @@
 // of stack stores in retail's frames show the locals. Three forms are kept because retail's
 // sites differ in how a's rows are read (where they are, or loaded once as values) and in the
 // order of each row's two stores; the one source form the original had is not known yet, and a
-// matched function uses the form whose stores retail shows (docs/TOOLCHAIN.md, "The VU0
+// matched function uses the form whose stores retail shows (matching/docs/toolchain/vu0-helpers.md, "The VU0
 // helpers"). Written for this project from what retail's code does.
 #ifndef MUL_ROTATION_H
 #define MUL_ROTATION_H
@@ -216,7 +216,7 @@ template <class O> static inline void MulRotationIntoRotMatFirst(O* o, const Mat
 // back, the three alive together for the call and so at three addresses above the locals.
 // Loads of structure members through a pointer never wait for such stores
 // (fixed_scalar_and_varying_struct_p), so they sink below later code as retail's do
-// (docs/TOOLCHAIN.md, "Three row copies made by one call").
+// (matching/docs/toolchain/alias-classes.md, "Three row copies made by one call").
 static inline void SetRows(Mat3& m, const s128& x, const s128& y, const s128& z)
 {
     Vu0::Q(m.r[0]) = x;
@@ -254,7 +254,7 @@ static inline void SetRowsFrom(Mat3& m, const u128& x, const u128& y, const u128
 // alive together; each is stored before its row of r, as retail's last row shows (the slot's
 // store and r's tie at the block's end, and the earlier insn goes first). b's rows as structure
 // members never wait for the slots' stores (fixed_scalar_and_varying_struct_p), only for r's
-// (OrientPlayerSpinPart's second product; docs/TOOLCHAIN.md, "A rotation
+// (OrientPlayerSpinPart's second product; matching/docs/toolchain/alias-classes.md, "A rotation
 // product's last two stores").
 static inline void MulRotationCopiedVia(Mat3* out, Mat3& r, const Mat3& a, const Mat3& b)
 {

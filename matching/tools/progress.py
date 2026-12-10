@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
-"""The progress reports ByteMatch reads, and the README's table.
+"""The progress reports ByteMatch reads, and the progress table of matching/README.md.
 
-    python3 matching/tools/progress.py           # writes progress/<version>/report.json and the README table
+    python3 matching/tools/progress.py           # writes progress/<version>/report.json and matching/README.md's table
     python3 matching/tools/progress.py --check   # fails when either is out of date (CI)
 
 One report per version, in objdiff's report format, so that
@@ -75,7 +75,7 @@ def function_metadata(name, address, counterparts=None):
     return meta
 
 ROOT = versions.ROOT
-README = ROOT / "README.md"
+README = ROOT / "matching" / "README.md"
 BEGIN, END = "<!-- progress:begin (matching/tools/progress.py) -->", "<!-- progress:end -->"
 
 
@@ -364,7 +364,7 @@ def readme_table(reports):
                  "Original assembly (hand-written code and the linker's leftovers, `matching/docs/ASM_CLASSIFICATION.md`) "
                  "counts as finished too and is shown apart from the exact C. C with inline assembly "
                  "(compiled C around a few instructions the compiler cannot emit) is C still to match, "
-                 "with shared helpers (AGENTS.md).")
+                 "with shared helpers (matching/AGENTS.md).")
     lines.append(END)
     return "\n".join(lines)
 
@@ -399,12 +399,12 @@ def main(argv=None):
         new = readme.split(BEGIN)[0] + readme_table(reports) + readme.split(END, 1)[1]
         if new != readme:
             if args.check:
-                print("stale: README.md progress table (run python3 matching/tools/progress.py)")
+                print("stale: matching/README.md progress table (run python3 matching/tools/progress.py)")
                 problems += 1
             else:
                 README.write_text(new)
     elif args.check:
-        print("README.md has no progress table markers")
+        print("matching/README.md has no progress table markers")
         problems += 1
     return 1 if problems else 0
 

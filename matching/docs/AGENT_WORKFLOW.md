@@ -1,7 +1,9 @@
 # How matching work runs
 
-The whole procedure, for people and AI agents alike. AGENTS.md has the rules; this page has the
-steps.
+The whole procedure, for people and AI agents alike. [matching/AGENTS.md](../AGENTS.md) has the rules; this
+page has the steps. Both versions are fully matched today (`matching/tools/todo.py` lists only
+original assembly): the steps below are how they were matched, and how any change to `src/` is
+checked.
 
 ## The parts
 
@@ -11,33 +13,27 @@ steps.
 | `python3 matching/tools/check.py FILE.cpp FUNC` | compiles one file with its flags and compares one function with retail: `EXACT`, or `DIFFER` with both disassemblies side by side |
 | `python3 matching/tools/check.py FILE.cpp FUNC --version eu` | the same function at its PAL counterpart, every address translated |
 | `python3 matching/tools/verify.py` | the full US build with every C function of `src/` linked in, checked against retail: `MATCH` or `DIFFER` |
-| `python3 matching/tools/verify.py --version eu` | PAL's build from its assembly, checked: `MATCH` |
+| `python3 matching/tools/verify.py --version eu` | the same for PAL, linking PAL's units of the same C |
 | `python3 matching/tools/version_check.py` | every C function of `src/` checked at its PAL counterpart; writes `matching/config/eu/c_status.tsv`, then the globals' `matching/config/eu/c_data_status.tsv` (`matching/tools/data_check.py`) |
-| `python3 matching/tools/progress.py` | the reports ByteMatch shows (`progress/<version>/report.json`) and the README table |
+| `python3 matching/tools/progress.py` | the reports ByteMatch shows (`progress/<version>/report.json`) and the progress table of matching/README.md |
 
 A function's disassembly is in `matching/asm/us/text.s`, at its `nonmatching func_XXXXXXXX` line (`grep -n -A80 'nonmatching func_0011A338' matching/asm/us/text.s`).
 
-## 1. Coordinate
-
-Before you start, and before you hand work to agents: read the pinned
-[Contributor coordination](https://github.com/OpenThievius/sly1-decomp/issues/1) issue, make sure
-you have exactly one comment there, and reserve what you will work on in it (AGENTS.md,
-"Coordinating work"). At most 500 unfinished functions per contributor, all agents included.
-
-## 2. Pick
+## 1. Pick
 
 Sort by size with `matching/tools/todo.py`, and match by tier:
 
 - **Haiku**: up to 400 bytes, many workers at once.
 - **Sonnet**: 401 to 1,000 bytes, and what Haiku gave up on. A function Haiku left within a few
   instructions of retail goes to a Sonnet worker, one function each, with the earlier attempt and
-  `matching/tools/check.py --diff` as its start: that matched 40 of the 92 closest near misses (43%; the
+  `matching/tools/check.py`'s side-by-side listing as its start: that matched 40 of the 92 closest near misses (43%; the
   closest dozen, 7 of 12), against 28 of 420 (7%) when Haiku retried the same kind of function.
 - **Opus**: over 1,000 bytes, complex ones, near misses in `matching/nonmatching/`, and leading (the full
   build, landing, the reports).
 
-Start with `--untried --exclude vu,system,handwritten`. `vu`, `system` and `handwritten` are
-permanent for C (no inline asm: AGENTS.md). A `jtbl` function is a C `switch`; matching/tools/check.py
+Start with `--untried`. Original assembly (the blocker `asm`) is not work for C. A `vu`, `mmi` or
+`system` function is C around a few instructions the compiler cannot emit, matched with the shared
+helpers of `include/` (matching/AGENTS.md, "Helpers"). A `jtbl` function is a C `switch`; matching/tools/check.py
 compares its table with retail's. `matching/tools/todo.py --untried --summary` counts each blocker. A `rodata` function is
 fine, and its constant can be written two ways: read through an extern at the address retail loads
 (`extern f32 D_00219718[];`, the object then keeps no `.rodata` and the relocation reaches retail's
@@ -46,7 +42,7 @@ where retail's is; `check.py` compares the whole literal with retail's and
 prints `EXACT: ... (rodata)`. A table of data read by address is an `extern`, as ever. A worker stops
 at its bound and hands its attempt up a tier.
 
-## 3. Write C++ until it is EXACT
+## 2. Write C++ until it is EXACT
 
 The game is C++ built by SN Systems' GCC 2.95.3 for the PS2 (docs/TOOLCHAIN.md). For each
 function:
@@ -126,8 +122,8 @@ Measured on this compiler; add to this list when you learn something.
   function and the local hold an `s32`.
 - **The frame is set by the locals that are used**, laid out in declaration order: a frame that
   is off while the body matches usually means a missing local (a 12-float array, a 0x50-byte
-  struct). An unused `s32 scratch[4]; (void)scratch;` reproduces 16 extra bytes of frame, as long
-  as nothing is stored to it.
+  struct). An unused local counts only as a type the original plausibly declared, such as a list
+  walk's `ListFrame frame;` (matching/AGENTS.md, "Unused locals"), never a padding array.
 - **Callees take what they read.** Count a callee's parameters from its own disassembly: an extra
   argument changes the caller's prologue and delay slots. When retail leaves `$a0` untouched and
   sets only `$a1`, the callee has a first parameter that is passed on unchanged.
@@ -152,7 +148,7 @@ Measured on this compiler; add to this list when you learn something.
 - **Casts decide extension.** Packing 32-bit values into 64 bits matched with `s32` parameters,
   not `u32` or `u64`; a 64-bit bit test needs an `(s32)` cast on each side.
 - **Read the diff before rewriting.** A near miss (a few instructions off) is almost always a
-  fact about a callee or about order, and `matching/tools/check.py FILE FUNC --diff` shows which:
+  fact about a callee or about order, and `matching/tools/check.py`'s side-by-side listing shows which:
   - a register retail loads and ours leaves unused: the callee takes one more argument (pass the
     local on); a float moved before `sq $ra`: the callee takes that float; `$v0` kept busy across a
     call: the callee returns a value, so declare it non-void and cast the call to `(void)`;
@@ -179,31 +175,29 @@ Measured on this compiler; add to this list when you learn something.
   `"text"`), and `check.py` compares it with retail's whole. The same pair aimed at `.data` (above
   0x250580) is a variable: declare it `extern f32 D_0026185C;` with its eight digits. A block that is
   only copied (`lq`/`sq` from a table) is an `extern u8 D_...[]` and an aligned struct assignment.
-  A constant retail builds with `lui`/`mtc1` (0.25f, 0.5f) is pooled in `.rodata` when written as a
-  literal, and does not match that way; so far no source form of it has.
 - **A function that cannot match for its size.** If a function's code is byte-identical and the
   checker still says retail has more bytes after it, the function table gives it the size of the
   function entered through a pointer after it. `matching/config/<version>/symbol_addrs.txt` names those
   starts; re-run `matching/tools/setup_asm.py` and `matching/tools/inventory.py`. The same holds for a function
   behind the linker's leftovers (8-byte runs of an `addiu $sp` or a store, then a nop): code
   takes its address as `func_X + N`, and without a name splat joins it to them.
-- **A global defined in C.** A `.data` global (from 0x250580 in US) may be defined in the
-  one file that owns it, with its initial value: `s32* D_0025C360[2] = { D_0025C540, D_0025D540 };`.
+- **A global defined in C.** A `.data` global (from 0x250580 in US) is defined in the one file
+  that owns it, with its initial value: `s32* D_0025C360[2] = { D_0025C540, D_0025D540 };`.
   A `.rodata` one (0x217380 to 0x250580) is a `const`, written `extern const` so that it keeps
   its name (`extern const Fn D_00219668[4] = { func_0011F0C8, ... };`): a namespace-scope
   `const` is file-local in C++, and dropped when nothing uses it.
-  Every other file keeps it `extern`. Each global gets its own section (`-fdata-sections`), and
-  `tools/c_layout.py` puts it at the address its name gives, in place of the disassembly's labels it
-  covers, which stay defined at their addresses. It must start at a label of
-  `matching/asm/us/data/<section>.<section>.s` and end where a later label (or jump table) starts, or one
-  word before an 8-aligned label: the padding GCC leaves before an aggregate of 8 bytes or more
-  (a scalar `f32 D_X = 150.0f;` followed by four zero bytes, not an `f32[2]`). The full build is the check: a
-  wrong value makes it `DIFFER` at that global's offset. With GCC 2.95, a C++ global goes to
-  `.data` even with no initializer (`= 0` too); only a file's `static` variables go to `.bss`.
-  So a `.bss` label (from 0x27B300) is a `static` of the one file that uses it, named
-  `D_XXXXXXXX` and defined before its first use: all of a file's statics share its `.bss`, and
-  each must sit at its address's offset from the first. `.bss` is not in the image, but every
-  instruction that addresses it is.
+  Every other file keeps it `extern`. A file's globals fill its sections in definition order
+  ("Finding and proving a file" below), and each must cover retail's label at its address: it
+  starts at a label of `matching/asm/us/data/<section>.<section>.s` and ends where a later label
+  (or jump table) starts, or one word before an 8-aligned label: the padding GCC leaves before an
+  aggregate of 8 bytes or more (a scalar `f32 D_X = 150.0f;` followed by four zero bytes, not an
+  `f32[2]`). `check.py` compiles an attempt with `-fdata-sections`, so that it finds each global
+  by name. The full build is the check: a wrong value or place makes it `DIFFER` at that offset.
+  With GCC 2.95, a C++ global goes to `.data` even with no initializer (`= 0` too); only a file's
+  `static` variables go to `.bss`. So a `.bss` label (from 0x27B300) is a `static` of the one
+  file that uses it, named `D_XXXXXXXX` and defined before its first use: all of a file's
+  statics share its `.bss`, and each must sit at its address's offset from the first. `.bss` is
+  not in the image, but every instruction that addresses it is.
 - **A global built at startup.** A global whose initializer is not constant (it copies another
   global, or calls a function) makes the compiler write a static initializer
   (`__static_initialization_and_destruction_0`) and a constructor that calls it
@@ -221,7 +215,7 @@ Measured on this compiler; add to this list when you learn something.
   `layout/us/statics.tsv` (file, function, variable, object, guard; `-` for no guard) gives
   them retail's labels, read from the function's `%hi`/`%lo` pairs, and `tools/compile.py`
   renames them as it does `layout/us/generated.tsv`'s functions, so that `matching/tools/check.py`
-  resolves them and a split file places them like any `D_XXXXXXXX` global or static. A row is
+  resolves them and a whole file places them like any `D_XXXXXXXX` global or static. A row is
   written once the labels are known, matched or not: a function still in assembly is skipped,
   and in `src/` one defined without the static is an error. In a whole file the guard is
   emitted with its function, after every global defined above it, so retail's `.data` order
@@ -233,18 +227,16 @@ Measured on this compiler; add to this list when you learn something.
   cases: each is a brace initializer that runs once (include/ring_params.h; a record cleared
   by the compiler's memset call and filled with constants in one block is that form,
   matching/docs/toolchain/large-functions.md, "A brace initializer's union member is a CLOBBER").
-- **A real source file.** A 16 KiB window is our cut, not the original's. Where retail shows one
-  of the original files (a static initializer ends a file; data used together sits together, in
-  code order), its functions move to a file of their own, `src/game/<name>.cpp`, in retail's
-  order, and `layout/us/files.tsv` gives its code range and the addresses of its `.rodata`,
-  `.data` and `.bss`. Such a file is compiled whole, as the original was (no `-fdata-sections`,
-  no literal baking), and each of its sections is
-  linked in one piece: the full build's `MATCH` proves the boundary. Its globals with
-  constructors bring the compiler's initializer functions, named in `layout/us/generated.tsv`.
-  Its original assembly functions, and those of its functions not matched yet, are included at
-  their place with `INCLUDE_ASM(func_X);` (include/asm_func.h); an unmatched one still counts as
-  unmatched, and its C replaces the line once it is EXACT. Retail's constructor list
-  (`D_0027B130`) names each file's `_GLOBAL_$I$` function, so it gives that file's exact end.
+- **A real source file.** Every file of `src/` is one of the original files, as retail shows
+  them (a static initializer ends a file; data used together sits together, in code order). Its
+  functions are in retail's order, and `layout/us/files.tsv` gives its code range and the
+  addresses of its `.rodata`, `.data` and `.bss`. Such a file is compiled whole, as the original
+  was (no `-fdata-sections`), and each of its sections is linked in one piece: the full build's
+  `MATCH` proves the boundary. Its globals with constructors bring the compiler's initializer
+  functions, named in `layout/us/generated.tsv`. Its original assembly stays at its place as
+  `ASM_FUNC(func_X);` or `LINKER_REMNANT(func_X);` (include/asm_func.h, matching/AGENTS.md), and a
+  function whose C does not match yet as `INCLUDE_ASM(func_X);`, which still counts as
+  unmatched until its C replaces the line.
 - **Finding and proving a file.** Retail's constructor list (`D_0027B130`) names each file's
   `_GLOBAL_$I$` function, so it gives the exact end of every file with a static initializer. A
   file's start comes from its data: `.rodata`, `.data` and `.bss` are laid out in file order, in
@@ -321,17 +313,17 @@ Measured on this compiler; add to this list when you learn something.
   Keep each prototype, and each struct with an `__attribute__` in front of it, on one line:
   `matching/tools/todo.py` reads source files line by line.
 
-## 4. When to stop
+## 3. When to stop
 
 Stop when it is not a function (it reads registers it never sets, or has no `jr $ra`; it starts
 with a stray `addiu $sp, $sp, +N`), when it is hand-written (a bare busy-wait of `nop`s, a loop in
-a delay slot, a jump into another function), when it needs an instruction C cannot ask for
-(`sqrt.s`: `__builtin_sqrtf` becomes a call to `sqrtf`), when it reads `$t0`–`$t3` as inputs
-(arguments past the eighth are on the stack, so plain C cannot pass them there), when three different
-wordings give the same wrong bytes, or after about ten compiles without getting closer. Variadic
-functions wait for a `stdarg.h` written for this project. If `check.py` says "the C is N bytes,
-retail's function M", fix the size first: something is extra or missing. Put the attempt in `matching/nonmatching/func_XXXXXXXX.cpp` with a comment at the
-top saying what still differs, and move on.
+a delay slot, a jump into another function), when it needs an instruction C cannot ask for and no
+shared helper gives it (`sqrt.s` is `Fpu::Sqrt`, matching/AGENTS.md, "Helpers"), when three different
+wordings give the same wrong bytes, or after about ten compiles without getting closer. A
+variadic function reads its arguments through `__builtin_next_arg` (src/sdk/formatted_output.cpp).
+If `check.py` says "the C is N bytes, retail's function M", fix the size first: something is
+extra or missing. Put the attempt in `matching/nonmatching/func_XXXXXXXX.cpp` with a comment at
+the top saying what still differs, and move on.
 
 When only the order of some statements is left (a run of stores, the arguments set up before a
 call), do not try orders by hand: mark the lines with `/*P*/` and run
@@ -382,8 +374,8 @@ value r139: ours $t1 -> retail $t2 (2)  [at 211644 21169C]
 The dump does not always say why: a register free over the whole life but not chosen is the
 allocator's order or its own lifetimes (local-alloc's are one insn longer at each end with
 scheduling), and the tool says so rather than guess. Its priorities are the dump's measure, a
-guide to which edit could flip an order, not the compiler's numbers (docs/TOOLCHAIN.md,
-"Constants in one very long block"). Use it after `matching/tools/decls.py` and before the permuter: a
+guide to which edit could flip an order, not the compiler's numbers
+(matching/docs/toolchain/long-block-constants.md). Use it after `matching/tools/decls.py` and before the permuter: a
 lever it names (a value kept too long, set too early, tied by a copy) is an edit to try by hand.
 
 For a register-allocation or scheduling tie that no reordering moves, use decomp-permuter
@@ -462,30 +454,29 @@ writes each file's verdict line (`// BYTES n/size (p%), checked DATE`) and the i
 as `fuzzy_match_percent`; matched functions and code still count EXACT functions only. Landing a
 function removes its staged file.
 
-## 5. Land
+## 4. Land
 
 A worker's `EXACT` is not a match: the full build is. The lead (or you, alone):
 
-1. puts each EXACT function into its source file, the 16 KiB window of `src/game/` (game code) or
-   `src/sdk/` (libraries) or `src/libm/` (the math library; layout/us/layout.tsv) its address falls in (`matching/tools/todo.py` names it), in address order, with the declarations it needs;
+1. puts each EXACT function into its source file (the file of `src/game/`, `src/sdk/` or
+   `src/libm/` whose range in layout/us/files.tsv holds its address; `matching/tools/todo.py`
+   names it), in address order, with the declarations it needs;
 2. runs `python3 matching/tools/verify.py`: it must print `MATCH ... with N functions from C`. A function
    that broke it goes back to `matching/nonmatching/`;
-3. runs `python3 matching/tools/version_check.py`, `python3 matching/tools/progress.py`, the tests and
-   `python3 tests/check_repository.py`;
+3. runs `python3 matching/tools/version_check.py`, `python3 matching/tools/progress.py`, the unit
+   tests (`make check` and the matching build's) and `python3 tests/check_repository.py`;
 4. commits: the matches with what was verified in the body, the regenerated reports in their own
-   commit (CONTRIBUTING.md, "Commits"), and opens the pull request;
-5. updates its coordination comment: finished functions come off it once they are on `master`.
+   commit (CONTRIBUTING.md, "Commits"), and opens the pull request.
 
 ## Running a team of agents
 
-- The lead reserves the wave's functions in its coordination comment first, then splits them
-  between workers: no two workers share a function, and contiguous functions go to one worker,
-  since they often belong to one class.
+- The lead splits the work between workers: no two workers share a function, and contiguous
+  functions go to one worker, since they often belong to one class.
 - Workers write in their own folder (`matching/build/swarm/<worker>/`, one `.cpp` per function) and never
   edit `src/`; only the lead lands. Each reports one line per function: `EXACT`, `NEAR` (what
   still differs) or `SKIP` (why).
 - Each type a worker defines carries the function's address as a suffix (`List_11A338`), so that
   files merge without clashes; the lead renames them when it lands related functions together.
-- Every brief says: the rules of AGENTS.md (plain C++, no per-function flags, nothing from the
-  prototype or other projects), the bound (about ten compiles a function), where results go, and
+- Every brief says: the rules of AGENTS.md and matching/AGENTS.md (plain C++, no per-function
+  flags, nothing from the prototype or other projects), the bound (about ten compiles a function), where results go, and
   to leave `src/` alone.

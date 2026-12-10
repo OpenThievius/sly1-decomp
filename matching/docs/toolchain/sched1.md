@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # sched1
 
 GCC 2.95's first scheduling pass (haifa-sched.c, run before register allocation) decides
@@ -617,7 +617,7 @@ dumps of func_0020BB18 (src/sdk/mpeg_decoder.cpp, Sony's 2.9-ee-991111, 2026-11-
   (4) *What is open.* The read is of a local that has no value yet, in a test that is never
   true: the register must end in memory, the only registers that do are the six pointers,
   and an initialized one would print its store ahead of the body. No natural statement
-  with that shape was found, so the probe is not landed (AGENTS.md: nothing written only
+  with that shape was found, so the probe is not landed (matching/AGENTS.md: nothing written only
   to move instructions).
   (5) *Also measured.* The frame has 8 bytes of alignment at 72(sp) and nothing else
   unexplained, the caller passes one argument, and the file's data (identification string,
@@ -638,7 +638,7 @@ Landed (2026-11-13) as a named exception: func_0020BB18 is EXACT on US and PAL w
 test at the head of the body, `if ((u32)p3 & (w & 15)) pic->width = 0;`, with p3 the fourth
 plane's pointer named as a local. The statement is a stand-in: it reproduces the USE, and it is
 not claimed to be what the original's programmer wrote (it reads a variable that has no value
-yet). It is commented as such in src/sdk/mpeg_decoder.cpp and named in AGENTS.md. What the
+yet). It is commented as such in src/sdk/mpeg_decoder.cpp and named in matching/AGENTS.md. What the
 original's statement was stays open: within this mechanism it must be a test that only combine
 can fold, at the head of the body, whose condition reads one of the six plane pointers before
 its assignment.

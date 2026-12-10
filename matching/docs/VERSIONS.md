@@ -32,7 +32,8 @@ Notes:
 
 - PAL's `.text` is 0x14C0 bytes longer than US's, so PAL needs its own map.
   Code that is the same is one source, checked against both.
-- The US split finds 4,766 functions in `.text` (`matching/tools/setup_asm.py`).
+- The function tables list 4,807 functions in US's `.text` and 4,832 in PAL's
+  (`layout/<version>/functions.tsv`, `matching/tools/inventory.py`).
 
 ## PAL's own C
 
@@ -88,15 +89,14 @@ its target, are compared with PAL's retail bytes at the global's PAL address. A 
 `differs` or `absent` (`.bss`, which no file holds, or no PAL address). Nothing is masked: a table
 whose pointers reach something PAL does not have, or whose bytes PAL changed, is `differs`; the
 row's note says where the bytes first differ and what the words that differ are (text, pointers,
-other data). On 2026-12-10 every row matches but the 26 `absent` ones.
+other data). Today every row matches but the 26 `absent` ones, all `.bss`.
 
 PAL's data is credited as US's is: on `MATCH`, `matching/tools/verify.py --version eu` writes the
 globals PAL's build links from C, under their PAL names and addresses
 (`matching/config/eu/c_data.tsv`, PAL's own `D_eu_` sections among them), and the padding between
 them by the US rule (matching/tools/padding.py, `matching/config/eu/padding.tsv`).
 `matching/tools/progress.py` counts those, the `.vutext` microprograms and the padding as complete
-data: all 464,563 bytes of PAL's data on 2026-12-10 (0 before, when only the data check credited
-them, as matched data).
+data: all 464,563 bytes of PAL's data.
 
 ### PAL's own data
 
@@ -125,8 +125,7 @@ padding or type is invented for PAL: every size and value comes from PAL's code 
 PAL unit holds its functions and its globals together. The data check builds that unit for each
 file in which PAL has anything of its own (`version_units.has_own`: a function or a global in
 `src/eu/`, or a declaration that reads `VERSION_EU`), built whole as the US build builds it
-(`layout/us/files.tsv`) and with the data the file includes (`INCLUDE_RODATA`, `INCLUDE_DATA`),
-which the unit for a function check leaves out; any other file is built as the US build builds it.
+(`layout/us/files.tsv`); any other file is built as the US build builds it.
 So PAL's rodata is what PAL's own functions and globals make: the string literals and the jump
 tables of a function PAL defines itself are PAL's, and a row of such a file can match for the
 first time (six did). The comparison is the same as ever: PAL's bytes at the PAL address, every
@@ -171,13 +170,9 @@ function PAL puts before it. GCC writes a function's literals as it compiles it,
 declares what such a function needs before it (a macro, an inline helper) or the PAL file declares
 it itself.
 
-Where the translation of a US address cannot place a datum (a table PAL moved past a grown one,
-a jump table the code shows elsewhere, a file's section whose first US global PAL lacks),
-`matching/config/eu/data_map.tsv` pairs it by hand with its evidence.
-
-On 2026-12-08 every row of `matching/config/eu/c_data_status.tsv` with bytes in PAL matches (255, the two
+Every row of `matching/config/eu/c_data_status.tsv` with bytes in PAL matches (255, the two
 sections of the library only PAL links among them: its `.rodata`, 76 bytes at 0x251270, and its
-`.data`, 40 bytes at 0x284638, "Files only one version links" below; the 25 others are `.bss`), and
+`.data`, 40 bytes at 0x284638, "Files only one version links" below; the 26 others are `.bss`), and
 with the padding between them they cover all of PAL's data. `matching/tools/data_check.py --check` fails
 when two matching rows overlap: a section PAL's unit builds larger than PAL's compares into the next
 file's bytes and counts them twice (it caught pad_input.cpp's timer, one word followed by padding,
@@ -203,17 +198,16 @@ Where a global is in PAL comes from the translation of its US address (`matching
   between that pair and the datum may have changed size in PAL (a string, a table), which the
   addresses inside the datum do not suffer from.
 
-A pointer into another global the check has placed is resolved through its placement. A whole file's
-section (`layout/us/files.tsv`) holds the labels the file includes from the disassembly
-(`INCLUDE_DATA`, `INCLUDE_RODATA`) at their places: they are compared as US's bytes, read from the
-US disassembly, against PAL's, like the C's own bytes, so a section counts for PAL only when the
-included labels equal PAL's too (the two retail images agree on them). Only 2 of the rows that differ
-differ inside an included label (`D_00275940`, `D_00275B60`, both tables PAL grew).
+A pointer into another global the check has placed is resolved through its placement. A whole
+file's section (`layout/us/files.tsv`) could also hold labels the file includes from the
+disassembly (`INCLUDE_DATA`, `INCLUDE_RODATA`, include/asm_func.h); they would be compared as
+US's bytes against PAL's, like the C's own bytes. No file includes any today.
 
 Code and data only PAL has are named `func_eu_XXXXXXXX` and `D_eu_XXXXXXXX`, and reach that PAL
 address alone (`matching/tools/check.py`); a `D_eu_` global with a role has a readable name in
-`config/names/data.tsv` (docs/NAMING.md). A datum both versions have is written under its US name
-in PAL's definitions too. Where the tools cannot pair its PAL address with the US one (no paired
+`config/names/data.tsv` (docs/NAMING.md; `D_eu_00263710` is `g_languageIndex`). A datum both
+versions have is written under its US name in PAL's definitions too, or as a field of a PAL view
+of a US object (`((PalCopiedTextCaption*)&g_copiedTextCaption)->announce`). Where the tools cannot pair its PAL address with the US one (no paired
 code names both, or it moved against the pairs around it), `matching/config/eu/data_map.tsv` pairs it by
 hand: the US address name, the PAL address and the evidence that the two are one datum (the same
 bytes, read by the same code). `matching/tools/check.py` adds those pairs to the ones the code gives and
@@ -241,7 +235,7 @@ bytes are one of US's original-assembly functions (func_001F7738, US func_002017
 a second time) is classified as that by matching/tools/classify_asm.py, as US's is.
 
     python3 matching/tools/version_src.py todo      # the functions only PAL has, not yet defined: size, tags, file
-    python3 matching/tools/check.py src/eu/game/00134000/func_eu_001374E0.cpp func_eu_001374E0
+    python3 matching/tools/check.py src/eu/game/binocucom/func_eu_001374E0.cpp func_eu_001374E0
 
 A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US.
 

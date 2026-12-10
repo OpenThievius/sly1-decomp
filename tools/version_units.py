@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """A version's translation units: each shared file of src/ with the version's own definitions in
-the place of the shared ones (docs/BUILDING.md, "Other versions").
+the place of the shared ones (docs/BUILDING.md, "The PAL version").
 
 Every function has one C source for every version, its file in src/. Where a version's bytes
 differ (a field offset, a constant, another callee, a byte read unsigned), that version gets a

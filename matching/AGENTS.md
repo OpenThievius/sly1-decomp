@@ -1,19 +1,19 @@
 # Instructions for agents: the matching build
 
-These are the rules for any AI agent (Claude, Codex or another) that matches functions, or
-changes anything the matching build reads. They come on top of the repository's rules in
-[AGENTS.md](../AGENTS.md) (licensing, sources, names, English, coordination, commits), which hold
-here too. Read both to the end before you change a file, then
-[matching/README.md](README.md) for the setup, and
-[matching/docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) before you match anything: it describes
-the full matching method.
+These are the rules for any AI agent (Claude, Codex or another) that matches functions or changes
+anything the matching build reads. They add to the repository's rules in
+[AGENTS.md](../AGENTS.md) (licensing, sources, names, English, commits), which hold here too.
+Read both to the end before you change a file, then [matching/README.md](README.md) for the
+setup, and [matching/docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) before you match anything:
+it describes the full matching method.
 
 The matching build rebuilds each version's retail executable byte for byte from the disassembly of
-your own disc and the shared C of `src/`. The game's build (`make`, docs/BUILDING.md) never
-needs it, but `src/` is its source too: **every change to `src/` (but `src/asm/` and `src/vu/`)
-follows the rules below, and the matching build must still print `MATCH` after it.**
+your own disc and the shared C of `src/`. The game's build (`make`,
+[docs/BUILDING.md](../docs/BUILDING.md)) never needs it, but `src/` is its source too: **every
+change to `src/` outside `src/asm/` and `src/vu/` follows the rules below, and the matching build
+must still print `MATCH` after it.**
 
-### Where things live
+## Where things live
 
 Everything of the matching build is under `matching/`. Paths in this file are relative to the
 repository's root, as in AGENTS.md. Its tools import the shared modules of `tools/` and take
@@ -40,10 +40,15 @@ applies.
 | `matching/config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `matching/tools/classes.py` |
 | `matching/config/us/tables.tsv`, `members.tsv`, `installers.tsv`, `dispatch.tsv` | all remaining function-pointer tables in retail's data (method tables, GCC vtables, callback records), which tables each function appears in, which functions install each table, and calls made through an object's table by slot | `matching/tools/tables.py` |
 | `matching/nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `matching/tools/nonmatching.py` |
-| `progress/<version>/report.json`, the README table | the ByteMatch data (at the top, where the badges and CI read them) | `matching/tools/progress.py` |
+| `progress/<version>/report.json`, the progress table in matching/README.md | the ByteMatch data (the reports at the repository's top, where ByteMatch and CI read them) | `matching/tools/progress.py` |
 | `matching/tools/`, `matching/tests/` | the matching build's tools and their unit tests | by hand |
-| `matching/docs/` | the matching method, the compiler's behavior (`matching/docs/toolchain/`), the original assembly, the versions | by hand |
+| `matching/docs/` | the matching method, the compiler's behavior (`matching/docs/toolchain/`), the original assembly, the versions, retail's VU microprograms and the simulator (`VU_RETAIL.md`) | by hand |
 | `matching/baserom/`, `matching/asm/`, `matching/assets/`, `matching/build/` | your own discs and everything generated from them | never committed |
+
+The disassembly's label macros are the project's own `include/macro.inc` (2026-11-11): splat's
+generated copies are off (`generate_asm_macros_files: False` in `matching/config/splat/`), and
+since the toolchain's own 1999 assembler never reads that file, `matching/tools/asm_func.py`
+writes the macros out for the functions a whole file includes.
 
 ## Commands
 
@@ -53,8 +58,8 @@ applies.
 | `venv/bin/python matching/tools/setup_asm.py --version us` | runs splat to produce `matching/asm/us/`, `matching/assets/us/` and `matching/build/us/` |
 | `python3 matching/tools/rebuild.py [--version eu]` | builds what changed and links it with what is left of the disassembly, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: matching/build/us/SCUS_971.98` |
 | `python3 matching/tools/verify.py [--version eu]` | runs the rebuild, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `matching/config/<version>/c_data.tsv` and `matching/config/<version>/padding.tsv` |
-| `python3 matching/tools/rebuild.py --game --retail-asm FILE` | builds the game with the original assembly of FILE (a shared file, repeatable) taken from the disassembly instead of `src/asm/`, into `matching/build/game/SCUS_971.98`: to find which hand-written replacement a difference in behavior comes from (docs/BUILDING.md) |
-| `python3 matching/tools/vu_retail.py scenarios\|replay --source src/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (docs/VU_MICROCODE.md) |
+| `python3 matching/tools/rebuild.py --game --retail-asm FILE` | builds the game with the original assembly of FILE (a shared file, repeatable) taken from the disassembly instead of `src/asm/`, into `matching/build/game/SCUS_971.98`: to find which hand-written replacement a difference in behavior comes from (matching/README.md, "Checking the game's build against retail") |
+| `python3 matching/tools/vu_retail.py scenarios\|replay --source src/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (matching/docs/VU_RETAIL.md) |
 | `python3 matching/tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 matching/tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 matching/tools/version_check.py` | checks every C function at its PAL counterpart and writes `matching/config/eu/c_status.tsv` |
@@ -70,25 +75,25 @@ applies.
 | `python3 matching/tools/decls.py` | finds declarations whose return type disagrees with the function's C definition or with retail's callers (a wrong `void` shows up as a register tie in the caller), and pointers declared as integers or the other way round (a pointer is 8 bytes on a 64-bit port), except those `matching/config/decls_expected.tsv` explains |
 | `python3 matching/tools/params.py [--file game/x.cpp] [--summary] [--version eu]` | finds declarations whose parameters disagree with the function's C definition, using the mangled symbols of the latest rebuild, and names the kind of mismatch (count, linkage, pointer against integer, `void*`, pointee, scalar, float order). The rebuild links by address and misses these; a port's linker would not |
 | `python3 matching/tools/nonmatching.py check` | scores the near misses in `matching/nonmatching/` again and writes the index (`--check` checks it is current) |
-| `python3 matching/tools/progress.py [--check]` | ByteMatch reports and the README table |
+| `python3 matching/tools/progress.py [--check]` | ByteMatch reports and the progress table of matching/README.md |
 | `python3 matching/tools/padding.py [--check]` | alignment padding between C data, in `matching/config/<version>/padding.tsv` (`--check` requires the disc, `matching/asm/us/` and the latest rebuild) |
 | `python3 matching/tools/layout.py [--version eu] [--check]` | the game's build's layout facts, in `layout/<version>/` (requires `matching/asm/<version>/` and splat's output in `matching/build/<version>/`; for PAL also US's, both retail executables and `matching/config/eu/c_data_status.tsv`) |
-| `python3 matching/tools/address_check.py [--version eu] [--own]` | checks the game's build (`make`, `make VERSION=eu`) against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, and no word holds a retail function's address as a plain number; prints `0 problems` (docs/BUILDING.md, "The PAL version") |
+| `python3 matching/tools/address_check.py [--version eu] [--own]` | checks the game's build (`make`, `make VERSION=eu`) against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, and no word holds a retail function's address as a plain number; prints `0 problems` (matching/README.md, "Checking the game's build against retail") |
 | `python3 matching/tools/inventory.py [--check]` | function tables and the PAL pairing |
 | `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/`) |
 | `python3 matching/tools/classes.py [--check]` | the class map: classes, methods and creators (requires `matching/asm/us/`) |
 | `python3 matching/tools/tables.py [--check]` | the remaining function-pointer tables, with members and installers (requires `matching/asm/us/`) |
 | `python3 -m unittest discover -s matching/tests -t matching/tests` | unit tests for the matching tools (CI) |
 
-## Matching rules (from the first matched function on)
-
-These apply from the very first matched function.
+## Matching rules
 
 ### What counts as a match
 
 Only retail's bytes inside a build that is identical to retail. An object file compiled alone does
-not count. A masked comparison does not count. A model saying so does not count. When you report,
-give the exact commands you ran and their exact output.
+not count. A masked comparison does not count. A model saying so does not count. The May 2002
+prototype is never evidence for a match (`matching/tools/setup.py` recognizes its disc and
+extracts nothing from it; docs/PROTOTYPE.md). When you report, give the exact commands you ran
+and their exact output.
 
 ### Plain C++
 
@@ -106,7 +111,8 @@ the compiler cannot produce. We use the same kind of helper.
   says what it does.
 - A function never contains inline assembly of its own. A helper never reproduces the code of one
   function; that would be assembly disguised as C.
-- Retail's bare `sqrt.s` counts as such a helper, and no C form produces it (docs/TOOLCHAIN.md):
+- Retail's bare `sqrt.s` counts as such a helper, and no C form produces it
+  (matching/docs/toolchain/still-to-qualify.md, "The square root"):
   use `Fpu::Sqrt` from include/fpu.h.
 - `max.s` and `min.s` are not helpers. They come from g++'s own minimum and maximum operators,
   `a >? b` and `a <? b`, which are plain C++ for this compiler.
@@ -138,7 +144,7 @@ $vf31 and the control registers $vi0 to $vi15.
 
 **The toolchain's runtime.** `libgcc` (layout/us/libcalls.tsv) was compiled as C. Its C is
 therefore a `.c` file under `src/sdk/`, compiled by Sony's Linux `cc1`, with its own row in
-config/cflags.tsv (docs/TOOLCHAIN.md). Its statement macros (`do { } while (0)`) are allowed, as in
+config/cflags.tsv (docs/TOOLCHAIN.md; matching/docs/toolchain/still-to-qualify.md, "The toolchain's runtime is C"). Its statement macros (`do { } while (0)`) are allowed, as in
 the math library: they are that runtime's helpers of that shape, and retail's code needs them.
 
 **Assembly at file scope.** A whole file (`layout/us/files.tsv`) keeps the original assembly
@@ -174,7 +180,7 @@ A volatile cast on an otherwise ordinary local is not allowed.
 - The math library's bit-access macros in include/float_bits.h: `FLOAT_TO_BITS`, `BITS_TO_FLOAT`
   for a float's bits, and `DOUBLE_TO_WORDS`, `WORDS_TO_DOUBLE`, `DOUBLE_HIGH`, `SET_DOUBLE_HIGH`
   for a double's words. Retail's math library was written with macros of this shape, as its
-  8-byte-aligned labels show (docs/TOOLCHAIN.md). src/libm uses them.
+  8-byte-aligned labels show (matching/docs/toolchain/still-to-qualify.md). src/libm uses them.
 - In game code, only where the original developers wrote it: a macro grouping statements, in the
   usual C form (`#define NAME(...) do { ... } while (0)`), that the original plausibly had and
   that retail's code needs. Never a wrapper whose only purpose is to move instructions.
@@ -236,6 +242,27 @@ Define a global in C only where its initial value equals retail's bytes at its a
 If an attempt is close but not exact, save it in `matching/nonmatching/` with a note of what still differs,
 and go on to something else. Give up on a function after roughly ten compiles that bring it no
 closer.
+
+### Readable names
+
+Readable names (docs/NAMING.md) change no byte, and the matching tools accept them:
+`matching/tools/check.py`, `permute.py`, `permuter_setup.py`, `permute_night.py` and `regdiff.py`
+take either name as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `version_src.py` read a
+definition written either way (through `tools/symbols.py`). Some names stay address names: the
+markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
+`LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`), which the build checks against
+`layout/us/original_asm.tsv`, and file names (`src/eu/.../func_00142F10.cpp`,
+`matching/nonmatching/func_X.cpp`). `tools/names.py apply` also rewrites the near misses in
+`matching/nonmatching/`. After any naming change, the full build must still print `MATCH` and
+`matching/tools/version_check.py` give the same counts.
+
+### Shared headers
+
+Lines added to or removed from a header can change the compiled code of a function that includes
+it, comments too: three comment lines inserted near the top of include/vu0.h made func_001D7778
+(StepPathFollower) differ, and the same text folded into existing lines did not (2026-11-13; the
+cause is not traced, line positions reach some pass through the inline helpers' expansion). Run
+`matching/tools/verify.py` after any edit to include/vu0.h.
 
 ## Which model does what
 

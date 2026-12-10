@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Alias classes in the schedule
 
 GCC 2.95 without `-fstrict-aliasing` separates a load from a store in sched1 and sched2 only
@@ -1504,7 +1504,7 @@ CollectMeshHits (2026-11-10):
   center load) a still wins, as before. A sum whose result is a global pseudo (used in the next
   block) is never tied (reg_qty of the output is -1) and takes global-alloc's register.
 - **The change.** Vu0::MulAddX now lists its inputs a, s, b (the text the same, `%3` and
-  `%2` swapped). A clean build with the new order prints MATCH with all 4341 functions from C;
+  `%2` swapped). A full build with the new order prints MATCH with all 4341 functions from C;
   of the near misses only CollectMeshHits (47.1% to 48.4% alone) and func_0017BCD0 (one byte)
   move, both closer. The order a, b, s had never been tested against a sum where a lives on.
 - **Spot it:** a MulAddX whose result takes b's register where retail's takes the weight's.
@@ -2404,7 +2404,7 @@ match retail except the spill slot of its count pointer (retail 0x24, ours 0x20)
   (func_001DC238) has the same small unread object at 0x30 (its locals end at 0x34, the frame
   rounds to 0x40), so the two functions share it at the same point, before the parts loop. An
   empty class with an empty destructor there matches func_001DC4D0 exactly; it is not landed,
-  since no type the original plausibly declared there is known (AGENTS.md: no invented type to
+  since no type the original plausibly declared there is known (matching/AGENTS.md: no invented type to
   size a frame).
 - **Weighted references decide global-alloc's order.** flow counts each reference times its
   loop depth, so `*cursor++ = part;` written in both arms of the filter test (store, read and

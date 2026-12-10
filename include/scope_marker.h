@@ -3,7 +3,7 @@
 // Some of retail's frames hold one unread slot of 1 to 4 bytes right after the function's
 // aggregate locals and before its address-taken scalars and spills. An object of a class with a
 // non-trivial destructor is addressable, so expand_decl gives it a stack slot even when it is
-// empty and never read; nothing else of that size and kind fits (docs/TOOLCHAIN.md, "An object
+// empty and never read; nothing else of that size and kind fits (matching/docs/toolchain/alias-classes.md, "An object
 // with a destructor keeps a slot"). The original's class is unknown, plausibly a scope object
 // whose body is compiled out in release builds. Used only where a retail frame shows exactly
 // this slot: UpdateChickenFleeGoal, GatherCollidersInBox, GatherCollidersInSphere, GatherObjectsByMode and CollideColliderParts (whose

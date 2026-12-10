@@ -1,4 +1,4 @@
-<!-- Part of docs/TOOLCHAIN.md, split by chapter. -->
+<!-- One of the toolchain notes; README.md is their index. -->
 # Reloads and stores
 
 When retail reads a word again that the compiler could have kept, or keeps one
