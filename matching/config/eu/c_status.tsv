@@ -2737,7 +2737,7 @@ func_001A4B30	func_001A5878	match
 func_001A4C48	func_001A5990	match	rodata
 func_001A4D60	func_001A5AA8	match	
 func_001A4DC0	func_001A5B08	match	rodata
-func_001A4EF0	func_001A5C38	match	version-specific, rodata
+func_001A4EF0	func_001A5C38	match	rodata
 func_001A5120	func_001A5E68	match	rodata
 func_001A54F8	func_001A6240	match	rodata
 func_001A5760	func_001A64A8	match	
