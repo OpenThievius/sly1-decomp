@@ -39,16 +39,3 @@ func_00191AC8	FitStepToPointGraph	original VU0 code: tries up to 11 candidate tu
 func_00191C78	PickRandomPointOnPointGraph	adds the signed areas of the graph's triangles, picks one by a random number in that total and returns a random point inside it as a weighted sum of its three corners
 func_00191E70	SetScreenOwner	stores which activity draws to the screen in g_screenOwner, syncing the data cache (SyncDataCache) when it changes: the startup loading screen (1), BeginRenderFrame (3) and PlayMovie (4)
 func_00191EB0	ClearScreenOwner	sets g_screenOwner back to 0; the startup loading screen, DrainRenderFrames (after BeginRenderFrame's 3) and PlayMovie call it when they finish
-func_00191EC0	SetTargetVectorListLinkOffset	gives the list D_00269BA8 its link offset 0x38 with func_00152438
-func_00191EE8	ClearTargetVectorList	zeroes the head and tail of the list D_00269BA8 with func_00152440
-func_00191F08	InitTargetVector	class 0x70 slot 0: InitObject, then copies the quad at D_00248D00, sets f50 = 8, f54 = 9, f58 = -1, f5C and targetId = -1
-func_00191F68	RegisterTargetVector	class 0x70 slot 6: RegisterObject, then appends the object to the list D_00269BA8
-func_00191FA0	UnregisterTargetVector	class 0x70 slot 7: UnregisterObject, then removes it from the list D_00269BA8
-func_00191FD8	StartTargetVector	class 0x70 at table offset 0x50: StartObject, then when targetId is not -1 stores in target what func_0015A418 finds for it
-func_00192020	CopyTargetVector	class 0x70 slot 9: saves the 8 bytes at +0x38, calls CopyObjectData and restores them
-func_00192068	LoadPointObject	reads the point (three floats via func_00137E70) from the level stream into pos, then runs the base load func_0011EC40; PointObject slot 10
-func_001920B0	ConvertPositionToWorld	converts the vector at +0x40 out of the object's parent frame (func_00128018 with frame 0) into the output, as GetObjectWorldPosition does
-func_001920E0	ReparentPointObject	class 0x7E at table offset 0x64: converts the position (&pos) against the parent and the new value with func_00128018, then calls ReparentObject
-func_00192128	ConvertPointObjectPosition	slot 22 of class 0x7E: converts the position (&pos) into the other object's frame in place with func_00128018
-func_00192150	LoadTextPointObject	loads the point through func_00192068, then reads a string from the stream into text via func_001384A0; slot 10
-func_00192190	ResetTextPointToHalf	stores 0.5 in the label alpha and label scale (+0x54, +0x58) of a text point object (class 0x82); SetBinocucomScreenOpen and func_00134B48 call it

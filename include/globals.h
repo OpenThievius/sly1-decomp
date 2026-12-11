@@ -56,7 +56,7 @@ extern ObjectList g_targetCurveList;
 extern ObjectList g_targetPointList;
 extern ObjectList g_partList;       // the class 0x3A parts, linked at ListedCollisionPart::listLink (SelectEarliestPooledObject)
 extern ObjectList g_pointObjects;
-// A list head (SetListLinkOffset(g_targetVectors, 0x38) sets it up, point_graph.cpp defines it): 0xC
+// A list head (SetListLinkOffset(g_targetVectors, 0x38) sets it up, target_vector.cpp defines it): 0xC
 // bytes like every other; its label runs to g_followZRamp because switched_collider.cpp's .data
 // starts there, after the linker's padding.
 struct TargetVectorList {

@@ -50,7 +50,8 @@ D_0024D6A0	0024D6A0	16	.rodata	src/game/matrix.cpp
 D_0024D6B0	0024D6B0	4	.rodata	src/game/muggshot_boss.cpp
 D_0024D6C0	0024D6C0	436	.rodata	src/game/memory_card.cpp
 D_0024D878	0024D878	64	.rodata	src/game/movie_player.cpp
-D_0024D8C0	0024D8C0	116	.rodata	src/game/point_graph.cpp
+D_0024D8C0	0024D8C0	112	.rodata	src/game/point_graph.cpp
+D_0024D930	0024D930	4	.rodata	src/game/target_vector.cpp
 D_0024D940	0024D940	1000	.rodata	src/game/pause_menu.cpp
 D_0024DD28	0024DD28	12	.rodata	src/game/swamp_skiff.cpp
 D_0024DD40	0024DD40	180	.rodata	src/game/object_gatherer.cpp
@@ -192,7 +193,8 @@ D_00265B70	00265B70	300	.data	src/game/muggshot_boss.cpp
 D_00265CA0	00265CA0	20324	.data	src/game/memory_card.cpp
 D_0026AC04	0026AC04	8	.data	src/game/heap.cpp
 D_0026AC10	0026AC10	432	.data	src/game/movie_player.cpp
-D_0026ADC0	0026ADC0	100	.data	src/game/point_graph.cpp
+D_0026ADC0	0026ADC0	88	.data	src/game/point_graph.cpp
+D_0026AE18	0026AE18	12	.data	src/game/target_vector.cpp
 D_0026AE30	0026AE30	280	.data	src/game/switched_collider.cpp
 D_0026AF48	0026AF48	3064	.data	src/game/pause_menu.cpp
 D_0026BB40	0026BB40	504	.data	src/game/swamp_skiff.cpp

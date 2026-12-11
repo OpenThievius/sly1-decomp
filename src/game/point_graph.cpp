@@ -1,27 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x18F988 to 0x1921A8 (its .rodata from 0x24B5E0, its .data from 0x269B50): the
-// box collider (class 0x49), the seeking agent (class 0x0E), the point graph and its searches, the
-// screen owner, the target vectors (class 0x70) and the point objects. It starts at an exact edge
-// (movie_player.cpp's end) and could itself be several files. Its end in the code is a choice:
-// switched_collider.cpp's .data provably starts at 0x269BC0 (that file says why), and this file's
-// last global, g_targetVectors (g_targetVectors, read by UnregisterTargetVector at 0x191FA0), ends
-// before it, so any function start from 0x191FD8 to 0x192380 (CaptureSwitchedColliderPose, the
-// first reader of 0x269BC0) can begin the next file. The cut is at 0x1921A8, where the switched
-// collider's functions begin. Its name is ours, after its largest family, the point graph and its
-// searches.
+// The file from 0x18F988 to 0x191EC0 (its .rodata from 0x24B5E0, its .data from 0x269B50): the
+// contactless collider (class 0x49) and the model part collider's draw (class 0x04), the seeking
+// agent (class 0x0E), the point graph and its searches, and the screen owner. It starts at an
+// exact edge (movie_player.cpp's end) and could itself be several files. Its end is a choice:
+// the cut before the target vectors is by role (target_vector.cpp, whose head gives where it can
+// lie). Its name is ours, after its largest family, the point graph and its searches.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
 #include "button_code.h"
-#include "transform_object.h"
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "contactless_collider.h"
 #include "object_link.h"
-#include "path_curve_object.h"
-#include "point_object.h"
 #include "point_graph_object.h"
 #include "world.h"
 #include "step_sequence.h"
@@ -31,7 +24,6 @@
 #include "effect.h"
 #include "vu0.h"
 #include "object_message.h"
-#include "object_finder.h"
 #include "model_part.h"
 #include "plane_node.h"
 #include "spr_transfer.h"
@@ -48,9 +40,7 @@
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"
-#include "functions/object_list.h"
 #include "functions/point_graph.h"
-#include "functions/pose_source.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/world.h"
@@ -115,7 +105,6 @@ f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
 ObjectLink g_seekingAgentStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;
-TargetVectorList g_targetVectors = { 0 };
 
 // Initializes the collider, sets flag bit 43 of its flags and its anchors (3, 0, 3, 0).
 void InitContactlessCollider(ContactlessCollider* self)
@@ -1356,104 +1345,4 @@ void SetScreenOwner(s32 value)
 void ClearScreenOwner(s32 owner)
 {
     g_screenOwner = 0;
-}
-
-// Sets the list's link offset to 0x38: the list's nodes are linked through that field.
-void SetTargetVectorListLinkOffset()
-{
-    SetListLinkOffset(&g_targetVectors.list, offsetof(TargetVector, link));
-}
-
-// Empties the global target-vector list.
-void ClearTargetVectorList(void)
-{
-    ClearList(&g_targetVectors.list);
-}
-
-// Initializes a target vector object: the unit x vector at 0x40, its grab and release sounds, the
-// climb's way chosen by the slope (-1), no height limit and no target id.
-void InitTargetVector(TargetVector* self)
-{
-    InitObject(self);
-    self->sideAxis = g_unitXVector;
-    self->releaseSound = 9;
-    self->grabSound = 8;
-    self->climbFlip = -1;
-    self->maxHeightAbove = F32_MAX;
-    self->targetId = -1;
-}
-
-// Registers the object and appends it to the global target-vector list.
-void RegisterTargetVector(TargetVector* self)
-{
-    RegisterObject(self);
-    AppendToList(&g_targetVectors.list, self);
-}
-
-// Unregisters the object and removes it from the target-vector list.
-void UnregisterTargetVector(TargetVector* self)
-{
-    UnregisterObject(self);
-    RemoveFromList(&g_targetVectors.list, self);
-}
-
-// Starts the object and, if it has a target id, finds the first object with that id (class 4) as
-// its target.
-void StartTargetVector(TargetVector* self)
-{
-    StartObject(self);
-    if (self->targetId != -1) {
-        self->target = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->targetId, self);
-    }
-}
-
-// Copies the object's data from src but keeps the list link of self.
-void CopyTargetVector(TargetVector* self, TargetVector* src)
-{
-    PathCurveObjectLink link;
-    link = self->link;
-    CopyObjectData(self, src);
-    self->link = link;
-}
-
-// Reads the point's position (3 floats) from the stream and then its property records.
-void LoadPointObject(PointObject* self, void* other)
-{
-    ReadBufferedVector3((BufferedStream*)other, &self->pos);
-    ReadPropertyRecords(self, other);
-}
-
-// Gives back the object's position (at 0x40) converted from its parent's frame to world space.
-void ConvertPositionToWorld(BaseObject* self, Vec4* out)
-{
-    TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &((TransformObject*)self)->pos, out);
-}
-
-// Converts the point's position from its old parent's frame into value's and then reparents it.
-void ReparentPointObject(PointObject* self, BaseObject* value)
-{
-    Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)value, pos, pos);
-    ReparentObject(self, value);
-}
-
-// Converts the point's position, in place, from the frame of other to world space.
-void ConvertPointObjectPosition(PointObject* self, void* other)
-{
-    Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)other, 0, pos, pos);
-}
-
-// Loads the point and then reads its text string from the stream.
-void LoadTextPointObject(TextPointObject* self, void* other)
-{
-    LoadPointObject(self, other);
-    ReadBufferedString((BufferedStream*)other, &self->text);
-}
-
-// Sets the text point's label alpha and label scale (0x54, 0x58) to 0.5.
-void ResetTextPointToHalf(TextPointObject* self)
-{
-    self->labelAlpha = 0.5f;
-    self->labelScale = 0.5f;
 }

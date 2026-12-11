@@ -28,7 +28,7 @@
 #include "functions/object_pool.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/point_graph.h"
+#include "functions/target_vector.h"
 #include "functions/object_list.h"
 #include "functions/pose_source.h"
 #include "functions/sound_system.h"

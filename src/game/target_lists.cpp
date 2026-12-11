@@ -35,7 +35,7 @@
 #include "functions/group_marker.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/point_graph.h"
+#include "functions/target_vector.h"
 #include "functions/switched_collider.h"
 #include "functions/system_calls.h"
 #include "functions/target_lists.h"

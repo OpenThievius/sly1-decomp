@@ -23,7 +23,7 @@
 #include "functions/camera.h"
 #include "functions/object_gatherer.h"
 #include "functions/placed_object.h"
-#include "functions/point_graph.h"
+#include "functions/target_vector.h"
 #include "functions/step_sequence.h"
 #include "functions/packet_writer.h"
 #include "functions/screen_element.h"

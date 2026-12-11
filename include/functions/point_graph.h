@@ -8,7 +8,6 @@
 
 struct Agent;
 struct Animation;
-struct BaseObject;
 struct Camera;
 struct ColliderSpan;
 struct ContactlessCollider;
@@ -19,12 +18,9 @@ struct PlacedObject;
 struct PlaneNode;
 struct PointGraph;
 struct PointGraphObject;
-struct PointObject;
 struct SeekingAgent;
 struct SourceNotice;
 struct Stream8A;
-struct TargetVector;
-struct TextPointObject;
 struct Vec4;
 
 void InitContactlessCollider(ContactlessCollider* self);
@@ -67,18 +63,5 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
 void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out);
 void SetScreenOwner(s32 value);
 void ClearScreenOwner(s32 owner);
-void SetTargetVectorListLinkOffset();
-void ClearTargetVectorList(void);
-void InitTargetVector(TargetVector* self);
-void RegisterTargetVector(TargetVector* self);
-void UnregisterTargetVector(TargetVector* self);
-void StartTargetVector(TargetVector* self);
-void CopyTargetVector(TargetVector* self, TargetVector* src);
-void LoadPointObject(PointObject* self, void* other);
-void ConvertPositionToWorld(BaseObject* self, Vec4* out);
-void ReparentPointObject(PointObject* self, BaseObject* value);
-void ConvertPointObjectPosition(PointObject* self, void* other);
-void LoadTextPointObject(TextPointObject* self, void* other);
-void ResetTextPointToHalf(TextPointObject* self);
 
 #endif

@@ -46,7 +46,7 @@
 #include "functions/iop_commands.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
-#include "functions/point_graph.h"
+#include "functions/target_vector.h"
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"

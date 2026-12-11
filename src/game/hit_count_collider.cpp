@@ -26,7 +26,7 @@
 #include "functions/matrix.h"
 #include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
-#include "functions/point_graph.h"
+#include "functions/target_vector.h"
 #include "functions/assist_controller.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"

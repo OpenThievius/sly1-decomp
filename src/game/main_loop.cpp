@@ -29,6 +29,7 @@
 #include "functions/placed_object.h"
 #include "functions/player_state2.h"
 #include "functions/point_graph.h"
+#include "functions/target_vector.h"
 #include "functions/packet_writer.h"
 #include "functions/pose_source.h"
 #include "functions/remote_call.h"
