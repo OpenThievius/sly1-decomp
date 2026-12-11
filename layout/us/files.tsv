@@ -41,7 +41,8 @@ src/game/raleigh_boss.cpp	001E88D0	001E9088	0024E600	00275B60	-	-
 src/game/element_stack.cpp	001E9088	001E9B30	0024E670	00275BC0	-	-
 src/game/world_update.cpp	001E9B30	001EA408	-	00275C18	-	-
 src/game/math_helpers.cpp	001EA408	001EB460	-	00275C40	-	-
-src/game/warp_menu.cpp	001EB460	001F2758	0024E6D0	00275C70	006256E0	-
+src/game/mz_ruby_boss.cpp	001EB460	001ED650	0024E6D0	00275C70	006256E0	-
+src/game/warp_menu.cpp	001ED650	001F2758	0024E7D0	00275DD0	-	-
 src/game/oscillator.cpp	001F2758	001F59C4	0024E840	-	-	-
 src/game/screen_element.cpp	001AA268	001AECB0	0024CBD0	002743A0	-	-
 src/game/pooled_object.cpp	0014EE40	001504E0	00249FE0	00261CC8	-	-

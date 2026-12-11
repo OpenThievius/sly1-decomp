@@ -80,7 +80,8 @@ D_0024E1C0	0024E1C0	1072	.rodata	src/game/text_format.cpp
 D_0024E5F0	0024E5F0	4	.rodata	src/game/on_off_object.cpp
 D_0024E600	0024E600	112	.rodata	src/game/raleigh_boss.cpp
 D_0024E670	0024E670	84	.rodata	src/game/element_stack.cpp
-D_0024E6D0	0024E6D0	362	.rodata	src/game/warp_menu.cpp
+D_0024E6D0	0024E6D0	248	.rodata	src/game/mz_ruby_boss.cpp
+D_0024E7D0	0024E7D0	106	.rodata	src/game/warp_menu.cpp
 D_0024E840	0024E840	56	.rodata	src/game/oscillator.cpp
 D_0024E878	0024E878	257	.rodata	src/sdk/char_class_table.c
 D_0024E980	0024E980	2	.rodata	src/sdk/library_state.c
@@ -229,7 +230,8 @@ D_00275B60	00275B60	96	.data	src/game/raleigh_boss.cpp
 D_00275BC0	00275BC0	88	.data	src/game/element_stack.cpp
 D_00275C18	00275C18	32	.data	src/game/world_update.cpp
 D_00275C40	00275C40	48	.data	src/game/math_helpers.cpp
-D_00275C70	00275C70	2572	.data	src/game/warp_menu.cpp
+D_00275C70	00275C70	352	.data	src/game/mz_ruby_boss.cpp
+D_00275DD0	00275DD0	2220	.data	src/game/warp_menu.cpp
 D_00276680	00276680	752	.data	src/sdk/library_state.c
 D_00276970	00276970	16	.data	src/sdk/system_calls.cpp
 D_00276980	00276980	1960	.data	src/sdk/patch_installer_1.cpp
@@ -273,7 +275,7 @@ D_002BE478	002BE478	20	.bss	src/game/entry_queue.cpp
 D_002BE490	002BE490	128	.bss	src/game/muggshot_boss.cpp
 D_00604700	00604700	128	.bss	src/game/switched_collider.cpp
 D_00605550	00605550	384	.bss	src/game/player_request.cpp
-D_006256E0	006256E0	128	.bss	src/game/warp_menu.cpp
+D_006256E0	006256E0	128	.bss	src/game/mz_ruby_boss.cpp
 D_00625770	00625770	2064	.bss	src/sdk/request_thread.cpp
 D_00625F80	00625F80	128	.bss	src/sdk/formatted_output.cpp
 D_00626000	00626000	6208	.bss	src/sdk/remote_call.cpp
