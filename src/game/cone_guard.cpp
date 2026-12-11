@@ -30,6 +30,7 @@
 #include "functions/placed_object.h"
 
 #include "gathered_event_object.h"
+#include "patrol_stop.h"
 #include "agent_state.h"
 #include "switched_collider.h"
 #include "math_constants.h"
@@ -66,8 +67,11 @@ void InitConeGuard(ConeGuard* self)
 }
 
 // Slot 16 of the cone guard: starts the agent, then resolves its zone and sight zone objects by id
-// (where the ids are set) and, if it has a main clip, gives each animation event object the clip
-// names a state reset group (once) holding that object.
+// (where the ids are set) and, if it has a patrol clip, gives each patrol stop the clip names
+// (GatherAnimationEventObjects) a patrol stop group of its own with no owning squad (once), ahead
+// of the squad's grouping (GroupGuardSquadPatrolStops), which makes no group for them (though a
+// later member's stop with the same groupId still joins an earlier member's group). A grouped stop
+// in a group no squad owns stays READY (UpdatePatrolStopGroup turns on only an owned group).
 void StartConeGuard(ConeGuard* self)
 {
     GatheredObjects gathered;
@@ -80,15 +84,15 @@ void StartConeGuard(ConeGuard* self)
     if (self->sightZoneId != -1) {
         self->sightZone = (ObjectGatherer*)FindFirstObjectByIdMode4(self->world, self->sightZoneId, self);
     }
-    if (self->mainClip != 0) {
+    if (self->patrolClip != 0) {
         PushBackMemoryMark();
-        GatherAnimationEventObjects(self->mainClip, self, &gathered.count, (BaseObject***)&gathered.items);
+        GatherAnimationEventObjects(self->patrolClip, self, &gathered.count, (BaseObject***)&gathered.items);
         for (i = 0; i < gathered.count; i++) {
-            GatheredEventObject* eventObject = gathered.items[i];
-            if (eventObject->group == 0) {
-                StateResetGroup* group = (StateResetGroup*)CreateStateResetGroup();
-                eventObject->group = (s32)group;
-                AppendToSmallList(group, (StateResetObject*)eventObject);
+            PatrolStop* stop = gathered.items[i];
+            if (stop->group == 0) {
+                PatrolStopGroup* group = (PatrolStopGroup*)CreatePatrolStopGroup();
+                stop->group = group;
+                AddPatrolStopToGroup(group, stop);
             }
         }
         PopBackMemoryMark();

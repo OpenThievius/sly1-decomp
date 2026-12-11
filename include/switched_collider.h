@@ -19,7 +19,7 @@ struct PointGraphObject;
 struct RuntimeAnimation;
 struct SwitchedCollider;
 struct GuardSquad;       // guard_squad.h
-struct StateResetObject; // state_reset_object.h
+struct PatrolStop; // patrol_stop.h
 struct TurningCollider;
 struct MemberObject;     // class 0x77 (transform_object.h)
 struct PlayingSound;     // playing_sound.h
@@ -132,7 +132,7 @@ struct SwitchedColliderData {
             PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, slot 6) and hides the others (slot 7); an arriving charm flies along the frame of the second (MovePickup) [inference]
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for a tint-blend collider)
             PlacedObject* pickupReachObject; // 0x18 (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
-            PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_pointGraphLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
+            PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_seekingAgentStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
             Effect* effects[9]; // 0x2C (0x5AC): effectCount of them (slot 78 makes the first; slot 13 forgets one)
             s32 effectCount; // 0x50 (0x5D0): how many entries effects holds
             u8 pad54[0x60 - 0x54];
@@ -271,10 +271,10 @@ struct AgentDescriptor : TurningColliderDescriptor {
     void (*leaveState)(Agent* self, s32 state, void* context); // 0x17C: slot 91 (LeaveAgentState)
     void (*enterState)(Agent* self, s32 old, void* context); // 0x180: slot 92 (EnterAgentState)
     s32 (*canAttackTarget)(Agent* self);    // 0x184: slot 93 (CanAgentAttackTarget)
-    void (*updateGoal)(Agent* self, s32 on); // 0x188: slot 94, the goal from the target or the animation (UpdateAgentGoal)
-    void* buildPath;                        // 0x18C: slot 95, points from the goal to the position (BuildAgentPath)
-    void* restartClip;                      // 0x190: slot 96 (RestartAgentClip)
-    void (*steerAlongPath)(Agent* self);    // 0x194: slot 97 (SteerAgentAlongPath)
+    void (*updateGoal)(Agent* self, s32 on); // 0x188: slot 94, the goal from the target, the patrol clip or the search spot (UpdateAgentGoal)
+    void* buildPath;                        // 0x18C: slot 95, the path from the position to the snapped goal (BuildAgentPath)
+    void* landLeap;                         // 0x190: slot 96, a leap has landed (LandAgentLeap)
+    void (*leapToPathPoint)(Agent* self);   // 0x194: slot 97, launch a leap at the next path point (LeapAgentToPathPoint)
     void* (*selectTarget)(Agent* self);     // 0x198: slot 98, choose the target (SelectAgentTarget)
     void* m63;                              // 0x19C: slot 99, 0 in every class
 };
@@ -678,7 +678,7 @@ struct Agent : TurningCollider {
     s32 state;              // 0x724: its AgentState
     f32 stateTime;          // 0x728: the clock when the state last changed
     s32 requestBits;        // 0x72C: bit 0 asks to change state to requestedState, bit 1 to end the second player
-    s32 requestedState;     // 0x730: the state ApplyPendingAgentChanges hands to ChangeAgentState (0 from SetAgentMainClip)
+    s32 requestedState;     // 0x730: the state ApplyPendingAgentChanges hands to ChangeAgentState (0 from SetAgentPatrolClip)
     PlacedObject* sightOrigin; // 0x734: link 0x50 (g_agentStartLinks); when set, CanFlashlightGuardSeeTarget casts its sight rays from this object's position instead of its own
     s32 attackRangeMin;     // 0x738: the nearest distance it attacks a target at
     f32 attackRangeMax;     // 0x73C: the furthest distance it attacks a target at
@@ -686,8 +686,8 @@ struct Agent : TurningCollider {
     f32 attackCooldownMax;  // 0x744: the longest
     f32 nextAttackTime;     // 0x748: the clock before which it does not attack (set on leaving AGENT_STATE_ATTACK)
     f32 attackAngleLimit;   // 0x74C: the widest bearing to a target it attacks, in radians
-    Animation* mainClip;    // 0x750: the clip the main player plays
-    AnimationPlayer* mainPlayer; // 0x754: an animation's player (CreateAnimationPlayer makes it, StopAnimationPlayer ends it)
+    Animation* patrolClip;  // 0x750: link 0x194 (g_agentStartLinks) or SetAgentPatrolClip; its track for the guard is the patrol route and its object-callback events the patrol stops
+    AnimationPlayer* patrolPlayer; // 0x754: plays patrolClip in PATROL and IDLE, and a patrol stop's animation in PATROL_ACTION (PlayAgentPatrolStopAnimation); its attachments steer the guard (mode 5)
     IdObjectSlot stateClips[17]; // 0x758: ids -1 at set-up (slot 0)
     AnimationPlayer* statePlayer; // 0x7E0: another (SeekAnimationPlayer, SetAnimationPlayerSpeed)
     s32 clipGroupCount;     // 0x7E4
@@ -699,24 +699,24 @@ struct Agent : TurningCollider {
     u8 pad8FC[0x900 - 0x8FC];
     Vec4 searchSpot;        // 0x900: where its squad sends it to search (AssignGuardSquadSearchSpots)
     f32 searchHeading;      // 0x910: its heading there
-    f32 resumeTime;         // 0x914: the animation time the next player starts at
-    f32 savedClipTime;      // 0x918: the animation time saved when a clip stops
-    f32 savedClipSpeed;     // 0x91C: the speed saved when a clip stops
-    s32 resumeKind;         // 0x920
-    s32 pathGraphId;        // 0x924: the id of the point graph
-    PointGraphObject* pathGraph; // 0x928: the point graph of f924 (FindFirstObjectByIdMode4)
-    s32 pathCount;          // 0x92C: HasAgentReachedPathEnd compares it with f930
-    s32 pathIndex;          // 0x930: the point of the path it heads for
+    f32 patrolResumeTime;   // 0x914: the patrolClip time PATROL starts patrolPlayer at (the return's goal, or where a patrol stop was reached)
+    f32 patrolSavedTime;    // 0x918: patrolPlayer's time when PATROL was left for anything but IDLE; SetAgentPatrolClip sets the new clip's time nearest the guard
+    f32 patrolSavedSpeed;   // 0x91C: patrolPlayer's speed then; 1 again on entering RETURN
+    s32 patrolReturnMode;   // 0x920: an AgentPatrolReturnMode, how RETURN picks its point on the patrol route (script property)
+    s32 pathGraphId;        // 0x924: the id of the point graph its paths are found on, -1 none (script property, SetAgentPathGraphId)
+    PointGraphObject* pathGraph; // 0x928: the point graph of pathGraphId (FindFirstObjectByIdMode4), 0 for straight paths
+    s32 pathCount;          // 0x92C: how many pathPoints are in use (2..16)
+    s32 pathIndex;          // 0x930: the path point it heads for; pathCount once every point is passed
     u8 pad934[0x940 - 0x934];
-    Vec4 pathPoints[16];    // 0x940: the points of the path it follows (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
+    Vec4 pathPoints[16];    // 0x940: the path from where it stood to snappedGoal (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
     Vec4 goalPoint;         // 0xA40: the last point SetAgentGoalPoint was given
-    Vec4 snappedGoal;       // 0xA50: that point (after SnapPointToOwnerGraph) while fA60 is clear
-    s32 pathValid;          // 0xA60: cleared by SetAgentGoalPoint once the point is 40 (g_agentGoalFarDistance) from vA50 on the ground
-    f32 pathBuiltTime;      // 0xA64
+    Vec4 snappedGoal;       // 0xA50: goalPoint snapped onto pathGraph, the end of the path; kept while pathValid is set
+    s32 pathValid;          // 0xA60: set by BuildAgentPath; cleared when the goal moves more than g_agentGoalReplanDistance, the path graph changes, a leap starts or lands, or the guard unregisters
+    f32 pathBuiltTime;      // 0xA64: the clock when BuildAgentPath last built the path; a valid path is built again after g_agentPathRebuildInterval
     s32 hitsLeft;           // 0xA68: the hits it takes before it is removed
     s32 hurtSteers;         // 0xA6C: set, in AGENT_STATE_HURT it steers with rates eased by the hurt clip's progress instead of StepTurningCollider (StepAgent)
     f32 fadeDelay;          // 0xA70
-    StateResetObject* stateObject; // 0xA74: the object whose animation state 3 plays
+    PatrolStop* patrolStop; // 0xA74: the patrol stop patrolClip reached (OBJECT_NOTIFY_ANIMATION_OBJECT), whose animation PATROL_ACTION plays
     s32 attackPartCount;    // 0xA78: the number of attackParts (AddAgentAttackPart)
     AgentMeshKey attackParts[4]; // 0xA7C: the parts of it whose contact hits (each with the request kind it sends)
     BodyContact* attackContacts; // 0xAAC: the contacts CollideAgentWithObject gathers; DeliverAgentAttackHits handles

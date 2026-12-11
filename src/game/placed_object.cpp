@@ -1263,12 +1263,8 @@ void BeginPlacedObjectMove(PlacedObject* self)
 {
 }
 
-// Pose modes of an attachment (Attachment::positionMode, rotationMode) the functions below test.
-enum {
-    POSE_MODE_ANIMATED = 5,      // driven by an animation track: the object moves itself meanwhile [inference]
-};
-// True when the attachment gives the pose itself: it exists and is not animation-driven.
-#define POSE_FROM_ATTACHMENT(attachment, mode) ((attachment) != 0 && (attachment)->mode != POSE_MODE_ANIMATED)
+// True when the attachment gives the pose itself: it exists and is not self-driven.
+#define POSE_FROM_ATTACHMENT(attachment, mode) ((attachment) != 0 && (attachment)->mode != POSE_SOURCE_MODE_SELF_DRIVEN)
 
 // PlacedObject's move method: advances the object by one step of dt. The position and rotation
 // come from its attachments, or are integrated from velocity, acceleration and spin over the
@@ -2488,40 +2484,40 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
     *out = *in;
 }
 
-// True when the position attachment is in mode 5 or the orientation attachment is
-// (animation-driven).
+// True when the position attachment or the orientation attachment is self-driven
+// (POSE_SOURCE_MODE_SELF_DRIVEN): the object steers after it instead of being placed by it.
 s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
 {
     Attachment *source = self->positionAttachment;
-    if (source != 0 && source->positionMode == POSE_MODE_ANIMATED) {
+    if (source != 0 && source->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         return 1;
     }
     source = self->orientationAttachment;
     if (source != 0) {
-        if (source->rotationMode == POSE_MODE_ANIMATED) {
+        if (source->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
             return 1;
         }
     }
     return 0;
 }
 
-// Releases every position and orientation attachment of the player that is in mode 5 (driven by an
-// animation), one at a time from the front of each list.
+// Releases every position and orientation attachment of the player that is self-driven
+// (POSE_SOURCE_MODE_SELF_DRIVEN), one at a time from the front of each list.
 void ReleaseAnimationDrivenAttachments(Player* self)
 {
     Attachment* positionSource = self->positionAttachment;
-    if (positionSource != 0 && positionSource->positionMode == POSE_MODE_ANIMATED) {
+    if (positionSource != 0 && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         do {
             positionSource->vt->release(positionSource, 0);
             positionSource = self->positionAttachment;
-        } while (positionSource != 0 && positionSource->positionMode == POSE_MODE_ANIMATED);
+        } while (positionSource != 0 && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN);
     }
     Attachment* rotationSource = self->orientationAttachment;
-    if (rotationSource != 0 && rotationSource->rotationMode == POSE_MODE_ANIMATED) {
+    if (rotationSource != 0 && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         do {
             rotationSource->vt->release(rotationSource, 0);
             rotationSource = self->orientationAttachment;
-        } while (rotationSource != 0 && rotationSource->rotationMode == POSE_MODE_ANIMATED);
+        } while (rotationSource != 0 && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN);
     }
 }
 
@@ -5314,8 +5310,8 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         TrackAttachment* attachment = (TrackAttachment*)FindPlayerAttachmentByOwner(self, event->firstArg.i);
         if (attachment != 0) {
             if ((event->kind != ANIM_EVENT_FREEZE_ATTACHMENT) != !reversed) {
-                attachment->SetMode(5);
-                attachment->positionMode = 5;
+                attachment->SetMode(POSE_SOURCE_MODE_SELF_DRIVEN);
+                attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             } else {
                 ChoosePoseSourceModes(attachment);
             }
@@ -5917,8 +5913,8 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             f32 scale;
             follower->vt->getPos(follower, 0.0f, &pos, 0);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(follower->owner->pos), Vu0::Q(pos));
-            if (follower->positionMode == 5) {
-                offset.z = 0.0f; // position mode 5 ignores height
+            if (follower->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+                offset.z = 0.0f; // a self-driven position ignores height
             }
             scale = GetRangeFalloffScale(near, Vu0::ToFloat(Vu0::Length(Vu0::Q(offset))));
             if (scale < weight) {

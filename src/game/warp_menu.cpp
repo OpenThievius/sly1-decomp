@@ -37,7 +37,7 @@
 #include "memory_card.h"
 #include "mz_ruby_timeline.h"
 #include "value_list_object.h"
-#include "state_reset_object.h"
+#include "patrol_stop.h"
 #include "attached_set.h"
 #include "packet_writer.h"
 #include "sound_level.h"
@@ -118,7 +118,7 @@ struct SinCos { f32 sine; f32 cosine; };
 // The message (kind 11) HandleAttachedSetNotification sends the object it detaches.
 struct DetachMsg { AttachedSet* self; Collider* obj; };
 
-// The message (kind 0x16) SetStateAndNotify sends with a state change: the old and new states.
+// The message (kind 0x16) SetPatrolStopState sends with a state change: the old and new states.
 struct StateChangeMsg {
     void* self;
     s32 old;
@@ -149,7 +149,7 @@ extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
 extern u8 g_memoryChecksumLength[];
 extern u32 g_crc32Table[];
-extern void* g_stateResetGroupMethods[6];
+extern void* g_patrolStopGroupMethods[6];
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern u8 g_packetWriterVtable[];
 extern u8 g_mzRubySpareTimelineEntry[];
@@ -275,7 +275,7 @@ struct ChildWalkFrame {
 
 // Moves n bytes of the item list down over a removed item.
 struct MoveItemsDown {
-    static void Of(StateResetObject** dst, StateResetObject** src, s32 n)
+    static void Of(PatrolStop** dst, PatrolStop** src, s32 n)
     {
         MoveMemory(dst, src, n);
     }
@@ -579,21 +579,21 @@ s32 CanRaleighBossAttackTarget(RaleighBoss* self)
     }
 }
 
-// Slot 97 of Sir Raleigh: outside RALEIGH_PHASE_3 each step along his path is a bounce (not below
-// 0); then he steers as every guard does.
-void SteerRaleighBossAlongPath(RaleighBoss* self)
+// Slot 97 of Sir Raleigh: outside RALEIGH_PHASE_3 each leap to the next path point is a bounce (not
+// below 0); then he leaps as every agent does.
+void LeapRaleighBossToPathPoint(RaleighBoss* self)
 {
     if (self->phase != RALEIGH_PHASE_3) {
         s32 bounces = self->bouncesLeft - 1;
         if (bounces <= 0) bounces = 0;
         self->bouncesLeft = bounces;
     }
-    SteerAgentAlongPath(self);
+    LeapAgentToPathPoint(self);
 }
 
 // Slot 96 of Sir Raleigh: in RALEIGH_PHASE_3, chasing and landed, a landing on a new platform is a
-// bounce and starts that platform sinking; then the clip restarts.
-void RestartRaleighBossClip(RaleighBoss* self)
+// bounce and starts that platform sinking; then the leap lands as every agent's does.
+void LandRaleighBossLeap(RaleighBoss* self)
 {
     if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, 0) != 0) {
         PlacedObject* platform = FindNearestRaleighPlatform(self, &self->worldPos);
@@ -608,7 +608,7 @@ void RestartRaleighBossClip(RaleighBoss* self)
             }
         }
     }
-    RestartAgentClip(self);
+    LandAgentLeap(self);
 }
 
 // Slot 94 of Sir Raleigh: returning, he heads home when disabled or else to his goal object; giving
@@ -2133,7 +2133,7 @@ s32 g_mzRubyMusicSyncState = 0;
 s32 g_mzRubyPendingMusicSection = 0;
 s32 D_00275DC0[4] = { 1, 2, 0, 0 };   // unread
 s32 g_unpackBytesPerElement[16] = { 4, 2, 1, -1, 8, 4, 2, -1, 12, 6, 3, -1, 16, 8, 4, 2 };
-s32 g_stateResetObjectLinks[92] = { 2, 0x2EB, 0x2DC };
+s32 g_patrolStopLinks[92] = { 2, 0x2EB, 0x2DC };
 // The screen fade element.
 ScreenFade g_screenFade = { 0 };
 f32 g_scaleTargetSmall = 0.5f;
@@ -3960,51 +3960,51 @@ void ClearAttachedSetTrackedNodes(AttachedSet* self)
     self->trackedNodes.found = 0;
 }
 
-// Slot 0 of the state-reset object: base init and both its ids set to -1.
-void InitStateResetObject(StateResetObject* self)
+// Slot 0 of the patrol stop: base init, and its state and groupId set to -1.
+void InitPatrolStop(PatrolStop* self)
 {
     InitPlacedObject(self);
     self->state = -1;
     self->groupId = -1;
 }
 
-// Slot 16 of the state-reset object: starts the placed object, resolves its link, sets state 0 and
+// Slot 16 of the patrol stop: starts the placed object, resolves its link, sets state 0 and
 // takes itself out of its parent's list.
-void StartStateResetObject(StateResetObject* self)
+void StartPatrolStop(PatrolStop* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_stateResetObjectLinks);
-    SetStateAndNotify(self, 0);
+    ResolveObjectLinks(self, 1, (ObjectLink*)g_patrolStopLinks);
+    SetPatrolStopState(self, 0);
     self->desc->removeFromParent(self);
 }
 
 // Adds or updates a keyed entry in the object's table of 4 (a script built-in calls it).
-s32 AddStateResetEntry(StateResetObject* self, s32 isOn, s32 id, s32 key, s32 state)
+s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state)
 {
     return UpsertKeyedEntry((ZoneTargetEntry*)self->targets, 4, &self->targetCount, isOn, id, key, state);
 }
 
-// Update slot of the state-reset object: does nothing.
-void UpdateStateResetObject(StateResetObject* self, f32 dt) {}
+// Update slot of the patrol stop: does nothing.
+void UpdatePatrolStop(PatrolStop* self, f32 dt) {}
 
-// The states of a state-reset object (StateResetObject::state; -1 before it starts).
-enum StateResetState {
-    STATE_RESET_OFF = 0,    // waiting; its walker targets are off
-    STATE_RESET_READY = 1,  // ready to fire with the rest of its group [inference]
-    STATE_RESET_ON = 2,     // fired: its walker targets are on until it times out
+// The states of a patrol stop (PatrolStop::state; -1 before it starts).
+enum PatrolStopState {
+    PATROL_STOP_OFF = 0,    // waiting for a guard; its walker targets are off
+    PATROL_STOP_READY = 1,  // reached, in its squad's waiting group (GuardSquad::waitingStopGroupId): waits until every stop of its group is READY
+    PATROL_STOP_ON = 2,     // acting: its guard plays its animation and its walker targets are on, until it times out (no animation) or its guard hands it back (LeaveAgentState)
 };
 
-// Sets the state of a state-reset object when it changes: entering or leaving ON turns its walker
+// Sets the state of a patrol stop when it changes: entering or leaving ON turns its walker
 // targets on or off, and the change is stamped with the game time and sent to the object as a
 // STATE_CHANGED notification with the old and new state.
-void SetStateAndNotify(StateResetObject* self, s32 state)
+void SetPatrolStopState(PatrolStop* self, s32 state)
 {
     if (self->state != state) {
-        if (state != STATE_RESET_OFF) {
-            if (state == STATE_RESET_ON)
+        if (state != PATROL_STOP_OFF) {
+            if (state == PATROL_STOP_ON)
                 SetGatheredWalkerTargets(g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 1);
         } else {
-            if (self->state == STATE_RESET_ON)
+            if (self->state == PATROL_STOP_ON)
                 SetGatheredWalkerTargets(g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 0);
         }
         StateChangeMsg change;
@@ -4017,28 +4017,28 @@ void SetStateAndNotify(StateResetObject* self, s32 state)
     }
 }
 
-// Slot 13 of the state-reset object: base handling, then a player of its animation reaching its end
+// Slot 13 of the patrol stop: base handling, then a player of its animation reaching its end
 // (OBJECT_NOTIFY_ANIMATION_ENDED, whose message is the player) switches it OFF.
-void HandleStateResetNotification(StateResetObject* self, s32 kind, void* msg)
+void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_ANIMATION_ENDED) {
         if (((AnimationPlayer*)msg)->anim == self->animation) {
-            SetStateAndNotify(self, STATE_RESET_OFF);
+            SetPatrolStopState(self, PATROL_STOP_OFF);
         }
     }
 }
 
-// Allocates a zeroed state-reset group and installs its method table.
-void* CreateStateResetGroup(void)
+// Allocates a zeroed patrol stop group and installs its method table.
+void* CreatePatrolStopGroup(void)
 {
-    StateResetGroup* group = (StateResetGroup*)AllocateZeroedFrontMemory(sizeof(StateResetGroup));
-    group->vtbl = g_stateResetGroupMethods;
+    PatrolStopGroup* group = (PatrolStopGroup*)AllocateZeroedFrontMemory(sizeof(PatrolStopGroup));
+    group->vtbl = g_patrolStopGroupMethods;
     return group;
 }
 
 // Appends an object to the group's list while it holds fewer than its 8.
-void AppendToSmallList(StateResetGroup* self, StateResetObject* value)
+void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* value)
 {
     u32 count = self->count;
     if (count < 8) {
@@ -4049,54 +4049,56 @@ void AppendToSmallList(StateResetGroup* self, StateResetObject* value)
 
 // Removes value from the list by moving the following items down one place and lowering the count;
 // does nothing when it is not in the list.
-void RemoveFromSmallList(StateResetGroup* self, StateResetObject* value)
+void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* value)
 {
     s32 i;
     for (i = 0; i < self->count; i++) {
         if (self->items[i] == value) break;
     }
     if (i < self->count) {
-        MoveItemsDown::Of(&self->items[i], &self->items[i + 1], (self->count - i) * sizeof(StateResetObject*) - sizeof(StateResetObject*));
+        MoveItemsDown::Of(&self->items[i], &self->items[i + 1], (self->count - i) * sizeof(PatrolStop*) - sizeof(PatrolStop*));
         self->count--;
     }
 }
 
-// Queued by ScheduleItemTimeouts. When the group's keeper has selected the group's id and every
-// item is READY, every item goes ON and the selection is cleared; otherwise each ON item without an
-// animation that has been on longer than its duration goes back OFF.
-void UpdateItemTimeouts(StateResetGroup* group)
+// Queued by QueuePatrolStopGroupUpdate (each frame a guard spends in AGENT_STATE_PATROL_ACTION). When the
+// group is its squad's waiting group (GuardSquad::waitingStopGroupId) it does nothing until every
+// stop is READY, then turns them all ON together and clears the waiting group (whether guards ever
+// share such a group is not shown: only one-guard squads group their stops); otherwise each ON
+// stop without an animation that has been on longer than its duration goes back OFF.
+void UpdatePatrolStopGroup(PatrolStopGroup* group)
 {
     group->scheduled = 0;
-    if (group->owner != 0 && group->owner->selectedId != -1 && group->items[0]->groupId == group->owner->selectedId) {
+    if (group->owner != 0 && group->owner->waitingStopGroupId != -1 && group->items[0]->groupId == group->owner->waitingStopGroupId) {
         s32 i;
         for (i = 0; i < group->count; i++) {
-            if (group->items[i]->state != STATE_RESET_READY) break;
+            if (group->items[i]->state != PATROL_STOP_READY) break;
         }
         if (i >= group->count) {
             for (i = 0; i < group->count; i++) {
-                SetStateAndNotify(group->items[i], STATE_RESET_ON);
+                SetPatrolStopState(group->items[i], PATROL_STOP_ON);
             }
-            group->owner->selectedId = -1;
+            group->owner->waitingStopGroupId = -1;
         }
         return;
     }
     for (s32 i = 0; i < group->count; i++) {
-        StateResetObject* item = group->items[i];
-        if (item->state != STATE_RESET_ON) continue;
+        PatrolStop* item = group->items[i];
+        if (item->state != PATROL_STOP_ON) continue;
         if (item->animation != 0) continue;
         f32 timeOn = g_gameClock.time - item->stateTime;
         if (item->stateDuration < timeOn) {
-            SetStateAndNotify(item, STATE_RESET_OFF);
+            SetPatrolStopState(item, PATROL_STOP_OFF);
         }
     }
 }
 
-// Once per group, queues UpdateItemTimeouts on the current world.
-void ScheduleItemTimeouts(StateResetGroup* self)
+// Once per group, queues UpdatePatrolStopGroup on the current world.
+void QueuePatrolStopGroupUpdate(PatrolStopGroup* self)
 {
     if (self->scheduled == 0) {
         self->scheduled = 1;
-        AppendQueuedCall(g_currentWorld, (void*)UpdateItemTimeouts, self, -1, 0);
+        AppendQueuedCall(g_currentWorld, (void*)UpdatePatrolStopGroup, self, -1, 0);
     }
 }
 

@@ -112,8 +112,8 @@ func_001051C0	AddScriptAgentAttackPart	builtin wrapper: unpacks two values and p
 func_00105290	AddScriptAgentExtraClip	builtin wrapper: unpacks two values and passes them to func_001CA720 (AddAgentExtraClip)
 func_00105360	ForceScriptAgentState	host function: its arguments to ForceAgentState on its object, returns the empty result
 func_00105430	SetScriptAgentSecondaryClipId	builtin wrapper: unpacks two ints and passes them to func_001CA898 (SetAgentSecondaryClipId)
-func_00105500	SteerScriptAgentAlongPath	builtin without arguments: calls slot 97 of class 0x08 (SteerAgentAlongPath) on the object, empty result
-func_001055A8	SetScriptAgentMainClip	builtin wrapper: unpacks one value (kind 0x2000) and passes it to func_001CB328 (SetAgentMainClip)
+func_00105500	LeapScriptAgentToPathPoint	builtin without arguments: calls slot 97 of class 0x08 (LeapAgentToPathPoint) on the object, empty result
+func_001055A8	SetScriptAgentPatrolClip	builtin wrapper: unpacks one value (kind 0x2000) and passes it to func_001CB328 (SetAgentPatrolClip)
 func_00105658	SetScriptFlashlightGuardLookId	builtin: two int arguments forwarded to SetFlashlightGuardLookId, empty result
 func_00105728	StartScriptChildGroupDelay	builtin wrapper: unpacks one value and passes it to func_0013BE00 (StartChildGroupDelay)
 func_001057D8	StepScriptChildGroupObject	builtin without arguments: calls func_0013BF68, the large step UpdateChildGroupObject also calls, which records the pose (RecordChildGroupPose) and then moves the group, empty result
@@ -133,7 +133,7 @@ func_00106120	ResetScriptCollectedItems	builtin wrapper: no arguments; calls fun
 func_001061C0	CollectScriptItem	builtin wrapper: one value passed to func_00150418, which appends it to the list at 0x790 (max 8) when it is in the list at 0x76C
 func_00106270	AddScriptContactListId	builtin: one argument forwarded to func_0018DD50 (AddContactListId), empty result
 func_00106320	AddScriptContactListKind	builtin: one argument forwarded to func_0018DD78 (AddContactListKind), empty result
-func_001063D0	AddScriptStateResetEntry	host function: its arguments to AddStateResetEntry on its object, returns the empty result
+func_001063D0	AddScriptPatrolStopWalkerTarget	host function: its arguments to AddPatrolStopWalkerTarget on its object, returns the empty result
 func_001064C0	SetScriptCurrentTargetFollower	builtin wrapper: no arguments, calls func_0016DCF0 (SetCurrentTargetFollower) on its object
 func_00106560	ClearScriptCurrentTargetFollower	builtin wrapper: no arguments; calls func_0016DD00 which stores 0 in D_002629C8, the current target follower
 func_00106600	AddScriptObjectPoolEntry	builtin wrapper: unpacks four ints and passes them to func_001A8150 (AddObjectPoolEntry)

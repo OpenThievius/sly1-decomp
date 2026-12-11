@@ -25,7 +25,7 @@
 #include "globals.h"
 #include "guard_squad.h"
 #include "flag_table.h"
-#include "state_reset_object.h"
+#include "patrol_stop.h"
 #include "object_pool.h"
 #include "animation.h"
 #include "attachment.h"
@@ -65,9 +65,12 @@
 #include "functions/placed_object.h"
 #include "math_constants.h"
 
-// PlacedObject::flags bits 30 and 31 as the patrol sees them: bit 30 alone pauses it.
-#define AGENT_PATROL_PAUSE_BITS 0xC0000000
-#define AGENT_PATROL_PAUSED 0x40000000
+// PlacedObject::followState (flags bits 30 and 31) as ChooseAgentState tests it: ARRIVED (1) once
+// ComputeObjectSteeringHeading finds the guard within 25 of its patrol clip's point while that point
+// moves slower than 10 (the clip holds still: a pause on the route), MOVING (0) again beyond 50 or
+// above 10.
+#define AGENT_FOLLOW_STATE_BITS 0xC0000000
+#define AGENT_FOLLOW_STATE_ARRIVED 0x40000000
 
 // Agent::requestBits: what ApplyPendingAgentChanges does at the next update.
 enum AgentRequestBit {
@@ -82,15 +85,10 @@ struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
 // What a state change tells the script (event 15): the old state and where the new one is.
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
 
-// The 48-byte record CreateStateResetGroup makes for a group of StateResetObject objects: the keeper at +0x2C.
-struct ItemTimeoutGroup {
-    u8 pad0[0x2C];
-    void* keeper;           // 0x2C
-};
 // What GatherAnimationEventObjects hands back for one agent: the objects and their count.
-struct GatheredStateResetObjects {
+struct GatheredPatrolStops {
     s32 count;
-    StateResetObject** items;
+    PatrolStop** items;
 };
 
 typedef void (*AgentSlotFn)(Agent* self);
@@ -104,14 +102,14 @@ extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
 // The file's .data; its assembly reads the quadratics.
 s32 g_agentLoadLinks[4] = { 2, 0x195, offsetof(Agent, secondaryClips[1].obj), 0 };
-s32 g_agentStartLinks[8] = { 2, 0x194, offsetof(Agent, mainClip), 6, 0x50, offsetof(Agent, sightOrigin), 0, 0 };
+s32 g_agentStartLinks[8] = { 2, 0x194, offsetof(Agent, patrolClip), 6, 0x50, offsetof(Agent, sightOrigin), 0, 0 };
 PaddedQuadratic g_agentTurnBlendCoefficients = { { 1.0f, -1.0f, 0.0f } };
 PaddedQuadratic g_agentSteerBlendCoefficients = { { 0.0f, 0.0f, 1.0f } };
 PaddedQuadratic g_agentSteerRatesA = { { 0.0f, 15.0f, 1.5f } };
 PaddedQuadratic g_agentSteerRatesB = { { 0.0f, 2.5f, 0.25f } };
-float g_agentGoalFarDistance = 40.0f;
-float g_agentFacingFarDistance = 50.0f;
-float g_agentPathRetryDelay[2] = {0.5f, 0.0f};
+float g_agentGoalReplanDistance = 40.0f;
+float g_agentPathPointReachDistance = 50.0f;
+float g_agentPathRebuildInterval[2] = {0.5f, 0.0f};
 PaddedQuadratic g_agentPitchDistanceCoefficients = { { 1.0f, -0.00100000005f, 0.0f } };
 PaddedQuadratic g_agentPitchDistanceLimits = { { 0.25f, 1.0f, 0.0f } };
 PaddedQuadratic g_agentPitchHeightCoefficients = { { 0.0f, 0.00499999989f, 0.0f } };
@@ -317,9 +315,9 @@ void UnregisterAgent(Agent* self)
         StopAnimationPlayer(self->statePlayer);
         self->statePlayer = 0;
     }
-    if (self->mainPlayer != 0) {
-        StopAnimationPlayer(self->mainPlayer);
-        self->mainPlayer = 0;
+    if (self->patrolPlayer != 0) {
+        StopAnimationPlayer(self->patrolPlayer);
+        self->patrolPlayer = 0;
     }
     if (self->squad != 0) {
         RemoveGuardSquadMember(self->squad, self);
@@ -481,10 +479,11 @@ void SettleAgentState(Agent* self)
     }
 }
 
-// Turns the agent the way its animation moves it: takes the heading (and pitch) from the clip's
-// motion, and scales the clip's speed by the ratio of the agent's real speed to the clip's so the
-// two agree.
-void FaceAgentFromAnimationMotion(Agent* self)
+// Steers the agent after the point its patrol clip moves along (its animation-driven attachments,
+// ComputeObjectSteeringHeading): takes the heading (and pitch) toward it, and scales the patrol
+// clip's speed by the state clip's root-motion speed (headingVelocity, the walk) over the steering
+// speed, so the point slows while the guard falls behind and speeds up while it is close.
+void SteerAgentAlongPatrolClip(Agent* self)
 {
     f32 heading;
     f32 pitch = 0.0f;
@@ -493,7 +492,7 @@ void FaceAgentFromAnimationMotion(Agent* self)
     ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &heading, self->usesPitch ? &pitch : 0, &speed);
     f32 realSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
     if (0.0001f < speed && 0.0001f < realSpeed) {
-        self->mainPlayer->speed *= realSpeed / speed;
+        self->patrolPlayer->speed *= realSpeed / speed;
     }
     SetAgentFacingAngles(self, heading, pitch);
 }
@@ -549,9 +548,9 @@ void UpdateAgent(Agent* self, f32 dt)
     } else if (IsObjectAttached((Collider*)decoy) == 0 || self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
         SetAgentDecoyTarget(self, 0);
     }
-    // On landing while the loop-back is armed, restart the clip (slot 96, RestartAgentClip).
+    // On landing while the loop-back is armed, restart the clip (slot 96, LandAgentLeap).
     if (self->loopBackArmed != 0 && FindColliderFloorContact(self, 0, 0) != 0) {
-        ((AgentSlotFn)self->desc08()->restartClip)(self);
+        ((AgentSlotFn)self->desc08()->landLeap)(self);
     }
     ApplyPendingAgentChanges(self);
     SettleAgentState(self);
@@ -637,9 +636,9 @@ s32 ChooseAgentState(Agent* self)
                 }
                 break;
             case AGENT_SQUAD_STATE_CALM:
-                // Calm: idle without a patrol clip or while the patrol is paused (flag bits 30 and 31).
-                if (self->mainPlayer != 0) {
-                    if ((self->flags & AGENT_PATROL_PAUSE_BITS) == AGENT_PATROL_PAUSED) {
+                // Calm: idle without a patrol clip, or once caught up with a patrol point that holds still.
+                if (self->patrolPlayer != 0) {
+                    if ((self->flags & AGENT_FOLLOW_STATE_BITS) == AGENT_FOLLOW_STATE_ARRIVED) {
                         next = AGENT_STATE_IDLE;
                     }
                 } else {
@@ -661,9 +660,9 @@ s32 ChooseAgentState(Agent* self)
                 }
                 break;
             case AGENT_SQUAD_STATE_CALM:
-                // Calm: back to the patrol once it is no longer paused.
-                if (self->mainPlayer != 0) {
-                    if ((self->flags & AGENT_PATROL_PAUSE_BITS) == 0) {
+                // Calm: back to the patrol once the patrol point moves off again.
+                if (self->patrolPlayer != 0) {
+                    if ((self->flags & AGENT_FOLLOW_STATE_BITS) == 0) {
                         next = AGENT_STATE_PATROL;
                     }
                 }
@@ -830,8 +829,11 @@ s32 ChooseAgentState(Agent* self)
     return next;
 }
 
-// Sets the point the agent heads for: snaps a copy to its path graph and takes it as the working
-// goal unless a valid path exists and the new point is still near the old one.
+// Sets the point the agent heads for: snaps a copy to its path graph and takes it as the path's end
+// (snappedGoal) unless a valid path exists and the new point is within g_agentGoalReplanDistance
+// (40, in the ground plane) of the current end. A target that moves less than that keeps the old
+// end until the path is invalidated; one that moves further invalidates the path, so the next
+// BuildAgentPath plans to the new end at once.
 void SetAgentGoalPoint(Agent* self, Vec4* point)
 {
     Vec4 snapped;
@@ -842,7 +844,7 @@ void SetAgentGoalPoint(Agent* self, Vec4* point)
     }
     if (self->pathValid != 0) {
         u128 offset = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(snapped));
-        s32 movedAway = g_agentGoalFarDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+        s32 movedAway = g_agentGoalReplanDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
         if (movedAway) {
             self->pathValid = 0;
         }
@@ -852,8 +854,9 @@ void SetAgentGoalPoint(Agent* self, Vec4* point)
     }
 }
 
-// True when the path is valid and the agent has passed its last point; ChooseAgentState tests it to
-// end return, go-to-search and chase.
+// True when the path is valid and the agent has passed its last point (come within
+// g_agentPathPointReachDistance of it, FaceAgentAlongPath); ChooseAgentState tests it to end
+// return, go-to-search and chase.
 s32 HasAgentReachedPathEnd(Agent* self)
 {
     return self->pathValid != 0 && self->pathIndex == self->pathCount;
@@ -862,7 +865,7 @@ s32 HasAgentReachedPathEnd(Agent* self)
 // Filter of BuildAgentPath's floor search (GatherCollidersInBox): refuses an attack volume that
 // cannot be pushed and any switched collider (the guards among them), object cycler or object
 // gatherer, and accepts the rest as floor to land on.
-s32 IsAgentPathBlocker(void* context, Collider* candidate)
+s32 IsAgentLandingSurface(void* context, Collider* candidate)
 {
     // An attack volume counts only when it can be pushed.
     if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
@@ -887,14 +890,17 @@ static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
 // The game clock's time (its second word), read through the clock's address.
 static inline f32 ClockTime(const GameClock* clock) { return clock->time; }
 
-// Builds the agent's path to its snapped goal point (not again within the retry delay of the last
-// build). With leapActive set it makes a two-point path whose end is limited to leapSpan from the
-// agent and set on the floor below; otherwise it asks its path graph for up to 16 points, falling
-// back to the straight two-point path. It resets pathIndex and stamps the time.
+// Builds the agent's path to its snapped goal point. A valid path is rebuilt only once
+// g_agentPathRebuildInterval (0.5 s) has passed since the last build, so a moving agent re-plans
+// from where it now stands twice a second; an invalid one is built at once. With leapActive set it
+// makes a two-point path whose end is limited to leapSpan from the agent and set on the floor
+// below; otherwise it asks its path graph for up to 16 points (a longer route is cut short and
+// finished by a later rebuild), falling back to the straight two-point path when there is no graph
+// or no route. It resets pathIndex and stamps the time.
 void BuildAgentPath(Agent* self)
 {
     if (self->pathValid != 0) {
-        if (!(g_agentPathRetryDelay[0] < ClockTime(&g_gameClock) - self->pathBuiltTime)) return;
+        if (!(g_agentPathRebuildInterval[0] < ClockTime(&g_gameClock) - self->pathBuiltTime)) return;
     }
     // A leaping agent: the end of a leap of at most leapSpan toward the goal, snapped to the path
     // graph and moved out further when it lands too near.
@@ -937,7 +943,7 @@ void BuildAgentPath(Agent* self)
         Collider** found;
         Vu0::Set(probeBelow, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(-500.0f)));
         Vu0::Set(probeAbove, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(500.0f)));
-        GatherCollidersInBox(self->world, self, &probeBelow, &probeAbove, IsAgentPathBlocker, self, &foundCount, &found);
+        GatherCollidersInBox(self->world, self, &probeBelow, &probeAbove, IsAgentLandingSurface, self, &foundCount, &found);
         if (FindNearestSpanObject(1, &probeAbove, &probeBelow, foundCount, found, &span) != 0) {
             f32 footHeight = -((f32*)self->mesh.verts)[(self->probeIndex << 2) + 2] - 1.0f;
             if (self->contactsDisabled != 0) footHeight += self->probeDepth;
@@ -984,12 +990,12 @@ void FaceAgentAlongPath(Agent* self)
 {
     ((AgentSlotFn)self->desc08()->buildPath)(self);
 
-    // Skip the path points already within reach.
+    // Skip the path points already within reach (g_agentPathPointReachDistance, 50 in the ground plane).
     for (;;) {
         if (!(self->pathIndex < self->pathCount)) break;
         s32 i = self->pathIndex;
         u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->pathPoints[i]));
-        s32 outOfReach = g_agentFacingFarDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+        s32 outOfReach = g_agentPathPointReachDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
         if (outOfReach) break;
         self->pathIndex = i + 1;
     }
@@ -1043,8 +1049,8 @@ void FaceAgentTowardGoalPoint(Agent* self)
 
 // Slot 94 of the agent: keeps its goal point for its state. Notice, taunt, chase, face-target and
 // attack aim at its target (slot 98, selectTarget); on entering a state (onEntry, from
-// EnterAgentState) return aims at the patrol path (or its starting point without a patrol) and
-// go-to-search at the squad's search spot.
+// EnterAgentState) return aims at the patrol route (or its starting point without a patrol clip)
+// and go-to-search at the squad's search spot.
 void UpdateAgentGoal(Agent* self, s32 onEntry)
 {
     Vec4 goal;
@@ -1060,21 +1066,22 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
     }
     case AGENT_STATE_RETURN:
         if (onEntry != 0) {
-            // Return to the patrol clip's path, at its nearest point or where the patrol was left;
-            // without a patrol, to the starting point.
-            if (self->mainClip != 0) {
-                switch (self->resumeKind) {
-                case 0:
-                    FindNearestAnimationPathTime(self->mainClip, self, self->savedClipTime, &self->worldPos, &self->resumeTime, &goal, 0);
+            // Return to the patrol clip's route, at the point nearest the guard (searched from the
+            // saved time) or at the saved time itself; PATROL then starts the clip at
+            // patrolResumeTime at normal speed. Without a patrol clip, to the starting point.
+            if (self->patrolClip != 0) {
+                switch (self->patrolReturnMode) {
+                case AGENT_PATROL_RETURN_NEAREST:
+                    FindNearestAnimationPathTime(self->patrolClip, self, self->patrolSavedTime, &self->worldPos, &self->patrolResumeTime, &goal, 0);
                     break;
-                case 1: {
-                    self->resumeTime = self->savedClipTime;
-                    PoseSource* mover = FindEntryByObjectId(self->mainClip, self)->mover;
-                    mover->vtbl[0](mover, self, self->resumeTime, 1.0f, 0, &goal, 0);
+                case AGENT_PATROL_RETURN_WHERE_LEFT: {
+                    self->patrolResumeTime = self->patrolSavedTime;
+                    PoseSource* mover = FindEntryByObjectId(self->patrolClip, self)->mover;
+                    mover->vtbl[0](mover, self, self->patrolResumeTime, 1.0f, 0, &goal, 0);
                     break;
                 }
                 }
-                self->savedClipSpeed = 1.0f;
+                self->patrolSavedSpeed = 1.0f;
             } else {
                 goal = self->initialPos;
             }
@@ -1087,34 +1094,37 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
     }
 }
 
-// Writes 1 to *out when the path is valid and the agent is within the last two points, else 0.
+// Script property getter: writes 1 to *out when the path is valid and the agent heads for its
+// next-to-last point or a later one (pathIndex at least pathCount - 2), else 0.
 void IsAgentNearPathEnd(Agent* self, s32* out) { if (self->pathValid && self->pathIndex >= self->pathCount - 2) { *out = 1; return; } *out = 0; }
 
-// Creates the agent's main animation player from its state object's clip, binds it to the object
-// and puts the agent's own position and orientation attachments, when it has them, into mode 5.
-void CreateAgentAnimationPlayer(Agent* self)
+// Plays the patrol stop's animation on the patrol player, bound to the stop's id and the agent, and
+// puts the agent's own position and orientation attachments of it, when it has them, into mode 5:
+// the agent steers after them (PATROL_ACTION in UpdateAgentState) instead of being placed by them.
+void PlayAgentPatrolStopAnimation(Agent* self)
 {
-    StateResetObject* stateObject = self->stateObject;
-    if (stateObject->animation != 0) {
+    PatrolStop* patrolStop = self->patrolStop;
+    if (patrolStop->animation != 0) {
         s32 binding[2];
-        binding[0] = stateObject->id;
+        binding[0] = patrolStop->id;
         binding[1] = (s32)self;
-        CreateAnimationPlayer(stateObject->animation, self, 1, (TargetBinding*)binding, 1, &self->mainPlayer, 0.0f, 1.0f);
-        AddAnimationPlayerRecordCallback(self->mainPlayer, (PlacedObject**)self->stateObject);
-        Attachment* attachment = FindPlayerAttachmentByOwner(self->mainPlayer, GetEffectiveObjectId(self));
+        CreateAnimationPlayer(patrolStop->animation, self, 1, (TargetBinding*)binding, 1, &self->patrolPlayer, 0.0f, 1.0f);
+        AddAnimationPlayerRecordCallback(self->patrolPlayer, (PlacedObject**)self->patrolStop);
+        Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
         if ((void*)attachment == self->positionAttachment) {
-            attachment->positionMode = 5;
+            attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
         if ((void*)attachment == self->orientationAttachment) {
-            attachment->rotationMode = 5;
+            attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
     }
 }
 
-// Slot 90 of the agent, its per-frame state work (from UpdateAgent): patrol and idle face the way
-// the animation moves them when an attachment drives it, a patrol action steers by its animation and
-// runs the object's timeouts, return, go-to-search and chase face along the path, and notice,
-// taunt, face-target and attack face the goal point.
+// Slot 90 of the agent, its per-frame state work (from UpdateAgent): patrol and idle steer after
+// the patrol clip's point when its attachments drive it (SteerAgentAlongPatrolClip), a patrol action
+// steers after its stop's animation and schedules the stop group's timeouts (UpdatePatrolStopGroup),
+// return, go-to-search and chase face along the path, and notice, taunt, face-target and attack
+// face the goal point.
 void UpdateAgentState(Agent* self)
 {
     self->desc08()->selectTarget(self);
@@ -1125,17 +1135,17 @@ void UpdateAgentState(Agent* self)
     case AGENT_STATE_PATROL:
     case AGENT_STATE_IDLE:
         if (HasAnimationDrivenAttachment(self) != 0)
-            FaceAgentFromAnimationMotion(self);
+            SteerAgentAlongPatrolClip(self);
         break;
     case AGENT_STATE_PATROL_ACTION:
-        if (self->mainPlayer != 0) {
+        if (self->patrolPlayer != 0) {
             f32 heading;
             f32 pitch = 0.0f;
             f32 speed;
             ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &heading, self->usesPitch ? &pitch : 0, &speed);
             SetAgentFacingAngles(self, heading, pitch);
         }
-        ScheduleItemTimeouts(self->stateObject->group);
+        QueuePatrolStopGroupUpdate(self->patrolStop->group);
         break;
     case AGENT_STATE_RETURN:
     case AGENT_STATE_GO_TO_SEARCH:
@@ -1202,25 +1212,27 @@ void LeaveAgentState(Agent* self, s32 nextState)
     }
     switch (self->state) {
     case AGENT_STATE_PATROL:
-        // Patrol: remember the patrol clip's time and speed for the return.
-        if (self->mainPlayer != 0 && nextState != AGENT_STATE_IDLE) {
-            self->savedClipTime = self->mainPlayer->time;
-            self->savedClipSpeed = self->mainPlayer->speed;
-            StopAnimationPlayer(self->mainPlayer);
-            self->mainPlayer = 0;
+        // Patrol: remember the patrol clip's time and speed (where a patrol stop was reached, or
+        // where the alert took the guard off its route). Idle keeps the clip playing.
+        if (self->patrolPlayer != 0 && nextState != AGENT_STATE_IDLE) {
+            self->patrolSavedTime = self->patrolPlayer->time;
+            self->patrolSavedSpeed = self->patrolPlayer->speed;
+            StopAnimationPlayer(self->patrolPlayer);
+            self->patrolPlayer = 0;
         }
         break;
     case AGENT_STATE_PATROL_ACTION:
-        // Patrol action: stop its animation and hand the object back.
-        if (self->mainPlayer != 0) {
-            StopAnimationPlayer(self->mainPlayer);
-            self->mainPlayer = 0;
+        // Patrol action: stop its animation and hand the stop back (state 0); back on patrol, the
+        // clip resumes at the time the stop was reached.
+        if (self->patrolPlayer != 0) {
+            StopAnimationPlayer(self->patrolPlayer);
+            self->patrolPlayer = 0;
         }
-        self->stateObject->desc->removeListener(self->stateObject, self);
-        SetStateAndNotify(self->stateObject, 0);
-        self->stateObject = 0;
+        self->patrolStop->desc->removeListener(self->patrolStop, self);
+        SetPatrolStopState(self->patrolStop, 0);
+        self->patrolStop = 0;
         if (nextState == AGENT_STATE_PATROL) {
-            self->resumeTime = self->savedClipTime;
+            self->patrolResumeTime = self->patrolSavedTime;
         }
         break;
     case AGENT_STATE_ATTACK:
@@ -1269,31 +1281,33 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
 
     switch (self->state) {
     case AGENT_STATE_IDLE:
-        // Idle: the paused patrol plays on at normal speed, or the agent faces its starting
-        // heading.
-        if (self->mainPlayer != 0) {
-            SetAnimationPlayerSpeed(self->mainPlayer, 1.0f);
+        // Idle: the patrol clip held over from PATROL plays on at normal speed (its point holds
+        // still), or without one the agent faces its starting heading.
+        if (self->patrolPlayer != 0) {
+            SetAnimationPlayerSpeed(self->patrolPlayer, 1.0f);
         } else {
             SetAgentFacingAngles(self, self->initialAngles.z, 0.0f);
         }
         break;
     case AGENT_STATE_PATROL_ACTION:
-        // Patrol action: play the object's animation once the object is ready (state 2).
-        if (self->stateObject->state == 2) {
-            CreateAgentAnimationPlayer(self);
+        // Patrol action: play the stop's animation once the stop is on (state 2); a stop of the
+        // squad's waiting group stays ready (1) until every stop of its group is.
+        if (self->patrolStop->state == 2) {
+            PlayAgentPatrolStopAnimation(self);
         }
         break;
     case AGENT_STATE_PATROL:
-        // Patrol: play the patrol clip from where it was left.
-        if (self->mainClip != 0 && previousState != AGENT_STATE_IDLE) {
+        // Patrol: play the patrol clip from patrolResumeTime (not after IDLE, which kept it playing),
+        // steering after its point through its mode-5 attachments.
+        if (self->patrolClip != 0 && previousState != AGENT_STATE_IDLE) {
             Attachment* attachment;
-            CreateAnimationPlayerWithoutPresetTargets(self->mainClip, self, self->resumeTime, self->savedClipSpeed, 1, &self->mainPlayer);
-            attachment = FindPlayerAttachmentByOwner(self->mainPlayer, GetEffectiveObjectId(self));
+            CreateAnimationPlayerWithoutPresetTargets(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed, 1, &self->patrolPlayer);
+            attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
             if ((void*)attachment == self->positionAttachment) {
-                attachment->positionMode = 5;
+                attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
             if ((void*)attachment == self->orientationAttachment) {
-                attachment->rotationMode = 5;
+                attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
         }
         break;
@@ -1306,14 +1320,14 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         TransformPointBetweenFrames(self, 0, (Vec4*)self->coinDropOffset, (Vec4*)&dropPoint);
         DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropKeepsCountdowns);
         InitContactPairFlags(g_currentWorld, self);
-        if (self->mainClip != 0) {
+        if (self->patrolClip != 0) {
             s32 i;
             PushBackMemoryMark();
             i = 0;
-            GatherAnimationEventObjects(self->mainClip, self, &count, &list);
+            GatherAnimationEventObjects(self->patrolClip, self, &count, &list);
             while (i < count) {
                 BaseObject* object = list[i++];
-                RemoveFromSmallList(((StateResetObject*)object)->group, (StateResetObject*)object);
+                RemovePatrolStopFromGroup(((PatrolStop*)object)->group, (PatrolStop*)object);
             }
             PopBackMemoryMark();
         }
@@ -1560,12 +1574,12 @@ void ApplyPendingAgentChanges(Agent* self)
     }
 }
 
-// Slot of the agent called at the take-off marker: starts a leap to the next path point (or the
+// Slot 97 of the agent, called at the take-off marker: starts a leap to the next path point (or the
 // last). The flight time is the horizontal distance over leapSpan, clamped to leapFractionRange,
 // times leapDuration; the launch velocity lands there under gravity. Sets the arrival time,
 // faces the direction of travel (reversed when leapSpan is negative) and keeps the end point and
 // end velocity as the Hermite curve StepAgent follows.
-void SteerAgentAlongPath(Agent* self)
+void LeapAgentToPathPoint(Agent* self)
 {
     s32 last = self->pathCount - 1;
     s32 index = self->pathIndex;
@@ -1602,9 +1616,10 @@ void SteerAgentAlongPath(Agent* self)
     }
 }
 
-// Slot 96 of the agent, run when a leap lands while the loop back is armed: disarms it, drops
-// the path and the arrival time, and seeks the state clip to its landing marker.
-void RestartAgentClip(Agent* self)
+// Slot 96 of the agent, run when a leap lands while the loop back is armed (a contact begins, or
+// UpdateAgent finds the floor): disarms it, drops the path and the arrival time, and seeks the
+// state clip to its landing marker.
+void LandAgentLeap(Agent* self)
 {
     self->loopBackArmed = 0;
     self->pathValid = 0;
@@ -1646,10 +1661,12 @@ no:
 }
 
 // The agent's notification handler, after the switched collider's: an ended player ends the
-// state clip or clears the main clip; an object its patrol clip reaches starts the patrol action
-// and that object's state changes start or end it; markers of the state clip drive root motion,
-// leaps, locks, hit immunity and projectiles; a contact while a leap's loop back is armed lands
-// it; and a hit on the target sets the taunt time by how many guards are nearer.
+// state clip, or, for the patrol player, clears the patrol clip (SetAgentPatrolClip with 0; in
+// PATROL_ACTION that player plays the stop's animation, so its end ends the patrol); a patrol stop
+// its patrol clip reaches starts the patrol action, and the stop's state changes start it, or end
+// it on a timeout; markers of the state clip drive root motion, leaps, locks, hit immunity and
+// projectiles; a contact while a leap's loop back is armed lands it; and a hit on the target sets
+// the taunt time by how many guards are nearer.
 void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
@@ -1658,45 +1675,51 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     case OBJECT_NOTIFY_ANIMATION_ENDED:
         if ((void*)msg == self->statePlayer) {
             self->requestBits |= AGENT_REQUEST_END_STATE_CLIP;
-        } else if ((void*)msg == self->mainPlayer) {
-            SetAgentMainClip(self, 0);
+        } else if ((void*)msg == self->patrolPlayer) {
+            SetAgentPatrolClip(self, 0);
         }
         break;
-    // The patrol reached an object with an action: take it and switch to the patrol action. The
-    // squad's first such group gets state 1, the others 2 [inference: one group acts at a time].
+    // The patrol clip reached a patrol stop (an object-callback event of the clip): take it and
+    // switch to the patrol action. A stop with a groupId makes it the squad's waitingStopGroupId
+    // when none is set; a stop of that group goes ready (1) until UpdatePatrolStopGroup finds every
+    // stop of its group ready and turns them on (a stop whose group no squad owns stays ready); any
+    // other stop goes on (2) at once.
     case OBJECT_NOTIFY_ANIMATION_OBJECT: {
-        if (msg->source != self->mainPlayer) {
+        if (msg->source != self->patrolPlayer) {
             break;
         }
-        StateResetObject* resetObject = (StateResetObject*)msg->obj;
-        self->stateObject = resetObject;
-        resetObject->desc->addListener(resetObject, self);
+        PatrolStop* reachedStop = (PatrolStop*)msg->obj;
+        self->patrolStop = reachedStop;
+        reachedStop->desc->addListener(reachedStop, self);
         self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
         self->requestedState = AGENT_STATE_PATROL_ACTION;
         s32 state;
-        s32 id = self->stateObject->groupId;
+        s32 id = self->patrolStop->groupId;
         GuardSquad* keeper;
         if (id != -1 && (keeper = self->squad) != 0) {
-            if (keeper->selectedId == -1) {
-                keeper->selectedId = id;
+            if (keeper->waitingStopGroupId == -1) {
+                keeper->waitingStopGroupId = id;
             }
-            state = self->squad->selectedId == self->stateObject->groupId ? 1 : 2;
+            state = self->squad->waitingStopGroupId == self->patrolStop->groupId ? 1 : 2;
         } else {
             state = 2;
         }
-        SetStateAndNotify(self->stateObject, state);
+        SetPatrolStopState(self->patrolStop, state);
         break;
     }
-    // The action object changed state: 2 starts its animation, 0 sends the guard back to its
-    // patrol.
+    // The stop changed state: on (2) starts its animation; off (0: an animation-less stop's
+    // stateDuration ran out, UpdatePatrolStopGroup) sends the guard back to its patrol. A stop whose
+    // animation ends never gets here: the patrol player's end clears the patrol clip first
+    // (OBJECT_NOTIFY_ANIMATION_ENDED above, which stops the player and its callbacks), and the stop
+    // is handed back off only in LeaveAgentState, after the guard stopped listening.
     case OBJECT_NOTIFY_STATE_CHANGED:
-        if (msg->source != self->stateObject) {
+        if (msg->source != self->patrolStop) {
             break;
         }
         switch (msg->code) {
         case 2:
             if (self->state == AGENT_STATE_PATROL_ACTION) {
-                CreateAgentAnimationPlayer(self);
+                PlayAgentPatrolStopAnimation(self);
             }
             break;
         case 0:
@@ -1773,7 +1796,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             break;
         // Take-off: launch toward the next path point.
         case AGENT_MARKER_TAKE_OFF:
-            self->desc08()->steerAlongPath(self);
+            self->desc08()->leapToPathPoint(self);
             break;
         // Arm the loop back: the clip loops (landing back to the airborne loop) until the agent
         // lands.
@@ -1823,7 +1846,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     // A contact began while the loop back is armed: the leap has landed, restart the clip.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->obj == self && self->loopBackArmed != 0) {
-            ((AgentSlotFn)self->desc08()->restartClip)(self);
+            ((AgentSlotFn)self->desc08()->landLeap)(self);
         }
         break;
     // The target was hit on the guards' side: the guards nearer to it taunt sooner, the nearest
@@ -2061,7 +2084,7 @@ void AddAgentAttackPart(Agent* self, s32 key, s32 hitKind)
 
 // Script built-in: sets the path graph object by id (-1 for none); a different object invalidates
 // the current path. Does nothing when the id finds no object.
-void SetAgentPathObjectId(Agent* self, s32 id)
+void SetAgentPathGraphId(Agent* self, s32 id)
 {
     PointGraphObject* graph;
     if (id == -1) {
@@ -2396,26 +2419,27 @@ freeContacts:
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir);
 
-// Replaces the agent's patrol (main) clip: stops the running player, has a calm guard decide its
-// state again, and finds the time on the new clip's path nearest the agent.
-void SetAgentMainClip(Agent* self, void* clip)
+// Replaces the agent's patrol clip: stops the running patrol player, has a calm guard decide its
+// state again (and so return to the new route), and keeps the time on the new clip's route nearest
+// the agent as patrolSavedTime.
+void SetAgentPatrolClip(Agent* self, void* clip)
 {
-    if (clip == self->mainClip) {
+    if (clip == self->patrolClip) {
         return;
     }
-    AnimationPlayer* player = self->mainPlayer;
+    AnimationPlayer* player = self->patrolPlayer;
     if (player != 0) {
         StopAnimationPlayer(player);
-        self->mainPlayer = 0;
+        self->patrolPlayer = 0;
     }
-    self->mainClip = (Animation*)clip;
+    self->patrolClip = (Animation*)clip;
     if (GetGuardSquadState(self) == AGENT_SQUAD_STATE_CALM) {
         self->requestedState = AGENT_STATE_DECIDE;
         self->requestBits = self->requestBits | AGENT_REQUEST_CHANGE_STATE;
     }
-    Animation* newClip = self->mainClip;
+    Animation* newClip = self->patrolClip;
     if (newClip != 0) {
-        FindNearestAnimationPathTime(newClip, self, 0.0f, &self->worldPos, &self->savedClipTime, 0, 0);
+        FindNearestAnimationPathTime(newClip, self, 0.0f, &self->worldPos, &self->patrolSavedTime, 0, 0);
     }
 }
 
@@ -2498,20 +2522,20 @@ s32 IsAgentFacingBlocked(Agent* self)
 // The most members, member ids, search spots and search spot ids a squad lists.
 enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
 
-// Creates a guard squad record (class 0x89) and queues GroupAnimationEventObjects on it;
+// Creates a guard squad record (class 0x89) and queues GroupGuardSquadPatrolStops on it;
 // StartAgent calls it.
 GuardSquad* CreateGuardSquad(void* world)
 {
     GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, 0, 0x436, -1);
-    AppendQueuedCall(g_currentWorld, (void*)GroupAnimationEventObjects, squad, 0, 0);
+    AppendQueuedCall(g_currentWorld, (void*)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }
 
-// Slot 0 of the squad: base init and no patrol action group selected (-1).
+// Slot 0 of the squad: base init, and no patrol stop group waited for (waitingStopGroupId -1).
 void InitGuardSquad(GuardSquad* self)
 {
     InitObject(self);
-    self->selectedId = -1;
+    self->waitingStopGroupId = -1;
 }
 
 // Adds a guard to the squad's list of at most 16; the first one makes the squad calm.
@@ -2595,12 +2619,15 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
 }
 
-// Queued by CreateGuardSquad: groups the patrol action objects the members' main clips reach.
-// Each such object not yet grouped gets a new group the squad keeps, and the later members'
-// objects with the same groupId join it.
-void GroupAnimationEventObjects(GuardSquad* self)
+// Queued by CreateGuardSquad, so only for the one-guard squads StartAgent makes for a guard without
+// one (a level's squads take their members in ResolveGuardSquadIds at post-load, before any
+// StartAgent, and queue nothing):
+// groups the patrol stops the members' patrol clips reach. Each stop not yet grouped gets a new
+// group the squad owns, and the later members' stops with the same groupId join it (whatever group
+// they had).
+void GroupGuardSquadPatrolStops(GuardSquad* self)
 {
-    GatheredStateResetObjects* gathered;
+    GatheredPatrolStops* gathered;
     s32 i;
     s32 j;
     s32 k;
@@ -2608,29 +2635,29 @@ void GroupAnimationEventObjects(GuardSquad* self)
 
     // Each member's patrol objects, gathered for the time of the grouping.
     PushBackMemoryMark();
-    gathered = (GatheredStateResetObjects*)AllocateZeroedBackMemory(self->members.count * sizeof(*gathered));
+    gathered = (GatheredPatrolStops*)AllocateZeroedBackMemory(self->members.count * sizeof(*gathered));
     for (i = 0; i < self->members.count; i++) {
         Agent* agent = self->members.found[i];
-        if (agent->mainClip != 0) {
-            GatherAnimationEventObjects(agent->mainClip, agent, &gathered[i].count, (BaseObject***)&gathered[i].items);
+        if (agent->patrolClip != 0) {
+            GatherAnimationEventObjects(agent->patrolClip, agent, &gathered[i].count, (BaseObject***)&gathered[i].items);
         }
     }
     for (i = 0; i < self->members.count; i++) {
-        GatheredStateResetObjects* own = &gathered[i];
+        GatheredPatrolStops* own = &gathered[i];
         for (j = 0; j < own->count; j++) {
-            StateResetObject* node = own->items[j];
+            PatrolStop* node = own->items[j];
             if (node->group == 0) {
-                node->group = (StateResetGroup*)CreateStateResetGroup();
-                ((ItemTimeoutGroup*)node->group)->keeper = self;
-                AppendToSmallList(node->group, node);
+                node->group = (PatrolStopGroup*)CreatePatrolStopGroup();
+                node->group->owner = self;
+                AddPatrolStopToGroup(node->group, node);
                 if (node->groupId != -1) {
                     for (k = i + 1; k < self->members.count; k++) {
-                        GatheredStateResetObjects* later = &gathered[k];
+                        GatheredPatrolStops* later = &gathered[k];
                         for (m = 0; m < later->count; m++) {
-                            StateResetObject* item = later->items[m];
+                            PatrolStop* item = later->items[m];
                             if (item->groupId == node->groupId) {
                                 item->group = node->group;
-                                AppendToSmallList(node->group, item);
+                                AddPatrolStopToGroup(node->group, item);
                             }
                         }
                     }

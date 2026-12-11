@@ -60,7 +60,7 @@ extern ObjectLink g_pathSpeedColliderLinks[];
 extern ObjectLink g_muggshotBossLoadLinks[];
 extern ObjectLink g_muggshotBossStartLinks[];
 extern ObjectLink g_contactListObjectLinks[];
-extern ObjectLink g_pointGraphLinks[];
+extern ObjectLink g_seekingAgentStartLinks[];
 extern ObjectLink g_swampSkiffLoadLinks[];
 extern ObjectLink g_swampSkiffStartLinks[];
 extern ObjectLink g_tikiTorchLinks[];

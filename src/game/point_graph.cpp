@@ -111,7 +111,7 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 d
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
-ObjectLink g_pointGraphLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
+ObjectLink g_seekingAgentStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;
 TargetVectorList g_targetVectors = { 0 };
@@ -274,7 +274,7 @@ void InitSeekingAgent(SeekingAgent* self)
 void StartSeekingAgent(SeekingAgent* self)
 {
     StartAgent(self);
-    ResolveObjectLinks(self, 2, g_pointGraphLinks);
+    ResolveObjectLinks(self, 2, g_seekingAgentStartLinks);
     self->data.keyAnimation = (Animation*)ResolveAgentClip(self, 0xEF);
     self->removeClip = (Animation*)ResolveAgentClip(self, 0x16C);
     self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
@@ -363,7 +363,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
         break;
     // Return: to its walk target (or stay) unless a patrol clip leads it.
     case AGENT_STATE_RETURN:
-        if (self->mainClip == 0) {
+        if (self->patrolClip == 0) {
             if (self->walkTarget != 0) {
                 GetObjectWorldPosition(self->walkTarget, &goal);
                 SetAgentGoalPoint(self, &goal);
@@ -389,7 +389,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
 }
 
 // Per-frame state handling of a seeking agent, by its state: state 7 turns toward the goal point,
-// state 2 goes on with the general agent update when it has a main player, and the other states run
+// state 2 goes on with the general agent update when it has a patrol player, and the other states run
 // their own checks and moves.
 void UpdateSeekingAgentState(SeekingAgent* self)
 {
@@ -403,7 +403,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         break;
     // Idle: face along the walk target, or toward the active collider.
     case AGENT_STATE_IDLE:
-        if (self->mainPlayer != 0) {
+        if (self->patrolPlayer != 0) {
             UpdateAgentState(self);
             break;
         }
@@ -852,13 +852,6 @@ s32 GetPointGraphItemIndex(PointGraph* graph, s32 address)
     return (address - (s32)graph->points) >> 5;
 }
 
-// A link of the graph as the search reads it: its two ends and its length.
-struct SearchLink {
-    GraphPoint* a;
-    GraphPoint* b;
-    f32 length;
-};
-
 // An entry of the search's open list, allocated from the back of memory: the point reached, its
 // cost plus straight distance to the goal (the sort key), the cost so far, the entry it was
 // reached from, the points on the way (the path's length) and the next entry of the list.
@@ -912,7 +905,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
         do {
             GraphPoint* here = cur->point;
             for (s32 i = 0; i < here->linkCount; i++) {
-                SearchLink* link = (SearchLink*)here->links[i];
+                GraphLink* link = here->links[i];
                 GraphPoint* other = link->a;
                 if (other == here) other = link->b;
                 if (WasSearched(graph, seen, other, goal)) continue;
@@ -1019,7 +1012,7 @@ struct PathNode {
     u8 pad18[8];
 };
 
-// The size of a link record of PointGraph::links: its two ends and its length (SearchLink).
+// The size of a link record of PointGraph::links (sizeof(GraphLink)): its two ends and its length.
 #define GRAPH_LINK_SIZE 12
 
 // The most points a search's path holds.
@@ -1122,11 +1115,11 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
     // Off the graph: the nearest point of the nearest link, measured at p's height.
     f32 best = F32_MAX;
     f32 bestT = -1.0f;
-    GraphPoint** nearest = 0;
+    GraphLink* nearest = 0;
     for (s32 i = 0; i < self->outerLinkCount; i++) {
-        GraphPoint** link = (GraphPoint**)(self->links + i * GRAPH_LINK_SIZE);
-        Vec4 a = link[0]->pos;
-        Vec4 b = link[1]->pos;
+        GraphLink* link = (GraphLink*)(self->links + i * GRAPH_LINK_SIZE);
+        Vec4 a = link->a->pos;
+        Vec4 b = link->b->pos;
         f32 t;
         f32 d;
         a.z = p->z;
@@ -1138,8 +1131,8 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
             best = d;
         }
     }
-    Vec4* b = &nearest[1]->pos;
-    Vec4* a = &nearest[0]->pos;
+    Vec4* b = &nearest->b->pos;
+    Vec4* a = &nearest->a->pos;
     Vu0::Vec s = Vu0::Vec::Scalar(1.0f - bestT);
     Vu0::Vec pa = Vu0::Vec::Of(*a);
     Vu0::Vec t = Vu0::Vec::Scalar(bestT);
@@ -1164,7 +1157,8 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
     graph->links = (u8*)AllocateZeroedFrontMemory(graph->linkCount * GRAPH_LINK_SIZE);
     graph->triCount = ReadBufferedU16(stream);
     graph->tris = (u8*)AllocateZeroedFrontMemory(graph->triCount * sizeof(GraphTri));
-    // Each point: its position and its links.
+    // Each point: its position and its links, with room for one more (the goal link
+    // FindPointGraphPath adds to a triangle's corners for one search).
     if (self->graph.pointCount > 0) {
         do {
             GraphPoint* point = &graph->points[i];
@@ -1200,8 +1194,8 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
             }
         }
     }
-    // The plane tree: each face's plane and its two sides (-1 none, another face, or a triangle
-    // as -2 - index, tagged with the low bit).
+    // The plane tree: each face's plane and its two sides, below then above (-1 none, another
+    // face, or a triangle as -2 - index, tagged with the low bit).
     graph->faceCount = ReadBufferedU16(stream);
     graph->faces = (GraphFace*)AllocateZeroedFrontMemory(graph->faceCount << 5);
     for (s32 e = 0; e < graph->faceCount; e++) {
@@ -1211,23 +1205,23 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         face->planeOffset = ReadBufferedFloat(stream);
         side = ReadBufferedS16(stream);
         if (side == -1) {
-            face->neighborA = 0;
+            face->below = 0;
         } else if (side >= 0) {
-            face->neighborA = (u8*)graph->faces + (side << 5);
+            face->below = (u8*)graph->faces + (side << 5);
         } else {
             side += 2;
             side = -side;
-            face->neighborA = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
+            face->below = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
         }
         side = ReadBufferedS16(stream);
         if (side == -1) {
-            face->neighborB = 0;
+            face->above = 0;
         } else if (side >= 0) {
-            face->neighborB = (u8*)graph->faces + (side << 5);
+            face->above = (u8*)graph->faces + (side << 5);
         } else {
             side += 2;
             side = -side;
-            face->neighborB = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
+            face->above = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
         }
     }
     MeasurePointGraphEdges(graph);
@@ -1237,9 +1231,9 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
 void MeasurePointGraphEdges(PointGraph* graph)
 {
     for (s32 i = 0; i < graph->linkCount; i++) {
-        GraphPoint** link = (GraphPoint**)(graph->links + i * GRAPH_LINK_SIZE);
-        u128 d = Vu0::Sub(Vu0::Q(link[0]->pos), Vu0::Q(link[1]->pos));
-        Vu0::StoreX(link[2], Vu0::Sqrt(Vu0::DotXY(d, d)));
+        GraphLink* link = (GraphLink*)(graph->links + i * GRAPH_LINK_SIZE);
+        u128 d = Vu0::Sub(Vu0::Q(link->a->pos), Vu0::Q(link->b->pos));
+        Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(d, d)));
     }
 }
 

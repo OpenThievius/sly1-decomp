@@ -9,7 +9,7 @@ func_001DA6E0	ComputePathFollowerContactValue	slot 0x100 of class 0x19, the slot
 func_001DA7E0	UpdatePathFollowerAttachmentFrames	slot 39 of class 0x19, its override of UpdateAttachmentFrames
 func_001DAA18	DrawPathFollower	original assembly: slot 0xA4 of class 0x19, the draw slot (DrawCollider for class 0x03): builds the follower's transform (BuildPlacedObjectTransform, BuildMatrixFromRotationAndTranslation) and draws it with DrawCollider
 func_001DAC20	UpdatePathFollowerBounds	slot of class 0x19: updates the collider's bounds, then widens them with the position at +0x190 of each of the four slots' objects, by the radius at +0x610 (first two) or +0x614
-func_001DACB0	StartPathFollowerEffect	slot 78 of class 0x19: with a target at +0xB78 clears its main clip (SetAgentMainClip) and forwards the call to the target's slot 78, else runs StartSwitchedColliderEffect
+func_001DACB0	StartPathFollowerEffect	slot 78 of class 0x19: with a target at +0xB78 clears its patrol clip (SetAgentPatrolClip with 0) and forwards the call to the target's slot 78, else runs StartSwitchedColliderEffect
 func_001DAD28	FindPathFollowerPathPosition	original assembly: samples the path at +0x830 at the length +0x838 through its slots and stores the position at 0x83C and the word at 0x840; RecomputePathFollowerFrame and SetPathFollowerPath call it
 func_001DAE18	RecomputePathFollowerFrame	slot of class 0x19: recomputes the collider frame and runs func_001DAD28
 func_001DAE48	CapturePathFollowerPose	slot 69 of class 0x19: runs CaptureColliderPose (CaptureModeWalkerTarget calls it too)

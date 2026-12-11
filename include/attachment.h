@@ -280,6 +280,7 @@ enum PoseSourceMode {
     POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
     POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
     POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
+    POSE_SOURCE_MODE_SELF_DRIVEN = 5,  // not applied: the owner moves itself (MovePlacedObject skips it); an agent steers after it (ComputeObjectSteeringHeading), ANIM_EVENT_FREEZE_ATTACHMENT sets it
     POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
     POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
     POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled

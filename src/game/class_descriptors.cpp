@@ -1230,7 +1230,7 @@ extern const ClassDescriptor<100> g_agentClass = { &g_turningColliderClass, CLAS
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanAgentSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterAgentState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_coneAgentClass = { &g_agentClass, CLASS_CONE_AGENT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC50, {
     (Fn_Table)InitConeGuard, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1257,7 +1257,7 @@ extern const ClassDescriptor<100> g_coneAgentClass = { &g_agentClass, CLASS_CONE
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanConeGuardSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterAgentState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_flashlightAgentClass = { &g_agentClass, CLASS_FLASHLIGHT_AGENT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xD00, {
     (Fn_Table)InitFlashlightGuard, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1284,7 +1284,7 @@ extern const ClassDescriptor<100> g_flashlightAgentClass = { &g_agentClass, CLAS
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanFlashlightGuardSeeTarget,
     (Fn_Table)AnswerFlashlightGuardSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterFlashlightGuardState, (Fn_Table)CanFlashlightGuardAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<72> g_contactTrackerClass = { &g_colliderClass, CLASS_CONTACT_TRACKER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x860, {
     (Fn_Table)InitContactTracker, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1930,12 +1930,12 @@ extern const ClassDescriptor<48> g_textureRenderObjectClass = { &g_placedObjectC
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
-extern const ClassDescriptor<48> g_stateResetObjectClass = { &g_placedObjectClass, CLASS_STATE_RESET_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x330, {
-    (Fn_Table)InitStateResetObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_patrolStopClass = { &g_placedObjectClass, CLASS_PATROL_STOP, CLASS_FLAG_PLACED_OBJECT, 0x330, {
+    (Fn_Table)InitPatrolStop, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadPlacedObject, 0,
-    0, (Fn_Table)HandleStateResetNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateResetObject, (Fn_Table)UpdateStateResetObject, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    0, (Fn_Table)HandlePatrolStopNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartPatrolStop, (Fn_Table)UpdatePatrolStop, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePlacedObject,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -1969,7 +1969,7 @@ extern const ClassDescriptor<100> g_raleighBossClass = { &g_coneAgentClass, CLAS
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanRaleighBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseRaleighBossState, (Fn_Table)UpdateRaleighBossState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterRaleighBossState, (Fn_Table)CanRaleighBossAttackTarget, (Fn_Table)UpdateRaleighBossGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartRaleighBossClip, (Fn_Table)SteerRaleighBossAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandRaleighBossLeap, (Fn_Table)LeapRaleighBossToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_muggshotBossClass = { &g_agentClass, CLASS_MUGGSHOT_BOSS, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xE50, {
     (Fn_Table)InitMuggshotBoss, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1996,7 +1996,7 @@ extern const ClassDescriptor<100> g_muggshotBossClass = { &g_agentClass, CLASS_M
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanMuggshotBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseMuggshotBossState, (Fn_Table)UpdateMuggshotBossState, (Fn_Table)LeaveMuggshotBossState,
     (Fn_Table)EnterMuggshotBossState, (Fn_Table)HasMuggshotBossClearLine, (Fn_Table)UpdateMuggshotBossGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_pandaKingBossClass = { &g_agentClass, CLASS_PANDA_KING_BOSS, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC30, {
     (Fn_Table)InitAgent, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2023,7 +2023,7 @@ extern const ClassDescriptor<100> g_pandaKingBossClass = { &g_agentClass, CLASS_
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanPandaKingBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdatePandaKingBossState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterPandaKingBossState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdatePandaKingBossGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass = { &g_switchedColliderClass, CLASS_MZ_RUBY_DODGE_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0x690, {
     (Fn_Table)InitMzRubyDodgeCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2073,7 +2073,7 @@ extern const ClassDescriptor<100> g_mzRubyBossClass = { &g_agentClass, CLASS_MZ_
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanMzRubyBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateMzRubyBossState, (Fn_Table)LeaveMzRubyBossState,
     (Fn_Table)EnterMzRubyBossState, (Fn_Table)CanMzRubyBossAttackTarget, (Fn_Table)UpdateMzRubyBossGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<28> g_mzRubyTimelineClass = { &g_objectClass, CLASS_MZ_RUBY_TIMELINE, 0, 0x48, {
     (Fn_Table)InitMzRubyTimeline, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2246,7 +2246,7 @@ extern const ClassDescriptor<100> g_seekingAgentClass = { &g_agentClass, CLASS_S
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)HasAttachedSeekingTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateSeekingAgentState, (Fn_Table)LeaveSeekingAgentState,
     (Fn_Table)EnterSeekingAgentState, (Fn_Table)CanSeekingAgentAttackTarget, (Fn_Table)UpdateSeekingAgentGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<84> g_swampSkiffClass = { &g_switchedColliderClass, CLASS_SWAMP_SKIFF, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0x6C0, {
     (Fn_Table)InitSwampSkiff, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2296,7 +2296,7 @@ extern const ClassDescriptor<100> g_piranhaAgentClass = { &g_agentClass, CLASS_P
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanPiranhaSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChoosePiranhaState, (Fn_Table)UpdatePiranhaState, (Fn_Table)LeavePiranhaState,
     (Fn_Table)EnterPiranhaState, (Fn_Table)CanPiranhaAttackTarget, (Fn_Table)UpdatePiranhaGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<72> g_tikiTorchClass = { &g_colliderClass, CLASS_TIKI_TORCH, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x560, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2363,7 +2363,7 @@ extern const ClassDescriptor<100> g_worldListedAgentClass = { &g_agentClass, CLA
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanAgentSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterAgentState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_chickenAgentClass = { &g_worldListedAgentClass, CLASS_CHICKEN_AGENT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC30, {
     (Fn_Table)InitChicken, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2390,7 +2390,7 @@ extern const ClassDescriptor<100> g_chickenAgentClass = { &g_worldListedAgentCla
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanChickenSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterChickenState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateChickenFleeGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_bombRoosterAgentClass = { &g_worldListedAgentClass, CLASS_BOMB_ROOSTER_AGENT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC30, {
     (Fn_Table)InitAgent, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2417,7 +2417,7 @@ extern const ClassDescriptor<100> g_bombRoosterAgentClass = { &g_worldListedAgen
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanBombRoosterSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseBombRoosterState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterBombRoosterState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
-    (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
+    (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<48> g_chickenHuntManagerClass = { &g_placedObjectClass, CLASS_CHICKEN_HUNT_MANAGER, CLASS_FLAG_PLACED_OBJECT, 0x6A0, {
     (Fn_Table)InitChickenHuntManager, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

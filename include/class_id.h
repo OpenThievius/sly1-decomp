@@ -102,7 +102,7 @@ enum ClassId {
     CLASS_PAIR_CONTROLLER = 0x5F,                   // g_pairControllerClass
     CLASS_SCALING_VOLUME = 0x60,                    // g_scalingVolumeClass
     CLASS_TEXTURE_RENDER_OBJECT = 0x61,             // g_textureRenderObjectClass
-    CLASS_STATE_RESET_OBJECT = 0x62,                // g_stateResetObjectClass
+    CLASS_PATROL_STOP = 0x62,                       // g_patrolStopClass: patrol_stop.h
     CLASS_ON_OFF_OBJECT = 0x63,                     // g_onOffObjectClass: on_off_object.h
     CLASS_ENTRY_TABLE_OBJECT = 0x64,                // g_entryTableObjectClass
     CLASS_STEP_SEQUENCE = 0x65,                     // g_stepSequenceClass

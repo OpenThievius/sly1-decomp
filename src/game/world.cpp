@@ -694,12 +694,12 @@ void UpdatePathFollowerBounds(PathFollower* self)
     }
 }
 
-// Class 0x19's effect start: handed to its partner (its main clip reset first, then the partner's
+// Class 0x19's effect start: handed to its partner (its patrol clip cleared first, then the partner's
 // own slot 82), or with no partner started as a switched collider's.
 void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
     if (self->partner != 0) {
-        SetAgentMainClip(self->partner, 0);
+        SetAgentPatrolClip(self->partner, 0);
         FollowerEffectTarget* partner = (FollowerEffectTarget*)self->partner;
         partner->vtbl[82](partner, mode, other);
     } else {

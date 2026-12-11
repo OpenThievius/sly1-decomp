@@ -27,7 +27,7 @@
 #include "effect_spawner.h"
 #include "state_walker_group.h"
 #include "scaling_volume.h"
-#include "state_reset_object.h"
+#include "patrol_stop.h"
 #include "step_sequence.h"
 #include "camera.h"
 #include "transform_object.h"
@@ -1632,25 +1632,25 @@ ScriptValue SetScriptAgentSecondaryClipId(Agent* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Script function: calls the agent's class method 0x61, which steers it along its path.
-ScriptValue SteerScriptAgentAlongPath(Agent* obj, s32 count, ScriptValue* args)
+// Script function: calls the agent's class method 0x61, which launches a leap at its next path point.
+ScriptValue LeapScriptAgentToPathPoint(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    obj->desc08()->steerAlongPath(obj);
+    obj->desc08()->leapToPathPoint(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: sets the agent's main clip, stopping the animation player of the old one.
-ScriptValue SetScriptAgentMainClip(Agent* obj, s32 count, ScriptValue* args)
+// Script function: sets the agent's patrol clip, stopping the animation player of the old one.
+ScriptValue SetScriptAgentPatrolClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     void* clip;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &clip);
-    SetAgentMainClip(obj, clip);
+    SetAgentPatrolClip(obj, clip);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1908,9 +1908,9 @@ ScriptValue AddScriptContactListKind(ContactListObject* obj, s32 count, ScriptVa
     return result;
 }
 
-// Script call: reads four integers and upserts them as an entry of the state reset object's keyed
-// table (AddStateResetEntry).
-ScriptValue AddScriptStateResetEntry(StateResetObject* obj, s32 count, ScriptValue* args)
+// Script call: reads four integers and upserts them as an entry of the patrol stop's table of
+// walker targets (AddPatrolStopWalkerTarget).
+ScriptValue AddScriptPatrolStopWalkerTarget(PatrolStop* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -1920,7 +1920,7 @@ ScriptValue AddScriptStateResetEntry(StateResetObject* obj, s32 count, ScriptVal
     s32 state;
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
-    (void)AddStateResetEntry(obj, flag, id, key, state);
+    (void)AddPatrolStopWalkerTarget(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3475,7 +3475,7 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | 0x6E; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 104; p->putter = 104; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 92; p->putter = 92; p->offset = 92; p++;
     // Agents: paths, attack angles, state clips, targets, squads; flashlight guards.
-    p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 2340; p->putter = (sptr)SetAgentPathObjectId; p->offset = 2340; p++;
+    p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 2340; p->putter = (sptr)SetAgentPathGraphId; p->offset = 2340; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1848; p->putter = 1848; p->offset = 1848; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1856; p->putter = 1856; p->offset = 1856; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FUNCTION; p->getter = 1868; p->putter = 1868; p->offset = (sptr)SetAgentAttackAngleDegrees; p++;
@@ -3490,7 +3490,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptAgentSecondaryClipId; p->method = 0; p->putter = 2; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2664; p->putter = 2664; p->offset = 2664; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2668; p->putter = 2668; p->offset = 2668; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SteerScriptAgentAlongPath; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)LeapScriptAgentToPathPoint; p->putter = 0; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2972; p->putter = 2972; p->offset = 2972; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2944; p->putter = 2944; p->offset = 2944; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2892; p->putter = 2892; p->offset = 2892; p++;
@@ -3500,7 +3500,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2848; p->putter = 2848; p->offset = 2848; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2864; p->putter = 2864; p->offset = 2864; p++;
     p->type = ARG_WORD | 0x4E; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2336; p->putter = 2336; p->offset = 2336; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAgentMainClip; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAgentPatrolClip; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2904; p->putter = 2904; p->offset = 2904; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2912; p->putter = 2912; p->offset = 2912; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2928; p->putter = 2928; p->offset = 2928; p++;
@@ -3637,7 +3637,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1392; p->putter = 1392; p->offset = 1392; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1388; p->putter = 1388; p->offset = 1388; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1424; p->putter = 1424; p->offset = 1424; p++;
-    // Pooled objects, collected items, contact lists and state resets.
+    // Pooled objects, collected items, contact lists and patrol stops.
     p->type = ARG_WORD | 0x31; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1360; p->putter = (sptr)SetPooledObjectState; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1368; p->putter = 1368; p->offset = 1368; p->floatValue = 2500.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1372; p->putter = 1372; p->offset = 1372; p->floatValue = 20.0f; p++;
@@ -3668,7 +3668,7 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 92; p->intValue = -1; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 728; p->putter = 728; p->offset = 728; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 736; p->offset = 736; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptStateResetEntry; p->method = 0; p->putter = 4; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptPatrolStopWalkerTarget; p->method = 0; p->putter = 4; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3088; p->putter = 3088; p->offset = 3088; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3092; p->putter = 3092; p->offset = 3092; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = 3096; p++;

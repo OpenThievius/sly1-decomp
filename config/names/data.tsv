@@ -238,7 +238,7 @@ D_0021E418	g_triangleAnimatorMethods	method table func_001B4980 returns for curs
 D_0021E438	g_crossfadeAnimatorMethods	method table func_001B4980 returns for cursor animator type 5, the table of CrossfadeAnimator (include/cursor_animator.h)
 D_0021E458	g_scaledOffsetObjectClass	class descriptor of ScaledOffsetObject (include/scaled_offset_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021E588	g_textureRenderObjectClass	class descriptor of TextureRenderObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TextureRenderObject methods and its parent chain is read from the descriptor)
-D_0021E658	g_stateResetObjectClass	class descriptor of StateResetObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StateResetObject methods and its parent chain is read from the descriptor)
+D_0021E658	g_patrolStopClass	class descriptor of PatrolStop (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PatrolStop methods and its parent chain is read from the descriptor)
 D_0021E728	g_raleighBossClass	class descriptor of RaleighBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named RaleighBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 1 (Sir Raleigh): EnterRaleighBossState is one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
 D_0021E8C8	g_muggshotBossClass	class descriptor of MuggshotBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MuggshotBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 2 (Muggshot): EnterMuggshotBossState is one of the five calls of MarkBossBeaten, with world 2, and the class's only object in retail's levels is in level 0x208, the last of world 2
 D_0021EA68	g_pandaKingBossClass	class descriptor of PandaKingBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PandaKingBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 4 (the Panda King): EnterPandaKingBossState is one of the five calls of MarkBossBeaten, with world 4, and the class's only object in retail's levels is in level 0x408, the last of world 4
@@ -380,7 +380,7 @@ D_0023E6C0	g_chainLinkProperties	the 135 (property id, descriptor) pairs of clas
 D_0023EAF8	g_pairControllerProperties	the 160 (property id, descriptor) pairs of class g_pairControllerClass in g_classPropertyLists[95]; ObjectProperties indexes that registry by the object's class id
 D_0023EFF8	g_scalingVolumeProperties	the 128 (property id, descriptor) pairs of class g_scalingVolumeClass in g_classPropertyLists[96]; ObjectProperties indexes that registry by the object's class id
 D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_classPropertyLists[97]; ObjectProperties indexes that registry by the object's class id
-D_0023F7F0	g_stateResetObjectProperties	the 130 (property id, descriptor) pairs of class g_stateResetObjectClass in g_classPropertyLists[98]; ObjectProperties indexes that registry by the object's class id
+D_0023F7F0	g_patrolStopProperties	the 130 (property id, descriptor) pairs of class g_patrolStopClass in g_classPropertyLists[98]; ObjectProperties indexes that registry by the object's class id
 D_0023FC00	g_onOffObjectProperties	the 163 (property id, descriptor) pairs of class g_onOffObjectClass in g_classPropertyLists[99]; ObjectProperties indexes that registry by the object's class id
 D_00240118	g_entryTableObjectProperties	the 136 (property id, descriptor) pairs of class g_entryTableObjectClass in g_classPropertyLists[100]; ObjectProperties indexes that registry by the object's class id
 D_00240558	g_stepSequenceProperties	the 140 (property id, descriptor) pairs of class g_stepSequenceClass in g_classPropertyLists[101]; ObjectProperties indexes that registry by the object's class id
@@ -471,7 +471,7 @@ D_00248DB8	g_setScriptExtraObjectPropertyVectorArgKinds	argument-kind list the s
 D_00248DC0	g_setScriptValueAttachmentArgKinds	argument-kind list the script host function SetScriptValueAttachment hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD0	g_setScriptElementsScrollScaleArgKinds	argument-kind list the script host function SetScriptElementsScrollScale hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD8	g_startScriptSoundWithParamsArgKinds	argument-kind list the script host function StartScriptSoundWithParams hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the script host function SetScriptTransformObjectKeyedValue hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptTriggerZoneEntry, SetScriptZoneColliderEntry, AddScriptStateTriggerTableEntry, AddScriptStateResetEntry
+D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the script host function SetScriptTransformObjectKeyedValue hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptTriggerZoneEntry, SetScriptZoneColliderEntry, AddScriptStateTriggerTableEntry, AddScriptPatrolStopWalkerTarget
 D_00248E00	g_createScriptAnimationPlayerArgKinds	argument-kind list the script host function CreateScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E10	g_findOrCreateScriptSeekedAnimationPlayerArgKinds	argument-kind list the script host function FindOrCreateScriptSeekedAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E28	g_seekScriptAnimationPlayerArgKinds	argument-kind list the script host function SeekScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
@@ -650,7 +650,7 @@ D_00250008	g_cardNewCardFailureMessage	the string "sceMcUdCheckNewCard RPC faild
 D_00250028	g_packetOptionalFieldLengths	16 byte lengths (0x00, 0x10, 0x08, 0x18, ...) ParsePacketHeader copies and indexes with the header's flags for the length of each optional field the header announces
 D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnknownExtension, ReadSequenceExtension, ...) ReadExtensionsAndUserData copies
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in matching/config/us/classes.tsv)
-D_002505C0	g_stateResetGroupMethods	method table CreateStateResetGroup stores in the StateResetGroup it allocates (state_reset_object.h vtbl; zero in the image)
+D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (patrol_stop.h vtbl; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
 D_002542D8	g_cardSlots	array of CardSlot records the pause menu's save pages index by the row's item id or the selection (totalTime is 0 for an empty slot); selecting one stores it in g_memoryCard.saveSlot or g_cardSlotInAction
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls D_00259938[index]
@@ -1223,7 +1223,7 @@ D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
 D_00269B4C	g_logoMovieWatched	set to 1 by PlayMovie once the movie of g_logoMovieKey (the boot logo movie) has played; from then on PlayMovie lets the pad skip that movie
 D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point graph state's fade
-D_00269B60	g_pointGraphLinks	two ObjectLink entries ResolveObjectLinks resolves for the point graph (slots 0x59C, 0x5A0)
+D_00269B60	g_seekingAgentStartLinks	the two ObjectLink entries StartSeekingAgent passes to ResolveObjectLinks after StartAgent: links 0x167 and 0x168 into SwitchedColliderData::trailSources (+0x59C, +0x5A0)
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
 D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
 D_00269BA8	g_targetVectors	the list head RegisterTargetVector and UnregisterTargetVector append to and unlink from for class 0x70 (set up with element size 0x38)
@@ -1570,13 +1570,13 @@ D_00274C10	g_forceAttackA	[inference: a debug switch] when set, SetPlayerCaneMod
 D_00274C14	g_forceAttackB	[inference: a debug switch] when set (and g_forceAttackA is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
 D_00274C30	g_agentStartLinks	ObjectLink table StartAgent passes to ResolveObjectLinks (2 entries)
-D_00274C50	g_agentTurnBlendCoefficients	quadratic (1, -1, 0) StepAgent evaluates at the angle between the agent's heading and m660's, limited to 0..1, as its turn blend
-D_00274C60	g_agentSteerBlendCoefficients	quadratic StepAgent evaluates at the ratio of two fields of the agent's target, limited to 0..1, to scale the two steering rate vectors
+D_00274C50	g_agentTurnBlendCoefficients	quadratic (1, -1, 0) StepAgent evaluates, for an agent with usesPitch, at the angle between its rotation's first row and headingMatrix's, limited to 0..1, as the share of its heading velocity it steers with
+D_00274C60	g_agentSteerBlendCoefficients	quadratic (0, 0, 1) StepAgent evaluates in AGENT_STATE_HURT with hurtSteers at the hurt clip's progress (time over length, 1 without a clip), limited to 0..1, to scale g_agentSteerRatesA and g_agentSteerRatesB
 D_00274C70	g_agentSteerRatesA	vector StoreScaledQuadword scales by the steer blend for SteerColliderTowardRotation (StepAgent)
 D_00274C80	g_agentSteerRatesB	vector StoreScaledQuadword scales by the steer blend for SteerColliderTowardRotation (StepAgent)
-D_00274C90	g_agentGoalFarDistance	distance (40) beyond which SetAgentGoalPoint counts the snapped goal point as far from vA50
-D_00274C94	g_agentFacingFarDistance	distance (50) beyond which FaceAgentAlongPath counts the point as far
-D_00274C98	g_agentPathRetryDelay	seconds (0.5) BuildAgentPath waits since the time stored at 0xA64 before building again
+D_00274C90	g_agentGoalReplanDistance	40: how far in the ground plane SetAgentGoalPoint lets a new snapped goal lie from Agent::snappedGoal before it clears pathValid and takes the new goal; nearer goals keep the current path's end
+D_00274C94	g_agentPathPointReachDistance	50: the ground-plane distance within which FaceAgentAlongPath counts a path point as reached and advances Agent::pathIndex past it
+D_00274C98	g_agentPathRebuildInterval	0.5 s: BuildAgentPath rebuilds a valid path only once this has passed since Agent::pathBuiltTime (an invalid one at once)
 D_00274CA0	g_agentPitchDistanceCoefficients	quadratic FaceAgentAlongPath evaluates at the distance for the first pitch factor
 D_00274CB0	g_agentPitchDistanceLimits	low and high ClampTo bounds for that first pitch factor
 D_00274CC0	g_agentPitchHeightCoefficients	quadratic FaceAgentAlongPath evaluates at the height difference for the second pitch factor
@@ -1868,7 +1868,7 @@ D_00275D48	g_mzRubyBossObjectRefs	the TempoObjectRef array StartMzRubyBoss copie
 D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
 D_00275DBC	g_mzRubyPendingMusicSection	the voice number the boss set into cached voice parameter 0
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
-D_00275E10	g_stateResetObjectLinks	the ObjectLink table StartStateResetObject resolves with count 1 (3940); data is an object-link record
+D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
 D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; pooled_object, game_progress and player test it for IDLE or FADING_OUT
 D_00275FC0	g_scaleTargetSmall	the scaleTarget when s3 is 0 (1.0 otherwise)

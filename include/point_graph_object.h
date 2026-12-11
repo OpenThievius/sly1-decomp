@@ -15,18 +15,24 @@ struct Stream8A;
 
 struct Stream8A;  // the level stream the graph is read from (ReadBufferedU16 and friends)
 
-struct GraphLink { f32 pad[2]; };
+struct GraphPoint;
 
-// A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there.
+// A link (12 bytes, PointGraph::links): its two points and the ground-plane distance between
+// them (MeasurePointGraphEdges), the cost SearchPointGraph adds for crossing it.
+struct GraphLink { GraphPoint* a; GraphPoint* b; f32 length; };
+
+// A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there. LoadPointGraph
+// leaves room for one link more than it reads: FindPointGraphPath links a search's goal there.
 struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
 
-// A face (32 bytes): a plane (ReadBufferedVector3, then a float) and two neighbors, each a face,
-// a tagged link (bit 0 set) or none.
+// A face (32 bytes), a node of the plane tree over the graph's triangles (read as a PlaneNode): a
+// plane (ReadBufferedVector3, then a float) and its two sides, each another face, a triangle
+// (tagged with bit 0) or none.
 struct GraphFace {
-    u8 pad[0x10];           // 0x00: a vector read from the stream, the plane's normal [inference]
-    f32 planeOffset;        // 0x10: the float read after it, the plane's offset along it [inference]
-    void* neighborA;       // 0x14
-    void* neighborB;       // 0x18
+    u8 normal[0x10];        // 0x00: the plane's normal (PlaneNode::normal)
+    f32 planeOffset;        // 0x10: the plane's offset along it (PlaneNode::offset)
+    void* below;            // 0x14: the side at or below the plane (PlaneNode::below)
+    void* above;            // 0x18: the side above it (PlaneNode::above)
     u8 pad2[8];
 };
 
@@ -53,6 +59,7 @@ struct PointGraphObject : BaseObject {
 
 typedef char check_PointGraphObject[sizeof(PointGraphObject) == 0x58 ? 1 : -1];
 typedef char check_PointGraph[sizeof(PointGraph) == 0x24 ? 1 : -1];
+typedef char check_GraphLink[sizeof(GraphLink) == 12 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void LoadPointGraph(PointGraphObject* o, Stream8A* in);     // 0x8A slot 10

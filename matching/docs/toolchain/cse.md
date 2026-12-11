@@ -578,7 +578,7 @@ by one), 2026-11-10:
   The rotated first test still reads `980(s1)`: CSE folds i = 0.
 - **Two pointers from one base, copied: an inline's parameters.** Retail's `addu a0,s0,s1;
   move a1,a0; addiu a0,a0,996; addiu a1,a1,980` is two equal sums that CSE kept apart, the
-  second made a `move` by reload_cse, as in RemoveFromSmallList (warp_menu.cpp, its
+  second made a `move` by reload_cse, as in RemovePatrolStopFromGroup (warp_menu.cpp, its
   MoveItemsDown helper) and the section above: MoveMemory called through a small inline whose
   parameters are the two entry pointers (`MoveEntriesUp::Of(&self->stack[i + 1],
   &self->stack[i], n)`). Called directly, CSE shares one `i*16 + self` and combine folds the adds

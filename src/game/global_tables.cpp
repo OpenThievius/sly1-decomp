@@ -122,7 +122,7 @@ extern const ClassDescriptor<74> g_timedContactListObjectClass;
 extern const ClassDescriptor<36> g_objectPoolClass;
 extern const ClassDescriptor<72> g_scaledOffsetObjectClass;
 extern const ClassDescriptor<48> g_textureRenderObjectClass;
-extern const ClassDescriptor<48> g_stateResetObjectClass;
+extern const ClassDescriptor<48> g_patrolStopClass;
 extern const ClassDescriptor<100> g_raleighBossClass;
 extern const ClassDescriptor<100> g_muggshotBossClass;
 extern const ClassDescriptor<100> g_pandaKingBossClass;
@@ -453,7 +453,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_pairControllerClass,
     &g_scalingVolumeClass,
     &g_textureRenderObjectClass,
-    &g_stateResetObjectClass,
+    &g_patrolStopClass,
     &g_onOffObjectClass,
     &g_entryTableObjectClass,
     &g_stepSequenceClass,
@@ -713,5 +713,5 @@ extern const u32 g_colliderBoundsStartMax[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FF
 u8 D_00250580[56] = { 0 };
 // The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
 ClassHead g_emptyClass = { 0, 0 };
-// The method table warp_menu.cpp's objects take (state_reset_object.h), zero in the image.
-void* g_stateResetGroupMethods[6] = { 0 };
+// The method table warp_menu.cpp's objects take (patrol_stop.h), zero in the image.
+void* g_patrolStopGroupMethods[6] = { 0 };

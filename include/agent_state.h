@@ -11,10 +11,10 @@
 enum AgentState {
     AGENT_STATE_NONE = -1,          // before the first state (InitAgent)
     AGENT_STATE_DECIDE = 0,         // left at once for the squad's state: return, search or notice
-    AGENT_STATE_PATROL = 1,         // follows its patrol clip's path
-    AGENT_STATE_IDLE = 2,           // no patrol, or the patrol paused (flag bits 30 and 31)
-    AGENT_STATE_PATROL_ACTION = 3,  // plays the animation of an object its patrol reaches
-    AGENT_STATE_RETURN = 4,         // back to its patrol path or home
+    AGENT_STATE_PATROL = 1,         // walks after the point its patrol clip moves along (Agent::patrolClip)
+    AGENT_STATE_IDLE = 2,           // no patrol clip, or caught up with a patrol point that holds still
+    AGENT_STATE_PATROL_ACTION = 3,  // plays the animation of a patrol stop its patrol clip reached
+    AGENT_STATE_RETURN = 4,         // walks the path graph back to its patrol route, or home without one
     AGENT_STATE_GO_TO_SEARCH = 5,   // to the search spot its squad gave it
     AGENT_STATE_SEARCH = 6,         // looks around there
     AGENT_STATE_NOTICE = 7,         // reacts to the alert, facing the target
@@ -26,6 +26,12 @@ enum AgentState {
     AGENT_STATE_FACE_TARGET = 13,   // at the path's end, faces the target
     AGENT_STATE_ATTACK = 14,        // CanAgentAttackTarget passed; a cooldown follows
     AGENT_STATE_HURT = 16,          // hit with hits left
+};
+
+// Agent::patrolReturnMode: where AGENT_STATE_RETURN rejoins the patrol route (UpdateAgentGoal).
+enum AgentPatrolReturnMode {
+    AGENT_PATROL_RETURN_NEAREST = 0,    // the route's point nearest the guard (FindNearestAnimationPathTime)
+    AGENT_PATROL_RETURN_WHERE_LEFT = 1, // the route's point at the time the patrol was left
 };
 
 // GuardSquad::state.
