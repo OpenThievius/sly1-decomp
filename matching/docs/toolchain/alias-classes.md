@@ -2427,7 +2427,7 @@ match retail except the spill slot of its count pointer (retail 0x24, ours 0x20)
   - Not a scalar whose address was taken and then dropped: purge_addressof runs after jump,
     CSE and delete_trivially_dead_insns (toplev.c), so a dead copy of an ADDRESSOF is gone
     before purge decides, and a scalar that does go to the stack keeps its stores.
-  - Not a temporary of the descriptor method calls (`desc03()->testMayContact(a, b)` twice):
+  - Not a temporary of the descriptor method calls (`desc03()->ignoresContact(a, b)` twice):
     InitContactPairFlags (func_00138F28) makes the same two calls with no local slot at all.
   - Not a `const f32&` temporary (`Square(radius + c->outerRadius)`): it changes the code and
     adds no slot.

@@ -384,14 +384,14 @@ void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src)
     self->listLink = link;
 }
 
-// Contact filter of a listed collision part: always allowed against the player that is holding
-// it, otherwise the common test.
-s32 TestListedCollisionPartMayContact(Collider* self, Collider* other)
+// Slot 56 of a listed collision part: it ignores the player that is holding it; otherwise the
+// common test.
+s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other)
 {
     if ((void*)other == g_player && (void*)self == ((Player*)other)->heldObject) {
         return 1;
     }
-    return TestCollidersMayContact(self, other);
+    return TestCollidersIgnoreContact(self, other);
 }
 
 // Per-frame step of a listed collision part: the collider's, then, unless the player holds it,

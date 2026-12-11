@@ -24,6 +24,6 @@ void LandRaleighBossLeap(RaleighBoss* self);
 void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag);
 void UpdateRaleighBossState(RaleighBoss* self);
 void ShowRaleighBossBar(void);
-s32 TestRaleighBossMayContactExceptPlatforms(RaleighBoss* self, Collider* probe);
+s32 TestRaleighBossIgnoresContactExceptPlatforms(RaleighBoss* self, Collider* probe);
 
 #endif

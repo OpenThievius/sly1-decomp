@@ -287,9 +287,10 @@ struct ContactCursor
 
 // The world's contact pass (UpdateWorld runs it with pass 0 before the objects' updates and 1
 // after; PlaceColliderClearOfContacts with 0): sorts the sweep axes (the broad phase: only pairs
-// whose boxes overlap on all three axes have contact rows, besides CONTACT_PAIR_FORCED pairs,
-// which have them whatever the boxes do), then for each updated body not settled and each of its
-// contact rows: rebuilds the pair's contacts when either body's contacts
+// whose boxes overlap on all three axes and that neither side ignores, ContactPairFlag, have
+// contact rows, besides CONTACT_PAIR_FORCED pairs, which have them whatever the boxes do), then
+// for each updated body not settled and each of its contact rows: rebuilds the pair's contacts
+// when either body's contacts
 // are out of date (BuildObjectPairContacts, with pass as its sweep flag, clearing the bodies'
 // root tries when the pair gains or loses contacts), else notifies the ends of its contacts again
 // (their velocities refreshed). Then every body whose parts are out of date has them release
@@ -400,19 +401,19 @@ void UpdateWorldContacts(World* w, s32 pass)
 }
 
 // Sets a body's pair flags against every other body with a contact table in use (a body joining
-// the world): clears its state bits, then sets CONTACT_PAIR_MAY_CONTACT when either class's
-// testMayContact says the pair may touch and clears it otherwise.
+// the world): clears its state bits, then sets CONTACT_PAIR_NOT_EXCLUDED when neither class's
+// ignoresContact (slot 56) ignores the other and clears it otherwise.
 void InitContactPairFlags(World* self, Collider* obj)
 {
     obj->stateBits = 0;
     BodyContactTable* table = self->usedTables;
     while (table != 0) {
         if (table->owner != obj) {
-            s32 mayContact = 0;
-            if (obj->desc03()->testMayContact(obj, table->owner) || table->owner->desc03()->testMayContact(table->owner, obj)) {
-                mayContact = 1;
+            s32 excluded = 0;
+            if (obj->desc03()->ignoresContact(obj, table->owner) || table->owner->desc03()->ignoresContact(table->owner, obj)) {
+                excluded = 1;
             }
-            SetContactPairFlags(self, obj->contacts, table, mayContact == 0 ? CONTACT_PAIR_MAY_CONTACT : 0, mayContact ? CONTACT_PAIR_MAY_CONTACT : 0);
+            SetContactPairFlags(self, obj->contacts, table, excluded == 0 ? CONTACT_PAIR_NOT_EXCLUDED : 0, excluded ? CONTACT_PAIR_NOT_EXCLUDED : 0);
         }
         table = table->next;
     }

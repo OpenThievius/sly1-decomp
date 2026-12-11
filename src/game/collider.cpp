@@ -498,10 +498,11 @@ void RecomputeColliderFrame(Collider* self)
     MarkSweepAxesUnsorted(self->world);
 }
 
-// Whether a and b may touch: only when a has flag 47 or 55 set and b has flag 55 set.
-s32 TestCollidersMayContact(Collider* a, Collider* b)
+// Slot 56 of class 0x03: whether a ignores b (no contacts, left out of gathers): only when b is
+// tree-locked and a is too, or has COLLIDER_FLAG_IGNORES_LOCKED. Two fixed bodies never touch.
+s32 TestCollidersIgnoreContact(Collider* a, Collider* b)
 {
-    if ((a->colliderFlags & (COLLIDER_FLAG_CONTACT_SOURCE | COLLIDER_FLAG_TREE_LOCKED)) != 0) {
+    if ((a->colliderFlags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_TREE_LOCKED)) != 0) {
         if ((b->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0) {
             return 1;
         }
@@ -1566,9 +1567,9 @@ void SetColliderAngularAnchorPreset(Collider* self, s32 index)
 // the collider flags); IsCameraObstacle takes a collider of class 1 as an obstacle.
 void SetColliderCameraClass(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_CAMERA_CLASS_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_CAMERA_CLASS_SHIFT); }
 
-// Property setter and load: stores the low bit of value in COLLIDER_FLAG_CONTACT_SOURCE, which
-// TestCollidersMayContact tests on its first collider.
-void SetColliderContactSource(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_CONTACT_SOURCE) | ((u64)(value & 1) << COLLIDER_FLAG_CONTACT_SOURCE_BIT); }
+// Property setter and load: stores the low bit of value in COLLIDER_FLAG_IGNORES_LOCKED, with
+// which TestCollidersIgnoreContact makes the collider ignore tree-locked bodies.
+void SetColliderIgnoresLocked(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_IGNORES_LOCKED) | ((u64)(value & 1) << COLLIDER_FLAG_IGNORES_LOCKED_BIT); }
 
 // Property load: stores the low bit of flag in COLLIDER_FLAG_BIT48 (its role is unknown).
 void SetColliderFlagBit48(Collider* self, s32 flag)

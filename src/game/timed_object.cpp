@@ -1042,8 +1042,8 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
     }
 }
 
-// Slot 56 of class 0x32: a sequenced object may contact anything.
-s32 TestSequencedObjectMayContact() { return 1; }
+// Slot 56 of class 0x32: a sequenced object ignores everything.
+s32 TestSequencedObjectIgnoresContact() { return 1; }
 
 // The filter of a sequenced object's box query: whether a collider stands between it and the
 // player. Not a part left out of queries, the body the player switched into, the object's own

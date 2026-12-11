@@ -41,7 +41,7 @@ struct PooledObject : Collider {
     Collider* flightTarget; // 0x57C: thrown (state 2), the object it flies at (UpdateThrownPooledObject); cleared when the state leaves 2
     f32 flightTime;         // 0x580: thrown, the time it takes to reach its target at flightSpeed (ThrowHeldPooledObject)
     f32 aimHeight;          // 0x584: thrown, the height above flightTarget it aims at (UpdateThrownPooledObject)
-    PooledHolder* taker;  // 0x588: the class 0x23 object that took it (AcquirePooledObject; TestPooledHolderMayContact)
+    PooledHolder* taker;  // 0x588: the class 0x23 object that took it (AcquirePooledObject; TestPooledHolderIgnoresContact)
     void* memberGroup;    // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
 };
 

@@ -33,6 +33,6 @@ void RemoveFromPartList(ListedCollisionPart* self);                            /
 void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src); // 0x3A slot 9
 void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream); // 0x3A slot 10
 void StepListedCollisionPart(ListedCollisionPart* self, f32 t);                // 0x3A slot 28
-s32 TestListedCollisionPartMayContact(Collider* self, Collider* other);        // 0x3A slot 56
+s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other);    // 0x3A slot 56
 
 #endif

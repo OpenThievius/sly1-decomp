@@ -279,7 +279,7 @@ func_0012F840	InitIdFilterObject	slot 0: runs the base set-up, clears two ranges
 func_0012F888	CopyIdFilterObject	slot 9: runs the base removal and, with no parent, hands itself to func_00138F28 with its world
 func_0012F8C8	StartIdFilterObject	slot 16: finds the object by id (mode 2) or takes the placement of its single child of class 0x7E into pos (mode 1)
 func_0012F9B8	UpdateIdFilterObject	slot 17: gives pendingTarget its placement (from pos or the found object) through the target's methods 0x1D/0x20/0x21, then moves it to placedTarget
-func_0012FA88	TestIdFilterMatch	slot 56: true when the key object's id is in objectIds or its class is in classIds, inverted when acceptsListed is 0
+func_0012FA88	TestIdFilterIgnoresContact	slot 56: true when the key object's id is in objectIds or its class is in classIds, inverted when acceptsListed is 0
 func_0012FB68	HandleIdFilterObjectContact	slot in the IdFilterObject descriptor: fires script events 2 and 0x1D, and unless the placed target is within twice its radius of the filter's location, stores the table's other entry as the pending target
 func_0012FCB0	AddIdFilterObjectId	appends a value to the objectIds list
 func_0012FCD0	AddIdFilterClassId	appends a value to the classIds list

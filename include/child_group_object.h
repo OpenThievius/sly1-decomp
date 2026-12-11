@@ -83,10 +83,10 @@ struct ContactListObject : ChildGroupObject {
     AnimationPlayer* animationPlayer; // 0x6B4: given back by slot 7 (StopAnimationPlayer)
     s32 ready;              // 0x6B8: 1 at set-up (slot 0); slot 27 tests it
     s32 acceptedIdCount;    // 0x6BC: the objects of acceptedIds
-    s32 acceptedIds[4];     // 0x6C0: their ids
+    s32 acceptedIds[4];     // 0x6C0: their ids: objects it ignores (AddContactListId, TestContactListIgnoresContact)
     s32 acceptedKindCount;  // 0x6D0: the ids of acceptedKinds
-    s32 acceptedKinds[4];   // 0x6D4: object kinds (AddContactListKind)
-    void* allowedContact;   // 0x6E4: an object it may always touch (TestContactListMayContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
+    s32 acceptedKinds[4];   // 0x6D4: object kinds it ignores (AddContactListKind)
+    void* allowedContact;   // 0x6E4: an object it always ignores (TestContactListIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 pad6E8[0x6F0 - 0x6E8];
 };
 
@@ -126,8 +126,8 @@ void LoadContactListObject(ContactListObject* self, BufferedStream* stream);    
 void UnregisterContactListObject(ContactListObject* self);                          // slot 7
 void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);               // slot 27
 void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2);    // slot 36
-s32 TestContactListMayContact(ContactListObject* self, void* key);                  // slot 56
-s32 TestExplosiveHatMayContact(ExplosiveHat* self, Collider* value);                // slot 56
+s32 TestContactListIgnoresContact(ContactListObject* self, void* key);              // slot 56
+s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // slot 56
 void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind);             // slot 60
 
 #endif

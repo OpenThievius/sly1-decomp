@@ -27,7 +27,7 @@ void UnregisterContactListObject(ContactListObject* self);
 void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt);
 void LaunchContactListObject(ContactListObject* self, PlacedObject* anchor, Vec4* offset);
 void ApplyContactListAttachments(ContactListObject* self, void* camera, void* parentTransform);
-s32 TestContactListMayContact(ContactListObject* self, void* other);
+s32 TestContactListIgnoresContact(ContactListObject* self, void* other);
 void AddContactListId(ContactListObject* self, s32 id);
 void AddContactListKind(ContactListObject* self, s32 kind);
 void InitContactListObjectWithoutGravity(ContactListObject* self);

@@ -14,7 +14,7 @@ struct ObjectMessage;
 struct Player;
 
 void DropPlayerExplosiveHat(Player* self);
-s32 TestExplosiveHatMayContact(ExplosiveHat* self, Collider* value);
+s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);
 void StepExplosiveHat(ExplosiveHat* self, f32 dt);
 void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind);
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message);

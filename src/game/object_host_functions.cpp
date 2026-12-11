@@ -2947,7 +2947,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderOverrideRadius; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 864; p->putter = 864; p->offset = 864; p->floatValue = 0.5f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 868; p->putter = 868; p->offset = 868; p->floatValue = 1.0f; p++;
-    p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderContactSource; p->offset = (sptr)SetColliderContactSource; p++;
+    p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderIgnoresLocked; p->offset = (sptr)SetColliderIgnoresLocked; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderFlagBit48; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderGravityDisabled; p->offset = (sptr)SetColliderGravityDisabled; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderTreeContactsDropped; p->offset = (sptr)SetColliderTreeContactsDropped; p++;

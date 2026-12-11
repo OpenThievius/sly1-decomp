@@ -265,12 +265,12 @@ void StartAgent(Agent* self)
     }
 }
 
-// Slot 56 of the agent: whether it may touch other: when colliders may anyway, when other is one of
-// its own projectiles, or, once defeated, anything not free (falling to the floor, not through it
-// [inference]).
-s32 TestAgentMayContact(Agent* self, Collider* other)
+// Slot 56 of the agent: whether it ignores other: when colliders do anyway, when other is one of
+// its own projectiles, or, once defeated, anything not tree-locked (it still rests on fixed
+// ground [inference]).
+s32 TestAgentIgnoresContact(Agent* self, Collider* other)
 {
-    if (TestCollidersMayContact(self, other) != 0) {
+    if (TestCollidersIgnoreContact(self, other) != 0) {
         return 1;
     }
     if (self->projectilePool != 0) {

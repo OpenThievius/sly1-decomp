@@ -1127,7 +1127,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
     for (Collider* part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
         // Skip a part left out of queries or with no shape (neither a sphere nor a tree), and a pair
         // whose parts are both locked to their bodies, or one locked and the other passing through
-        // locked bodies (COLLIDER_FLAG_CONTACT_SOURCE)
+        // locked bodies (COLLIDER_FLAG_IGNORES_LOCKED)
         u64 flags = part->colliderFlags;
         if (flags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
             continue;
@@ -1136,8 +1136,8 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
             continue;
         }
         u64 otherFlags = other->colliderFlags;
-        if (flags & (COLLIDER_FLAG_CONTACT_SOURCE | COLLIDER_FLAG_LOCKED_TO_BODY)) {
-            if (otherFlags & (COLLIDER_FLAG_CONTACT_SOURCE | COLLIDER_FLAG_LOCKED_TO_BODY)) {
+        if (flags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_LOCKED_TO_BODY)) {
+            if (otherFlags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_LOCKED_TO_BODY)) {
                 if (flags & COLLIDER_FLAG_LOCKED_TO_BODY) {
                     continue;
                 }

@@ -233,7 +233,7 @@ void HandleTurretActivation(Turret* self, u8* on)
 
 // The filter of the colliders the sight's ray may hit (AimTurret): not one with flag bit 43, not
 // the collider's own parts, not an object already in its pool, and not one for which either side's
-// testMayContact with the pool's chosen object is nonzero.
+// ignoresContact with the pool's chosen object is nonzero.
 s32 IsTurretSightCandidate(Turret* self, Collider* node)
 {
     Collider* nodeRoot;
@@ -250,7 +250,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
     }
     nodeRoot = node->root03();
     chosen = (Collider*)self->pool->chosenObject;
-    if (nodeRoot->desc03()->testMayContact(nodeRoot, chosen) != 0 || chosen->desc03()->testMayContact(chosen, nodeRoot) != 0) {
+    if (nodeRoot->desc03()->ignoresContact(nodeRoot, chosen) != 0 || chosen->desc03()->ignoresContact(chosen, nodeRoot) != 0) {
         return 0;
     }
     return 1;
@@ -377,11 +377,11 @@ void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message)
     }
 }
 
-// Class slot TestMayContact: the ordinary collider test, and also any object of its pool (what it
-// launches).
-s32 TestTurretMayContact(Turret* self, void* other)
+// Slot 56 (ignoresContact): what the ordinary collider test ignores, and also any object of its
+// pool (what it launches).
+s32 TestTurretIgnoresContact(Turret* self, void* other)
 {
-    if (TestCollidersMayContact(self, (Collider*)other)) {
+    if (TestCollidersIgnoreContact(self, (Collider*)other)) {
         return 1;
     }
     if (self->pool != 0) {

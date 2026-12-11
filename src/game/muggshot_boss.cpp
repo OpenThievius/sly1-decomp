@@ -214,8 +214,8 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
 
 // GatherCollidersInBox's filter for Muggshot's line of fire: the body a collider belongs to blocks
 // it unless it is of one of the excluded classes (g_muggshotBossBlockerKinds) or class id 3, an
-// IdFilterObject whose filter (TestIdFilterMatch) keeps him out, or one of the two see-through
-// objects.
+// IdFilterObject that does not ignore him (TestIdFilterIgnoresContact gives 0), or one of the two
+// see-through objects.
 s32 IsMuggshotBossBlocker(void* boss, Collider* node)
 {
     s32* kind = g_muggshotBossBlockerKinds;
@@ -232,7 +232,7 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
         return 0;
     }
     if (IsObjectOfKind(node->root03(), CLASS_ID_FILTER_OBJECT) != 0) {
-        if (node->root03()->desc03()->testMayContact(node->root03(), (Collider*)boss) == 0) {
+        if (node->root03()->desc03()->ignoresContact(node->root03(), (Collider*)boss) == 0) {
             return 0;
         }
     }

@@ -5,7 +5,7 @@ func_001C7188	CopyAgent	slot 9 of class 0x08: keeps the record 0xB10 and the squ
 func_001C71E0	PostLoadAgent	slot 15 of class 0x08: runs PostLoadPlacedObject, looks pathGraphId up (FindFirstObjectByIdMode4) into pathGraph, picks the secondary target when secondaryTargetKey is set (PickAgentSecondaryTarget) and finds or builds the member group
 func_001C7278	RemoveAgentFromParent	calls the agent's slot 3 (+0x1C, RemoveObjectFromParentList's slot); StartAgent queues it (AppendQueuedCall) when the agent's flag-table bit (+0xB10) is set
 func_001C72A0	StartAgent	slot 16 of class 0x08: runs func_001C44F0, installs D_00274C30, creates the shared squad (func_001CB5B8) if 0x720 is empty and joins it, binds the 17 item slots and resolves the entries at 0xA7C
-func_001C7468	TestAgentMayContact	slot 56 of class 0x08: returns 1 when the base func_001B8A08 says so, when the target 0xB0C rejects the object (func_001A8820), or in state 0xB when the object lacks flag bit 55
+func_001C7468	TestAgentIgnoresContact	slot 56 of class 0x08 (nonzero excludes the pair, TestCollidersIgnoreContact): returns 1 when the base func_001B8A08 says so, for an object of its projectile pool (IsObjectInPool), or once defeated for an object without flag bit 55
 func_001C74E8	RegisterAgent	slot 6 of class 0x08: runs func_00192820 and adds itself to the squad at 0x720 (func_001CB648, a list of up to 16 entries)
 func_001C7520	UnregisterAgent	slot 7 of class 0x08: runs func_00192850, ends the animation players at 0x7E0 and 0x754, removes itself from the squad at 0x720 (func_001CB6F8) and clears the state words
 func_001C75B0	StepAgent	slot 28 of class 0x08: moves it by the animation player 0x7E0 and the state 0x724 (func_001B91A8, func_001B9D10) after the base step

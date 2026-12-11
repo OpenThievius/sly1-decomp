@@ -22,7 +22,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node);
 void AimTurret(Turret* self);
 void FireTurret(Turret* self);
 void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message);
-s32 TestTurretMayContact(Turret* self, void* other);
+s32 TestTurretIgnoresContact(Turret* self, void* other);
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other);
 void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out);
 void* GetTurretTarget(Turret* self);

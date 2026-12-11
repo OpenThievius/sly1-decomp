@@ -54,7 +54,7 @@ void* GetMaskedColliderSoundParams(MaskedCollider* self);
 s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object);
 void UpdateTimedState(TimedStateObject* self, f32 dt);
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessage* msg);
-s32 TestTimedStateContact(TimedStateObject* self, Collider* src);
+s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* src);
 void SetTimedState(TimedStateObject* self, s32 state);
 void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self);
 void InitMassScalingCollider(MassScalingCollider* self);

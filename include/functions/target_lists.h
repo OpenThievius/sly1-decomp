@@ -36,7 +36,7 @@ void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream);
 void AddToPartList(ListedCollisionPart* self);
 void RemoveFromPartList(ListedCollisionPart* self);
 void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src);
-s32 TestListedCollisionPartMayContact(Collider* self, Collider* other);
+s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other);
 void StepListedCollisionPart(ListedCollisionPart* self, f32 dt);
 void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held);
 s32 CountHeldPooledChildren(PlacedObject* self);

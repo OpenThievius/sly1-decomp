@@ -451,15 +451,15 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
     }
 }
 
-// The holder always may touch a pooled object it took; anything else takes the colliders' test.
-s32 TestPooledHolderMayContact(PooledHolder* self, Collider* other)
+// Slot 56: the holder ignores a pooled object it took; anything else the colliders' test decides.
+s32 TestPooledHolderIgnoresContact(PooledHolder* self, Collider* other)
 {
     if (IsObjectOfKind(other, CLASS_POOLED_OBJECT) != 0) {
         if (((PooledObject*)other)->taker == self) {
             return 1;
         }
     }
-    return TestCollidersMayContact(self, other);
+    return TestCollidersIgnoreContact(self, other);
 }
 
 // Class 0x23 slot 72 (handleActivation): sends the object it holds back to the free queue, snaps

@@ -48,7 +48,7 @@ void InitSequencedObject(SequencedObject* self);
 void SetupSequencedObject(SequencedObject* self);
 void UpdateSequencedObject(SequencedObject* self, f32 dt);
 void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform);
-s32 TestSequencedObjectMayContact();
+s32 TestSequencedObjectIgnoresContact();
 s32 IsSequencedObjectCandidate(TimedObject* self, Collider* collider);
 void ChooseSequencedObjectState(TimedObject* self, s32* state);
 void SetSequencedObjectMode(SequencedObject* self, s32 repeating);

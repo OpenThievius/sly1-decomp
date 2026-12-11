@@ -411,9 +411,9 @@ void ApplyContactListAttachments(ContactListObject* self, void* camera, void* pa
     }
 }
 
-// Slot 56: whether the object may touch other: its allowedContact object, anything matching one
-// of its listed ids or kinds, or whatever the base collider test allows.
-s32 TestContactListMayContact(ContactListObject* self, void* other)
+// Slot 56: whether the object ignores other: its allowedContact object, anything matching one
+// of its listed ids or kinds, or whatever the base collider test ignores.
+s32 TestContactListIgnoresContact(ContactListObject* self, void* other)
 {
     if (other == self->allowedContact) {
         return 1;
@@ -428,10 +428,10 @@ s32 TestContactListMayContact(ContactListObject* self, void* other)
             return 1;
         }
     }
-    return TestCollidersMayContact(self, (Collider*)other);
+    return TestCollidersIgnoreContact(self, (Collider*)other);
 }
 
-// Adds an object id to the object's list of 4 ids it may contact.
+// Adds an object id to the object's list of 4 ids it ignores (TestContactListIgnoresContact).
 void AddContactListId(ContactListObject* self, s32 id)
 {
     u32 count = self->acceptedIdCount;
@@ -441,7 +441,7 @@ void AddContactListId(ContactListObject* self, s32 id)
     }
 }
 
-// Adds a kind to the object's list of 4 kinds it may contact.
+// Adds a kind to the object's list of 4 kinds it ignores (TestContactListIgnoresContact).
 void AddContactListKind(ContactListObject* self, s32 kind)
 {
     s32 count = self->acceptedKindCount;

@@ -32,7 +32,7 @@ func_001B04A0	InitSequencedObject	slot 0 of the 0x32 class: runs InitTimedObject
 func_001B04D0	SetupSequencedObject	slot 16 (start) of the 0x32 class: links its tables, defaults the two references at 0x5D0/0x5D4, sets a flag bit, then calls slot 77 (enterState) with 0x560
 func_001B0578	UpdateSequencedObject	slot 17 of the 0x32 class: moves the state by elapsed time and, in state 6, steps the substate at 0x5D8 (0, 1, 2) against 0x5E0, 0x5E4, 0x5E8
 func_001B0838	DrawSequencedObject	slot 37 of class 0x32 (the draw slot): builds the object's transform (BuildPlacedObjectTransform) and a scaled matrix (BuildScaledTransformMatrix) from the time in its state
-func_001B0BD8	TestSequencedObjectMayContact	slot 56 (0xF0, may-contact test) of class 0x32: always 1
+func_001B0BD8	TestSequencedObjectIgnoresContact	slot 56 (0xF0, ignoresContact, nonzero excludes the pair) of class 0x32: always 1
 func_001B0BE0	IsSequencedObjectCandidate	tells whether a body may set a class 0x32 object off: not when its flag bit 43 is set, its root is the active switched collider or the object's own, or IsObjectExcluded rejects it; otherwise the low bit of its high flags clear (ChooseSequencedObjectState)
 func_001B0C68	ChooseSequencedObjectState	slot 72 (0x130, pick the next state) of class 0x32: looks at the player and the nearest span object (FindNearestSpanObject, IsSequencedObjectCandidate) to pick the state UpdateSequencedObject enters
 func_001B0EA8	SetSequencedObjectMode	slot 73 of the 0x32 class: stores the mode at 0x554 and enters state 1 for mode 0, 5 otherwise

@@ -3072,7 +3072,7 @@
 #define CopyIdFilterObject                                func_0012F888
 #define StartIdFilterObject                               func_0012F8C8
 #define UpdateIdFilterObject                              func_0012F9B8
-#define TestIdFilterMatch                                 func_0012FA88
+#define TestIdFilterIgnoresContact                        func_0012FA88
 #define HandleIdFilterObjectContact                       func_0012FB68
 #define AddIdFilterObjectId                               func_0012FCB0
 #define AddIdFilterClassId                                func_0012FCD0
@@ -3253,7 +3253,7 @@
 #define IsObjectAccepted                                  func_0013DB28
 #define UpdateTimedState                                  func_0013DC38
 #define HandleTimedStateNotification                      func_0013DCA8
-#define TestTimedStateContact                             func_0013DD08
+#define TestTimedStateIgnoresContact                      func_0013DD08
 #define SetTimedState                                     func_0013DD78
 #define InitPlayerFlaggedCollider                         func_0013DDB8
 #define InitMassScalingCollider                           func_0013DDF0
@@ -3602,7 +3602,7 @@
 #define SyncPooledHolderWithPlayer                        func_0014F900
 #define StartPooledHolder                                 func_0014F920
 #define UpdatePooledHolder                                func_0014FA88
-#define TestPooledHolderMayContact                        func_0014FBE0
+#define TestPooledHolderIgnoresContact                    func_0014FBE0
 #define ReleasePooledHolder                               func_0014FC38
 #define SetPooledHolderWalkerState                        func_0014FCE8
 #define UpdatePooledHolderAim                             func_0014FDA8
@@ -4021,7 +4021,7 @@
 #define AddToPartList                                     func_0016A490
 #define RemoveFromPartList                                func_0016A4C8
 #define CopyKeepingListLink                               func_0016A500
-#define TestListedCollisionPartMayContact                 func_0016A548
+#define TestListedCollisionPartIgnoresContact             func_0016A548
 #define StepListedCollisionPart                           func_0016A580
 #define SetPartHeldByPlayer                               func_0016A5F0
 #define CountHeldPooledChildren                           func_0016A758
@@ -4502,7 +4502,7 @@
 #define MoveContactListObject                             func_0018D9B8
 #define LaunchContactListObject                           func_0018DA40
 #define ApplyContactListAttachments                       func_0018DB20
-#define TestContactListMayContact                         func_0018DC88
+#define TestContactListIgnoresContact                     func_0018DC88
 #define AddContactListId                                  func_0018DD50
 #define AddContactListKind                                func_0018DD78
 #define InitContactListObjectWithoutGravity               func_0018DDA0
@@ -4700,7 +4700,7 @@
 #define GetObjectSetActivationState                       func_00198E98
 #define AddObjectSetKey                                   func_00198ED8
 #define HandleObjectSetNotification                       func_00198EF8
-#define TestObjectSetMayContact                           func_00198FB0
+#define TestObjectSetIgnoresContact                       func_00198FB0
 #define LatchObjectSetContact                             func_00199000
 #define InitFlaggedObjectSet                              func_00199070
 #define CopyFlaggedObjectSet                              func_001990A8
@@ -5134,7 +5134,7 @@
 #define SetupSequencedObject                              func_001B04D0
 #define UpdateSequencedObject                             func_001B0578
 #define DrawSequencedObject                               func_001B0838
-#define TestSequencedObjectMayContact                     func_001B0BD8
+#define TestSequencedObjectIgnoresContact                 func_001B0BD8
 #define IsSequencedObjectCandidate                        func_001B0BE0
 #define ChooseSequencedObjectState                        func_001B0C68
 #define SetSequencedObjectMode                            func_001B0EA8
@@ -5288,7 +5288,7 @@
 #define TransformMeshToWorld                              func_001B8820
 #define ComputeColliderWorldFrame                         func_001B8960
 #define RecomputeColliderFrame                            func_001B89B8
-#define TestCollidersMayContact                           func_001B8A08
+#define TestCollidersIgnoreContact                        func_001B8A08
 #define NotifyContactHandlers                             func_001B8A48
 #define ComputeSegmentParameter                           func_001B8B30
 #define AddContactVertexBlendVelocity                     func_001B8B90
@@ -5331,7 +5331,7 @@
 #define SetColliderLinearAnchorPreset                     func_001BB058
 #define SetColliderAngularAnchorPreset                    func_001BB0C8
 #define SetColliderCameraClass                            func_001BB138
-#define SetColliderContactSource                          func_001BB168
+#define SetColliderIgnoresLocked                          func_001BB168
 #define SetColliderFlagBit48                              func_001BB1A0
 #define SetColliderSurfaceKind                            func_001BB1D8
 #define SetColliderLedgeClass                             func_001BB1E0
@@ -5545,7 +5545,7 @@
 #define PostLoadAgent                                     func_001C71E0
 #define RemoveAgentFromParent                             func_001C7278
 #define StartAgent                                        func_001C72A0
-#define TestAgentMayContact                               func_001C7468
+#define TestAgentIgnoresContact                           func_001C7468
 #define RegisterAgent                                     func_001C74E8
 #define UnregisterAgent                                   func_001C7520
 #define StepAgent                                         func_001C75B0
@@ -5716,7 +5716,7 @@
 #define ProbeColliderBelowPoint                           func_001D6A18
 #define ApplyPlayerAttachedSetContact                     func_001D6B18
 #define DropPlayerExplosiveHat                            func_001D6CB0
-#define TestExplosiveHatMayContact                        func_001D6DA0
+#define TestExplosiveHatIgnoresContact                    func_001D6DA0
 #define StepExplosiveHat                                  func_001D6DD8
 #define StopExplosiveHat                                  func_001D7018
 #define HandleExplosiveHatNotification                    func_001D7040
@@ -5945,7 +5945,7 @@
 #define AimTurret                                         func_001E5938
 #define FireTurret                                        func_001E5C78
 #define HandleTurretNotification                          func_001E5CE8
-#define TestTurretMayContact                              func_001E5DA8
+#define TestTurretIgnoresContact                          func_001E5DA8
 #define StartTurretEffect                                 func_001E5E08
 #define GetTurretInteractFlags                            func_001E5E50
 #define GetTurretTarget                                   func_001E5E60
@@ -5981,7 +5981,7 @@
 #define UpdateRaleighBossGoal                             func_001E8EF8
 #define UpdateRaleighBossState                            func_001E8FA8
 #define ShowRaleighBossBar                                func_001E8FE8
-#define TestRaleighBossMayContactExceptPlatforms          func_001E9038
+#define TestRaleighBossIgnoresContactExceptPlatforms      func_001E9038
 #define InitGlobalElementStack                            func_001E9088
 #define InitElementStack                                  func_001E90A8
 #define ResumeElementStackState                           func_001E90E8

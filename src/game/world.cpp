@@ -1432,10 +1432,10 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                 continue;
             }
             if (skip != 0) {
-                if (skip->desc03()->testMayContact(skip, body) != 0) {
+                if (skip->desc03()->ignoresContact(skip, body) != 0) {
                     continue;
                 }
-                if (body->desc03()->testMayContact(body, skip) != 0) {
+                if (body->desc03()->ignoresContact(body, skip) != 0) {
                     continue;
                 }
             }
@@ -1483,10 +1483,10 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
                 continue;
             }
             if (skip != 0) {
-                if (skip->desc03()->testMayContact(skip, body) != 0) {
+                if (skip->desc03()->ignoresContact(skip, body) != 0) {
                     continue;
                 }
-                if (body->desc03()->testMayContact(body, skip) != 0) {
+                if (body->desc03()->ignoresContact(body, skip) != 0) {
                     continue;
                 }
             }

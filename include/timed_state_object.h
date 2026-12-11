@@ -9,10 +9,10 @@
 #include "collider.h"
 
 // The masked collider at +0x560 that held the object (AttachMaskedColliderChildren), as
-// TestTimedStateContact reads it.
+// TestTimedStateIgnoresContact reads it.
 struct TimedStateFilterObject {
     u8 pad0[0x694];
-    s32 allowsTimedStateContacts; // 0x694: its held timed state objects may touch each other
+    s32 allowsTimedStateContacts; // 0x694: set, the timed state objects it held ignore every other timed state object (TestTimedStateIgnoresContact)
 };
 
 struct TimedStateObject : Collider {
@@ -21,7 +21,7 @@ struct TimedStateObject : Collider {
     f32 limit;              // 0x558: how long state 1 lasts
     f32 param;              // 0x55C: handed to FadeOutPlacedObject when the state becomes 2
     TimedStateFilterObject* child; // 0x560
-    s32 acceptAll;          // 0x564
+    s32 acceptAll;          // 0x564: set, it ignores even other timed state objects (TestTimedStateIgnoresContact)
     u8 pad568[0x570 - 0x568];
 };
 
@@ -29,7 +29,7 @@ typedef char check_TimedStateObject[sizeof(TimedStateObject) == 0x570 ? 1 : -1];
 
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, void* msg);     // slot 13
 void UpdateTimedState(TimedStateObject* self, f32 dt);                              // slot 17
-s32 TestTimedStateContact(TimedStateObject* self, Collider* other);                 // slot 57
+s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* other);          // slot 56
 void SetTimedState(TimedStateObject* self, s32 state);                              // sets the state
 
 #endif

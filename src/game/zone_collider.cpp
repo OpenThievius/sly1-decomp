@@ -665,10 +665,10 @@ void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessag
     }
 }
 
-// Whether a contact with another collider counts: never for one flagged COLLIDER_FLAG_TREE_LOCKED,
-// always when the object accepts all, and otherwise not for another timed state object unless
-// the masked collider that held it allows it.
-s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
+// Slot 56: whether the object ignores another collider: never one flagged
+// COLLIDER_FLAG_TREE_LOCKED; otherwise always, except another timed state object while acceptAll
+// is clear and the masked collider that held it (if any) has allowsTimedStateContacts clear.
+s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* src)
 {
     if (src->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
     if (self->acceptAll != 0) return 1;

@@ -185,7 +185,7 @@ void EnterTimedGroupState(TimedGroup* self, s32 state);             // 0x31 slot
 void InitSequencedObject(SequencedObject* self);                    // 0x32 slot 0
 void SetupSequencedObject(SequencedObject* self);                   // 0x32 slot 16
 void UpdateSequencedObject(SequencedObject* self, f32 dt);          // 0x32 slot 17
-s32 TestSequencedObjectMayContact();                                // 0x32 slot 56
+s32 TestSequencedObjectIgnoresContact();                            // 0x32 slot 56
 void SetSequencedObjectMode(SequencedObject* self, s32 flag);       // 0x32 slot 73
 void RequestSequencedObjectEnd(SequencedObject* self);              // 0x32 slot 74
 void FinishSequencedObject(SequencedObject* self);                  // 0x32 slot 75

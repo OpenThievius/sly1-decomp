@@ -193,7 +193,7 @@ struct BodyContactTable {
 };
 
 // A list of up to four ids (classes 0x30 and 0x34): AddTimedObjectAcceptedObjectId/001AF028/001AF050/001AF078
-// and AddIdFilterObjectId/0012FCD0 add one; IsObjectInAcceptLists, IsObjectExcluded and TestIdFilterMatch test an
+// and AddIdFilterObjectId/0012FCD0 add one; IsObjectInAcceptLists, IsObjectExcluded and TestIdFilterIgnoresContact test an
 // object's id (MatchesObjectId) or its class (IsObjectOfKind) against them.
 struct ObjectIdList {
     s32 count;              // 0x00
@@ -229,7 +229,11 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*numberParts)(Collider* self, s32* index, Collider** list); // 0xE4: slot 53 (NumberColliderParts)
     void* computeImpulseResponse;                                    // 0xE8: slot 54, the rows of each part's change of velocity and spin a unit x of a solver item gives at the body's end of its contact (ComputeColliderImpulseResponse; BuildContactItemRows calls it as descriptor word 58)
     void* addParentVelocityToChildRows;                              // 0xEC: slot 55, add to each part's rows what its parent's motion carries along (AddParentVelocityToChildRows)
-    s32 (*testMayContact)(Collider* self, Collider* other);          // 0xF0: slot 56, whether the two may touch (TestCollidersMayContact and 11 overrides)
+    // 0xF0: slot 56, nonzero when this object ignores other: the pair gets no contacts
+    // (InitContactPairFlags clears CONTACT_PAIR_NOT_EXCLUDED when either side says so) and the
+    // gathers leave other out (GatherCollidersInBox, GatherCollidersInSphere). TestCollidersIgnoreContact
+    // and 11 overrides: an agent ignores its own projectiles, a defeated agent all but locked bodies.
+    s32 (*ignoresContact)(Collider* self, Collider* other);
     // 0xF4: slot 57, collide this object with a part of another body (CollideColliderParts);
     // BuildObjectPairContacts hands it the part, whether to sweep fast parts (UpdateWorldContacts's
     // pass), the number of nodes the plane-tree cut found, the node list, the cut's root and the
@@ -362,8 +366,9 @@ enum ColliderFlagBit {
                                             // of kind 8 or 9 (SetColliderKindContactsDropped) [inference]
     COLLIDER_FLAG_ACTIVE_SWITCHED_BIT = 45, // the switched collider in play (ActivateSwitchedCollider), which
                                             // the camera follows: a jump makes it cut
-    COLLIDER_FLAG_CONTACT_SOURCE_BIT = 47,  // may touch a tree-locked collider (TestCollidersMayContact);
-                                            // with bit 56 a contact group of parts [inference]
+    COLLIDER_FLAG_IGNORES_LOCKED_BIT = 47,  // ignores a tree-locked body (TestCollidersIgnoreContact); a part
+                                            // with it skips the parts locked to their bodies
+                                            // (CollideColliderParts)
     COLLIDER_FLAG_BIT48_BIT = 48,           // set by SetColliderFlagBit48, read by nothing
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
     COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
@@ -395,7 +400,7 @@ enum ColliderFlagBit {
 #define COLLIDER_FLAG_PART_UNTOUCHABLE (1ULL << COLLIDER_FLAG_PART_UNTOUCHABLE_BIT)
 #define COLLIDER_FLAG_NO_SWEEP (1ULL << COLLIDER_FLAG_NO_SWEEP_BIT)
 #define COLLIDER_FLAG_ACTIVE_SWITCHED (1ULL << COLLIDER_FLAG_ACTIVE_SWITCHED_BIT)
-#define COLLIDER_FLAG_CONTACT_SOURCE (1ULL << COLLIDER_FLAG_CONTACT_SOURCE_BIT)
+#define COLLIDER_FLAG_IGNORES_LOCKED (1ULL << COLLIDER_FLAG_IGNORES_LOCKED_BIT)
 #define COLLIDER_FLAG_BIT48 (1ULL << COLLIDER_FLAG_BIT48_BIT)
 #define COLLIDER_FLAG_PART_LISTED (1ULL << COLLIDER_FLAG_PART_LISTED_BIT)
 #define COLLIDER_FLAG_GRAVITY_OFF (1ULL << COLLIDER_FLAG_GRAVITY_OFF_BIT)

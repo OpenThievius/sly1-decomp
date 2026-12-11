@@ -41,7 +41,7 @@ void NotifyObjectSetTarget(ObjectSet* self);
 s32 GetObjectSetActivationState(ObjectSet* self);
 void AddObjectSetKey(ObjectSet* self, s32 key);
 void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* message);
-s32 TestObjectSetMayContact(ObjectSet* self, void* other);
+s32 TestObjectSetIgnoresContact(ObjectSet* self, void* other);
 void LatchObjectSetContact(ObjectSet* self, BodyContact* contact, s32 side);
 void InitFlaggedObjectSet(FlaggedObjectSet* self);
 void CopyFlaggedObjectSet(FlaggedObjectSet* self, FlaggedObjectSet* src);

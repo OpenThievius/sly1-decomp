@@ -328,7 +328,7 @@ void InitIdFilterObject(IdFilterObject* self);
 void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src);
 void StartIdFilterObject(IdFilterObject* self);
 void UpdateIdFilterObject(IdFilterObject* self, f32 dt);
-s32 TestIdFilterMatch(IdFilterObject* self, Collider* key);
+s32 TestIdFilterIgnoresContact(IdFilterObject* self, Collider* key);
 void HandleIdFilterObjectContact(IdFilterObject* self, u8* table, s32 which);
 void AddIdFilterObjectId(IdFilterObject* self, s32 id);
 void AddIdFilterClassId(IdFilterObject* self, s32 classId);

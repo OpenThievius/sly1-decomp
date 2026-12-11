@@ -328,13 +328,13 @@ void ShowRaleighBossBar(void)
     }
 }
 
-// Slot 60 of Sir Raleigh: 0 when the probe belongs to one of his six platforms, else the
-// agent's usual contact test.
-s32 TestRaleighBossMayContactExceptPlatforms(RaleighBoss* self, Collider* probe)
+// Slot 56 of Sir Raleigh: 0 (never ignored) when the probe belongs to one of his six platforms,
+// else the agent's usual test (TestAgentIgnoresContact).
+s32 TestRaleighBossIgnoresContactExceptPlatforms(RaleighBoss* self, Collider* probe)
 {
     PlacedObject* probeRoot = probe->root;
     for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
         if (probeRoot == self->platforms[i]) return 0;
     }
-    return TestAgentMayContact(self, probe);
+    return TestAgentIgnoresContact(self, probe);
 }

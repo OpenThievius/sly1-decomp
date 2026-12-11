@@ -519,7 +519,7 @@ struct Player : TurningCollider {
     f32 targetCurvePos;     // 0x23A4: the player's place along targetCurve
     TargetPoint* targetPoint; // 0x23A8: the point he sneaks round; its revealsPlayer the same (IsPlayerHiddenFromAgent)
     f32 targetPointPlace;   // 0x23AC: the place on the point at 0x23A8 (UpdatePlayerInAir)
-    ListedCollisionPart* heldObject; // 0x23B0: the part the player holds (PrunePlayerContacts, TestListedCollisionPartMayContact)
+    ListedCollisionPart* heldObject; // 0x23B0: the part the player holds (PrunePlayerContacts, TestListedCollisionPartIgnoresContact)
     TargetFindingPoint* leapTarget; // 0x23B4: the point object the player leaps to (ControlPlayerInAir)
     ListedPointObject* targetNode; // 0x23B8: the point object it is bound to
     Rail* targetTrack;      // 0x23BC: the rail it is bound to
@@ -848,7 +848,7 @@ struct RaleighBoss : ConeGuard {
     s32 phase;              // 0xC58: his RaleighPhase
     s32 bouncesLeft;        // 0xC5C: 5 (8 from home) at each chase; he can be hit once they run out
     BaseObject* goalObject; // 0xC60
-    PlacedObject* platforms[6]; // 0xC64: the six platforms, whose colliders slot 56 ignores (TestRaleighBossMayContactExceptPlatforms)
+    PlacedObject* platforms[6]; // 0xC64: the six platforms, which slot 56 never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
     PlacedObject* lastPlatform; // 0xC7C: the platform he last landed on in RALEIGH_PHASE_3
     s32 phaseFlagIndices[4]; // 0xC80: a flag table bit per phase, set by its hit
     s32 phasesLeft;         // 0xC90: the hits still to land

@@ -68,13 +68,13 @@ void DropPlayerExplosiveHat(Player* self)
     }
 }
 
-// The explosive hat always may contact the player; for anything else asks the ordinary collider test.
-s32 TestExplosiveHatMayContact(ExplosiveHat* self, Collider* value)
+// Slot 56: the explosive hat ignores the player; anything else the ordinary collider test decides.
+s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value)
 {
     if (value == g_player) {
         return 1;
     }
-    return TestCollidersMayContact(self, value);
+    return TestCollidersIgnoreContact(self, value);
 }
 
 // scale times the vector at source, into dst (the quadword helpers' product).

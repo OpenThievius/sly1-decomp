@@ -25,7 +25,7 @@ void CopyAgent(Agent* self, void* src);
 void PostLoadAgent(Agent* self);
 void RemoveAgentFromParent(Agent* self);
 void StartAgent(Agent* self);
-s32 TestAgentMayContact(Agent* self, Collider* other);
+s32 TestAgentIgnoresContact(Agent* self, Collider* other);
 void RegisterAgent(Agent* self);
 void UnregisterAgent(Agent* self);
 void StepAgent(Agent* self, f32 dt);

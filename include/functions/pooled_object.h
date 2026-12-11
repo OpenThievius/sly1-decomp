@@ -29,7 +29,7 @@ void PostLoadPooledHolder(PooledHolder* self);
 void SyncPooledHolderWithPlayer(PooledHolder* self);
 void StartPooledHolder(PooledHolder* self);
 void UpdatePooledHolder(PooledHolder* self, f32 dt);
-s32 TestPooledHolderMayContact(PooledHolder* self, Collider* other);
+s32 TestPooledHolderIgnoresContact(PooledHolder* self, Collider* other);
 void ReleasePooledHolder(PooledHolder* self);
 void SetPooledHolderWalkerState(PooledHolder* self, s32 key);
 void UpdatePooledHolderAim(PooledHolder* self, s32* key);

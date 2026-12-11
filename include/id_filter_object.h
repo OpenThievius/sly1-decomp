@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x34 (descriptor g_idFilterObjectClass, 0x5B0 bytes), a collidable object that only reacts to some
-// objects: two lists of ids (object ids, then class ids) say which, and whether the lists are
-// what it accepts or what it leaves out (slot 56, TestIdFilterMatch, answers for an object). At set-up
+// Class 0x34 (descriptor g_idFilterObjectClass, 0x5B0 bytes), a collidable object that only some
+// objects pass through: two lists of ids (object ids, then class ids) say which, and whether the
+// lists name what it ignores or all it does not (slot 56, TestIdFilterIgnoresContact). At set-up
 // it takes the placement of a child object (StartIdFilterObject, slot 16) or finds an object by id,
 // and slot 17 (UpdateIdFilterObject) hands that placement on to an object it keeps at +0x5A0. Written
 // for this project from what retail's code does (matching/config/us/classes.tsv;
@@ -15,7 +15,7 @@
 #include "collider.h"
 
 struct IdFilterObject : Collider {
-    s32 acceptsListed;      // 0x550: 1 when the lists name what it reacts to, 0 when they name what it leaves out
+    s32 acceptsListed;      // 0x550: 1 when the lists name what it ignores (TestIdFilterIgnoresContact), 0 when it ignores all but them
     ObjectIdList objectIds; // 0x554: object ids (AddIdFilterObjectId)
     ObjectIdList classIds;  // 0x568: class ids (AddIdFilterClassId)
     u8 pad57C[0x580 - 0x57C];
@@ -39,7 +39,7 @@ void InitIdFilterObject(IdFilterObject* self);                      // 0x34 slot
 void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src); // 0x34 slot 9
 void StartIdFilterObject(IdFilterObject* self);                     // 0x34 slot 16
 void UpdateIdFilterObject(IdFilterObject* self, f32 dt);            // 0x34 slot 17
-s32 TestIdFilterMatch(IdFilterObject* self, Collider* key);         // 0x34 slot 56
+s32 TestIdFilterIgnoresContact(IdFilterObject* self, Collider* key); // 0x34 slot 56
 void AddIdFilterObjectId(IdFilterObject* self, s32 id);             // the first list's add
 void AddIdFilterClassId(IdFilterObject* self, s32 id);              // the second list's add
 

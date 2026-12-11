@@ -6341,16 +6341,16 @@ void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
     }
 }
 
-// True when the filter lets key through: always when the two may contact (TestCollidersMayContact),
-// else when key is listed (by object id or by class id), or, for a filter that does not accept the
-// listed ones (acceptsListed 0), when it is not.
-s32 TestIdFilterMatch(IdFilterObject* self, Collider* key)
+// Slot 56: whether the filter ignores key: always when colliders do (TestCollidersIgnoreContact),
+// else when key is listed (by object id or by class id), or, for a filter whose acceptsListed is
+// 0, when it is not.
+s32 TestIdFilterIgnoresContact(IdFilterObject* self, Collider* key)
 {
     s32 listed;
     s32 i;
     s32 j;
 
-    if (TestCollidersMayContact(self, key) != 0) {
+    if (TestCollidersIgnoreContact(self, key) != 0) {
         return 1;
     }
     for (i = 0; i < self->objectIds.count; i++) {
