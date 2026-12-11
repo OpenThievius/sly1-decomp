@@ -114,10 +114,10 @@ f32 g_diveLandingHeightBand[2] = { -150.0f, 150.0f };
 f32 g_jumpAttackLandDelay = 0.349999994f;
 f32 g_diveLandingDelay = 0.349999994f;
 f32 g_leapMaxVelocityChange[2] = { 10000.0f, 0.0f };
-f32 g_upwardBoostCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
-f32 g_upwardBoostRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
-f32 g_upwardBoostUnitSlopeCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
-f32 g_upwardBoostUnitSlopeRange[2] = { -F32_MAX, 682.0f };
+f32 g_leapLaunchRiseCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
+f32 g_leapLaunchRiseRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
+f32 g_doubleJumpRiseCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
+f32 g_doubleJumpRiseRange[2] = { -F32_MAX, 682.0f };
 // The point objects ControlPlayerInAir searches for leap targets, linked through TargetFindingPoint::link.
 ObjectList g_pointObjects = {0};
 
@@ -1293,21 +1293,23 @@ static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 in
     return value;
 }
 
-// Gives the object's velocity with its upward speed boosted: z replaced by a clamped quadratic of it
-// (g_upwardBoostCurve within g_upwardBoostRange), but never below the original z.
-void ComputeUpwardBoostVelocity(PlacedObject* self, Vec4* velocity)
+// The launch velocity of the Circle leaps up to a spire or a rail: the object's velocity with z
+// replaced by min(682 + z / 2, 682) (g_leapLaunchRiseCurve within g_leapLaunchRiseRange), never
+// below the current z: from a fall it rises at 682 less half the falling speed.
+void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;
-    f32 boosted = EvalClampedQuadratic(g_upwardBoostCurve, g_upwardBoostRange, velocity->z);
+    f32 boosted = EvalClampedQuadratic(g_leapLaunchRiseCurve, g_leapLaunchRiseRange, velocity->z);
     velocity->z = boosted;
     velocity->z = (boosted >? self->velocity.z);
 }
 
-// The same boost with a curve of slope 1 (g_upwardBoostUnitSlopeCurve).
-void ComputeUpwardBoostVelocityUnitSlope(PlacedObject* self, Vec4* velocity)
+// The double jump's velocity: the same with min(682 + z, 682) (g_doubleJumpRiseCurve), so the
+// double jump adds 682 to a falling speed and rises at 682 (or faster, if already so) otherwise.
+void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;
-    f32 boosted = EvalClampedQuadratic(g_upwardBoostUnitSlopeCurve, g_upwardBoostUnitSlopeRange, velocity->z);
+    f32 boosted = EvalClampedQuadratic(g_doubleJumpRiseCurve, g_doubleJumpRiseRange, velocity->z);
     velocity->z = boosted;
     velocity->z = (boosted >? self->velocity.z);
 }

@@ -622,8 +622,8 @@ struct Player : TurningCollider {
     f32 innerFadeScale;     // 0x2728: 1.0 at set-up
     BaseObject* invisibilityObject; // 0x272C: link 0x18B; slot 2 on entering PLAYER_CONTEXT_MODE_INVISIBLE, slot 3 on leaving PLAYER_STATE_CONTEXT [inference: the invisibility effect]
     s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer)
-    f32 buttonPressTime;    // 0x2734: the time state 4 last took the pad's 0x40 press (ControlPlayer)
-    s32 pressArmed;         // 0x2738: set, ControlPlayer runs the player's callback within g_playerCallbackWindow of it
+    f32 buttonPressTime;    // 0x2734: the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
+    s32 pressArmed;         // 0x2738: set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
     MeshMotion* savedHook;  // 0x273C: the hook (+0x3C8) put aside on entering state 13, given back on leaving it (SetPlayerState)
     EntryQueue* entryQueue; // 0x2740: the entry queue that drives it (BindEntryQueueToObject, UnbindEntryQueue)
     s32 slowMotionOn;       // 0x2744: set while the Slow power-up holds the game at g_slowTimeScale (UpdatePowerUps); without Perpetual Slow Motion cleared on landing (SetPlayerState) and on a jump in the air with Triangle up (ControlPlayer)

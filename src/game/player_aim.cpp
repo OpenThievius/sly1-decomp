@@ -75,9 +75,9 @@ CaneModeCounterparts g_caneModeStanceCounterpart = { { PLAYER_CANE_MODE_NONE, PL
     PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE }, 0.15f };
 float g_aimHitDistanceBias = -250.0f;
 f32 g_aimBlendOverride = -1.0f;
-f32 g_aimBlendSearchOffset[4] = { 175.0f, 0.0f, 0.0f, 0.0f };
-f32 g_aimTurnSearchOffset8[4] = { 250.0f, 0.0f, 125.0f, 0.0f };
-f32 g_aimTurnSearchOffset4[4] = { 125.0f, 0.0f, 0.0f, 0.0f };
+f32 g_caneAttackAimOffset[4] = { 175.0f, 0.0f, 0.0f, 0.0f };
+f32 g_diveAimOffset[4] = { 250.0f, 0.0f, 125.0f, 0.0f };
+f32 g_jumpAttackAimOffset[4] = { 125.0f, 0.0f, 0.0f, 0.0f };
 s32 g_forceAttackA = 0;
 s32 g_forceAttackB = 0;
 
@@ -589,7 +589,7 @@ void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
     if (self->state == PLAYER_STATE_STAND) {
         turnLimit = CANE_AIM_TURN_LIMIT_STANDING;
     }
-    FindNearestAimSpotAhead(self, ATTACK_KIND_CANE, g_aimBlendSearchOffset, &nearest.found, nearest.dir, CANE_AIM_LEAD_TIME, turnLimit);
+    FindNearestAimSpotAhead(self, ATTACK_KIND_CANE, g_caneAttackAimOffset, &nearest.found, nearest.dir, CANE_AIM_LEAD_TIME, turnLimit);
     // The share of the high swing: the spot's height over the band, clamped to 0..1.
     f32 high;
     if (nearest.found != 0) {
@@ -639,7 +639,7 @@ static inline void TurnTowardAimSpot(Player* self, NearestAhead& nearest)
 void AimPlayerDiveAhead(Player* self)
 {
     NearestAhead nearest;
-    FindNearestAimSpotAhead(self, ATTACK_KIND_DIVE, g_aimTurnSearchOffset8, &nearest.found, nearest.dir, 0.25f, 1.0f);
+    FindNearestAimSpotAhead(self, ATTACK_KIND_DIVE, g_diveAimOffset, &nearest.found, nearest.dir, 0.25f, 1.0f);
     TurnTowardAimSpot(self, nearest);
 }
 
@@ -648,6 +648,6 @@ void AimPlayerDiveAhead(Player* self)
 void AimPlayerJumpAttackAhead(Player* self)
 {
     NearestAhead nearest;
-    FindNearestAimSpotAhead(self, ATTACK_KIND_JUMP_ATTACK, g_aimTurnSearchOffset4, &nearest.found, nearest.dir, 0.25f, 3.15f);
+    FindNearestAimSpotAhead(self, ATTACK_KIND_JUMP_ATTACK, g_jumpAttackAimOffset, &nearest.found, nearest.dir, 0.25f, 3.15f);
     TurnTowardAimSpot(self, nearest);
 }

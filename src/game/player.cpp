@@ -263,8 +263,8 @@ f32 g_rollSpeed = 1000.0f;
 f32 g_rollMinStartSpeed = 850.0f;
 f32 g_rollRadius = 50.0f;
 
-f32 g_slideRateFirst = 0.8f;
-f32 g_slideRateSecond = 0.5f;
+f32 g_rollContactFriction = 0.8f;
+f32 g_rollContactBounce = 0.5f;
 f32 g_rollMinDuration = 0.25f;
 
 ObjectLink g_playerCharacterLinks[151] = {
@@ -466,7 +466,7 @@ RampProfile g_steeringRampProfileSlow = { 40.0f, 0.0f, 0.25f, 200.0f };
 RampProfile g_steeringRampProfileFast = { 15.0f, 0.0f, 0.25f, 100.0f };
 f32 g_steeringBlendBySpeedCurve[4] = { -0.200000003f, 0.00200000009f, 0.0f, 0.0f };
 f32 g_steeringBlendByLeanCurve[4] = { 0.200000003f, 0.0f, 0.800000012f, 0.0f };
-f32 g_turnTowardRotationRates[4] = { 40.0f, 0.0f, 0.100000001f, 0.0f };
+f32 g_rollEndTurnGain[4] = { 40.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_rollSpinGain[4] = { 0.0f, 2.5f, 0.0f, 0.0f };
 f32 g_keySceneStopGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
 f32 g_hurtContactFriction = 1.0f;
@@ -509,7 +509,7 @@ f32 g_standPoseWeightCurve[4] = { 1.5f, -0.5f, 0.0f, 0.0f };
 RampProfile g_pivotApproachRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 RampProfile g_heightApproachRamp = { 4000.0f, 0.0f, 4.0f, 0.0f };
 RampProfile g_forceApproachRamp = { 600.0f, 300.0f, 0.100000001f, 50.0f };
-f32 g_playerCallbackWindow[2] = { 0.150000006f, 0.25f };
+f32 g_hurtRecoverPressWindow[2] = { 0.150000006f, 0.25f };
 f32 g_positionApproachRamp[3] = { 1000.0f, 0.0f, 0.25f };
 f32 g_uprightThreshold = 0.899999976f;
 f32 g_rollEndSpinThreshold[2] = { 8.0f, 0.0f };
@@ -518,8 +518,8 @@ s32 g_stateFallbackChain[16] = { -1, 36, 36, 36, -1, 36, 36, 36, 36, -1, 45, 45,
 Vec4 g_hurtChainGravity = { 0.0f, 0.0f, -750.0f, 0.0f };
 Vec4 g_waterChainGravity = { 0.0f, 0.0f, 500.0f, 0.0f };
 f32 g_railReverseFacingDot = -0.200000003f;
-f32 g_soundEffect50Volume = 1.0f;
-f32 g_soundEffect50Pitch = 0.5f;
+f32 g_leapSoundVolume = 1.0f;
+f32 g_leapSoundPitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
 f32 g_knockedTurnCurve[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
 f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
@@ -827,7 +827,7 @@ void StepPlayer(Player* self, f32 dt)
         case PLAYER_SUBSTATE_ROLL_END:
             // Ending a roll: turn back upright to the heading.
             BuildAxisAngleMatrix(&g_unitZVector, self->heading, &frame);
-            TurnColliderTowardRotation(self, g_gameClock.dt, &frame, g_turnTowardRotationRates);
+            TurnColliderTowardRotation(self, g_gameClock.dt, &frame, g_rollEndTurnGain);
             break;
         case PLAYER_SUBSTATE_ROLL_AIRBORNE:
         case PLAYER_SUBSTATE_ROLL: {
@@ -872,8 +872,8 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
     f32 friction;
     f32 bounce;
     if (self->state == PLAYER_STATE_ROLL) {
-        friction = g_slideRateFirst;
-        bounce = g_slideRateSecond;
+        friction = g_rollContactFriction;
+        bounce = g_rollContactBounce;
     } else if (self->state == PLAYER_STATE_CLIMB) {
         goto zero_both;
     } else if (self->desc06()->isGroundContact(self, out, end) != 0) {
@@ -2625,7 +2625,7 @@ held:
                     self->buttonPressTime = g_gameClock.time;
                 }
             }
-            if (self->pressArmed != 0 && g_gameClock.time - self->buttonPressTime < g_playerCallbackWindow[0]) {
+            if (self->pressArmed != 0 && g_gameClock.time - self->buttonPressTime < g_hurtRecoverPressWindow[0]) {
                 RunPlayerCallback(self);
                 state = self->state;
                 sub = self->subState;
@@ -4206,13 +4206,13 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
         case PLAYER_SUBSTATE_LEAP_TO_RAIL: {
             Vec4 velocity;
-            ComputeUpwardBoostVelocity(self, &velocity);
+            ComputeLeapLaunchVelocity(self, &velocity);
             self->desc02()->setVelocity(self, &velocity);
             SetSelfPoseMode(self, 4);
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
             AsStoredVec(self->headingVelocity) = Vu0::Vec::Zero();
-            StartSoundEffect(PLAYER_SOUND_LEAP, 0, 0, 0, 3000.0f, 300.0f, g_soundEffect50Volume, g_soundEffect50Pitch, 0.0f, 0, 0);
+            StartSoundEffect(PLAYER_SOUND_LEAP, 0, 0, 0, 3000.0f, 300.0f, g_leapSoundVolume, g_leapSoundPitch, 0.0f, 0, 0);
             break;
         }
         // Leaping to a curve, point, hook or path: carried by the leap, the clip kept.
@@ -4289,7 +4289,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 velocity;
             self->canDoubleJump = 0;
             stateAnim = self->doubleJumpAnim;
-            ComputeUpwardBoostVelocityUnitSlope(self, &velocity);
+            ComputeDoubleJumpVelocity(self, &velocity);
             self->desc02()->setVelocity(self, &velocity);
             break;
         }

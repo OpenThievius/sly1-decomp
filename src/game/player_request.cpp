@@ -73,11 +73,11 @@ RingAnchor g_playerRingAnchors[8] = {
     { 0x35, 30.0f, 0 }, { 0x36, 30.0f, 0 }, { 0x37, 30.0f, 0 }, { 0x3A, 30.0f, 0 },
     { 0x50, 60.0f, 0 }, { 0x58, 30.0f, 0 }, { 0x170, 30.0f, 0 }, { 0, 0.0f, 0 }
 };
-float g_requestSteerProfile[4] = {0.0f, 10.0f, 0.00999999978f, 0.0f};
-f32 g_requestTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
-f32 g_requestDropVelocity[4] = { 0.0f, 0.0f, -1000.0f, 0.0f };
-f32 g_requestLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
-f32 g_requestLandingVolumeRange[2] = { 0.0f, 0.7f };
+float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.00999999978f, 0.0f};
+f32 g_knockbackTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
+f32 g_sinkVelocity[4] = { 0.0f, 0.0f, -1000.0f, 0.0f };
+f32 g_knockbackLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
+f32 g_knockbackLandingVolumeRange[2] = { 0.0f, 0.7f };
 f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
 float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
@@ -599,7 +599,7 @@ void StepPlayerHurt(Player* self)
         Vu0::Q(negate) = Vu0::FromFloat(-1.0f);
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(negate));
         AddColliderForce(self, &force);
-        SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
+        SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_hurtHoldVelocityGain, g_gameClock.dt);
         break;
     }
     // In a pit: gravity canceled, eased to rest but for the fall the heading velocity asks
@@ -613,7 +613,7 @@ void StepPlayerHurt(Player* self)
         aim = g_zeroVector;
         if (self->headingVelocity.z != 0.0f)
             aim.z = self->velocity.z;
-        SteerColliderTowardPosition(self, 0, 0, &aim, g_requestSteerProfile, g_gameClock.dt);
+        SteerColliderTowardPosition(self, 0, 0, &aim, g_hurtHoldVelocityGain, g_gameClock.dt);
         if (self->headingVelocity.z != 0.0f) {
             force = g_zeroVector;
             force.z = (-self->headingVelocity.z - aim.z) / g_gameClock.dt;
@@ -639,7 +639,7 @@ void UpdatePlayerHurt(Player* self)
     // Turn away from the motion; once on the ground for a quarter second, continue
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_requestTurnAwayRamp, 0);
+        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_knockbackTurnAwayRamp, 0);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
@@ -811,7 +811,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_SINK:
-        self->desc02()->setVelocity(self, (Vec4*)g_requestDropVelocity);
+        self->desc02()->setVelocity(self, (Vec4*)g_sinkVelocity);
         if (HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -868,9 +868,9 @@ void ContinueAfterPlayerKnockback(Player* self)
     // The landing sound, louder the faster he falls
     if (self->state == PLAYER_STATE_HURT) {
         f32 verticalSpeed = self->velocity.z;
-        f32 volume = g_requestLandingVolumeCurve[0] + verticalSpeed * (g_requestLandingVolumeCurve[1] + verticalSpeed * g_requestLandingVolumeCurve[2]);
-        f32 quietest = g_requestLandingVolumeRange[0];
-        f32 loudest = g_requestLandingVolumeRange[1];
+        f32 volume = g_knockbackLandingVolumeCurve[0] + verticalSpeed * (g_knockbackLandingVolumeCurve[1] + verticalSpeed * g_knockbackLandingVolumeCurve[2]);
+        f32 quietest = g_knockbackLandingVolumeRange[0];
+        f32 loudest = g_knockbackLandingVolumeRange[1];
         if (volume < quietest) {
             volume = quietest;
         } else if (loudest < volume) {

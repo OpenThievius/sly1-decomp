@@ -22849,7 +22849,7 @@
      "address": "10752",
      "metadata": {
       "virtual_address": "1571912",
-      "demangled_name": "ComputeUpwardBoostVelocity"
+      "demangled_name": "ComputeLeapLaunchVelocity"
      }
     },
     {
@@ -22859,7 +22859,7 @@
      "address": "10880",
      "metadata": {
       "virtual_address": "1572040",
-      "demangled_name": "ComputeUpwardBoostVelocityUnitSlope"
+      "demangled_name": "ComputeDoubleJumpVelocity"
      }
     },
     {

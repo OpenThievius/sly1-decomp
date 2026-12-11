@@ -725,7 +725,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     bestLeapTime = 0.0f;
     // Spires: the leap's cost to each one not too far below; each kind of target below is scored
     // the same way, given its own bias, and dropped over the cost limit or when the arc is blocked.
-    ComputeUpwardBoostVelocity(self, &launchVel);
+    ComputeLeapLaunchVelocity(self, &launchVel);
     for (ListedPointObject* candidate = (ListedPointObject*)self->world->listedPoints.head; candidate != 0; candidate = *(ListedPointObject**)&candidate->link) {
         ConvertPositionToWorld(candidate, &targetPos);
         if (candidate != keep && candidate->maxHeightAbove < self->pos.z - targetPos.z) {

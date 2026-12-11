@@ -313,7 +313,7 @@ void StartNextQueueEntry(EntryQueue* self)
             Vu0::Q(start) = Vu0::MulAddX2(Vu0::Q(start), Vu0::Q(vel), halfRise, Vu0::Q(goal), halfRise);
             drift = player->velocity;
             player->velocity = goal;
-            ComputeUpwardBoostVelocityUnitSlope(player, &vel);
+            ComputeDoubleJumpVelocity(player, &vel);
             player->velocity = drift;
             break;
         }
