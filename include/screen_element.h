@@ -513,9 +513,12 @@ struct WarpPageList : ScreenElement {
 
 // g_hideoutCaptionMethods (g_hideoutCaption): the hideout's caption, which runs its episode choice from the pad.
 struct HideoutCaption : ScreenElement {
-    Hideout* node;  // 0x260: the object it shows (its mode at +0x2D0)
-    s32 sound;                  // 0x264: the sound handle HasStreamVoice gave, 0 for none
-    f32 lastAt;                 // 0x268: the clock of the last time it spoke; -g_hideoutChoiceSoundGap at the start, so the first test passes
+    Hideout* hideout;           // 0x260: the hideout whose choice it runs; StartHideout stores itself here
+                                // through the label g_hideoutCaptionHideout
+    s32 voicePlaying;           // 0x264: HasStreamVoice() after a voice line opens (SetHideoutChoice, through the
+                                // label g_hideoutCaptionVoicePlaying), 0 once it ends or the caption closes
+    f32 lastLineTime;           // 0x268: the clock when the last episode line opened; -g_hideoutChoiceSoundGap at
+                                // the start, so the first test passes
 };
 
 // Bentley's movie selector in the hideout (g_movieSelector, table g_movieSelectorMethods): a 4x4

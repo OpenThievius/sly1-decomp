@@ -12,19 +12,21 @@
 
 typedef void (*PartFn)(void* self);
 
-// One of its objects; only slot 6 of its table is called (CallFlaggedParts).
-struct PartObject { PartFn* vtbl; };
+// One of its objects, seen as its class descriptor read as words; StartPartHolder calls only word 6
+// (+0x18), the descriptor's addToParent (slot 2, BaseObjectDescriptor).
+struct PartObject { PartFn* descriptor; };
 
-// 0x6A: after loading (slot 16), for the kinds 0x515..0x519, it calls slot 6 of each of its
-// objects whose flag (GetLevelFlags, GetLevelRecord, or g_saveData's for the ninth) is set.
+// 0x6A: after loading (slot 16, StartPartHolder), the holders 0x515..0x519 (episodes 1 to 5, [inference] on the
+// hideout's map) add to the world each of their parts whose progress is done: part i for level i of
+// the episode (its key found, or for a level without a key, visited), the ninth for the boss.
 struct PartHolderObject : PlacedObject {
-    PartObject* parts[9];       // 0x2D0
+    PartObject* parts[9];       // 0x2D0: objects 0x51A to 0x522
     u8 pad2F4[0x300 - 0x2F4];
 };
 
 typedef char check_PartHolderObject[sizeof(PartHolderObject) == 0x300 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void CallFlaggedParts(PartHolderObject* self);                       // 0x6A slot 16
+void StartPartHolder(PartHolderObject* self);                       // 0x6A slot 16
 
 #endif

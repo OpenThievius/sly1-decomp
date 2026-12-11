@@ -60,13 +60,15 @@
 #define CHOICE_MOVIES 0
 #define CHOICE_LAST_EPISODE 5
 #define CHOICE_NONE -1                  // choice after loading, before the first is set
-#define CHOICE_KEY_WALK 0               // keyIndex: walker 0 walks over to the choice
+#define CHOICE_KEY_BROWSE 0             // keyIndex: walker 0 stands at the choice while the player browses
 #define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
-// The part holders 0x515..0x519 stand for episodes 1 to 5; slot 6 of a part turns it on.
+// The part holders 0x515..0x519 stand for episodes 1 to 5. A part's first word is its class
+// descriptor, and that descriptor's word 6 (+0x18) is its addToParent method: calling it puts the
+// part into its parent's list, so it shows.
 #define PART_HOLDER_FIRST_EPISODE_ID 0x515
 #define PART_HOLDER_EPISODE_COUNT 5
 #define PART_HOLDER_BOSS_PART 8
-#define PART_SLOT_TURN_ON 6
+#define PART_DESCRIPTOR_ADD_TO_PARENT 6
 // The object whose camera the open hideout caption pushes back [inference: the hideout view].
 #define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
 #define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
@@ -85,18 +87,20 @@
 #define MOVIE_GRID_COLUMN_GAP 18.0f             // between the grid's cells
 #define MOVIE_GRID_ROW_GAP 12.0f
 
-// The state-walker keys of each choice (g_hideoutChoiceKeys): the one walked to, the one targeted,
-// indexed by keyIndex.
+// The two states of a choice in the hideout's state graphs (g_hideoutChoiceKeys), indexed by
+// keyIndex: the one walker 0 stands at while the choice is browsed, the one it goes to when the
+// choice is confirmed (also where it starts on the first choice, and where Murray's walker 3 goes
+// when his choice is confirmed).
 union ChoiceKeys {
-    struct { s32 walkerKey; s32 targetKey; };
+    struct { s32 browseKey; s32 confirmKey; };
     s32 keys[2];
 };
 
 extern s32 g_previousEpisodeIndex;
-extern s32 g_hideout;
+extern s32 g_hideoutCaptionHideout;
 extern ChoiceKeys g_hideoutChoiceKeys[6];
 extern f32 g_hideoutChoiceSoundGap;
-extern s32 g_streamVoiceActive;
+extern s32 g_hideoutCaptionVoicePlaying;
 extern BuiltFrameStyle g_hideoutCaptionFrame;
 extern BuiltFrameStyle g_movieSelectorFrame;
 extern s32 g_letterboxMode;
@@ -127,15 +131,16 @@ struct CaptionDrawer {
 };
 
 // Slot 16 of the part holder (class 0x6A), after loading: starts the placed object and resolves
-// its nine part links. The holders 0x515 to 0x519 stand for episodes 1 to 5 on the hideout map:
-// part i of one is turned on when level i of the episode is done (its key found, or for a level
-// without a key, visited), and the ninth when the episode's boss is beaten.
-void CallFlaggedParts(PartHolderObject* self)
+// its nine part links. The holders 0x515 to 0x519 stand for episodes 1 to 5 ([inference] on the
+// hideout's map): part i of one is shown (added to its parent) when level i of the episode is done
+// (its key found, or for a level without a key, visited), and the ninth when the episode's boss
+// is beaten.
+void StartPartHolder(PartHolderObject* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 9, g_partHolderLinks.links);
 
-    // The five episode objects turn their parts on by the save's progress.
+    // The five episode holders show their parts by the save's progress.
     if ((u32)(self->id - PART_HOLDER_FIRST_EPISODE_ID) < PART_HOLDER_EPISODE_COUNT) {
         s32 episode = self->id - (PART_HOLDER_FIRST_EPISODE_ID - 1);
         s32 episodeLevelBase = episode << 8;
@@ -160,21 +165,27 @@ void CallFlaggedParts(PartHolderObject* self)
             }
             if (done != 0) {
                 PartObject* part = self->parts[i];
-                part->vtbl[PART_SLOT_TURN_ON](part);
+                part->descriptor[PART_DESCRIPTOR_ADD_TO_PARENT](part);
             }
         }
     }
 }
 
-// The hideout's choice screen, queued by StartHideout: creates the state walkers of the
-// four walker slots that have a graph, finds the last episode offered from the save, shows the
+// The hideout's choice screen, queued by StartHideout: creates the state walkers of the four walker
+// slots that have a graph, finds the last choice the cursor reaches from the save, shows the
 // objects of the episodes already entered, picks the first step sequence whose condition holds as
 // pending, and selects the starting choice; then stands walkers 2 and 3 at Murray's choice and
-// pushes the hideout caption.
+// pushes the hideout caption, which then runs the choice from the pad (HandleHideoutCaptionInput).
+//
+// US: lastChoice is the episode after the last open one (at most 5; an episode is open once the
+// boss of the one before is beaten or it has been entered), and Murray stands there, so the
+// cursor reaches the next locked episode and shows "Murray" there; once episode 5 is open
+// (episode 4's boss beaten, or episode 5 entered) Murray stands at Bentley's choice instead.
 #ifdef VERSION_EU
-// PAL: the last choice open counts down while the episode before it lacks EPISODE_FLAG_BOSS_BEATEN
-// and its own lacks EPISODE_FLAG_VISITED (US looks one episode lower), the start choice falls back
-// one episode at most, and Murray's walkers always stand at Bentley's choice.
+// PAL: lastChoice is the last open episode itself (the countdown tests the episode before it for
+// EPISODE_FLAG_BOSS_BEATEN and its own for EPISODE_FLAG_VISITED, where US looks one episode
+// lower), the start choice falls back one episode at most, and Murray's walkers always stand at
+// Bentley's choice, so no locked episode is ever reached.
 void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
@@ -182,8 +193,8 @@ void SetupHideoutChoices(Hideout* self)
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
     if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
-    // The last episode offered: step back from 5 while neither the boss of the episode before is
-    // beaten nor this episode entered.
+    // The last choice the cursor reaches: step back from 5 while neither the boss of the episode
+    // before is beaten nor this episode entered.
     self->lastChoice = CHOICE_LAST_EPISODE;
     for (;;) {
         s32 choice = self->lastChoice;
@@ -195,11 +206,13 @@ void SetupHideoutChoices(Hideout* self)
     }
     // Show the objects of the episodes already entered.
     for (s32 i = 1; i <= self->lastChoice; i++) {
-        StateTrigger* levelObject = self->levelObjects[i - 1];
-        if (levelObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) levelObject->desc->addToParent(levelObject);
+        StateTrigger* episodeObject = self->episodeObjects[i - 1];
+        if (episodeObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) episodeObject->desc->addToParent(episodeObject);
     }
-    // The first step sequence still to play whose condition holds: sequence 0 always, 1 to 3 by
-    // bit i of the completed goals.
+    // The first step sequence still to play whose condition holds: sequence 0 always; 1, 2 and 3
+    // once the story is finished, every vault opened and every sprint beaten (the LEVEL_FLAG_KEY,
+    // LEVEL_FLAG_VAULT and LEVEL_FLAG_SPRINT bits of ComputeCompletedGoals). The first one played
+    // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* sequence = self->sequences[i];
@@ -229,16 +242,16 @@ void SetupHideoutChoices(Hideout* self)
         startChoice = last;
         if ((g_saveData->episodes[last].flags & EPISODE_FLAG_VISITED) == 0) startChoice = last - 1;
     }
-    SetHideoutChoice(self, startChoice, CHOICE_KEY_WALK);
+    SetHideoutChoice(self, startChoice, CHOICE_KEY_BROWSE);
     // Walkers 2 and 3 (Murray) stand at Bentley's choice.
     if (self->walkers[2].walker || self->walkers[3].walker) {
-        self->walkerChoice = CHOICE_MOVIES;
+        self->murrayChoice = CHOICE_MOVIES;
         if (self->walkers[2].walker) {
-            s32 key = g_hideoutChoiceKeys[self->walkerChoice].walkerKey;
+            s32 key = g_hideoutChoiceKeys[self->murrayChoice].browseKey;
             TeleportStateWalker(self->walkers[2].walker, key);
         }
         if (self->walkers[3].walker) {
-            s32 key = g_hideoutChoiceKeys[self->walkerChoice].walkerKey;
+            s32 key = g_hideoutChoiceKeys[self->murrayChoice].browseKey;
             TeleportStateWalker(self->walkers[3].walker, key);
         }
     }
@@ -252,8 +265,9 @@ void SetupHideoutChoices(Hideout* self)
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
     if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
-    // The last episode offered: step back from 5 while neither the boss two episodes before is
-    // beaten nor the episode before entered.
+    // The last choice the cursor reaches: step back from 5 while neither the boss two episodes
+    // before is beaten nor the episode before entered, so that it stops one past the last open
+    // episode.
     self->lastChoice = CHOICE_LAST_EPISODE;
     for (;;) {
         s32 choice = self->lastChoice;
@@ -265,11 +279,13 @@ void SetupHideoutChoices(Hideout* self)
     }
     // Show the objects of the episodes already entered.
     for (s32 i = 1; i <= self->lastChoice; i++) {
-        StateTrigger* levelObject = self->levelObjects[i - 1];
-        if (levelObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) levelObject->desc->addToParent(levelObject);
+        StateTrigger* episodeObject = self->episodeObjects[i - 1];
+        if (episodeObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) episodeObject->desc->addToParent(episodeObject);
     }
-    // The first step sequence still to play whose condition holds: sequence 0 always, 1 to 3 by
-    // bit i of the completed goals.
+    // The first step sequence still to play whose condition holds: sequence 0 always; 1, 2 and 3
+    // once the story is finished, every vault opened and every sprint beaten (the LEVEL_FLAG_KEY,
+    // LEVEL_FLAG_VAULT and LEVEL_FLAG_SPRINT bits of ComputeCompletedGoals). The first one played
+    // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* sequence = self->sequences[i];
@@ -290,7 +306,8 @@ void SetupHideoutChoices(Hideout* self)
         }
     }
     // The starting choice: Bentley when a sequence is pending, else the episode just left when it
-    // was entered, else the first one not yet entered near the last choice.
+    // was entered, else the newest episode entered: two before the last choice when the one before
+    // it is not entered yet, else the one before it when the last is not entered, else the last.
     s32 startChoice;
     if (self->pendingSequence) {
         startChoice = CHOICE_MOVIES;
@@ -309,34 +326,36 @@ void SetupHideoutChoices(Hideout* self)
             }
         }
     }
-    SetHideoutChoice(self, startChoice, CHOICE_KEY_WALK);
-    // Walkers 2 and 3 (Murray) stand at the last choice, or at Bentley's once the last episode is
-    // open and its boss two episodes back beaten or itself entered.
+    SetHideoutChoice(self, startChoice, CHOICE_KEY_BROWSE);
+    // Walkers 2 and 3 (Murray) stand at the last choice (the next locked episode), or at Bentley's
+    // once episode 5 is open (episode 4's boss beaten, or episode 5 entered).
     if (self->walkers[2].walker || self->walkers[3].walker) {
         startChoice = self->lastChoice;
         if (startChoice != CHOICE_LAST_EPISODE) {
-            self->walkerChoice = startChoice;
+            self->murrayChoice = startChoice;
         } else {
-            if (g_saveData->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) self->walkerChoice = CHOICE_MOVIES;
-            else if (g_saveData->episodes[5].flags & EPISODE_FLAG_VISITED) self->walkerChoice = CHOICE_MOVIES;
-            else self->walkerChoice = startChoice;
+            if (g_saveData->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) self->murrayChoice = CHOICE_MOVIES;
+            else if (g_saveData->episodes[5].flags & EPISODE_FLAG_VISITED) self->murrayChoice = CHOICE_MOVIES;
+            else self->murrayChoice = startChoice;
         }
-        if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_hideoutChoiceKeys[self->walkerChoice].walkerKey);
-        if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_hideoutChoiceKeys[self->walkerChoice].walkerKey);
+        if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_hideoutChoiceKeys[self->murrayChoice].browseKey);
+        if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_hideoutChoiceKeys[self->murrayChoice].browseKey);
     }
     PushStackElement(&g_elementStack, &g_hideoutCaption);
 }
 #endif
 
-// Slot 16 of the hideout (class 0x69), after loading: starts the placed object,
-// sets the two-bit field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning
-// is not known), records it in g_hideout, puts the element stack in its hideout
-// state (also the state it resumes), resolves its links and queues the setup of its choices.
+// Slot 16 of the hideout (class 0x69), after loading: starts the placed object, sets the two-bit
+// field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning is not known),
+// records it in the hideout caption (g_hideoutCaptionHideout, HideoutCaption::hideout), puts the
+// element stack in its hideout state (also the state play resumes as, so warps count from the
+// hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of its
+// choices for after the level has started.
 void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    g_hideout = (s32)self;
+    g_hideoutCaptionHideout = (s32)self;
     g_elementStack.resumeState = ELEMENT_STACK_HIDEOUT;
     SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
     ResolveObjectLinks(self, 0x12, g_hideoutLinks);
@@ -366,7 +385,7 @@ void ShowHideoutCaptions(Hideout* self)
         s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & EPISODE_FLAG_VISITED) {
             SetEpisodeSummaryWideText(&g_copiedTextCaption, self->choice);
-        } else if (self->choice == self->walkerChoice) {
+        } else if (self->choice == self->murrayChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x18));
         } else {
             canStart = 1;
@@ -401,7 +420,7 @@ void ShowHideoutCaptions(Hideout* self)
         s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & EPISODE_FLAG_VISITED) {
             SetEpisodeSummaryText(&g_copiedTextCaption, self->choice);
-        } else if (self->choice == self->walkerChoice) {
+        } else if (self->choice == self->murrayChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Murray");
         } else {
             canStart = 1;
@@ -424,7 +443,8 @@ void ShowHideoutCaptions(Hideout* self)
 #endif
 
 // Moves the choice one step left or right with the pad's horizontal step; at an end it wraps
-// around only when every choice is open (lastChoice is the last episode), otherwise it stays.
+// around only when the cursor reaches episode 5 (lastChoice is the last episode), otherwise it
+// stays.
 void MoveHideoutChoice(Hideout* self, PadRecord* pad)
 {
     s32 choice = self->choice;
@@ -445,31 +465,34 @@ void MoveHideoutChoice(Hideout* self, PadRecord* pad)
             choice++;
         }
     }
-    SetHideoutChoice(self, choice, CHOICE_KEY_WALK);
+    SetHideoutChoice(self, choice, CHOICE_KEY_BROWSE);
 }
 
 // Confirms the current choice (Cross or Select on the hideout caption). An episode not yet
-// entered, other than Murray's: unlocks its movie, plays its animation, and unless that animation
-// carries a scripted event, fades to its first level (when it has one) and pops the caption.
-// Murray's choice sends walker 3 to its target and stops there; every other choice then moves
-// walker 0 to the choice's confirmed key.
+// entered, other than Murray's: unlocks its movie, plays its start animation, and unless that
+// animation has a screen fade of its own, fades to the episode's level 0 (when its key names a
+// world) and pops the caption. Murray's choice sends walker 3 to its confirm state and stops there;
+// every other choice (the movies, an episode already entered, one just started) then moves walker
+// 0 to the choice's confirm state, where HandleHideoutCaptionInput opens the movie selector or the
+// episode's warp map.
 void ConfirmHideoutChoice(Hideout* self)
 {
     s32 walkToConfirmed = 1;
     s32 choice = self->choice;
     if (choice != CHOICE_MOVIES && (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) == 0) {
-        if (choice != self->walkerChoice) {
+        if (choice != self->murrayChoice) {
             s32 popCaption = 1;
             Animation* animation;
             UnlockEpisodeMovie(choice);
-            animation = self->choiceAnimations[self->choice];
+            animation = self->episodeStartAnimations[self->choice];
             if (animation != 0) {
                 CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, 0);
-                animation = self->choiceAnimations[self->choice];
+                animation = self->episodeStartAnimations[self->choice];
             }
-            // An animation with a scripted event leads on by itself; otherwise fade to the
-            // episode's first level (level 0) when its entry has a key [inference: a key's words 1
-            // and 7 differ].
+            // An animation with a screen fade of its own (HasAnimationScreenFade) leads into the
+            // episode by itself; otherwise fade to the episode's first level (level 0) when its key
+            // names a world: words 1 and 7 differ, the sector range RunPendingWorldLoad reads from
+            // their XOR (every key of g_levelInfos passes).
             if (animation == 0 || HasAnimationScreenFade(animation) == 0) {
                 LevelInfo* firstLevel = (LevelInfo*)LookupLevelInfo(self->choice << 8);
                 s32 hasLevel = 0;
@@ -490,7 +513,7 @@ void ConfirmHideoutChoice(Hideout* self)
             StateWalker* murrayWalker = self->walkers[3].walker;
             walkToConfirmed = 0;
             if (murrayWalker != 0) {
-                SetStateWalkerTarget(murrayWalker, g_hideoutChoiceKeys[choice].targetKey);
+                SetStateWalkerTarget(murrayWalker, g_hideoutChoiceKeys[choice].confirmKey);
             }
         }
     }
@@ -501,9 +524,9 @@ void ConfirmHideoutChoice(Hideout* self)
 
 // Selects a choice and key index (nothing if both are unchanged): plays a voice line for an
 // episode other than Murray's (a one-time line once it is entered, else the episode's own line,
-// no sooner than g_hideoutChoiceSoundGap seconds after the last), sends walker 0 to that key of the
-// choice (teleporting it there first when no choice was set yet), and records the choice and
-// the time.
+// no sooner than g_hideoutChoiceSoundGap seconds after the last), sends walker 0 to that state of
+// the choice (on the first choice after loading, when it is an episode, it is put at the choice's
+// confirm state and walks back to its browse state), and records the choice and the time.
 #ifdef VERSION_EU
 // PAL: picks a sound through GetLoadedKeyRecord, by the id g_hideoutChoiceSounds holds
 // (include/key_record.h), where US takes the record's address from that table.
@@ -511,7 +534,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 {
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode: the one-time line (id 5) once it is entered, else its own.
-    if (choice != self->walkerChoice && choice > 0) {
+    if (choice != self->murrayChoice && choice > 0) {
         KeyRecord* line = 0;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
@@ -520,14 +543,14 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
             }
         } else {
             HideoutCaption* caption = &g_hideoutCaption;
-            if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastAt) {
+            if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastLineTime) {
                 line = (KeyRecord*)GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
-                caption->lastAt = g_gameClock.time;
+                caption->lastLineTime = g_gameClock.time;
             }
         }
         if (line) {
             OpenKeyRecord(line);
-            g_streamVoiceActive = HasStreamVoice();
+            g_hideoutCaptionVoicePlaying = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).
@@ -535,8 +558,8 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
     if (walker) {
         if (self->choice == CHOICE_NONE) {
             if (choice != CHOICE_MOVIES) {
-                TeleportStateWalker(walker, g_hideoutChoiceKeys[choice].targetKey);
-                SetStateWalkerTarget(self->walkers[0].walker, g_hideoutChoiceKeys[choice].walkerKey);
+                TeleportStateWalker(walker, g_hideoutChoiceKeys[choice].confirmKey);
+                SetStateWalkerTarget(self->walkers[0].walker, g_hideoutChoiceKeys[choice].browseKey);
             }
         } else {
             SetStateWalkerTarget(walker, g_hideoutChoiceKeys[choice].keys[keyIndex]);
@@ -551,23 +574,23 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 {
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode.
-    if (choice != self->walkerChoice && choice > 0) {
+    if (choice != self->murrayChoice && choice > 0) {
         KeyRecord* line = 0;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
-                line = &g_defaultHideoutChoiceSound;
+                line = &g_hideoutEnteredEpisodeSound;
             }
         } else {
             f32 now = g_gameClock.time;
-            if (g_hideoutChoiceSoundGap <= now - g_hideoutCaption.lastAt) {
-                g_hideoutCaption.lastAt = now;
+            if (g_hideoutChoiceSoundGap <= now - g_hideoutCaption.lastLineTime) {
+                g_hideoutCaption.lastLineTime = now;
                 line = &g_hideoutChoiceSounds[choice];
             }
         }
         if (line) {
             OpenKeyRecord(line);
-            g_streamVoiceActive = HasStreamVoice();
+            g_hideoutCaptionVoicePlaying = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).
@@ -575,8 +598,8 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
     if (walker) {
         if (self->choice == CHOICE_NONE) {
             if (choice != CHOICE_MOVIES) {
-                TeleportStateWalker(walker, g_hideoutChoiceKeys[choice].targetKey);
-                SetStateWalkerTarget(self->walkers[0].walker, g_hideoutChoiceKeys[choice].walkerKey);
+                TeleportStateWalker(walker, g_hideoutChoiceKeys[choice].confirmKey);
+                SetStateWalkerTarget(self->walkers[0].walker, g_hideoutChoiceKeys[choice].browseKey);
             }
         } else {
             SetStateWalkerTarget(walker, g_hideoutChoiceKeys[choice].keys[keyIndex]);
@@ -589,7 +612,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 #endif
 
 // Slot of the hideout caption set-up: text element, font 2's frame when that font is loaded,
-// no hold time, no node, its color, no voice playing, and the voice timer already past the gap.
+// no hold time, no hideout, its color, no voice playing, and the voice timer already past the gap.
 void InitHideoutCaption(HideoutCaption* self)
 {
     SetupScreenElementText(self);
@@ -598,14 +621,14 @@ void InitHideoutCaption(HideoutCaption* self)
         self->frame->font = GetFontById(2);
     }
     SetScreenElementHoldTime(self, 0.0f);
-    self->node = 0;
+    self->hideout = 0;
     *(u32*)self->rgba.c = HIDEOUT_TEXT_COLOR;
-    self->sound = 0;
-    self->lastAt = -g_hideoutChoiceSoundGap;
+    self->voicePlaying = 0;
+    self->lastLineTime = -g_hideoutChoiceSoundGap;
 }
 
 // Puts back the hideout view: while the caption is open, pushes the camera controller of the
-// object HIDEOUT_CAMERA_OBJECT_ID.
+// object HIDEOUT_CAMERA_OBJECT_ID (RunPendingWorldLoad, as a world load ends).
 void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
@@ -625,23 +648,24 @@ void UpdateHideoutCaption(HideoutCaption* self)
 // Slot of the hideout caption's input, every frame while it is on top: keeps the voice stream
 // fed; then, unless the letterbox is up or a step sequence is running, starts a pending sequence
 // (saving to the memory card before the first) and refreshes the captions. Once a choice is
-// confirmed and walker 0 has arrived (or 0.3 s passed) it opens the movie selector or the
-// episode's level list. Otherwise, with walker 0 arrived, Start (or no pad for 5 s) opens the
-// options page of the pause menu, Cross or Select confirms, and the d-pad moves the choice.
+// confirmed and walker 0 has arrived (or 0.3 s passed) it opens the movie selector, or for an
+// episode its warp map (the hideout level's warp page of that episode, g_mapScreenList.nodes,
+// StartWarpPage). Otherwise, with walker 0 arrived, Start (or no pad for 5 s) opens the options
+// page of the pause menu, Cross or Select confirms, and the d-pad moves the choice.
 void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
 {
-    if (self->node == 0) {
+    if (self->hideout == 0) {
         return;
     }
-    if (self->node->walkers[0].walker == 0) {
+    if (self->hideout->walkers[0].walker == 0) {
         return;
     }
     // Keep the voice stream fed while it plays.
-    if (self->sound != 0) {
+    if (self->voicePlaying != 0) {
         if (CheckStreamVoicePending() != 0) {
             PollIopCommands();
         }
-        self->sound = HasStreamVoice();
+        self->voicePlaying = HasStreamVoice();
     }
     if (g_letterboxMode != 0) {
         return;
@@ -650,7 +674,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
-    Hideout* hideout = self->node;
+    Hideout* hideout = self->hideout;
     StateWalker* walker = hideout->walkers[0].walker;
     if (hideout->pendingSequence != 0) {
         if (hideout->pendingSequence == hideout->sequences[0]) {
@@ -660,8 +684,8 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         hideout->pendingSequence = 0;
     }
     ShowHideoutCaptions(hideout);
-    // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's level
-    // list otherwise.
+    // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's warp map
+    // otherwise.
     f32 arriveTimeout = 0.3f;
     if (hideout->keyIndex == CHOICE_KEY_CONFIRMED
         && (walker->currentEntry == walker->index || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
@@ -698,9 +722,11 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     MoveHideoutChoice(hideout, pad);
 }
 
-// Slot of the hideout caption's opening and closing (nothing if already so). Opening reselects
-// the hideout's current choice and takes the pad's select repeat; closing stops the voice stream,
-// releases the pad and hides this caption and the copied text caption.
+// Slot of the hideout caption's opening and closing (nothing if already so). Opening (also when
+// the movie selector or the warp map above it closes and it is on top again) reselects the
+// current choice at its browse state, so walker 0 walks back from the confirm state, and takes the
+// pad's select repeat; closing stops the voice stream, releases the pad and hides this caption and
+// the copied text caption.
 void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
 {
     s32 opening = (open != 0);
@@ -708,13 +734,13 @@ void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
         return;
     }
     if (open != 0) {
-        SetHideoutChoice(self->node, self->node->choice, CHOICE_KEY_WALK);
+        SetHideoutChoice(self->hideout, self->hideout->choice, CHOICE_KEY_BROWSE);
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        if (self->sound != 0) {
+        if (self->voicePlaying != 0) {
             StopStreamVoice();
-            self->sound = 0;
+            self->voicePlaying = 0;
         }
         ClearPadSelectFlags(PAD_SELECT_MENU);
         self->vt->hide(self);
@@ -723,7 +749,7 @@ void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
     self->open = open;
 }
 
-// Slot of the hideout caption's drawing, every frame: when it has a node and text, draws its
+// Slot of the hideout caption's drawing, every frame: when it has a hideout and text, draws its
 // frame (box color and frame color faded by the element's blend) and its text centered in the
 // box, the text's scale pulsing between 0.9 and 1 with the elapsed time.
 #ifdef VERSION_EU
@@ -740,7 +766,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     PalCaptionLayout layout;
     S32P color;
 
-    if (self->node != 0 && self->wideText[0] != 0) {
+    if (self->hideout != 0 && self->wideText[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->colorWord;
         FadeColorAlpha(&boxColor, self->blend);
@@ -782,7 +808,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     LayoutBuilder layout;
     S32P color;
 
-    if (self->node != 0 && self->text[0] != 0) {
+    if (self->hideout != 0 && self->text[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->colorWord;
         FadeColorAlpha(&boxColor, self->blend);
@@ -1112,6 +1138,8 @@ PartHolderLinks g_partHolderLinks = {
       { 2, 0x522, 0x2F0 } },
     0
 };
+// The hideout's links: the four walker graphs, the start animations of episodes 1 to 5, the
+// episode objects, and the step sequences 0x33B to 0x33E.
 ObjectLink g_hideoutLinks[18] = {
     { 0, 0x4F9, 0x2DC }, { 0, 0x4FA, 0x2E4 }, { 0, 0x4FB, 0x2EC }, { 1, 0x4FC, 0x2F4 },
     { 0, 0x50B, 0x328 }, { 0, 0x50C, 0x32C }, { 0, 0x50D, 0x330 }, { 0, 0x50E, 0x334 },
@@ -1119,6 +1147,7 @@ ObjectLink g_hideoutLinks[18] = {
     { 1, 0x513, 0x31C }, { 1, 0x514, 0x320 }, { 7, 0x33B, 0x33C }, { 7, 0x33C, 0x340 },
     { 7, 0x33D, 0x344 }, { 7, 0x33E, 0x348 }
 };
+// By choice, the browse and confirm states of the hideout's state graphs.
 ChoiceKeys g_hideoutChoiceKeys[6] = {
     { 0x4FF, 0x505 }, { 0x500, 0x506 }, { 0x501, 0x507 }, { 0x502, 0x508 }, { 0x503, 0x509 },
     { 0x504, 0x50A }
@@ -1137,9 +1166,10 @@ KeyRecord g_hideoutChoiceSounds[6] = {
     { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 }
 };
 #endif
-// PAL has no default record: it passes the literal id 5 (SetHideoutChoice, 0x16B8F8).
+// The one-time line of an episode already entered (GAME_OPTION_CHOICE_LINE_PLAYED). PAL has no
+// record here: it passes the literal id 5 (SetHideoutChoice, 0x16B8F8).
 #ifndef VERSION_EU
-KeyRecord g_defaultHideoutChoiceSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
+KeyRecord g_hideoutEnteredEpisodeSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
 #endif
 // Six words of floats; the code reads only the first (SetHideoutChoice, InitHideoutCaption).
 f32 g_hideoutChoiceSoundGap = 20.0f;

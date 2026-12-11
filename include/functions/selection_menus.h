@@ -12,7 +12,7 @@ struct MovieSelector;
 struct PadRecord;
 struct PartHolderObject;
 
-void CallFlaggedParts(PartHolderObject* self);
+void StartPartHolder(PartHolderObject* self);
 void SetupHideoutChoices(Hideout* self);
 void StartHideout(Hideout* self);
 void ShowHideoutCaptions(Hideout* self);

@@ -959,7 +959,7 @@
 #define g_hideoutLinks                                    D_00262788
 #define g_hideoutChoiceKeys                               D_00262860
 #define g_hideoutChoiceSounds                             D_00262890
-#define g_defaultHideoutChoiceSound                       D_00262950
+#define g_hideoutEnteredEpisodeSound                      D_00262950
 #define g_hideoutChoiceSoundGap                           D_00262970
 #define g_hideoutCaptionFrame                             D_00262988
 #define g_movieSelectorFrame                              D_002629A8
@@ -1425,8 +1425,8 @@
 #define g_mapScreenListOpen                               D_0026FA64
 #define g_currentWarpPage                                 D_0026FA68
 #define g_hideoutCaption                                  D_0026FA90
-#define g_hideout                                         D_0026FCF0
-#define g_streamVoiceActive                               D_0026FCF4
+#define g_hideoutCaptionHideout                           D_0026FCF0
+#define g_hideoutCaptionVoicePlaying                      D_0026FCF4
 #define g_movieSelector                                   D_0026FD00
 #define g_pauseMenuElement                                D_0026FF68
 #define g_pauseMenuMode                                   D_002701B8
@@ -4030,7 +4030,7 @@
 #define CountHeldPooledChildren                           func_0016A758
 #define FindEarliestPooledChild                           func_0016A820
 #define FindRingPointTowardCollider                       func_0016A910
-#define CallFlaggedParts                                  func_0016AA18
+#define StartPartHolder                                   func_0016AA18
 #define SetupHideoutChoices                               func_0016AB38
 #define StartHideout                                      func_0016AED8
 #define ShowHideoutCaptions                               func_0016AF80

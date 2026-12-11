@@ -220,7 +220,7 @@ credits the padding after it at that size. What US has and PAL lacks (a string, 
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
 shared file, with a comment saying what PAL has instead: `SetElementModeRebuildingText` and three
 other screen element functions, the level names, the pause menu's label tables,
-`g_defaultHideoutChoiceSound`. Every function PAL lacks (no row of `layout/eu/map.tsv` pairs it)
+`g_hideoutEnteredEpisodeSound`. Every function PAL lacks (no row of `layout/eu/map.tsv` pairs it)
 is written so (rule 5 above), its declaration kept outside where PAL's code still calls by its US
 name the function that takes its place (ReadTextCharAnyWidth for ReadTextChar, which
 `layout/eu/names.tsv` gives the US name's PAL address); `matching/tools/version_check.py --check`

@@ -946,12 +946,12 @@ D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by func_00168D
 D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
 D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
 D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList removes from
-D_00262718	g_partHolderLinks	nine-entry link table func_0016AA18 (PartHolderObject) installs through func_00124DF8
-D_00262788	g_hideoutLinks	0x12-entry link table func_0016AED8 (Hideout) installs through func_00124DF8
-D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys (state-walker key walked to and targeted) SetupHideoutChoices and ConfirmHideoutChoice index by walkerChoice
-D_00262890	g_hideoutChoiceSounds	the six ChoiceSound requests (0x20 bytes each) SetHideoutChoice and DrawMovieSelector index by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetLoadedKeyRecord
-D_00262950	g_defaultHideoutChoiceSound	the ChoiceSound SetHideoutChoice and DrawMovieSelector use when there is no choice; PAL has none (its SetHideoutChoice passes the literal id 5 to GetLoadedKeyRecord)
-D_00262970	g_hideoutChoiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
+D_00262718	g_partHolderLinks	the nine-entry link table StartPartHolder (slot 16 of class 0x6A) resolves (ResolveObjectLinks): parts 0x51A to 0x522 into PartHolderObject::parts
+D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode objects 0x510 to 0x514 and the step sequences 0x33B to 0x33E, at their Hideout fields
+D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
+D_00262890	g_hideoutChoiceSounds	the six KeyRecords (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (OpenKeyRecord) as the voice line of an episode not yet entered, by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetLoadedKeyRecord
+D_00262950	g_hideoutEnteredEpisodeSound	the KeyRecord SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetLoadedKeyRecord)
+D_00262970	g_hideoutChoiceSoundGap	the least time between two episode voice lines: SetHideoutChoice opens one only when the clock is this far past HideoutCaption::lastLineTime, which InitHideoutCaption sets to its negative
 D_00262988	g_hideoutCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitHideoutCaption stores as its frame
 D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
 D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorFrame's color (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
@@ -1416,8 +1416,8 @@ D_0026F808	g_mapScreenList	the screen element t217d.h documents as the map scree
 D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the on-off camera and UpdateLevelExit test it
 D_0026FA68	g_currentWarpPage	the warp page on view: group_marker reads it, player reads its +0x2D0 mode (2 or 3); warp_menu sets it
 D_0026FA90	g_hideoutCaption	screen element whose table is g_hideoutCaptionMethods; SetupHideoutChoices pushes it on the element stack and it runs the hideout's choice from the pad (HandleHideoutCaptionInput)
-D_0026FCF0	g_hideout	StartHideout (slot 16 of class 0x69, the hideout) stores itself here; nothing reads it
-D_0026FCF4	g_streamVoiceActive	set from HasStreamVoice() in selection_menus.cpp
+D_0026FCF0	g_hideoutCaptionHideout	a label at g_hideoutCaption's hideout (+0x260, HideoutCaption::hideout): StartHideout (slot 16 of class 0x69) stores itself through it; HandleHideoutCaptionInput, SetHideoutCaptionOpen and DrawHideoutCaption read the field
+D_0026FCF4	g_hideoutCaptionVoicePlaying	a label at g_hideoutCaption's voicePlaying (+0x264, HideoutCaption::voicePlaying): SetHideoutChoice stores HasStreamVoice() through it after opening a voice line; HandleHideoutCaptionInput and SetHideoutCaptionOpen read the field
 D_0026FD00	g_movieSelector	screen element whose table is g_movieSelectorMethods; the selection menus push it on the element stack
 D_0026FF68	g_pauseMenuElement	the screen element t217d.h documents as the pause menu (three layers ask for a screen); tested by AreMenusAndFadeClear and func_001E9A68 through open, mode and page
 D_002701B8	g_pauseMenuMode	a label at g_pauseMenuElement's mode (+0x250, ScreenElement::mode): StepDiscSectorCheck tests it for shown (2), UpdateElementStack for hidden (0)
