@@ -116,7 +116,7 @@ enum ClassId {
     CLASS_CAMERA = 0x6D,                            // g_cameraClass
     CLASS_PATH_CURVE_OBJECT = 0x6E,                 // g_pathCurveObjectClass: path_curve_object.h
     CLASS_TARGET_CURVE = 0x6F,                      // g_targetCurveClass: path_curve_object.h
-    CLASS_TARGET_VECTOR = 0x70,                     // g_targetVectorClass: a climbable taken with the cane (path_curve_object.h)
+    CLASS_CLIMBABLE = 0x70,                         // g_climbableClass: a climbable taken with the cane (path_curve_object.h)
     CLASS_RAIL = 0x71,                              // g_railClass: path_curve_object.h
     CLASS_LISTED_KEEP_OBJECT = 0x72,                // g_listedKeepObjectClass
     CLASS_TRANSFORM_OBJECT = 0x73,                  // g_transformObjectClass: a frame (transform_object.h)
@@ -133,7 +133,7 @@ enum ClassId {
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
     CLASS_TARGET_POINT = 0x7F,                      // g_targetPointClass: point_object.h
     CLASS_TARGET_FINDING_POINT = 0x80,              // g_targetFindingPointClass
-    CLASS_LISTED_POINT_OBJECT = 0x81,               // g_listedPointObjectClass: point_object.h
+    CLASS_SPIRE_POINT = 0x81,                       // g_spirePointClass: point_object.h
     CLASS_TEXT_POINT_OBJECT = 0x82,                 // g_textPointObjectClass
     CLASS_ANIMATION = 0x83,                         // g_animationClass: animation.h
     CLASS_SKIP_ANIMATION_PLAYER = 0x84,             // g_skipAnimationPlayerClass: a RuntimeAnimation mixing several animations (BuildCombinedBlendAnimation)

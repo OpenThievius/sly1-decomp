@@ -9,12 +9,12 @@
 struct BaseObject;
 struct IdLinkedObject;
 struct KeyRecord;
-struct ListedPointObject;
 struct PlayingSound;
 struct Point2;
 struct Quad16;
 struct SoundLevelEntry;
 struct SoundRecord;
+struct SpirePoint;
 struct U64P;
 struct Vec4;
 struct World;
@@ -97,9 +97,9 @@ void PlaySoundWithWanderingPitch(void);
 void InitIdLinkedObject(IdLinkedObject* self);
 void StartIdLinkedObject(IdLinkedObject* self);
 void SetObjectLinkId(IdLinkedObject* self, s32 id);
-void InitListedPointObject(ListedPointObject* self);
-void RegisterListedPointObject(ListedPointObject* self);
-void UnregisterListedPointObject(ListedPointObject* self);
-void CopyListedPointObject(ListedPointObject* self, ListedPointObject* src);
+void InitSpirePoint(SpirePoint* self);
+void RegisterSpirePoint(SpirePoint* self);
+void UnregisterSpirePoint(SpirePoint* self);
+void CopySpirePoint(SpirePoint* self, SpirePoint* src);
 
 #endif

@@ -1088,12 +1088,12 @@ extern const ClassDescriptor<28> g_hookSpotClass = { &g_aimSpotClass, CLASS_HOOK
     0, (Fn_Table)ReparentObjectKeepingTransform, (Fn_Table)TransformObjectIntoFrame, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
-extern const ClassDescriptor<28> g_targetVectorClass = { &g_pathCurveObjectClass, CLASS_TARGET_VECTOR, 0, 0x70, {
-    (Fn_Table)InitTargetVector, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterTargetVector, (Fn_Table)UnregisterTargetVector,
-    (Fn_Table)CloneObject, (Fn_Table)CopyTargetVector, (Fn_Table)LoadPathCurveObject, 0,
+extern const ClassDescriptor<28> g_climbableClass = { &g_pathCurveObjectClass, CLASS_CLIMBABLE, 0, 0x70, {
+    (Fn_Table)InitClimbable, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterClimbable, (Fn_Table)UnregisterClimbable,
+    (Fn_Table)CloneObject, (Fn_Table)CopyClimbable, (Fn_Table)LoadPathCurveObject, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
-    (Fn_Table)StartTargetVector, 0, 0, 0,
+    (Fn_Table)StartClimbable, 0, 0, 0,
     0, (Fn_Table)ReparentPathCurveObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
@@ -2175,10 +2175,10 @@ extern const ClassDescriptor<72> g_targetFollowerClass = { &g_colliderClass, CLA
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<28> g_listedPointObjectClass = { &g_pointObjectClass, CLASS_LISTED_POINT_OBJECT, 0, 0x60, {
-    (Fn_Table)InitListedPointObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterListedPointObject, (Fn_Table)UnregisterListedPointObject,
-    (Fn_Table)CloneObject, (Fn_Table)CopyListedPointObject, (Fn_Table)LoadPointObject, 0,
+extern const ClassDescriptor<28> g_spirePointClass = { &g_pointObjectClass, CLASS_SPIRE_POINT, 0, 0x60, {
+    (Fn_Table)InitSpirePoint, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterSpirePoint, (Fn_Table)UnregisterSpirePoint,
+    (Fn_Table)CloneObject, (Fn_Table)CopySpirePoint, (Fn_Table)LoadPointObject, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
     (Fn_Table)StartObject, 0, 0, 0,
     0, (Fn_Table)ReparentPointObject, (Fn_Table)ConvertPointObjectPosition, (Fn_Table)AddObjectListener,

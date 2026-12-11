@@ -78,7 +78,7 @@ func_001C0EC0	PlaySoundWithWanderingPitch	when D_002748EC is set, starts sound 0
 func_001C0F30	InitIdLinkedObject	slot 0 of class 0x66 (StartIdLinkedObject is its start): InitPlacedObject, then the link id -1 at 0x32C, the color 0x80808080 at 0x2D0 and its default sizes
 func_001C0FF0	StartIdLinkedObject	slot 16 of class 0x66: StartPlacedObject, then SetObjectLinkId with its linkId, then slot 3
 func_001C1030	SetObjectLinkId	lets go of the old link (func_001B6438), looks the new id up with func_0015A418, links to what it finds with func_001B6290 and stores the id in linkId
-func_001C10A8	InitListedPointObject	slot 0 of class 0x81: InitObject, then sets the float at 0x58 to the largest float
-func_001C10D8	RegisterListedPointObject	slot 6 of class 0x81: RegisterObject, then adds itself to the world's list at +0x1C84
-func_001C1110	UnregisterListedPointObject	slot 7 of class 0x81: UnregisterObject, then removes itself from the world's list at +0x1C84
-func_001C1148	CopyListedPointObject	slot 9 of class 0x81: saves the kept 8 bytes, runs the base copy func_001830D8 and restores them
+func_001C10A8	InitSpirePoint	slot 0 of class 0x81: InitObject, then sets the float at 0x58 to the largest float
+func_001C10D8	RegisterSpirePoint	slot 6 of class 0x81: RegisterObject, then adds itself to the world's list at +0x1C84
+func_001C1110	UnregisterSpirePoint	slot 7 of class 0x81: UnregisterObject, then removes itself from the world's list at +0x1C84
+func_001C1148	CopySpirePoint	slot 9 of class 0x81: saves the kept 8 bytes, runs the base copy func_001830D8 and restores them

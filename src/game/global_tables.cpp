@@ -99,7 +99,7 @@ extern const ClassDescriptor<78> g_sequencedObjectClass;
 extern const ClassDescriptor<78> g_blinkObjectClass;
 extern const ClassDescriptor<28> g_aimSpotClass;
 extern const ClassDescriptor<28> g_hookSpotClass;
-extern const ClassDescriptor<28> g_targetVectorClass;
+extern const ClassDescriptor<28> g_climbableClass;
 extern const ClassDescriptor<72> g_idFilterObjectClass;
 extern const ClassDescriptor<48> g_chainLinkClass;
 extern const ClassDescriptor<72> g_childGroupObjectClass;
@@ -159,7 +159,7 @@ extern const ClassDescriptor<28> g_mzRubyTimelineClass;
 extern const ClassDescriptor<48> g_entryTableObjectClass;
 extern const ClassDescriptor<72> g_followableObjectClass;
 extern const ClassDescriptor<72> g_targetFollowerClass;
-extern const ClassDescriptor<28> g_listedPointObjectClass;
+extern const ClassDescriptor<28> g_spirePointClass;
 extern const ClassDescriptor<28> g_railClass;
 extern const ClassDescriptor<28> g_listedKeepObjectClass;
 extern const ClassDescriptor<28> g_oscillatorClass;
@@ -507,7 +507,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_cameraClass,
     &g_pathCurveObjectClass,
     &g_targetCurveClass,
-    &g_targetVectorClass,
+    &g_climbableClass,
     &g_railClass,
     &g_listedKeepObjectClass,
     &g_transformObjectClass,
@@ -524,7 +524,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_pointObjectClass,
     &g_targetPointClass,
     &g_targetFindingPointClass,
-    &g_listedPointObjectClass,
+    &g_spirePointClass,
     &g_textPointObjectClass,
     &g_animationClass,
     &g_skipAnimationPlayerClass,

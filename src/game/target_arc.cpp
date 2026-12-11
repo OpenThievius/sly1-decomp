@@ -76,7 +76,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
 
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
-f32 g_targetVectorArcBackOffset[2] = { -75.0f, 0.0f };
+f32 g_climbableArcBackOffset[2] = { -75.0f, 0.0f };
 f32 g_targetArcDurations[10] = { 0.699999988f, 0.800000012f, 0.899999976f, 1.0f, 1.20000005f, 1.39999998f, 1.60000002f, 1.79999995f, 2.0f, 0.0f };
 Vec4 g_hitRingOffsets[8] = { { 40.0f, 0.0f, 0.0f, 0.0f }, { 28.2999992f, 28.2999992f, 0.0f, 0.0f }, { 0.0f, 40.0f, 0.0f, 0.0f }, { -28.2999992f, 28.2999992f, 0.0f, 0.0f }, { -40.0f, 0.0f, 0.0f, 0.0f }, { -28.2999992f, -28.2999992f, 0.0f, 0.0f }, { 0.0f, -40.0f, 0.0f, 0.0f }, { 28.2999992f, -28.2999992f, 0.0f, 0.0f } };
 f32 g_searchBoxMargin[4] = { 200.0f, 200.0f, 200.0f, 0.0f };
@@ -98,15 +98,15 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
         if (IsObjectOfKind(src->target, CLASS_HOOK_SPOT)) {
             endPos = ((TransformObject*)src->target)->pos;
             endOffset = g_hookArcEndOffset;
-        } else if (IsObjectOfKind(src->target, CLASS_TARGET_VECTOR)) {
-            TargetVector* obj = (TargetVector*)src->target;
+        } else if (IsObjectOfKind(src->target, CLASS_CLIMBABLE)) {
+            Climbable* obj = (Climbable*)src->target;
             PathCurve* shape = obj->curve;
             if (shape->vt->sampleAtLength != 0) {
                 shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, 0);
             }
             Mat3 frame;
             ComputeClimbFrameAt(self, obj, &frame, src->curveDistance);
-            Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_targetVectorArcBackOffset[0]));
+            Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset[0]));
         } else if (IsObjectOfKind(src->target, CLASS_TARGET_CURVE)) {
             PlaceOnTargetCurve((TargetCurve*)src->target, &endPos, 0, src->curveDistance);
             TransformPointBetweenFrames(0, (PlacedObject*)parent, &endPos, &endPos);
@@ -438,7 +438,7 @@ void RecordPlayerTargetMemo(Player* self)
             break;
         }
         case PLAYER_CONTEXT_MODE_SPIRE: {
-            ListedPointObject* object = self->spire;
+            SpirePoint* object = self->spire;
             if (object->skipsTargetMemo != 0) {
                 return;
             }
@@ -500,7 +500,7 @@ void RecordPlayerTargetMemo(Player* self)
         }
         break;
     case PLAYER_STATE_CLIMB: {
-        TargetVector* object = self->climbable;
+        Climbable* object = self->climbable;
         if (object->skipsTargetMemo != 0) {
             return;
         }

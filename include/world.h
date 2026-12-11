@@ -139,7 +139,7 @@ struct World : BaseObject {
     ObjectList objectGatherers; // 0x1C60: class 0x41's objects (offset 0x600)
     ObjectList gatherTargets; // 0x1C6C: class 0x7C's objects (RegisterGatherTarget, UnregisterGatherTarget)
     ObjectList pooledObjects; // 0x1C78: class 0x46's objects (offset 0x56C)
-    ObjectList listedPoints; // 0x1C84: class 0x81's objects
+    ObjectList spirePoints; // 0x1C84: class 0x81's objects
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
     ObjectList listedKeepObjects; // 0x1C9C: class 0x72's objects
     ObjectList timedGroups; // 0x1CA8: class 0x31's objects (offset 0xAF0)

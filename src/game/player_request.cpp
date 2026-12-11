@@ -660,8 +660,8 @@ void UpdatePlayerHurt(Player* self)
         if (self->selfPoseSource->time < g_gameClock.time) {
             RunPlayerCallback(self);
         } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
-                   (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_VECTOR) ||
-                    IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_LISTED_POINT_OBJECT) ||
+                   (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) ||
+                    IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) ||
                     IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
             if (self->pendingCallback != 0) {
                 RunPlayerCallback(self);
@@ -854,8 +854,8 @@ void ContinueAfterPlayerKnockback(Player* self)
 {
     // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
     if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != 0 &&
-        (IsObjectOfKind(self->touchedObject, CLASS_TARGET_VECTOR) || IsObjectOfKind(self->touchedObject, CLASS_RAIL) ||
-         IsObjectOfKind(self->touchedObject, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
+        (IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) || IsObjectOfKind(self->touchedObject, CLASS_RAIL) ||
+         IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
          IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT))) {
         if (HasLuckyCharm()) {
             FinishSwitchedCollider(self);

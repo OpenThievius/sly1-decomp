@@ -1437,7 +1437,7 @@ void PosePlayerTargetPart(Player* self)
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SPIRE: {
-                ListedPointObject* target = self->spire;
+                SpirePoint* target = self->spire;
                 frame = (PlacedObject*)target->parent;
                 ConvertPositionToWorld(target, &pos);
                 contactPoint = &pos;
@@ -3784,7 +3784,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ListenToGrabbedObject(self, self->climbable);
             SetContactForcedWithOwner(self, self->climbable, 1);
             self->pathStickSide = -1;
-            TargetVector* track = self->climbable;
+            Climbable* track = self->climbable;
             PathCurve* curve = track->curve;
             s32 turn = track->climbFlip;
             Vec4 pathPoint;
@@ -4260,7 +4260,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->jumpAnimDefault;
             self->steerDirection.z = 0.0f;
             break;
-        // Tossed to safety: the knock-back clip after a hit, faced along the flight if a target vector threw him.
+        // Tossed to safety: the knock-back clip after a hit, faced along the flight when it aims at a climbable.
         case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
             self->canDoubleJump = 1;
             self->groundContact = 0;
@@ -4270,7 +4270,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 stateAnim = self->jumpAnimDefault;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            if (self->touchedObject != 0 && IsObjectOfKind(self->touchedObject, CLASS_TARGET_VECTOR)) {
+            if (self->touchedObject != 0 && IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE)) {
                 self->heading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
                 TurnColliderTowardHeading(self);
             }

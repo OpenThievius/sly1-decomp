@@ -4,10 +4,10 @@
 // their listener, attenuation and Doppler, the volume channels, the world's sound entries and the
 // cached voice parameters, whose statics g_stagedBankState to g_soundLevelBelowZero only these functions
 // read, apart from g_previousSoundLevel), then class 0x66 (an object linked by id) and class 0x81
-// (a listed point object). Neither edge is proved by retail; both cuts follow the change of role,
+// (a spire point). Neither edge is proved by retail; both cuts follow the change of role,
 // and retail's .rodata constrains them. This file's .rodata cannot hold a jump table: it starts at
 // 0x24D2A8, off 16, where a file with one would be aligned to 16, so the jump tables from 0x24D3C0
-// on begin another file and the cut after this file lies between InitListedPointObject (0x1C10A8,
+// on begin another file and the cut after this file lies between InitSpirePoint (0x1C10A8,
 // whose FLT_MAX at 0x24D3B4 is the last of this .rodata) and 0x1C15D8 (the first jump table's
 // function); it is at 0x1C1190, where the script entries begin. The cut from collider.cpp at
 // 0x1BE1E8 is the change from the collider to sound (collider.cpp says what range retail's data
@@ -1538,28 +1538,28 @@ void SetObjectLinkId(IdLinkedObject* self, s32 id)
 }
 
 // Initializer of class 0x81: the object's defaults, with no height limit (the largest float).
-void InitListedPointObject(ListedPointObject* self)
+void InitSpirePoint(SpirePoint* self)
 {
     InitObject(self);
     self->maxHeightAbove = F32_MAX;
 }
 
-// Registers a class 0x81 object and also adds it to the world's list of listed points.
-void RegisterListedPointObject(ListedPointObject* self)
+// Registers a class 0x81 object and also adds it to the world's list of spire points.
+void RegisterSpirePoint(SpirePoint* self)
 {
     RegisterObject(self);
-    AppendToList(&self->world->listedPoints, self);
+    AppendToList(&self->world->spirePoints, self);
 }
 
-// Undoes RegisterListedPointObject.
-void UnregisterListedPointObject(ListedPointObject* self)
+// Undoes RegisterSpirePoint.
+void UnregisterSpirePoint(SpirePoint* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&self->world->listedPoints, self);
+    RemoveFromList(&self->world->spirePoints, self);
 }
 
 // Copy for class 0x81: copies the object's data but keeps the object's own list link.
-void CopyListedPointObject(ListedPointObject* self, ListedPointObject* src)
+void CopySpirePoint(SpirePoint* self, SpirePoint* src)
 {
     PointObjectLink saved = self->link;
     CopyObjectData(self, src);

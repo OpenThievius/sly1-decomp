@@ -77,7 +77,7 @@ struct PadRecord;        // pad_record.h
 struct AimSpot;          // class 0x75 (transform_object.h)
 struct HookSpot;         // class 0x76 (transform_object.h)
 struct TargetCurve;      // class 0x6F (path_curve_object.h)
-struct TargetVector;     // class 0x70 (path_curve_object.h)
+struct Climbable;     // class 0x70 (path_curve_object.h)
 struct Rail;             // class 0x71 (path_curve_object.h)
 struct PointObject;      // class 0x7E (point_object.h)
 struct TikiTorch;        // class 0x48 (tiki_torch.h)
@@ -85,7 +85,7 @@ struct TargetPoint;      // class 0x7F (point_object.h)
 struct AimAttachment;    // attachment.h
 struct SoundLevelEntry;  // sound_level.h
 struct TargetFindingPoint; // class 0x80 (point_object.h)
-struct ListedPointObject; // class 0x81 (point_object.h)
+struct SpirePoint; // class 0x81 (point_object.h)
 struct ListedCollisionPart; // class 0x3A (listed_collision_part.h)
 struct Vault;            // class 0x17, below
 struct Turret; // below
@@ -459,12 +459,12 @@ struct Player : TurningCollider {
     Vec4 boundsPoints[3];   // 0x21D0: the points the player's bounds are expanded over
     AimSpot* aimTarget;     // 0x2200: the aim spot aimed at (a hook too)
     HookSpot* swingHook;    // 0x2204: the hook reached for (PLAYER_CONTEXT_MODE_REACH, PLAYER_SUBSTATE_LEAP_TO_HOOK) or swung on (PLAYER_STATE_SWING); set by ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost
-    TargetVector* climbable; // 0x2208: the climbable reached for (PLAYER_SUBSTATE_LEAP_TO_CLIMB) or climbed (PLAYER_STATE_CLIMB); set by the two target choosers and GrabClimbable
+    Climbable* climbable;   // 0x2208: the climbable reached for (PLAYER_SUBSTATE_LEAP_TO_CLIMB) or climbed (PLAYER_STATE_CLIMB); set by the two target choosers and GrabClimbable
     f32 climbablePos;       // 0x220C: the length along climbable where the player takes hold, kept nearest the cane while reaching (TrackAimTargetPoint); pathPos starts from it
     HookSpot* releasedHook; // 0x2210: the hook just let go: both target choosers skip it until the cane's tip is more than 50 from it (ForgetReleasedGrabTargets); cleared by PLAYER_CANE_MODE_REACH (SetPlayerCaneMode)
-    TargetVector* releasedClimbable; // 0x2214: the climbable just let go; ForgetReleasedGrabTargets clears it (when no hook is held in releasedHook) once its point nearest the cane's tip lies more than 50 from the origin of its frame; no chooser reads it; cleared by PLAYER_CANE_MODE_REACH
+    Climbable* releasedClimbable; // 0x2214: the climbable just let go; ForgetReleasedGrabTargets clears it (when no hook is held in releasedHook) once its point nearest the cane's tip lies more than 50 from the origin of its frame; no chooser reads it; cleared by PLAYER_CANE_MODE_REACH
     f32 releasedClimbablePos; // 0x2218: the place on releasedClimbable, climbablePos on leaving PLAYER_STATE_CLIMB, then kept nearest the cane tip
-    s32 pathFlipped;        // 0x221C: set, the player climbs climbable against its direction and his frame on it is turned about (ComputeClimbFrameAt): TargetVector::climbFlip, or with none set where the climbable runs steeply down (SetPlayerState); PLAYER_SUBSTATE_CLIMB_TURN toggles it
+    s32 pathFlipped;        // 0x221C: set, the player climbs climbable against its direction and his frame on it is turned about (ComputeClimbFrameAt): Climbable::climbFlip, or with none set where the climbable runs steeply down (SetPlayerState); PLAYER_SUBSTATE_CLIMB_TURN toggles it
     s32 state;              // 0x2220: its PlayerState (player_state.h)
     f32 stateStartTime;     // 0x2224: the time the state was entered
     s32 subState;           // 0x2228: its PlayerSubState
@@ -521,7 +521,7 @@ struct Player : TurningCollider {
     f32 targetPointPlace;   // 0x23AC: the place on the point at 0x23A8 (UpdatePlayerInAir)
     ListedCollisionPart* heldObject; // 0x23B0: the part the player holds (PrunePlayerContacts, TestListedCollisionPartIgnoresContact)
     TargetFindingPoint* leapTarget; // 0x23B4: the point object the player leaps to (ControlPlayerInAir)
-    ListedPointObject* spire; // 0x23B8: the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
+    SpirePoint* spire;      // 0x23B8: the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
     Rail* rail;             // 0x23BC: the rail leapt to (PLAYER_SUBSTATE_LEAP_TO_RAIL) or ridden (PLAYER_CONTEXT_MODE_RAIL), set by ChoosePlayerTargetByCost
     f32 railTime;           // 0x23C0: the curve time of the player's place on rail, kept nearest him (findNearestNearTime in ControlPlayerInContext and PinPlayerToSpireOrRail)
     f32 railDistance;       // 0x23C4: the same place as a length along the rail: the end ramps and the foot probes measure from it (FitPlayerFootToRail)

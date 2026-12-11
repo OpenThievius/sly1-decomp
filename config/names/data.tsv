@@ -180,7 +180,7 @@ D_0021AEC8	g_sequencedObjectClass	class descriptor of SequencedObject (class_des
 D_0021B010	g_blinkObjectClass	class descriptor of BlinkObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named BlinkObject methods and its parent chain is read from the descriptor)
 D_0021B158	g_aimSpotClass	class descriptor of AimSpot, class 0x75 (class_descriptors.cpp defines it; InitAimSpot is its own slot 0 and g_aimSpotList lists its objects)
 D_0021B1D8	g_hookSpotClass	class descriptor of HookSpot, class 0x76 (class_descriptors.cpp defines it; LoadHookSpot is its own load slot)
-D_0021B258	g_targetVectorClass	class descriptor of TargetVector (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetVector methods and its parent chain is read from the descriptor)
+D_0021B258	g_climbableClass	class descriptor of Climbable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Climbable methods and its parent chain is read from the descriptor)
 D_0021B2D8	g_idFilterObjectClass	class descriptor of IdFilterObject (include/id_filter_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021B408	g_chainLinkClass	class descriptor of ChainLink, class 0x5E (include/chain_link.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021B4D8	g_childGroupObjectClass	class descriptor of ChildGroupObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ChildGroupObject methods and its parent chain is read from the descriptor)
@@ -248,7 +248,7 @@ D_0021EF08	g_mzRubyTimelineClass	class descriptor of MzRubyTimeline (class_descr
 D_0021EF88	g_entryTableObjectClass	class descriptor of EntryTableObject (include/entry_table_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021F058	g_followableObjectClass	class descriptor of FollowableObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FollowableObject methods and its parent chain is read from the descriptor)
 D_0021F188	g_targetFollowerClass	class descriptor of TargetFollower (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetFollower methods and its parent chain is read from the descriptor)
-D_0021F2B8	g_listedPointObjectClass	class descriptor of ListedPointObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ListedPointObject methods and its parent chain is read from the descriptor)
+D_0021F2B8	g_spirePointClass	class descriptor of SpirePoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SpirePoint methods and its parent chain is read from the descriptor)
 D_0021F338	g_railClass	class descriptor of Rail, class 0x71 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Rail methods and its parent chain is read from the descriptor)
 D_0021F3B8	g_listedKeepObjectClass	class descriptor of ListedKeepObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ListedKeepObject methods and its parent chain is read from the descriptor)
 D_0021F438	g_oscillatorClass	class descriptor of Oscillator (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Oscillator methods and its parent chain is read from the descriptor)
@@ -394,7 +394,7 @@ D_00242298	g_worldProperties	the 81 (property id, descriptor) pairs of class g_w
 D_00242520	g_cameraProperties	the 39 (property id, descriptor) pairs of class g_cameraClass in g_classPropertyLists[109]; ObjectProperties indexes that registry by the object's class id
 D_00242658	g_pathCurveObjectProperties	the 21 (property id, descriptor) pairs of class g_pathCurveObjectClass in g_classPropertyLists[110]; ObjectProperties indexes that registry by the object's class id
 D_00242700	g_targetCurveProperties	the 28 (property id, descriptor) pairs of class g_targetCurveClass in g_classPropertyLists[111]; ObjectProperties indexes that registry by the object's class id
-D_002427E0	g_targetVectorProperties	the 30 (property id, descriptor) pairs of class g_targetVectorClass in g_classPropertyLists[112]; ObjectProperties indexes that registry by the object's class id
+D_002427E0	g_climbableProperties	the 30 (property id, descriptor) pairs of class g_climbableClass in g_classPropertyLists[112]; ObjectProperties indexes that registry by the object's class id
 D_002428D0	g_railProperties	the 28 (property id, descriptor) pairs of class g_railClass in g_classPropertyLists[0x71]; ObjectProperties indexes that registry by the object's class id
 D_002429B0	g_listedKeepObjectProperties	the 21 (property id, descriptor) pairs of class g_listedKeepObjectClass in g_classPropertyLists[114]; ObjectProperties indexes that registry by the object's class id
 D_00242A58	g_transformObjectProperties	the 25 (property id, descriptor) pairs of class g_transformObjectClass in g_classPropertyLists[115]; ObjectProperties indexes that registry by the object's class id
@@ -411,7 +411,7 @@ D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class
 D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_classPropertyLists[126]; ObjectProperties indexes that registry by the object's class id
 D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_classPropertyLists[127]; ObjectProperties indexes that registry by the object's class id
 D_00243870	g_targetFindingPointProperties	the 25 (property id, descriptor) pairs of class g_targetFindingPointClass in g_classPropertyLists[0x80]; ObjectProperties indexes that registry by the object's class id
-D_00243938	g_listedPointObjectProperties	the 25 (property id, descriptor) pairs of class g_listedPointObjectClass in g_classPropertyLists[129]; ObjectProperties indexes that registry by the object's class id
+D_00243938	g_spirePointProperties	the 25 (property id, descriptor) pairs of class g_spirePointClass in g_classPropertyLists[129]; ObjectProperties indexes that registry by the object's class id
 D_00243A00	g_textPointObjectProperties	the 23 (property id, descriptor) pairs of class g_textPointObjectClass in g_classPropertyLists[130]; ObjectProperties indexes that registry by the object's class id
 D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class g_animationClass in g_classPropertyLists[131]; ObjectProperties indexes that registry by the object's class id
 D_00243BC0	g_skipAnimationPlayerProperties	the 33 (property id, descriptor) pairs of class g_skipAnimationPlayerClass in g_classPropertyLists[132]; ObjectProperties indexes that registry by the object's class id
@@ -453,7 +453,7 @@ D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovi
 D_002484B0	g_movieKeys	16 key records of 32 bytes; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
 D_00248748	g_levelEntries	the 33 LevelEntry records func_001DFE80 searches by their first word
-D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitTargetVector and others)
+D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildTurningColliderHeadingMatrix) and copied into direction fields
 D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeObjectSteeringHeading when an attachment is absent), and the camera fallbacks in pose_source.cpp
@@ -1073,7 +1073,7 @@ D_002639B0	g_rollHeadingStartSpeed	{150, -0.75}: SetPlayerState entering PLAYER_
 D_002639B8	g_freezeShockedAnimation	0, never written: SetPlayerState entering PLAYER_SUBSTATE_HURT_SHOCKED or HURT_BURNED starts the animation at speed 0 when it is nonzero
 D_002639C0	g_targetArcEndOffset	(0, 0, 75): ComputeTargetArc adds it to the target point for the arc's end, except for the classes below
 D_002639D0	g_hookArcEndOffset	(0, 0, -225): ComputeTargetArc's end offset for a target of class 0x76 (HookSpot): the arc ends below the hook
-D_002639E0	g_targetVectorArcBackOffset	{-75, 0}: for a target of class 0x70 (TargetVector) ComputeTargetArc's end offset is the path frame's x axis (ComputeClimbFrameAt) times [0]
+D_002639E0	g_climbableArcBackOffset	{-75, 0}: for a target of class 0x70 (Climbable) ComputeTargetArc's end offset is the path frame's x axis (ComputeClimbFrameAt) times [0]
 D_002639E8	g_targetArcDurations	nine candidate durations ChooseTargetArcTime (target_arc.cpp) tries in turn, keeping the one with the lowest score
 D_00263A10	g_hitRingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
 D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and added to the high corner of a search box
@@ -1223,7 +1223,7 @@ D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point gr
 D_00269B60	g_seekingAgentStartLinks	the two ObjectLink entries StartSeekingAgent passes to ResolveObjectLinks after StartAgent: links 0x167 and 0x168 into SwitchedColliderData::trailSources (+0x59C, +0x5A0)
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
 D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
-D_00269BA8	g_targetVectors	the list head RegisterTargetVector and UnregisterTargetVector append to and unlink from for class 0x70 (set up with element size 0x38)
+D_00269BA8	g_climbables	the list head RegisterClimbable and UnregisterClimbable append to and unlink from for class 0x70 (set up with element size 0x38)
 D_00269BC0	g_followZRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
 D_00269BCC	g_activeSwitchedCollider	the active index into g_switchedColliders (-1 for none): set by ActivateSwitchedColliderIndex, read by GetActiveSwitchedCollider, no other file uses it
 D_00269BD0	g_switchedEffectParams	EffectSpawnParams passed as the tail of SpawnEffectsAt (462-464)

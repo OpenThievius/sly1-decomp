@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x191EC0 to 0x1921A8 (its .rodata from 0x24B650, its .data from 0x269BA8): the
-// target vectors (class 0x70), the climbables taken with the cane, and their global list; then
-// the point objects (class 0x7E) and the text point objects (class 0x82). Its end is a choice:
+// climbables (class 0x70), the curves the player climbs after taking hold with the cane, and
+// their global list; then the point objects (class 0x7E) and the text point objects (class
+// 0x82). Its end is a choice:
 // switched_collider.cpp's .data provably starts at 0x269BC0 (that file says why), and this
-// file's last global, g_targetVectors (read by UnregisterTargetVector at 0x191FA0), ends before
+// file's last global, g_climbables (read by UnregisterClimbable at 0x191FA0), ends before
 // it, so any function start from 0x191FD8 to 0x192380 (CaptureSwitchedColliderPose, the first
 // reader of 0x269BC0) can begin the next file; the cut is at 0x1921A8, where the switched
 // collider's functions begin. Its start is a choice too: retail shows no file edge between the
-// point graph and the target vectors, whose .rodata and .data run on with no padding of a file's
+// point graph and the climbables, whose .rodata and .data run on with no padding of a file's
 // own and no static initializer, so they could be one file. Cut by role, it can lie only at
-// 0x191EC0 with each unit's data its own: SetTargetVectorListLinkOffset there is the first reader
-// of g_targetVectors (0x269BA8, a record on 8), and the screen owner's word before it
+// 0x191EC0 with each unit's data its own: SetClimbableListLinkOffset there is the first reader
+// of g_climbables (0x269BA8, a record on 8), and the screen owner's word before it
 // (g_screenOwner, 0x269BA4, read by SetScreenOwner and ClearScreenOwner) cannot start a unit that
-// holds the record, so it and its two functions stay in point_graph.cpp; InitTargetVector's
+// holds the record, so it and its two functions stay in point_graph.cpp; InitClimbable's
 // FLT_MAX (0x24B650) follows the point graph's last .rodata (0x24B64C). Its name is ours, after
 // its first class (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file").
 #include "common.h"
@@ -28,23 +29,23 @@
 #include "functions/pose_source.h"
 #include "math_constants.h"
 
-TargetVectorList g_targetVectors = { 0 };
+ClimbableList g_climbables = { 0 };
 
 // Sets the list's link offset to 0x38: the list's nodes are linked through that field.
-void SetTargetVectorListLinkOffset()
+void SetClimbableListLinkOffset()
 {
-    SetListLinkOffset(&g_targetVectors.list, offsetof(TargetVector, link));
+    SetListLinkOffset(&g_climbables.list, offsetof(Climbable, link));
 }
 
-// Empties the global target-vector list.
-void ClearTargetVectorList(void)
+// Empties the global list of climbables.
+void ClearClimbableList(void)
 {
-    ClearList(&g_targetVectors.list);
+    ClearList(&g_climbables.list);
 }
 
-// Initializes a target vector object: the unit x vector at 0x40, its grab and release sounds, the
+// Initializes a climbable: the unit x vector at 0x40, its grab and release sounds, the
 // climb's way chosen by the slope (-1), no height limit and no steering guide.
-void InitTargetVector(TargetVector* self)
+void InitClimbable(Climbable* self)
 {
     InitObject(self);
     self->sideAxis = g_unitXVector;
@@ -55,23 +56,23 @@ void InitTargetVector(TargetVector* self)
     self->steerGuideId = -1;
 }
 
-// Registers the object and appends it to the global target-vector list.
-void RegisterTargetVector(TargetVector* self)
+// Registers the object and appends it to the global list of climbables.
+void RegisterClimbable(Climbable* self)
 {
     RegisterObject(self);
-    AppendToList(&g_targetVectors.list, self);
+    AppendToList(&g_climbables.list, self);
 }
 
-// Unregisters the object and removes it from the target-vector list.
-void UnregisterTargetVector(TargetVector* self)
+// Unregisters the object and removes it from the list of climbables.
+void UnregisterClimbable(Climbable* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&g_targetVectors.list, self);
+    RemoveFromList(&g_climbables.list, self);
 }
 
 // Starts the object and, if it names a steering guide, finds the nearest object with that id
 // (OBJECT_SEARCH_NEAREST) as its guide.
-void StartTargetVector(TargetVector* self)
+void StartClimbable(Climbable* self)
 {
     StartObject(self);
     if (self->steerGuideId != -1) {
@@ -80,7 +81,7 @@ void StartTargetVector(TargetVector* self)
 }
 
 // Copies the object's data from src but keeps the list link of self.
-void CopyTargetVector(TargetVector* self, TargetVector* src)
+void CopyClimbable(Climbable* self, Climbable* src)
 {
     PathCurveObjectLink link;
     link = self->link;

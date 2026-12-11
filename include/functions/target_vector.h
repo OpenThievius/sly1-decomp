@@ -7,18 +7,18 @@
 #include "common.h"
 
 struct BaseObject;
+struct Climbable;
 struct PointObject;
-struct TargetVector;
 struct TextPointObject;
 struct Vec4;
 
-void SetTargetVectorListLinkOffset();
-void ClearTargetVectorList(void);
-void InitTargetVector(TargetVector* self);
-void RegisterTargetVector(TargetVector* self);
-void UnregisterTargetVector(TargetVector* self);
-void StartTargetVector(TargetVector* self);
-void CopyTargetVector(TargetVector* self, TargetVector* src);
+void SetClimbableListLinkOffset();
+void ClearClimbableList(void);
+void InitClimbable(Climbable* self);
+void RegisterClimbable(Climbable* self);
+void UnregisterClimbable(Climbable* self);
+void StartClimbable(Climbable* self);
+void CopyClimbable(Climbable* self, Climbable* src);
 void LoadPointObject(PointObject* self, void* other);
 void ConvertPositionToWorld(BaseObject* self, Vec4* out);
 void ReparentPointObject(PointObject* self, BaseObject* value);

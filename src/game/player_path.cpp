@@ -116,7 +116,7 @@ static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 // length (0, +2, -2, +4... steps) until the direction there is not reversed (dot above -0.9)
 // from the start's, and the shortest-arc rotation between the two directions turns it. The
 // frame is turned about when the player is flipped on the path.
-void ComputeClimbFrameAt(Player* self, TargetVector* path, Mat3* out, f32 length)
+void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
 {
     Vec4 startDir;
     Vec4 firstDir;
@@ -263,7 +263,7 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 // the slow and fast clips.
 void ControlPlayerClimbing(Player* self, PathPad* pad)
 {
-    TargetVector* path = self->climbable;
+    Climbable* path = self->climbable;
     PathCurve* curve = path->curve;
     Vec4 aheadPoint;
     Vec4 behindPoint;
@@ -466,7 +466,7 @@ void ControlPlayerClimbing(Player* self, PathPad* pad)
 }
 
 // One pin contact along axis, as deep as offset reaches along it.
-static inline void PinAlongAxis(Player* self, TargetVector* path, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
+static inline void PinAlongAxis(Player* self, Climbable* path, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
 {
     CreatePooledContact(self, (Collider*)path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, 0, 0, list);
 }
@@ -483,7 +483,7 @@ void PinPlayerToClimbable(Player* self)
     Vec4 handPoint;
     Vec4 delta;
     Vec4 perp[2];
-    TargetVector* path = self->climbable;
+    Climbable* path = self->climbable;
     BodyContact** link;
     BodyContact** head;
     // The contact row of the path's root, or the player's own list.
@@ -538,7 +538,7 @@ void SetPlayerPadSelectMode(Player* self, s32 mode)
 // listener, the new one gets SCRIPT_EVENT_ACTIVATED and the listener), the bound object and
 // aim target are cleared and the place along it is the nearest to the player; then the player is
 // turned to its frame there and moved so that its hand point is on the path.
-void GrabClimbable(Player* self, TargetVector* path)
+void GrabClimbable(Player* self, Climbable* path)
 {
     Vec4 pos;
     Mat3 rot;

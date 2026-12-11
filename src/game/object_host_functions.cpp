@@ -1748,7 +1748,7 @@ ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
-    TargetVector* path;
+    Climbable* path;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &path);
     GrabClimbable(obj, path);

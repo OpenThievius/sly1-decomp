@@ -3,7 +3,7 @@
 // switched collider (class 0x05), the list of up to 16 of
 // them and the active one, showing a step sequence on the Binocucom screen, the step skipping it drives, and the static
 // initializer (ConstructSwitchedColliderDefaults, its _GLOBAL_$I$ ConstructSwitchedColliderDefaultsAtStartup in retail's constructor list). Its
-// .data provably starts at 0x269BC0: the global before it, g_targetVectors, is a
+// .data provably starts at 0x269BC0: the global before it, g_climbables, is a
 // list head of 0xC bytes like every other (include/globals.h), so g_followZRamp (f32[3], aligned to
 // 8) would follow it at 0x269BB8 in one file; retail has 8 more bytes of zeros and puts it on 16,
 // the linker's padding before a new file's .data (aligned to 16 by EffectSpawnData's vectors). Its start in

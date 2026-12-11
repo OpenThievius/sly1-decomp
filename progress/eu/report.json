@@ -27016,7 +27016,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1649224",
-      "demangled_name": "SetTargetVectorListLinkOffset"
+      "demangled_name": "SetClimbableListLinkOffset"
      }
     },
     {
@@ -27026,7 +27026,7 @@
      "address": "40",
      "metadata": {
       "virtual_address": "1649264",
-      "demangled_name": "ClearTargetVectorList"
+      "demangled_name": "ClearClimbableList"
      }
     },
     {
@@ -27036,7 +27036,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1649296",
-      "demangled_name": "InitTargetVector"
+      "demangled_name": "InitClimbable"
      }
     },
     {
@@ -27046,7 +27046,7 @@
      "address": "168",
      "metadata": {
       "virtual_address": "1649392",
-      "demangled_name": "RegisterTargetVector"
+      "demangled_name": "RegisterClimbable"
      }
     },
     {
@@ -27056,7 +27056,7 @@
      "address": "224",
      "metadata": {
       "virtual_address": "1649448",
-      "demangled_name": "UnregisterTargetVector"
+      "demangled_name": "UnregisterClimbable"
      }
     },
     {
@@ -27066,7 +27066,7 @@
      "address": "280",
      "metadata": {
       "virtual_address": "1649504",
-      "demangled_name": "StartTargetVector"
+      "demangled_name": "StartClimbable"
      }
     },
     {
@@ -27076,7 +27076,7 @@
      "address": "352",
      "metadata": {
       "virtual_address": "1649576",
-      "demangled_name": "CopyTargetVector"
+      "demangled_name": "CopyClimbable"
      }
     },
     {
@@ -36363,7 +36363,7 @@
      "address": "11976",
      "metadata": {
       "virtual_address": "1842592",
-      "demangled_name": "InitListedPointObject"
+      "demangled_name": "InitSpirePoint"
      }
     },
     {
@@ -36373,7 +36373,7 @@
      "address": "12024",
      "metadata": {
       "virtual_address": "1842640",
-      "demangled_name": "RegisterListedPointObject"
+      "demangled_name": "RegisterSpirePoint"
      }
     },
     {
@@ -36383,7 +36383,7 @@
      "address": "12080",
      "metadata": {
       "virtual_address": "1842696",
-      "demangled_name": "UnregisterListedPointObject"
+      "demangled_name": "UnregisterSpirePoint"
      }
     },
     {
@@ -36393,7 +36393,7 @@
      "address": "12136",
      "metadata": {
       "virtual_address": "1842752",
-      "demangled_name": "CopyListedPointObject"
+      "demangled_name": "CopySpirePoint"
      }
     }
    ],

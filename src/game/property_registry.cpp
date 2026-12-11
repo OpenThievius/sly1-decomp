@@ -4515,7 +4515,7 @@ extern const PropertyEntry g_targetCurveProperties[28] = {
     PROP(0x20, 20), PROP(0xFF, 639), PROP(0x1EE, 638), PROP(0x2B7, 633),
     PROP(0x2B8, 634), PROP(0x2B9, 635), PROP(0x2BA, 637), PROP(0x2BB, 636),
 };
-extern const PropertyEntry g_targetVectorProperties[30] = {
+extern const PropertyEntry g_climbableProperties[30] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4695,7 +4695,7 @@ extern const PropertyEntry g_targetFindingPointProperties[25] = {
     PROP(0x20, 20), PROP(0x3A, 176), PROP(0x3C, 177), PROP(0x36F, 836),
     PROP(0x370, 837),
 };
-extern const PropertyEntry g_listedPointObjectProperties[25] = {
+extern const PropertyEntry g_spirePointProperties[25] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4901,11 +4901,11 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 136, g_entryTableObjectProperties }, { 140, g_stepSequenceProperties }, { 139, g_idLinkedObjectProperties }, { 127, g_warpPageProperties },
     { 149, g_chickenHuntManagerProperties }, { 127, g_hideoutProperties }, { 127, g_partHolderObjectProperties }, { 127, g_codeChecksumProperties },
     { 81, g_worldProperties }, { 39, g_cameraProperties }, { 21, g_pathCurveObjectProperties }, { 28, g_targetCurveProperties },
-    { 30, g_targetVectorProperties }, { 28, g_railProperties }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
+    { 30, g_climbableProperties }, { 28, g_railProperties }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
     { 35, g_arrivalPointProperties }, { 28, g_aimSpotProperties }, { 35, g_hookSpotProperties }, { 25, g_memberObjectProperties },
     { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
     { 26, g_gatherTargetProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
-    { 25, g_targetFindingPointProperties }, { 25, g_listedPointObjectProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
+    { 25, g_targetFindingPointProperties }, { 25, g_spirePointProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
     { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },

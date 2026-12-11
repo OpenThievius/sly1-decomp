@@ -16,7 +16,7 @@
 struct OnOffObject;    // class 0x63 (on_off_object.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
-// g_targetVectors, World::rails, World::listedKeepObjects), which a copy keeps (slot 9: saved, the
+// g_climbables, World::rails, World::listedKeepObjects), which a copy keeps (slot 9: saved, the
 // parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
@@ -46,13 +46,13 @@ struct TargetCurve : PathCurveObject {
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
-// 0x70, a target vector: a climbable the player takes hold of with the cane (PLAYER_STATE_CLIMB:
+// 0x70, a climbable: a curve the player takes hold of with the cane (PLAYER_STATE_CLIMB:
 // pipes, ropes, poles [inference: the climb on public content's climbables]); registers itself in
-// the list g_targetVectors (slots 6 and 7); a side axis, its grab and release sounds, the way it is
+// the list g_climbables (slots 6 and 7); a side axis, its grab and release sounds, the way it is
 // climbed, a height limit and a steering guide's id resolved when it starts.
-struct TargetVector : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in g_targetVectors
-    Vec4 sideAxis;          // 0x40: unit X at setup (InitTargetVector); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (ComputeClimbFrameAt)
+struct Climbable : PathCurveObject {
+    PathCurveObjectLink link; // 0x38: the link in g_climbables
+    Vec4 sideAxis;          // 0x40: unit X at setup (InitClimbable); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (ComputeClimbFrameAt)
     s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
     s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
     s32 climbFlip;          // 0x58: 0, the player climbs it as it runs; 1, flipped; otherwise (-1 at setup) chosen by its slope where he takes hold (SetPlayerState)
@@ -60,7 +60,7 @@ struct TargetVector : PathCurveObject {
                             // target, no limit at setup (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x60: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 steerGuideId;       // 0x64: the id of steerGuide, -1 for none
-    PathCurveObject* steerGuide; // 0x68: the curve whose direction on screen ControlPlayerClimbing reads the stick against in place of the climbable's own, when set (StartTargetVector resolves it)
+    PathCurveObject* steerGuide; // 0x68: the curve whose direction on screen ControlPlayerClimbing reads the stick against in place of the climbable's own, when set (StartClimbable resolves it)
     u8 pad6C[0x70 - 0x6C];
 };
 
@@ -88,7 +88,7 @@ struct ListedKeepObject : PathCurveObject {
 // Each class ends at its descriptor's size.
 typedef char check_PathCurveObject[sizeof(PathCurveObject) == 0x38 ? 1 : -1];
 typedef char check_TargetCurve[sizeof(TargetCurve) == 0x60 ? 1 : -1];
-typedef char check_TargetVector[sizeof(TargetVector) == 0x70 ? 1 : -1];
+typedef char check_Climbable[sizeof(Climbable) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_ListedKeepObject[sizeof(ListedKeepObject) == 0x40 ? 1 : -1];
 
@@ -100,11 +100,11 @@ void RegisterTargetCurve(TargetCurve* self);                      // 0x6F slot 6
 void UnregisterTargetCurve(TargetCurve* self);                    // 0x6F slot 7
 void CopyTargetCurve(TargetCurve* self, TargetCurve* src);        // 0x6F slot 9
 void PostLoadTargetCurve(TargetCurve* self);                      // 0x6F slot 15
-void InitTargetVector(TargetVector* self);                        // 0x70 slot 0
-void RegisterTargetVector(TargetVector* self);                    // 0x70 slot 6
-void UnregisterTargetVector(TargetVector* self);                  // 0x70 slot 7
-void CopyTargetVector(TargetVector* self, TargetVector* src);     // 0x70 slot 9
-void StartTargetVector(TargetVector* self);                       // 0x70 slot 16
+void InitClimbable(Climbable* self);                        // 0x70 slot 0
+void RegisterClimbable(Climbable* self);                    // 0x70 slot 6
+void UnregisterClimbable(Climbable* self);                  // 0x70 slot 7
+void CopyClimbable(Climbable* self, Climbable* src);     // 0x70 slot 9
+void StartClimbable(Climbable* self);                       // 0x70 slot 16
 void InitRail(Rail* self);                                        // 0x71 slot 0
 void RegisterRail(Rail* self);                                    // 0x71 slot 6
 void UnregisterRail(Rail* self);                                  // 0x71 slot 7

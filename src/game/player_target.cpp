@@ -61,7 +61,7 @@ struct LeapTimeScoreArgs { Player* self; BaseObject* frame; u8 pad08[8]; Vec4 po
 // What ScoreClimbableAt reads: the player and the climbable.
 struct ClimbableScoreContext {
     Player* self;
-    TargetVector* target;
+    Climbable* target;
 };
 
 struct ClimbableScoreFrame {
@@ -114,11 +114,11 @@ enum PlayerTargetKind {
     PLAYER_TARGET_KIND_CURVE = 0,   // a target curve (TargetCurve)
     PLAYER_TARGET_KIND_POINT = 1,   // a target point's circle (TargetPoint)
     PLAYER_TARGET_KIND_PART = 2,    // a collision part's ring (ListedCollisionPart)
-    PLAYER_TARGET_KIND_SPIRE = 3,   // a spire (ListedPointObject)
+    PLAYER_TARGET_KIND_SPIRE = 3,   // a spire (SpirePoint)
     PLAYER_TARGET_KIND_RAIL = 4,    // a rail (Rail)
     PLAYER_TARGET_KIND_VAULT = 5,   // the level's vault
     PLAYER_TARGET_KIND_HOOK = 6,    // a hook (HookSpot)
-    PLAYER_TARGET_KIND_CLIMB = 7,   // a target vector to climb (TargetVector)
+    PLAYER_TARGET_KIND_CLIMB = 7,   // a climbable (Climbable)
 };
 
 #define MAX_GUARD_SQUADS 64
@@ -180,17 +180,17 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     Vec4 localPos;
     Vec4 nearest;
     f32 curveT;
-    f32 vectorT;
+    f32 climbableT;
     s32 kind = PLAYER_TARGET_KIND_NONE;
     f32 best = target != 0 ? -F32_MAX : g_nearbyTargetRange;
     HookSpot* hookSpot;
     TargetCurve* curve;
     ListedCollisionPart* part;
     TargetPoint* point;
-    TargetVector* vector;
+    Climbable* climbable;
     Vault* targetVault;
     f32 curveU;
-    f32 vectorU;
+    f32 climbableU;
     f32 dist;
 
     // Each kind's distance from the player; a nearer one (or the given target) replaces the best.
@@ -227,7 +227,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             kind = PLAYER_TARGET_KIND_PART;
         }
     }
-    // Hooks and target vectors count from the edge of the cane's reach, and only within it.
+    // Hooks and climbables count from the edge of the cane's reach, and only within it.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
         if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (target == 0 || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT) != 0) {
             GetObjectWorldPosition(spot, &localPos);
@@ -239,18 +239,18 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             }
         }
     }
-    for (TargetVector* candidateVector = (TargetVector*)g_targetVectors.list.head; candidateVector != 0; candidateVector = *(TargetVector**)&candidateVector->link) {
-        TransformPointBetweenFrames(0, (PlacedObject*)candidateVector->parent, &self->worldPos, &localPos);
-        PathCurve* shape = candidateVector->curve;
+    for (Climbable* candidateClimbable = (Climbable*)g_climbables.list.head; candidateClimbable != 0; candidateClimbable = *(Climbable**)&candidateClimbable->link) {
+        TransformPointBetweenFrames(0, (PlacedObject*)candidateClimbable->parent, &self->worldPos, &localPos);
+        PathCurve* shape = candidateClimbable->curve;
         if (shape->vt->findNearestPoint != 0) {
-            shape->vt->findNearestPoint(shape, &localPos, 0, &nearest, 0, 0, &vectorT);
+            shape->vt->findNearestPoint(shape, &localPos, 0, &nearest, 0, 0, &climbableT);
         }
-        TransformPointBetweenFrames((PlacedObject*)candidateVector->parent, 0, &nearest, &nearest);
+        TransformPointBetweenFrames((PlacedObject*)candidateClimbable->parent, 0, &nearest, &nearest);
         f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(nearest), Vu0::Q(self->worldPos)))) - g_caneReach;
-        if (distance < (best <? 0.0f) || candidateVector == target) {
+        if (distance < (best <? 0.0f) || candidateClimbable == target) {
             distance = best <? distance;
-            vectorU = vectorT;
-            vector = candidateVector;
+            climbableU = climbableT;
+            climbable = candidateClimbable;
             best = distance;
             kind = PLAYER_TARGET_KIND_CLIMB;
         }
@@ -297,8 +297,8 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
         substate = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case PLAYER_TARGET_KIND_CLIMB:
-        self->climbable = vector;
-        self->climbablePos = vectorU;
+        self->climbable = climbable;
+        self->climbablePos = climbableU;
         self->swingHook = 0;
         self->aimTarget = 0;
         SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
@@ -584,14 +584,14 @@ f32 ScoreLeapTimeToPoint(LeapTimeScoreArgs* args, f32 t)
 f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t)
 {
     ClimbableScoreFrame frame;
-    TargetVector* vector = self->target;
-    PathCurve* curve = vector->curve;
+    Climbable* climbable = self->target;
+    PathCurve* curve = climbable->curve;
     if (curve->vt->sampleAtLength != 0) {
         curve->vt->sampleAtLength(curve, t, &frame.point, 0);
     }
     f32 timeStep = LEAP_TIME_STEP;
     frame.args.self = self->self;
-    frame.args.frame = vector->parent;
+    frame.args.frame = climbable->parent;
     frame.args.point = frame.point;
 
     FindLocalMinimum((MinimumFn)ScoreLeapTimeToPoint, &frame.args, LEAP_TIME_GUESS, timeStep, timeStep, LEAP_TIME_MAX, 0, &frame.score);
@@ -711,12 +711,12 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     f32 curveStartLength;
     f32 curveBestLength;
     s32 kind = PLAYER_TARGET_KIND_NONE;
-    ListedPointObject* bestSpire;
+    SpirePoint* bestSpire;
     Rail* bestRail;
     TargetPoint* bestPoint;
     TargetCurve* bestCurve;
     HookSpot* bestHook;
-    TargetVector* bestClimb;
+    Climbable* bestClimb;
     f32 bestCost;
     f32 bestLeapTime;
     f32 bestRailT;
@@ -735,7 +735,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // Spires: the leap's cost to each one not too far below; each kind of target below is scored
     // the same way, given its own bias, and dropped over the cost limit or when the arc is blocked.
     ComputeLeapLaunchVelocity(self, &launchVel);
-    for (ListedPointObject* candidate = (ListedPointObject*)self->world->listedPoints.head; candidate != 0; candidate = *(ListedPointObject**)&candidate->link) {
+    for (SpirePoint* candidate = (SpirePoint*)self->world->spirePoints.head; candidate != 0; candidate = *(SpirePoint**)&candidate->link) {
         ConvertPositionToWorld(candidate, &targetPos);
         if (candidate != keep && candidate->maxHeightAbove < self->pos.z - targetPos.z) {
             continue;
@@ -864,7 +864,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestLeapTime = leapTime;
     }
     // Climbing paths: the cheapest place along each one, then the leap's time to it.
-    for (TargetVector* candidate = (TargetVector*)g_targetVectors.list.head; candidate != 0; candidate = *(TargetVector**)&candidate->link) {
+    for (Climbable* candidate = (Climbable*)g_climbables.list.head; candidate != 0; candidate = *(Climbable**)&candidate->link) {
         Vec4 nearestPos;
         ClimbableScoreContext nearSearch;
         LeapTimeScoreArgs args;

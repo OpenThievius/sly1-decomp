@@ -120,7 +120,7 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_INVISIBLE = 3,      // nothing near, with the Invisibility page (or Invisible Move)
     PLAYER_CONTEXT_MODE_RAIL = 4,           // on a rail, wire or vine (Player::rail; slides where the track is a rail)
     PLAYER_CONTEXT_MODE_SPIRE = 5,          // on a spire point (PLAYER_SUBSTATE_LEAP_TO_SPIRE)
-    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (class 0x76) or a target vector [inference: reaching for a hook or a pipe]
+    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (class 0x76) or a climbable (class 0x70) [inference: reaching for a hook or a pipe]
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
 };
 

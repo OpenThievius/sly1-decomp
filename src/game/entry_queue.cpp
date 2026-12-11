@@ -230,7 +230,7 @@ void StartNextQueueEntry(EntryQueue* self)
             break;
         }
         if (IsObjectOfKind(node, CLASS_TARGET_POINT) || IsObjectOfKind(node, CLASS_TARGET_CURVE)
-            || IsObjectOfKind(node, CLASS_LISTED_COLLISION_PART) || IsObjectOfKind(node, CLASS_TARGET_VECTOR)
+            || IsObjectOfKind(node, CLASS_LISTED_COLLISION_PART) || IsObjectOfKind(node, CLASS_CLIMBABLE)
             || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             s32 subState = ChooseNearbyPlayerTarget(player, node, &player->contextMode);
             if (subState != -1) {
@@ -529,9 +529,9 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             if (player->state == PLAYER_STATE_AIR && node != 0) {
                 if ((player->subState == PLAYER_SUBSTATE_FALL && g_queueFallLeapDelay < g_gameTime - player->subStateStartTime)
                     || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_queueDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
-                    if (IsObjectOfKind(node, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind(node, CLASS_RAIL)
+                    if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
                         || IsObjectOfKind(node, CLASS_TARGET_CURVE) || IsObjectOfKind(node, CLASS_TARGET_POINT)
-                        || IsObjectOfKind(node, CLASS_TARGET_VECTOR) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
+                        || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
                         SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(player, node));
                     }
                 }

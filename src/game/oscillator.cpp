@@ -1636,12 +1636,12 @@ void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest*
 void AddTrackedKey(ContactTrackerRecord* self, s32 id) { u32 count = self->count; if (count < TRACKER_CAPACITY) { self->keys[count] = id; self->count = count + 1; } }
 
 // Adds an object to the tracker's nodes, if it has room and the object is a place the player can
-// be put back at: a point (or a listed point), a path curve (a target vector or a rail) or a hook.
+// be put back at: a point (or a spire point), a path curve (a climbable or a rail) or a hook.
 void AddTrackedNode(ContactTrackerRecord* self, BaseObject* object)
 {
     if (self->found < TRACKER_CAPACITY) {
         if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT) || IsObjectOfKind(object, CLASS_HOOK_SPOT) ||
-            IsObjectOfKind(object, CLASS_TARGET_VECTOR) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_LISTED_POINT_OBJECT)) {
+            IsObjectOfKind(object, CLASS_CLIMBABLE) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT)) {
             self->nodes[self->found++] = object;
         }
     }

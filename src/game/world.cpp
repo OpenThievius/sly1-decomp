@@ -1009,7 +1009,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->objectGatherers, 0x600);
     SetListLinkOffset(&self->gatherTargets, 0x90);
     SetListLinkOffset(&self->pooledObjects, 0x56C);
-    SetListLinkOffset(&self->listedPoints, 0x50);
+    SetListLinkOffset(&self->spirePoints, 0x50);
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
     SetListLinkOffset(&self->listedKeepObjects, offsetof(ListedKeepObject, link));
     SetListLinkOffset(&self->timedGroups, offsetof(TimedGroup, listNext));
@@ -1052,7 +1052,7 @@ void ResetWorldSubsystems(World* world)
         ClearCameraObjectList(g_camera);
         ClearAimSpotList();
         ClearPointObjectList();
-        ClearTargetVectorList();
+        ClearClimbableList();
         ClearObjectLists();
         StopAllSoundsAndWait();
         ResetScreenResources();
