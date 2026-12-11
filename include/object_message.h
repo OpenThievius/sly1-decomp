@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The payload of a message sent to an object: the third parameter of class 0x02's slot 13 (HandlePlacedObjectNotification, placed_object.h)
-// and its overrides (HandleChildGroupNotification, HandleTimedStateNotification, HandleObjectSetNotification, HandleCountedColliderNotification, HandleStandInNotification).
+// and its overrides (HandleChildGroupNotification, HandleTimedStateNotification, HandleObjectSetNotification, HandleDecoyNotification, HandleExplosiveHatNotification).
 // Its senders build it on their stacks, so it is named by the function that takes it. Its
 // shape depends on the message: a kind and an object, or a key at 0x08. Written for this
 // project from what retail's code does (matching/build/swarm/st3/groups.tsv, g1366).
@@ -13,10 +13,10 @@
 
 struct ObjectMessage {
     union {
-        s32 kind;           // 0x00: HandleChildGroupNotification, HandleTimedStateNotification, HandleCountedColliderNotification
-        void* p0;           // 0x00: HandleStandInNotification
+        s32 kind;           // 0x00: HandleChildGroupNotification, HandleTimedStateNotification, HandleDecoyNotification
+        void* p0;           // 0x00: HandleExplosiveHatNotification
     };
-    Collider* target;       // 0x04: an object (ChildGroupObject in HandleChildGroupNotification, TimedStateObject in HandleTimedStateNotification, StandIn in HandleStandInNotification)
+    Collider* target;       // 0x04: an object (ChildGroupObject in HandleChildGroupNotification, TimedStateObject in HandleTimedStateNotification, ExplosiveHat in HandleExplosiveHatNotification)
     s32 key;                // 0x08: HandleObjectSetNotification
 };
 

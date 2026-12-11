@@ -38,27 +38,30 @@ enum GameOptionFlag {
 };
 
 // What Sly has from the vaults (and one boss): GameProgress::vaultRewards. The page bits follow
-// the order players get the pages in (one per vault opened, not per level); seven are confirmed by
-// the moves' button labels and masks (g_powerUpLabels, g_powerUpRewards: Dive 0x12, Roll 0x404, Slow
-// 0x1008, Mine, Fast, Decoy, Stun), the others by the code that tests them, where noted.
+// the order players get the pages in (one per vault opened, not per level; StartVault gives the
+// lowest page bit Sly lacks); seven are confirmed by the moves' button labels and masks
+// (g_powerUpLabels, g_powerUpRewards: Dive 0x12, Roll 0x404, Slow 0x1008, Mine, Fast, Decoy, Stun),
+// the others by the code that tests them, where noted. What Sly can use in a world is this masked
+// by World::allowedVaultRewards (GetUsableVaultRewards).
 enum VaultReward {
     VAULT_REWARD_POLICE_FILE = 0x1,         // the Paris safe (level 0x003)
     VAULT_REWARD_DIVE = 0x2,
     VAULT_REWARD_ROLL = 0x4,
     VAULT_REWARD_SLOW_MOTION = 0x8,
     VAULT_REWARD_DIVE_COLLECTION = 0x10,    // with Dive in g_powerUpRewards
-    VAULT_REWARD_COIN_MAGNET = 0x20,        // coins collected from afar (CollectPickupNearPlayer)
+    VAULT_REWARD_COIN_MAGNET = 0x20,        // a coin near Sly and not moving away from him is collected (CollectPickupNearPlayer)
     VAULT_REWARD_MINE = 0x40,
     VAULT_REWARD_FAST = 0x80,
-    VAULT_REWARD_WATER_SAFETY = 0x100,      // tested on a request of kind 3 [inference: by the order]
+    VAULT_REWARD_WATER_SAFETY = 0x100,      // a HIT_KIND_WATER hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_DECOY = 0x200,
     VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_powerUpRewards
-    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the binocucom's markers [inference: by the order]
+    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the binocucom shows the text points' labels (DrawBinocucomRewardOverlays) [inference: by the order]
     VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_powerUpRewards
-    VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible [inference: by the order]
-    VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // tested on a request of kind 5 [inference: by the order]
+    VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible (ControlPlayerOnTarget); it also allows invisibility itself [inference: by the order]
+    VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_STUN = 0x8000,             // the last page
-    VAULT_REWARD_INVISIBILITY = 0x10000,    // from episode 3's boss (MarkBossBeaten)
+    VAULT_REWARD_INVISIBILITY = 0x10000,    // from episode 3's boss (MarkBossBeaten); Circle with nothing to act on (PLAYER_CONTEXT_MODE_INVISIBLE)
+    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // a clue bottle near Sly and not moving away is collected, as Coin Magnet does for coins (UpdateClueBottle); outside VAULT_REWARD_ALL and given by no code, so never had in retail
     VAULT_REWARD_BLUEPRINTS_4 = 0x10000000, // an episode's blueprints, from its third vault
     VAULT_REWARD_BLUEPRINTS_1 = 0x20000000,
     VAULT_REWARD_BLUEPRINTS_2 = 0x40000000,

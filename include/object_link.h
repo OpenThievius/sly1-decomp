@@ -83,7 +83,7 @@ extern ObjectLink g_hitCountColliderLinks[];
 extern ObjectLink g_turningColliderLinks[];
 extern ObjectLink g_agentLoadLinks[];
 extern ObjectLink g_agentStartLinks[];
-extern ObjectLink g_countedColliderLinkIds[];
+extern ObjectLink g_decoyLinkIds[];
 extern ObjectLink g_pathFollowerLinks[];
 extern ObjectLink g_tintBlendColliderLinks[];
 extern ObjectLink g_turretLinks[];

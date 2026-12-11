@@ -79,8 +79,8 @@ extern const ClassDescriptor<72> g_childGroupObjectClass;
 extern const ClassDescriptor<28> g_entryQueueClass;
 extern const ClassDescriptor<88> g_playerClass;
 extern const ClassDescriptor<28> g_targetFindingPointClass;
-extern const ClassDescriptor<72> g_standInClass;
-extern const ClassDescriptor<72> g_countedColliderClass;
+extern const ClassDescriptor<72> g_explosiveHatClass;
+extern const ClassDescriptor<72> g_decoyClass;
 extern const ClassDescriptor<28> g_guardSquadClass;
 extern const ClassDescriptor<100> g_agentClass;
 extern const ClassDescriptor<100> g_coneAgentClass;
@@ -418,7 +418,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_contactListObjectClass,
     &g_contactListObjectWithoutGravityClass,
     &g_timedContactListObjectClass,
-    &g_standInClass,
+    &g_explosiveHatClass,
     &g_objectCyclerClass,
     &g_objectGathererClass,
     &g_pairedObjectClass,
@@ -431,7 +431,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_contactlessColliderClass,
     &g_clockwerkBossClass,
     &g_clockwerkHeadClass,
-    &g_countedColliderClass,
+    &g_decoyClass,
     &g_worldListedObjectClass,
     &g_lookupObjectClass,
     &D_00219260,

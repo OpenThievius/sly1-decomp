@@ -64,8 +64,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     SendEmptyMessage(listener);
                 }
             }
+            // Landing ends a Slow Motion Jump's slow, unless Sly has the Perpetual Slow Motion
+            // page (UpdatePowerUps then keeps it while Triangle is held)
             if (!(GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW)) {
-                self->slowDownHeld = 0;
+                self->slowMotionOn = 0;
             }
             break;
         }
@@ -548,13 +550,16 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             break;
-        // The mine, decoy and stun power-ups: stand still; the decoy is spawned and let go, the decoy and stun play their clips.
+        // The mine, decoy and stun power-ups: stand still. A decoy already out goes away first
+        // (TakeDecoyHit); the decoy is then put back under Sly and out of the world (parent Sly, not
+        // attached), and the clip sets it out [inference: decoyAnim's script]. The decoy and stun
+        // states play their clips, the mine's sub-states theirs (drop or detonate).
         case PLAYER_STATE_MINE:
             self->headingVelocity = g_zeroVector;
             break;
         case PLAYER_STATE_DECOY: {
             if (IsObjectAttached(self->decoy)) {
-                TakeCountedColliderTouch(self->decoy, self, 1);
+                TakeDecoyHit(self->decoy, self, 1);
             }
             self->decoy->desc->addToParent(self->decoy);
             self->decoy->desc->reparent(self->decoy, self);

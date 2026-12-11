@@ -22,7 +22,7 @@
 #include "child_group_object.h"
 #include "target_follower.h"
 #include "clockwerk_boss.h"
-#include "counted_collider.h"
+#include "decoy.h"
 #include "lookup_object.h"
 #include "effect_spawner.h"
 #include "state_walker_group.h"
@@ -149,7 +149,7 @@ extern const PaddedKinds3 g_appendScriptMzRubyTimelineNoteArgKinds = { { { ARG_I
 extern const PaddedKinds3 g_appendScriptMzRubyTimelineScriptEventArgKinds = { { { ARG_INT, ARG_FLOAT, ARG_ID } }, 0 };
 extern const Kinds2 g_appendScriptMzRubyTimelineResponseStartArgKinds = { { ARG_INT, ARG_FLOAT } };
 extern const PaddedKinds3 g_setScriptPandaKingBossValuesArgKinds = { { { ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } }, 0 };
-extern const Kinds2 g_takeScriptCountedColliderTouchArgKinds = { { ARG_OBJECT, ARG_BOOL } };
+extern const Kinds2 g_takeScriptDecoyHitArgKinds = { { ARG_OBJECT, ARG_BOOL } };
 
 // The file's .data: the property descriptors, filled at startup by FillObjectPropertyTable.
 PropertyDescriptor g_objectPropertyDescriptors[1179];
@@ -1365,28 +1365,28 @@ ScriptValue ReleaseScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Script function: clears bit number n of the world's flag bits.
-ScriptValue ClearScriptWorldFlagBit(World* obj, s32 count, ScriptValue* args)
+// Script function: takes vault reward bit number n out of what Sly can use in this world.
+ScriptValue DisallowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 bit;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
-    ClearWorldFlagBit(obj, bit);
+    DisallowWorldVaultRewardBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: sets bit number n of the world's flag bits.
-ScriptValue SetScriptWorldFlagBit(World* obj, s32 count, ScriptValue* args)
+// Script function: makes vault reward bit number n usable again in this world.
+ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 bit;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
-    SetWorldFlagBit(obj, bit);
+    AllowWorldVaultRewardBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1775,12 +1775,12 @@ ScriptValue SetScriptStunActive(Player* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Script function: puts the player's stand-in object into play (SwapInPlayerStandIn).
-ScriptValue SwapInScriptPlayerStandIn(Player* obj, s32 count, ScriptValue* args)
+// Script function: drops the player's explosive hat, the Mine power-up (DropPlayerExplosiveHat).
+ScriptValue DropScriptPlayerExplosiveHat(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    SwapInPlayerStandIn(obj);
+    DropPlayerExplosiveHat(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2766,17 +2766,17 @@ ScriptValue AddScriptHitCountColliderItem(HitCountCollider* obj, s32 count, Scri
     return result;
 }
 
-// Script function: tells the counted collider that a touch was taken (the object and a flag); the
-// collider counts it down and sends its message when none are left.
-ScriptValue TakeScriptCountedColliderTouch(CountedCollider* obj, s32 count, ScriptValue* args)
+// Script function: the decoy takes a hit (the hitter and whether it is forced); it counts its hits
+// down and goes away when none are left or the hit is forced (TakeDecoyHit).
+ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
-    void* toucher;
+    void* hitter;
     s32 forced;
-    kinds = g_takeScriptCountedColliderTouchArgKinds;
-    result = StoreScriptArgumentsVa(2, args, &kinds, &toucher, &forced);
-    TakeCountedColliderTouch(obj, toucher, forced);
+    kinds = g_takeScriptDecoyHitArgKinds;
+    result = StoreScriptArgumentsVa(2, args, &kinds, &hitter, &forced);
+    TakeDecoyHit(obj, hitter, forced);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3399,8 +3399,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RefreshScriptCachedVoiceParam; p->putter = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AcquireScriptPadSelectFlag; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ReleaseScriptPadSelectFlag; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ClearScriptWorldFlagBit; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptWorldFlagBit; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)DisallowScriptVaultRewardBit; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AllowScriptVaultRewardBit; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetSavedLuckyCharms; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetSavedLives; p++;
     // Cameras: placement, zoom, clip and fog, value stack, snaps, view tests and object camera
@@ -3556,7 +3556,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetChildGroupSoundParams; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 1668; p->offset = 1668; p++;
-    // The player: ground, hold, paths, scripted control, stun, stand-in, probes, walker
+    // The player: ground, hold, paths, scripted control, stun, explosive hat, probes, walker
     // activation, aim blend grid.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)LaunchScriptPlayerOnArc; p->putter = 3; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DropScriptPlayerFromHold; p->putter = 0; p++;
@@ -3566,7 +3566,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPlayerPath; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPlayerScripted; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptStunActive; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SwapInScriptPlayerStandIn; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DropScriptPlayerExplosiveHat; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 11220; p->putter = 11220; p->offset = 11220; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 11224; p->putter = (sptr)SetPlayerProbeContactsDisabled; p->offset = 11224; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerWalkerActivation; p->putter = 1; p++;
@@ -4008,7 +4008,7 @@ void FillObjectPropertyTable()
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 3088; p->putter = 3088; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPandaKingBossValues; p->putter = 3; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 3108; p->putter = 3108; p++;
-    // Hit-count colliders and counted colliders.
+    // Hit-count colliders and decoys.
     p->type = ARG_WORD | 0x67; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1552; p->putter = (sptr)SetHitCountColliderState; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptHitCountColliderRequest; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1680; p->putter = 1680; p->offset = 1680; p++;
@@ -4017,5 +4017,5 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHitCountColliderItem; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 1360; p->putter = 1360; p++;
     p->type = ARG_OBJECT | 0x77; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 1368; p->putter = 1368; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TakeScriptCountedColliderTouch; p->putter = 2;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TakeScriptDecoyHit; p->putter = 2;
 }

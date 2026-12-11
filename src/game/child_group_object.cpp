@@ -174,7 +174,7 @@ void StartChildGroupObject(ChildGroupObject* self)
 
 // Slot 13: handles the notification as a placed object does, then, when it is the set-off
 // notification aimed at this group and the group is not already counting down, starts its blast
-// now (HandleStandInNotification builds on it).
+// now (HandleExplosiveHatNotification builds on it).
 void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);

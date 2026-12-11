@@ -95,12 +95,12 @@ float g_groundProbeBottomOffset = -100.0f;
 float g_groundProbeLift = 50.0f;
 float g_attachedContactDamping[2] = {-10.0f, 0.0f};
 float g_attachedContactRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
-float g_standInSpinRate = 10.0f;
-float g_standInPushSpeed = 50.0f;
-float g_standInRotationPull[4] = {0.0f, 45.0f, 0.0f, 0.0f};
-float g_standInRotationTurn[4] = {0.0f, 2.5f, 0.0f, 0.0f};
-float g_standInPositionTurn[4] = {0.0f, 7.5f, 0.0f, 0.0f};
-float g_standInAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
+float g_explosiveHatSpinRate = 10.0f;
+float g_explosiveHatPushSpeed = 50.0f;
+float g_explosiveHatRotationPull[4] = {0.0f, 45.0f, 0.0f, 0.0f};
+float g_explosiveHatRotationTurn[4] = {0.0f, 2.5f, 0.0f, 0.0f};
+float g_explosiveHatPositionTurn[4] = {0.0f, 7.5f, 0.0f, 0.0f};
+float g_explosiveHatAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
 float g_pathLookAhead = 850.0f;
 s32 g_pathFollowerTallyGoal = 60;
 float g_nitroBoostTime = 1.25f;
@@ -463,38 +463,41 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt)
     ApplyColliderAttachedSetContact(self, (AttachedSet*)other, dt);
 }
 
-// Puts the player's mine stand-in into play: picks the first of the player's four swap targets
-// that is attached (or the fallback), moves the stand-in to the world root at the target's place,
-// records the start time, sets it running and takes the target out of the world.
-void SwapInPlayerStandIn(Player* self)
+// Drops the player's explosive hat (the Mine power-up): the script built-in
+// DropScriptPlayerExplosiveHat calls it [inference: from the mine-drop clip's script,
+// Player::mineDropAnim]. The hat takes the place of the first attached of wornHats (the hats Sly
+// wears [inference]), else of hatDropMount, moves to the world root, starts running
+// (StepExplosiveHat spins it and pushes it forward until it touches something), and the worn one
+// is taken out of the world.
+void DropPlayerExplosiveHat(Player* self)
 {
-    StandIn* standIn = self->mine;
-    if (standIn != 0) {
+    ExplosiveHat* hat = self->mine;
+    if (hat != 0) {
         BaseObject* target = 0;
         u32 i = 0;
         while (i < 4) {
-            target = self->mineSwapTargets[i];
+            target = self->wornHats[i];
             if (target != 0 && IsObjectAttached(target) != 0) {
                 break;
             }
             i++;
         }
         if (i >= 4) {
-            target = self->mineSwapFallback;
+            target = self->hatDropMount;
         }
-        standIn->desc->addToParent(standIn);
-        standIn->desc02()->reparent(standIn, 0);
-        standIn->desc02()->copyFrameFrom(standIn, (PlacedObject*)target);
-        standIn->startTime = g_gameClock.time;
-        standIn->running = 1;
-        if (target != self->mineSwapFallback) {
+        hat->desc->addToParent(hat);
+        hat->desc02()->reparent(hat, 0);
+        hat->desc02()->copyFrameFrom(hat, (PlacedObject*)target);
+        hat->startTime = g_gameClock.time;
+        hat->running = 1;
+        if (target != self->hatDropMount) {
             target->desc->removeFromParent(target);
         }
     }
 }
 
-// A stand-in always may contact the player; for anything else asks the ordinary collider test.
-s32 TestStandInMayContact(StandIn* self, Collider* value)
+// The explosive hat always may contact the player; for anything else asks the ordinary collider test.
+s32 TestExplosiveHatMayContact(ExplosiveHat* self, Collider* value)
 {
     if (value == g_player) {
         return 1;
@@ -513,9 +516,10 @@ static inline void StoreScaledQuadword(Vec4* dst, f32 scale, f32* source)
     StoreQuadword((u128*)dst, ScaleQuadword(scaleArg, vector));
 }
 
-// Per-frame update of the stand-in object (a collider that takes the player's place): steers it
-// upright, and while running adds a spin, a forward push and gains that grow with its age.
-void StepStandIn(StandIn* self, f32 dt)
+// Per-frame update of the explosive hat: steers it upright, and while running (from its drop until
+// it touches something) adds a spin about its up axis, a forward push and gains that grow with
+// its age.
+void StepExplosiveHat(ExplosiveHat* self, f32 dt)
 {
     Mat3 upright;
     Vec4 push;
@@ -526,13 +530,13 @@ void StepStandIn(StandIn* self, f32 dt)
     // Gains that grow with its age (0 to 1 over a quarter second); it spins and pushes forward
     // only while running.
     f32 since = g_gameClock.time - self->startTime;
-    f32 age = g_unitRange.Limit(g_standInAgeCurve[0] + since * (g_standInAgeCurve[1] + since * g_standInAgeCurve[2]));
+    f32 age = g_unitRange.Limit(g_explosiveHatAgeCurve[0] + since * (g_explosiveHatAgeCurve[1] + since * g_explosiveHatAgeCurve[2]));
     // Turn toward upright, spinning about its up axis while running
     RotateMatrixUpright(&self->rot, 0, &upright);
-    StoreScaledQuadword(&rotationPull, age, g_standInRotationPull);
-    StoreScaledQuadword(&turnGains, age, g_standInRotationTurn);
+    StoreScaledQuadword(&rotationPull, age, g_explosiveHatRotationPull);
+    StoreScaledQuadword(&turnGains, age, g_explosiveHatRotationTurn);
     if (self->running != 0) {
-        Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_standInSpinRate));
+        Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
         rotationPull = *(Vec4*)&g_zeroQuad;
@@ -540,28 +544,28 @@ void StepStandIn(StandIn* self, f32 dt)
     SteerColliderTowardRotation(self, &upright, (f32*)&rotationPull, &spin, (f32*)&turnGains, dt);
     // Push along its forward axis while running
     if (self->running != 0) {
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::ScalarAt(g_standInPushSpeed));
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::ScalarAt(g_explosiveHatPushSpeed));
     } else {
         push = g_zeroVector;
     }
-    StoreScaledQuadword(&turnGains, age, g_standInPositionTurn);
+    StoreScaledQuadword(&turnGains, age, g_explosiveHatPositionTurn);
     SteerColliderTowardPosition(self, 0, 0, &push, (f32*)&turnGains, dt);
 }
 
-// Handles the contact as the child group object does and then clears the stand-in's running flag.
-void StopStandIn(StandIn* self, ContactPair* pair, s32 kind)
+// Handles the contact as the child group object does and then stops the hat's run.
+void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind)
 {
     HandleChildGroupObjectContact(self, pair, kind);
     self->running = 0;
 }
 
-// Handles the child group notification and, for message 10 (attached: see NotifyPlayerGroundObject)
-// aimed at this stand-in, clears its running flag.
-void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* message)
+// Handles the child group notification (which sets off the blast at once when it is aimed at the
+// hat and contactMode allows it) and, for message 10 aimed at this hat, stops its run.
+void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message)
 {
     HandleChildGroupNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->target == self) {
-        ((StandIn*)message->target)->running = 0;
+        ((ExplosiveHat*)message->target)->running = 0;
     }
 }
 

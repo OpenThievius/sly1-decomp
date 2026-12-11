@@ -23,7 +23,7 @@ void SelectPowerUp(s32 powerUp)
         g_stepScale = 1.0f;
         if (g_player->decoy != 0) {
             if (IsObjectAttached(g_player->decoy) != 0)
-                TakeCountedColliderTouch(g_player->decoy, g_player, 1);
+                TakeDecoyHit(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);
         // Only the player in control keeps a selection

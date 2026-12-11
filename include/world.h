@@ -197,7 +197,7 @@ struct World : BaseObject {
     f32 valueTarget;        // 0x2350
     s32 coinsEnabled;       // 0x2354: set while guards and breakables drop coins (DropRewardPickups) and the coin counter shows
     s32 beatBossLoaded;     // 0x2358: 1 after InitMzRubyBoss, the beat-keeping class 0x13's set-up
-    s32 flagBits;           // 0x235C
+    s32 allowedVaultRewards; // 0x235C: the VaultReward bits usable in this world (GetUsableVaultRewards masks GameProgress::vaultRewards with it): all at set-up (0xF03FFFFF), a level's script takes some out (DisallowScriptVaultRewardBit)
 };
 
 typedef char check_World[sizeof(World) == 0x2360 ? 1 : -1];

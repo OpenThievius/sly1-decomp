@@ -1159,10 +1159,10 @@ void ReleaseCounterRef(RefCounted* self)
     self->refs--;
 }
 
-// The vault rewards Sly has that the current world allows (World::flagBits): what he can use here.
+// The vault rewards Sly has that the current world allows (World::allowedVaultRewards): what he can use here.
 s32 GetUsableVaultRewards()
 {
-    return g_saveData->vaultRewards & g_currentWorld->flagBits;
+    return g_saveData->vaultRewards & g_currentWorld->allowedVaultRewards;
 }
 
 // The blueprints reward of the episode being played (episodes 1 to 4), or 0 for Paris and episode

@@ -624,9 +624,9 @@ void BouncePickupOffSurfaces(Pickup* self)
     PopBackMemoryMark();
 }
 
-// Collects a collectible pickup that Sly reaches: within the player's own reach, or, for a coin while
-// the saved world bit 0x20 is set, coming toward him within g_pickupTouchRadius (the Coin Magnet
-// page [inference: the bit is the page's]), or when his mesh touches it.
+// Collects a collectible pickup that Sly reaches: within the player's own reach, or, for a coin
+// with the Coin Magnet page (VAULT_REWARD_COIN_MAGNET), within g_pickupTouchRadius and not moving
+// away from him faster than 50, or when his mesh touches it.
 void CollectPickupNearPlayer(Pickup* self)
 {
     PickupMeshHit hit;

@@ -8,13 +8,13 @@
 
 struct Collider;
 struct ContactPair;
+struct ExplosiveHat;
 struct HitRequest;
 struct ObjectMessage;
 struct OutputBuffer;
 struct PathFollower;
 struct Player;
 struct RingSource;
-struct StandIn;
 struct ValueRange;
 struct Vec4;
 
@@ -24,11 +24,11 @@ void RecoverPlayerFromHit(Player* self);
 void NotifyPlayerGroundObject(Player* self);
 s32 ProbeColliderBelowPoint(Player* self, Collider* collider, Vec4* hitPoint);
 void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt);
-void SwapInPlayerStandIn(Player* self);
-s32 TestStandInMayContact(StandIn* self, Collider* value);
-void StepStandIn(StandIn* self, f32 dt);
-void StopStandIn(StandIn* self, ContactPair* pair, s32 kind);
-void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* message);
+void DropPlayerExplosiveHat(Player* self);
+s32 TestExplosiveHatMayContact(ExplosiveHat* self, Collider* value);
+void StepExplosiveHat(ExplosiveHat* self, f32 dt);
+void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind);
+void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message);
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
 OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle);
 OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacity);

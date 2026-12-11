@@ -163,10 +163,10 @@ held:
     }
     moving = 0.0f < self->stickLevel;
     s32 aim = pad->buttons & PAD_BUTTON_CIRCLE;
-    s32 modeKey = 0;
+    s32 divePressed = 0;
     // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
     if (pad->flags & PAD_BUTTON_TRIANGLE) {
-        modeKey = g_selectedPowerUp == POWER_UP_DIVE;
+        divePressed = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
@@ -232,7 +232,7 @@ held:
                 sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+            if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
@@ -271,7 +271,7 @@ held:
                 sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+            if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
@@ -347,18 +347,20 @@ held:
                     break;
                 }
             }
-            if (ready && modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
+            if (ready && divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                 sub = PLAYER_SUBSTATE_DIVE_COLLECTION;
                 break;
             }
             if (jump) {
                 sub = PLAYER_SUBSTATE_JUMP;
+                // The jump ends a Slow Motion Jump's slow unless Triangle is held or Sly has the
+                // Perpetual Slow Motion page
                 if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                     break;
                 }
                 if (!(pad->buttons & PAD_BUTTON_TRIANGLE)) {
-                    self->slowDownHeld = 0;
+                    self->slowMotionOn = 0;
                 }
                 break;
             }
@@ -393,7 +395,7 @@ held:
             if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
-            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+            if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;

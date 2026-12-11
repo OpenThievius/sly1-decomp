@@ -93,8 +93,8 @@ func_001DDBF8	PushSoundLevelBuiltin	passes the record to PushSoundLevel, for the
 func_001DDC18	RemoveSoundLevelBuiltin	calls RemoveSoundLevelAndRecompute on the record, for the script built-ins
 func_001DDC38	SetWorldActiveFollower	stores the object at +0x2324 of the world; HandlePathFollowerActivation passes the activated class 0x19 follower
 func_001DDC40	NotifyWorldActiveFollower	calls the slot at word 50 of the table of the object at +0x2324 of the world, when it has one (func_001EA118 calls it)
-func_001DDC78	SetWorldFlagBit	sets bit n in the word at 0x235C
-func_001DDC90	ClearWorldFlagBit	clears bit n in the word at 0x235C
+func_001DDC78	AllowWorldVaultRewardBit	sets bit n in World::allowedVaultRewards (0x235C), the mask GetUsableVaultRewards puts over the saved vault rewards; the script built-in AllowScriptVaultRewardBit calls it
+func_001DDC90	DisallowWorldVaultRewardBit	clears bit n in World::allowedVaultRewards (0x235C), so that GetUsableVaultRewards leaves that reward out in this world (a power-up drops its selection, UpdatePowerUps); the script built-in DisallowScriptVaultRewardBit calls it
 func_001DDCB0	GetSavedLuckyCharms	writes g_saveData->luckyCharms through its out pointer: a script property getter (object_host_functions.cpp)
 func_001DDCC8	GetSavedLives	writes g_saveData->lives through its out pointer: a script property getter (object_host_functions.cpp)
 func_eu_001DDA10	LoadTextTable	only in PAL: reads a halfword count into D_eu_0027EE8C, allocates a pointer per entry at D_eu_0027ED80 and reads each entry with ReadBufferedWideString; LoadWorld calls it

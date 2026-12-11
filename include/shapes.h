@@ -145,7 +145,7 @@ typedef char check_PaddedMat4A[sizeof(PaddedMat4A) == 0x70 ? 1 : -1];
 extern const PaddedMat4A g_identityMatrix4;
 
 // Sixteen zero bytes (warp_menu.cpp defines it): the fallback GetAimYawCurve and GetAimPitchCurve
-// copy when the object has no aim attachment, and the pull StepStandIn steers with when idle.
+// copy when the object has no aim attachment, and the pull StepExplosiveHat steers with when idle.
 extern Quad16 g_zeroQuad;
 
 #endif

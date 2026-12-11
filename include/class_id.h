@@ -67,7 +67,7 @@ enum ClassId {
     CLASS_CONTACT_LIST_OBJECT = 0x3C,               // g_contactListObjectClass
     CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY = 0x3D,// g_contactListObjectWithoutGravityClass: a contact-list object that keeps a velocity of its own (child_group_object.h)
     CLASS_TIMED_CONTACT_LIST_OBJECT = 0x3E,         // g_timedContactListObjectClass
-    CLASS_STAND_IN = 0x3F,                          // g_standInClass
+    CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (child_group_object.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
     CLASS_OBJECT_GATHERER = 0x41,                   // g_objectGathererClass: the items a pooled holder aims at once Sly collects them
     CLASS_PAIRED_OBJECT = 0x42,                     // g_pairedObjectClass
@@ -80,7 +80,7 @@ enum ClassId {
     CLASS_CONTACTLESS_COLLIDER = 0x49,              // g_contactlessColliderClass
     CLASS_CLOCKWERK_BOSS = 0x4A,                    // g_clockwerkBossClass
     CLASS_CLOCKWERK_HEAD = 0x4B,                    // g_clockwerkHeadClass
-    CLASS_COUNTED_COLLIDER = 0x4C,                  // g_countedColliderClass
+    CLASS_DECOY = 0x4C,                             // g_decoyClass: the Decoy power-up's cutout (decoy.h)
     CLASS_WORLD_LISTED_OBJECT = 0x4D,               // g_worldListedObjectClass: world_listed_object.h
     CLASS_LOOKUP_OBJECT = 0x4E,                     // g_lookupObjectClass
     CLASS_UNNAMED_4F = 0x4F,                        // D_00219260 (a placed-object class no code names yet)

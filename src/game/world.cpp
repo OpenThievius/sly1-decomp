@@ -1012,7 +1012,8 @@ void InitWorldPools(World* self)
     self->value = 1.0f;
     self->valueTarget = 1.0f;
     self->coinsEnabled = 1;
-    self->flagBits = 0xF03FFFFF;
+    // Every vault reward usable until the level's script takes one out
+    self->allowedVaultRewards = 0xF03FFFFF;
 }
 
 // Tears down the world's global state before another one loads: switched colliders, the player and
@@ -2166,16 +2167,16 @@ void NotifyWorldActiveFollower(World* self)
     }
 }
 
-// Sets bit number bit of the world's flag bits.
-void SetWorldFlagBit(World* self, s32 bit)
+// Makes reward bit number bit usable again in this world (GetUsableVaultRewards).
+void AllowWorldVaultRewardBit(World* self, s32 bit)
 {
-    self->flagBits |= 1 << bit;
+    self->allowedVaultRewards |= 1 << bit;
 }
 
-// Clears bit number bit of the world's flag bits.
-void ClearWorldFlagBit(World* self, s32 bit)
+// Takes reward bit number bit out of what Sly can use in this world (GetUsableVaultRewards).
+void DisallowWorldVaultRewardBit(World* self, s32 bit)
 {
-    self->flagBits &= ~(1 << bit);
+    self->allowedVaultRewards &= ~(1 << bit);
 }
 
 // Script properties: the lucky charms Sly wears and his lives (object_host_functions.cpp).

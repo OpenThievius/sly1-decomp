@@ -20,7 +20,7 @@ struct Collider;
 struct ColorFade;
 struct ContactListObject;
 struct ContactTracker;
-struct CountedCollider;
+struct Decoy;
 struct EffectSpawner;
 struct EntryQueue;
 struct FlashlightGuard;
@@ -156,8 +156,8 @@ ScriptValue GetScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args);
 ScriptValue RefreshScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args);
 ScriptValue AcquireScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args);
 ScriptValue ReleaseScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args);
-ScriptValue ClearScriptWorldFlagBit(World* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptWorldFlagBit(World* obj, s32 count, ScriptValue* args);
+ScriptValue DisallowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args);
+ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args);
 ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue PopScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue PeekScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
@@ -188,7 +188,7 @@ ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args
 ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptPlayerScripted(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptStunActive(Player* obj, s32 count, ScriptValue* args);
-ScriptValue SwapInScriptPlayerStandIn(Player* obj, s32 count, ScriptValue* args);
+ScriptValue DropScriptPlayerExplosiveHat(Player* obj, s32 count, ScriptValue* args);
 ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValue* args);
 ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue* args);
 ScriptValue QueueScriptPlayerSecondActivation(Player* obj, s32 count, ScriptValue* args);
@@ -264,7 +264,7 @@ ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptVa
 ScriptValue SendScriptHitCountColliderRequest(HitCountCollider* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptHitCountColliderId(HitCountCollider* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptHitCountColliderItem(HitCountCollider* obj, s32 count, ScriptValue* args);
-ScriptValue TakeScriptCountedColliderTouch(CountedCollider* obj, s32 count, ScriptValue* args);
+ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args);
 void FillObjectPropertyTable();
 
 #endif

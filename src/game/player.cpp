@@ -59,7 +59,7 @@
 #include "on_off_object.h"
 #include "mul_rotation.h"
 #include "value_range.h"
-#include "counted_collider.h"
+#include "decoy.h"
 #include "chain_link.h"
 #include "state_walker_group.h"
 #include "warp_page.h"
@@ -468,7 +468,7 @@ f32 g_hurtContactLimitRate = 2.0f;
 f32 g_hurtContactLimitScale[3] = { 0.1f, 2.0f, 0.0f };
 f32 g_keyEffectScale = 0.875999987f;
 s32 g_spinTargetRateDefault = 50;
-s32 g_spinTargetRateSubState8 = 100;
+s32 g_diveCollectionSpinRate = 100;
 f32 g_motionLookaheadTime = 0.100000001f;
 f32 g_followPullRange = 1000.0f;
 f32 g_followPullOffset = 20.0f;
@@ -1128,7 +1128,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         case PLAYER_MARKER_SPIN_START:
             if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
-                self->spinTargetRate = (f32)g_spinTargetRateSubState8;
+                self->spinTargetRate = (f32)g_diveCollectionSpinRate;
             } else {
                 self->spinTargetRate = (f32)g_spinTargetRateDefault;
             }
@@ -2541,10 +2541,10 @@ held:
     }
     moving = 0.0f < self->stickLevel;
     s32 aim = pad->buttons & PAD_BUTTON_CIRCLE;
-    s32 modeKey = 0;
+    s32 divePressed = 0;
     // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
     if (pad->flags & PAD_BUTTON_TRIANGLE) {
-        modeKey = g_selectedPowerUp == POWER_UP_DIVE;
+        divePressed = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
     // L1/R1 (0xC) skips the current caption, opens the pending step sequence, or asks to
@@ -2611,7 +2611,7 @@ held:
                 sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+            if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
@@ -2650,7 +2650,7 @@ held:
                 sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+            if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
@@ -2726,18 +2726,20 @@ held:
                     break;
                 }
             }
-            if (ready && modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
+            if (ready && divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                 sub = PLAYER_SUBSTATE_DIVE_COLLECTION;
                 break;
             }
             if (jump) {
                 sub = PLAYER_SUBSTATE_JUMP;
+                // The jump ends a Slow Motion Jump's slow unless Triangle is held or Sly has the
+                // Perpetual Slow Motion page
                 if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                     break;
                 }
                 if (!(pad->buttons & PAD_BUTTON_TRIANGLE)) {
-                    self->slowDownHeld = 0;
+                    self->slowMotionOn = 0;
                 }
                 break;
             }
@@ -2772,7 +2774,7 @@ held:
             if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
-            if (modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
+            if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
@@ -3439,8 +3441,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     SendEmptyMessage(listener);
                 }
             }
+            // Landing ends a Slow Motion Jump's slow, unless Sly has the Perpetual Slow Motion
+            // page (UpdatePowerUps then keeps it while Triangle is held)
             if (!(GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW)) {
-                self->slowDownHeld = 0;
+                self->slowMotionOn = 0;
             }
             break;
         }
@@ -3923,13 +3927,16 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             break;
-        // The mine, decoy and stun power-ups: stand still; the decoy is spawned and let go, the decoy and stun play their clips.
+        // The mine, decoy and stun power-ups: stand still. A decoy already out goes away first
+        // (TakeDecoyHit); the decoy is then put back under Sly and out of the world (parent Sly, not
+        // attached), and the clip sets it out [inference: decoyAnim's script]. The decoy and stun
+        // states play their clips, the mine's sub-states theirs (drop or detonate).
         case PLAYER_STATE_MINE:
             self->headingVelocity = g_zeroVector;
             break;
         case PLAYER_STATE_DECOY: {
             if (IsObjectAttached(self->decoy)) {
-                TakeCountedColliderTouch(self->decoy, self, 1);
+                TakeDecoyHit(self->decoy, self, 1);
             }
             self->decoy->desc->addToParent(self->decoy);
             self->decoy->desc->reparent(self->decoy, self);

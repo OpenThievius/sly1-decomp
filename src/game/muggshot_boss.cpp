@@ -150,7 +150,7 @@ void DrawMuggshotBossMarkerRing(DeferredRequest* request)
     DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->keyedCount, agent->keyedObjects, &params, request);
 }
 
-s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_CONTACT_LIST_OBJECT, CLASS_ZONE_COLLIDER, CLASS_COUNTED_COLLIDER };
+s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_CONTACT_LIST_OBJECT, CLASS_ZONE_COLLIDER, CLASS_DECOY };
 f32 g_bossNearestHitRange = 1.5e+02f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
 f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };

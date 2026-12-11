@@ -3,7 +3,7 @@
 #include "power_up.h"
 #include "vu0.h"
 #include "asm_func.h"
-#include "counted_collider.h"
+#include "decoy.h"
 #include "switched_collider.h"
 #include "child_group_object.h"
 #include "globals.h"
@@ -36,7 +36,7 @@ extern f32 g_frameStep;
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
+void TakeDecoyHit(Decoy* self, void* v, s32 flag);
 void SetStunActive(Player* self, s32 active);
 void SelectPowerUp(s32 powerUp);
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
@@ -58,23 +58,26 @@ s32 g_selectedPowerUp = POWER_UP_NONE;
 float g_fastTimeRamp[3] = {2.0f, 0.0f, 0.100000001f};
 float g_fastTimeScale = 1.5f;
 float g_slowTimeScale[2] = {0.25f, 0.0f};
-s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
+s32 g_decoyLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
 // The agents the stun reaches at most.
 #define STUN_AGENT_LIMIT 0x100
 // SeekAnimationPlayer's mode: the time is added to the player's current time.
 #define ANIMATION_SEEK_RELATIVE 1
 
-// The counted collider's sound.
-#define COUNTED_SOUND_SPENT 0x67        // played when the last touch is taken
-// Beyond this distance from the player the counted collider is spent at once.
-#define COUNTED_RELEASE_DISTANCE 2000.0f
+// The decoy's sound, played when it goes away.
+#define DECOY_SOUND_SPENT 0x67
+// Beyond this distance from the player the decoy goes away at once.
+#define DECOY_RELEASE_DISTANCE 2000.0f
 
 // Selects a power-up (POWER_UP_NONE for none) and shows its label under Triangle. First it ends what
-// the old one was doing: a roll stops, a mine fades out, the decoy is let go, the game's
-// speed and the stun go back to normal. The selection is stored only while the player is the
-// active collider. The label is shown unless it was the last shown (GameProgress::lastPowerUp, kept
-// in the save so the selection comes back after a load).
+// the old one was doing: a roll stops, a dropped explosive hat fades out, the decoy goes away,
+// the game's speed and the stun go back to normal. The selection is stored only while the player
+// is the active collider. The label is shown unless it was the last shown (GameProgress::lastPowerUp,
+// kept in the save so the selection comes back after a load); it stays 3 seconds, or 8 when
+// another collider has the controls. A vault that has just given a page selects its power-up
+// that way (ControlVaultDials): only the label shows and lastPowerUp is set, and the selection
+// itself is made when Sly has the controls again (SetPlayerTracked selects lastPowerUp).
 void SelectPowerUp(s32 powerUp)
 {
     // End what the old power-up was doing: a roll stops, a mine fades out
@@ -95,7 +98,7 @@ void SelectPowerUp(s32 powerUp)
         g_stepScale = 1.0f;
         if (g_player->decoy != 0) {
             if (IsObjectAttached(g_player->decoy) != 0)
-                TakeCountedColliderTouch(g_player->decoy, g_player, 1);
+                TakeDecoyHit(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);
         // Only the player in control keeps a selection
@@ -116,9 +119,9 @@ void SelectPowerUp(s32 powerUp)
 
 // The power-ups each frame: drops the selection when the world no longer allows it, lets L2 and R2
 // step to the next usable one unless the current one is busy (a roll, a dive, a decoy, the stun
-// or the hat still at work, the player dying, a text box open), and runs the selected one on
-// Triangle: Fast eases the game's speed up while held, Slow slows it, and Roll, Decoy, Stun and
-// Mine put the player in their states.
+// or the hat still at work, Sly hurt, the binocucom screen in use), and runs the selected one on
+// Triangle: Fast speeds the game up while held, Slow slows it, and Roll, Decoy, Stun and Mine put
+// the player in their states. Dive is not run here: ControlPlayer reads its Triangle press.
 void UpdatePowerUps(Player* self, PadRecord* pad)
 {
     s32 idle;
@@ -176,14 +179,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         idle = g_player->state != PLAYER_STATE_MINE;
         break;
     }
-    // Nothing changes while Sly is hurt or a text box is open
+    // Nothing changes while Sly is hurt or the binocucom screen is in use
     if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         idle = 0;
     }
     if (g_binocucomScreen.mode != 0) {
         idle = 0;
     }
-    // L2 and R2 step to the next usable power-up
+    // L2 and R2 step to the next usable power-up; clearing lastPowerUp first always shows its label
     if (idle && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
         s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
         g_saveData->lastPowerUp = POWER_UP_NONE;
@@ -202,29 +205,30 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
-    // A press in the air slows the game until Sly is out of the air; on the ground, holding
-    // Triangle slows it only with the perpetual slow reward
+    // A press in the air slows the game until Sly lands (SetPlayerState) or jumps again without
+    // Triangle held (ControlPlayer); on the ground, holding Triangle slows it only with the
+    // Perpetual Slow Motion page, and with it the slow lasts past the landing while Triangle is held
     case POWER_UP_SLOW:
         // Not while a menu or a scene has the pad
         if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_CONTROLS_ONLY)) {
-            self->slowDownHeld = 0;
+            self->slowMotionOn = 0;
         } else if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
-            self->slowDownHeld = 0;
+            self->slowMotionOn = 0;
         } else if (self->state == PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                self->slowDownHeld = 1;
+                self->slowMotionOn = 1;
             }
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
-                self->slowDownHeld = 1;
+                self->slowMotionOn = 1;
             } else {
-                self->slowDownHeld = 0;
+                self->slowMotionOn = 0;
             }
         } else {
-            self->slowDownHeld = 0;
+            self->slowMotionOn = 0;
         }
-        if (self->slowDownHeld != 0) {
+        if (self->slowMotionOn != 0) {
             g_stepScale = g_slowTimeScale[0];
         } else {
             g_stepScale = 1.0f;
@@ -313,8 +317,11 @@ s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
 
 // Turns the stun on (active nonzero) or off, once per change: the state animation of every agent
 // in the world (attached or not, up to STUN_AGENT_LIMIT) stops where it is, or runs on again, and
-// the time is stamped. While it is on, guards keep their state (SettleAgentState) [inference: the
-// Stun page freezing them]; UpdatePowerUps turns it off after 3 seconds.
+// the time is stamped. While it is on, guards keep their state (SettleAgentState) and their
+// facing (IsAgentFacingBlocked), and Muggshot, while chasing, neither aims nor fires [inference:
+// the Stun page freezing them]. The script built-in SetScriptStunActive turns it on (the stun
+// clip's script, stunAnim [inference]); UpdatePowerUps turns it off after 3 seconds, SelectPowerUp
+// at once.
 void SetStunActive(Player* self, s32 active)
 {
     void* agents[STUN_AGENT_LIMIT];
@@ -333,59 +340,60 @@ void SetStunActive(Player* self, s32 active)
     self->stunTime = g_gameClock.time;
 }
 
-// Slot 16 of the counted collider: starts the placed object, resolves its link and takes it out of
-// its parent's list (slot 3).
-void StartCountedCollider(CountedCollider* self)
+// Slot 16 of the decoy: starts the placed object, resolves its link (spentListener) and takes it
+// out of its parent's list (slot 3): it waits out of the world until the decoy clip sets it out.
+void StartDecoy(Decoy* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_countedColliderLinkIds);
+    ResolveObjectLinks(self, 1, (ObjectLink*)g_decoyLinkIds);
     self->desc->removeFromParent(self);
 }
 
-// Counts a touch: unless forced it sends message 0x17 and counts one off, returning while touches
-// are left; otherwise it notifies its target, plays sound 0x67, raises script event 2 and takes the
-// object out of its parent's list (slot 3).
-void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
+// The decoy takes a hit: unless forced it sends notice OBJECT_NOTIFY_HIT and counts one off,
+// returning while hits are left; spent or forced (Sly's own hit, a new decoy, another power-up,
+// Sly too far away) it tells spentListener, plays its sound, raises script event 2 and takes the
+// decoy out of the world (slot 3).
+void TakeDecoyHit(Decoy* self, void* hitter, s32 forced)
 {
     if (forced == 0) {
         HitNotice notice;
-        notice.source = (PlacedObject*)toucher;
+        notice.source = (PlacedObject*)hitter;
         notice.receiver = self;
         self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
-        self->touchesLeft = self->touchesLeft - 1;
-        if (self->touchesLeft > 0) {
+        self->hitsLeft = self->hitsLeft - 1;
+        if (self->hitsLeft > 0) {
             return;
         }
     }
-    SendEmptyMessage(self->target);
-    StartSoundEffect(COUNTED_SOUND_SPENT, 0, 0, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    SendEmptyMessage(self->spentListener);
+    StartSoundEffect(DECOY_SOUND_SPENT, 0, 0, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     self->desc->removeFromParent(self);
 }
 
-// Per-frame update of a counted collider: updates it as a collider, then counts a touch by the
-// player when the player is more than 2000 units away, or by the first object in its contacts when
-// it has no parent, and frees the contact chain.
-void UpdateCountedCollider(CountedCollider* self, f32 dt)
+// Per-frame update of the decoy: updates it as a collider, then takes it down at once when the
+// player is more than DECOY_RELEASE_DISTANCE away, or, once set out (no parent), counts a hit from
+// the first object in its contacts (a guard or Sly bumping it), and frees the contact chain.
+void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (g_player != 0 && COUNTED_RELEASE_DISTANCE < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
-        TakeCountedColliderTouch(self, g_player, 1);
+    if (g_player != 0 && DECOY_RELEASE_DISTANCE < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
+        TakeDecoyHit(self, g_player, 1);
     } else if (self->parent == 0) {
         BodyContact* contact = self->contacts;
         if (contact != 0) {
             // The contact's other end
             s32 other = self->root == contact->end[0].body;
-            TakeCountedColliderTouch(self, contact->end[other].part, 0);
+            TakeDecoyHit(self, contact->end[other].part, 0);
         }
     }
     FreePooledContactChain(self->world, self->contacts);
     self->contacts = 0;
 }
 
-// Slot 28 of the counted collider: steps the collider and, without a parent, steers it toward its
-// upright rotation.
-void StepCountedCollider(CountedCollider* self, f32 dt)
+// Slot 28 of the decoy: steps the collider and, once set out (no parent), steers it back toward
+// upright, so the cutout stands up again after a knock.
+void StepDecoy(Decoy* self, f32 dt)
 {
     StepCollider(self, dt);
     if (self->parent == 0) {
@@ -395,17 +403,17 @@ void StepCountedCollider(CountedCollider* self, f32 dt)
     }
 }
 
-// Slot 63 (collectContacts) of the counted collider: sorts its body's contacts by the other part's
+// Slot 63 (collectContacts) of the decoy: sorts its body's contacts by the other part's
 // mode into its contact chain (ExtractContactsByPartMode).
-void CollectCountedColliderContacts(CountedCollider* self)
+void CollectDecoyContacts(Decoy* self)
 {
     ExtractContactsByPartMode(self, &self->contacts);
 }
 
-// Slot 45 of the counted collider: handles the object event and, when it does damage
-// (OBJECT_EVENT_FLAG_DAMAGE), takes a touch from its source (forced when the source's root is the
-// player) and frees its contact chain.
-s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev)
+// Slot 45 of the decoy: handles the object event and, when it does damage
+// (OBJECT_EVENT_FLAG_DAMAGE), takes a hit from its source (forced, so the decoy goes at once, when
+// the source's root is the player) and frees its contact chain.
+s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
@@ -417,7 +425,7 @@ s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev)
         } else {
             root = ((PlacedObject*)source->parent)->root;
         }
-        TakeCountedColliderTouch(self, ev->source, root == g_player);
+        TakeDecoyHit(self, ev->source, root == g_player);
         FreePooledContactChain(self->world, self->contacts);
         self->contacts = 0;
     }
@@ -428,9 +436,9 @@ struct FrameDescHolder;
 struct FrameSourceDesc { u8 pad00[0x1C]; void (*getFrame)(FrameDescHolder* self, Mat3* out); };
 struct FrameDescHolder { FrameSourceDesc* desc; };
 
-// Slot 19 of the counted collider: with a matrix attachment, rotates the attached frame by its own
+// Slot 19 of the decoy: with a matrix attachment, rotates the attached frame by its own
 // and transforms its mesh into world space; without one, the plain collider frame.
-void ComputeCountedColliderWorldFrame(CountedCollider* self)
+void ComputeDecoyWorldFrame(Decoy* self)
 {
     if (self->matrixAttachment != 0) {
         Mat3 world;
@@ -458,9 +466,9 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
     }
 }
 
-// Slot 13 of the counted collider: placed object handling, and on kind 10 it records a contact with
+// Slot 13 of the decoy: placed object handling, and on kind 10 it records a contact with
 // the message's object in its contact chain.
-void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg)
+void HandleDecoyNotification(Decoy* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {

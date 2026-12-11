@@ -2786,7 +2786,7 @@ one register each (95.5%).
 Wave 14 (2026-11-10). None needed a new mechanism; each was a lever above applied where the
 near miss's notes had stopped.
 
-- **func_001D6DD8 (StepStandIn): the quadword product as an inline.** Written with the four
+- **func_001D6DD8 (StepExplosiveHat): the quadword product as an inline.** Written with the four
   helper calls (StoreFloatAsQuadword, CopyQuadword, ScaleQuadword, StoreQuadword) at the call
   site, `&q50` and `&q60` were call arguments, so CSE and PRE made each one pseudo that lived
   across the helpers in s2 and s4 (20 bytes longer). Retail forms both again with `addiu` at

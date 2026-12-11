@@ -187,8 +187,8 @@ D_0021B4D8	g_childGroupObjectClass	class descriptor of ChildGroupObject (class_d
 D_0021B608	g_entryQueueClass	class descriptor of EntryQueue (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EntryQueue methods and its parent chain is read from the descriptor)
 D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Player methods and its parent chain is read from the descriptor)
 D_0021B7F8	g_targetFindingPointClass	class descriptor of TargetFindingPoint, class 0x80 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to TargetFindingPoint methods and its parent chain is read from the descriptor)
-D_0021B878	g_standInClass	class descriptor of StandIn (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StandIn methods and its parent chain is read from the descriptor)
-D_0021B9A8	g_countedColliderClass	class descriptor of CountedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CountedCollider methods and its parent chain is read from the descriptor)
+D_0021B878	g_explosiveHatClass	class descriptor of ExplosiveHat, the Mine power-up's hat (Player::mine, link 0x192; class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ExplosiveHat methods and its parent chain is read from the descriptor)
+D_0021B9A8	g_decoyClass	class descriptor of Decoy, the Decoy power-up's cutout (Player::decoy, link 0x151; class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Decoy methods and its parent chain is read from the descriptor)
 D_0021BAD8	g_guardSquadClass	class descriptor of GuardSquad (include/guard_squad.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021BB58	g_agentClass	class descriptor of Agent (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Agent methods and its parent chain is read from the descriptor)
 D_0021BCF8	g_coneAgentClass	class descriptor of ConeGuard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ConeGuard methods and its parent chain is read from the descriptor)
@@ -346,7 +346,7 @@ D_00234500	g_childGroupObjectProperties	the 169 (property id, descriptor) pairs 
 D_00234A48	g_contactListObjectProperties	the 175 (property id, descriptor) pairs of class g_contactListObjectClass in g_classPropertyLists[60]; ObjectProperties indexes that registry by the object's class id
 D_00234FC0	g_contactListObjectWithoutGravityProperties	the 178 (property id, descriptor) pairs of class g_contactListObjectWithoutGravityClass in g_classPropertyLists[61]; ObjectProperties indexes that registry by the object's class id
 D_00235550	g_timedContactListObjectProperties	the 179 (property id, descriptor) pairs of class g_timedContactListObjectClass in g_classPropertyLists[62]; ObjectProperties indexes that registry by the object's class id
-D_00235AE8	g_standInProperties	the 169 (property id, descriptor) pairs of class g_standInClass in g_classPropertyLists[63]; ObjectProperties indexes that registry by the object's class id
+D_00235AE8	g_explosiveHatProperties	the 169 (property id, descriptor) pairs of class g_explosiveHatClass in g_classPropertyLists[63]; ObjectProperties indexes that registry by the object's class id
 D_00236030	g_objectCyclerProperties	the 167 (property id, descriptor) pairs of class g_objectCyclerClass in g_classPropertyLists[64]; ObjectProperties indexes that registry by the object's class id
 D_00236568	g_objectGathererProperties	the 160 (property id, descriptor) pairs of class g_objectGathererClass in g_classPropertyLists[65]; ObjectProperties indexes that registry by the object's class id
 D_00236A68	g_pairedObjectProperties	the 150 (property id, descriptor) pairs of class g_pairedObjectClass in g_classPropertyLists[66]; ObjectProperties indexes that registry by the object's class id
@@ -359,7 +359,7 @@ D_002386E8	g_tikiTorchProperties	the 149 (property id, descriptor) pairs of clas
 D_00238B90	g_boxColliderProperties	the 152 (property id, descriptor) pairs of class g_boxColliderClass in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
 D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
 D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of class g_clockwerkHeadClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
-D_002399D8	g_countedColliderProperties	the 152 (property id, descriptor) pairs of class g_countedColliderClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
+D_002399D8	g_decoyProperties	the 152 (property id, descriptor) pairs of class g_decoyClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
 D_00239E98	g_worldListedObjectProperties	the 127 (property id, descriptor) pairs of class g_worldListedObjectClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
 D_0023A290	g_lookupObjectProperties	the 133 (property id, descriptor) pairs of class g_lookupObjectClass in g_classPropertyLists[78]; ObjectProperties indexes that registry by the object's class id
 D_0023AAB0	g_effectSpawnerProperties	the 200 (property id, descriptor) pairs of class g_effectSpawnerClass in g_classPropertyLists[80]; ObjectProperties indexes that registry by the object's class id
@@ -506,7 +506,7 @@ D_00248FA0	g_appendScriptMzRubyTimelineNoteArgKinds	argument-kind list the scrip
 D_00248FB0	g_appendScriptMzRubyTimelineScriptEventArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineScriptEvent hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FC0	g_appendScriptMzRubyTimelineResponseStartArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineResponseStart hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptMzRubyTimelineResponseEnd, AppendScriptMzRubyTimelineCallStart, AppendScriptMzRubyTimelineCallEnd
 D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossValues hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248FD8	g_takeScriptCountedColliderTouchArgKinds	argument-kind list the script host function TakeScriptCountedColliderTouch hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248FD8	g_takeScriptDecoyHitArgKinds	argument-kind list the script host function TakeScriptDecoyHit hands to StoreScriptArguments (object_host_functions.cpp)
 D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (func_001E1F10) when binding an RPC client fails
 D_00249450	g_sndSourceName	the file name "989snd.c" the IOP commands pass to g_rpcBindErrorFormat in their RPC error messages
 D_00249460	g_rpcNotBusyMessage	error text IsIopReplyReady prints when the RPC is not busy but no reply has come from the IOP
@@ -776,7 +776,7 @@ D_00261410	g_flaggedObjectLinks	one-entry link table func_00141210 (FlaggedObjec
 D_00261420	g_flagTable	the table TakeFlagTableIndex hands bit indices out of (counter at +4) and TestFlagTableBit / func_00141040 read and set (bitmap at +0xC); class set-up code takes its indices from it
 D_00261630	g_flagTableSaved	the second label of the flag table g_flagTable, from its +0x210: the snapshot SaveFlagTableSnapshot keeps (+0x220) and its saved fade words
 D_00261850	g_timeScale	set by func_00142ED0 (which also turns the clock's running flag on when it is positive) and multiplied into the step in func_00142F10
-D_00261854	g_stepScale	second factor of the step in func_00142F10; reset to 1.0 on level reset and set from a clamped quadratic of a ratio in hit_count_collider.cpp
+D_00261854	g_stepScale	second factor of the game step in AdvanceGameClock (func_00142F10): the power-ups' game speed (UpdatePowerUps: g_slowTimeScale, g_fastTimeScale; SelectPowerUp resets it to 1.0), reset to 1.0 on level reset and set from a clamped quadratic of a ratio in hit_count_collider.cpp
 D_00261858	g_gameClock	the GameClock struct func_00142F10 advances each frame and the readers take time, dt and elapsed from
 D_0026185C	g_gameTime	the game clock's time field (D_00261858+4): func_00142F10 adds the step to it; readers compare it with stored times
 D_00261860	g_frameDt	the game clock's dt field (D_00261858+8): the per-frame step that timers subtract and ramps use
@@ -1027,7 +1027,7 @@ D_002637BC	g_hurtContactLimitRate	2.0: ClampPlayerContactLimit in PLAYER_STATE_H
 D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLAYER_STATE_HURT, flag 0x10 without 1, lowers the contact limit to -mass * gravity.z * [0]
 D_002637CC	g_keyEffectScale	[inference] 0.876: HandlePlayerNotification message 0x13E starts an effect 0x1A per found key (keysFound) at the trail source with it as the scale argument of m00; message 0x140 starts the effects back from the key holders with 1 / it
 D_002637D0	g_spinTargetRateDefault	50: spinTargetRate as a float in the 0x13C case when subState is not 8
-D_002637D4	g_spinTargetRateSubState8	100: spinTargetRate as a float in the 0x13C case when subState is 8
+D_002637D4	g_diveCollectionSpinRate	100: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (PLAYER_MARKER_SPIN_START) in PLAYER_SUBSTATE_DIVE_COLLECTION, as a float; g_spinTargetRateDefault otherwise
 D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformPointAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
 D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
 D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalized, times it, times the pull factor g of g_followPullCurve
@@ -1060,7 +1060,7 @@ D_002638F0	g_heightApproachRamp	RampProfile for ApproachValueWithRamp following 
 D_00263900	g_forceApproachRamp	RampProfile for ApproachValueWithRamp of the force stored at 0x300 of f2678 (player.cpp 2365)
 D_00263910	g_playerCallbackWindow	0.15: ControlPlayer runs the player's callback while g_gameTime is within it of f2734
 D_00263918	g_positionApproachRamp	RampProfile for ApproachPointWithRamp moving v24D0 to the origin (player.cpp 3036)
-D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it for the branch of state code at player.cpp 3088
+D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it before UpdatePlayer ends a roll in PLAYER_SUBSTATE_ROLL_END (with g_rollEndSpinThreshold)
 D_00263928	g_rollEndSpinThreshold	[inference] {8, 0}: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of angularVelocity (the spin the roll start sets through slot m21) is under [0]
 D_00263930	g_stateFallbackChain	16-entry table of states: ChoosePlayerState walks it from state 0x24 on to fall back when a node is missing
 D_00263970	g_hurtChainGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and secondChain to it
@@ -1661,7 +1661,7 @@ D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): Selec
 D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to ApproachValueWithRamp to ease the Fast power-up's speed-up (Player::speedUpAmount) back to 0
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
-D_00274F90	g_countedColliderLinkIds	the zero-ended id list StartCountedCollider resolves its links from
+D_00274F90	g_decoyLinkIds	the zero-ended id list StartDecoy resolves its links from
 D_00274FA0	g_playerBlendDeltaIdsA	id pair given to ComputeWrappedDeltas for the 0x30 field of the six blend items (player_request.cpp 99)
 D_00274FA8	g_playerBlendDeltaIdsB	id pair given to ComputeWrappedDeltas for the 0x40 field of the six blend items (100)
 D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's pairCounts to BuildCombinedBlendAnimation
@@ -1684,12 +1684,12 @@ D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to
 D_0027516C	g_groundProbeLift	50.0 added to the player's z before probing the ground object (NotifyPlayerGroundObject) and as the start of the contact ramp on the attached set (case 0x27/0x2F of the contact handler)
 D_00275170	g_attachedContactDamping	-10.0 as first element is the scalar the contact handler multiplies the relative velocity of the player and the attached set's point by to get the force (AddColliderForce); second element 0 unread
 D_00275178	g_attachedContactRamp	ramp profile (250, 0, 1, 4500) handed to ApproachValueClampingVelocity in the contact handler that keeps the player on the attached set
-D_00275188	g_standInSpinRate	StepStandIn scales the stand-in's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation
-D_0027518C	g_standInPushSpeed	StepStandIn scales the stand-in's rot.r[0] by this 50.0 for the push target of SteerColliderTowardPosition
-D_00275190	g_standInRotationPull	vector (0, 45, 0, 0) StepStandIn scales by the age curve for the pull argument of SteerColliderTowardRotation
-D_002751A0	g_standInRotationTurn	vector (0, 2.5, 0, 0) StepStandIn scales by the age curve for the turn argument of SteerColliderTowardRotation
-D_002751B0	g_standInPositionTurn	vector (0, 7.5, 0, 0) StepStandIn scales by the age curve for the turn argument of SteerColliderTowardPosition
-D_002751C0	g_standInAgeCurve	quadratic curve (0, 4, 0) StepStandIn evaluates at the time since f690 and limits to g_unitRange; the result scales the three steering vectors
+D_00275188	g_explosiveHatSpinRate	StepExplosiveHat scales the explosive hat's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation
+D_0027518C	g_explosiveHatPushSpeed	StepExplosiveHat scales the explosive hat's rot.r[0] by this 50.0 for the push target of SteerColliderTowardPosition
+D_00275190	g_explosiveHatRotationPull	vector (0, 45, 0, 0) StepExplosiveHat scales by the age curve for the pull argument of SteerColliderTowardRotation
+D_002751A0	g_explosiveHatRotationTurn	vector (0, 2.5, 0, 0) StepExplosiveHat scales by the age curve for the turn argument of SteerColliderTowardRotation
+D_002751B0	g_explosiveHatPositionTurn	vector (0, 7.5, 0, 0) StepExplosiveHat scales by the age curve for the turn argument of SteerColliderTowardPosition
+D_002751C0	g_explosiveHatAgeCurve	quadratic curve (0, 4, 0) StepExplosiveHat evaluates at the time since f690 and limits to g_unitRange; the result scales the three steering vectors
 D_002751D0	g_pathLookAhead	850.0 added to the follower's progress f83C along its curve when AdvancePathFollowerAlongPath and ComputePathFollowerHeadingTarget sample the curve's position and tangent
 D_002751D4	g_pathFollowerTallyGoal	60: HandlePathFollowerNotification counts a tally caption only while both are under it, the world's state 1 ends the race (0x432 or 0x431) once one reaches it, and counter captions 28 and 29 show it as the "of" count
 D_002751D8	g_nitroBoostTime	1.25 seconds: how long a nitro's boost lasts; StepPathFollower and EmitPathFollowerWheelParticles divide the time since nitroTime by it
@@ -1850,7 +1850,7 @@ D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0
 D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target is below the value
 D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
-D_00275C40	g_zeroQuad	a 16-byte zero vector: StepStandIn uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
+D_00275C40	g_zeroQuad	a 16-byte zero vector: StepExplosiveHat uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initializers copy it into their q40 and q3D0 fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.
 D_00275C68	g_signedUnitRange	the ValueRange {-1, 1} after g_unitRange {0, 1}, defined in warp_menu.cpp; nothing reads it

@@ -1001,7 +1001,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
 }
 
 // Gather filter for the guard's sight lines: whether the collider counts as something that
-// blocks them: not a part left out of queries, not a root of kind 5 or 0x4C, and not a
+// blocks them: not a part left out of queries, not a root of kind 5 or 0x4C (the decoy), and not a
 // descendant of one of the agent's excluded objects.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 {
@@ -1011,7 +1011,7 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     if (IsObjectOfKind(ent->root, CLASS_SWITCHED_COLLIDER) != 0) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, CLASS_COUNTED_COLLIDER) != 0) {
+    if (IsObjectOfKind(ent->root, CLASS_DECOY) != 0) {
         return 0;
     }
     for (s32 i = 0; i < self->excludedCount; i++) {

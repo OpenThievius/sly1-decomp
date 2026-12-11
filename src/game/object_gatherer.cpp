@@ -587,15 +587,15 @@ void StartClueBottle(ClueBottle* self)
     }
 }
 
-// Slot 17 of the clue bottle: the object set's update, and with the reward at bit 0x20000 of
-// g_vaultRewardTable a bottle within g_clueBottleReachRadius of the pickup reach is collected
-// unless it is moving away from the reacher faster than 50.
+// Slot 17 of the clue bottle: the object set's update, and with VAULT_REWARD_CLUE_BOTTLE_MAGNET (a
+// reward no code gives) a bottle within g_clueBottleReachRadius of the pickup reach is collected
+// unless it is moving away from the reacher faster than 50, as Coin Magnet takes coins.
 void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
     Vec4 targetMotion;
     Vec4 bottleMotion;
     UpdateObjectSet(self, dt);
-    if ((GetUsableVaultRewards() & 0x20000) == 0) {
+    if ((GetUsableVaultRewards() & VAULT_REWARD_CLUE_BOTTLE_MAGNET) == 0) {
         return;
     }
     if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) != OBJECT_SET_ACTIVE) {

@@ -59,14 +59,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         idle = g_player->state != PLAYER_STATE_MINE;
         break;
     }
-    // Nothing changes while Sly is hurt or a text box is open
+    // Nothing changes while Sly is hurt or the binocucom screen is in use
     if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         idle = 0;
     }
     if (((PalBinocucomScreen*)&g_binocucomScreen)->mode != 0) {
         idle = 0;
     }
-    // L2 and R2 step to the next usable power-up
+    // L2 and R2 step to the next usable power-up; clearing lastPowerUp first always shows its label
     if (idle && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
         s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
         g_saveData->lastPowerUp = POWER_UP_NONE;
@@ -85,29 +85,30 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
-    // A press in the air slows the game until Sly is out of the air; on the ground, holding
-    // Triangle slows it only with the perpetual slow reward
+    // A press in the air slows the game until Sly lands (SetPlayerState) or jumps again without
+    // Triangle held (ControlPlayer); on the ground, holding Triangle slows it only with the
+    // Perpetual Slow Motion page, and with it the slow lasts past the landing while Triangle is held
     case POWER_UP_SLOW:
         // Not while a menu or a scene has the pad
         if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_CONTROLS_ONLY)) {
-            self->slowDownHeld = 0;
+            self->slowMotionOn = 0;
         } else if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
-            self->slowDownHeld = 0;
+            self->slowMotionOn = 0;
         } else if (self->state == PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                self->slowDownHeld = 1;
+                self->slowMotionOn = 1;
             }
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
-                self->slowDownHeld = 1;
+                self->slowMotionOn = 1;
             } else {
-                self->slowDownHeld = 0;
+                self->slowMotionOn = 0;
             }
         } else {
-            self->slowDownHeld = 0;
+            self->slowMotionOn = 0;
         }
-        if (self->slowDownHeld != 0) {
+        if (self->slowMotionOn != 0) {
             g_stepScale = g_slowTimeScale[0];
         } else {
             g_stepScale = 1.0f;

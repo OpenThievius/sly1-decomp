@@ -101,7 +101,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         case PLAYER_MARKER_SPIN_START:
             if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
-                self->spinTargetRate = (f32)g_spinTargetRateSubState8;
+                self->spinTargetRate = (f32)g_diveCollectionSpinRate;
             } else {
                 self->spinTargetRate = (f32)g_spinTargetRateDefault;
             }

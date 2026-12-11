@@ -20,7 +20,7 @@
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "active_set_solver.h"
-#include "counted_collider.h"
+#include "decoy.h"
 #include "fpu.h"
 #include "globals.h"
 #include "guard_squad.h"
@@ -2231,7 +2231,7 @@ void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
 }
 
 // The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
-// own target (or a parentless object of class 0x4C), adds the mesh contacts between each attached
+// own target (or a set-out decoy, a parentless object of class 0x4C), adds the mesh contacts between each attached
 // attack part and the other collider into attackContacts, which DeliverAgentAttackHits reads.
 void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts)
 {
@@ -2242,7 +2242,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
         if (other->parent != 0) {
             return;
         }
-        if (IsObjectOfKind(other, CLASS_COUNTED_COLLIDER) == 0) {
+        if (IsObjectOfKind(other, CLASS_DECOY) == 0) {
             return;
         }
     }

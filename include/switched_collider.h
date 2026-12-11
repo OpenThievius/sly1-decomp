@@ -52,8 +52,8 @@ struct AimBlendGrid;      // aim_blend_grid.h
 struct StateTrigger;      // state_trigger.h
 struct PlacedObject;
 struct ChainLink;        // class 0x5E (chain_link.h)
-struct StandIn;          // class 0x3F (child_group_object.h)
-struct CountedCollider;  // class 0x4C (counted_collider.h)
+struct ExplosiveHat;     // class 0x3F (child_group_object.h)
+struct Decoy;            // class 0x4C (decoy.h)
 struct OwnerSnapshotAttachment; // attachment.h
 struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)
 struct RingAnchor;       // a point a marker ring goes around (ring_params.h)
@@ -447,9 +447,9 @@ struct Player : TurningCollider {
     Collider* subStateNodes[0x15]; // 0x1418: those of state 4, by sub-state
     Collider* specialNode;  // 0x146C: the mesh of state 6's special cases
     u8 pad1470[0x1504 - 0x1470];
-    BaseObject* mineSwapFallback; // 0x1504: link 0x50; SwapInPlayerStandIn gives it to mine when none of mineSwapTargets is attached, and leaves it shown [inference]
-    BaseObject* mineSwapTargets[4]; // 0x1508: links 0x18E..0x191; SwapInPlayerStandIn gives mine the first attached one and hides it (slot 3) [inference]
-    StandIn* mine;          // 0x1518: link 0x192, the stand-in of the mine power-up: POWER_UP_MINE fades it out, Triangle detonates or drops it (player_mode.cpp)
+    BaseObject* hatDropMount; // 0x1504: link 0x50; DropPlayerExplosiveHat drops mine from its place when none of wornHats is attached, and leaves it shown [inference]
+    BaseObject* wornHats[4]; // 0x1508: links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (slot 3) [inference: the cap Sly takes off]
+    ExplosiveHat* mine;     // 0x1518: link 0x192, the Mine power-up's explosive hat: Triangle drops it (PLAYER_SUBSTATE_MINE_DROP) or, while it is out, sets it off (PLAYER_SUBSTATE_MINE_DETONATE); SelectPowerUp fades it out (player_mode.cpp)
     BodyContact* contactChainHead; // 0x151C: the contacts with hitting parts, gathered by ExtractContactsByPartMode
     TrailRing trail;        // 0x1520: the cane's trail (StartPlayer sets it up; BlendPlayerPose adds its points, DrawPlayer queues its ribbon)
     s32 trailEnabled;       // 0x21C0: set, the trail ribbon is drawn
@@ -626,13 +626,13 @@ struct Player : TurningCollider {
     s32 pressArmed;         // 0x2738: set, ControlPlayer runs the player's callback within g_playerCallbackWindow of it
     MeshMotion* savedHook;  // 0x273C: the hook (+0x3C8) put aside on entering state 13, given back on leaving it (SetPlayerState)
     EntryQueue* entryQueue; // 0x2740: the entry queue that drives it (BindEntryQueueToObject, UnbindEntryQueue)
-    s32 slowDownHeld;       // 0x2744: mode 2's slow-down held (UpdatePowerUps)
-    f32 speedUpAmount;      // 0x2748: mode 4's speed-up, 1 while held, eased back to 0 (UpdatePowerUps)
-    Animation* decoyAnim;   // 0x274C: link 0x153; SetPlayerState plays it in state DECOY
-    CountedCollider* decoy; // 0x2750: link 0x151, needed by POWER_UP_DECOY; state DECOY places it; agents chase it (SetAgentDecoyTarget); the player hands it contacts (PrunePlayerContacts)
+    s32 slowMotionOn;       // 0x2744: set while the Slow power-up holds the game at g_slowTimeScale (UpdatePowerUps); without Perpetual Slow Motion cleared on landing (SetPlayerState) and on a jump in the air with Triangle up (ControlPlayer)
+    f32 speedUpAmount;      // 0x2748: the Fast power-up's speed-up, 1 while Triangle is held, eased back to 0 (UpdatePowerUps)
+    Animation* decoyAnim;   // 0x274C: link 0x153; SetPlayerState plays it in state DECOY; it sets the decoy out [inference: its script]
+    Decoy* decoy;           // 0x2750: link 0x151, needed by POWER_UP_DECOY; entering state DECOY puts it under Sly, out of the world, for decoyAnim to set out [inference]; agents chase it (SetAgentDecoyTarget); the player hands it contacts (PrunePlayerContacts)
     Animation* stunAnim;    // 0x2754: link 0x154; SetPlayerState plays it in state STUN
-    f32 stunTime;           // 0x2758: when the stun was last turned on or off (SetStunActive)
-    s32 stunActive;         // 0x275C: set while the stun is on
+    f32 stunTime;           // 0x2758: when the stun was last turned on or off (SetStunActive); UpdatePowerUps ends the stun 3 seconds after it
+    s32 stunActive;         // 0x275C: set while the stun is on (SetStunActive): guards keep their state and facing
     Animation* mineDropAnim; // 0x2760: link 0x155; SetPlayerState plays it in MINE_DROP
     Animation* mineDetonateAnim; // 0x2764: link 0x156; SetPlayerState plays it in MINE_DETONATE
     s32 targetMemoCount;    // 0x2768: how many targetMemo entries are used (up to 0x20)

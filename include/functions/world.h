@@ -122,8 +122,8 @@ SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level);
 void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry);
 void SetWorldActiveFollower(World* self, void* follower);
 void NotifyWorldActiveFollower(World* self);
-void SetWorldFlagBit(World* self, s32 bit);
-void ClearWorldFlagBit(World* self, s32 bit);
+void AllowWorldVaultRewardBit(World* self, s32 bit);
+void DisallowWorldVaultRewardBit(World* self, s32 bit);
 void GetSavedLuckyCharms(void* unused, s32* out);
 void GetSavedLives(void* unused, s32* out);
 

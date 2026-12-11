@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-struct CountedCollider;
+struct Decoy;
 struct ObjectEvent;
 struct ObjectMessage;
 struct PadRecord;
@@ -16,13 +16,13 @@ void SelectPowerUp(s32 powerUp);
 void UpdatePowerUps(Player* self, PadRecord* pad);
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
 void SetStunActive(Player* self, s32 active);
-void StartCountedCollider(CountedCollider* self);
-void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced);
-void UpdateCountedCollider(CountedCollider* self, f32 dt);
-void StepCountedCollider(CountedCollider* self, f32 dt);
-void CollectCountedColliderContacts(CountedCollider* self);
-s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev);
-void ComputeCountedColliderWorldFrame(CountedCollider* self);
-void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
+void StartDecoy(Decoy* self);
+void TakeDecoyHit(Decoy* self, void* hitter, s32 forced);
+void UpdateDecoy(Decoy* self, f32 dt);
+void StepDecoy(Decoy* self, f32 dt);
+void CollectDecoyContacts(Decoy* self);
+s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev);
+void ComputeDecoyWorldFrame(Decoy* self);
+void HandleDecoyNotification(Decoy* self, s32 kind, ObjectMessage* msg);
 
 #endif
