@@ -14,8 +14,8 @@
   "complete_code_percent": 100.0,
   "complete_data": "431059",
   "complete_data_percent": 100.0,
-  "total_units": 214,
-  "complete_units": 214
+  "total_units": 222,
+  "complete_units": 222
  },
  "units": [
   {
@@ -26421,19 +26421,19 @@
    }
   },
   {
-   "name": "game/point_graph",
+   "name": "game/model_part_collider",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "10152",
-    "matched_code": "10152",
+    "total_code": "1392",
+    "matched_code": "1392",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 53,
-    "matched_functions": 53,
+    "total_functions": 2,
+    "matched_functions": 2,
     "matched_functions_percent": 100.0,
-    "complete_code": "10152",
+    "complete_code": "1392",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -26460,12 +26460,42 @@
       "virtual_address": "1636824",
       "demangled_name": "QueueModelPartDraws"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/model_part_collider.cpp"
+   }
+  },
+  {
+   "name": "game/seeking_agent",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "2248",
+    "matched_code": "2248",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 17,
+    "matched_functions": 17,
+    "matched_functions_percent": 100.0,
+    "complete_code": "2248",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_0018FEF8",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "1392",
+     "address": "0",
      "metadata": {
       "virtual_address": "1638136",
       "demangled_name": "InitSeekingAgent"
@@ -26475,7 +26505,7 @@
      "name": "func_0018FF28",
      "size": "136",
      "fuzzy_match_percent": 100.0,
-     "address": "1440",
+     "address": "48",
      "metadata": {
       "virtual_address": "1638184",
       "demangled_name": "StartSeekingAgent"
@@ -26485,7 +26515,7 @@
      "name": "func_0018FFB0",
      "size": "236",
      "fuzzy_match_percent": 100.0,
-     "address": "1576",
+     "address": "184",
      "metadata": {
       "virtual_address": "1638320",
       "demangled_name": "EnterSeekingAgentState"
@@ -26495,7 +26525,7 @@
      "name": "func_001900A0",
      "size": "132",
      "fuzzy_match_percent": 100.0,
-     "address": "1816",
+     "address": "424",
      "metadata": {
       "virtual_address": "1638560",
       "demangled_name": "LeaveSeekingAgentState"
@@ -26505,7 +26535,7 @@
      "name": "func_00190128",
      "size": "300",
      "fuzzy_match_percent": 100.0,
-     "address": "1952",
+     "address": "560",
      "metadata": {
       "virtual_address": "1638696",
       "demangled_name": "UpdateSeekingAgentGoal"
@@ -26515,7 +26545,7 @@
      "name": "func_00190258",
      "size": "404",
      "fuzzy_match_percent": 100.0,
-     "address": "2256",
+     "address": "864",
      "metadata": {
       "virtual_address": "1639000",
       "demangled_name": "UpdateSeekingAgentState"
@@ -26525,7 +26555,7 @@
      "name": "func_001903F0",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "2664",
+     "address": "1272",
      "metadata": {
       "virtual_address": "1639408",
       "demangled_name": "IsSeekingAgentImmuneToHit"
@@ -26535,7 +26565,7 @@
      "name": "func_00190450",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "2760",
+     "address": "1368",
      "metadata": {
       "virtual_address": "1639504",
       "demangled_name": "ApplyHitToSeekingAgent"
@@ -26545,7 +26575,7 @@
      "name": "func_001904E0",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "2904",
+     "address": "1512",
      "metadata": {
       "virtual_address": "1639648",
       "demangled_name": "HandleSeekingAgentObjectEvent"
@@ -26555,7 +26585,7 @@
      "name": "func_00190570",
      "size": "232",
      "fuzzy_match_percent": 100.0,
-     "address": "3048",
+     "address": "1656",
      "metadata": {
       "virtual_address": "1639792",
       "demangled_name": "HasAttachedSeekingTarget"
@@ -26565,7 +26595,7 @@
      "name": "func_00190658",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "3280",
+     "address": "1888",
      "metadata": {
       "virtual_address": "1640024",
       "demangled_name": "CanSeekingAgentAttackTarget"
@@ -26575,7 +26605,7 @@
      "name": "func_00190660",
      "size": "136",
      "fuzzy_match_percent": 100.0,
-     "address": "3288",
+     "address": "1896",
      "metadata": {
       "virtual_address": "1640032",
       "demangled_name": "AddSeekingAgentObject"
@@ -26585,7 +26615,7 @@
      "name": "func_001906E8",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "3424",
+     "address": "2032",
      "metadata": {
       "virtual_address": "1640168",
       "demangled_name": "SetSeekingAgentStateTarget"
@@ -26595,7 +26625,7 @@
      "name": "func_001906F0",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "3432",
+     "address": "2040",
      "metadata": {
       "virtual_address": "1640176",
       "demangled_name": "SetSeekingAgentTarget"
@@ -26605,7 +26635,7 @@
      "name": "func_001906F8",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "3440",
+     "address": "2048",
      "metadata": {
       "virtual_address": "1640184",
       "demangled_name": "StartSeekingAgentEffect"
@@ -26615,7 +26645,7 @@
      "name": "func_00190740",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "3512",
+     "address": "2120",
      "metadata": {
       "virtual_address": "1640256",
       "demangled_name": "GetSeekingAgentStateKind"
@@ -26625,17 +26655,47 @@
      "name": "func_00190770",
      "size": "112",
      "fuzzy_match_percent": 100.0,
-     "address": "3560",
+     "address": "2168",
      "metadata": {
       "virtual_address": "1640304",
       "demangled_name": "HandleSeekingAgentNotification"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/seeking_agent.cpp"
+   }
+  },
+  {
+   "name": "game/point_graph",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "5804",
+    "matched_code": "5804",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 21,
+    "matched_functions": 21,
+    "matched_functions_percent": 100.0,
+    "complete_code": "5804",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001907E0",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "3672",
+     "address": "0",
      "metadata": {
       "virtual_address": "1640416",
       "demangled_name": "GetNeighborFace"
@@ -26645,7 +26705,7 @@
      "name": "func_001907F0",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "3688",
+     "address": "16",
      "metadata": {
       "virtual_address": "1640432",
       "demangled_name": "GetNeighborTriangle"
@@ -26655,7 +26715,7 @@
      "name": "func_00190810",
      "size": "176",
      "fuzzy_match_percent": 100.0,
-     "address": "3720",
+     "address": "48",
      "metadata": {
       "virtual_address": "1640464",
       "demangled_name": "FindPointGraphTriangle"
@@ -26665,7 +26725,7 @@
      "name": "func_001908C0",
      "size": "236",
      "fuzzy_match_percent": 100.0,
-     "address": "3896",
+     "address": "224",
      "metadata": {
       "virtual_address": "1640640",
       "demangled_name": "FindPointGraphTriangleWithin"
@@ -26675,7 +26735,7 @@
      "name": "func_001909B0",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "4136",
+     "address": "464",
      "metadata": {
       "virtual_address": "1640880",
       "demangled_name": "ClassifyAgainstUnitRange"
@@ -26685,7 +26745,7 @@
      "name": "func_001909F0",
      "size": "1084",
      "fuzzy_match_percent": 100.0,
-     "address": "4200",
+     "address": "528",
      "metadata": {
       "virtual_address": "1640944",
       "demangled_name": "CollectSegmentSpansInPlaneTree"
@@ -26695,7 +26755,7 @@
      "name": "func_00190E30",
      "size": "116",
      "fuzzy_match_percent": 100.0,
-     "address": "5288",
+     "address": "1616",
      "metadata": {
       "virtual_address": "1642032",
       "demangled_name": "IsPointPathShortcutBlocked"
@@ -26705,7 +26765,7 @@
      "name": "func_00190EA8",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "5408",
+     "address": "1736",
      "metadata": {
       "virtual_address": "1642152",
       "demangled_name": "GetPointGraphItemIndex"
@@ -26715,7 +26775,7 @@
      "name": "func_00190EB8",
      "size": "624",
      "fuzzy_match_percent": 100.0,
-     "address": "5424",
+     "address": "1752",
      "metadata": {
       "virtual_address": "1642168",
       "demangled_name": "SearchPointGraph"
@@ -26725,7 +26785,7 @@
      "name": "func_00191128",
      "size": "360",
      "fuzzy_match_percent": 100.0,
-     "address": "6048",
+     "address": "2376",
      "metadata": {
       "virtual_address": "1642792",
       "demangled_name": "SimplifyPointPath"
@@ -26735,7 +26795,7 @@
      "name": "func_00191290",
      "size": "732",
      "fuzzy_match_percent": 100.0,
-     "address": "6408",
+     "address": "2736",
      "metadata": {
       "virtual_address": "1643152",
       "demangled_name": "FindPointGraphPath"
@@ -26745,7 +26805,7 @@
      "name": "func_00191570",
      "size": "348",
      "fuzzy_match_percent": 100.0,
-     "address": "7144",
+     "address": "3472",
      "metadata": {
       "virtual_address": "1643888",
       "demangled_name": "SnapPointToPointGraph"
@@ -26755,7 +26815,7 @@
      "name": "func_001916D0",
      "size": "808",
      "fuzzy_match_percent": 100.0,
-     "address": "7496",
+     "address": "3824",
      "metadata": {
       "virtual_address": "1644240",
       "demangled_name": "LoadPointGraph"
@@ -26765,7 +26825,7 @@
      "name": "func_001919F8",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "8304",
+     "address": "4632",
      "metadata": {
       "virtual_address": "1645048",
       "demangled_name": "MeasurePointGraphEdges"
@@ -26775,7 +26835,7 @@
      "name": "func_00191A68",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "8416",
+     "address": "4744",
      "metadata": {
       "virtual_address": "1645160",
       "demangled_name": "FindOwnerGraphPath"
@@ -26785,7 +26845,7 @@
      "name": "func_00191A88",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "8448",
+     "address": "4776",
      "metadata": {
       "virtual_address": "1645192",
       "demangled_name": "SnapPointToOwnerGraph"
@@ -26795,7 +26855,7 @@
      "name": "func_00191AA8",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "8480",
+     "address": "4808",
      "metadata": {
       "virtual_address": "1645224",
       "demangled_name": "TestOwnerGraphSpan"
@@ -26805,7 +26865,7 @@
      "name": "func_00191AC8",
      "size": "428",
      "fuzzy_match_percent": 100.0,
-     "address": "8512",
+     "address": "4840",
      "metadata": {
       "virtual_address": "1645256",
       "demangled_name": "FitStepToPointGraph"
@@ -26815,7 +26875,7 @@
      "name": "func_00191C78",
      "size": "500",
      "fuzzy_match_percent": 100.0,
-     "address": "8944",
+     "address": "5272",
      "metadata": {
       "virtual_address": "1645688",
       "demangled_name": "PickRandomPointOnPointGraph"
@@ -26825,7 +26885,7 @@
      "name": "func_00191E70",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "9448",
+     "address": "5776",
      "metadata": {
       "virtual_address": "1646192",
       "demangled_name": "SetScreenOwner"
@@ -26835,17 +26895,47 @@
      "name": "func_00191EB0",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "9512",
+     "address": "5840",
      "metadata": {
       "virtual_address": "1646256",
       "demangled_name": "ClearScreenOwner"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/point_graph.cpp"
+   }
+  },
+  {
+   "name": "game/target_vector",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "708",
+    "matched_code": "708",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 13,
+    "matched_functions": 13,
+    "matched_functions_percent": 100.0,
+    "complete_code": "708",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00191EC0",
      "size": "36",
      "fuzzy_match_percent": 100.0,
-     "address": "9528",
+     "address": "0",
      "metadata": {
       "virtual_address": "1646272",
       "demangled_name": "SetTargetVectorListLinkOffset"
@@ -26855,7 +26945,7 @@
      "name": "func_00191EE8",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "9568",
+     "address": "40",
      "metadata": {
       "virtual_address": "1646312",
       "demangled_name": "ClearTargetVectorList"
@@ -26865,7 +26955,7 @@
      "name": "func_00191F08",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "9600",
+     "address": "72",
      "metadata": {
       "virtual_address": "1646344",
       "demangled_name": "InitTargetVector"
@@ -26875,7 +26965,7 @@
      "name": "func_00191F68",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "9696",
+     "address": "168",
      "metadata": {
       "virtual_address": "1646440",
       "demangled_name": "RegisterTargetVector"
@@ -26885,7 +26975,7 @@
      "name": "func_00191FA0",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "9752",
+     "address": "224",
      "metadata": {
       "virtual_address": "1646496",
       "demangled_name": "UnregisterTargetVector"
@@ -26895,7 +26985,7 @@
      "name": "func_00191FD8",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "9808",
+     "address": "280",
      "metadata": {
       "virtual_address": "1646552",
       "demangled_name": "StartTargetVector"
@@ -26905,7 +26995,7 @@
      "name": "func_00192020",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "9880",
+     "address": "352",
      "metadata": {
       "virtual_address": "1646624",
       "demangled_name": "CopyTargetVector"
@@ -26915,7 +27005,7 @@
      "name": "func_00192068",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "9952",
+     "address": "424",
      "metadata": {
       "virtual_address": "1646696",
       "demangled_name": "LoadPointObject"
@@ -26925,7 +27015,7 @@
      "name": "func_001920B0",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "10024",
+     "address": "496",
      "metadata": {
       "virtual_address": "1646768",
       "demangled_name": "ConvertPositionToWorld"
@@ -26935,7 +27025,7 @@
      "name": "func_001920E0",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "10072",
+     "address": "544",
      "metadata": {
       "virtual_address": "1646816",
       "demangled_name": "ReparentPointObject"
@@ -26945,7 +27035,7 @@
      "name": "func_00192128",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "10144",
+     "address": "616",
      "metadata": {
       "virtual_address": "1646888",
       "demangled_name": "ConvertPointObjectPosition"
@@ -26955,7 +27045,7 @@
      "name": "func_00192150",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "10184",
+     "address": "656",
      "metadata": {
       "virtual_address": "1646928",
       "demangled_name": "LoadTextPointObject"
@@ -26965,7 +27055,7 @@
      "name": "func_00192190",
      "size": "20",
      "fuzzy_match_percent": 100.0,
-     "address": "10248",
+     "address": "720",
      "metadata": {
       "virtual_address": "1646992",
       "demangled_name": "ResetTextPointToHalf"
@@ -26977,7 +27067,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/point_graph.cpp"
+    "source_path": "src/game/target_vector.cpp"
    }
   },
   {
@@ -33746,16 +33836,16 @@
    "name": "game/state_walker",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "9036",
-    "matched_code": "9036",
+    "total_code": "6356",
+    "matched_code": "6356",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 53,
-    "matched_functions": 53,
+    "total_functions": 39,
+    "matched_functions": 39,
     "matched_functions_percent": 100.0,
-    "complete_code": "9036",
+    "complete_code": "6356",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -34149,12 +34239,42 @@
       "virtual_address": "1797672",
       "demangled_name": "NotifyStateWalkerChange"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/state_walker.cpp"
+   }
+  },
+  {
+   "name": "game/flashlight_guard",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "2680",
+    "matched_code": "2680",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 14,
+    "matched_functions": 14,
+    "matched_functions_percent": 100.0,
+    "complete_code": "2680",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001B6EC8",
      "size": "132",
      "fuzzy_match_percent": 100.0,
-     "address": "6464",
+     "address": "0",
      "metadata": {
       "virtual_address": "1797832",
       "demangled_name": "InitFlashlightGuard"
@@ -34164,7 +34284,7 @@
      "name": "func_001B6F50",
      "size": "348",
      "fuzzy_match_percent": 100.0,
-     "address": "6600",
+     "address": "136",
      "metadata": {
       "virtual_address": "1797968",
       "demangled_name": "ResolveFlashlightGuardObjects"
@@ -34174,7 +34294,7 @@
      "name": "func_001B70B0",
      "size": "76",
      "fuzzy_match_percent": 100.0,
-     "address": "6952",
+     "address": "488",
      "metadata": {
       "virtual_address": "1798320",
       "demangled_name": "SetFlashlightGuardLookId"
@@ -34184,7 +34304,7 @@
      "name": "func_001B7100",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "7032",
+     "address": "568",
      "metadata": {
       "virtual_address": "1798400",
       "demangled_name": "AddFlashlightGuardExcludedId"
@@ -34194,7 +34314,7 @@
      "name": "func_001B7128",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "7072",
+     "address": "608",
      "metadata": {
       "virtual_address": "1798440",
       "demangled_name": "StartFlashlightGuard"
@@ -34204,7 +34324,7 @@
      "name": "func_001B71C8",
      "size": "180",
      "fuzzy_match_percent": 100.0,
-     "address": "7232",
+     "address": "768",
      "metadata": {
       "virtual_address": "1798600",
       "demangled_name": "IsFlashlightSightBlocker"
@@ -34214,7 +34334,7 @@
      "name": "func_001B7280",
      "size": "904",
      "fuzzy_match_percent": 100.0,
-     "address": "7416",
+     "address": "952",
      "metadata": {
       "virtual_address": "1798784",
       "demangled_name": "CanFlashlightGuardSeeTarget"
@@ -34224,7 +34344,7 @@
      "name": "func_001B7608",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "8320",
+     "address": "1856",
      "metadata": {
       "virtual_address": "1799688",
       "demangled_name": "UpdateFlashlightGuard"
@@ -34234,7 +34354,7 @@
      "name": "func_001B7638",
      "size": "344",
      "fuzzy_match_percent": 100.0,
-     "address": "8368",
+     "address": "1904",
      "metadata": {
       "virtual_address": "1799736",
       "demangled_name": "AimFlashlightBeam"
@@ -34244,7 +34364,7 @@
      "name": "func_001B7790",
      "size": "132",
      "fuzzy_match_percent": 100.0,
-     "address": "8712",
+     "address": "2248",
      "metadata": {
       "virtual_address": "1800080",
       "demangled_name": "EnterFlashlightGuardState"
@@ -34254,7 +34374,7 @@
      "name": "func_001B7818",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "8848",
+     "address": "2384",
      "metadata": {
       "virtual_address": "1800216",
       "demangled_name": "CanFlashlightGuardAttackTarget"
@@ -34264,7 +34384,7 @@
      "name": "func_001B7860",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "8920",
+     "address": "2456",
      "metadata": {
       "virtual_address": "1800288",
       "demangled_name": "AnswerFlashlightGuardSearchPoll"
@@ -34274,7 +34394,7 @@
      "name": "func_001B78C0",
      "size": "96",
      "fuzzy_match_percent": 100.0,
-     "address": "9016",
+     "address": "2552",
      "metadata": {
       "virtual_address": "1800384",
       "demangled_name": "HandleFlashlightGuardNotification"
@@ -34284,7 +34404,7 @@
      "name": "func_001B7920",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "9112",
+     "address": "2648",
      "metadata": {
       "virtual_address": "1800480",
       "demangled_name": "SetFlashlightGuardFrozen"
@@ -34296,7 +34416,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/state_walker.cpp"
+    "source_path": "src/game/flashlight_guard.cpp"
    }
   },
   {
@@ -37215,16 +37335,16 @@
    "name": "game/agent",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "21520",
-    "matched_code": "21520",
+    "total_code": "17892",
+    "matched_code": "17892",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 92,
-    "matched_functions": 92,
+    "total_functions": 73,
+    "matched_functions": 73,
     "matched_functions_percent": 100.0,
-    "complete_code": "21520",
+    "complete_code": "17892",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -37961,12 +38081,42 @@
       "virtual_address": "1881464",
       "demangled_name": "IsAgentFacingBlocked"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/agent.cpp"
+   }
+  },
+  {
+   "name": "game/guard_squad",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "3628",
+    "matched_code": "3628",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 19,
+    "matched_functions": 19,
+    "matched_functions_percent": 100.0,
+    "complete_code": "3628",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001CB5B8",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "18032",
+     "address": "0",
      "metadata": {
       "virtual_address": "1881528",
       "demangled_name": "CreateGuardSquad"
@@ -37976,7 +38126,7 @@
      "name": "func_001CB618",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "18128",
+     "address": "96",
      "metadata": {
       "virtual_address": "1881624",
       "demangled_name": "InitGuardSquad"
@@ -37986,7 +38136,7 @@
      "name": "func_001CB648",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "18176",
+     "address": "144",
      "metadata": {
       "virtual_address": "1881672",
       "demangled_name": "AddGuardSquadMember"
@@ -37996,7 +38146,7 @@
      "name": "func_001CB6A8",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "18272",
+     "address": "240",
      "metadata": {
       "virtual_address": "1881768",
       "demangled_name": "AddGuardSquadMemberId"
@@ -38006,7 +38156,7 @@
      "name": "func_001CB6D0",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "18312",
+     "address": "280",
      "metadata": {
       "virtual_address": "1881808",
       "demangled_name": "AddGuardSquadSearchSpotId"
@@ -38016,7 +38166,7 @@
      "name": "func_001CB6F8",
      "size": "164",
      "fuzzy_match_percent": 100.0,
-     "address": "18352",
+     "address": "320",
      "metadata": {
       "virtual_address": "1881848",
       "demangled_name": "RemoveGuardSquadMember"
@@ -38026,7 +38176,7 @@
      "name": "func_001CB7A0",
      "size": "280",
      "fuzzy_match_percent": 100.0,
-     "address": "18520",
+     "address": "488",
      "metadata": {
       "virtual_address": "1882016",
       "demangled_name": "ResolveGuardSquadIds"
@@ -38036,7 +38186,7 @@
      "name": "func_001CB8B8",
      "size": "488",
      "fuzzy_match_percent": 100.0,
-     "address": "18800",
+     "address": "768",
      "metadata": {
       "virtual_address": "1882296",
       "demangled_name": "GroupGuardSquadPatrolStops"
@@ -38046,7 +38196,7 @@
      "name": "func_001CBAA0",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "19288",
+     "address": "1256",
      "metadata": {
       "virtual_address": "1882784",
       "demangled_name": "QueueGuardSquadUpdate"
@@ -38056,7 +38206,7 @@
      "name": "func_001CBAF8",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "19376",
+     "address": "1344",
      "metadata": {
       "virtual_address": "1882872",
       "demangled_name": "GetGuardSquadTarget"
@@ -38066,7 +38216,7 @@
      "name": "func_001CBB20",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "19416",
+     "address": "1384",
      "metadata": {
       "virtual_address": "1882912",
       "demangled_name": "UpdateGuardSquad"
@@ -38076,7 +38226,7 @@
      "name": "func_001CBB88",
      "size": "304",
      "fuzzy_match_percent": 100.0,
-     "address": "19520",
+     "address": "1488",
      "metadata": {
       "virtual_address": "1883016",
       "demangled_name": "ChooseGuardSquadState"
@@ -38086,7 +38236,7 @@
      "name": "func_001CBCB8",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "19824",
+     "address": "1792",
      "metadata": {
       "virtual_address": "1883320",
       "demangled_name": "DoesAnyGuardSquadMemberSeeTarget"
@@ -38096,7 +38246,7 @@
      "name": "func_001CBD58",
      "size": "196",
      "fuzzy_match_percent": 100.0,
-     "address": "19984",
+     "address": "1952",
      "metadata": {
       "virtual_address": "1883480",
       "demangled_name": "AreGuardSquadMembersDoneSearching"
@@ -38106,7 +38256,7 @@
      "name": "func_001CBE20",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "20184",
+     "address": "2152",
      "metadata": {
       "virtual_address": "1883680",
       "demangled_name": "AddGuardSquadStateTrigger"
@@ -38116,7 +38266,7 @@
      "name": "func_001CBE70",
      "size": "116",
      "fuzzy_match_percent": 100.0,
-     "address": "20264",
+     "address": "2232",
      "metadata": {
       "virtual_address": "1883760",
       "demangled_name": "SetGuardSquadTriggerStates"
@@ -38126,7 +38276,7 @@
      "name": "func_001CBEE8",
      "size": "568",
      "fuzzy_match_percent": 100.0,
-     "address": "20384",
+     "address": "2352",
      "metadata": {
       "virtual_address": "1883880",
       "demangled_name": "SetGuardSquadState"
@@ -38136,7 +38286,7 @@
      "name": "func_001CC120",
      "size": "724",
      "fuzzy_match_percent": 100.0,
-     "address": "20952",
+     "address": "2920",
      "metadata": {
       "virtual_address": "1884448",
       "demangled_name": "AssignGuardSquadSearchSpots"
@@ -38146,7 +38296,7 @@
      "name": "func_001CC3F8",
      "size": "20",
      "fuzzy_match_percent": 100.0,
-     "address": "21680",
+     "address": "3648",
      "metadata": {
       "virtual_address": "1885176"
      }
@@ -38157,7 +38307,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/agent.cpp"
+    "source_path": "src/game/guard_squad.cpp"
    }
   },
   {
@@ -39101,19 +39251,19 @@
    }
   },
   {
-   "name": "game/path_follower",
+   "name": "game/player_contact",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "11048",
-    "matched_code": "11048",
+    "total_code": "2504",
+    "matched_code": "2504",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 28,
-    "matched_functions": 28,
+    "total_functions": 6,
+    "matched_functions": 6,
     "matched_functions_percent": 100.0,
-    "complete_code": "11048",
+    "complete_code": "2504",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -39180,12 +39330,42 @@
       "virtual_address": "1927960",
       "demangled_name": "ApplyPlayerAttachedSetContact"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/player_contact.cpp"
+   }
+  },
+  {
+   "name": "game/explosive_hat",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1088",
+    "matched_code": "1088",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 7,
+    "matched_functions": 7,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1088",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001D6CB0",
      "size": "240",
      "fuzzy_match_percent": 100.0,
-     "address": "2512",
+     "address": "0",
      "metadata": {
       "virtual_address": "1928368",
       "demangled_name": "DropPlayerExplosiveHat"
@@ -39195,7 +39375,7 @@
      "name": "func_001D6DA0",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "2752",
+     "address": "240",
      "metadata": {
       "virtual_address": "1928608",
       "demangled_name": "TestExplosiveHatMayContact"
@@ -39205,7 +39385,7 @@
      "name": "func_001D6DD8",
      "size": "572",
      "fuzzy_match_percent": 100.0,
-     "address": "2808",
+     "address": "296",
      "metadata": {
       "virtual_address": "1928664",
       "demangled_name": "StepExplosiveHat"
@@ -39215,7 +39395,7 @@
      "name": "func_001D7018",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "3384",
+     "address": "872",
      "metadata": {
       "virtual_address": "1929240",
       "demangled_name": "StopExplosiveHat"
@@ -39225,7 +39405,7 @@
      "name": "func_001D7040",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "3424",
+     "address": "912",
      "metadata": {
       "virtual_address": "1929280",
       "demangled_name": "HandleExplosiveHatNotification"
@@ -39235,7 +39415,7 @@
      "name": "func_001D7098",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "3512",
+     "address": "1000",
      "metadata": {
       "virtual_address": "1929368",
       "demangled_name": "InitHitRequest"
@@ -39245,16 +39425,46 @@
      "name": "func_001D70E8",
      "size": "20",
      "fuzzy_match_percent": 100.0,
-     "address": "3592",
+     "address": "1080",
      "metadata": {
       "virtual_address": "1929448"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/explosive_hat.cpp"
+   }
+  },
+  {
+   "name": "game/output_buffer",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "672",
+    "matched_code": "672",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 5,
+    "matched_functions": 5,
+    "matched_functions_percent": 100.0,
+    "complete_code": "672",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001D7100",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "3616",
+     "address": "0",
      "metadata": {
       "virtual_address": "1929472",
       "demangled_name": "InitOutputBuffer"
@@ -39264,7 +39474,7 @@
      "name": "func_001D7120",
      "size": "36",
      "fuzzy_match_percent": 100.0,
-     "address": "3648",
+     "address": "32",
      "metadata": {
       "virtual_address": "1929504",
       "demangled_name": "InitStringOutputBuffer"
@@ -39274,7 +39484,7 @@
      "name": "func_001D7148",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "3688",
+     "address": "72",
      "metadata": {
       "virtual_address": "1929544",
       "demangled_name": "DestroyOutputBuffer"
@@ -39284,7 +39494,7 @@
      "name": "func_001D7190",
      "size": "312",
      "fuzzy_match_percent": 100.0,
-     "address": "3760",
+     "address": "144",
      "metadata": {
       "virtual_address": "1929616",
       "demangled_name": "AppendToOutputBuffer"
@@ -39294,17 +39504,47 @@
      "name": "func_001D72C8",
      "size": "224",
      "fuzzy_match_percent": 100.0,
-     "address": "4072",
+     "address": "456",
      "metadata": {
       "virtual_address": "1929928",
       "demangled_name": "FlushOutputBuffer"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/output_buffer.cpp"
+   }
+  },
+  {
+   "name": "game/path_follower",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "6784",
+    "matched_code": "6784",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 10,
+    "matched_functions": 10,
+    "matched_functions_percent": 100.0,
+    "complete_code": "6784",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001D73A8",
      "size": "148",
      "fuzzy_match_percent": 100.0,
-     "address": "4296",
+     "address": "0",
      "metadata": {
       "virtual_address": "1930152",
       "demangled_name": "InitPathFollower"
@@ -39314,7 +39554,7 @@
      "name": "func_001D7440",
      "size": "820",
      "fuzzy_match_percent": 100.0,
-     "address": "4448",
+     "address": "152",
      "metadata": {
       "virtual_address": "1930304",
       "demangled_name": "StartPathFollower"
@@ -39324,7 +39564,7 @@
      "name": "func_001D7778",
      "size": "3316",
      "fuzzy_match_percent": 100.0,
-     "address": "5272",
+     "address": "976",
      "metadata": {
       "virtual_address": "1931128",
       "demangled_name": "StepPathFollower"
@@ -39334,7 +39574,7 @@
      "name": "func_001D8470",
      "size": "260",
      "fuzzy_match_percent": 100.0,
-     "address": "8592",
+     "address": "4296",
      "metadata": {
       "virtual_address": "1934448",
       "demangled_name": "FindNearestValueOutsideSpans"
@@ -39344,7 +39584,7 @@
      "name": "func_001D8578",
      "size": "380",
      "fuzzy_match_percent": 100.0,
-     "address": "8856",
+     "address": "4560",
      "metadata": {
       "virtual_address": "1934712",
       "demangled_name": "UpdatePathFollowerPace"
@@ -39354,7 +39594,7 @@
      "name": "func_001D86F8",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "9240",
+     "address": "4944",
      "metadata": {
       "virtual_address": "1935096",
       "demangled_name": "GetWrappedDifference"
@@ -39364,7 +39604,7 @@
      "name": "func_001D8740",
      "size": "136",
      "fuzzy_match_percent": 100.0,
-     "address": "9312",
+     "address": "5016",
      "metadata": {
       "virtual_address": "1935168",
       "demangled_name": "IsPathFollowerAhead"
@@ -39374,7 +39614,7 @@
      "name": "func_001D87C8",
      "size": "1032",
      "fuzzy_match_percent": 100.0,
-     "address": "9448",
+     "address": "5152",
      "metadata": {
       "virtual_address": "1935304",
       "demangled_name": "AdvancePathFollowerAlongPath"
@@ -39384,7 +39624,7 @@
      "name": "func_001D8BD0",
      "size": "444",
      "fuzzy_match_percent": 100.0,
-     "address": "10480",
+     "address": "6184",
      "metadata": {
       "virtual_address": "1936336",
       "demangled_name": "ComputePathFollowerHeadingTarget"
@@ -39394,7 +39634,7 @@
      "name": "func_001D8D90",
      "size": "176",
      "fuzzy_match_percent": 100.0,
-     "address": "10928",
+     "address": "6632",
      "metadata": {
       "virtual_address": "1936784",
       "demangled_name": "SteerPathFollower"
@@ -54362,8 +54602,8 @@
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
-    "total_units": 119,
-    "complete_units": 119
+    "total_units": 127,
+    "complete_units": 127
    }
   },
   {
