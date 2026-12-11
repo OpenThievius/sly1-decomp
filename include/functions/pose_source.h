@@ -92,10 +92,10 @@ void GetAxisScaleCurveKeyTimes(AxisScaleCurve* self, s32* outCount, f32** outTim
 void EvaluateKeyedScaleCurve(KeyedScaleCurve* self, PlacedObject* owner, s32 flags, Mat3U* outScale, f32 key);
 void ReadKeyedScaleCurve(KeyedScaleCurve* self, BufferedStream* stream);
 void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outTimes);
-void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 dt, f32 scale);
-void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 dt, f32 scale);
-void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 dt, f32 scale);
-void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 dt, f32 scale);
+void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 time, f32 scale);
+void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 scale);
+void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 time, f32 scale);
+void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 time, f32 scale);
 PositionCurve* CreatePositionCurve(s32 kind);
 RotationCurve* CreateRotationCurve(s32 kind);
 ScaleCurve* CreateScaleCurve(s32 kind);

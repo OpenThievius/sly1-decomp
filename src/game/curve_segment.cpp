@@ -191,14 +191,21 @@ static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 // Blends from rotation `from` to rotation `to` over duration seconds, at time, with angular
 // velocities fromSpin and toSpin at the ends (a cubic Hermite blend of orientation). Writes the
 // interpolated rotation to outRotation and its angular velocity (scaled by rateScale) to outSpin;
-// either may be null. Used for the player's path moves and the pose source's link blends.
+// either may be null. Used for the player's path moves and for a pose source's timed blend
+// (ApplyPoseSourceRotation, POSE_SOURCE_MODE_TIMED_BLEND: duration is the time left to the blend's
+// end and time the frame step, so each frame takes the first step of a new segment).
+// With u = time / duration and v = 1 - u, the Hermite basis weights of the end tangents are
+// u v^2 and -u^2 v (times duration), which turn each end about its own spin axis.
 void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin,
                             s32 unused)
 {
     f32 u = time / duration;
     f32 v = 1.0f - u;
     // The rotation: each end turned along its own spin, then the turn between the two blended in
-    // by the basis.
+    // by the basis. A cubic Hermite's end weight is 3u^2 - 2u^3 = 3 u^2 v + u^3; retail's factor is
+    // (3 - duration) u^2 v + u^3, the duration in seconds where the 3 stands. It is still 0 at
+    // u = 0 and 1 at u = 1, so the blend begins at `from` and ends at `to`; in between it is the
+    // Hermite curve only for a duration of 0, and for a duration over 3 s it first turns back.
     if (outRotation != 0) {
         Vec4 axis;
         Mat3 fromTurned;

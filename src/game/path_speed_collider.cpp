@@ -245,21 +245,21 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
         } else {
             key->time = key[-1].time + (key->value - key[-1].value) * 2.0f / (speeds[i] + speeds[i - 1]);
         }
-        key->c = PATH_SPEED_KEY_KIND;
-        key->d = speeds[i];
+        key->inKind = PATH_SPEED_KEY_KIND;
+        key->inSlope = speeds[i];
     }
     // Rescale the times so that the whole path takes the duration (the slopes scale inversely).
     f32 scale = duration / key->time;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
         key->time = key->time * scale;
-        key->d = key->d / scale;
+        key->inSlope = key->inSlope / scale;
     }
     // The slope out of each key equals the slope into it.
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
-        key->kind = PATH_SPEED_KEY_KIND;
-        key->f = key->d;
+        key->outKind = PATH_SPEED_KEY_KIND;
+        key->outSlope = key->inSlope;
     }
     self->level = 0.0f;
     TeleportStateWalker(self->walker, PATH_SPEED_KEY_START);

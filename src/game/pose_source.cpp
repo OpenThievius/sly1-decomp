@@ -4,6 +4,24 @@
 // attachments that give a placed object its position and orientation (method tables g_ownerPoseSourceMethods
 // to g_aimPoseSourceBases and g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and GetPlacedObjectRotationAt that
 // read them. The alarm code at 0x1233C0 starts the next file.
+//
+// A pose source is one of those attachments: a record in the owner's list (PlacedObject::attachments,
+// highest key first) that can give the owner's local pose (in its parent's frame) in parts, each
+// with a mode byte: the position and velocity (getPos, positionMode), the rotation and spin with
+// the chain angle of the owner's link record and its slope (getRot and getValue, rotationMode), a
+// scale matrix (getMatrix, matrixMode) and the morph channel weights (getIndexed, valueMode). A
+// part whose mode is POSE_SOURCE_MODE_UNSET is left to the next source down the list;
+// ChooseActiveAttachments takes the first source that gives each part. Every frame
+// MovePlacedObject moves the owner toward its position and orientation sources by their modes
+// (ApplyPoseSourcePosition, ApplyPoseSourceRotation): snap, a spring, a speed-limited ramp that
+// settles on arrival (a collider's default, ChoosePoseSourceModes; this is how a new clip takes
+// over from the pose the old one left), a ramp due by endTime, or a Hermite blend arriving exactly
+// at endTime. The draw multiplies the scale matrix into the object's transform, and the morph
+// weights go to PlacedObject::currentValues (ApplyPoseSourceIndexedValue). The kinds: the owner's
+// own pose (g_ownerPoseSourceMethods), a snapshot of it, pointers to it, an offset stacked on the
+// next source, an aim along the velocity, an aim at a target, and an animation track
+// (g_trackPoseSourceMethods: the track's curves at its player's time, GetTrackPosition and the
+// functions after it).
 #include "common.h"
 #include "class_id.h"
 #include "asm_functions.h"
@@ -142,8 +160,8 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 #define FIRST_SLOT_KEY 12
 #define SLOT_KEY_COUNT 31
 
-// A weight key of this kind holds its value until the next key (TangentWeightKey::kind,
-// ControlPointWeightKey::kind).
+// A weight key whose outKind has this value holds its value until the next key
+// (TangentWeightKey::outKind, ControlPointWeightKey::outKind).
 #define WEIGHT_KEY_HOLD 5
 
 // A rotation curve whose last key's rotation is within this angle of its first one's is closed
@@ -585,10 +603,10 @@ void ReadTangentWeightCurve(TangentWeightCurve* self, BufferedStream* src)
         TangentWeightKey* entry = self->keys + i;
         entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
         entry->value = ReadBufferedFloat(src);
-        entry->c = ReadBufferedS8(src);
-        entry->kind = ReadBufferedS8(src);
-        entry->d = ReadBufferedFloat(src); // the slope into the key
-        entry->f = ReadBufferedFloat(src); // the slope out of it
+        entry->inKind = ReadBufferedS8(src);
+        entry->outKind = ReadBufferedS8(src);
+        entry->inSlope = ReadBufferedFloat(src);
+        entry->outSlope = ReadBufferedFloat(src);
     }
 }
 
@@ -601,7 +619,7 @@ void EvaluateTangentWeightCurve(TangentWeightCurve* self, s32 owner, s32 flags, 
     f32 delta;
     TangentWeightKey* start;
     FindCurveSegment(key, flags, sizeof(TangentWeightKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
-    if (start->kind == WEIGHT_KEY_HOLD) {
+    if (start->outKind == WEIGHT_KEY_HOLD) {
         if (outValue != 0) {
             *outValue = start->value;
         }
@@ -610,7 +628,7 @@ void EvaluateTangentWeightCurve(TangentWeightCurve* self, s32 owner, s32 flags, 
         }
         return;
     }
-    EvaluateHermiteSegment(delta, diff, scale, start->value, start->f, start[1].value, start[1].d, outValue, outSlope, 0);
+    EvaluateHermiteSegment(delta, diff, scale, start->value, start->outSlope, start[1].value, start[1].inSlope, outValue, outSlope, 0);
 }
 
 // Gives the key count, and with outTimes non-null a back-memory array of the keys' times (the
@@ -637,8 +655,8 @@ void ReadControlPointWeightCurve(ControlPointWeightCurve* self, BufferedStream* 
         ControlPointWeightKey* entry = self->keys + i;
         entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
         entry->value = ReadBufferedFloat(src);
-        entry->c = ReadBufferedS8(src);
-        entry->kind = ReadBufferedS8(src);
+        entry->inKind = ReadBufferedS8(src);
+        entry->outKind = ReadBufferedS8(src);
         entry->inHandleTime = ReadBufferedFloat(src);
         f32 inOffset = ReadBufferedFloat(src);
         entry->inHandleValue = entry->value - inOffset;
@@ -657,7 +675,7 @@ void EvaluateControlPointWeightCurve(ControlPointWeightCurve* self, s32 owner, s
     f32 delta;
     ControlPointWeightKey* start;
     FindCurveSegment(key, flags, sizeof(ControlPointWeightKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
-    if (start->kind == WEIGHT_KEY_HOLD) {
+    if (start->outKind == WEIGHT_KEY_HOLD) {
         if (outValue != 0) {
             *outValue = start->value;
         }
@@ -823,7 +841,7 @@ void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, s32 flags, f32* values, 
     CurveSegment segment;
     FindCurveSegment(key, flags, sizeof(VectorKey), count, (u8*)keys, &segment.diff, &segment.delta, &segment.ptr);
     VectorKey* start = (VectorKey*)segment.ptr;
-    EvaluateHermiteVectorSegment(segment.delta, segment.diff, scale, &start[0].v0, &start[0].v2, &start[1].v0, &start[1].v1, (Vec4*)values, (Vec4*)slopes, 0);
+    EvaluateHermiteVectorSegment(segment.delta, segment.diff, scale, &start[0].value, &start[0].outTangent, &start[1].value, &start[1].inTangent, (Vec4*)values, (Vec4*)slopes, 0);
 }
 
 // Reads a list of vector keys from the stream: a count, then per key the time (in 1/60 s, stored in
@@ -835,9 +853,9 @@ void ReadVectorKeys(s32* outCount, VectorKey** outItems, BufferedStream* src)
     for (s32 i = 0; i < count; i++) {
         VectorKey* key = &items[i];
         key->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
-        ReadBufferedVector3(src, &key->v0);
-        ReadBufferedVector3(src, &key->v1);
-        ReadBufferedVector3(src, &key->v2);
+        ReadBufferedVector3(src, &key->value);
+        ReadBufferedVector3(src, &key->inTangent);
+        ReadBufferedVector3(src, &key->outTangent);
     }
     *outCount = count;
     *outItems = items;
@@ -910,7 +928,7 @@ void ReadVectorKeyPositionCurve(VectorKeyPositionCurve* self, BufferedStream* st
     if (self->count < 2) {
         self->closed = 1;
     } else {
-        u128 gap = Vu0::Sub(Vu0::Q(self->keys->v0), Vu0::Q(self->keys[self->count - 1].v0));
+        u128 gap = Vu0::Sub(Vu0::Q(self->keys->value), Vu0::Q(self->keys[self->count - 1].value));
         self->closed = (Vu0::ToFloat(Vu0::Dot(gap, gap)) < 1.0f) ? 1 : 0;
     }
 }
@@ -1012,8 +1030,8 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
     if (self->count < 2) {
         result = 1;
     } else {
-        BuildEulerRotationMatrix((f32*)&self->keys[0].v0, (f32*)&ends.firstRotation);
-        BuildEulerRotationMatrix((f32*)&self->keys[self->count - 1].v0, (f32*)&ends.lastRotation);
+        BuildEulerRotationMatrix((f32*)&self->keys[0].value, (f32*)&ends.firstRotation);
+        BuildEulerRotationMatrix((f32*)&self->keys[self->count - 1].value, (f32*)&ends.lastRotation);
         MultiplyMatrices3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
         result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
@@ -1083,11 +1101,19 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
     GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
-// Evaluates a weighted blend of position curves (kind 2, its eval method) at time dt, through the
-// cyclic ranges of its sequence if it has one: outPosition gets the weighted sum of the positions
-// and outVelocity of the velocities (a missing target counts as the object's own position), either
-// may be null; then the owner's slot 40 (adjustAttachedPosition) sees them.
-void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 dt, f32 scale)
+// Evaluates a weighted blend of position curves (kind 2, its eval method) at the blend's time:
+// outPosition gets the weighted sum of the items' positions (in the target object's parent frame,
+// as every track gives) and outVelocity of their velocities, per second of game time (each item's
+// rate times scale, the player's speed); either may be null. Then the owner's slot 40
+// (adjustAttachedPosition) sees them.
+// The weights are the items' own, used as they are (nothing here divides by their sum). A missing
+// target stands in with the owner's initialPos. Each item's curve is played at its own time:
+// without a key sequence, at the same fraction u = time / L of its own length L_i (t_i = u L_i,
+// rate L_i / L, L the blend's length); with one, the blend's cycle is cut into key ranges
+// (FindCyclicRangeIndex finds range r, start S_r, length D_r, and u = (time - S_r) / D_r) and the
+// item plays its own range r (start s_ir, length d_ir: t_i = s_ir + u d_ir, less L_i once past
+// it, rate d_ir / D_r), so every clip passes its markers (ComputeWrappedDeltas) together.
+void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 time, f32 scale)
 {
     Vec4 position;
     Vec4 velocity;
@@ -1097,20 +1123,20 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
         Vu0::Q(*outPosition) = Vu0::Zero();
     if (outVelocity)
         Vu0::Q(*outVelocity) = Vu0::Zero();
-    BlendSequence* seq = self->seq;
-    BlendConfig* cfg = self->cfg;
+    BlendSequence* sequence = self->sequence;
+    BlendConfig* blend = self->blend;
     f32 phase;
     s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
-    if (!seq) {
-        phase = dt / cfg->length;
+    if (!sequence) {
+        phase = time / blend->length;
     } else {
-        rangeIndex = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
-        phase = rangeTime / seq->pairs[rangeIndex].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
+        phase = rangeTime / sequence->pairs[rangeIndex].b;
     }
     // Add each weighted curve at its own time, scaled to its own length (or range).
-    for (s32 i = 0; i < cfg->count; i++) {
-        BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
+    for (s32 i = 0; i < blend->itemCount; i++) {
+        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
         Vec4* positionOut = outPosition ? &position : 0;
         f32 entryWeight = entry->weight;
         if (entryWeight == 0.0f)
@@ -1128,18 +1154,18 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
             // (so at the ratio of the lengths); with a sequence, from the entry's start of the
             // current range at its own pace for that range, wrapping past the curve's end.
             f32 targetTime, targetSpeed;
-            if (!seq) {
-                f32 length = entry->sub->length;
-                targetSpeed = length / cfg->length;
+            if (!sequence) {
+                f32 length = entry->clip->length;
+                targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                // The entry's (start, length) pairs follow it at seq->stride, one per range.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + seq->stride))[rangeIndex];
+                // The entry's (start, length) pairs follow it at sequence->stride, one per range.
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
                 targetSpeed = range->b;
                 targetTime = range->a + phase * targetSpeed;
-                if (entry->sub->length < targetTime)
-                    targetTime -= entry->sub->length;
-                targetSpeed = targetSpeed / seq->pairs[rangeIndex].b;
+                if (entry->clip->length < targetTime)
+                    targetTime -= entry->clip->length;
+                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, positionOut, outVelocity ? &velocity : 0);
             if (outPosition) {
@@ -1179,12 +1205,18 @@ static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
     *out = product;
 }
 
-// Evaluates a weighted blend of rotation curves (kind 2, its eval method) at time dt, through its
-// sequence's cyclic ranges if any: a rotation matrix to outRotation and a spin to outSpin (either
-// may be null); then the owner's slot 41 (applyFrameOffsetToPose) is told them. Curves of weight 0
-// are skipped and a missing curve counts as the object's own angles. The rotations are averaged as
-// Euler angles or, with multiplyRotations, composed one by one by weighted axis-angle.
-void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 dt, f32 scale)
+// Evaluates a weighted blend of rotation curves (kind 2, its eval method) at the blend's time,
+// each item's curve played at its own time as in EvaluateBlendedPositionCurve: a rotation matrix
+// (the target object's orientation in its parent's frame) to outRotation and a spin to outSpin
+// (either may be null); then the owner's slot 41 (applyFrameOffsetToPose) is told them. Items of
+// weight 0 are skipped and a missing curve stands in with the owner's initialAngles.
+// Two mixes: by default the items' Euler angles are summed by weight (a = sum w_i a_i) and turned
+// into the matrix once, which is right only while the angles stay close; with multiplyRotations
+// the rotations are folded in one by one, item k turning from its own rotation R_k toward the mix
+// so far by the fraction W / (W + w_k) of the angle between them (W the weights before it), a
+// running weighted mean on rotations. The spin is the items' Euler rates summed by weight and
+// turned into an angular velocity at the summed angles; under multiplyRotations those stay 0.
+void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 scale)
 {
     Vec4 angles;
     Vec4 angleSum;
@@ -1195,22 +1227,22 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
         Vu0::Q(angleSum) = Vu0::Zero();
     if (outSpin)
         Vu0::Q(rateSum) = Vu0::Zero();
-    BlendSequence* seq = self->seq;
-    BlendConfig* cfg = self->cfg;
+    BlendSequence* sequence = self->sequence;
+    BlendConfig* blend = self->blend;
     f32 phase;
     s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
-    if (!seq) {
-        phase = dt / cfg->length;
+    if (!sequence) {
+        phase = time / blend->length;
     } else {
-        rangeIndex = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
-        phase = rangeTime / seq->pairs[rangeIndex].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
+        phase = rangeTime / sequence->pairs[rangeIndex].b;
     }
     f32 totalWeight = 0.0f;
     // Add each weighted curve at its own time: Euler angles summed, or rotations composed with
     // each new one's share of the weight so far.
-    for (s32 i = 0; i < cfg->count; i++) {
-        BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
+    for (s32 i = 0; i < blend->itemCount; i++) {
+        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         RotationCurve* target = self->targets[i];
@@ -1221,17 +1253,17 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
         } else {
             // When to play the curve, as in EvaluateBlendedPositionCurve.
             f32 targetTime, targetSpeed;
-            if (!seq) {
-                f32 length = entry->sub->length;
-                targetSpeed = length / cfg->length;
+            if (!sequence) {
+                f32 length = entry->clip->length;
+                targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + seq->stride))[rangeIndex];
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
                 targetSpeed = range->b;
                 targetTime = range->a + phase * targetSpeed;
-                if (entry->sub->length < targetTime)
-                    targetTime -= entry->sub->length;
-                targetSpeed = targetSpeed / seq->pairs[rangeIndex].b;
+                if (entry->clip->length < targetTime)
+                    targetTime -= entry->clip->length;
+                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
             }
             target->vt->get(target, owner, flags, outRotation ? &angles : 0, outSpin ? &rate : 0, targetTime, targetSpeed * scale);
             if (outSpin)
@@ -1276,10 +1308,14 @@ enum {
 // Below this length a vector (or angle) counts as zero.
 #define POSE_EPSILON 1e-4f
 
-// Evaluates a weighted blend of angle curves at time dt: outAngle gets the blended angle (each term
-// added along the shortest way round, using the object's own link angle for a missing target) and
-// outSlope the weighted sum of the slopes; either may be null.
-void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 dt, f32 scale)
+// Evaluates a weighted blend of the tracks' chain-angle curves (kind 3, the curve a combined
+// track's chain angle gets) at the blend's time, each item's curve played at its own time as in
+// EvaluateBlendedPositionCurve: outAngle gets the blended angle and outSlope the weighted sum of
+// the slopes; either may be null. The angle is a running weighted mean on the circle: item k moves
+// the mean toward its own angle by w_k / (W + w_k) of the wrapped difference (W the weights before
+// it; the first item's angle is taken as it is), and the mean is wrapped again, so angles either
+// side of +-pi average across it. A missing target stands in with the owner's link record angle.
+void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 time, f32 scale)
 {
     f32 slopeSum = 0.0f;
     f32 angle = 0.0f;
@@ -1300,21 +1336,21 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
         slope = 0.0f;
         slopeOut = 0;
     }
-    BlendSequence* seq = self->seq;
-    BlendConfig* cfg = self->cfg;
+    BlendSequence* sequence = self->sequence;
+    BlendConfig* blend = self->blend;
     f32 totalWeight = 0.0f;
     f32 phase;
-    s32 idx;
+    s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
-    if (!seq) {
-        phase = dt / cfg->length;
+    if (!sequence) {
+        phase = time / blend->length;
     } else {
-        idx = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
-        phase = rangeTime / seq->pairs[idx].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
+        phase = rangeTime / sequence->pairs[rangeIndex].b;
     }
     // Blend each weighted curve's angle into the running mean by its share of the weight.
-    for (s32 i = 0; i < cfg->count; i++) {
-        BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
+    for (s32 i = 0; i < blend->itemCount; i++) {
+        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         WeightCurve* target = self->targets[i];
@@ -1325,18 +1361,18 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
             }
         } else {
             f32 targetTime, targetSpeed;
-            if (!seq) {
-                f32 length = entry->sub->length;
-                targetSpeed = length / cfg->length;
+            if (!sequence) {
+                f32 length = entry->clip->length;
+                targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
                 // This record's (start time, speed) pair for the current range of the cycle.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + seq->stride))[idx];
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
                 targetSpeed = range->b;
                 targetTime = range->a + phase * targetSpeed;
-                if (entry->sub->length < targetTime)
-                    targetTime -= entry->sub->length;
-                targetSpeed = targetSpeed / seq->pairs[idx].b;
+                if (entry->clip->length < targetTime)
+                    targetTime -= entry->clip->length;
+                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             if (totalWeight == 0.0f) {
@@ -1356,10 +1392,12 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
         *outSlope = slopeSum;
 }
 
-// Evaluates a weighted blend of scalar curves at time dt: outValue gets the weighted sum of the values
-// (a missing target uses the object's own value at the curve's index) and outSlope the weighted sum of
-// the slopes; either may be null.
-void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 dt, f32 scale)
+// Evaluates a weighted blend of morph channel curves (kind 4, one per channel index of a combined
+// track) at the blend's time, each item's curve played at its own time as in
+// EvaluateBlendedPositionCurve: outValue gets the weighted sum of the values (a missing target
+// stands in with the owner's defaultValues[index]) and outSlope the weighted sum of the slopes;
+// either may be null.
+void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 time, f32 scale)
 {
     f32 slopeSum = 0.0f;
     f32 valueSum = 0.0f;
@@ -1380,20 +1418,20 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
         slope = 0.0f;
         slopeOut = 0;
     }
-    BlendSequence* seq = self->seq;
-    BlendConfig* cfg = self->cfg;
+    BlendSequence* sequence = self->sequence;
+    BlendConfig* blend = self->blend;
     f32 phase;
-    s32 idx;
+    s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
-    if (!seq) {
-        phase = dt / cfg->length;
+    if (!sequence) {
+        phase = time / blend->length;
     } else {
-        idx = FindCyclicRangeIndex(dt, cfg->length, seq->count, seq->pairs, &rangeTime);
-        phase = rangeTime / seq->pairs[idx].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
+        phase = rangeTime / sequence->pairs[rangeIndex].b;
     }
     // Add each weighted curve at its own time, scaled to its own length (or range).
-    for (s32 i = 0; i < cfg->count; i++) {
-        BlendEntry* entry = (BlendEntry*)(cfg->base + i * cfg->stride);
+    for (s32 i = 0; i < blend->itemCount; i++) {
+        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         WeightCurve* target = self->targets[i];
@@ -1402,18 +1440,18 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
                 valueSum += entry->weight * owner->defaultValues[self->index];
         } else {
             f32 targetTime, targetSpeed;
-            if (!seq) {
-                f32 length = entry->sub->length;
-                targetSpeed = length / cfg->length;
+            if (!sequence) {
+                f32 length = entry->clip->length;
+                targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
                 // This record's (start time, speed) pair for the current range of the cycle.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + seq->stride))[idx];
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
                 targetSpeed = range->b;
                 targetTime = range->a + phase * targetSpeed;
-                if (entry->sub->length < targetTime)
-                    targetTime -= entry->sub->length;
-                targetSpeed = targetSpeed / seq->pairs[idx].b;
+                if (entry->clip->length < targetTime)
+                    targetTime -= entry->clip->length;
+                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             valueSum += entry->weight * value;

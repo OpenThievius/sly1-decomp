@@ -52,25 +52,28 @@ struct WeightCurve {
     s32 kind;                  // 0x04: 0..4
 };
 
-// A key of a kind 0 curve (g_weightCurveKind0Methods): a value with a kind (5: a constant to the next key)
-// and its tangents (ReadTangentWeightCurve reads, EvaluateTangentWeightCurve evaluates).
+// A key of a kind 0 curve (g_weightCurveKind0Methods): a Hermite key, a value with the slopes into
+// and out of it, each side with a kind byte (ReadTangentWeightCurve reads, EvaluateTangentWeightCurve
+// evaluates).
 struct TangentWeightKey {
     f32 time;               // 0x00: seconds (the stream's 1/60 s count times 1/60)
     f32 value;              // 0x04
-    s32 c;                  // 0x08
-    f32 d;                  // 0x0C
-    s32 kind;               // 0x10
-    f32 f;                  // 0x14
+    s32 inKind;             // 0x08: never read; the in side's kind [inference: it stands before inSlope as
+                            // outKind before outSlope, and BuildPathSpeedProfile writes both the same]
+    f32 inSlope;            // 0x0C: the slope into the key (value per second), the segment ending here
+    s32 outKind;            // 0x10: WEIGHT_KEY_HOLD holds the value over the segment the key starts
+    f32 outSlope;           // 0x14: the slope out of the key, the segment starting here
 };
 
-// A key of a kind 1 curve (g_weightCurveKind1Methods), with the tangents on both sides (ReadControlPointWeightCurve).
+// A key of a kind 1 curve (g_weightCurveKind1Methods): a Bezier key, a value with a handle on each
+// side, each side with a kind byte (ReadControlPointWeightCurve).
 struct ControlPointWeightKey {
     f32 time;               // 0x00
     f32 value;              // 0x04
-    s32 c;                  // 0x08
+    s32 inKind;             // 0x08: a stream byte never read, as TangentWeightKey::inKind
     f32 inHandleTime;       // 0x0C: the in-handle's time, read from the stream (ReadControlPointWeightCurve); the segment ending at this key passes it as SolveBezierSegment's endHandleTime
     f32 inHandleValue;      // 0x10: the in-handle's value: value minus the stream's offset; SolveBezierSegment's endHandleValue
-    s32 kind;               // 0x14: 5 holds the value over the segment it starts (EvaluateControlPointWeightCurve)
+    s32 outKind;            // 0x14: WEIGHT_KEY_HOLD holds the value over the segment it starts (EvaluateControlPointWeightCurve)
     f32 outHandleTime;      // 0x18: the out-handle's time; SolveBezierSegment's startHandleTime for the segment this key starts
     f32 outHandleValue;     // 0x1C: the out-handle's value: value plus the stream's offset; SolveBezierSegment's startHandleValue
 };
@@ -95,23 +98,25 @@ struct LinearWeightCurve : WeightCurve {
     LinearWeightKey* keys;  // 0x0C
 };
 
-// What a blend (kinds 3 and 4) is made of: an animation-like record with a length at +0x34
-// and a table of (weight, record) pairs at +0xB8 (stride +0xB0, count +0xB4).
+// The blend curves (the scalar kinds 3 and 4, and kind 2 of the position and rotation curves) see
+// the blend animation they belong to (RuntimeAnimation, animation.h) through these views, which
+// this header can name before animation.h: its length, and its items, each a weight and a clip
+// first (BlendEntry), itemCount of them itemStride bytes apart.
 struct BlendSource {
     u8 pad00[0x34];         // 0x00
-    f32 length;             // 0x34
+    f32 length;             // 0x34: Animation::length, seconds
 };
 struct BlendEntry {
-    f32 weight;             // 0x00
-    BlendSource* sub;       // 0x04
+    f32 weight;             // 0x00: the item's share of the blend, 0 skips it
+    BlendSource* clip;      // 0x04: the item's animation (an Animation), whose curves the blend's slot i holds
 };
 struct BlendConfig {
     u8 pad00[0x34];         // 0x00
-    f32 length;             // 0x34
+    f32 length;             // 0x34: the blend's length, the weighted sum of its clips' (ComputeBlendedDuration)
     u8 pad38[0xB0 - 0x38];  // 0x38
-    s32 stride;             // 0xB0
-    s32 count;              // 0xB4
-    u8* base;               // 0xB8: count records of `stride` bytes (BlendEntry first)
+    s32 itemStride;         // 0xB0: RuntimeAnimation::itemStride
+    s32 itemCount;          // 0xB4: RuntimeAnimation::itemCount
+    u8* items;              // 0xB8: RuntimeAnimation::itemWeights, a BlendEntry first in each
 };
 struct BlendTimeScale {
     f32 a;                  // 0x00
@@ -123,22 +128,22 @@ struct BlendSequence {
     BlendTimeScale* pairs;  // 0x08
 };
 
-// Kinds 3 and 4: a weighted mix of other weight curves, one for each record of the config
+// Kinds 3 and 4: a weighted mix of other weight curves, one for each item of the blend
 // (EvaluateAngleBlendCurve mixes angles, EvaluateValueBlendCurve sums values).
 struct AngleBlendWeightCurve : WeightCurve {
-    BlendConfig* cfg;      // 0x08
-    BlendSequence* seq;    // 0x0C
-    WeightCurve** targets; // 0x10: one for each record of cfg
+    BlendConfig* blend;    // 0x08: the blend animation whose items weight the targets
+    BlendSequence* sequence; // 0x0C: the key sequence that maps the blend's time onto each clip's, or 0
+    WeightCurve** targets; // 0x10: item i's curve, or 0 (the owner's own value stands in)
 };
 struct ValueBlendWeightCurve : AngleBlendWeightCurve {
-    s32 index;              // 0x14
+    s32 index;              // 0x14: the morph channel it mixes (the owner's defaultValues[index] stands in)
 };
 
 // ---------------------------------------------------------------------------------------------
 // The position curves: a vector over time. CreatePositionCurve makes them, by kind 0..2.
 
 // Slot 0 evaluates (owner, key, scale, mode, out value, out slope), then tells the owner
-// (its slot 44); slot 1 reads the curve; slot 2 gives the key times. The order is the weight
+// (its slot 40, adjustAttachedPosition); slot 1 reads the curve; slot 2 gives the key times. The order is the weight
 // curves' (WeightCurveEval): retail's callers set $f12 and $f13 before $a3 (ReadAxisPositionCurve),
 // and $f12 or $f13 before the mode's $a2 where nothing else orders them (RefineNearestAnimationPathTime,
 // HandleAgentNotification; matching/docs/toolchain/alias-classes.md, "A prototype's parameter order").
@@ -159,14 +164,15 @@ struct PositionCurve {
                                     // reads; a blend, kind 2, only when all its targets are)
 };
 
-// A key of a kind 1 curve: a time and three vectors (ReadVectorKeys reads it, EvaluateVectorKeyCurve
-// evaluates it).
+// A key of a kind 1 curve: a time and three vectors, a Hermite key of a vector (ReadVectorKeys reads
+// it, EvaluateVectorKeyCurve evaluates it from one key's value and outTangent to the next one's
+// value and inTangent).
 struct __attribute__((aligned(16))) VectorKey {
     f32 time;               // 0x00
     u8 pad04[0x10 - 0x04];  // 0x04
-    Vec4 v0;                // 0x10
-    Vec4 v1;                // 0x20
-    Vec4 v2;                // 0x30
+    Vec4 value;             // 0x10: a position, Euler angles (radians) or a scale per axis
+    Vec4 inTangent;         // 0x20: the slope into the key, per second
+    Vec4 outTangent;        // 0x30: the slope out of the key, per second
 };
 
 // Kind 0 (g_positionCurveKind0Methods, 0x30 bytes): a base vector and a weight curve for each axis (ReadAxisCurves
@@ -186,11 +192,12 @@ struct VectorKeyPositionCurve : PositionCurve {
     VectorKey* keys;            // 0x10
 };
 
-// Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): nothing read yet.
+// Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): a blend, never read from the stream; BuildCombinedBlendAnimation
+// makes it (EvaluateBlendedPositionCurve evaluates it).
 struct PositionCurveKind2 : PositionCurve {
-    BlendConfig* cfg;       // 0xC: the records it mixes (EvaluateBlendedPositionCurve)
-    BlendSequence* seq;     // 0x10: the time map, or 0
-    PositionCurve** targets; // 0x14: one for each record of cfg
+    BlendConfig* blend;     // 0xC: the blend animation whose items weight the targets
+    BlendSequence* sequence; // 0x10: the key sequence that maps the blend's time onto each clip's, or 0
+    PositionCurve** targets; // 0x14: item i's curve, or 0 (the owner's own position stands in)
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -234,10 +241,11 @@ struct KeyedRotationCurve : RotationCurve {
 
 // Kind 2 (g_rotationCurveKind2Methods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
 struct RotationCurveKind2 : RotationCurve {
-    BlendConfig* cfg;       // 0x0C: the records it mixes
-    BlendSequence* seq;     // 0x10: the time map, or 0
-    RotationCurve** targets; // 0x14: one for each record of cfg
-    s32 multiplyRotations;  // 0x18: 0 mixes the angles, otherwise the rotations are multiplied
+    BlendConfig* blend;     // 0x0C: the blend animation whose items weight the targets
+    BlendSequence* sequence; // 0x10: as PositionCurveKind2::sequence
+    RotationCurve** targets; // 0x14: item i's curve, or 0 (the owner's own angles stand in)
+    s32 multiplyRotations;  // 0x18: 0 averages the items' Euler angles; set (SetBlendEntryRecordFlag),
+                            // the items' rotations are composed by weighted axis-angle turns
 };
 
 // ---------------------------------------------------------------------------------------------

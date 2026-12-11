@@ -33,7 +33,8 @@
 #include "functions/math_helpers.h"
 
 // An item of a blend (count of them, stride bytes apart; BlendEntry's layout): its weight, and
-// its source animation.
+// its clip. The owner's item records carry more after these two words: the key ranges, at the
+// offset each key sequence gives (ComputeWrappedDeltas fills them from the clip's markers).
 struct BlendItem { f32 weight; Animation* src; };
 
 // The curve kinds a blend's combined tracks use: kind 2 position and rotation curves, and the
@@ -51,12 +52,16 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
     }
 }
 
-// Builds one blend animation (a record of class CLASS_SKIP_ANIMATION_PLAYER) from count items a stride
-// apart, each holding a weight and a source animation: it makes the key sequences (sequenceCount
-// of them, each with pairCounts[i] time pairs found at pairOffsets[i] in each item) and, for each
-// track target of any source, a combined position, rotation and weight curve whose slot i is item
-// i's curve, copying the first source's other fields. *out is null when no item has a source.
-// Runs once when an object sets up its blended moves (the player's attacks, Clockwerk's flight).
+// Builds one blend animation (a record of class CLASS_SKIP_ANIMATION_PLAYER, the combined blend)
+// from count items a stride apart, each holding a weight and a clip: it makes the key sequences
+// (sequenceCount of them, each with pairCounts[i] key ranges found at pairOffsets[i] in each item)
+// and, for each object any clip has a track for, one combined track whose position, rotation,
+// chain-angle and morph curves are blend curves (kind 2 position and rotation curves, kind 3 and 4
+// scalar curves) with slot i holding item i's curve, so the blend is evaluated per object at play
+// time rather than baked. It copies the first clip's end mode, key, speed scale and start and end
+// events (and its timed events when there are no key sequences). *out is null when no item has a
+// clip. Runs once when an object sets up its blended moves (the player's attacks, Clockwerk's
+// flight); the weights are then changed with SetBlendItemWeights.
 void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* pairOffsets, s32* pairCounts, RuntimeAnimation** out)
 {
     s32 i;
@@ -116,8 +121,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             if (source->pos != 0) {
                 if (combined->pos == 0) {
                     PositionCurveKind2* curve = (PositionCurveKind2*)CreatePositionCurve(CURVE_KIND_BLEND);
-                    curve->cfg = (BlendConfig*)blend;
-                    curve->seq = blend->sequences;
+                    curve->blend = (BlendConfig*)blend;
+                    curve->sequence = blend->sequences;
                     curve->targets = (PositionCurve**)AllocateZeroedFrontMemory(count * sizeof(PositionCurve*));
                     curve->closed = 1;
                     combined->pos = curve;
@@ -128,8 +133,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             if (source->rot != 0) {
                 if (combined->rot == 0) {
                     RotationCurveKind2* curve = (RotationCurveKind2*)CreateRotationCurve(CURVE_KIND_BLEND);
-                    curve->cfg = (BlendConfig*)blend;
-                    curve->seq = blend->sequences;
+                    curve->blend = (BlendConfig*)blend;
+                    curve->sequence = blend->sequences;
                     curve->targets = (RotationCurve**)AllocateZeroedFrontMemory(count * sizeof(RotationCurve*));
                     curve->closed = 1;
                     combined->rot = curve;
@@ -140,8 +145,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             if (source->weight != 0) {
                 if (combined->weight == 0) {
                     AngleBlendWeightCurve* curve = (AngleBlendWeightCurve*)CreateWeightCurve(WEIGHT_CURVE_KIND_ANGLE_BLEND);
-                    curve->cfg = (BlendConfig*)blend;
-                    curve->seq = blend->sequences;
+                    curve->blend = (BlendConfig*)blend;
+                    curve->sequence = blend->sequences;
                     curve->targets = (WeightCurve**)AllocateZeroedFrontMemory(count * sizeof(WeightCurve*));
                     combined->weight = curve;
                 }
@@ -158,8 +163,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
                         WeightCurve* combinedCurve = combined->morph[channel];
                         if (combinedCurve == 0) {
                             ValueBlendWeightCurve* curve = (ValueBlendWeightCurve*)CreateWeightCurve(WEIGHT_CURVE_KIND_VALUE_BLEND);
-                            curve->cfg = (BlendConfig*)blend;
-                            curve->seq = blend->sequences;
+                            curve->blend = (BlendConfig*)blend;
+                            curve->sequence = blend->sequences;
                             curve->targets = (WeightCurve**)AllocateZeroedFrontMemory(count * sizeof(WeightCurve*));
                             curve->index = channel;
                             combined->morph[channel] = curve;
@@ -199,7 +204,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
     s32 i;
     for (i = 0; i < count; i++) {
         BlendEntry* item = (BlendEntry*)(items + i * stride);
-        if (item->sub == 0) {
+        if (item->clip == 0) {
             continue;
         }
         BlendTimeScale* pair = (BlendTimeScale*)((u8*)item + pairOffset);
@@ -211,7 +216,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
             remaining = markerCount;
             do {
                 remaining--;
-                pair->a = GetAnimationMarkerTime((Animation*)item->sub, *marker);
+                pair->a = GetAnimationMarkerTime((Animation*)item->clip, *marker);
                 marker++;
                 pair++;
             } while (remaining != 0);
@@ -225,7 +230,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
                 f32 gap = pair->a - previous->a;
                 previous->b = gap;
                 if (gap < 0.0f) {
-                    previous->b = gap + item->sub->length;
+                    previous->b = gap + item->clip->length;
                 }
                 previous = pair;
                 remaining--;
@@ -255,7 +260,7 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
             item = (BlendEntry*)((u8*)items + itemIndex * stride);
             if (item->weight != 0.0f) {
-                total += item->sub->length * item->weight;
+                total += item->clip->length * item->weight;
             }
         }
         *duration = total;
@@ -266,7 +271,7 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
         pairs[keyIndex].b = 0.0f;
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
             item = (BlendEntry*)((u8*)items + itemIndex * stride);
-            if (item->sub != 0) {
+            if (item->clip != 0) {
                 pairs[keyIndex].b += ((BlendTimeScale*)((u8*)item + pairOffset))[keyIndex].b * item->weight;
             }
         }
@@ -283,10 +288,10 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
             BlendTimeScale* key = (BlendTimeScale*)((u8*)item + pairOffset);
             if (isFirst) {
                 isFirst = 0;
-                phase = key->a / item->sub->length;
+                phase = key->a / item->clip->length;
                 firstPhase = phase;
             } else {
-                f32 phaseOffset = key->a / item->sub->length - firstPhase;
+                f32 phaseOffset = key->a / item->clip->length - firstPhase;
                 if (phaseOffset <= -0.5f) {
                     phaseOffset += 1.0f;
                 } else if (0.5f < phaseOffset) {
@@ -369,8 +374,10 @@ void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void
     }
 }
 
-// Sets flag 1 of the sub-record of the blend's entry for this object, if it has one; the aim
-// blend's set-up (object_gatherer.cpp) marks its flagged object's entry this way.
+// Makes the blend's rotation curve for this object compose the items' rotations instead of
+// averaging their Euler angles (RotationCurveKind2::multiplyRotations, the rotation curve of the
+// object's combined track), if the blend has a track with a rotation for it. StartAimBlendGrid
+// (object_gatherer.cpp) does this for the object with id 0x36 under the grid's root object.
 void SetBlendEntryRecordFlag(Animation* blend, void* object)
 {
     BlendSourceEntry* entry = (BlendSourceEntry*)FindEntryByObjectId(blend, (BaseObject*)object);

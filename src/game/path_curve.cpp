@@ -748,8 +748,9 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 startTime, Vec4* pos, 
     }
 }
 
-// Kind 1's slot 12: calls slot 11 of the curve's table (if it has one) with the time of the length
-// given (slot 6) and the six other arguments passed on unchanged.
+// Kind 1's slot 12: the point of the spline nearest pos, searched from the arc length given. It
+// turns the length into a time (slot 6) and calls slot 11 of the curve's table, which for a spline
+// is FindSplinePathNearestTime, with the six other arguments passed on unchanged.
 void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     f32 time = self->vt->timeAtLength(self, length);
