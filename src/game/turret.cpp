@@ -219,13 +219,13 @@ void HandleTurretActivation(Turret* self, u8* on)
         if (self->useOwnRotation != 0) {
             g_camera->rotationMatrix = self->worldRot;
         }
-        PushCameraController(g_camera, 6, &g_camera->targetController, self, 0);
+        PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
         PushStackValue(&g_camera->targetController, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_AIMING);
     } else {
         g_camera->targetController.zoomDivisor = 10.0f;
         PopStackElement(&g_elementStack);
-        RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
+        RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
         PopStackValue(&g_camera->targetController);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_OFF);
     }

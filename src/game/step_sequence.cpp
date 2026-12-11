@@ -101,8 +101,6 @@ enum StepWaitFlag {
 // The volume row a cutscene with dimsVolume dips (both columns) while it runs, and how far.
 #define SEQUENCE_DIMMED_VOLUME_ROW 9
 #define SEQUENCE_DIMMED_VOLUME 0.6f
-// The key a cutscene pushes the target camera controller with, as the Binocucom and the turrets do.
-#define CAMERA_KEY_TARGET 6
 
 // Other files' data, and this file's, defined at its end.
 extern s32 g_screenFadeMode;
@@ -254,7 +252,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         StopStreamVoice();
         TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, 0);
         if (self->mode == SEQUENCE_MODE_CUTSCENE) {
-            RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_TARGET | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_TARGET, &g_camera->targetController, 0, 0);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, 0, 0);
             ReleasePadSelectFlag(g_currentWorld);
         }
         PopStackValue(&g_camera->targetController);

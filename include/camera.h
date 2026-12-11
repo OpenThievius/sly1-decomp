@@ -33,7 +33,21 @@ enum CameraControllerMatch {
     CAMERA_MATCH_KEY = 1 << 0,
     CAMERA_MATCH_CONTROLLER = 1 << 1,
     CAMERA_MATCH_TARGET = 1 << 2,
-    CAMERA_MATCH_ARGUMENT = 1 << 3
+    CAMERA_MATCH_ARGUMENT = 1 << 3,
+    CAMERA_MATCH_ALL = CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_TARGET | CAMERA_MATCH_ARGUMENT
+};
+
+// The keys the camera's controller stack is ordered by (PushCameraController): the entry with the
+// highest key is the top, the one UpdateCamera runs.
+enum CameraControllerKey {
+    CAMERA_KEY_IDLE = 0,            // the base controller, which never moves the camera (ResetCamera)
+    CAMERA_KEY_FOLLOW = 1,          // the follow controller with no zone, for the active switched
+                                    // collider (HandleSwitchedColliderActivation)
+    CAMERA_KEY_ZONE = 2,            // a camera zone's follow controller: the zone's
+                                    // controllerKindBase plus this (the player's own zone: 3 + 2)
+    CAMERA_KEY_TARGET = 6,          // the target controller: the Binocucom, a turret, a cutscene
+    CAMERA_KEY_LOOKUP_OBJECT = 7    // a lookup object's value controller, a script's fixed camera
+                                    // (PushObjectCameraController)
 };
 
 // InitCamera (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,

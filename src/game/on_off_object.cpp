@@ -278,7 +278,7 @@ void SetOnOffObjectState(void* selfv, s32 state)
             goto stamp;
         }
         Camera* camera = g_camera;
-        PushCameraController(camera, self->controllerKindBase + 2, &camera->onOffController, self->switchedCollider, self);
+        PushCameraController(camera, self->controllerKindBase + CAMERA_KEY_ZONE, &camera->onOffController, self->switchedCollider, self);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     } else {
         Camera* camera = g_camera;

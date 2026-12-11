@@ -3634,7 +3634,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         // Binocucom down: give the camera back and close the screen if it is open.
         case PLAYER_STATE_BINOCUCOM:
-            RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
             if (g_binocucomScreen.open != 0) {
                 PopStackElement(&g_elementStack);
             }
@@ -4480,7 +4480,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->binocucomRaiseAnim != 0) {
                 stateAnim = self->binocucomRaiseAnim;
             }
-            PushCameraController(g_camera, 6, &g_camera->targetController, self, 0);
+            PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
             break;
         // Looking through the Binocucom: the world quieter, the camera's sounds, the screen with any caption.
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
@@ -4498,7 +4498,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->binocucomLowerAnim != 0) {
                 stateAnim = self->binocucomLowerAnim;
             }
-            RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
             RequestCameraSnap(g_camera, 0);
             break;
         // Water, the knocked-down death, collapse and drowning: the sub-state's clip, the tail floating in water.

@@ -1370,9 +1370,6 @@ void StartLookupObject(LookupObject* self)
     }
 }
 
-// The camera's stack key of a lookup object's value controller (kind 7, UpdateValueCameraController).
-#define CAMERA_KEY_LOOKUP_OBJECT 7
-
 // Lets the lookup object place the camera (a script call): pushes the camera's value controller
 // for it, once.
 void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, 0, self); self->cameraPushed = 1; } }

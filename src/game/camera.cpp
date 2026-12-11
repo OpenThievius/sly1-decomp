@@ -456,7 +456,7 @@ void ResetCamera(Camera* self, s32 placeAtStart)
     }
     self->stackCount = 0;
     SetCameraControllerValue(&self->baseController, 0);
-    PushCameraController(self, 0, &self->baseController, 0, 0);
+    PushCameraController(self, CAMERA_KEY_IDLE, &self->baseController, 0, 0);
     RequestCameraSnap(self, 0);
     self->areaMask = CAMERA_ALL_AREAS;
     self->shakeStartTime = CAMERA_NO_SHAKE_TIME;

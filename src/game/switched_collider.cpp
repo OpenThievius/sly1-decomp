@@ -159,16 +159,16 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
 }
 
 // Slot 72: made the active collider (activator set) it remembers its position as the focus point
-// and pushes the camera's on-off controller (key 1) for itself; no longer active, it removes its
-// camera controllers of keys 1 to 6.
+// and pushes the camera's on-off controller (CAMERA_KEY_FOLLOW) for itself; no longer active, it
+// removes its camera controllers of keys CAMERA_KEY_FOLLOW to CAMERA_KEY_TARGET.
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
 {
     if (activator != 0) {
         self->focusPoint = self->worldPos;
-        PushCameraController(g_camera, 1, &g_camera->onOffController, self, 0);
+        PushCameraController(g_camera, CAMERA_KEY_FOLLOW, &g_camera->onOffController, self, 0);
         return;
     }
-    for (s32 key = 1; key < 7; key++) {
+    for (s32 key = CAMERA_KEY_FOLLOW; key <= CAMERA_KEY_TARGET; key++) {
         RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_TARGET, key, 0, self, 0);
     }
 }
