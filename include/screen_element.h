@@ -177,8 +177,7 @@ struct ScreenElement {
     Font* font;                             // 0x04: the font object (GetFontById) the text is drawn with
 #ifdef VERSION_EU
     // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
-    // `color` is at 0x518 and every field after it 0x310 later than in US (PalScreenElement,
-    // pal_screen_element.h, which PAL's screen element definitions read)
+    // `color` is at 0x518 and every field after it 0x310 later than in US
     union {
         u16 wideText[0x200];                // PAL 0x008: its first character is the visible flag
         char text[0x400];                   // PAL 0x008: the same bytes, as US's functions that PAL lacks (SetScreenElementText, RebuildPromptText) still name them in PAL's unit
@@ -628,7 +627,7 @@ extern CyclingGlyphElement g_cyclingGlyphElement; // g_cyclingGlyphElementMethod
 extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionMethods
 
 #ifdef VERSION_EU
-// PAL's base is 0x570 bytes (PalScreenElement, pal_screen_element.h): every PAL element object is
+// PAL's base is 0x570 bytes: every PAL element object is
 // 0x310 bytes longer than US's (PAL's labels), and g_stackedCaptionGroup's sub-elements with it.
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x570 ? 1 : -1];
 typedef char check_T217D_330[sizeof(ButtonHintElement) == 0x570 ? 1 : -1];

@@ -26,7 +26,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
                 SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->levelEntry));
-                ((PalCopiedTextCaption*)&g_copiedTextCaption)->announce = 0;
+                ((CopiedTextCaption*)&g_copiedTextCaption)->announce = 0;
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
         }

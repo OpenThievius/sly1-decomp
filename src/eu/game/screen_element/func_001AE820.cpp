@@ -10,9 +10,9 @@ void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
 
 // Draws the completion percent with the cycling glyph in front, dropped with the letterbox's bar
 // while its flag is set (US DrawCyclingGlyphElement).
-void DrawCyclingGlyphElement(PalCyclingGlyphElement* self)
+void DrawCyclingGlyphElement(CyclingGlyphElement* self)
 {
-    PalTextBoxLayout layout;
+    TextBoxLayout layout;
     s32 color[4];
     char text[0x20];
     f32 dropY;

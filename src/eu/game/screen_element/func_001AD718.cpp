@@ -2,9 +2,9 @@
 #include "pal_screen_element.h"
 // PAL's UpdateReplayPromptElement: shown while its flag (0x570) is set, during play with no menu over
 // it, and while Sly is not in a Circle move on a target, hidden otherwise.
-void UpdateScreenElementSlide(PalScreenElement* self);
+void UpdateScreenElementSlide(ScreenElement* self);
 
-void UpdateReplayPromptElement(PalReplayPromptElement* self)
+void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
     UpdateScreenElementSlide(self);
     if (self->flag != 0) {

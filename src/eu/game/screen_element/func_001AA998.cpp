@@ -3,9 +3,9 @@
 // PAL's state change of a sliding UI object (the fields 0x310 later): a slide that starts part way keeps how
 // far it had come, as time already gone; hidden and shown snap the element to their place. Places
 // the element again when it leaves or reaches a resting mode.
-void PlaceScreenElement(PalScreenElement* self);
+void PlaceScreenElement(ScreenElement* self);
 
-void SetScreenElementMode(PalScreenElement* self, s32 mode)
+void SetScreenElementMode(ScreenElement* self, s32 mode)
 {
     if (self->mode == mode) {
         return;

@@ -9,7 +9,7 @@ void* GetLoadedKeyRecord(s32 n);
 
 // Handles leaving page `from` for page `to`, as US's; PAL starts the autosave notice's voice
 // line here, from loaded key record 6.
-void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to)
+void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 {
     if (from == to) {
         return;

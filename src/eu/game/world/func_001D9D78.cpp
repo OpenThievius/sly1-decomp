@@ -87,9 +87,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         if (graph != 0) {
             StateWalker* walker = (StateWalker*)graph->walkers.head;
             if (GetRaceWalkerKey(walker) == RACE_KEY_RACING) {
-                if (((PalCounterCaption*)&g_firstTallyCaption)->own >= g_pathFollowerTallyGoal) {
+                if (((CounterCaption*)&g_firstTallyCaption)->own >= g_pathFollowerTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_WON);
-                } else if (((PalCounterCaption*)&g_secondTallyCaption)->own >= g_pathFollowerTallyGoal) {
+                } else if (((CounterCaption*)&g_secondTallyCaption)->own >= g_pathFollowerTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_LOST);
                     RaiseAssistForFailure(&g_assistController, 1.0f);
                 }

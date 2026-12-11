@@ -68,12 +68,12 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             if (self->style == g_elementStack.resumeState) {
                 s32 episodeIndex = g_previousEpisodeIndex;
                 if (episodeIndex != -1) {
-                    ((PalWarpPageList*)&g_mapScreenList)->current = ((PalWarpPageList*)&g_mapScreenList)->nodes[episodeIndex];
+                    ((WarpPageList*)&g_mapScreenList)->current = ((WarpPageList*)&g_mapScreenList)->nodes[episodeIndex];
                 }
             }
-            if (((PalWarpPageList*)&g_mapScreenList)->current != 0) {
-                ((PalWarpPageList*)&g_mapScreenList)->current->openKind = WARP_OPEN_FROM_FADE;
-                SetWarpPageMode(((PalWarpPageList*)&g_mapScreenList)->current, WARP_PAGE_CLOSING);
+            if (((WarpPageList*)&g_mapScreenList)->current != 0) {
+                ((WarpPageList*)&g_mapScreenList)->current->openKind = WARP_OPEN_FROM_FADE;
+                SetWarpPageMode(((WarpPageList*)&g_mapScreenList)->current, WARP_PAGE_CLOSING);
             } else {
                 self->style = SCREEN_FADE_STYLE_CUT;
             }

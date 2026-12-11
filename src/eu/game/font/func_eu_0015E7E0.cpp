@@ -10,7 +10,7 @@ s32 GetTextReaderOffset(PalTextReader* self);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
 s32 IsWideCharSpace(s32 ch);
 
-void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* clip, PacketWriter* writer)
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer)
 {
     PalTextLine single;
     PalTextLine* line;
@@ -37,11 +37,11 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
         n = 1;
     }
     // The first line's y from the vertical alignment
-    if (box->palVerticalAlign == TEXT_ALIGN_START) {
+    if (box->verticalPlacement == TEXT_ALIGN_START) {
         y = box->y;
     } else {
         f32 textHeight = (f32)n * ((f32)self->defaultFont->height * self->defaultFont->sy);
-        if (box->palVerticalAlign == TEXT_ALIGN_END) {
+        if (box->verticalPlacement == TEXT_ALIGN_END) {
             y = (box->y + box->h) - textHeight;
         } else {
             y = box->y + (box->h - textHeight) * 0.5f;

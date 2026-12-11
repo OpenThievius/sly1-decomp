@@ -12,23 +12,23 @@ struct PalMenuPage { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32
 void BreakTextIntoLines(PalTextReader* buf, f32 w, PalTextLines* out);
 f32 SumTextWidth(PalTextReader* buf);
 void* GetMenuChoiceLabel(s32 page, s32 index);
-void SetScreenElementSize(PalPauseMenu* self, f32 w, f32 h);
+void SetScreenElementSize(PauseMenu* self, f32 w, f32 h);
 // PAL's own definitions of the directory, on its layout.
-void BuildPauseMenuPage(PalPauseMenu* self);
-void InitPauseMenu(PalPauseMenu* self);
-void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to);
-void SetPauseMenuOpen(PalPauseMenu* self, s32 mode);
-void UpdatePauseMenu(PalPauseMenu* self);
-void SetPauseMenuLayerPage(PalPauseMenu* self, s32 idx, s32 value);
-void SetPauseMenuMode(PalPauseMenu* self, s32 v);
-void ShowPauseMenu(PalPauseMenu* self);
-void HidePauseMenu(PalPauseMenu* self);
-void SetPauseMenuPage(PalPauseMenu* self, s32 v);
-void ActivatePauseMenuSelection(PalPauseMenu* self);
-void CancelPauseMenuPage(PalPauseMenu* self);
+void BuildPauseMenuPage(PauseMenu* self);
+void InitPauseMenu(PauseMenu* self);
+void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
+void SetPauseMenuOpen(PauseMenu* self, s32 mode);
+void UpdatePauseMenu(PauseMenu* self);
+void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+void SetPauseMenuMode(PauseMenu* self, s32 v);
+void ShowPauseMenu(PauseMenu* self);
+void HidePauseMenu(PauseMenu* self);
+void SetPauseMenuPage(PauseMenu* self, s32 v);
+void ActivatePauseMenuSelection(PauseMenu* self);
+void CancelPauseMenuPage(PauseMenu* self);
 
 // PAL's BuildPauseMenuPage: as US's, with the language page and its labels from the text table.
-void BuildPauseMenuPage(PalPauseMenu* self)
+void BuildPauseMenuPage(PauseMenu* self)
 {
     s32 page = self->page;
     PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[page];

@@ -7,7 +7,7 @@ void StartWarpPage(WarpPage* self)
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     if (g_saveData->episodeIndex) {
-        PalWarpPageList* list = (PalWarpPageList*)&g_mapScreenList;
+        WarpPageList* list = (WarpPageList*)&g_mapScreenList;
         ((PtrP*)&list->current)->v = self;
     }
     switch (self->id) {
@@ -18,5 +18,5 @@ void StartWarpPage(WarpPage* self)
     case 0x1CA: self->slot = 5; break;
     default: self->slot = g_saveData->episodeIndex; break;
     }
-    ((PalWarpPageList*)&g_mapScreenList)->nodes[self->slot] = self;
+    ((WarpPageList*)&g_mapScreenList)->nodes[self->slot] = self;
 }

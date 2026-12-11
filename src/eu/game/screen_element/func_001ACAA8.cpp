@@ -2,16 +2,16 @@
 #include "pal_screen_element.h"
 // PAL's DrawSlidingGlyphElement (US DrawSlidingGlyphElement): the fields moved (+0x310) for a 16-bit text at
 // +8, its length by func_eu_001E3018, and the extra func_eu_001374E0 call on the frame's layout.
-void DrawScreenElementText(PalScreenElement* self);
+void DrawScreenElementText(ScreenElement* self);
 s32 GetWideStringLength(u16* text);
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 
 // Draws a caption whose characters slide in one by one, each blended from its hidden x to its
 // shown x as the element's blend rises (character i is in place at blend (i + 1) / length), with
 // the frame box stretching along. Shown, it is drawn as plain text.
-void DrawSlidingGlyphElement(PalScreenElement* self)
+void DrawSlidingGlyphElement(ScreenElement* self)
 {
-    PalLayoutBuilder layout;
+    LayoutBuilder layout;
     s32 length;
     s32 i;
     f32 progress;  // how far the current character is along its slide, 0 to 1
@@ -29,7 +29,7 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
     default:
         return;
     }
-    length = GetWideStringLength(self->text);
+    length = GetWideStringLength(self->wideText);
     if (length == 0) {
         return;
     }
@@ -56,7 +56,7 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
     // Each character slides in a step after the one before it
     self->font->Begin(0, &g_gsPacketWriter);
     for (i = 0; i < length; i++) {
-        s32 ch = self->text[i];
+        s32 ch = self->wideText[i];
         f32 advance;
         progress = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;

@@ -14,7 +14,7 @@ void ResetPadStepRepeat(PadRecord* p);
 void SetElementStackState(void* obj, s32 mode);
 
 // Slot 3 (setTopOfStack) of the map screen list: opens or closes the map, as US's.
-void SetWarpMenuOpen(PalWarpPageList* self, s32 open)
+void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
     if (open != 0) {

@@ -3,7 +3,7 @@
 // Takes one cell off the gauge (moving to the next segment when a segment is used up), then
 // stores the fill target as a fraction of all cells and the time of the change; the fields sit
 // 0x310 later than in US.
-void DecrementGaugeCount(PalGaugeBar* self)
+void DecrementGaugeCount(GaugeBar* self)
 {
     self->cellsLeft = self->cellsLeft - 1;
     if (self->cellsLeft <= 0) {

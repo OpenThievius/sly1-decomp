@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: opens or closes the pause menu (its open flag and page at 0x56C and 0x570 in PAL), as US's.
-void SetPauseMenuOpen(PalPauseMenu* self, s32 open)
+void SetPauseMenuOpen(PauseMenu* self, s32 open)
 {
     if (self->open == open) return;
     if (open != 0) {

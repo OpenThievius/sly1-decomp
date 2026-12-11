@@ -7,7 +7,7 @@ void DrawFontQuad(Font* self, u32 color, PacketWriter* writer, f32 x0, f32 y0, f
     color = FontColorToGs(color);
     AddGifRegListFloat(writer, color, 0.0f);
     AddGifUvRegListEntry(writer, (s32)(u0 * GS_SUBPIXELS), (s32)(v0 * GS_SUBPIXELS));
-    AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x0), PalScreenToGs::Y(y0), self->drawZ, 0);
+    AddGifXyzfRegListEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), self->drawZ, 0);
     AddGifUvRegListEntry(writer, (s32)(u1 * GS_SUBPIXELS), (s32)(v1 * GS_SUBPIXELS));
-    AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x1), PalScreenToGs::Y(y1), self->drawZ, 0);
+    AddGifXyzfRegListEntry(writer, ScreenToGs::X(x1), ScreenToGs::Y(y1), self->drawZ, 0);
 }

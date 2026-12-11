@@ -3,12 +3,12 @@
 // PAL's per-frame step of a counter caption (the fields 0x310 later): moves the shown value toward
 // its target, fires the callback on arrival, refreshes the text and its size, measured through
 // PAL's reader of the 16-bit text.
-void UpdateScreenElementSlide(PalScreenElement* self);
-void FormatCounterCaption(PalCounterCaption* self);
+void UpdateScreenElementSlide(ScreenElement* self);
+void FormatCounterCaption(CounterCaption* self);
 f32 SumTextWidth(PalTextReader* reader);
-void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
+void SetScreenElementSize(ScreenElement* self, f32 x, f32 y);
 
-void UpdateCounterCaption(PalCounterCaption* self)
+void UpdateCounterCaption(CounterCaption* self)
 {
     UpdateScreenElementSlide(self);
     s32* target = self->target;
@@ -38,9 +38,9 @@ void UpdateCounterCaption(PalCounterCaption* self)
         self->doneArg = 0;
     }
     FormatCounterCaption(self);
-    if (self->text[0] != 0) {
+    if (self->wideText[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
-        PalTextReader reader(self->text, self->font, 0);
+        PalTextReader reader(self->wideText, self->font, 0);
         f32 width = SumTextWidth(&reader);
         f32 height = (f32)self->font->height * self->font->sy;
         SetScreenElementSize(self, width, height);

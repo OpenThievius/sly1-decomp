@@ -5,7 +5,7 @@
 extern s8 g_fontEscapeKeys[];
 extern u16 g_fontEscapeWideKeys[];
 const char* GetTextTableEntry(s32 id);
-#define PAL_COMPLETION_CAPTION ((PalCounterCaption*)&g_completionPercentCaption)
+#define PAL_COMPLETION_CAPTION ((CounterCaption*)&g_completionPercentCaption)
 #define PAL_SCREEN_ADJUST_MIN_X 438.0f
 #define PAL_SCREEN_ADJUST_MAX_X 874.0f
 #define PAL_SCREEN_ADJUST_MIN_Y 15.0f
@@ -18,7 +18,7 @@ const char* GetTextTableEntry(s32 id);
 #define PAL_TEXT_HINT_SAVE 161        // "Cross: Save Game"
 // Slot 4 (handlePad): the menu's input each frame while it is on top of the element stack, as
 // US's.
-void UpdatePauseMenu(PalPauseMenu* self)
+void UpdatePauseMenu(PauseMenu* self)
 {
     PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[self->page];
 
@@ -230,7 +230,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
     case PAUSE_MENU_PAGE_CARD_FULL:
     case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
         if (g_memoryCard.state == MEMORY_CARD_STATE_SLOTS_LOADED) {
-            SetPauseMenuLayerPage((PalPauseMenu*)&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
+            SetPauseMenuLayerPage((PauseMenu*)&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         }
         break;
     // Formatting, creating the save file, saving and erasing wait for the background job, then

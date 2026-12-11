@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the same drawing, reading the bytes unsigned, with PAL's layout: its horizontal alignment in
-// the base's verticalAlign word, its vertical one in palVerticalAlign.
-void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+// the base's verticalAlign word, its vertical one in verticalPlacement.
+void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
 {
     f32 penX;
     f32 penY;
@@ -10,7 +10,7 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
     self->Begin(clip, writer);
     // The first line's y: the top, or the text's height (one line per newline) up from the bottom
     // or centered
-    if (layout->palVerticalAlign == TEXT_ALIGN_START) {
+    if (layout->verticalPlacement == TEXT_ALIGN_START) {
         penY = layout->y;
     } else {
         f32 textHeight = (f32)self->height * self->sy;
@@ -20,7 +20,7 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
                 textHeight += (f32)self->height * self->sy;
             }
         }
-        if (layout->palVerticalAlign == TEXT_ALIGN_END) {
+        if (layout->verticalPlacement == TEXT_ALIGN_END) {
             penY = (layout->y + layout->h) - textHeight;
         } else {
             penY = layout->y + (layout->h - textHeight) * 0.5f;

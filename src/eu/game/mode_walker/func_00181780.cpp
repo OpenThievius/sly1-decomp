@@ -10,7 +10,7 @@ void HandleModeWalkerActivation(ModeWalker* self, void* active)
     if (active) {
         AimReticle* reticle = &g_spinningSpriteElement;
         reticle->vt->setMode(reticle, SCREEN_ELEMENT_MODE_SHOWN);
-        Vu0::Q(((PalAimReticleElement*)reticle)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        Vu0::Q(((AimReticle*)reticle)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;

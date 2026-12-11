@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL's DrawTitleElement: a textured sprite of the icon's first texture, with the size of the
 // element, when it has one; otherwise plain text. The screen is PAL's 512 lines high.
-void DrawScreenElementText(PalScreenElement* self);
+void DrawScreenElementText(ScreenElement* self);
 
 void DrawTitleElement(PalTitleElement* self)
 {
@@ -23,9 +23,9 @@ void DrawTitleElement(PalTitleElement* self)
         color.w[0] = (s32)0x80808080;      // untinted, opaque
         AddGifRgbaEntry(gs, color.w[0]);
         AddGifUvEntry(gs, 0, image->height << 4);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(self->x), PalScreenToGs::Y(self->y), 0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(self->x), ScreenToGs::Y(self->y), 0, 0);
         AddGifUvEntry(gs, image->width << 4, 0);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(self->x + self->w), PalScreenToGs::Y(self->y + self->h), 0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(self->x + self->w), ScreenToGs::Y(self->y + self->h), 0, 0);
     } else {
         DrawScreenElementText(self);
     }

@@ -26,7 +26,7 @@ static inline f32 ClampIfs(f32 v, f32 lo, f32 hi)
 // (blend rising 0 to 1 over the time slot 17 gives), 2 holds (ends after the hold time of slot
 // 18), 3 slides out (time of slot 19); the position follows an ease-out curve of the blend. It
 // calls slot 22 with the new mode.
-void UpdateScreenElementSlide(PalScreenElement* self)
+void UpdateScreenElementSlide(ScreenElement* self)
 {
     f32 now = *self->clock;
     s32 mode = self->mode;

@@ -28,7 +28,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
             s32 out;
             GetStateWalkerCurrentKey(self->stageWalker, &out);
             if (out == CHICKEN_HUNT_STAGE_PLAYING) {
-                PalCounterCaption* caption = (PalCounterCaption*)&g_minigameCountCaption;
+                CounterCaption* caption = (CounterCaption*)&g_minigameCountCaption;
                 caption->target = &self->chickenCount;
                 caption->limit = &self->chickenGoal;
                 SetWorldActiveFollower(self->world, self);

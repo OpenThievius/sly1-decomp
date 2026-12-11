@@ -13,7 +13,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
         f32 drawWidth = (f32)glyph->w * sx;
         f32 right = x + drawHeight;
         f32 bottom = y + drawWidth;
-        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
+        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= SCREEN_HEIGHT) {
             // The texture's corners, moved by half a texel
             s32 u0 = GS_TEXEL(glyph->u) + g_glyphUOffset;
             s32 v0 = GS_TEXEL(texHeight - glyph->v) + g_glyphVOffset;
@@ -40,14 +40,14 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);
             AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, u0, v0);
-            s32 gsLeft = PalScreenToGs::X(x);
-            s32 gsBottom = PalScreenToGs::Y(bottom);
+            s32 gsLeft = ScreenToGs::X(x);
+            s32 gsBottom = ScreenToGs::Y(bottom);
             AddGifXyzfRegListEntry(writer, gsLeft, gsBottom, drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v0);
-            s32 gsTop = PalScreenToGs::Y(y);
+            s32 gsTop = ScreenToGs::Y(y);
             AddGifXyzfRegListEntry(writer, gsLeft, gsTop, drawZ, 0);
             AddGifUvRegListEntry(writer, u0, v1);
-            s32 gsRight = PalScreenToGs::X(right);
+            s32 gsRight = ScreenToGs::X(right);
             AddGifXyzfRegListEntry(writer, gsRight, gsBottom, drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v1);
             AddGifXyzfRegListEntry(writer, gsRight, gsTop, drawZ, 0);

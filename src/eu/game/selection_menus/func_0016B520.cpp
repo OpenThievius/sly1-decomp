@@ -4,7 +4,7 @@
 // Puts back the hideout view (RestoreHideoutCamera in selection_menus.cpp). PAL: the caption's open
 // flag is at 0x56C (US 0x25C).
 
-void RestoreHideoutCamera(PalObjectScreenCaption* self)
+void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
         LookupObject* cameraObject = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, 0);

@@ -6,12 +6,12 @@
 extern "C" s32 GetStringLength(const char* s);
 void CopyStringToWide(u16* dst, const char* s);
 
-void SetScreenElementByteText(PalScreenElement* self, const char* s)
+void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
     if (s != 0 && GetStringLength(s) != 0) {
-        CopyStringToWide(self->text, s);
+        CopyStringToWide(self->wideText, s);
     } else {
-        self->text[0] = 0;
+        self->wideText[0] = 0;
     }
-    self->vt->setText((ScreenElement*)self, (const char*)self->text);
+    self->vt->setText((ScreenElement*)self, (const char*)self->wideText);
 }

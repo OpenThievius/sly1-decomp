@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL's InitPointerTextCaption: a 0.9 scaled copy of its font, a gray color and the frame font;
 // the color and frame sit at 0x518 and 0x520 (US 0x208 and 0x210).
-void SetupScreenElementText(PalScreenElement* self);
+void SetupScreenElementText(ScreenElement* self);
 s32 IsFontLoaded(s32 k);
 
 // Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent gray color

@@ -16,8 +16,8 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     // coordinates (x + 2048 - 320, y * 0.546 + 2048 - 128, in 1/16 pixel).
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, *c1);
-    AddGifXyzfEntry(&g_gsPacketWriter, (u32)PalScreenToGs::X(cx),
-                  (u32)PalScreenToGs::Y(cy), 0, 0);
+    AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(cx),
+                  (u32)ScreenToGs::Y(cy), 0, 0);
     rim.k = 0;
     for (i = 0; i < n + 1; i++) {
         ComputeSinCos(WrapAngle(angle), &rim.x, &rim.y);
@@ -29,7 +29,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
             AddGifRgbaEntry(&g_gsPacketWriter, *c2);
         }
         angle += step;
-        AddGifXyzfEntry(&g_gsPacketWriter, (u32)PalScreenToGs::X(rim.x),
-                      (u32)PalScreenToGs::Y(rim.y), 0, 0);
+        AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(rim.x),
+                      (u32)ScreenToGs::Y(rim.y), 0, 0);
     }
 }

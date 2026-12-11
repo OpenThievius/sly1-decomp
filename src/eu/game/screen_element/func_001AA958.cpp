@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: mode sits 784 (0x310) bytes further on than in US.
 // Hides the element: one sliding in or shown starts sliding out.
-void HideScreenElement(PalScreenElement* self)
+void HideScreenElement(ScreenElement* self)
 {
     s32 mode = self->mode;
     if (mode < SCREEN_ELEMENT_MODE_SLIDING_OUT) {

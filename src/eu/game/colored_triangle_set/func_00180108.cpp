@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL maps the points onto its 256-line field (PalScreenToGs).
+// PAL maps the points onto its 256-line field (ScreenToGs, per version).
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
     f32 matrix[16];
@@ -29,7 +29,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
                     Quad128Floats point, projected;
                     point.v = *(Quad128*)&self->points[*corner++];
                     projected.v = TransformVector4(matrix, point.v);
-                    AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(projected.f[0]), PalScreenToGs::Y(projected.f[1]), 0, 0);
+                    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
                 }
             }
         }

@@ -3,12 +3,12 @@
 // Sets up a framed element with a 1.25 scaled copy of its font and the frame font; the frame cell
 // sits at 0x520 (US 0x210).
 
-void SetupScreenElementText(PalScreenElement* self);
+void SetupScreenElementText(ScreenElement* self);
 s32 IsFontLoaded(s32 a);
 
 // Sets up a framed element (its init slot) with a 1.25 scaled copy of its font and, once the
 // frame font is loaded, the shared frame style.
-void InitFramedElement(PalScreenElement* self)
+void InitFramedElement(ScreenElement* self)
 {
     SetupScreenElementText(self);
     Font* font = self->font;

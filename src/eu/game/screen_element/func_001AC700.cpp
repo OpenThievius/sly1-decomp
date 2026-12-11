@@ -8,8 +8,8 @@ void SetTextLayoutVerticalPlacement(PalFadedFrameLayout* out, s32 v);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(PalFadedFrameLayout* out, void* p);
-// PAL's layout (PalLayoutBuilder) with its line record and PAL's setter of its vertical alignment.
-struct PalFadedFrameLayout : PalLayoutBuilder {
+// PAL's layout (LayoutBuilder) with its line record and PAL's setter of its vertical alignment.
+struct PalFadedFrameLayout : LayoutBuilder {
     void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
@@ -23,13 +23,13 @@ struct PalFrameStyleDrawer {
         }
     }
 };
-void DrawWrappedAlignedText(void* buf, PalFadedFrameLayout* out, s32 zero, void* d);
+void DrawWrappedAlignedText(PalTextReader* reader, PalFadedFrameLayout* out, s32 zero, PacketWriter* d);
 
-void DrawElementWithFadedFrame(PalScreenElement* self)
+void DrawElementWithFadedFrame(ScreenElement* self)
 {
     S32P fadedColor;
     PalFadedFrameLayout layout;
-    if (self->text[0] != 0) {
+    if (self->wideText[0] != 0) {
         PalTextLines* lines = &self->lines;
         fadedColor = self->colorWord;
         ColorAlpha(&fadedColor) = (u8)((f32)ColorAlpha(&fadedColor) * self->blend);
@@ -56,7 +56,7 @@ void DrawElementWithFadedFrame(PalScreenElement* self)
         }
         scale = self->scale;
         PushFontScale(self->font, scale, scale);
-        PalTextReader reader(self->text, self->font, 0);
+        PalTextReader reader(self->wideText, self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

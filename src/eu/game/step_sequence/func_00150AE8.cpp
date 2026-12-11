@@ -9,7 +9,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
-    if (!(((PalSprintCaption*)&g_timerCaption)->state < 2 && ((PalSprintCaption*)&g_timerCaption)->pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
+    if (!(((SprintCaption*)&g_timerCaption)->state < 2 && ((SprintCaption*)&g_timerCaption)->pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:

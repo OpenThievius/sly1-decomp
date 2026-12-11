@@ -3,7 +3,7 @@
 // PAL's InitPromptElement: a copy of the font at the prompt's scales, the frame font, the two
 // display flags (the pads' connection mode equal to 3, and a nonzero field of the resume prompt's
 // source) and the 16-bit text built by func_eu_001AED58.
-void SetupScreenElementText(PalScreenElement* self);
+void SetupScreenElementText(ScreenElement* self);
 void RebuildPromptWideText(PalPromptElement* self);
 
 void InitPromptElement(PalPromptElement* self)

@@ -21,7 +21,7 @@ void UpdateMemoryCard(MemoryCard* self)
     if (self->displayMode == MEMORY_CARD_DISPLAY_REPORT && g_gameClock.elapsed - self->stateTime >= MEMORY_CARD_PAGE_DELAY) {
         if (self->saveSlotBits != 0) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
-        } else if (((PalPauseMenu*)&g_pauseMenuElement)->open != 0 && ((PalPauseMenu*)&g_pauseMenuElement)->want[0] == PAUSE_MENU_PAGE_LOAD_GAME) {
+        } else if (((PauseMenu*)&g_pauseMenuElement)->open != 0 && ((PauseMenu*)&g_pauseMenuElement)->want[0] == PAUSE_MENU_PAGE_LOAD_GAME) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
         } else {
             switch (self->state) {

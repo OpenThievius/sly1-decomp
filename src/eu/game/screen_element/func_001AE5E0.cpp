@@ -7,15 +7,15 @@
 void SetTextLayoutVerticalPlacement(void* layout, s32 flag);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
-// PAL's layout (PalLayoutBuilder) with PAL's setter of its vertical alignment.
-struct PalLetterGlyphLayout : PalLayoutBuilder {
+// PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
+struct PalLetterGlyphLayout : LayoutBuilder {
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
 // Draws a Mz. Ruby glyph popping up: since it appeared its size follows a parabola from 0 up to
 // g_letterGlyphScale (1.3), then down to 1 g_letterPopDuration later, where it stays; times the
 // element's scale. Nothing is drawn at size 0.
-void DrawLetterGlyphElement(PalScreenElement* self)
+void DrawLetterGlyphElement(ScreenElement* self)
 {
     PopCurve curve;
     s32 color;
@@ -34,7 +34,7 @@ void DrawLetterGlyphElement(PalScreenElement* self)
     size *= self->scale;
     if (!(size <= 0.0f)) {
         PushFontScale(self->font, size, size);
-        PalTextReader reader(self->text, self->font, 0);
+        PalTextReader reader(self->wideText, self->font, 0);
         PalLetterGlyphLayout layout;
         s32 colorBits = self->color;
         layout.Pos(self->x, self->y);

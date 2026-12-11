@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // Initializer of the item column: a screen element that owns four items, each initialized. PAL:
 // the first item is 0x574 in and the items are 0x570 apart (US 0x264 and 0x260).
-void InitScreenElement(PalScreenElement* self, s32 index);
+void InitScreenElement(ScreenElement* self, s32 index);
 void InitItemColumn(PalStackedCaptionGroup* self)
 {
     u32 i;

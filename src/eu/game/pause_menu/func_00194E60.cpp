@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the object is laid out 0x310 further on (PalPauseMenu).
-void SetScreenElementMode(PalPauseMenu* self, s32 flag);
+// PAL: the object is laid out 0x310 further on (PauseMenu).
+void SetScreenElementMode(PauseMenu* self, s32 flag);
 
 // Slot 16 (setMode): rebuilds the main page when the menu starts to show, and once the slide out
 // finishes switches to the queued page and slides it back in.
-void SetPauseMenuMode(PalPauseMenu* self, s32 mode)
+void SetPauseMenuMode(PauseMenu* self, s32 mode)
 {
     s32 nextMode = mode;
 

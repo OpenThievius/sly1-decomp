@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // Updates the column's slide and then that of each item shown. PAL: count is at 0x570 and the
 // items start at 0x574, 0x570 apart (US 0x260, 0x264, 0x260).
-void UpdateScreenElementSlide(PalScreenElement* self);
+void UpdateScreenElementSlide(ScreenElement* self);
 
 void UpdateItemColumnSlide(PalStackedCaptionGroup* self)
 {

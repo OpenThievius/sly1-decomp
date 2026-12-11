@@ -14,6 +14,6 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
     AddGifRegisterWrite(writer, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(writer, color);
-    AddGifXyzfEntry(writer, PalScreenToGs::X(x0), PalScreenToGs::Y(y0), 0, 0);
-    AddGifXyzfEntry(writer, PalScreenToGs::X(x1), PalScreenToGs::Y(y1), 0, 0);
+    AddGifXyzfEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), 0, 0);
+    AddGifXyzfEntry(writer, ScreenToGs::X(x1), ScreenToGs::Y(y1), 0, 0);
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the whole object is laid out 0x310 further on (PalPauseMenu).
+// PAL: the whole object is laid out 0x310 further on (PauseMenu).
 // Slot 1: installs the menu's box style when its font is loaded and starts with no page and no
 // layer asking for one.
-void InitPauseMenu(PalPauseMenu* self)
+void InitPauseMenu(PauseMenu* self)
 {
     SetupScreenElementText((ScreenElement*)self);
     if (IsFontLoaded(PAUSE_MENU_FONT_ID)) {

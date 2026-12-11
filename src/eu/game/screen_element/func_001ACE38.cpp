@@ -4,11 +4,11 @@
 // SetScreenElementWideText); in modes 1 to 3 with a different text (CompareWideStrings), or one
 // already pending, copies it to the pending text at +0x574 (CopyWideString), marks it pending at
 // +0x570 and slides out first (setMode, 3).
-void SetScreenElementWideText(PalScreenElement* self, u16* s);
+void SetScreenElementWideText(ScreenElement* self, u16* s);
 s32 CompareWideStrings(u16* a, u16* b);
 u16* CopyWideString(u16* dst, u16* src);
 
-void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* text)
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -21,7 +21,7 @@ void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* text)
     default:
         return;
     }
-    if (self->pending == 0 && CompareWideStrings(self->text, text) == 0) {
+    if (self->pending == 0 && CompareWideStrings(self->wideText, text) == 0) {
         return;
     }
     self->pending = 1;

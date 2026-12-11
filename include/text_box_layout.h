@@ -10,7 +10,8 @@
 // func_eu_0015E7E0 reads it), and the two alignments move to 0x18 and 0x1C. The setters here are
 // the same bytes in both versions, so in PAL SetHorizontalAlign writes the line record and
 // SetVerticalAlign the horizontal alignment; PAL's own SetTextLayoutVerticalPlacement
-// (func_eu_001374E0) writes the vertical one. PAL's own definitions say so where they use them.
+// (func_eu_001374E0) writes the vertical one, the word PAL adds (verticalPlacement). PAL's code
+// says so where it uses them.
 #ifndef TEXT_BOX_LAYOUT_H
 #define TEXT_BOX_LAYOUT_H
 
@@ -33,6 +34,10 @@ struct TextBoxLayout {
     LayoutRgba color;       // 0x10
     s32 horizontalAlign;    // 0x14: a TextAlign
     s32 verticalAlign;      // 0x18: a TextAlign
+#ifdef VERSION_EU
+    s32 verticalPlacement;  // PAL 0x1C: PAL's vertical alignment (SetTextLayoutVerticalPlacement); the two
+                            // words before it hold PAL's line record and its horizontal alignment
+#endif
 
     void Pos(f32 x_, f32 y_);
     void Size(f32 w_, f32 h_);

@@ -14,8 +14,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     switch (previous) {
     case SEQUENCE_STATE_REPLAY_OFFERED:
         // Give up the replay prompt.
-        if (((PalReplayPromptElement*)&g_replayPromptElement)->owner == self) {
-            ((PalReplayPromptElement*)&g_replayPromptElement)->owner = 0;
+        if (((ReplayPromptElement*)&g_replayPromptElement)->owner == self) {
+            ((ReplayPromptElement*)&g_replayPromptElement)->owner = 0;
         }
         break;
     case SEQUENCE_STATE_WAITING:
@@ -52,10 +52,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     switch (next) {
     case SEQUENCE_STATE_REPLAY_OFFERED:
         // Take the replay prompt from the sequence it offers.
-        if (((PalReplayPromptElement*)&g_replayPromptElement)->owner != 0) {
-            SetStepSequenceState(((PalReplayPromptElement*)&g_replayPromptElement)->owner, SEQUENCE_STATE_IDLE);
+        if (((ReplayPromptElement*)&g_replayPromptElement)->owner != 0) {
+            SetStepSequenceState(((ReplayPromptElement*)&g_replayPromptElement)->owner, SEQUENCE_STATE_IDLE);
         }
-        ((PalReplayPromptElement*)&g_replayPromptElement)->owner = self;
+        ((ReplayPromptElement*)&g_replayPromptElement)->owner = self;
         self->state = next;
         break;
     case SEQUENCE_STATE_WAITING:

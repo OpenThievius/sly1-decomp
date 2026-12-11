@@ -2,11 +2,11 @@
 #include "pal_screen_element.h"
 // Sets the column up: its text, then each of its four items. PAL's items start at 0x574, 0x570
 // apart; each is set up with SetScreenElementScale(0.5) where US writes its font's scale.
-void SetupScreenElementText(PalScreenElement* self);
-void SetScreenElementScale(PalScreenElement* self, f32 v);
-void SetScreenElementSlideInTime(PalScreenElement* self, f32 v);
-void SetScreenElementSlideOutTime(PalScreenElement* self, f32 v);
-void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
+void SetupScreenElementText(ScreenElement* self);
+void SetScreenElementScale(ScreenElement* self, f32 v);
+void SetScreenElementSlideInTime(ScreenElement* self, f32 v);
+void SetScreenElementSlideOutTime(ScreenElement* self, f32 v);
+void SetScreenElementHoldTime(ScreenElement* self, f32 v);
 
 void SetupItemColumn(PalStackedCaptionGroup* self)
 {

@@ -2,9 +2,9 @@
 #include "pal_screen_element.h"
 // Shows the element, except that sliding out (mode 3 at 0x560) with a copied text waiting (0x570)
 // it does nothing.
-void ShowScreenElement(PalScreenElement* self);
+void ShowScreenElement(ScreenElement* self);
 
-void ShowElementUnlessCopiedTextPending(PalCopiedTextCaption* self)
+void ShowElementUnlessCopiedTextPending(CopiedTextCaption* self)
 {
     if (self->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT) {
         if (self->pending != 0) {

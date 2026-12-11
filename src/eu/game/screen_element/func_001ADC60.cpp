@@ -4,8 +4,8 @@
 // record: the element takes its size when there is one, else the title's text from PAL's text
 // table (entry 0xB).
 
-void SetupScreenElementText(PalScreenElement* self);
-void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
+void SetupScreenElementText(ScreenElement* self);
+void SetScreenElementSize(ScreenElement* self, f32 x, f32 y);
 const char* GetTextTableEntry(s32 id);
 
 void InitTitleElement(PalTitleElement* self)

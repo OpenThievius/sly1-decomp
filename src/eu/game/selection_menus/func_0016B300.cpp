@@ -18,7 +18,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
-            PalObjectScreenCaption* caption = (PalObjectScreenCaption*)&g_hideoutCaption;
+            HideoutCaption* caption = (HideoutCaption*)&g_hideoutCaption;
             if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastAt) {
                 line = GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
                 caption->lastAt = g_gameClock.time;

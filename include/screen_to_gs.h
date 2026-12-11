@@ -37,7 +37,6 @@
 #else
 #define GS_FIELD_HEIGHT 224
 #endif
-#define PAL_GS_FIELD_HEIGHT 256
 
 #define GS_FIELD_LEFT 1728.0f
 #ifdef VERSION_EU

@@ -9,7 +9,7 @@ s32 FormatToString(char* dst, const char* fmt, ...);
 const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
 
-void SetEpisodeSummaryWideText(PalScreenElement* self, s32 episode)
+void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
 {
     char counts[0x80];
     u16 text[0x80];

@@ -8,14 +8,14 @@ void SetTextLayoutVerticalPlacement(void* out, s32 v);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 // The layout and, after it, the word its color is passed through.
 struct PalElementTextLayout {
-    PalTextBoxLayout box;       // 0x00
+    TextBoxLayout box;       // 0x00
     s32 color;                  // 0x20
 };
 
-void DrawScreenElementText(PalScreenElement* self)
+void DrawScreenElementText(ScreenElement* self)
 {
     PalElementTextLayout layout;
-    if (self->text[0] != 0) {
+    if (self->wideText[0] != 0) {
         PalTextLines* lines = &self->lines;
         f32 width = self->w;
         f32 height = self->h;
@@ -36,7 +36,7 @@ void DrawScreenElementText(PalScreenElement* self)
         }
         f32 scale = self->scale;
         PushFontScale(self->font, scale, scale);
-        PalTextReader reader(self->text, self->font, 0);
+        PalTextReader reader(self->wideText, self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

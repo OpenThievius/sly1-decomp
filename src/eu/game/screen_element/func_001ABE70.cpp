@@ -3,23 +3,14 @@
 // PAL's InitGauge (US InitGauge) with its fields moved: the font, the grid from the episode,
 // the bar and letter places and the cell count.
 
-void SetupScreenElementText(PalScreenElement* self);
-void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
-
-// Starts the gauge's count from its episode's segments and returns the number of cells.
-static inline s32 StartGaugeCount(PalGaugeBar* gauge)
-{
-    s32 cells = gauge->segmentCount * gauge->cellsPerSegment;
-    gauge->segmentsLeft = gauge->segmentCount;
-    gauge->cellsLeft = gauge->cellsPerSegment;
-    return cells;
-}
+void SetupScreenElementText(ScreenElement* self);
+void SetScreenElementSize(ScreenElement* self, f32 x, f32 y);
 
 // Sets up the gauge element (its init slot): font 4 at scale 1, the number of segments and cells
 // per segment by the current episode (the bar starts full in episodes 2 and 3, else rises to
 // full), the bar's place from the gauge constants, and the element's size and the letter's place
 // from the font: the icon above, then the letter centered below it.
-void InitGauge(PalGaugeBar* self)
+void InitGauge(GaugeBar* self)
 {
     s32 count = GAUGE_FONT;  // the font id, later the cell count
     SetupScreenElementText(self);

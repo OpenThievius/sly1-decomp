@@ -67,8 +67,8 @@ void StartPathFollower(PathFollower* self)
             listeners[i]->desc->addListener(listeners[i], self);
         }
         // Each caption counts its own value, from 0
-        PalCounterCaption* firstCaption = (PalCounterCaption*)&g_firstTallyCaption;
-        PalCounterCaption* secondCaption = (PalCounterCaption*)&g_secondTallyCaption;
+        CounterCaption* firstCaption = (CounterCaption*)&g_firstTallyCaption;
+        CounterCaption* secondCaption = (CounterCaption*)&g_secondTallyCaption;
         ((U32P*)&firstCaption->own)->v = 0;
         ((U32P*)&secondCaption->own)->v = 0;
         firstCaption->target = &firstCaption->own;

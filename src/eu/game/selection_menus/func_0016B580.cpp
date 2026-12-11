@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // Input of the hideout caption (HandleHideoutCaptionInput in selection_menus.cpp). PAL: the
-// caption's mode, object and sound sit 0x310 further on than in US (PalObjectScreenCaption), as do
+// caption's mode, object and sound sit 0x310 further on than in US (HideoutCaption), as do
 // the movie selector's and the map screen list's; the object's own fields do not move.
 
-void HandleHideoutCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
+void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
 {
     if (self->node == 0) {
         return;
@@ -43,13 +43,13 @@ void HandleHideoutCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         && (walker->currentEntry == walker->index || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
         s32 choice = hideout->choice;
         if (choice == CHOICE_MOVIES) {
-            if (((PalMovieSelector*)&g_movieSelector)->mode != 0) {
+            if (((MovieSelector*)&g_movieSelector)->mode != 0) {
                 return;
             }
             PushStackElement(&g_elementStack, &g_movieSelector);
             return;
         }
-        PalWarpPageList* list = (PalWarpPageList*)&g_mapScreenList;
+        WarpPageList* list = (WarpPageList*)&g_mapScreenList;
         if (list->mode != 0) {
             return;
         }

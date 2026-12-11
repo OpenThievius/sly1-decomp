@@ -19,6 +19,6 @@ void DrawScreenFade(ScreenFade* self)
     drawSprite:
         // A black sprite over the whole screen.
         f32 alpha = self->opacity * 255.0f;
-        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, PAL_SCREEN_HEIGHT, &g_gsPacketWriter);
+        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &g_gsPacketWriter);
     }
 }

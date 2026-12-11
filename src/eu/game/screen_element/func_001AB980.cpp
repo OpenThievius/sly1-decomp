@@ -2,14 +2,14 @@
 #include "pal_screen_element.h"
 // PAL: the timer's fields sit 0x310 further on; it formats into a 16-byte stack buffer and hands it
 // to SetScreenElementByteText instead of drawing with the font calls.
-void SetTimerState(PalTimerElement* self, s32 state);
-void SetScreenElementByteText(PalScreenElement* self, const char* s);
+void SetTimerState(TimerElement* self, s32 state);
+void SetScreenElementByteText(ScreenElement* self, const char* s);
 
 // Steps the timer by dt (UpdateTimerElement each frame, StartTimer with 0): while counting it
 // ticks (once a second, or twice a second in the last ten seconds of a countdown), advances the
 // time by dt * rate, warns once at warnAt and ends at the limit (sound, stopped, onEnd); then
 // rebuilds its text (SetScreenElementByteText) when a shown digit changes.
-void StepTimer(PalTimerElement* self, f32 dt)
+void StepTimer(TimerElement* self, f32 dt)
 {
     char text[16];
     f32 shownTime = __builtin_fabsf(self->time);

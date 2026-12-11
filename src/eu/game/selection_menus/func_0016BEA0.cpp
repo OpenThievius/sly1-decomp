@@ -2,15 +2,15 @@
 #include "pal_screen_element.h"
 // Draws the movie selector: its frame, the cursor's movie title, the 4x4 grid of letters and a
 // line under the title (DrawMovieSelector in selection_menus.cpp). PAL: the selector's fields are
-// at 0x518 to 0x570 (US 0x208 to 0x260, PalMovieSelector); the alignment flags are (0, 1) and
+// at 0x518 to 0x570 (US 0x208 to 0x260, MovieSelector); the alignment flags are (0, 1) and
 // PAL's third flag (SetTextLayoutVerticalPlacement) is cleared; the layout's alignment words are
 // at +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
 // (GetTextTableEntry), drawn through a text reader (InitWideTextReader, DrawWrappedAlignedText);
-// the cells go through DrawFontString; the line goes through PalScreenToGs.
+// the cells go through DrawFontString; the line goes through ScreenToGs.
 const char* GetTextTableEntry(s32 id);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
-void DrawMovieSelector(PalMovieSelector* self)
+void DrawMovieSelector(MovieSelector* self)
 {
     S32P boxColor;
     PalCaptionLayout layout;
@@ -60,7 +60,7 @@ void DrawMovieSelector(PalMovieSelector* self)
     layout.w = 0;
     layout.h = 0;
     textLayout->verticalAlign = TEXT_ALIGN_CENTER;
-    textLayout->palVerticalAlign = TEXT_ALIGN_CENTER;
+    textLayout->verticalPlacement = TEXT_ALIGN_CENTER;
     for (s32 row = 0; row < MOVIE_GRID_SIDE; row++) {
         f32 y = firstRowY + (f32)row * rowPitch;
         for (s32 column = 0; column < MOVIE_GRID_SIDE; column++) {
@@ -80,7 +80,7 @@ void DrawMovieSelector(PalMovieSelector* self)
     }
     // The line under the title.
     PopFontScale(cellFont);
-    s32 lineY = PalScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
+    s32 lineY = ScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
     S32P lineColor = *(S32P*)&g_movieSelectorFrame.color;
-    DrawLineSegment(PalScreenToGs::X(self->x), lineY, 0, PalScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
+    DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }

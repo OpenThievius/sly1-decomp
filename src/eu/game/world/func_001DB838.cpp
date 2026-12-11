@@ -22,8 +22,8 @@ void ResetWorldSubsystems(s32 world)
         ResetFrontMemory();
         // Drop the coin counter's and the timer's callbacks (onDone and its argument, onWarn and
         // onEnd); the first word of each is written unaligned
-        PalCounterCaption* coinCaption = (PalCounterCaption*)&g_coinCountCaption;
-        PalTimerElement* timer = (PalTimerElement*)&g_timerElement;
+        CounterCaption* coinCaption = (CounterCaption*)&g_coinCountCaption;
+        TimerElement* timer = (TimerElement*)&g_timerElement;
         g_camera = 0;
         g_coloredTriangleSet = 0;
         g_stepScale = 1.0f;

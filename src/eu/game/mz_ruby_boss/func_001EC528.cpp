@@ -6,7 +6,7 @@
 // snaps the bar's fill to its target.
 void DecrementMzRubyBossGauge(MzRubyBoss* self)
 {
-    PalGaugeBar* gauge = (PalGaugeBar*)&g_gaugeBarElement;
+    GaugeBar* gauge = (GaugeBar*)&g_gaugeBarElement;
     DecrementGaugeCount(&g_gaugeBarElement);
     self->hitsLeft = 2;
     gauge->fill = gauge->fillTarget;

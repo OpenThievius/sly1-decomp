@@ -10,7 +10,7 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
     g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_NONE;
     switch (state) {
     case CLOCKWERK_HEAD_STATE_FIGHT: {
-        PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
+        GaugeBar* bar = (GaugeBar*)&g_gaugeBarElement;
         bar->segmentsLeft = bar->segmentCount = CLOCKWERK_HEAD_METER_SEGMENTS;
         bar->cellsLeft = bar->cellsPerSegment = CLOCKWERK_HEAD_METER_CELLS_PER_SEGMENT;
         bar->cellCount = CLOCKWERK_HEAD_HITS;

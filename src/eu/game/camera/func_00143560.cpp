@@ -12,7 +12,7 @@ void UpdateCameraProjection(Camera* self)
     self->rangeScale = (minRangeScale >? self->distanceScale * inverseZoom);
     // The near plane's corner distance: the tangent to the frustum's corner times the distance.
     self->nearClearance = halfTan * Fpu::Sqrt(aspect * aspect + 1.0f) * self->nearDistance + 1.0f;
-    BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), PAL_GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
+    BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
     ComputeCameraFogTerms(self, self->fogTerms, 1.0f);
     UpdateCameraMatrices(self);
 }

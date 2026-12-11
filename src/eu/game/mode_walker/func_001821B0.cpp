@@ -6,7 +6,7 @@
 // Draws the reticle (each frame): its alpha eases toward 1 while menus and fades are clear and
 // toward 0 otherwise (at once when the camera snaps); while visible it sends the icon's texture
 // set-up and then a 48-pixel quad spun by the clock at the reticle's point on screen.
-void DrawSpinningSpriteElement(PalAimReticleElement* self)
+void DrawSpinningSpriteElement(AimReticle* self)
 {
     Rgba4 color;
     Mat3 spin;
@@ -35,7 +35,7 @@ void DrawSpinningSpriteElement(PalAimReticleElement* self)
     color.a = (u8)(s32)(self->alphaScale * (f32)color.a);
     for (u32 i = 0; i < 4; i++) {
         f32 centerX = self->aim[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
-        f32 centerY = self->aim[1] * -PAL_SCREEN_CENTER_Y + PAL_SCREEN_CENTER_Y;
+        f32 centerY = self->aim[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_walkerQuadCorners[i * 4]));
         corner.x = corner.x + centerX;
         corner.y = corner.y + centerY;
@@ -43,7 +43,7 @@ void DrawSpinningSpriteElement(PalAimReticleElement* self)
         AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
         f32 left = GS_FIELD_LEFT;
         s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
-        s32 gsY = (s32)((corner.y * PAL_GS_LINES_PER_UNIT + PAL_GS_FIELD_TOP) * GS_SUBPIXELS);
+        s32 gsY = (s32)((corner.y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);
         AddGifXyzfEntry(&g_gsPacketWriter, gsX, gsY, 0, 0);
     }
 }

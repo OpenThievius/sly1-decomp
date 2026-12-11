@@ -561,7 +561,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     PalTextReader facedText(((s32*)g_binocucomCompassPoints)[faced], self->compassFont, 0);
     PalTextReader previousText(((s32*)g_binocucomCompassPoints)[previous], self->compassFont, 0);
     PalTextReader nextText(((s32*)g_binocucomCompassPoints)[next], self->compassFont, 0);
-    PalTextBoxLayout layout;
+    TextBoxLayout layout;
     f32 facedWidth = SumTextWidth(&facedText);
     f32 slide = acrossSector * slotWidth;
     f32 previousWidth = SumTextWidth(&previousText);
@@ -820,16 +820,16 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     // The two stick glyphs and the "Move" and "Zoom" labels, as US's, the labels read from the
     // text table (ids 0x4F and 0x50).
     char glyph[16];
-    PalTextBoxLayout layout;
+    TextBoxLayout layout;
     f32 rowY = 366.610168f;
     ControlLabelsLayout::Reset(&layout, 0xFF808080);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(1);
     Font* textFont = GetFontById(0);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
-    PalTextBoxLayout* centered = &layout;
-    centered->verticalAlign = TEXT_ALIGN_CENTER;    // PAL's horizontal alignment (PalTextBoxLayout)
-    centered->palVerticalAlign = TEXT_ALIGN_CENTER;
+    TextBoxLayout* centered = &layout;
+    centered->verticalAlign = TEXT_ALIGN_CENTER;    // PAL's horizontal alignment (text_box_layout.h)
+    centered->verticalPlacement = TEXT_ALIGN_CENTER;
     layout.w = 0.0f;
     layout.h = 0.0f;
     f32 glyphScale = 0.4f;
@@ -839,7 +839,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 265.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, glyph, (TextBoxLayout*)&layout, 0, gs);
+    DrawFontString(glyphFont, glyph, &layout, 0, gs);
     PopFontScale(glyphFont);
     FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
     glyphScale = 0.4f;
@@ -849,11 +849,11 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 375.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, glyph, (TextBoxLayout*)&layout, 0, gs);
+    DrawFontString(glyphFont, glyph, &layout, 0, gs);
     PopFontScale(glyphFont);
     *(BinocucomColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
-    PalTextBoxLayout& moveLabel = layout;
+    TextBoxLayout& moveLabel = layout;
     moveLabel.verticalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
     layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
@@ -1380,7 +1380,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     for (i = 0; i < shown; i++) {
         TextPointObject* point = points[i];
         ConvertPositionToWorld(point, &position);
-        PalTextBoxLayout layout;
+        TextBoxLayout layout;
         FrameStyle style;
         const f32* alphaCurve = g_pointLabelAlphaParabola;
         const ValueRange* unitRange = &g_unitRange;
@@ -2275,7 +2275,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         break;
     }
     s32 boxColor = TEXT_BOX_GRAY;
-    PalTextBoxLayout box;
+    TextBoxLayout box;
     PalPlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, 0);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
@@ -2349,7 +2349,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
             AppendStringToWide(text, (const u8*)TEXT_CURSOR);
         }
         f32 textHeight = ((f32)lines.count + lineTyped) * ((f32)self->font->height * self->font->sy);
-        PalTextBoxLayout layout;
+        TextBoxLayout layout;
         f32 noScroll = 0.0f;
         PalPlacedLayout::Set(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - (noScroll >? (textHeight - height)),
                                    width, textHeight, *(s32*)&color, (s32)&lines);
@@ -2373,11 +2373,11 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         }
         PushFontScale(font, size, size);
         s32 glyphColor = TEXT_BOX_GRAY;
-        PalTextBoxLayout at;
-        PalTextBoxLayout* l = (PalTextBoxLayout*)PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
+        TextBoxLayout at;
+        TextBoxLayout* l = PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;
-        l->palVerticalAlign = TEXT_ALIGN_CENTER;
-        DrawFontString(font, glyph, (TextBoxLayout*)l, 0, &g_gsPacketWriter);
+        l->verticalPlacement = TEXT_ALIGN_CENTER;
+        DrawFontString(font, glyph, l, 0, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }
@@ -2627,6 +2627,6 @@ inline void TextBoxLayout::SetVerticalAlign(s32 value)
 // (its callers come before it, so none can inline it).
 inline void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v)
 {
-    ((PalTextBoxLayout*)self)->palVerticalAlign = v;
+    self->verticalPlacement = v;
 }
 #endif

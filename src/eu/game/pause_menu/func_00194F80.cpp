@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: draws a menu box with its title (laid out into the element's line record), its items and a separator line.
-// PAL's layout is a word longer (PalTextBoxLayout): the base's horizontalAlign is PAL's line record,
+// PAL's layout is a word longer (TextBoxLayout): the base's horizontalAlign is PAL's line record,
 // its verticalAlign PAL's horizontal alignment, and the word added PAL's vertical one.
-void SetTextLayoutVerticalPlacement(PalTextBoxLayout* out, s32 v);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
 // PAL hands the layout's word at 0x14 the lines it wraps where the US build passes flags: left as
 // the free function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
-void SetTextLayoutHorizontalAlign(PalTextBoxLayout* out, PalTextLines* lines);
+void SetTextLayoutHorizontalAlign(TextBoxLayout* out, PalTextLines* lines);
 void BreakTextIntoLines(PalTextReader* buf, PalTextLines* lines, f32 w);
-void DrawWrappedAlignedText(PalTextReader* buf, PalTextBoxLayout* out, s32 zero, void* data);
+void DrawWrappedAlignedText(PalTextReader* buf, TextBoxLayout* out, s32 zero, void* data);
 f32 SumTextWidth(PalTextReader* buf);
 void* GetMenuChoiceLabel(s32 menu, s32 id);
 
 // SetupLayout (pause_menu.cpp) on PAL's layout, its line record handed on.
-struct PalSetupLayout { static void Do(PalTextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
+struct PalSetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
 {
     out->Pos(x, y);
     out->Size(w, h);
@@ -27,7 +27,7 @@ struct PalSetupLayout { static void Do(PalTextBoxLayout* out, f32 x, f32 y, f32 
 
 // Slot 9 (draw): as US's, with the title wrapped into the element's lines and the labels as
 // 16-bit text.
-void DrawPauseMenu(PalPauseMenu* self)
+void DrawPauseMenu(PauseMenu* self)
 {
     f32 boxX;
     f32 boxY;
@@ -71,7 +71,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != 0) {
-        PalTextBoxLayout layout;
+        TextBoxLayout layout;
         s32 backColor = 0xFF808080;
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
@@ -106,7 +106,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
     // top; the items start under it.
     if (menu->title != -1) {
-        PalTextBoxLayout layout;
+        TextBoxLayout layout;
         Rgba4 titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
@@ -180,7 +180,7 @@ void DrawPauseMenu(PalPauseMenu* self)
         PalTextReader reader((u16*)label, self->font, 0);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight::Of(self->font);
-        PalTextBoxLayout layout;
+        TextBoxLayout layout;
         PalSetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, 0, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
@@ -195,7 +195,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     if (menu->title != -1 && menu->count != 0) {
         Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
-        s32 gsY = PalScreenToGs::Y(ruleY);
-        DrawLineSegment(PalScreenToGs::X(boxX), gsY, 0, PalScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
+        s32 gsY = ScreenToGs::Y(ruleY);
+        DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
     }
 }

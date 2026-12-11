@@ -4,7 +4,7 @@
 #define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
 
 // Backs out of the page on view, as US's; the language page closes the menu.
-void CancelPauseMenuPage(PalPauseMenu* self)
+void CancelPauseMenuPage(PauseMenu* self)
 {
     switch (self->page) {
     case PAUSE_MENU_PAGE_PAUSED:

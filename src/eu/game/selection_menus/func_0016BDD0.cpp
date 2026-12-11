@@ -3,7 +3,7 @@
 // Opens or closes the movie selector (SetMovieSelectorOpen in selection_menus.cpp). PAL: the
 // selector's open flag and cursor are at 0x56C and 0x570 (US 0x25C, 0x260).
 
-void SetMovieSelectorOpen(PalMovieSelector* self, s32 open)
+void SetMovieSelectorOpen(MovieSelector* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) {
         return;

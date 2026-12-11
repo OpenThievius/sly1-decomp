@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: fields 0x310 further on, the text goes to a local buffer handed to SubstituteScreenElementGlyphs
-void SubstituteScreenElementGlyphs(PalScreenElement* self, u8* s);
+void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s);
 
 // Builds the text of a counter caption from its kind (index) and the shown value: the value with
 // its limit and a one-letter glyph suffix or prefix, a row of icons for kind 13, a percent for
 // 36, and empty text where the kind does not apply; then substitutes glyph escapes.
-void FormatCounterCaption(PalCounterCaption* self)
+void FormatCounterCaption(CounterCaption* self)
 {
     char text[0x200];
     switch (self->index) {

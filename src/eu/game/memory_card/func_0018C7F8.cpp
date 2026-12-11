@@ -9,11 +9,11 @@ void StartMemoryCardSave(MemoryCard* self)
 {
     if (self->saveSlotBits != 0) {
         if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
-            ((PalPauseMenu*)&g_pauseMenuElement)->stage = -1;
+            ((PauseMenu*)&g_pauseMenuElement)->stage = -1;
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);
-            PalCyclingGlyphElement* glyph = (PalCyclingGlyphElement*)&g_cyclingGlyphElement;
+            CyclingGlyphElement* glyph = (CyclingGlyphElement*)&g_cyclingGlyphElement;
             ((S32P*)&glyph->flag)->v = 0;
             glyph->vt->show((ScreenElement*)glyph);
         }

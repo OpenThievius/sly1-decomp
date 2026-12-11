@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's screen is 468.6 units high (PAL_SCREEN_HEIGHT, not 492.8): the center, the clamp, the
+// PAL's screen is 468.6 units high (SCREEN_HEIGHT, not 492.8): the center, the clamp, the
 // visibility test and the frame's corners follow it, and points map onto its 256-line field
-// (PalScreenToGs).
+// (ScreenToGs, per version).
 void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
 {
     f32 matrix[16];
@@ -18,11 +18,11 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);
         screenX = ClampHelper::Of(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
         matrix[12] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
-        screenY = ClampHelper::Of(screenPos.y * -PAL_SCREEN_CENTER_Y + PAL_SCREEN_CENTER_Y, 16.0f, PAL_SCREEN_HEIGHT - 16.0f);
-        matrix[13] = (1.0f - progress) * PAL_SCREEN_CENTER_Y + progress * screenY;
+        screenY = ClampHelper::Of(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
+        matrix[13] = (1.0f - progress) * SCREEN_CENTER_Y + progress * screenY;
     } else {
         matrix[12] = SCREEN_CENTER_X;
-        matrix[13] = PAL_SCREEN_CENTER_Y;
+        matrix[13] = SCREEN_CENTER_Y;
     }
     {
         BlendColor base;
@@ -62,8 +62,8 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                         Quad128Floats point, projected;
                         point.v = *(Quad128*)&self->points[*corner];
                         projected.v = TransformVector4(matrix, point.v);
-                        AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(projected.f[0]), PalScreenToGs::Y(projected.f[1]), 0, 0);
-                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < PAL_SCREEN_HEIGHT;
+                        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
+                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < SCREEN_HEIGHT;
                     }
                 }
             }
@@ -77,26 +77,26 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             boundsMax.v = TransformVector4(matrix, *(Quad128*)&self->maxX);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.c[3]), 0xB, FRAME_STRIP_REGISTERS);
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&base);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(0.0f), PalScreenToGs::Y(0.0f), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(0.0f), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMax.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMax.f[0]), PalScreenToGs::Y(boundsMax.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(0.0f), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMax.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(0.0f), PalScreenToGs::Y(0.0f), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(0.0f), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
             remaining = 1.0f - progress;
             if (remaining <= 0.1f) {
                 BlendColor fade = base;
                 fade.c[3] = (s32)((f32)fade.c[3] * (1.0f - remaining * 10.0f));
                 BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
                 AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&fade);
-                AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
-                AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMax.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
-                AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMax.f[1]), 0, 0);
-                AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMax.f[0]), PalScreenToGs::Y(boundsMax.f[1]), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
             }
         }
     }

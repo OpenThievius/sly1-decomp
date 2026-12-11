@@ -5,7 +5,7 @@
 // Triggers a step sequence; see the US definition.
 void TriggerStepSequence(StepSequence* self)
 {
-    PalSprintCaption* timer = (PalSprintCaption*)&g_timerCaption;
+    SprintCaption* timer = (SprintCaption*)&g_timerCaption;
     if (timer->state >= 2 || timer->pressed != 0)
         return;
     if (IsStreamVoiceLocked() != 0)

@@ -17,15 +17,15 @@ void CollectCoin(CoinPickup* coin)
         if (save->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
             ((PalCounterCaptionPacked*)&g_coinCountCaption)->rate = 250.0f;
-            ((PalCounterCaption*)&g_coinCountCaption)->onDone = (void (*)(void*))AwardLuckyCharm;
-            ((PalCounterCaption*)&g_coinCountCaption)->doneArg = coin->world;
+            ((CounterCaption*)&g_coinCountCaption)->onDone = (void (*)(void*))AwardLuckyCharm;
+            ((CounterCaption*)&g_coinCountCaption)->doneArg = coin->world;
             return;
         }
         if (g_saveData->lives < PICKUP_MAX_LIVES) {
             g_saveData->coins = 0;
-            ((PalCounterCaption*)&g_coinCountCaption)->rate = 250.0f;
-            ((PalCounterCaption*)&g_coinCountCaption)->doneArg = 0;
-            ((PalCounterCaption*)&g_coinCountCaption)->onDone = (void (*)(void*))AddLife;
+            ((CounterCaption*)&g_coinCountCaption)->rate = 250.0f;
+            ((CounterCaption*)&g_coinCountCaption)->doneArg = 0;
+            ((CounterCaption*)&g_coinCountCaption)->onDone = (void (*)(void*))AddLife;
             g_livesCaption.vt->show(&g_livesCaption);
         } else {
             g_saveData->coins = 99;   // held at 99 until a life is free

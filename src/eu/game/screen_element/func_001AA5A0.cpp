@@ -4,9 +4,9 @@
 // naming font 3 or font 4 (whichever has it), and a "/digits" run is wrapped in two markers; then hands
 // it to SetScreenElementByteText.
 s32 FormatToString(char* dst, const char* fmt, ...);
-void SetScreenElementByteText(PalScreenElement* self, const char* s);
+void SetScreenElementByteText(ScreenElement* self, const char* s);
 
-void SubstituteScreenElementGlyphs(PalScreenElement* self, u8* s)
+void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
 {
     char buf[0x200];
     char* dst = buf;

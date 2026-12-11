@@ -8,7 +8,7 @@
 // stick at eased rates and eases its depth toward the chosen spot's, at least 1000.
 void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
 {
-    PalAimReticleElement* self = (PalAimReticleElement*)element;
+    AimReticle* self = (AimReticle*)element;
     Vec4 screen;
     Vec4 best;
     f32 bestScore = F32_MAX;

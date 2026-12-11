@@ -13,7 +13,7 @@ void StartJetpack(Jetpack* self)
     self->restWeight = 1.0f;
     SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
-    PalAimReticleElement* reticle = (PalAimReticleElement*)&g_spinningSpriteElement;
+    AimReticle* reticle = (AimReticle*)&g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
     reticle->icon = FindAnimRecord(JETPACK_RETICLE_ICON);
 }

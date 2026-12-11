@@ -4,7 +4,7 @@
 // have changed (the pads' connection mode equal to 3, and a nonzero field of the resume prompt's
 // source), rebuilds its 16-bit text (func_eu_001AED58); then updates the slide.
 void RebuildPromptWideText(PalPromptElement* self);
-void UpdateScreenElementSlide(PalScreenElement* self);
+void UpdateScreenElementSlide(ScreenElement* self);
 
 void UpdatePromptElement(PalPromptElement* self)
 {

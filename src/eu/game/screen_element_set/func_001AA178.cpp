@@ -6,7 +6,7 @@
 void DrawScreenElements(void)
 {
     for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
-        PalScreenElement* element = ((PalScreenElement**)g_screenElements)[i];
+        ScreenElement* element = ((ScreenElement**)g_screenElements)[i];
         if (element->mode != 0) {
             element->vt->draw((ScreenElement*)element);
         }

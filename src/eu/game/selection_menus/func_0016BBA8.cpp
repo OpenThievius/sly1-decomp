@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // Input of the movie selector: close, play the cursor's movie, or move the cursor around the 4x4
-// grid. PAL definition: same code as US, the cursor at 0x570 (PalMovieSelector).
-void HandleMovieSelectorInput(PalMovieSelector* self, PadRecord* pad)
+// grid. PAL definition: same code as US, the cursor at 0x570 (MovieSelector).
+void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 {
     s32 stepX;
     s32 stepY;

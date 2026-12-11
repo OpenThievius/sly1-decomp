@@ -6,7 +6,7 @@ void HandleJetpackActivation(Jetpack* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
     if (active) {
-        Vu0::Q(((PalAimReticleElement*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        Vu0::Q(((AimReticle*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;

@@ -18,7 +18,7 @@ void StartModeWalkerObject(ModeWalker* self)
     TransformPointBetweenFrames(0, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetModeWalkerMode(self, MODE_WALKER_MODE_READY);
     self->paceChangeTime = F32_MAX;
-    PalAimReticleElement* reticle = (PalAimReticleElement*)&g_spinningSpriteElement;
+    AimReticle* reticle = (AimReticle*)&g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
     reticle->icon = FindAnimRecord(MODE_WALKER_RETICLE_ICON);
 }

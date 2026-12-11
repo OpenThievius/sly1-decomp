@@ -6,19 +6,19 @@ f32 Sine(f32 x);
 
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
-// PAL's layout (PalLayoutBuilder), with PAL's setter of its vertical alignment and its draw.
-struct PalCaptionLayout : PalLayoutBuilder {
+// PAL's layout (LayoutBuilder), with PAL's setter of its vertical alignment and its draw.
+struct PalCaptionLayout : LayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
     void Draw(PalTextReader* reader, s32 z, PacketWriter* gs) { DrawWrappedAlignedText(reader, this, z, gs); }
 };
 
-void DrawHideoutCaption(PalObjectScreenCaption* self)
+void DrawHideoutCaption(HideoutCaption* self)
 {
     S32P boxColor;
     PalCaptionLayout layout;
     S32P color;
 
-    if (self->node != 0 && self->text[0] != 0) {
+    if (self->node != 0 && self->wideText[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->colorWord;
         FadeColorAlpha(&boxColor, self->blend);
@@ -48,7 +48,7 @@ void DrawHideoutCaption(PalObjectScreenCaption* self)
         f32 factor = (1.0f - pulse) * 0.9f + pulse;
         f32 scale = self->scale * factor;
         PushFontScale(self->font, scale, scale);
-        PalTextReader reader(self->text, self->font, 0);
+        PalTextReader reader(self->wideText, self->font, 0);
         layout.Draw(&reader, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

@@ -18,14 +18,14 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     }
     if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
         if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-            PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
+            GaugeBar* bar = (GaugeBar*)&g_gaugeBarElement;
             bar->fillTarget = 1.0f;
             bar->segmentsLeft = bar->segmentCount;
             bar->cellsLeft = bar->cellsPerSegment;
             bar->fill = 0.0f;
             SetWorldActiveFollower(self->world, self);
         } else if (mode < 4) {
-            PalGaugeBar* bar = (PalGaugeBar*)&g_gaugeBarElement;
+            GaugeBar* bar = (GaugeBar*)&g_gaugeBarElement;
             bar->vt->hide((ScreenElement*)bar);
             SetWorldActiveFollower(self->world, 0);
         }

@@ -7,14 +7,14 @@
 // fourth word (func_eu_001374E0).
 struct PalMessageLayout;
 void SetTextLayoutVerticalPlacement(PalMessageLayout* out, s32 v);
-// PAL's layout (PalLayoutBuilder) with PAL's setter of its vertical alignment.
-struct PalMessageLayout : PalLayoutBuilder {
+// PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
+struct PalMessageLayout : LayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
 extern f32 g_letterboxBlend;
-void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, void* d);
+void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, PacketWriter* d);
 
-void DrawMessageElement(PalCopiedTextCaption* self)
+void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P textColor;
     PalMessageLayout layout;
@@ -22,7 +22,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     f32 fade;
     f32 dropY;
     f32 textScale;
-    if (self->text[0] == 0) {
+    if (self->wideText[0] == 0) {
         return;
     }
     // Hidden under the Binocucom's view
@@ -58,7 +58,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     if (self->announce == 0) {
         PacketWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
-        PalWarpPageList* mapScreens = (PalWarpPageList*)&g_mapScreenList;
+        WarpPageList* mapScreens = (WarpPageList*)&g_mapScreenList;
         if (mapScreens->open != 0 && mapScreens->current != 0 && mapScreens->current->mode == 2) {
             barFade = 1.0f;
         }
@@ -66,17 +66,17 @@ void DrawMessageElement(PalCopiedTextCaption* self)
         ((u8*)&color)[1] = 0;
         ((u8*)&color)[2] = 0;
         ColorAlpha(&color) = (u8)(barFade * 64.0f);
-        f32 barTop = dropY + PAL_SCREEN_HEIGHT - PAL_LETTERBOX_HEIGHT;
+        f32 barTop = dropY + SCREEN_HEIGHT - PAL_LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
         AddGifRgbaEntry(gs, color.v);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(barTop), 0xFFFFFF0, 0);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(640.0f), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0xFFFFFF0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), 0xFFFFFF0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0xFFFFFF0, 0);
     }
     textScale = self->scale;
     PushFontScale(self->font, textScale, textScale);
-    PalTextReader reader(self->text, self->font, 0);
+    PalTextReader reader(self->wideText, self->font, 0);
     DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

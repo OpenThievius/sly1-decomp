@@ -6,12 +6,12 @@ void HandlePathFollowerNotification(PathFollower* self, s32 code, CountedNotice*
 {
     HandleSwitchedColliderNotification(self, code, rec);
     if (code == OBJECT_NOTIFY_MASKED_BROKEN && rec->kind == TALLY_NOTICE_KIND) {
-        if (((PalCounterCaption*)&g_firstTallyCaption)->own < g_pathFollowerTallyGoal
-            && ((PalCounterCaption*)&g_secondTallyCaption)->own < g_pathFollowerTallyGoal) {
+        if (((CounterCaption*)&g_firstTallyCaption)->own < g_pathFollowerTallyGoal
+            && ((CounterCaption*)&g_secondTallyCaption)->own < g_pathFollowerTallyGoal) {
             if (rec->link->owner == self) {
-                ((PalCounterCaption*)&g_firstTallyCaption)->own++;
+                ((CounterCaption*)&g_firstTallyCaption)->own++;
             } else {
-                ((PalCounterCaption*)&g_secondTallyCaption)->own++;
+                ((CounterCaption*)&g_secondTallyCaption)->own++;
             }
         }
     }

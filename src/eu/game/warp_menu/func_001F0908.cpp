@@ -2,7 +2,7 @@
 #include "object_finder.h"
 #include "pal_screen_element.h"
 // PAL's own definition: announces the pending warp entry through the copied-text caption (its fields 0x310
-// later than US's, PalCopiedTextCaption) and restores the entry's pose.
+// later than US's, CopiedTextCaption) and restores the entry's pose.
 
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
@@ -10,7 +10,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     // The letterbox (shorter in the hideout, level 4 of episode 0) and the level's title caption.
     SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
-    PalCopiedTextCaption* caption = (PalCopiedTextCaption*)&g_copiedTextCaption;
+    CopiedTextCaption* caption = (CopiedTextCaption*)&g_copiedTextCaption;
     caption->pending = 0;
     caption->vt->setMode((ScreenElement*)caption, 0);
     SetElementTextFromEntry((ScreenElement*)caption, g_saveData->episodeIndex, g_saveData->levelIndex);

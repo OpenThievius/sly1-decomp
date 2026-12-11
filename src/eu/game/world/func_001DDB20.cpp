@@ -4,7 +4,7 @@
 void ShowPauseMenuPageWith(void* unused, s32 page, s32 pageWord)
 {
     // the page word is written unaligned
-    PalPauseMenu* menu = (PalPauseMenu*)&g_pauseMenuElement;
+    PauseMenu* menu = (PauseMenu*)&g_pauseMenuElement;
     ((PackedWord*)&menu->walker)->v = pageWord;
     SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
 }

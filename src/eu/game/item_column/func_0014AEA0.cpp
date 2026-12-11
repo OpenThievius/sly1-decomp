@@ -3,7 +3,7 @@
 // Sets the column to show itemCount items and resizes it to that many lines. PAL: place, w and
 // count are 0x310 later (0x528, 0x544, 0x570), and the line height is the first item's font's
 // (0x578), where US reads the column's own.
-void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
+void SetScreenElementSize(ScreenElement* self, f32 x, f32 y);
 
 void ResizeItemColumn(PalStackedCaptionGroup* self, s32 itemCount, f32 x, f32 y)
 {

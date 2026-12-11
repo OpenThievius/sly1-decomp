@@ -2,14 +2,14 @@
 #include "pal_screen_element.h"
 // PAL: the fields sit 0x310 bytes later (0x570..0x57C), and the credits are set with
 // SetScreenElementByteText (func_eu_001AB238) where US calls the setText slot.
-void SetScreenElementByteText(PalScreenElement* element, void* text);
-void UpdateScreenElementSlide(PalScreenElement* element);
-void SetScreenElementHoldTime(PalScreenElement* element, f32 seconds);
-void SetBestTimeState(PalSprintCaption* self, s32 newState);
-void SetTimerRate(PalTimerElement* timer, f32 rate);
+void SetScreenElementByteText(ScreenElement* element, void* text);
+void UpdateScreenElementSlide(ScreenElement* element);
+void SetScreenElementHoldTime(ScreenElement* element, f32 seconds);
+void SetBestTimeState(SprintCaption* self, s32 newState);
+void SetTimerRate(TimerElement* timer, f32 rate);
 
 // The per-frame update of the sprint caption, as US's UpdateBestTimeState.
-void UpdateBestTimeState(PalSprintCaption* self)
+void UpdateBestTimeState(SprintCaption* self)
 {
     UpdateScreenElementSlide(self);
     switch (self->state) {
@@ -41,7 +41,7 @@ void UpdateBestTimeState(PalSprintCaption* self)
     // the run is still ahead of it.
     case SPRINT_CAPTION_STATE_RUNNING:
     {
-        PalTimerElement* timer = (PalTimerElement*)&g_timerElement;
+        TimerElement* timer = (TimerElement*)&g_timerElement;
         s32 visible;
         if (timer->state == 0) {
             SetBestTimeState(self, SPRINT_CAPTION_STATE_FINISHED);
@@ -56,7 +56,7 @@ void UpdateBestTimeState(PalSprintCaption* self)
         }
         if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
             s32 showBest = 0;
-            if (visible && g_pauseMenuOpen == 0 && g_currentLevel->sprintBestTimeLeft < ((PalTimerElement*)&g_timerElement)->time) {
+            if (visible && g_pauseMenuOpen == 0 && g_currentLevel->sprintBestTimeLeft < ((TimerElement*)&g_timerElement)->time) {
                 showBest = 1;
             }
             if (showBest) {

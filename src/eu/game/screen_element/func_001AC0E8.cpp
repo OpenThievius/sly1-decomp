@@ -4,12 +4,12 @@
 // it that shakes while the timer runs; the fields sit 0x310 later and the layout has a fourth word
 // (func_eu_001374E0).
 
-void SetTextLayoutVerticalPlacement(PalTextBoxLayout* layout, s32 flag);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 flag);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
-void DrawGauge(PalGaugeBar* self)
+void DrawGauge(GaugeBar* self)
 {
-    PalTextBoxLayout layout;
+    TextBoxLayout layout;
     // For a moment after a change the fill flashes and the letter shakes
     f32 flash = 0.0f;  // 1 at the change, falling to 0 over half a second
     s32 shaking = 0;
@@ -65,7 +65,7 @@ void DrawGauge(PalGaugeBar* self)
     layout.w = 0.0f;
     layout.h = 0.0f;
     layout.verticalAlign = TEXT_ALIGN_CENTER;
-    layout.palVerticalAlign = TEXT_ALIGN_CENTER;
+    layout.verticalPlacement = TEXT_ALIGN_CENTER;
     char letter[2] = { self->letter + GAUGE_GLYPH_FIRST_LETTER, 0 };
     DrawFontString(self->font, letter, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);

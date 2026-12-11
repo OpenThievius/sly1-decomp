@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: fields from index on sit 784 (0x310) bytes further on than in US.
-void SetupScreenElementText(PalScreenElement* self);
+void SetupScreenElementText(ScreenElement* self);
 
 // Sets up a counter caption (font 2, rate 6000) and points its value at the counter its index
 // names: lives (3), the clue bottles found in the level out of its total (4), the treasure keys
 // found in the episode (5), coins (6), or its own shown value for the other indices.
-void InitCounterCaption(PalCounterCaption* self)
+void InitCounterCaption(CounterCaption* self)
 {
     SetupScreenElementText(self);
     self->font = GetFontById(FONT_ID_COUNTER);

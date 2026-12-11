@@ -7,10 +7,10 @@ const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
 u16* AppendStringToWide(u16* dst, const u8* src);
 s32 FormatToString(char* dst, const char* fmt, ...);
-void SetScreenElementHoldTime(PalScreenElement* element, f32 seconds);
+void SetScreenElementHoldTime(ScreenElement* element, f32 seconds);
 
 // Changes the state of the sprint caption, as US's SetBestTimeState.
-void SetBestTimeState(PalSprintCaption* self, s32 newState)
+void SetBestTimeState(SprintCaption* self, s32 newState)
 {
     if (self->state == newState) {
         return;
@@ -68,7 +68,7 @@ void SetBestTimeState(PalSprintCaption* self, s32 newState)
     // Finished: time left beats the sprint (first time: count it, maybe unlock the reward),
     // a better time is kept and saved; no time left is a fail. The pause menu tells the outcome.
     case SPRINT_CAPTION_STATE_FINISHED: {
-        PalTimerElement* timer = (PalTimerElement*)&g_timerElement;
+        TimerElement* timer = (TimerElement*)&g_timerElement;
         s32 page;
         f32 timeLeft = timer->time;
         if (0.0f < timeLeft) {

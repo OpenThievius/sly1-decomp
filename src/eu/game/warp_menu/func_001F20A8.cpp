@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's warp menu (PalWarpPageList): its color and blend 0x310 later than US's, and the page.
+// PAL's warp menu (WarpPageList): its color and blend 0x310 later than US's, and the page.
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
 
-// PAL's layout (PalLayoutBuilder), its vertical alignment set through PAL's own setter.
-struct PalPlacedLayout : PalLayoutBuilder {
+// PAL's layout (LayoutBuilder), its vertical alignment set through PAL's own setter.
+struct PalPlacedLayout : LayoutBuilder {
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
 // Slot 9 (draw): the map's cursor ring and the rings and glyphs of its entries, as US's, in PAL's
 // screen scale.
-void DrawWarpMenu(PalWarpPageList* self)
+void DrawWarpMenu(WarpPageList* self)
 {
     if (self->current == 0) {
         return;

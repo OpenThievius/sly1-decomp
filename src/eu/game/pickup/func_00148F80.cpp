@@ -5,7 +5,7 @@
 // 0x588 (US 0x26C, 0x274, 0x278).
 void CollectExtraLife(ExtraLifePickup* pickup)
 {
-    PalCounterCaption* caption = (PalCounterCaption*)&g_livesCaption;
+    CounterCaption* caption = (CounterCaption*)&g_livesCaption;
     caption->vt->show((ScreenElement*)caption);
     GameProgress* save = g_saveData;
     if (save->lives < PICKUP_MAX_LIVES) {

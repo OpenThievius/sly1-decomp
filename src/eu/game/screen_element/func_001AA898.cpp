@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: the field is at 0x550 (US 0x240).
 // The time the element takes to slide in.
-f32 GetScreenElementSlideInTime(PalScreenElement* self)
+f32 GetScreenElementSlideInTime(ScreenElement* self)
 {
     return self->inTime;
 }

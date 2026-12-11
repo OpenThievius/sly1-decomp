@@ -8,12 +8,12 @@ void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
 // Draws the timer: its frame box, the clock icon, then the time text after it,
 // in the warning color once the timer has warned.
-void DrawTimerElement(PalTimerElement* self)
+void DrawTimerElement(TimerElement* self)
 {
-    PalTextBoxLayout layout;
+    TextBoxLayout layout;
     TimerDrawScratch scratch;
     S32P warnColor;
-    if (self->text[0] != 0) {
+    if (self->wideText[0] != 0) {
         f32 width = self->w;
         f32 height = self->h;
         s32 color = self->color;
@@ -40,7 +40,7 @@ void DrawTimerElement(PalTimerElement* self)
             warnColor = self->warnColor;
             *(S32P*)&layout.color = warnColor;
         }
-        PalTextReader reader(&self->text[1], self->font, 0);
+        PalTextReader reader(&self->wideText[1], self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

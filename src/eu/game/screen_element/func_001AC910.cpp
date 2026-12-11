@@ -4,7 +4,7 @@
 // SetScreenElementWideText), and in modes 1 to 3 with a different text (CompareWideStrings) keeps
 // the pointer at 0x574, marks it pending at 0x570 and slides out first (setMode, 3).
 s32 CompareWideStrings(u16* a, u16* b);
-void SetScreenElementWideText(PalScreenElement* self, u16* s);
+void SetScreenElementWideText(ScreenElement* self, u16* s);
 
 void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* text)
 {
@@ -19,7 +19,7 @@ void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* text)
     default:
         return;
     }
-    if (CompareWideStrings(self->text, text) == 0) {
+    if (CompareWideStrings(self->wideText, text) == 0) {
         return;
     }
     self->pendingText = text;

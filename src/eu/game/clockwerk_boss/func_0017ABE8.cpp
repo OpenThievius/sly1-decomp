@@ -17,8 +17,8 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     Animation* clip = 0;
     switch (mode) {
     case JETPACK_MODE_FLY: {
-        Vu0::Q(((PalAimReticleElement*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-        *(Vec4*)&((PalAimReticleElement*)&g_spinningSpriteElement)->rateX = g_zeroVector;
+        Vu0::Q(((AimReticle*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        *(Vec4*)&((AimReticle*)&g_spinningSpriteElement)->rateX = g_zeroVector;
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
         clip = self->leanBlend;
         break;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the object is laid out 0x310 further on (PalPauseMenu).
+// PAL: the object is laid out 0x310 further on (PauseMenu).
 
 // Sets the page `layer` asks for and shows the highest layer's page, as US's.
-void SetPauseMenuLayerPage(PalPauseMenu* self, s32 layer, s32 page)
+void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
 {
     s32 newPage = page;
     self->want[layer] = newPage;

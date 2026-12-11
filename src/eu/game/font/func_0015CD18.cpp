@@ -13,13 +13,13 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
         f32 drawWidth = (f32)glyph->w * sx;
         f32 right = x + drawWidth;
         f32 bottom = y + drawHeight;
-        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
+        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= SCREEN_HEIGHT) {
             AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u), GS_TEXEL(texHeight - glyph->v));
-            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x), PalScreenToGs::Y(y), drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(x), ScreenToGs::Y(y), drawZ, 0);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u + glyph->w),
                                  GS_TEXEL(texHeight - (glyph->v + height)));
-            AddGifXyzfRegListEntry(writer, PalScreenToGs::X(right), PalScreenToGs::Y(bottom), drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(right), ScreenToGs::Y(bottom), drawZ, 0);
         }
         return (f32)(glyph->w + 1) * sx;
     }

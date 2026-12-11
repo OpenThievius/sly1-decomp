@@ -7,9 +7,9 @@ void HandlePathFollowerActivation(PathFollower* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
     if (active != 0) {
-        PalCounterCaption* lapCaption = (PalCounterCaption*)&g_raceLapCaption;
-        PalCounterCaption* placeCaption = (PalCounterCaption*)&g_racePlaceCaption;
-        ((PalCounterCaption*)&g_nitroCountCaption)->target = &self->nitros;
+        CounterCaption* lapCaption = (CounterCaption*)&g_raceLapCaption;
+        CounterCaption* placeCaption = (CounterCaption*)&g_racePlaceCaption;
+        ((CounterCaption*)&g_nitroCountCaption)->target = &self->nitros;
         lapCaption->target = &self->lap;
         lapCaption->limit = &self->lapCount;
         placeCaption->target = &self->place;

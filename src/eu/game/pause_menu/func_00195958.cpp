@@ -11,7 +11,7 @@ void SelectLanguage(s32 a);
 
 // Carries out the highlighted choice of the page on view, as US's, with PAL's language page and
 // its page 34; the "save failed" notice closes like the others.
-void ActivatePauseMenuSelection(PalPauseMenu* self)
+void ActivatePauseMenuSelection(PauseMenu* self)
 {
     s32 choice = g_pauseMenuPages[self->page].items ? g_pauseMenuPages[self->page].items[self->cursor] : -1;
     if (choice == PAUSE_MENU_CHOICE_BACK) {
@@ -26,7 +26,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             return;
         // The map opens over the game once a map page exists.
         case PAUSE_MENU_CHOICE_VIEW_MAP: {
-            PalWarpPageList* map = (PalWarpPageList*)&g_mapScreenList;
+            WarpPageList* map = (WarpPageList*)&g_mapScreenList;
             if (map->current != 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
                 PushStackElement(&g_elementStack, (ScreenElement*)map);

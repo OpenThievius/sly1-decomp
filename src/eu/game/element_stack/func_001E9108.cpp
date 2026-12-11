@@ -82,7 +82,7 @@ void UpdateElementStack(ElementStack* self)
                 nextState = self->state;
                 ClearPadPressedBits(pad, PAD_BUTTON_START);
             } else if ((pressed = pad->flags) & PAD_BUTTON_SELECT) {
-                PalWarpPageList* map = (PalWarpPageList*)&g_mapScreenList;
+                WarpPageList* map = (WarpPageList*)&g_mapScreenList;
                 WarpPage* page = map->current;
                 if (page == 0) break;
                 if (page->mode) break;

@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL's LoadWorld (US LoadWorld, src/game/world.cpp): it also reads the text table
 // (LoadTextTable) after SkipBufferedBlocks and the 14 key records after the staged bank, and finds
-// the map screen's current page in PAL's layout (PalWarpPageList).
+// the map screen's current page in PAL's layout (WarpPageList).
 extern const char* g_loadedKeyRecords[];
 void LoadTextTable(void* stream);
 
@@ -89,7 +89,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 7. and 8. The assist level, the element stack, the camera and the world's sounds
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
-    if (((PalWarpPageList*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {
+    if (((WarpPageList*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {
         AllocateZeroedFrontMemory(0x80000);  // 512 KiB, zeroed, for the level's use [inference]
     }
     UpdateCameraLocation(g_camera);

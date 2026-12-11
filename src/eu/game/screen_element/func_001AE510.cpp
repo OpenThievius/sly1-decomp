@@ -2,9 +2,9 @@
 #include "pal_screen_element.h"
 // PAL's InitLetterGlyphElement: the counters' font, and the 16-bit glyph of the two Mz. Ruby
 // elements ('L' and 'K') set through the element's own setText.
-void SetupScreenElementText(PalScreenElement* self);
+void SetupScreenElementText(ScreenElement* self);
 
-void InitLetterGlyphElement(PalScreenElement* self)
+void InitLetterGlyphElement(ScreenElement* self)
 {
     u16 glyph[2];
     SetupScreenElementText(self);

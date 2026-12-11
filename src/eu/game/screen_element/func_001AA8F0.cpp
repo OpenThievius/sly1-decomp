@@ -3,7 +3,7 @@
 // PAL: mode, since and clock sit 784 (0x310) bytes further on than in US.
 // Shows the element: a hidden or sliding-out element starts sliding in; a shown one
 // restarts its hold time.
-void ShowScreenElement(PalScreenElement* self)
+void ShowScreenElement(ScreenElement* self)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:

@@ -2,14 +2,14 @@
 #include "pal_screen_element.h"
 // PAL: the element's fields from color on sit 0x310 later; the commentary record is not taken
 // from the level entry, whose credits are at offset 8, and the prompt is text id 0xAA.
-void SetupScreenElementText(PalScreenElement* self);
-void SetScreenElementScale(PalScreenElement* self, f32 scale);
-void SetScreenElementHoldTime(PalScreenElement* self, f32 seconds);
-void SetBestTimeState(PalSprintCaption* self, s32 newState);
+void SetupScreenElementText(ScreenElement* self);
+void SetScreenElementScale(ScreenElement* self, f32 scale);
+void SetScreenElementHoldTime(ScreenElement* self, f32 seconds);
+void SetBestTimeState(SprintCaption* self, s32 newState);
 const char* GetTextTableEntry(s32 id);
 
 // Sets up the commentary prompt element, as US's InitCommentaryPromptElement.
-void InitCommentaryPromptElement(PalSprintCaption* self)
+void InitCommentaryPromptElement(SprintCaption* self)
 {
     PalLevelEntry* entry;
 

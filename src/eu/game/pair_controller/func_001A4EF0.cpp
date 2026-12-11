@@ -54,8 +54,8 @@ void SetPairControllerState(PairController* self, s32 state)
         break;
     }
     case PAIR_STATE_PLAYING: {
-        ((PalCounterCaption*)&g_pairControllerCountCaption)->target = &self->finishedCount;
-        ((PalCounterCaption*)&g_pairControllerCountCaption)->limit = &self->spawnLimit;
+        ((CounterCaption*)&g_pairControllerCountCaption)->target = &self->finishedCount;
+        ((CounterCaption*)&g_pairControllerCountCaption)->limit = &self->spawnLimit;
         SetWorldActiveFollower(self->world, self);
         break;
     }

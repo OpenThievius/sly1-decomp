@@ -4,8 +4,8 @@
 
 s32 IsArcDrawAllowed(void)
 {
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || ((PalPauseMenu*)&g_pauseMenuElement)->open != 0 || ((PalPauseMenu*)&g_pauseMenuElement)->mode != 0
-        || ((PalWarpPageList*)&g_mapScreenList)->open != 0 || ((PalWarpPageList*)&g_mapScreenList)->mode != 0
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || ((PauseMenu*)&g_pauseMenuElement)->open != 0 || ((PauseMenu*)&g_pauseMenuElement)->mode != 0
+        || ((WarpPageList*)&g_mapScreenList)->open != 0 || ((WarpPageList*)&g_mapScreenList)->mode != 0
         || g_binocucomScreenState == 4 || g_binocucomScreenState == 1) {
         return 0;
     }

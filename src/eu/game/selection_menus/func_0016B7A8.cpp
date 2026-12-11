@@ -3,7 +3,7 @@
 // Opens or closes the hideout caption (SetHideoutCaptionOpen in selection_menus.cpp). PAL: the
 // caption's open flag, object and sound are at 0x56C, 0x570 and 0x574 (US 0x25C, 0x260, 0x264).
 
-void SetHideoutCaptionOpen(PalObjectScreenCaption* self, s32 open)
+void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
 {
     s32 opening = (open != 0);
     if (opening != (self->open == 0)) {

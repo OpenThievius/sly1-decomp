@@ -2,8 +2,8 @@
 #include "pal_screen_element.h"
 // When a text is pending (0x570) and the mode asked is 0, sets the pending text (0x574) with
 // func_eu_001AB2B0, clears the flag and slides in again instead; then sets the mode.
-void SetScreenElementWideText(PalScreenElement* self, u16* s);
-void SetScreenElementMode(PalScreenElement* self, s32 mode);
+void SetScreenElementWideText(ScreenElement* self, u16* s);
+void SetScreenElementMode(ScreenElement* self, s32 mode);
 
 void SetElementModeApplyingPendingText(PalPointerTextCaption* self, s32 mode)
 {

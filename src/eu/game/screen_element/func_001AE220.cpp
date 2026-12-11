@@ -34,7 +34,7 @@ void DrawPromptElement(PalPromptElement* self)
         StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
-    PalTextReader reader(&self->text[0], self->font, 0);
+    PalTextReader reader(&self->wideText[0], self->font, 0);
     DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

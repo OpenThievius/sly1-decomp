@@ -14,7 +14,7 @@ void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas);
 extern "C" s32 GetStringLength(const char* s);
 void AppendStringToWide(void* dest, const void* src);
 
-void SetElementWideTextFromEntry(PalScreenElement* self, s32 episode, s32 level)
+void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 {
     LevelEntryText buffers;
     s32 levelId = (episode << 8) | level;

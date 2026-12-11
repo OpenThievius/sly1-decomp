@@ -8,20 +8,20 @@ void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* lines);
 
 // PAL's layout filled through forwarders, as LayoutBuilder's are: PAL's line record and its
 // vertical alignment.
-struct PalFrameLayout : PalLayoutBuilder {
+struct PalFrameLayout : LayoutBuilder {
     void Lines(PalTextLines* lines) { SetTextLayoutHorizontalAlign(this, lines); }
     void SetVerticalPlacement(s32 flag) { SetTextLayoutVerticalPlacement(this, flag); }
 };
 void DrawWrappedAlignedText(PalTextReader* reader, PalFrameLayout* out, s32 c, PacketWriter* packet);
 
 // Draws the caption's 16-bit text in its frame, as US's DrawFramedText.
-void DrawFramedText(PalSprintCaption* self)
+void DrawFramedText(SprintCaption* self)
 {
     S32P color;
     PalFrameLayout layout;
     S32P savedColor;
 
-    if (self->text[0] != 0) {
+    if (self->wideText[0] != 0) {
         PalTextLines* lines = &self->lines;
         PushFontScale(self->font, self->scale, self->scale);
         color = self->colorWord;
@@ -45,7 +45,7 @@ void DrawFramedText(PalSprintCaption* self)
             FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = savedColor;
         }
-        PalTextReader reader(self->text, self->font, 0);
+        PalTextReader reader(self->wideText, self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
