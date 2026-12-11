@@ -45,7 +45,7 @@ struct VectorConstraint {
 
 // A collision mesh as the loader keeps it (ReadMeshFromStream reads it, CopyMeshTransformed copies it,
 // ClearRecordBody clears it): the radius of its bounding sphere, its vertices and its faces
-// (0x20 bytes each). The rest is the edge records and what the loader builds from them.
+// (0x20 bytes each), the edge records, and each face's bounding sphere.
 struct CollisionMesh {
     f32 radius;             // 0x00
     s32 vertCount;          // 0x04
@@ -54,8 +54,11 @@ struct CollisionMesh {
     MeshFace* faces;        // 0x10
     s32 edgeCount;          // 0x14: CollectEdgeContacts
     MeshEdge* edges;        // 0x18: edgeCount of them, 0x10 bytes each (two vertex indices first)
-    Vec4* points;           // 0x1C: faceCount 16-byte points (CopyMeshTransformed)
-    f32* words;             // 0x20: faceCount words (CopyMeshTransformed)
+    Vec4* faceCenters;      // 0x1C: faceCount points, the center of each face's bounding sphere, moved
+                            // with the vertices (TransformMeshToWorld, CopyMeshTransformed)
+    f32* faceRadii;         // 0x20: faceCount radii of those spheres: a sphere farther than its radius
+                            // plus a face's from the face's center misses the face (CollectMeshHits,
+                            // CollectMeshEdgeHitsFromFaces)
 };
 
 // A node of a mesh's BSP tree (ReadFaceTree): its face, whose plane splits space, then its back

@@ -23,7 +23,7 @@ func_00137E70	ReadBufferedVector3	reads 12 bytes into dst with func_00137A60; fu
 func_00137E90	ReadBufferedVector4	reads 16 bytes into out with func_00137A60
 func_00137EB0	ReadBufferedRotation3	reads three 12-byte rows into buffer, buffer + 0x10 and buffer + 0x20 with func_00137A60
 func_00137F08	ReadBufferedMatrix4	reads four 12-byte rows into p, p+0x10, p+0x20 and p+0x30 and sets the fourth column to 0, 0, 0, 1.0
-func_00137FB0	ReadMeshFromStream	reads a radius, a vertex count and vertices, then faces, a points array, a words array and an edge list into a mesh record, filling each face's vertex and edge indices from the stream and linking shared edges
+func_00137FB0	ReadMeshFromStream	reads a radius, a vertex count and vertices, then a face count, room for the faces and for each face's bounding sphere (faceCenters, faceRadii) and an edge count; for each face its three vertex indices (its plane), its bounding sphere's radius then center, and its edges, each linked into its own face's list and that of the face across it
 func_00138278	ReadFaceTree	reads two counts, allocates 12-byte nodes and fills each with a face address (base + index*32) and back and front links by index (0xFFFF for none) from the buffered stream
 func_00138398	ReadLinkedItemArray	reads a count, allocates 32-byte items and fills each from the stream: a vector, a float and two links stored raw when negative or as a pointer into the array otherwise
 func_001384A0	ReadBufferedString	reads a halfword size, allocates size+1 bytes, reads them from the buffered stream and NUL-terminates

@@ -475,7 +475,7 @@ void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Vu0::Vec posi
         u128 normal = Vu0::Rotate(*rotation, Vu0::Q(src->normal));
         Vu0::Q(face->normal) = normal;
         Vu0::StoreX(face->dist, Vu0::Dot(normal, Vu0::Q(out->verts[face->ref])));
-        Vu0::Q(out->points[i]) = Vu0::Add(position, Vu0::Vec::Of(Vu0::Rotate(*rotation, Vu0::Q(mesh->points[i])))).q;
+        Vu0::Q(out->faceCenters[i]) = Vu0::Add(position, Vu0::Vec::Of(Vu0::Rotate(*rotation, Vu0::Q(mesh->faceCenters[i])))).q;
     }
 }
 

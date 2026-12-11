@@ -657,14 +657,14 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
         ReadBufferedVector3(in, mesh->verts + vert);
         vert++;
     }
-    // The faces: three vertex indices give each its plane; then its float, point and edges, each
-    // edge also linked into the list of the face across it.
+    // The faces: three vertex indices give each its plane; then its bounding sphere's radius and
+    // center and its edges, each edge also linked into the list of the face across it.
     s32 face = 0;
     s32 faceCount = ReadBufferedU16(in);
     mesh->faceCount = faceCount;
     mesh->faces = (MeshFace*)AllocateZeroedFrontMemory(faceCount * sizeof(MeshFace));
-    mesh->points = (Vec4*)AllocateFrontMemory(mesh->faceCount * sizeof(Vec4));
-    mesh->words = (f32*)AllocateFrontMemory(mesh->faceCount * sizeof(f32));
+    mesh->faceCenters = (Vec4*)AllocateFrontMemory(mesh->faceCount * sizeof(Vec4));
+    mesh->faceRadii = (f32*)AllocateFrontMemory(mesh->faceCount * sizeof(f32));
     s32 edgeCount = ReadBufferedU16(in);
     mesh->edgeCount = edgeCount;
     void* edges = AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
@@ -687,8 +687,8 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
         Vu0::Q(thisFace->normal) = unit;
         thisFace->ref = corner[0];
         Vu0::StoreX(thisFace->dist, Vu0::Dot(unit, Vu0::Q(mesh->verts[thisFace->ref])));
-        mesh->words[face] = ReadBufferedFloat(in);
-        ReadBufferedVector3(in, mesh->points + face);
+        mesh->faceRadii[face] = ReadBufferedFloat(in);
+        ReadBufferedVector3(in, mesh->faceCenters + face);
         s32 faceEdges = ReadBufferedU8(in);
         while (edge < faceEdges) {
             MeshEdge* e = nextEdge;

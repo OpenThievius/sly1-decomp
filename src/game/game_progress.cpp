@@ -1363,7 +1363,7 @@ void ClearRecordBody(CollisionMesh* self)
     self->edges = 0;
 }
 
-// Copies a mesh (vertices, faces, face points and words) into front memory, sharing its edge list,
+// Copies a mesh (vertices, faces, face centers and radii) into front memory, sharing its edge list,
 // and when a matrix is given transforms the copied vertices (and the face data) by it.
 void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
 {
@@ -1371,12 +1371,12 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
     dst->verts = (Vec4*)CopyToFrontMemory(src->vertCount * sizeof(Vec4), src->verts);
     dst->faceCount = src->faceCount;
     dst->faces = (MeshFace*)CopyToFrontMemory(src->faceCount * sizeof(MeshFace), src->faces);
-    dst->points = (Vec4*)CopyToFrontMemory(src->faceCount * sizeof(Vec4), src->points);
-    dst->words = (f32*)CopyToFrontMemory(src->faceCount * sizeof(u32), src->words);
+    dst->faceCenters = (Vec4*)CopyToFrontMemory(src->faceCount * sizeof(Vec4), src->faceCenters);
+    dst->faceRadii = (f32*)CopyToFrontMemory(src->faceCount * sizeof(u32), src->faceRadii);
     dst->edgeCount = src->edgeCount;
     dst->edges = src->edges;
     if (matrix != 0) {
-        // Vertices and face points move as points (w 1), face normals as directions (w 0); each
+        // Vertices and face centers move as points (w 1), face normals as directions (w 0); each
         // face's distance is recomputed from its first vertex.
         for (s32 i = 0; i < dst->vertCount; i++) {
             Vec4* vertex = &dst->verts[i];
@@ -1387,7 +1387,7 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
             TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
             Vec4* vertex = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
             *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex)));
-            Vec4* point = &dst->points[i];
+            Vec4* point = &dst->faceCenters[i];
             TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
         }
     }

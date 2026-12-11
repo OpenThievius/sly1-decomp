@@ -337,8 +337,8 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, FaceTreeNode* tree, s32
 }
 
 // Collects the hits of the collider's tree on the edges of the listed faces: marks each listed
-// face whose bounding sphere (the mesh's point and radius word for the face, grown by the
-// collider's radius) reaches the collider's center, then for each marked face not done yet runs
+// face whose bounding sphere (faceCenters and faceRadii, grown by the collider's radius) reaches
+// the collider's center, then for each marked face not done yet runs
 // CollectTreeNodeSpans on each edge whose far face is marked too, recording the edge in the
 // hits it adds, and clears both marks at the end. Returns the number of hits.
 s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTreeNode* list, s32 cap, MeshHit* out)
@@ -353,8 +353,8 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTre
     for (i = n; --i >= 0; ) {
         face = list[i].face;
         s32 index = face - faces;
-        f32 reach = self->sphereRadius + other->meshCopy.words[index];
-        u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(other->meshCopy.points[index]));
+        f32 reach = self->sphereRadius + other->meshCopy.faceRadii[index];
+        u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(other->meshCopy.faceCenters[index]));
         if (!(reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(offset, offset)))) {
             face->flags |= MESH_FACE_NEAR;
         }
@@ -775,16 +775,16 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
     for (i = count; --i >= 0;) {
         face = list[i].face;
         s32 index = face - mesh->faces;
-        f32* radii = mesh->words;
+        f32* radii = mesh->faceRadii;
         f32 reach = radius + radii[index];
-        f32 distSq = DistanceSquared(*center, mesh->points[index]);
+        f32 distSq = DistanceSquared(*center, mesh->faceCenters[index]);
         if (reach * reach <= distSq) {
             continue;
         }
         f32 planeDist = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal))) - face->dist;
         Vu0::Vec s = Vu0::Vec::Scalar(-planeDist);
         Vu0::Vec p = Vu0::MulAddX(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal), s);
-        f32 edgeDist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(p, Vu0::Vec::Of(mesh->points[index])))) - radii[index];
+        f32 edgeDist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(p, Vu0::Vec::Of(mesh->faceCenters[index])))) - radii[index];
         edgeDist = edgeDist >? 0.0f;
         if (radius * radius < edgeDist * edgeDist + planeDist * planeDist) {
             continue;
