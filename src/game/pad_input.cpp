@@ -241,12 +241,14 @@ void InitPadRecord(PadRecord* self, s32 port, s32 slot)
     self->patternsEnabled = 1;
 }
 
-// Runs the pad's connection state machine each frame (InitPadSystem's caller runs it for
-// g_padRecord; nothing while PAD_MODE_OFF). Searching, it identifies the controller and, one step
-// at a time, locks its analog mode, sets up its vibration motors and turns on its pressure-sensitive
-// buttons, waiting on each request (PAD_MODE_WAITING); ready, it reads the pad (and plays the
-// vibration pattern from PAD_STEP_VIBRATION). It starts over when the slot stops answering or a
-// set-up step takes two seconds.
+// Runs the pad's connection state machine for g_padRecord, once a frame from RunMainLoop and from
+// PlayMovie while a movie plays (nothing while PAD_MODE_OFF). Searching, it identifies the
+// controller and, one step at a time, locks its analog mode, sets up its vibration motors and turns
+// on its pressure-sensitive buttons, waiting on each request (PAD_MODE_WAITING); ready, it reads the
+// pad (and plays the vibration pattern from PAD_STEP_VIBRATION). It starts over, back to searching,
+// when the slot reports the pad gone, a set-up step takes two seconds, the controller's type changes
+// or no read has worked for two seconds. PAD_MODE_SEARCHING thus means no usable pad is set up: a
+// pad pulled out, one partway through its set-up, or one of a kind it does not take.
 void UpdatePadConnection(PadRecord* self)
 {
     u8 actuators[16];
@@ -433,7 +435,8 @@ static inline f32 ClampStick(f32 v, f32 lo, f32 hi)
 // Reads one analog stick (raw bytes 0 to 255, 128 centered, y down) into a direction and a
 // response from 0 to 1, for PollPadInput. The stick counts once it has left the center or moved;
 // the response is how far it reaches toward the widest reach seen so far along four directions
-// (g_stickDirectionAxes), past a dead zone of STICK_DEAD_ZONE and doubled.
+// (g_stickDirectionAxes), past a dead zone of STICK_DEAD_ZONE and doubled: 0 up to 35% of that
+// reach, 1 from 85% on.
 void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32* outMagnitude,
                      u8* prevRawX, u8* prevRawY, s32* active, ValueRange* ranges)
 {

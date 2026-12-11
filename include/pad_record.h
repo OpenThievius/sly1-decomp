@@ -75,15 +75,15 @@ struct PadRecord {
     s32 port;               // 0x04: InitPadRecord, UpdatePadConnection, PollPadInput
     s32 slot;               // 0x08: InitPadRecord, UpdatePadConnection, PollPadInput
     u8* buffer;             // 0x0C: the 64-byte aligned buffer InitPadRecord gives the pad library
-    s32 deviceType;         // 0x10: InitPadRecord, PollPadInput
-    s32 connectionMode;     // 0x14: HandleHideoutCaptionInput, HandleMovieSelectorInput, StartPadRecordPattern, UpdateElementStack, HandleWarpMenuInput
-    s32 connectionStep;     // 0x18: PollPadInput, StartPadRecordPattern, GetPadButtonAnalog
-    f32 connectionChangeTime; // 0x1C: InitPadRecord, UpdatePadConnection
+    s32 deviceType;         // 0x10: the report's controller-type byte at the last read (PollPadInput), 0 when the connection starts over (SetPadConnectionState)
+    s32 connectionMode;     // 0x14: PadConnectionMode; PAD_MODE_SEARCHING while no usable pad is set up, which HandleHideoutCaptionInput, HandleMovieSelectorInput, UpdateElementStack and HandleWarpMenuInput test; StartPadRecordPattern
+    s32 connectionStep;     // 0x18: PadConnectionStep; PollPadInput, StartPadRecordPattern, GetPadButtonAnalog
+    f32 connectionChangeTime; // 0x1C: the elapsed time of the last change of mode or step (SetPadConnectionState; UpdatePadConnection's two-second limit)
     union {
-        s32 lastReadTimeBits; // 0x20: the same, cleared as an integer (InitPadRecord)
-        f32 lastReadTime;   // 0x20: PollPadInput
+        s32 lastReadTimeBits; // 0x20: the same, cleared as an integer when the pad becomes ready (SetPadConnectionState)
+        f32 lastReadTime;   // 0x20: the elapsed time of the last read that worked (PollPadInput); 0 until then, which keeps the sticks centered (ReadAnalogStick)
     };
-    f32 lastActiveTime;     // 0x24: PollPadInput
+    f32 lastActiveTime;     // 0x24: the elapsed time of the last read with a button down or a stick pushed (PollPadInput)
     s32 stepX;              // 0x28: ResetPadStepRepeat
     s32 stepY;              // 0x2C: ResetPadStepRepeat, GetPadVerticalStep
     f32 nextStepTimeX;      // 0x30: HandleMovieSelectorInput, HandleWarpMenuInput
@@ -96,24 +96,18 @@ struct PadRecord {
     u8 stickPrevRawX;       // 0x4C: PollPadInput
     u8 stickPrevRawY;       // 0x4D
     u8 pad4E[0x50 - 0x4E];
-    union {
-        s32 stickActive;    // 0x50: InitPadRecord, ReadAnalogStick's latch
-        f32 x50;            // 0x50: PollPadInput
-    };
-    ValueRange stickRanges[4]; // 0x54: InitPadRecord, ReadAnalogStick (from PollPadInput)
+    s32 stickActive;        // 0x50: set once the left stick has read off center or moved (ReadAnalogStick), cleared when the pad becomes ready
+    ValueRange stickRanges[4]; // 0x54: the left stick's widest reach seen each way along four directions (ReadAnalogStick), reset to -0.75 and 0.75 when the pad becomes ready
     f32 secondStickX;       // 0x74: PollPadInput
     f32 secondStickY;       // 0x78: DrawBinocucomReticle, PollPadInput
     f32 secondStickMagnitude; // 0x7C: TestStepWaitConditions, PollPadInput
     u8 secondStickPrevRawX; // 0x80: PollPadInput
     u8 secondStickPrevRawY; // 0x81
     u8 pad82[0x84 - 0x82];
+    s32 secondStickActive;  // 0x84: the same for the right stick
+    ValueRange secondStickRanges[4]; // 0x88: the same for the right stick
     union {
-        s32 secondStickActive; // 0x84: InitPadRecord, ReadAnalogStick's latch
-        f32 x84;            // 0x84: PollPadInput
-    };
-    ValueRange secondStickRanges[4]; // 0x88: InitPadRecord, ReadAnalogStick (from PollPadInput)
-    union {
-        s16 buttonsSigned;  // 0xA8: the same, cleared as a signed half (InitPadRecord)
+        s16 buttonsSigned;  // 0xA8: the same, cleared as a signed half when the pad becomes ready (SetPadConnectionState)
         u16 buttons;        // 0xA8: PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
     };
     u16 flags;              // 0xAA: ClearPadPressedBits and nine other files' views
@@ -122,7 +116,7 @@ struct PadRecord {
     u8 padBA[0xBC - 0xBA];
     PadPatternPlayer* patternPlayer; // 0xBC: InitPadRecord, UpdatePadConnection, StartPadRecordPattern
     union {
-        s32 patternsEnabled; // 0xC0: InitPadRecord, UpdatePadConnection
+        s32 patternsEnabled; // 0xC0: set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration pattern while it is set
         void* patternsEnabledPtr; // 0xC0: the same, tested as a pointer (StartPadRecordPattern)
     };
 };
