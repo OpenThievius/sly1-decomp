@@ -4,8 +4,8 @@
 
 // Sets the arc's screen element mode. Coming out of hidden it takes its place and size: 640 by
 // 360 in a cutscene caption (between the letterbox bars [inference]), otherwise 160 by 126.3
-// raised by 20. Shown outside a cutscene
-// caption it starts gone (the phase reset first so the change takes).
+// raised by 20. Shown outside a cutscene caption it starts gone (the phase reset first so the
+// change takes).
 void SetArcMode(PalPortraitArc* self, s32 mode)
 {
     s32 oldMode = self->mode;

@@ -607,8 +607,8 @@ extern MovieSelector g_movieSelector;        // g_movieSelector
 extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
 extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods
 extern AimReticle g_spinningSpriteElement;   // g_spinningSpriteElementMethods
-extern PortraitArc g_leftArcElement;     // g_arcElementMethods
-extern PortraitArc g_rightArcElement;    // g_arcElementMethods
+extern PortraitArc g_leftArcElement;         // g_arcElementMethods
+extern PortraitArc g_rightArcElement;        // g_arcElementMethods
 extern LetterboxElement g_letterboxElement;  // g_letterboxElementMethods
 extern CounterCaption g_firstTallyCaption;   // g_firstTallyCaptionMethods
 extern CounterCaption g_secondTallyCaption;  // g_secondTallyCaptionMethods

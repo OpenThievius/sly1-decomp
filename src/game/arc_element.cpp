@@ -142,7 +142,7 @@ struct ArcDrawRequest {
     f32 depth;              // 0x04: 0, the arc's packets are not sorted
     s32 group;              // 0x08
     u8 pad0C[0x60 - 0x0C];
-    PortraitArc* arc;   // 0x60
+    PortraitArc* arc;       // 0x60
     u8 pad64[0x80 - 0x64];
 };
 
@@ -905,8 +905,8 @@ void SetArcPhase(PortraitArc* self, s32 phase)
 
 // Sets the arc's screen element mode. Coming out of hidden it takes its place and size: 640 by
 // 360 in a cutscene caption (between the letterbox bars [inference]), otherwise 160 by 125.4
-// raised by 20. Shown outside a cutscene
-// caption it starts gone (the phase reset first so the change takes).
+// raised by 20. Shown outside a cutscene caption it starts gone (the phase reset first so the
+// change takes).
 void SetArcMode(PortraitArc* self, s32 mode)
 {
     s32 oldMode = self->mode;
