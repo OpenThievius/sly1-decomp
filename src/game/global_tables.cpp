@@ -65,8 +65,8 @@ extern const ClassDescriptor<72> g_timedStateClass;
 extern const ClassDescriptor<74> g_playerFlaggedColliderClass;
 extern const ClassDescriptor<74> g_massScalingColliderClass;
 extern const ClassDescriptor<74> g_latchedSwitchColliderClass;
-extern const ClassDescriptor<72> g_zoneColliderClass;
-extern const ClassDescriptor<72> g_triggerZoneClass;
+extern const ClassDescriptor<72> g_triggerVolumeClass;
+extern const ClassDescriptor<72> g_switchClass;
 extern const ClassDescriptor<28> g_idLookupObjectClass;
 extern const ClassDescriptor<48> D_00219260;
 extern const ClassDescriptor<72> D_00219330;
@@ -92,12 +92,12 @@ extern const ClassDescriptor<28> g_targetPointClass;
 extern const ClassDescriptor<72> g_listedCollisionPartClass;
 extern const ClassDescriptor<28> g_aimBlendGridClass;
 extern const ClassDescriptor<88> g_turningColliderClass;
-extern const ClassDescriptor<74> g_countedObjectClass;
-extern const ClassDescriptor<72> g_stateTriggerClass;
-extern const ClassDescriptor<78> g_timedObjectClass;
-extern const ClassDescriptor<78> g_timedGroupClass;
-extern const ClassDescriptor<78> g_sequencedObjectClass;
-extern const ClassDescriptor<78> g_blinkObjectClass;
+extern const ClassDescriptor<74> g_alarmBoxClass;
+extern const ClassDescriptor<72> g_alarmClass;
+extern const ClassDescriptor<78> g_securityDeviceClass;
+extern const ClassDescriptor<78> g_laserClass;
+extern const ClassDescriptor<78> g_searchlightClass;
+extern const ClassDescriptor<78> g_floorSensorClass;
 extern const ClassDescriptor<28> g_aimSpotClass;
 extern const ClassDescriptor<28> g_hookSpotClass;
 extern const ClassDescriptor<28> g_climbableClass;
@@ -430,24 +430,24 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_attachedSetClass,
     &g_maskedColliderClass,
     &g_playerFlaggedColliderClass,
-    &g_countedObjectClass,
+    &g_alarmBoxClass,
     &g_pooledHolderClass,
     &g_pathSpeedColliderClass,
     &g_massScalingColliderClass,
     &g_latchedSwitchColliderClass,
     &g_timedStateClass,
-    &g_triggerZoneClass,
-    &g_zoneColliderClass,
+    &g_switchClass,
+    &g_triggerVolumeClass,
     &g_followableObjectClass,
     &D_00219330,
     &g_objectSetClass,
     &g_flaggedObjectSetClass,
     &g_clueBottleClass,
-    &g_stateTriggerClass,
-    &g_timedObjectClass,
-    &g_timedGroupClass,
-    &g_sequencedObjectClass,
-    &g_blinkObjectClass,
+    &g_alarmClass,
+    &g_securityDeviceClass,
+    &g_laserClass,
+    &g_searchlightClass,
+    &g_floorSensorClass,
     &g_idFilterObjectClass,
     &g_drawForwardingColliderClass,
     &g_contactTrackerClass,

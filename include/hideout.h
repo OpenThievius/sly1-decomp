@@ -12,13 +12,13 @@
 
 #include "placed_object.h"
 
-struct StateTrigger;     // state_trigger.h
+struct StateGraph;       // state_graph.h
 struct StateWalker;      // state_walker.h
 
 // A state graph of the hideout (a link of g_hideoutLinks) and the walker SetupHideoutChoices makes
 // on it (CreateStateWalker): the walker moves to a choice's states (g_hideoutChoiceKeys).
 struct ChoiceWalker {
-    StateTrigger* graph;    // 0x00
+    StateGraph* graph;      // 0x00
     StateWalker* walker;    // 0x04
 };
 
@@ -52,7 +52,7 @@ struct Hideout : PlacedObject {
     u8 pad304[0x308 - 0x304];
     ChoiceSequence* pendingSequence; // 0x308: chosen at set-up, run once by HandleHideoutCaptionInput
     u8 pad30C[0x310 - 0x30C];
-    StateTrigger* episodeObjects[5]; // 0x310: objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
+    BaseObject* episodeObjects[5];   // 0x310: objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
                                      // each to the world (addToParent) once its episode has been entered
     Animation* episodeStartAnimations[6]; // 0x324: by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
                                           // the movies), played when an episode not yet entered is confirmed

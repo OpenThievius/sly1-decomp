@@ -324,7 +324,7 @@ s32 AreGuardSquadMembersDoneSearching(GuardSquad* self)
 }
 
 // Adds an alarm to the squad's list of at most 4 unless it is already in it.
-void AddGuardSquadAlarm(GuardSquad* self, StateTrigger* alarm)
+void AddGuardSquadAlarm(GuardSquad* self, Alarm* alarm)
 {
     for (s32 i = 0; i < self->alarmCount; i++)
         if (alarm == self->alarms[i]) return;

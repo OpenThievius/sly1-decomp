@@ -9,6 +9,7 @@
 struct ActiveSetItem;
 struct Agent;
 struct AgentNotification;
+struct Alarm;
 struct Animation;
 struct BodyContact;
 struct Collider;
@@ -16,7 +17,6 @@ struct FaceTreeNode;
 struct HitRequest;
 struct ObjectEvent;
 struct PlacedObject;
-struct StateTrigger;
 struct Vec4;
 
 void InitAgent(Agent* self);
@@ -82,7 +82,7 @@ void SetAgentDecoyTarget(Agent* self, void* value);
 void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end);
 void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item);
 void SetAgentAttackAngleDegrees(Agent* self, f32 degrees);
-void AddAgentAlarm(Agent* self, StateTrigger* alarm);
+void AddAgentAlarm(Agent* self, Alarm* alarm);
 void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3);
 void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts);
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other);

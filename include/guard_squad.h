@@ -12,7 +12,7 @@
 #include "base_object.h"
 #include "placed_object.h"
 
-struct StateTrigger;
+struct Alarm;
 struct Agent;     // its guards (switched_collider.h); each keeps it at Agent::squad
 
 // A group of up to sixteen objects: the ones found so far, then the ids still to find
@@ -32,7 +32,7 @@ struct GuardSquad : BaseObject {
     GuardGroup members;     // 0x58: its guards (their squad is set to it)
     GuardGroup searchSpots; // 0xE0: objects whose positions and headings are its search spots
     s32 alarmCount;         // 0x168: the alarms at 0x16C (AddGuardSquadAlarm adds one once)
-    StateTrigger* alarms[4]; // 0x16C: the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
+    Alarm* alarms[4]; // 0x16C: the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
     s32 queued;             // 0x17C: an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
     s32 waitingStopGroupId; // 0x180: the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON
     SoundLevelEntry* alertSoundLevel; // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]

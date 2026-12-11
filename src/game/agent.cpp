@@ -2216,7 +2216,7 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
 void SetAgentAttackAngleDegrees(Agent* self, f32 degrees) { self->attackAngleLimit = degrees * RADIANS_PER_DEGREE; }
 
 // Script built-in (and ResolveAlarmObjects): hands an alarm to the agent's squad, which sets its state.
-void AddAgentAlarm(Agent* self, StateTrigger* alarm)
+void AddAgentAlarm(Agent* self, Alarm* alarm)
 {
     AddGuardSquadAlarm(self->squad, alarm);
 }

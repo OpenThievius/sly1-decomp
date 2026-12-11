@@ -517,7 +517,7 @@ extern const ClassDescriptor<74> g_latchedSwitchColliderClass = { &g_massScaling
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
-extern const ClassDescriptor<72> g_zoneColliderClass = { &g_colliderClass, CLASS_ZONE_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x7A0, {
+extern const ClassDescriptor<72> g_triggerVolumeClass = { &g_colliderClass, CLASS_TRIGGER_VOLUME, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x7A0, {
     (Fn_Table)InitTriggerVolume, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyTriggerVolume, (Fn_Table)LoadTriggerVolume, 0,
@@ -537,7 +537,7 @@ extern const ClassDescriptor<72> g_zoneColliderClass = { &g_colliderClass, CLASS
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<72> g_triggerZoneClass = { &g_colliderClass, CLASS_TRIGGER_ZONE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x890, {
+extern const ClassDescriptor<72> g_switchClass = { &g_colliderClass, CLASS_SWITCH, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x890, {
     (Fn_Table)InitSwitch, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopySwitch, (Fn_Table)LoadSwitch, 0,
@@ -941,7 +941,7 @@ extern const AttachmentMethods g_childSumPoseSourceMethods = {
     (AttachGetPos)SumChildPoseOffsets, (AttachGetRot)CombineChildPoseRotations, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
     (AttachGetIndexed)GetOwnerIndexedValue, 0,
 };
-extern const ClassDescriptor<74> g_countedObjectClass = { &g_playerFlaggedColliderClass, CLASS_COUNTED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, 0x6D0, {
+extern const ClassDescriptor<74> g_alarmBoxClass = { &g_playerFlaggedColliderClass, CLASS_ALARM_BOX, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, 0x6D0, {
     (Fn_Table)InitPlayerFlaggedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyMaskedCollider, (Fn_Table)LoadMaskedCollider, 0,
@@ -962,7 +962,7 @@ extern const ClassDescriptor<74> g_countedObjectClass = { &g_playerFlaggedCollid
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)BreakAlarmBox, 0,
 } };
-extern const ClassDescriptor<72> g_stateTriggerClass = { &g_colliderClass, CLASS_STATE_TRIGGER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x6C0, {
+extern const ClassDescriptor<72> g_alarmClass = { &g_colliderClass, CLASS_ALARM, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x6C0, {
     (Fn_Table)InitAlarm, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyAlarm, (Fn_Table)LoadCollider, 0,
@@ -982,7 +982,7 @@ extern const ClassDescriptor<72> g_stateTriggerClass = { &g_colliderClass, CLASS
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<78> g_timedObjectClass = { &g_colliderClass, CLASS_TIMED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5D0, {
+extern const ClassDescriptor<78> g_securityDeviceClass = { &g_colliderClass, CLASS_SECURITY_DEVICE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5D0, {
     (Fn_Table)InitSecurityDevice, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
@@ -1004,7 +1004,7 @@ extern const ClassDescriptor<78> g_timedObjectClass = { &g_colliderClass, CLASS_
     0, 0, 0, 0,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSecurityDeviceState,
 } };
-extern const ClassDescriptor<78> g_timedGroupClass = { &g_timedObjectClass, CLASS_TIMED_GROUP, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0xB10, {
+extern const ClassDescriptor<78> g_laserClass = { &g_securityDeviceClass, CLASS_LASER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0xB10, {
     (Fn_Table)InitLaser, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadLaser, 0,
@@ -1026,7 +1026,7 @@ extern const ClassDescriptor<78> g_timedGroupClass = { &g_timedObjectClass, CLAS
     (Fn_Table)TraceLaserBeams, (Fn_Table)SetLaserAlarmMode, (Fn_Table)ShutDownLaser, (Fn_Table)SwitchLaserToAlarm,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterLaserState,
 } };
-extern const ClassDescriptor<78> g_sequencedObjectClass = { &g_timedObjectClass, CLASS_SEQUENCED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5F0, {
+extern const ClassDescriptor<78> g_searchlightClass = { &g_securityDeviceClass, CLASS_SEARCHLIGHT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5F0, {
     (Fn_Table)InitSearchlight, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
@@ -1048,7 +1048,7 @@ extern const ClassDescriptor<78> g_sequencedObjectClass = { &g_timedObjectClass,
     (Fn_Table)SpotPlayerInSearchlight, (Fn_Table)SetSearchlightAlarmMode, (Fn_Table)ShutDownSearchlight, (Fn_Table)SwitchSearchlightToAlarm,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSearchlightState,
 } };
-extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, CLASS_BLINK_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x620, {
+extern const ClassDescriptor<78> g_floorSensorClass = { &g_securityDeviceClass, CLASS_FLOOR_SENSOR, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x620, {
     (Fn_Table)InitFloorSensor, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
@@ -2135,7 +2135,7 @@ extern const ClassDescriptor<48> g_entryTableObjectClass = { &g_placedObjectClas
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
-extern const ClassDescriptor<72> g_followableObjectClass = { &g_zoneColliderClass, CLASS_FOLLOWABLE_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x7C0, {
+extern const ClassDescriptor<72> g_followableObjectClass = { &g_triggerVolumeClass, CLASS_FOLLOWABLE_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x7C0, {
     (Fn_Table)InitFollowableObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyTriggerVolume, (Fn_Table)LoadTriggerVolume, 0,

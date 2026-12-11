@@ -1498,7 +1498,7 @@ extern const PropertyEntry g_playerFlaggedColliderProperties[179] = {
     PROP(0x196, 235), PROP(0x197, 236), PROP(0x198, 237), PROP(0x199, 238),
     PROP(0x19A, 239), PROP(0x19B, 240), PROP(0x19C, 241),
 };
-extern const PropertyEntry g_countedObjectProperties[180] = {
+extern const PropertyEntry g_alarmBoxProperties[180] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -1779,7 +1779,7 @@ extern const PropertyEntry g_timedStateProperties[153] = {
     PROP(0xFF, 148), PROP(0x191, 250), PROP(0x1A2, 247), PROP(0x1A3, 248),
     PROP(0x1A4, 249),
 };
-extern const PropertyEntry g_triggerZoneProperties[165] = {
+extern const PropertyEntry g_switchProperties[165] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -1823,7 +1823,7 @@ extern const PropertyEntry g_triggerZoneProperties[165] = {
     PROP(0x1AF, 261), PROP(0x1B0, 262), PROP(0x1B1, 263), PROP(0x1B2, 265),
     PROP(0x1B3, 266),
 };
-extern const PropertyEntry g_zoneColliderProperties[163] = {
+extern const PropertyEntry g_triggerVolumeProperties[163] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2071,7 +2071,7 @@ extern const PropertyEntry g_clueBottleProperties[155] = {
     PROP(0xFF, 148), PROP(0x18F, 622), PROP(0x1A5, 287), PROP(0x1BC, 286),
     PROP(0x1BD, 288), PROP(0x2AE, 623), PROP(0x2AF, 624),
 };
-extern const PropertyEntry g_stateTriggerProperties[158] = {
+extern const PropertyEntry g_alarmProperties[158] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2113,7 +2113,7 @@ extern const PropertyEntry g_stateTriggerProperties[158] = {
     PROP(0x1BE, 289), PROP(0x1BF, 290), PROP(0x1C0, 291), PROP(0x1C1, 293),
     PROP(0x1C2, 294), PROP(0x1C3, 295),
 };
-extern const PropertyEntry g_timedObjectProperties[163] = {
+extern const PropertyEntry g_securityDeviceProperties[163] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2156,7 +2156,7 @@ extern const PropertyEntry g_timedObjectProperties[163] = {
     PROP(0x1CB, 305), PROP(0x1CC, 306), PROP(0x1CD, 308), PROP(0x1CE, 309),
     PROP(0x1CF, 310), PROP(0x1D0, 311), PROP(0x1D1, 312),
 };
-extern const PropertyEntry g_timedGroupProperties[167] = {
+extern const PropertyEntry g_laserProperties[167] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2200,7 +2200,7 @@ extern const PropertyEntry g_timedGroupProperties[167] = {
     PROP(0x1CE, 309), PROP(0x1CF, 310), PROP(0x1D0, 311), PROP(0x1D1, 312),
     PROP(0x1D2, 313), PROP(0x1D3, 314), PROP(0x1D4, 315),
 };
-extern const PropertyEntry g_sequencedObjectProperties[167] = {
+extern const PropertyEntry g_searchlightProperties[167] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2244,7 +2244,7 @@ extern const PropertyEntry g_sequencedObjectProperties[167] = {
     PROP(0x1CF, 310), PROP(0x1D0, 311), PROP(0x1D1, 312), PROP(0x1D5, 317),
     PROP(0x1D6, 318), PROP(0x1D7, 319), PROP(0x1D8, 320),
 };
-extern const PropertyEntry g_blinkObjectProperties[179] = {
+extern const PropertyEntry g_floorSensorProperties[179] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4881,11 +4881,11 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
     { 156, g_swampSkiffProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_jetpackProperties },
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hitCountColliderProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
-    { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_countedObjectProperties }, { 186, g_pooledHolderProperties },
+    { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_pooledHolderProperties },
     { 184, g_pathSpeedColliderProperties }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
-    { 165, g_triggerZoneProperties }, { 163, g_zoneColliderProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },
-    { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_stateTriggerProperties },
-    { 163, g_timedObjectProperties }, { 167, g_timedGroupProperties }, { 167, g_sequencedObjectProperties }, { 179, g_blinkObjectProperties },
+    { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },
+    { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_alarmProperties },
+    { 163, g_securityDeviceProperties }, { 167, g_laserProperties }, { 167, g_searchlightProperties }, { 179, g_floorSensorProperties },
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
     { 152, g_flaggedObjectProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_childGroupObjectProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_explosiveHatProperties },

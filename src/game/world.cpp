@@ -1012,7 +1012,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->spirePoints, 0x50);
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
     SetListLinkOffset(&self->listedKeepObjects, offsetof(ListedKeepObject, link));
-    SetListLinkOffset(&self->timedGroups, offsetof(TimedGroup, listNext));
+    SetListLinkOffset(&self->lasers, offsetof(Laser, listNext));
     SetListLinkOffset(&self->registeredListedObjects, offsetof(WorldListedObject, next));
     SetListLinkOffset(&self->unregisteredListedObjects, offsetof(WorldListedObject, next));
     SetListLinkOffset(&self->worldClockNodes, 0xC);

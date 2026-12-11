@@ -737,7 +737,7 @@ ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count,
 
 // Script call: reads four integers and sets that walker target of the switch's zone record
 // (SetSwitchWalkerTarget).
-ScriptValue SetScriptSwitchWalkerTarget(TriggerZone* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptSwitchWalkerTarget(Switch* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -754,7 +754,7 @@ ScriptValue SetScriptSwitchWalkerTarget(TriggerZone* obj, s32 count, ScriptValue
 
 // Script call: reads four integers and sets that walker target of the trigger volume's zone record
 // (SetTriggerVolumeWalkerTarget).
-ScriptValue SetScriptTriggerVolumeWalkerTarget(ZoneCollider* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptTriggerVolumeWalkerTarget(TriggerVolume* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -794,7 +794,7 @@ ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue*
 
 // Script function: sets the alarm's state from a message (AlarmMessage): 0 sounds it, 1 silences
 // it (idle), 2 disables it; others are ignored.
-ScriptValue SetScriptAlarmStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAlarmStateFromMessage(Alarm* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
@@ -808,7 +808,7 @@ ScriptValue SetScriptAlarmStateFromMessage(StateTrigger* obj, s32 count, ScriptV
 
 // Script call: reads four integers and upserts them as an entry of the alarm's walker targets, at
 // most 8 (AddAlarmWalkerTarget).
-ScriptValue AddScriptAlarmWalkerTarget(StateTrigger* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptAlarmWalkerTarget(Alarm* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -825,14 +825,14 @@ ScriptValue AddScriptAlarmWalkerTarget(StateTrigger* obj, s32 count, ScriptValue
 
 // Script function: sets the security device's alarm mode (0 idle, 1 alarm) and arms it, through
 // its class's slot 73 when the class has it.
-ScriptValue SetScriptSecurityDeviceAlarmMode(TimedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 mode;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
-    void (*setAlarmMode)(TimedObject*, s32) = obj->desc30()->setAlarmMode;
+    void (*setAlarmMode)(SecurityDevice*, s32) = obj->desc30()->setAlarmMode;
     if (setAlarmMode != 0) {
         setAlarmMode(obj, mode);
     }
@@ -842,11 +842,11 @@ ScriptValue SetScriptSecurityDeviceAlarmMode(TimedObject* obj, s32 count, Script
 
 // Script function: shuts the security device down through its class's slot 74, when the class
 // has it.
-ScriptValue ShutDownScriptSecurityDevice(TimedObject* obj, s32 count, ScriptValue* args)
+ScriptValue ShutDownScriptSecurityDevice(SecurityDevice* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    void (*shutDown)(TimedObject*) = obj->desc30()->shutDown;
+    void (*shutDown)(SecurityDevice*) = obj->desc30()->shutDown;
     if (shutDown != 0) {
         shutDown(obj);
     }
@@ -855,7 +855,7 @@ ScriptValue ShutDownScriptSecurityDevice(TimedObject* obj, s32 count, ScriptValu
 }
 
 // Script function: sets the laser's fade rate so a fade in takes the given time in seconds.
-ScriptValue SetScriptLaserFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptLaserFadeInTime(Laser* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
@@ -868,7 +868,7 @@ ScriptValue SetScriptLaserFadeInTime(TimedGroup* obj, s32 count, ScriptValue* ar
 }
 
 // Script function: sets the laser's fade rate so a fade out takes the given time in seconds.
-ScriptValue SetScriptLaserFadeOutTime(TimedGroup* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptLaserFadeOutTime(Laser* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
@@ -3064,7 +3064,7 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1744; p->putter = 1744; p->offset = 1744; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1372; p->putter = 1372; p->offset = 1372; p->floatValue = 1.5f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1368; p->putter = 1368; p->offset = 1368; p->floatValue = 10.0f; p++;
-    // Timed states, trigger zones and zone colliders: queues, included and excluded ids and kinds,
+    // Timed states, switches and trigger volumes: queues, included and excluded ids and kinds,
     // modes.
     p->type = ARG_WORD | 0x32; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 1360; p->putter = (sptr)SetTimedState; p->offset = (sptr)SetTimedState; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1380; p->putter = 1380; p->offset = 1380; p++;
@@ -3098,7 +3098,7 @@ void FillObjectPropertyTable()
     p->type = ARG_LIST | ARG_OBJECT | 0x1; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ListTriggerVolumeInside; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = 1792; p++;
     p->type = ARG_WORD | 0x5B; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1772; p->putter = (sptr)SetTriggerVolumeMode; p++;
-    // Switched colliders, lookup ids, object sets and state triggers.
+    // Switched colliders, lookup ids, object sets and alarms.
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 1360; p->putter = (sptr)SetSwitchedColliderEnabled; p->offset = (sptr)SetSwitchedColliderEnabled; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ActivateScriptSwitchedColliderUnlessActive; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptImmuneToHit; p->putter = 1; p++;
@@ -3117,7 +3117,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAlarmStateFromMessage; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptAlarmWalkerTarget; p->putter = 4; p++;
     p->type = ARG_OBJECT | 0x2F; p->flags = PROP_GET_FIELD; p->getter = 1728; p++;
-    // Timed objects and timed groups; id filters.
+    // Security devices and lasers; id filters.
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedObjectId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceExcludedObjectId; p++;
     p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedClassId; p++;

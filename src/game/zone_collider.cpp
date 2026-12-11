@@ -95,7 +95,7 @@ enum ZoneMode {
     ZONE_MODE_RESETTING = 4,                // goes back to off or on by where the zone stands
 };
 
-// TriggerZone::kind: what turns a switch on and off (UpdateSwitch).
+// Switch::kind: what turns a switch on and off (UpdateSwitch).
 enum SwitchKind {
     SWITCH_KIND_SLIDER = 0,                 // slides between point markers; on at the second one
     SWITCH_KIND_LEVER = 1,                  // turns on a hinge between rotation markers; on at the second one
@@ -125,7 +125,7 @@ extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arr
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arccosine(f32 x);
-s32 FindNearestSwitchSlidePoint(TriggerZone* self, f32* out);
+s32 FindNearestSwitchSlidePoint(Switch* self, f32* out);
 
 // The file's data: two faces with no normal, whose plane every point lies 1e8 in front of (below's)
 // or behind (above's), and the stand-in nodes QueryPlaneTreePoint gives an empty side of a cut
@@ -1310,14 +1310,14 @@ void DeactivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek)
 }
 
 // Slot 0 of the switch: initializes the collider and its zone record.
-void InitSwitch(TriggerZone* self)
+void InitSwitch(Switch* self)
 {
     InitCollider(self);
     InitZoneRecord(&self->zone);
 }
 
 // Slot 10 of the switch: loads the collider and collects the clips its zone record plays.
-void LoadSwitch(TriggerZone* self, BufferedStream* stream)
+void LoadSwitch(Switch* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     CollectZoneChildren(&self->zone, self);
@@ -1325,7 +1325,7 @@ void LoadSwitch(TriggerZone* self, BufferedStream* stream)
 
 // Adds a point marker's position to a slider's points: the marker matching
 // SWITCH_OFF_MARKER_ID goes first (the off end), the others after the ones already there.
-void AddSwitchSlidePoint(TriggerZone* self, void* object, SwitchSlidePoint* quad)
+void AddSwitchSlidePoint(Switch* self, void* object, SwitchSlidePoint* quad)
 {
     s32 count = self->slidePointCount;
     s32 index;
@@ -1333,7 +1333,7 @@ void AddSwitchSlidePoint(TriggerZone* self, void* object, SwitchSlidePoint* quad
         index = 0;
         if (count > 0) {
             s32 size = count * sizeof(SwitchSlidePoint);
-            MoveMemory(((TriggerZone*)(size + (s32)self))->slidePoints, self->slidePoints, size);
+            MoveMemory(((Switch*)(size + (s32)self))->slidePoints, self->slidePoints, size);
         }
     } else {
         index = count;
@@ -1347,7 +1347,7 @@ static inline void MoveRotations(void* dst, void* src, s32 count) { MoveMemory(d
 
 // Adds a rotation marker's rotation to a lever's rotations: the marker matching
 // SWITCH_OFF_MARKER_ID goes first (the off end), the others after the ones already there.
-void AddSwitchLeverRotation(TriggerZone* self, BaseObject* object, Mat3* rotation)
+void AddSwitchLeverRotation(Switch* self, BaseObject* object, Mat3* rotation)
 {
     s32 count = self->leverRotationCount;
     s32 index;
@@ -1399,7 +1399,7 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
 // world), and the hook among its children is kept. A slider's points are then held to its
 // slide axis and its two limits face along the line of points; a lever's limit planes are
 // the rows of the first and last rotations across its hinge axis, facing away from each other.
-void StartSwitch(TriggerZone* self)
+void StartSwitch(Switch* self)
 {
     ZoneListFrame frame(&self->children);
     Vec4 work;
@@ -1493,7 +1493,7 @@ void StartSwitch(TriggerZone* self)
 
 // Slot 9: copies the collider but keeps the zone's own flag-table index and points the zone's
 // owner at itself.
-void CopySwitch(TriggerZone* self, TriggerZone* src)
+void CopySwitch(Switch* self, Switch* src)
 {
     s32 ownFlagIndex = self->zone.flagIndex;
     CopyCollider(self, src);
@@ -1502,7 +1502,7 @@ void CopySwitch(TriggerZone* self, TriggerZone* src)
 }
 
 // Sets the zone record's mode (SetZoneMode).
-void SetSwitchMode(TriggerZone* self, s32 mode)
+void SetSwitchMode(Switch* self, s32 mode)
 {
     SetZoneMode(&self->zone, mode);
 }
@@ -1510,7 +1510,7 @@ void SetSwitchMode(TriggerZone* self, s32 mode)
 // Whether an object may press a pressure plate: when the switch lists ids that count, the object
 // must match one, otherwise it must match none of the ids that do not; the same then for the
 // lists of classes. With no lists every object passes.
-s32 PassesSwitchFilters(TriggerZone* self, void* object)
+s32 PassesSwitchFilters(Switch* self, void* object)
 {
     if (self->countIdsIn > 0) {
         s32 i;
@@ -1562,7 +1562,7 @@ extern const Vec4 g_storedPointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
 
 // The index of the stored point nearest the switch's position, searching from the last; stores
 // that distance in out when given. 0 when the slider has no points.
-s32 FindNearestSwitchSlidePoint(TriggerZone* self, f32* out)
+s32 FindNearestSwitchSlidePoint(Switch* self, f32* out)
 {
     f32 best = g_storedPointStartDistance.x;
     s32 nearest;
@@ -1585,7 +1585,7 @@ s32 FindNearestSwitchSlidePoint(TriggerZone* self, f32* out)
 
 // The lever's rotation nearest its own rotation (the product of the two with the largest
 // rotation cosine), and through angle the angle between them; 0 when there are none.
-s32 FindNearestSwitchLeverRotation(TriggerZone* self, f32* angle)
+s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
 {
     Mat3U product;
     f32 bestCosine = 0.0f;
@@ -1612,7 +1612,7 @@ s32 FindNearestSwitchLeverRotation(TriggerZone* self, f32* angle)
 
 // Slot 28: the collider's step, then a slider or lever springs toward its chosen point or
 // rotation, or back to the first (off) one while resetting.
-void StepSwitch(TriggerZone* self, f32 dt)
+void StepSwitch(Switch* self, f32 dt)
 {
     StepCollider(self, dt);
     switch (self->kind) {
@@ -1642,7 +1642,7 @@ void StepSwitch(TriggerZone* self, f32 dt)
 // the planes through its end points, a lever's test point against the planes through its
 // hinge) and, past one by more than SWITCH_WALL_SLACK, makes a bounceless wall contact
 // along that limit's normal.
-void RebuildSwitchLimitContacts(TriggerZone* self)
+void RebuildSwitchLimitContacts(Switch* self)
 {
     Vec4 limitPoints[2];
     Vec4 limitNormals[2];
@@ -1703,7 +1703,7 @@ void RebuildSwitchLimitContacts(TriggerZone* self)
 // pressure plate while an object that passes its filters touches it, and a slider or lever
 // switches when it reaches the other end (SWITCH_POINT_NEAR, SWITCH_ANGLE_NEAR),
 // choosing the nearest end as the one it springs toward.
-void UpdateSwitch(TriggerZone* self, f32 dt)
+void UpdateSwitch(Switch* self, f32 dt)
 {
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
@@ -1798,7 +1798,7 @@ void UpdateSwitch(TriggerZone* self, f32 dt)
 
 // Slot 45 (handleEvent): after the base event handling, an event that counts and is not absorbed
 // turns a struck switch on.
-s32 HandleSwitchEvent(TriggerZone* self, ObjectEvent* ev)
+s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->kind == SWITCH_KIND_STRUCK && self->zone.mode == ZONE_MODE_OFF) {
@@ -1809,7 +1809,7 @@ s32 HandleSwitchEvent(TriggerZone* self, ObjectEvent* ev)
 
 // Slot 0 of the trigger volume: initializes the collider and its zone record; the volume is a
 // part queries leave out (it is not solid) and both its anchors use preset 3.
-void InitTriggerVolume(ZoneCollider* self)
+void InitTriggerVolume(TriggerVolume* self)
 {
     InitCollider(self);
     InitZoneRecord(&self->zone);
@@ -1819,7 +1819,7 @@ void InitTriggerVolume(ZoneCollider* self)
 
 // Slot 10: loads the collider and collects its zone's clips; a collider that reports who is
 // inside keeps its zone on.
-void LoadTriggerVolume(ZoneCollider* self, BufferedStream* stream)
+void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     CollectZoneChildren(&self->zone, self);
@@ -1830,7 +1830,7 @@ void LoadTriggerVolume(ZoneCollider* self, BufferedStream* stream)
 
 // Slot 16: starts the placed object and its zone record, off, and finds the objects of the ids
 // it watches; with no ids it watches Sly.
-void StartTriggerVolume(ZoneCollider* self)
+void StartTriggerVolume(TriggerVolume* self)
 {
     StartPlacedObject(self);
     StartZoneRecord(&self->zone);
@@ -1850,7 +1850,7 @@ void StartTriggerVolume(ZoneCollider* self)
 
 // Slot 9: copies the collider but keeps the zone's own flag-table index and points the zone's
 // owner at itself.
-void CopyTriggerVolume(ZoneCollider* self, ZoneCollider* src)
+void CopyTriggerVolume(TriggerVolume* self, TriggerVolume* src)
 {
     s32 ownFlagIndex = self->zone.flagIndex;
     CopyCollider(self, src);
@@ -1859,7 +1859,7 @@ void CopyTriggerVolume(ZoneCollider* self, ZoneCollider* src)
 }
 
 // Sets the zone record's mode (SetZoneMode).
-void SetTriggerVolumeMode(ZoneCollider* self, s32 mode)
+void SetTriggerVolumeMode(TriggerVolume* self, s32 mode)
 {
     SetZoneMode(&self->zone, mode);
 }
@@ -1868,7 +1868,7 @@ void SetTriggerVolumeMode(ZoneCollider* self, s32 mode)
 // or on the zone is on when any object it watches (or the active switched collider) is inside its sphere or its plane
 // tree; a zone that reports who is inside keeps the attached ones and raises the script event
 // when they change.
-void UpdateTriggerVolume(ZoneCollider* self, f32 dt)
+void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
 {
     PlacedObject* found[8];
     Vec4 pos;
@@ -1953,7 +1953,7 @@ void UpdateTriggerVolume(ZoneCollider* self, f32 dt)
 
 // Script getter: appends each object inside a reporting trigger volume to the script list; 0 as
 // soon as the list refuses one, else 1.
-s32 ListTriggerVolumeInside(ZoneCollider* self, void* builder)
+s32 ListTriggerVolumeInside(TriggerVolume* self, void* builder)
 {
     for (s32 i = 0; i < self->countInside; i++) {
         if (AppendPropertyToScriptList((ScriptListBuilder*)builder, &self->inside[i]) == 0) {
@@ -1970,7 +1970,7 @@ void AppendZoneFirstQueue(void* record, void* unusedOwner, s32 id)
 }
 
 // Script setter: lists an id of a clip the switch runs when it activates.
-void AppendSwitchFirstQueue(TriggerZone* self, s32 value)
+void AppendSwitchFirstQueue(Switch* self, s32 value)
 {
     AppendZoneFirstQueue(&self->zone, self, value);
 }
@@ -1978,7 +1978,7 @@ void AppendSwitchFirstQueue(TriggerZone* self, s32 value)
 // Script setter: lists an id of a clip the trigger volume runs when it activates.
 void AppendTriggerVolumeFirstQueue(void* self, int value)
 {
-    AppendZoneFirstQueue(&((ZoneCollider*)self)->zone, self, value);
+    AppendZoneFirstQueue(&((TriggerVolume*)self)->zone, self, value);
 }
 
 // Lists an id of a clip the zone record runs when it deactivates.
@@ -1988,55 +1988,55 @@ void AppendZoneSecondQueue(void* self, void* unusedOwner, int id)
 }
 
 // Script setter: lists an id of a clip the switch runs when it deactivates.
-void AppendSwitchSecondQueue(TriggerZone* self, int value)
+void AppendSwitchSecondQueue(Switch* self, int value)
 {
     AppendZoneSecondQueue(&self->zone, self, value);
 }
 
 // Script setter: lists an id of a clip the trigger volume runs when it deactivates.
-void AppendTriggerVolumeSecondQueue(ZoneCollider* self, s32 id)
+void AppendTriggerVolumeSecondQueue(TriggerVolume* self, s32 id)
 {
     AppendZoneSecondQueue(&self->zone, self, id);
 }
 
 // Script setter: adds an object id to the pressure plate's ids that count.
-void AddSwitchIncludedId(TriggerZone* self, s32 value)
+void AddSwitchIncludedId(Switch* self, s32 value)
 {
     self->idsIn[self->countIdsIn++] = value;
 }
 
 // Script setter: adds an object id to the pressure plate's ids that do not count.
-void AddSwitchExcludedId(TriggerZone* self, s32 value)
+void AddSwitchExcludedId(Switch* self, s32 value)
 {
     self->idsOut[self->countIdsOut++] = value;
 }
 
 // Script setter: adds a class to the pressure plate's classes that count.
-void AddSwitchIncludedKind(TriggerZone* self, s32 value)
+void AddSwitchIncludedKind(Switch* self, s32 value)
 {
     self->kindsIn[self->countKindsIn++] = value;
 }
 
 // Script setter: adds a class to the pressure plate's classes that do not count.
-void AddSwitchExcludedKind(TriggerZone* self, s32 value)
+void AddSwitchExcludedKind(Switch* self, s32 value)
 {
     self->kindsOut[self->countKindsOut++] = value;
 }
 
 // Script setter: adds an object id to the ids the trigger volume watches (found when it starts).
-void AddTriggerVolumeWatchedId(ZoneCollider* self, s32 value)
+void AddTriggerVolumeWatchedId(TriggerVolume* self, s32 value)
 {
     self->ids[self->countIds++] = value;
 }
 
 // Script setter: sets a target entry of the switch's record (SetZoneEntry).
-void SetSwitchWalkerTarget(TriggerZone* self, s32 flag, s32 id, s32 key, s32 state)
+void SetSwitchWalkerTarget(Switch* self, s32 flag, s32 id, s32 key, s32 state)
 {
     SetZoneEntry(&self->zone, flag, id, key, state);
 }
 
 // Script setter: sets a target entry of the trigger volume's record (SetZoneEntry).
-void SetTriggerVolumeWalkerTarget(ZoneCollider* self, s32 flag, s32 id, s32 key, s32 state)
+void SetTriggerVolumeWalkerTarget(TriggerVolume* self, s32 flag, s32 id, s32 key, s32 state)
 {
     SetZoneEntry(&self->zone, flag, id, key, state);
 }

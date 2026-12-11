@@ -162,7 +162,7 @@ the others inherit their parent's. Most objects end with the common block (0x128
 | Part | Format |
 | --- | --- |
 | placement | 3×3 matrix, 3-float position |
-| view and fade | three u8 modes (whether the view mask follows the world's zones, per-part view masks, per-part fades); u32 view mask, the camera's bits the object is drawn in; f32 far and near fade distances (the largest float for the defaults, 10¹⁰ and 2,000); f32 a second radius, read by zone colliders; f32 bounding radius |
+| view and fade | three u8 modes (whether the view mask follows the world's zones, per-part view masks, per-part fades); u32 view mask, the camera's bits the object is drawn in; f32 far and near fade distances (the largest float for the defaults, 10¹⁰ and 2,000); f32 a second radius, read by trigger volumes; f32 bounding radius |
 | properties | s16 field ids ended by a negative one, each with its value |
 | geometry | model entries and meshes (0x162890) |
 | options | u32 flags, then the matrices, references and values they select (0x128C10) |

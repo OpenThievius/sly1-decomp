@@ -688,7 +688,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
     return 0;
 }
 
-// Initializes the zone collider and clears the zone duration and the two ids (anchor and tune
+// Initializes the trigger volume and clears the zone duration and the two ids (anchor and tune
 // object) to -1.
 void InitFollowableObject(FollowableObject* self)
 {

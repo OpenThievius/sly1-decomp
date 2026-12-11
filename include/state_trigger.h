@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x2F (descriptor g_stateTriggerClass, 0x6C0 bytes), the alarm: idle, sounding or disabled.
-// It keeps three lists of object ids: its alarm boxes (class 0x22, CountedObject in
+// Class 0x2F (descriptor g_alarmClass, 0x6C0 bytes), the alarm: idle, sounding or disabled.
+// It keeps three lists of object ids: its alarm boxes (class 0x22, AlarmBox in
 // masked_collider.h), breakable objects that disable it for good once all are broken; its
 // security devices (class 0x30, timed_object.h: lasers, searchlights, floor sensors), any of
 // which sets it sounding when tripped and which it switches to alarm mode when it sounds (and,
@@ -16,12 +16,12 @@
 #include "collider.h"
 struct StateGraph;      // state_graph.h
 
-struct TimedObject;     // class 0x30 (timed_object.h)
+struct SecurityDevice;     // class 0x30 (timed_object.h)
 struct PlayingSound;
 struct SoundLevelEntry;
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
-// The states of an alarm (StateTrigger::state; -1 before its first).
+// The states of an alarm (Alarm::state; -1 before its first).
 enum AlarmState {
     ALARM_STATE_IDLE = 0,       // its devices in idle mode
     ALARM_STATE_DISABLED = 1,   // off for good (its alarm boxes broken, or its guards gone), its flag-table bit set
@@ -35,7 +35,7 @@ enum AlarmMessage {
     ALARM_MESSAGE_DISABLE = 2,  // to ALARM_STATE_DISABLED
 };
 
-struct StateTrigger : Collider {
+struct Alarm : Collider {
     s32 state;              // 0x550: an AlarmState, set by SetAlarmState (-1 at set-up)
     f32 stateTime;          // 0x554: the clock when the state changed (g_gameTime)
     StateGraph* stateGraph; // 0x558: the first child of kind 0x88 (StartAlarm), whose walker goes to the state's node
@@ -46,7 +46,7 @@ struct StateTrigger : Collider {
     s32 deviceIdCount;      // 0x578
     s32 deviceIds[16];      // 0x57C: AddAlarmDeviceId appends; objects of kind 0x30 are put in devices
     s32 deviceCount;        // 0x5BC
-    TimedObject* devices[16]; // 0x5C0: the security devices found (kind 0x30); the state changes tell them
+    SecurityDevice* devices[16]; // 0x5C0: the security devices found (kind 0x30); the state changes tell them
     s32 guardIdCount;       // 0x600
     s32 guardIds[6];        // 0x604: AddAlarmGuardId appends; objects of kind 8 are told AddAgentAlarm
     s32 brokenBoxCount;     // 0x61C: counted up by CountBrokenAlarmBox; the alarm is disabled when it equals alarmBoxIdCount
@@ -59,22 +59,22 @@ struct StateTrigger : Collider {
     u8 pad6B4[0x6C0 - 0x6B4];
 };
 
-typedef char check_StateTrigger[sizeof(StateTrigger) == 0x6C0 ? 1 : -1];
+typedef char check_Alarm[sizeof(Alarm) == 0x6C0 ? 1 : -1];
 
-void InitAlarm(StateTrigger* self);                            // slot 0
-void CopyAlarm(StateTrigger* self, StateTrigger* src);         // slot 9
-void StartAlarm(StateTrigger* self);                           // slot 16
-void UpdateAlarm(StateTrigger* self, f32 dt);                  // slot 17
-void ResolveAlarmObjects(StateTrigger* self);                  // the callback StartAlarm queues
-void SetAlarmState(StateTrigger* self, s32 mode);              // sets the state (an AlarmState)
-void SetAlarmStateFromMessage(StateTrigger* self, s32 mode);   // sets the state from an AlarmMessage
-void CountBrokenAlarmBox(StateTrigger* self);                  // one more alarm box broken
-void ResetAlarmDevices(StateTrigger* self);
-void ShutDownAlarmDevices(StateTrigger* self);
-void SwitchAlarmDevicesToAlarm(StateTrigger* self);
-void AddAlarmBoxId(StateTrigger* self, s32 value);
-void AddAlarmDeviceId(StateTrigger* self, s32 value);
-void AddAlarmGuardId(StateTrigger* self, s32 value);
-s32 ListAlarmDevices(StateTrigger* self, void* arg);
+void InitAlarm(Alarm* self);                            // slot 0
+void CopyAlarm(Alarm* self, Alarm* src);         // slot 9
+void StartAlarm(Alarm* self);                           // slot 16
+void UpdateAlarm(Alarm* self, f32 dt);                  // slot 17
+void ResolveAlarmObjects(Alarm* self);                  // the callback StartAlarm queues
+void SetAlarmState(Alarm* self, s32 mode);              // sets the state (an AlarmState)
+void SetAlarmStateFromMessage(Alarm* self, s32 mode);   // sets the state from an AlarmMessage
+void CountBrokenAlarmBox(Alarm* self);                  // one more alarm box broken
+void ResetAlarmDevices(Alarm* self);
+void ShutDownAlarmDevices(Alarm* self);
+void SwitchAlarmDevicesToAlarm(Alarm* self);
+void AddAlarmBoxId(Alarm* self, s32 value);
+void AddAlarmDeviceId(Alarm* self, s32 value);
+void AddAlarmGuardId(Alarm* self, s32 value);
+s32 ListAlarmDevices(Alarm* self, void* arg);
 
 #endif

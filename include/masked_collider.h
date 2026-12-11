@@ -17,7 +17,7 @@ struct MemberObject;    // transform_object.h
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
 struct MaskedCollider;
-struct StateTrigger;
+struct Alarm;
 struct SwitchedCollider;
 struct PooledObject;
 
@@ -81,12 +81,12 @@ struct PlayerFlaggedCollider : MaskedCollider {
 
 typedef char check_PlayerFlaggedCollider[sizeof(PlayerFlaggedCollider) == 0x6C0 ? 1 : -1];
 
-struct CountedObject : PlayerFlaggedCollider {
-    StateTrigger* alarm;             // 0x6C0: the alarm it belongs to (SetAlarmBoxAlarm), told when the box breaks (CountBrokenAlarmBox)
+struct AlarmBox : PlayerFlaggedCollider {
+    Alarm* alarm;             // 0x6C0: the alarm it belongs to (SetAlarmBoxAlarm), told when the box breaks (CountBrokenAlarmBox)
     u8 pad6C4[0x6D0 - 0x6C4];
 };
 
-typedef char check_CountedObject[sizeof(CountedObject) == 0x6D0 ? 1 : -1];
+typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
 struct PooledHolder : PlayerFlaggedCollider {
     s32 templateId;         // 0x6C0: -1 at set-up; the kind of object slot 16 looks up

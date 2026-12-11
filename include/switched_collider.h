@@ -49,7 +49,6 @@ struct Agent;
 struct CameraZone;        // an object of class 0x63 (on_off_object.h)
 struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
-struct StateTrigger;      // state_trigger.h
 struct PlacedObject;
 struct ChainLink;        // class 0x5E (chain_link.h)
 struct ExplosiveHat;     // class 0x3F (child_group_object.h)
@@ -1244,7 +1243,7 @@ struct PathFollower : SwitchedCollider {
     s32 mode;               // 0xB34: 0 idle, 1 follows the path itself, 2 the player's pad
     f32 modeTime;           // 0xB38: the clock when the mode was set
     u8 padB3C[0xB44 - 0xB3C];
-    StateTrigger* walkerGraph; // 0xB44: the graph its walker (fB48) is made on
+    StateGraph* walkerGraph; // 0xB44: the graph its walker (fB48) is made on
     StateWalker* walker;    // 0xB48
     Collider* contactMesh;  // 0xB4C: the mesh object CollidePathFollowerWithObject tests the other against
     s32 pushedCount;        // 0xB50: the objects in pushed (ProcessPathFollowerContacts)

@@ -7,8 +7,8 @@
 #include "common.h"
 
 struct Agent;
+struct Alarm;
 struct GuardSquad;
-struct StateTrigger;
 
 GuardSquad* CreateGuardSquad(void* world);
 void InitGuardSquad(GuardSquad* self);
@@ -24,7 +24,7 @@ void UpdateGuardSquad(GuardSquad* self);
 s32 ChooseGuardSquadState(GuardSquad* self);
 s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self);
 s32 AreGuardSquadMembersDoneSearching(GuardSquad* self);
-void AddGuardSquadAlarm(GuardSquad* self, StateTrigger* alarm);
+void AddGuardSquadAlarm(GuardSquad* self, Alarm* alarm);
 void SetGuardSquadAlarmStates(GuardSquad* self, s32 mode);
 void SetGuardSquadState(GuardSquad* self, s32 newState);
 void AssignGuardSquadSearchSpots(GuardSquad* self);

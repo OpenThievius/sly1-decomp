@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x28 (descriptor g_triggerZoneClass, 0x890 bytes), the switch: a collider that turns on and off
+// Class 0x28 (descriptor g_switchClass, 0x890 bytes), the switch: a collider that turns on and off
 // by kind (SwitchKind): slid between point markers, turned on a hinge between rotation markers
 // (a lever), pressed by an object touching it, struck by an attack, or pulled by Sly swinging on
 // its hook. Its zone record at +0x554 (TriggerZoneRecord) does what the switch drives: turning on
@@ -68,7 +68,7 @@ struct ZoneRotationEntry {
 };
 typedef char check_ZoneRotationEntry[sizeof(ZoneRotationEntry) == 0x30 ? 1 : -1];
 
-struct TriggerZone : Collider {
+struct Switch : Collider {
     s32 kind;               // 0x550: a SwitchKind, what turns it on and off (UpdateSwitch)
     TriggerZoneRecord zone; // 0x554
     s32 countIdsIn;         // 0x720: ids an object must have, if any (PassesSwitchFilters); AddSwitchIncludedId appends
@@ -104,13 +104,13 @@ struct TriggerZone : Collider {
 };
 
 typedef char check_Zone28[sizeof(TriggerZoneRecord) == 0x1CC ? 1 : -1];
-typedef char check_TriggerZone[sizeof(TriggerZone) == 0x890 ? 1 : -1];
+typedef char check_Switch[sizeof(Switch) == 0x890 ? 1 : -1];
 
-void InitSwitch(TriggerZone* self);                          // slot 0
-void CopySwitch(TriggerZone* self, TriggerZone* src);        // slot 9
-void LoadSwitch(TriggerZone* self, BufferedStream* stream);  // slot 10
-void StepSwitch(TriggerZone* self, f32 t);                   // slot 28
-void UpdateSwitch(TriggerZone* self, f32 dt);                // slot 17
-s32 HandleSwitchEvent(TriggerZone* self, ObjectEvent* ev);   // slot 45 (handleEvent)
+void InitSwitch(Switch* self);                          // slot 0
+void CopySwitch(Switch* self, Switch* src);        // slot 9
+void LoadSwitch(Switch* self, BufferedStream* stream);  // slot 10
+void StepSwitch(Switch* self, f32 t);                   // slot 28
+void UpdateSwitch(Switch* self, f32 dt);                // slot 17
+s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev);   // slot 45 (handleEvent)
 
 #endif

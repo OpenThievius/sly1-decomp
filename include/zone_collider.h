@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x29 (descriptor g_zoneColliderClass, 0x7A0 bytes), the trigger volume, and its child 0x2A
+// Class 0x29 (descriptor g_triggerVolumeClass, 0x7A0 bytes), the trigger volume, and its child 0x2A
 // (g_followableObjectClass, 0x7C0 bytes): a volume (a sphere or a plane tree) that is not solid and
 // is on while one of the objects it watches (looked up by id, or the active switched collider when it lists none) is inside
 // it; like the switch (class 0x28) it then plays its clips and sends its walker targets. It
@@ -13,7 +13,7 @@
 struct BufferedStream;
 struct EntryTableObject;  // class 0x64 (entry_table_object.h)
 
-struct ZoneCollider : Collider {
+struct TriggerVolume : Collider {
     s32 countIds;           // 0x550: how many ids it was loaded with (slot 16 looks each up)
     s32 ids[8];             // 0x554
     s32 countObjs;          // 0x574: the objects slot 16 found
@@ -29,7 +29,7 @@ struct ZoneCollider : Collider {
 
 // The child (0x7C0): two objects it finds in the level, by id (slot 15), and its link in the
 // list the class 0x47 keeps at +0x55C (SetListLinkOffset gives that list the offset 0x7B0).
-struct FollowableObject : ZoneCollider {
+struct FollowableObject : TriggerVolume {
     s32 anchorId;           // 0x7A0: -1 at set-up
     BaseObject* anchor;     // 0x7A4: the object of that id, or the first of kind 0x7E (slot 15)
     s32 tuneObjectId;       // 0x7A8: -1 at set-up
@@ -38,13 +38,13 @@ struct FollowableObject : ZoneCollider {
     u8 pad7B8[0x7C0 - 0x7B8];
 };
 
-typedef char check_ZoneCollider[sizeof(ZoneCollider) == 0x7A0 ? 1 : -1];
+typedef char check_TriggerVolume[sizeof(TriggerVolume) == 0x7A0 ? 1 : -1];
 typedef char check_FollowableObject[sizeof(FollowableObject) == 0x7C0 ? 1 : -1];
 
-void InitTriggerVolume(ZoneCollider* self);                          // slot 0
-void CopyTriggerVolume(ZoneCollider* self, ZoneCollider* src);       // slot 9
-void LoadTriggerVolume(ZoneCollider* self, BufferedStream* stream);  // slot 10
-void StartTriggerVolume(ZoneCollider* self);                         // slot 16
+void InitTriggerVolume(TriggerVolume* self);                          // slot 0
+void CopyTriggerVolume(TriggerVolume* self, TriggerVolume* src);       // slot 9
+void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream);  // slot 10
+void StartTriggerVolume(TriggerVolume* self);                         // slot 16
 void InitFollowableObject(FollowableObject* self);                  // slot 0
 void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg); // slot 13
 void ResolveFollowableObjectLinks(FollowableObject* self);          // slot 15

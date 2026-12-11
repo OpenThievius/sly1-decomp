@@ -132,7 +132,7 @@ struct OwnedStream : BufferedStream {
 };
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
-extern u8 g_activeStateTriggerCounter[];
+extern u8 g_sprintSpeedUpCounter[];
 extern f32 g_frameStep;
 extern s32 g_mapScreenListOpen;
 extern f32 g_cameraAimSpringStiffness;
@@ -1315,7 +1315,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     SetVolumeChannelFactor(0xA, 0, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
-    ResetCounter((Counter*)g_activeStateTriggerCounter);
+    ResetCounter((Counter*)g_sprintSpeedUpCounter);
     RestoreHideoutCamera(&g_hideoutCaption);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_frameStep);

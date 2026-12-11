@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1233C0 to 0x130168: the state triggers (classes 0x22 and 0x2F), the placed object's set-up,
+// 0x1233C0 to 0x130168: the alarm boxes and alarms (classes 0x22 and 0x2F), the placed object's set-up,
 // update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and color records, the
 // code checksum, the animation players and their events, the id filter object, the sector stream
 // reader and three object helpers. Its .rodata runs from 0x2499F0 to 0x249C90, its .data from
@@ -133,7 +133,7 @@ typedef void (*RotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
-extern u8 g_activeStateTriggerCounter[];
+extern u8 g_sprintSpeedUpCounter[];
 extern const Fn_Table g_trackPoseSourceMethods[10];
 extern RangeRecord g_sharedRangeRecord;
 extern u8 g_aimSwitchPoseSourceMethods[];
@@ -365,7 +365,7 @@ struct TrackAttachmentBits {
 // Slot 72 (handleActivation) of an alarm box (class 0x22), when it breaks: unless it is held,
 // counts one more broken box for its alarm, then breaks open like any breakable
 // (HandleMaskedColliderActivation).
-void BreakAlarmBox(CountedObject* object)
+void BreakAlarmBox(AlarmBox* object)
 {
     if (!object->hold)
         CountBrokenAlarmBox(object->alarm);
@@ -373,14 +373,14 @@ void BreakAlarmBox(CountedObject* object)
 }
 
 // Sets the alarm an alarm box belongs to (ResolveAlarmObjects).
-void SetAlarmBoxAlarm(CountedObject* object, StateTrigger* alarm)
+void SetAlarmBoxAlarm(AlarmBox* object, Alarm* alarm)
 {
     object->alarm = alarm;
 }
 
 // Slot 0 (set-up) of an alarm: a collider with no state yet (-1) and its own bit of the flag
 // table, which remembers that it was disabled.
-void InitAlarm(StateTrigger* self)
+void InitAlarm(Alarm* self)
 {
     InitCollider(self);
     self->state = -1;
@@ -390,7 +390,7 @@ void InitAlarm(StateTrigger* self)
 // Slot 16 (start) of an alarm: queues ResolveAlarmObjects for once every object is started,
 // starts it as a placed object, and makes its first child of the state graph class its state
 // graph, which gets a walker and is started.
-void StartAlarm(StateTrigger* self)
+void StartAlarm(Alarm* self)
 {
     ListFrame it;
     AppendQueuedCall(self->world, (void*)ResolveAlarmObjects, self, 0, 0);
@@ -412,7 +412,7 @@ void StartAlarm(StateTrigger* self)
 }
 
 // Slot 9 (copy) of an alarm: copies the collider but keeps its own flag-table bit.
-void CopyAlarm(StateTrigger* self, StateTrigger* src)
+void CopyAlarm(Alarm* self, Alarm* src)
 {
     s32 flagIndex = self->flagIndex;
     CopyCollider(self, src);
@@ -423,7 +423,7 @@ void CopyAlarm(StateTrigger* self, StateTrigger* src)
 // once it has passed; once every alarm box is broken it is disabled for good; and while it
 // sounds and Sly is in a key scene (a treasure key collected or a key door unlocked), every alarm
 // box breaks (its slot 72), which disables it.
-void UpdateAlarm(StateTrigger* self, f32 dt)
+void UpdateAlarm(Alarm* self, f32 dt)
 {
     UpdateCollider(self, dt);
     if (self->state == ALARM_STATE_SOUNDING && self->resetDelay != 0.0f) {
@@ -446,8 +446,8 @@ void UpdateAlarm(StateTrigger* self, f32 dt)
     }
     for (s32 i = 0; i < self->alarmBoxIdCount; i++) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->alarmBoxIds[i], self);
-        if (found != 0 && IsObjectOfKind(found, CLASS_COUNTED_OBJECT) != 0) {
-            CountedObject* alarmBox = (CountedObject*)found;
+        if (found != 0 && IsObjectOfKind(found, CLASS_ALARM_BOX) != 0) {
+            AlarmBox* alarmBox = (AlarmBox*)found;
             alarmBox->desc20()->handleActivation(alarmBox);
         }
     }
@@ -457,25 +457,25 @@ void UpdateAlarm(StateTrigger* self, f32 dt)
 // boxes found (each told its alarm), the security devices as its devices (each told its alarm,
 // slot 76) and telling each guard's squad; then starts disabled when its flag-table bit says it
 // was disabled before, else idle.
-void ResolveAlarmObjects(StateTrigger* self)
+void ResolveAlarmObjects(Alarm* self)
 {
     s32 kept = 0;
     s32 i;
     for (i = 0; i < self->alarmBoxIdCount; i++) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->alarmBoxIds[i], self);
-        if (found && IsObjectOfKind(found, CLASS_COUNTED_OBJECT)) {
-            SetAlarmBoxAlarm((CountedObject*)found, self);
+        if (found && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
+            SetAlarmBoxAlarm((AlarmBox*)found, self);
             kept++;
         }
     }
     self->alarmBoxIdCount = kept;
     for (i = 0; i < self->deviceIdCount; i++) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->deviceIds[i], self);
-        if (found && IsObjectOfKind(found, CLASS_TIMED_OBJECT)) {
+        if (found && IsObjectOfKind(found, CLASS_SECURITY_DEVICE)) {
             s32 slot = self->deviceCount;
-            self->devices[slot] = (TimedObject*)found;
+            self->devices[slot] = (SecurityDevice*)found;
             self->deviceCount = slot + 1;
-            ((TimedObject*)found)->desc30()->setAlarm((TimedObject*)found, self);
+            ((SecurityDevice*)found)->desc30()->setAlarm((SecurityDevice*)found, self);
         }
     }
     for (i = 0; i < self->guardIdCount; i++) {
@@ -495,10 +495,10 @@ void ResolveAlarmObjects(StateTrigger* self)
 // state stops the siren, its sound level and its walker targets; each state then sends the state
 // graph's walker to its own node and tells the devices: idle sets them back to idle mode,
 // disabled shuts them down, sounding switches them to alarm mode. Sounding adds one to the count
-// at +4 of g_activeStateTriggerCounter (g_timerRateExponent) and going from sounding straight to disabled
+// at +4 of g_sprintSpeedUpCounter (g_timerRateExponent) and going from sounding straight to disabled
 // takes one off: the Master Thief Sprint countdown runs at 2 to that power (UpdateBestTimeState),
 // so each alarm that starts sounding doubles its speed.
-void SetAlarmState(StateTrigger* self, s32 state)
+void SetAlarmState(Alarm* self, s32 state)
 {
     s32 previous = self->state;
     if (previous == state) {
@@ -514,7 +514,7 @@ void SetAlarmState(StateTrigger* self, s32 state)
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, (ZoneTargetEntry*)self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
-            ReleaseCounterRef((RefCounted*)g_activeStateTriggerCounter);
+            ReleaseCounterRef((RefCounted*)g_sprintSpeedUpCounter);
         }
         break;
     }
@@ -551,14 +551,14 @@ void SetAlarmState(StateTrigger* self, s32 state)
         SwitchAlarmDevicesToAlarm(self);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, (ZoneTargetEntry*)self->walkerTargets, self, 1);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
-        IncrementCounter((Counter*)g_activeStateTriggerCounter);
+        IncrementCounter((Counter*)g_sprintSpeedUpCounter);
         break;
     }
 }
 
 // Sets the alarm's state from a message (an AlarmMessage): sound, silence (idle) or disable;
 // other modes do nothing.
-void SetAlarmStateFromMessage(StateTrigger* self, s32 mode)
+void SetAlarmStateFromMessage(Alarm* self, s32 mode)
 {
     s32 state;
     switch (mode) {
@@ -571,17 +571,17 @@ void SetAlarmStateFromMessage(StateTrigger* self, s32 mode)
 }
 
 // Counts one more of the alarm's boxes broken (BreakAlarmBox calls it).
-void CountBrokenAlarmBox(StateTrigger* self)
+void CountBrokenAlarmBox(Alarm* self)
 {
     self->brokenBoxCount++;
 }
 
 // Going idle: each device with no initial state of its own (-1) is armed in idle mode (its slot
 // 73, when it has one).
-void ResetAlarmDevices(StateTrigger* self)
+void ResetAlarmDevices(Alarm* self)
 {
     for (s32 i = 0; i < self->deviceCount; i++) {
-        TimedObject* output = self->devices[i];
+        SecurityDevice* output = self->devices[i];
         if (output->initialState == -1 && output->desc30()->setAlarmMode != 0) {
             output->desc30()->setAlarmMode(output, 0);
         }
@@ -589,12 +589,12 @@ void ResetAlarmDevices(StateTrigger* self)
 }
 
 // Disabled: shuts each device down (its slot 74, when it has one).
-void ShutDownAlarmDevices(StateTrigger* self)
+void ShutDownAlarmDevices(Alarm* self)
 {
     s32 i;
     for (i = 0; i < self->deviceCount; i++) {
-        TimedObject* output = self->devices[i];
-        void (*shutDown)(TimedObject*) = output->desc30()->shutDown;
+        SecurityDevice* output = self->devices[i];
+        void (*shutDown)(SecurityDevice*) = output->desc30()->shutDown;
         if (shutDown != 0) {
             shutDown(output);
         }
@@ -602,12 +602,12 @@ void ShutDownAlarmDevices(StateTrigger* self)
 }
 
 // Sounding: switches each device to alarm mode (its slot 75, when it has one).
-void SwitchAlarmDevicesToAlarm(StateTrigger* self)
+void SwitchAlarmDevicesToAlarm(Alarm* self)
 {
     s32 i;
     for (i = 0; i < self->deviceCount; i++) {
-        TimedObject* output = self->devices[i];
-        void (*switchToAlarm)(TimedObject*) = output->desc30()->switchToAlarm;
+        SecurityDevice* output = self->devices[i];
+        void (*switchToAlarm)(SecurityDevice*) = output->desc30()->switchToAlarm;
         if (switchToAlarm != 0) {
             switchToAlarm(output);
         }
@@ -615,7 +615,7 @@ void SwitchAlarmDevicesToAlarm(StateTrigger* self)
 }
 
 // Appends the id of an alarm box, while there is room (4).
-void AddAlarmBoxId(StateTrigger* self, s32 id)
+void AddAlarmBoxId(Alarm* self, s32 id)
 {
     u32 count = self->alarmBoxIdCount;
     if (count < 4) {
@@ -625,7 +625,7 @@ void AddAlarmBoxId(StateTrigger* self, s32 id)
 }
 
 // Appends the id of a security device, while there is room (16).
-void AddAlarmDeviceId(StateTrigger* self, s32 id)
+void AddAlarmDeviceId(Alarm* self, s32 id)
 {
     u32 count = self->deviceIdCount;
     if (count < 16) {
@@ -635,7 +635,7 @@ void AddAlarmDeviceId(StateTrigger* self, s32 id)
 }
 
 // Appends the id of a guard whose squad sets the alarm's state, while there is room (6).
-void AddAlarmGuardId(StateTrigger* self, s32 id)
+void AddAlarmGuardId(Alarm* self, s32 id)
 {
     u32 count = self->guardIdCount;
     if (count < 6) {
@@ -646,14 +646,14 @@ void AddAlarmGuardId(StateTrigger* self, s32 id)
 
 // Adds or updates an entry of the walker targets the alarm sets as it starts (onState set) and
 // stops sounding (8 at most): the object id's walker goes to state (key selects the walker).
-void AddAlarmWalkerTarget(StateTrigger* self, s32 onState, s32 id, s32 key, s32 state)
+void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 {
     UpsertKeyedEntry((ZoneTargetEntry*)self->walkerTargets, 8, &self->walkerTargetCount,
               onState, id, key, state);
 }
 
 // Script getter: appends each device to the script list being built; false as soon as one is refused.
-s32 ListAlarmDevices(StateTrigger* self, void* list)
+s32 ListAlarmDevices(Alarm* self, void* list)
 {
     s32 i;
     for (i = 0; i < self->deviceCount; i++) {

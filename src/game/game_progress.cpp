@@ -350,7 +350,7 @@ EpisodeRecord* g_currentEpisode = g_saveEpisodes;
 LevelRecord* g_currentLevel = g_saveEpisodes[0].levels;
 s32 g_previousEpisodeIndex = -1;
 char g_missingLevelName[8] = "<none>";
-u8 g_activeStateTriggerCounter[4] = { 0 };
+u8 g_sprintSpeedUpCounter[4] = { 0 };
 s32 g_timerRateExponent = 0;
 #ifdef VERSION_EU
 // PAL only: the language being played, its index in g_languageIds (SelectLanguage,
@@ -1131,7 +1131,7 @@ void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
     ((PtrP*)&g_memoryCard.saveSlot)->v = 0;
-    ClearTwoWords(g_activeStateTriggerCounter);
+    ClearTwoWords(g_sprintSpeedUpCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;
     g_previousEpisodeIndex = -1;
@@ -1179,7 +1179,7 @@ void ResumeAtSavedLevel(void)
         key = (SessionKey*)&g_frontEndLevelKey;
 #endif
     }
-    ClearTwoWords(g_activeStateTriggerCounter);
+    ClearTwoWords(g_sprintSpeedUpCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {

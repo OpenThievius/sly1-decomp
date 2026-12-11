@@ -207,7 +207,7 @@ void SetupHideoutChoices(Hideout* self)
     }
     // Show the objects of the episodes already entered.
     for (s32 i = 1; i <= self->lastChoice; i++) {
-        StateTrigger* episodeObject = self->episodeObjects[i - 1];
+        BaseObject* episodeObject = self->episodeObjects[i - 1];
         if (episodeObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) episodeObject->desc->addToParent(episodeObject);
     }
     // The first step sequence still to play whose condition holds: sequence 0 always; 1, 2 and 3
@@ -280,7 +280,7 @@ void SetupHideoutChoices(Hideout* self)
     }
     // Show the objects of the episodes already entered.
     for (s32 i = 1; i <= self->lastChoice; i++) {
-        StateTrigger* episodeObject = self->episodeObjects[i - 1];
+        BaseObject* episodeObject = self->episodeObjects[i - 1];
         if (episodeObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) episodeObject->desc->addToParent(episodeObject);
     }
     // The first step sequence still to play whose condition holds: sequence 0 always; 1, 2 and 3

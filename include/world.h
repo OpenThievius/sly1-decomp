@@ -142,7 +142,7 @@ struct World : BaseObject {
     ObjectList spirePoints; // 0x1C84: class 0x81's objects
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
     ObjectList listedKeepObjects; // 0x1C9C: class 0x72's objects
-    ObjectList timedGroups; // 0x1CA8: class 0x31's objects (offset 0xAF0)
+    ObjectList lasers; // 0x1CA8: class 0x31's objects (offset 0xAF0)
     ObjectList registeredListedObjects; // 0x1CB4: class 0x4D's objects after their slot 6 registers them
     ObjectList unregisteredListedObjects; // 0x1CC0: class 0x4D's objects from their slot 0 until slot 6
     ObjectList listedAgents; // 0x1CCC: class 0x10's objects (offset 0xC10)

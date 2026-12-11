@@ -3,7 +3,7 @@
 // .rodata at 0x249870), the keyed curves (method tables g_weightCurveKind0Methods to g_scaleCurveKind1Methods) and the
 // attachments that give a placed object its position and orientation (method tables g_ownerPoseSourceMethods
 // to g_aimPoseSourceBases and g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and GetPlacedObjectRotationAt that
-// read them. The state trigger code at 0x1233C0 starts the next file.
+// read them. The alarm code at 0x1233C0 starts the next file.
 #include "common.h"
 #include "class_id.h"
 #include "asm_functions.h"

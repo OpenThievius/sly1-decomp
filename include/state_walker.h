@@ -2,7 +2,7 @@
 // The handle CreateStateWalker(owner, a, key, b) makes for an object: taken from the world's pool
 // at World+0x1B88 (PopZeroedFreeSlot; InitWorldPools makes it of 0x100 entries of 0x40 bytes), its table
 // g_stateWalkerMethods stored at +0, and put in the world's list at +0x1B94 and the owner's at +0x48.
-// StateTrigger::walker holds one, and so do TintBlendCollider+0x75C, Vault+0x614, ModeWalker+0xBBC and PathSpeedCollider+0x6C8. GetStateWalkerTargetKey,
+// Alarm::walker holds one, and so do TintBlendCollider+0x75C, Vault+0x614, ModeWalker+0xBBC and PathSpeedCollider+0x6C8. GetStateWalkerTargetKey,
 // TeleportStateWalker, StartNextStateWalkerEdge and NotifyStateWalkerChange (state_walker.cpp) read it. Written for this project
 // from what retail's code does (matching/build/swarm/st3/groups.tsv, g1937).
 #ifndef STATE_WALKER_H
