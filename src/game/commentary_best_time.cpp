@@ -30,6 +30,13 @@
 #include "functions/element_stack.h"
 #include "functions/world.h"
 #include "functions/font.h"
+#ifdef VERSION_EU
+#include "pal_text_reader.h"
+
+// The functions PAL's code below calls that only PAL has, declared here until their files declare
+// them in their headers.
+void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 flag);
+#endif
 
 // The buffer the best time is written into.
 struct BestTimeTextBuffer { char c[0x40]; };
@@ -46,7 +53,12 @@ void SetPauseMenuLayerPage(PauseMenu* menu, s32 layer, s32 page);
 #define CAPTION_FRAME_FONT 2            // the font the caption's frame is drawn with (as the binocucom's)
 #define CAPTION_COLOR 0xDF7F7F7F        // the caption's text color (A B G R: white at 0xDF alpha)
 #define SOUND_SPRINT_START 0x6D         // the sound as the Master Thief Sprint begins
-#define LETTERBOX_CAPTION_LIFT 66.40000915527344f // the caption moves up this far times g_letterboxBlend
+// The caption moves up this far times g_letterboxBlend (the letterbox's height at full blend).
+#ifdef VERSION_EU
+#define LETTERBOX_CAPTION_LIFT 54.305084228515625f
+#else
+#define LETTERBOX_CAPTION_LIFT 66.40000915527344f
+#endif
 
 // The key FindLevelEntry and IsSprintUnlocked take for the level being played: episode and level.
 static inline s32 CurrentLevelKey()
@@ -142,9 +154,12 @@ void InitCommentaryPromptElement(SprintCaption* self)
         if (entry->timerDuration != 0.0f) {
             g_currentWorld->timerDuration = entry->timerDuration;
         }
+#ifndef VERSION_EU
+        // (PAL's entries have no commentary record)
         if (!CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
             g_currentWorld->commentaryRecord = (CommentaryRecord*)entry->record;
         }
+#endif
         if (g_currentWorld->creditsText == 0 || !GetStringLength((const char*)g_currentWorld->creditsText)) {
             g_currentWorld->creditsText = (void*)entry->credits;
         }
@@ -164,7 +179,11 @@ void InitCommentaryPromptElement(SprintCaption* self)
     }
     if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
+#ifdef VERSION_EU
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xAA));
+#else
             self->vt->setText(self, "Press &2L&. for Bonus Commentary");
+#endif
             SetScreenElementHoldTime(self, 5.0f);
             self->vt->show(self);
             self->pressed = 1;
@@ -198,7 +217,11 @@ void UpdateBestTimeState(SprintCaption* self)
             StartLockedStreamVoice((KeyRecord*)g_currentWorld->commentaryRecord);
             if (g_currentWorld->creditsText != 0) {
                 SetScreenElementHoldTime(self, 15.0f);
+#ifdef VERSION_EU
+                SetScreenElementByteText(self, (const char*)g_currentWorld->creditsText);
+#else
                 self->vt->setText(self, (const char*)g_currentWorld->creditsText);
+#endif
             } else {
                 self->vt->hide(self);
             }
@@ -278,6 +301,30 @@ void SetBestTimeState(SprintCaption* self, s32 newState)
         SetTimerLimit(&g_timerElement, 0.0f, 0);
         StartTimerCounting(&g_timerElement);
         LevelRecord* level = g_currentLevel;
+#ifdef VERSION_EU
+        if (level->flags & LEVEL_FLAG_SPRINT) {
+            // PAL: a translated label (text id 0xAB), then the time, built in a 16-bit string on
+            // the stack.
+            char time[32];
+            u16 text[128];
+            f32 bestTimeLeft = level->sprintBestTimeLeft;
+            if (bestTimeLeft < 1.0f) {
+                FormatToString(time, " &10.%d", (s32)(bestTimeLeft * 10.0f));
+            } else {
+                s32 wholeSeconds = (s32)bestTimeLeft;
+                s32 minutes = wholeSeconds / 60;
+                s32 seconds = wholeSeconds % 60;
+                FormatToString(time, " &1%d:%02d", minutes, seconds);
+            }
+            CopyWideString(text, (const u16*)GetTextTableEntry(0xAB));
+            AppendStringToWide(text, (u8*)time);
+            SetScreenElementHoldTime(self, 0.0f);
+            self->vt->setText((ScreenElement*)self, (const char*)text);
+        } else {
+            SetScreenElementHoldTime(self, 5.0f);
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xA9));
+        }
+#else
         if (level->flags & LEVEL_FLAG_SPRINT) {
             f32 bestTimeLeft = level->sprintBestTimeLeft;
             if (bestTimeLeft < 1.0f) {
@@ -294,6 +341,7 @@ void SetBestTimeState(SprintCaption* self, s32 newState)
             SetScreenElementHoldTime(self, 5.0f);
             self->vt->setText(self, "Beginning Master Thief Sprint!");
         }
+#endif
         self->vt->show(self);
         break;
     }
@@ -361,6 +409,54 @@ static inline void FadeAlpha(void* color, f32 blend)
 // The caption's draw: with a text set, scales the font, fades the text color and the frame's by
 // the slide's blend, draws the frame box at the shown position (lifted while the letterbox shows)
 // and the text in it from its top left corner.
+#ifdef VERSION_EU
+// PAL: draws the 16-bit text with its line record set on the layout.
+// PAL hands the layout's word at 0x14 an address where the US build passes flags: left as the free
+// function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
+void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* lines);
+
+// PAL's layout filled through forwarders, as LayoutBuilder's are: PAL's line record and its
+// vertical alignment.
+struct PalFrameLayout : LayoutBuilder {
+    void Lines(PalTextLines* lines) { SetTextLayoutHorizontalAlign(this, lines); }
+    void SetVerticalPlacement(s32 flag) { SetTextLayoutVerticalPlacement(this, flag); }
+};
+
+void DrawFramedText(SprintCaption* self)
+{
+    S32P color;
+    PalFrameLayout layout;
+    S32P savedColor;
+
+    if (self->wideText[0] != 0) {
+        PalTextLines* lines = &self->lines;
+        PushFontScale(self->font, self->scale, self->scale);
+        color = self->colorWord;
+        FadeAlpha(&color, self->blend);
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 fadedColor = color.v;
+        layout.Pos(self->shownX, self->shownY - g_letterboxBlend * LETTERBOX_CAPTION_LIFT);
+        layout.Size(width, height);
+        savedColor.v = fadedColor;
+        layout.Color(&savedColor.v);
+        layout.Lines(lines);
+        layout.SetVerticalAlign(0);
+        layout.SetVerticalPlacement(0);
+
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            savedColor = *(S32P*)&frame->color;
+            FadeAlpha(&frame->color, self->blend);
+            FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
+            *(S32P*)&self->frame->color = savedColor;
+        }
+        PalTextReader reader(self->wideText, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        PopFontScale(self->font);
+    }
+}
+#else
 void DrawFramedText(SprintCaption* self)
 {
     S32P color;
@@ -394,6 +490,7 @@ void DrawFramedText(SprintCaption* self)
         PopFontScale(self->font);
     }
 }
+#endif
 
 LINKER_REMNANT(func_001E0820);
 
