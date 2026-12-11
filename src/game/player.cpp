@@ -878,7 +878,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
         goto zero_both;
     } else if (self->desc06()->isGroundContact(self, out, end) != 0) {
         // On ground, but a sliding rail keeps no friction.
-        if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->targetTrack->slides != 0) {
+        if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->rail->slides != 0) {
             goto zero_both;
         }
         friction = g_standContactFriction;
@@ -1289,10 +1289,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         // Each hold has its own object; on a rail, the track is the object that goes away.
         switch (self->state) {
         case PLAYER_STATE_SWING:
-            held = self->boundObject;
+            held = self->swingHook;
             goto drop_if_held;
         case PLAYER_STATE_CLIMB:
-            held = self->aimCurve;
+            held = self->climbable;
             goto drop_if_held;
         case PLAYER_STATE_CONTEXT:
             if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
@@ -1301,14 +1301,14 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
-            held = self->targetNode;
+            held = self->spire;
         drop_if_held:
             if (held == (void*)msg) {
                 DropPlayerFromHold(self);
             }
             break;
         drop_if_on_track:
-            if (self->targetTrack == (void*)msg) {
+            if (self->rail == (void*)msg) {
                 DropPlayerFromHold(self);
             }
             break;
@@ -1332,12 +1332,12 @@ s32 AimPlayerAtTarget(Player* self)
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos));
         y = delta.y;
         x = delta.x;
-    } else if (self->aimCurve != 0) {
-        PathCurve* curve = self->aimCurve->curve;
+    } else if (self->climbable != 0) {
+        PathCurve* curve = self->climbable->curve;
         if (curve->vt->sampleAtLength != 0) {
-            curve->vt->sampleAtLength(curve, self->aimCurvePos, &pos, 0);
+            curve->vt->sampleAtLength(curve, self->climbablePos, &pos, 0);
         }
-        TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &delta);
+        TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &pos, &delta);
         Vu0::Q(curveDelta) = Vu0::Sub(Vu0::Q(delta), Vu0::Q(self->worldPos));
         y = curveDelta.y;
         x = curveDelta.x;
@@ -1389,7 +1389,7 @@ void PosePlayerTargetPart(Player* self)
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->caneMode - PLAYER_CANE_MODE_ATTACK_A) < 2) {
         void* angles;
         mode = 2;
-        if (self->targetTrack->slides != 0) {
+        if (self->rail->slides != 0) {
             Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Q(g_railSlideAttackRigOffset);
             angles = g_railSlideAttackRigAngles;
         } else {
@@ -1437,28 +1437,28 @@ void PosePlayerTargetPart(Player* self)
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SPIRE: {
-                ListedPointObject* target = self->targetNode;
+                ListedPointObject* target = self->spire;
                 frame = (PlacedObject*)target->parent;
                 ConvertPositionToWorld(target, &pos);
                 contactPoint = &pos;
                 break;
             }
             case PLAYER_CONTEXT_MODE_RAIL: {
-                Rail* target = self->targetTrack;
+                Rail* target = self->rail;
                 PathCurve* curve = target->curve;
                 frame = (PlacedObject*)target->parent;
                 if (curve->vt->sampleAtTime != 0)
-                    ((void (*)(PathCurve*, f32, Vec4*, Vec4*))curve->vt->sampleAtTime)(curve, self->trackPos, &pos, &vel);
+                    ((void (*)(PathCurve*, f32, Vec4*, Vec4*))curve->vt->sampleAtTime)(curve, self->railTime, &pos, &vel);
                 TransformPointBetweenFrames(frame, 0, &pos, &pos);
                 contactPoint = &pos;
                 // Sliding on a rail: the change of velocity between now and a point ahead on
                 // the rail, which also leans Sly into the curve.
-                if (self->targetTrack->slides != 0) {
+                if (self->rail->slides != 0) {
                     Vu0::Q(vel) = Vu0::DivX(Vu0::Q(vel), Vu0::Length(Vu0::Q(vel)));
                     f32 speed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(vel)));
                     Vu0::Q(work) = Vu0::FromFloat(speed);
                     Vu0::Q(along) = Vu0::MulX(Vu0::Q(vel), Vu0::Q(work));
-                    f32 ahead = self->trackDistance + speed * g_motionLookaheadTime;
+                    f32 ahead = self->railDistance + speed * g_motionLookaheadTime;
                     f32 len = curve->vt->endLength(curve);
                     if (curve->wrap != 0) {
                         ahead = WrapModulo(ahead, len);
@@ -1473,7 +1473,7 @@ void PosePlayerTargetPart(Player* self)
                         u128 normal = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(vel));
                         Vu0::Q(work) = Vu0::DivX(normal, Vu0::Length(normal));
                         f32 turn = ClampBetween(SplitVectorAlongAxis(&turnDelta, &work, 0, &turnDelta) / g_followPullRange, -1.0f, 1.0f);
-                        if (self->trackReversed != 0)
+                        if (self->railReversed != 0)
                             turn = -turn;
                         f32 lean = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - __builtin_fabsf(turn)), g_gameClock.dt, g_hookTurnRamp, &self->pathLeanRate);
                         self->pathLean = lean;
@@ -2129,13 +2129,13 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         if (self->state == PLAYER_STATE_CLIMB) {
             Vec4 pos;
             Vec4 dir;
-            PathCurve* curve = self->aimCurve->curve;
+            PathCurve* curve = self->climbable->curve;
             if (curve->vt->sampleAtLength != 0) {
                 curve->vt->sampleAtLength(curve, self->pathPos, &pos, &dir);
             }
-            TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &pos);
+            TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &pos, &pos);
             Vu0::Q(pose->position) = Vu0::Q(pos);
-            TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
+            TransformDirectionBetweenFrames((PlacedObject*)self->climbable->parent, 0, &dir, &dir);
             u128 unitDir = Vu0::Q(dir);
             unitDir = Vu0::NormalizeOr(unitDir, Vu0::Q(g_zeroVector));
             Vu0::Q(pose->dir) = Vu0::MulX(unitDir, Vu0::ScalarAt(self->pathSpeed));
@@ -2146,7 +2146,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             // kept within a band about his position and eased while the camera does not snap.
             if (self->state == PLAYER_STATE_SWING) {
                 Vec4 pos;
-                GetObjectWorldPosition(self->boundObject, &pos);
+                GetObjectWorldPosition(self->swingHook, &pos);
                 self->cameraHeight = pos.z + g_cameraHeightStartOffset[0];
             } else if (self->groundContact != 0) {
                 self->cameraHeight = self->groundContactPoint.z;
@@ -3065,8 +3065,8 @@ void UpdatePlayer(Player* self, f32 dt)
         f32 along;
         f32 dist;
         f32 gap;
-        if (self->boundObject != 0) {
-            GetObjectWorldPosition(self->boundObject, &point);
+        if (self->swingHook != 0) {
+            GetObjectWorldPosition(self->swingHook, &point);
             for (s32 i = 1; i < self->boundsPointCount; i++) {
                 MeasurePointToSegment(&point, &self->boundsPoints[i - 1], &self->boundsPoints[i], &along, &dist);
                 if (dist < self->aimTarget->radius + self->boundsRadius) {
@@ -3074,13 +3074,13 @@ void UpdatePlayer(Player* self, f32 dt)
                     break;
                 }
             }
-        } else if (self->aimCurve != 0) {
+        } else if (self->climbable != 0) {
             s32 i;
             for (i = 0; i < self->boundsPointCount; i++) {
-                TransformPointBetweenFrames(0, (PlacedObject*)self->aimCurve->parent, &self->boundsPoints[i], &pts[i]);
-                PathCurve* curve = self->aimCurve->curve;
+                TransformPointBetweenFrames(0, (PlacedObject*)self->climbable->parent, &self->boundsPoints[i], &pts[i]);
+                PathCurve* curve = self->climbable->curve;
                 if (curve->vt->findNearestNearLength != 0) {
-                    curve->vt->findNearestNearLength(curve, self->aimCurvePos, &pts[i], 0, &dirs[i], 0, 0, 0);
+                    curve->vt->findNearestNearLength(curve, self->climbablePos, &pts[i], 0, &dirs[i], 0, 0, 0);
                 }
             }
             for (i = 1; i < self->boundsPointCount; i++) {
@@ -3500,18 +3500,18 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // to it and release the arm and cane poses.
         case PLAYER_STATE_SWING: {
             if (state == PLAYER_STATE_AIR) {
-                self->penalizedTarget = self->boundObject;
+                self->penalizedTarget = self->swingHook;
             }
-            StopListeningToGrabbedObject(self, self->boundObject);
-            self->previousBoundObject = self->boundObject;
+            StopListeningToGrabbedObject(self, self->swingHook);
+            self->releasedHook = self->swingHook;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             ReleaseHookPoses(self);
             SetTurningColliderLinkFlag(self, 1);
-            if (self->linkSystem != 0) {
-                ColliderAttachment* link = (ColliderAttachment*)self->linkSystem;
+            if (self->hookAttachment != 0) {
+                ColliderAttachment* link = self->hookAttachment;
                 RemoveColliderAttachment(link->target, link);
-                ReleaseAttachRecords(self->world, (ColliderAttachment*)self->linkSystem);
-                self->linkSystem = 0;
+                ReleaseAttachRecords(self->world, self->hookAttachment);
+                self->hookAttachment = 0;
             }
             ResetTrailRing(&self->trail);
             break;
@@ -3519,12 +3519,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Off a climbing path: remember where, and play the release clip when jumping off.
         case PLAYER_STATE_CLIMB: {
             if (state == PLAYER_STATE_AIR) {
-                self->penalizedTarget = self->aimCurve;
+                self->penalizedTarget = self->climbable;
             }
-            StopListeningToGrabbedObject(self, self->aimCurve);
-            SetContactForcedWithOwner(self, self->aimCurve, 0);
-            self->previousAimCurve = self->aimCurve;
-            self->previousAimCurvePos = self->aimCurvePos;
+            StopListeningToGrabbedObject(self, self->climbable);
+            SetContactForcedWithOwner(self, self->climbable, 0);
+            self->releasedClimbable = self->climbable;
+            self->releasedClimbablePos = self->climbablePos;
             s32 aim = PLAYER_CANE_MODE_NONE;
             if (state == PLAYER_STATE_AIR && self->climbReleaseAnim != 0) {
                 aim = PLAYER_CANE_MODE_CLIMB_RELEASE;
@@ -3562,13 +3562,13 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetPartHeldByPlayer(self->heldObject, 0);
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
-                StopListeningToGrabbedObject(self, self->targetNode);
-                SetContactForcedWithOwner(self, self->targetNode, 0);
+                StopListeningToGrabbedObject(self, self->spire);
+                SetContactForcedWithOwner(self, self->spire, 0);
                 self->heldObject = 0;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
-                StopListeningToGrabbedObject(self, self->targetTrack);
-                SetContactForcedWithOwner(self, self->targetTrack, 0);
+                StopListeningToGrabbedObject(self, self->rail);
+                SetContactForcedWithOwner(self, self->rail, 0);
                 self->heldObject = 0;
                 break;
             case PLAYER_CONTEXT_MODE_REACH:
@@ -3577,9 +3577,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 break;
             case PLAYER_CONTEXT_MODE_VAULT: {
-                PlacedObject* object = self->targetSwitch;
+                PlacedObject* object = self->vault;
                 self->heading = WrapAngle(ArctangentOfRatio(object->worldRot.r[0].y, object->worldRot.r[0].x) + 1.0f);
-                self->targetSwitch = 0;
+                self->vault = 0;
                 break;
             }
             case PLAYER_CONTEXT_MODE_INVISIBLE:
@@ -3592,10 +3592,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->penalizedTarget = self->targetCurve;
                 } else if (self->targetPoint != 0) {
                     self->penalizedTarget = self->targetPoint;
-                } else if (self->targetNode != 0) {
-                    self->penalizedTarget = self->targetNode;
-                } else if (self->targetTrack != 0) {
-                    self->penalizedTarget = self->targetTrack;
+                } else if (self->spire != 0) {
+                    self->penalizedTarget = self->spire;
+                } else if (self->rail != 0) {
+                    self->penalizedTarget = self->rail;
                 } else {
                     self->penalizedTarget = 0;
                 }
@@ -3604,8 +3604,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->contextMode = PLAYER_CONTEXT_MODE_NONE;
             self->targetCurve = 0;
             self->targetPoint = 0;
-            self->targetNode = 0;
-            self->targetTrack = 0;
+            self->spire = 0;
+            self->rail = 0;
             if (self->forcedOnOffObject != 0) {
                 SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
                 self->forcedOnOffObject = 0;
@@ -3628,7 +3628,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_DIVE: {
             BaseObject* object = self->attackVolumes[ATTACK_VOLUME_DIVE];
             self->aimTarget = 0;
-            self->boundObject = 0;
+            self->swingHook = 0;
             RemoveFromParentIfAny(object);
             break;
         }
@@ -3733,12 +3733,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->linkPoseOffset) = Vu0::Sub(Vu0::Q(self->armPartB->pos), Vu0::Q(pos));
             MultiplyMatrices3x3(&rotA, &self->armPartB->rot, &self->linkArmRotation);
             MultiplyMatrices3x3(&rotB, &self->cane->rot, &self->linkCaneRotation);
-            ListenToGrabbedObject(self, self->boundObject);
+            ListenToGrabbedObject(self, self->swingHook);
             GetHookHeading(self, &heading);
             f32 back = WrapAngle(heading + PI);
             s32 kind = SWING_FACING_FORWARD;
-            if (self->boundObject != 0) {
-                kind = self->boundObject->swingFacing;
+            if (self->swingHook != 0) {
+                kind = self->swingHook->swingFacing;
             }
             switch (kind) {
             case SWING_FACING_REVERSED:
@@ -3759,9 +3759,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 break;
             }
-            entrySound = self->boundObject->grabSound;
+            entrySound = self->swingHook->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
-            for (Collider* collider = (Collider*)self->boundObject->parent; collider != 0; collider = (Collider*)collider->parent) {
+            for (Collider* collider = (Collider*)self->swingHook->parent; collider != 0; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
                     if ((collider->linearAnchorMode != 3 && collider->positionAttachment != 0 && collider->positionAttachment->positionMode == 1) ||
                         (collider->angularAnchorMode != 3 && collider->orientationAttachment != 0 && collider->orientationAttachment->rotationMode == 1)) {
@@ -3769,7 +3769,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         attachment->owner = self;
                         attachment->target = collider;
                         AddColliderAttachment(collider, attachment);
-                        self->linkSystem = attachment;
+                        self->hookAttachment = attachment;
                         break;
                     }
                 }
@@ -3781,10 +3781,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Onto a climbing path: which way up he climbs (fixed, or by the path's slope), his
         // place on it kept off the ends, and the offset of his hands to the path.
         case PLAYER_STATE_CLIMB: {
-            ListenToGrabbedObject(self, self->aimCurve);
-            SetContactForcedWithOwner(self, self->aimCurve, 1);
+            ListenToGrabbedObject(self, self->climbable);
+            SetContactForcedWithOwner(self, self->climbable, 1);
             self->pathStickSide = -1;
-            TargetVector* track = self->aimCurve;
+            TargetVector* track = self->climbable;
             PathCurve* curve = track->curve;
             s32 turn = track->climbFlip;
             Vec4 pathPoint;
@@ -3803,15 +3803,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         curve->vt->sampleAtLength(curve, self->pathPos - g_pathProbeDistance, &refPoint, 0);
                     }
                 }
-                TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pathPoint, &pathPoint);
-                TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &refPoint, &refPoint);
+                TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &pathPoint, &pathPoint);
+                TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &refPoint, &refPoint);
                 Vec4 dir;
                 Vu0::Set(dir, NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q);
                 self->pathFlipped = dir.z < -g_steepSlopeThreshold;
                 break;
             }
             }
-            f32 len = self->aimCurvePos;
+            f32 len = self->climbablePos;
             self->pathPos = len;
             if (curve->wrap == 0) {
                 if (self->pathFlipped != 0) {
@@ -3823,10 +3823,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (curve->vt->sampleAtLength != 0) {
                 curve->vt->sampleAtLength(curve, self->pathPos, &pathPoint, 0);
             }
-            TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pathPoint, &pathPoint);
+            TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &pathPoint, &pathPoint);
             TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &refPoint);
             Vu0::Q(self->pathPoseOffset) = Vu0::Sub(Vu0::Q(pathPoint), Vu0::Q(refPoint));
-            entrySound = self->aimCurve->grabSound;
+            entrySound = self->climbable->grabSound;
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(pathPoint));
             break;
         }
@@ -3873,12 +3873,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetPartHeldByPlayer(self->heldObject, 1);
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
-                ListenToGrabbedObject(self, self->targetNode);
-                SetContactForcedWithOwner(self, self->targetNode, 1);
+                ListenToGrabbedObject(self, self->spire);
+                SetContactForcedWithOwner(self, self->spire, 1);
                 partLayers = PLAYER_PART_LAYER_RIG;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL: {
-                Rail* track = self->targetTrack;
+                Rail* track = self->rail;
                 partLayers = PLAYER_PART_LAYER_RIG;
                 ListenToGrabbedObject(self, track);
                 SetContactForcedWithOwner(self, track, 1);
@@ -3887,12 +3887,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 Vec4 tan;
                 PathCurve* curve = track->curve;
                 if (curve->vt->sampleAtTime != 0) {
-                    curve->vt->sampleAtTime(curve, self->trackPos, 0, &tan);
+                    curve->vt->sampleAtTime(curve, self->railTime, 0, &tan);
                 }
                 TransformDirectionBetweenFrames((PlacedObject*)track->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
                 AsStoredVec(dir) = NormalizeOrFallback(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
-                self->trackReversed = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
+                self->railReversed = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
                 break;
             }
             case PLAYER_CONTEXT_MODE_VAULT:
@@ -3900,7 +3900,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 loud = 1;
                 self->desc02()->setSpin(self, &g_zeroVector);
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
-                ActivateSwitchedCollider(self->targetSwitch);
+                ActivateSwitchedCollider(self->vault);
                 break;
             case PLAYER_CONTEXT_MODE_INVISIBLE: {
                 BaseObject* object = self->invisibilityObject;
@@ -4034,13 +4034,13 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // The leaps to spires, rails, curves and points over: keep the target only if he now uses it as such.
         case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
-                self->targetNode = 0;
+                self->spire = 0;
             }
             SetSelfPoseMode(self, -1);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_RAIL:
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_RAIL) {
-                self->targetTrack = 0;
+                self->rail = 0;
             }
             SetSelfPoseMode(self, -1);
             break;
@@ -4061,7 +4061,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_DIVE_COLLECTION: {
             if (self->caneMode == PLAYER_CANE_MODE_NONE) {
                 self->aimTarget = 0;
-                self->boundObject = 0;
+                self->swingHook = 0;
             }
             BaseObject* object = self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK];
             RemoveFromParentIfAny(object);
@@ -4323,7 +4323,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 walkerEntry = PLAYER_WALKER_ENTRY_SPIRE_ENTER;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
-                if (self->targetTrack->slides != 0 && self->pathLeanBlend != 0) {
+                if (self->rail->slides != 0 && self->pathLeanBlend != 0) {
                     stateAnim = self->pathLeanBlend;
                     self->pathLean = self->pathLeanRate = 0.0f;
                 } else {

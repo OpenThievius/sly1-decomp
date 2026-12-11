@@ -229,7 +229,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     }
     // Hooks and target vectors count from the edge of the cane's reach, and only within it.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
-        if (spot != self->previousBoundObject && (spot->attackMask & ATTACK_KIND_HOOK) && (target == 0 || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT) != 0) {
+        if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (target == 0 || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT) != 0) {
             GetObjectWorldPosition(spot, &localPos);
             f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_caneReach;
             if (distance < (best <? 0.0f) || spot == target) {
@@ -288,18 +288,18 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
         self->heldObject = part;
         break;
     case PLAYER_TARGET_KIND_HOOK:
-        self->boundObject = hookSpot;
+        self->swingHook = hookSpot;
         self->aimTarget = hookSpot;
-        self->aimCurve = 0;
+        self->climbable = 0;
         SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget(self);
         *contextMode = PLAYER_CONTEXT_MODE_REACH;
         substate = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case PLAYER_TARGET_KIND_CLIMB:
-        self->aimCurve = vector;
-        self->aimCurvePos = vectorU;
-        self->boundObject = 0;
+        self->climbable = vector;
+        self->climbablePos = vectorU;
+        self->swingHook = 0;
         self->aimTarget = 0;
         SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget(self);
@@ -309,7 +309,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     case PLAYER_TARGET_KIND_VAULT:
         *contextMode = PLAYER_CONTEXT_MODE_VAULT;
         substate = PLAYER_SUBSTATE_CONTEXT_IDLE;
-        self->targetSwitch = targetVault;
+        self->vault = targetVault;
         break;
     default:
         if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
@@ -815,7 +815,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if (keep != 0) {
                 continue;
             }
-            if (candidate == self->previousBoundObject) {
+            if (candidate == self->releasedHook) {
                 continue;
             }
             if ((candidate->attackMask & ATTACK_KIND_HOOK) == 0) {
@@ -1018,13 +1018,13 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // Take the winner as the player's target, or play the failure sound and stay.
     switch (kind) {
     case PLAYER_TARGET_KIND_SPIRE:
-        self->targetNode = bestSpire;
+        self->spire = bestSpire;
         substate = PLAYER_SUBSTATE_LEAP_TO_SPIRE;
         break;
     case PLAYER_TARGET_KIND_RAIL:
-        self->targetTrack = bestRail;
-        self->trackPos = bestRailT;
-        self->trackDistance = bestRail->curve->vt->lengthAtTime(bestRail->curve, bestRailT);
+        self->rail = bestRail;
+        self->railTime = bestRailT;
+        self->railDistance = bestRail->curve->vt->lengthAtTime(bestRail->curve, bestRailT);
         substate = PLAYER_SUBSTATE_LEAP_TO_RAIL;
         break;
     case PLAYER_TARGET_KIND_POINT:
@@ -1038,17 +1038,17 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         substate = PLAYER_SUBSTATE_LEAP_TO_CURVE;
         break;
     case PLAYER_TARGET_KIND_HOOK:
-        self->aimCurve = 0;
-        self->boundObject = bestHook;
+        self->climbable = 0;
+        self->swingHook = bestHook;
         self->aimTarget = bestHook;
         SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget(self);
         substate = PLAYER_SUBSTATE_LEAP_TO_HOOK;
         break;
     case PLAYER_TARGET_KIND_CLIMB:
-        self->aimCurve = bestClimb;
-        self->aimCurvePos = bestClimbLength;
-        self->boundObject = 0;
+        self->climbable = bestClimb;
+        self->climbablePos = bestClimbLength;
+        self->swingHook = 0;
         self->aimTarget = 0;
         SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget(self);
@@ -1234,17 +1234,17 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
     case PLAYER_CONTEXT_MODE_RAIL: {
         // The rail's point and direction nearest the player; a sliding rail drops the player off
         // its ends.
-        Rail* rail = self->targetTrack;
+        Rail* rail = self->rail;
         BaseObject* frame = rail->parent;
         PathCurve* shape = rail->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, self->probeVertex, &place);
         if (shape->vt->findNearestNearTime != 0) {
-            shape->vt->findNearestNearTime(shape, self->trackPos, &place, 0, &ramp, &approach, &self->trackPos, &self->trackDistance);
+            shape->vt->findNearestNearTime(shape, self->railTime, &place, 0, &ramp, &approach, &self->railTime, &self->railDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &ramp, &sideDir);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &approach, &stickDir);
         if (rail->slides != 0 && shape->wrap == 0) {
-            if (self->trackPos <= 0.0f || shape->times[shape->count - 1] <= self->trackPos) {
+            if (self->railTime <= 0.0f || shape->times[shape->count - 1] <= self->railTime) {
                 state = PLAYER_STATE_AIR;
                 substate = PLAYER_SUBSTATE_FALL;
                 break;
@@ -1298,10 +1298,10 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         switch (self->pathStickSide) {
         case PATH_STICK_FORWARD:
-            self->trackReversed = 0;
+            self->railReversed = 0;
             break;
         case PATH_STICK_BACKWARD:
-            self->trackReversed = 1;
+            self->railReversed = 1;
             break;
         }
         // How far to walk: the stick, short of the rail's ends; a sliding rail walks not at all.
@@ -1314,17 +1314,17 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             guideProbe.z = g_railEdgeRampTime;
             if (shape->wrap != 0) {
                 end = guideProbe.x;
-            } else if (self->trackReversed != 0) {
-                ApproachValueWithRamp(self->trackDistance, g_railEdgeInset, g_frameDt, (RampProfile*)&guideProbe, &end);
+            } else if (self->railReversed != 0) {
+                ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_frameDt, (RampProfile*)&guideProbe, &end);
                 end = -end;
             } else {
-                ApproachValueWithRamp(self->trackDistance, shape->vt->endLength(shape) - g_railEdgeInset, g_frameDt, (RampProfile*)&guideProbe, &end);
+                ApproachValueWithRamp(self->railDistance, shape->vt->endLength(shape) - g_railEdgeInset, g_frameDt, (RampProfile*)&guideProbe, &end);
             }
             // The stick level that gives that speed between the end and full speeds.
             f32 levelLimit = (end - guideProbe.y) / (guideProbe.x - guideProbe.y);
             along = ClampBetween(self->stickLevel, 0.0f, levelLimit);
         }
-        if (self->trackReversed != 0) {
+        if (self->railReversed != 0) {
             angle = WrapAngle(angle + PI);
         }
         if (0.0f < along) {
@@ -1362,19 +1362,19 @@ void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart)
         return;
     }
     // The track point under the foot: the probe's offset along the track, the way the player faces.
-    Rail* rail = self->targetTrack;
+    Rail* rail = self->rail;
     PathCurve* shape = rail->curve;
     BaseObject* frame = rail->parent;
     f32 offset = probe->point.x;
-    if (self->trackReversed != 0) {
+    if (self->railReversed != 0) {
         offset = -offset;
     }
     f32 limit = shape->vt->endLength(shape);
     f32 along;
     if (shape->wrap != 0) {
-        along = WrapModulo(self->trackDistance + offset, limit);
+        along = WrapModulo(self->railDistance + offset, limit);
     } else {
-        along = ClampBetween(self->trackDistance + offset, *shape->lengths, limit);
+        along = ClampBetween(self->railDistance + offset, *shape->lengths, limit);
     }
     if (shape->vt->sampleAtLength != 0) {
         shape->vt->sampleAtLength(shape, along, &pos, 0);
@@ -1487,29 +1487,29 @@ void PinPlayerToSpireOrRail(Player* self)
     s32 contactAxes;
     switch (self->contextMode) {
     case PLAYER_CONTEXT_MODE_SPIRE:
-        ConvertPositionToWorld(self->targetNode, &pos);
-        AddPlayerObjectContacts(self, PLAYER_CONTACT_SPIRE, self->targetNode, &pos, 0, self->probeVertex);
+        ConvertPositionToWorld(self->spire, &pos);
+        AddPlayerObjectContacts(self, PLAYER_CONTACT_SPIRE, self->spire, &pos, 0, self->probeVertex);
         break;
     case PLAYER_CONTEXT_MODE_RAIL: {
-        Rail* rail = self->targetTrack;
+        Rail* rail = self->rail;
         BaseObject* frame = rail->parent;
         PathCurve* shape = rail->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, self->probeVertex, &pos);
         if (shape->vt->findNearestNearTime != 0) {
-            shape->vt->findNearestNearTime(shape, self->trackPos, &pos, 0, &localPoint, &localDir, &self->trackPos, &self->trackDistance);
+            shape->vt->findNearestNearTime(shape, self->railTime, &pos, 0, &localPoint, &localDir, &self->railTime, &self->railDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &localPoint, &world);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &localDir, &dir);
         contactAxes = PLAYER_CONTACT_RAIL;
         // Moving out past an open, non-sliding rail's end (within g_railEdgeInset of it): the
         // contact holds the player at that point.
-        if (self->targetTrack->slides == 0 && shape->wrap == 0) {
+        if (self->rail->slides == 0 && shape->wrap == 0) {
             f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             // Past either end the contact moves to that end's limit.
             if (along < -2.0f || side < 2.0f) {
                 f32 startLimit = shape->lengths[0] + g_railEdgeInset;
-                if (self->trackDistance < startLimit) {
+                if (self->railDistance < startLimit) {
                     if (shape->vt->sampleAtLength != 0) {
                         shape->vt->sampleAtLength(shape, startLimit, &localPoint, 0);
                     }
@@ -1520,7 +1520,7 @@ void PinPlayerToSpireOrRail(Player* self)
             }
             if (2.0f < along || -2.0f < side) {
                 f32 endLimit = shape->lengths[shape->count - 1] - g_railEdgeInset;
-                if (endLimit < self->trackDistance) {
+                if (endLimit < self->railDistance) {
                     if (shape->vt->sampleAtLength != 0) {
                         shape->vt->sampleAtLength(shape, endLimit, &localPoint, 0);
                     }
@@ -1534,7 +1534,7 @@ void PinPlayerToSpireOrRail(Player* self)
             }
         }
     addContacts:
-        AddPlayerObjectContacts(self, contactAxes, self->targetTrack, &world, &dir, self->probeVertex);
+        AddPlayerObjectContacts(self, contactAxes, self->rail, &world, &dir, self->probeVertex);
         break;
     }
     }
@@ -1597,11 +1597,11 @@ void StepPlayerInContext(Player* self)
     Vec4 scaleSlot;
     f32 bounds[2];
     if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-        Rail* rail = self->targetTrack;
+        Rail* rail = self->rail;
         if (rail->slides != 0) {
             PathCurve* shape = rail->curve;
             if (shape->vt->sampleAtTime != 0) {
-                shape->vt->sampleAtTime(shape, self->trackPos, 0, &dir);
+                shape->vt->sampleAtTime(shape, self->railTime, 0, &dir);
             }
             TransformDirectionBetweenFrames((PlacedObject*)rail->parent, 0, &dir, &dir);
             // Gravity's pull along the rail, held to what keeps the speed within the limit, less

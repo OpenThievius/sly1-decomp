@@ -1064,7 +1064,7 @@ D_00263928	g_rollEndSpinThreshold	[inference] {8, 0}: UpdatePlayer in PLAYER_SUB
 D_00263930	g_stateFallbackChain	16 sub-states, one per hurt sub-state from PLAYER_SUBSTATE_HURT_RECOVER on: SelectPlayerStateAnimation follows it from a hurt sub-state with no mesh node of its own to the next that has one (-1 ends the chain)
 D_00263970	g_hurtChainGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and secondChain to it
 D_00263980	g_waterChainGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
-D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets trackReversed when the dot of the rail's horizontal tangent with the player's facing (worldRot.r[0]) is under it
+D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets railReversed when the dot of the rail's horizontal tangent with the player's facing (worldRot.r[0]) is under it
 D_00263994	g_leapSoundVolume	1.0: the volume of PLAYER_SOUND_LEAP (0x50) when SetPlayerState enters PLAYER_SUBSTATE_LEAP_TO_SPIRE or LEAP_TO_RAIL
 D_00263998	g_leapSoundPitch	0.5: the pitch of the same PLAYER_SOUND_LEAP call
 D_0026399C	g_jumpAttackStrikeDuration	0.25: entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus this (player.cpp)

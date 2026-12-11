@@ -118,7 +118,7 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_SNEAK_REVERSED = 1, // the same, turned the other way (-90 degrees); a part is always taken so
     PLAYER_CONTEXT_MODE_BARREL = 2,         // inside a barrel the leap PLAYER_SUBSTATE_LEAP_INTO_BARREL reached: a hit only ends it, the dart rugs ignore it
     PLAYER_CONTEXT_MODE_INVISIBLE = 3,      // nothing near, with the Invisibility page (or Invisible Move)
-    PLAYER_CONTEXT_MODE_RAIL = 4,           // on a rail, wire or vine (Player::targetTrack; slides where the track is a rail)
+    PLAYER_CONTEXT_MODE_RAIL = 4,           // on a rail, wire or vine (Player::rail; slides where the track is a rail)
     PLAYER_CONTEXT_MODE_SPIRE = 5,          // on a spire point (PLAYER_SUBSTATE_LEAP_TO_SPIRE)
     PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (class 0x76) or a target vector [inference: reaching for a hook or a pipe]
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found

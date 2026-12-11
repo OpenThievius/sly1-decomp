@@ -92,7 +92,7 @@ struct TriggerZone : Collider {
                             //        (StartTriggerZone); negated so that it faces away from secondLimitNormal
     Vec4 secondLimitNormal; // 0x870: the same at the second point: state 0: -firstLimitNormal; state 1:
                             //        the next row (StartTriggerZone)
-    HookSpot* hook;         // 0x880: the last hook (class 0x76) among its children (StartTriggerZone); modes 2 and 4 test that the player swings on it (Player::boundObject, UpdateTriggerZone)
+    HookSpot* hook;         // 0x880: the last hook (class 0x76) among its children (StartTriggerZone); modes 2 and 4 test that the player swings on it (Player::swingHook, UpdateTriggerZone)
     u8 pad884[0x890 - 0x884];
 };
 

@@ -1711,7 +1711,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
         Player* player = g_player;
         f32 duration;
         if (player) {
-            if (player->state == PLAYER_STATE_SWING && player->boundObject == self->hook) self->zone.stamp = g_gameTime;
+            if (player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) self->zone.stamp = g_gameTime;
         }
         duration = self->zone.duration;
         if (0.0f <= duration) {
@@ -1744,7 +1744,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
             Player* player = g_player;
             nextMode = ZONE_MODE_OFF;
             if (player) {
-                if (player->state == PLAYER_STATE_SWING) nextMode = player->boundObject == self->hook;
+                if (player->state == PLAYER_STATE_SWING) nextMode = player->swingHook == self->hook;
             }
             break;
         }

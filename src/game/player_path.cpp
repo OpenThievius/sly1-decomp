@@ -216,7 +216,7 @@ void StepPlayerClimbing(Player* self)
     Vec4 axis;
     Vec4 angularSpeed;
     Vec4 angle;
-    ComputeClimbFrameAt(self, self->aimCurve, &placed, self->pathPos);
+    ComputeClimbFrameAt(self, self->climbable, &placed, self->pathPos);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         PathWatch* watch = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
@@ -263,7 +263,7 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 // the slow and fast clips.
 void ControlPlayerClimbing(Player* self, PathPad* pad)
 {
-    TargetVector* path = self->aimCurve;
+    TargetVector* path = self->climbable;
     PathCurve* curve = path->curve;
     Vec4 aheadPoint;
     Vec4 behindPoint;
@@ -483,7 +483,7 @@ void PinPlayerToClimbable(Player* self)
     Vec4 handPoint;
     Vec4 delta;
     Vec4 perp[2];
-    TargetVector* path = self->aimCurve;
+    TargetVector* path = self->climbable;
     BodyContact** link;
     BodyContact** head;
     // The contact row of the path's root, or the player's own list.
@@ -501,11 +501,11 @@ void PinPlayerToClimbable(Player* self)
     }
     // The path's point and direction at the player, in world space, and the two directions across
     // it.
-    if (self->aimCurve->curve->vt->sampleAtLength != 0) {
-        self->aimCurve->curve->vt->sampleAtLength(self->aimCurve->curve, self->pathPos, &pos, &dir);
+    if (self->climbable->curve->vt->sampleAtLength != 0) {
+        self->climbable->curve->vt->sampleAtLength(self->climbable->curve, self->pathPos, &pos, &dir);
     }
-    TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &pos);
-    TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
+    TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &pos, &pos);
+    TransformDirectionBetweenFrames((PlacedObject*)self->climbable->parent, 0, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
     TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &handPoint);
@@ -546,26 +546,26 @@ void GrabClimbable(Player* self, TargetVector* path)
     Vec4 worldPos;
     // A new path: hand the player over (events and listeners) when it is on a path already, and
     // find its place along the new one.
-    if (self->aimCurve != path) {
+    if (self->climbable != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
-            TriggerScriptEvent(self->aimCurve, SCRIPT_EVENT_DEACTIVATED, 0, 0);
-            self->aimCurve->desc->removeListener(self->aimCurve, self);
+            TriggerScriptEvent(self->climbable, SCRIPT_EVENT_DEACTIVATED, 0, 0);
+            self->climbable->desc->removeListener(self->climbable, self);
             TriggerScriptEvent(path, SCRIPT_EVENT_ACTIVATED, 0, 0);
             path->desc->addListener(path, self);
         }
-        self->aimCurve = path;
-        self->boundObject = 0;
+        self->climbable = path;
+        self->swingHook = 0;
         self->aimTarget = 0;
         TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->worldPos, &pos);
         if (path->curve->vt->findNearestPoint != 0) {
-            path->curve->vt->findNearestPoint(path->curve, &pos, 0, 0, 0, 0, &self->aimCurvePos);
+            path->curve->vt->findNearestPoint(path->curve, &pos, 0, 0, 0, 0, &self->climbablePos);
         }
     }
     // Turn and move the player so that its hand point is on the path, then grab on.
-    ComputeClimbFrameAt(self, path, &rot, self->aimCurvePos);
+    ComputeClimbFrameAt(self, path, &rot, self->climbablePos);
     self->desc02()->setRotation(self, &rot);
     if (path->curve->vt->sampleAtLength != 0) {
-        path->curve->vt->sampleAtLength(path->curve, self->aimCurvePos, &pos, 0);
+        path->curve->vt->sampleAtLength(path->curve, self->climbablePos, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &localPoint);
     Vu0::Q(localPoint) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(self->climbHandPoint));

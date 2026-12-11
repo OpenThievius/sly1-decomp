@@ -240,8 +240,8 @@ void StartNextQueueEntry(EntryQueue* self)
         if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             Vec4 pos;
             GetNodeAnchorAndHeading(self, node, &pos, 0);
-            TransformPointBetweenFrames(0, (PlacedObject*)player->targetTrack->parent, &pos, &pos);
-            PathCurve* rail = player->targetTrack->curve;
+            TransformPointBetweenFrames(0, (PlacedObject*)player->rail->parent, &pos, &pos);
+            PathCurve* rail = player->rail->curve;
             if (rail->vt->findNearestPoint != 0) {
                 rail->vt->findNearestPoint(rail, &pos, 0, 0, 0, &self->targetTrackPos, 0);
             }
@@ -253,8 +253,8 @@ void StartNextQueueEntry(EntryQueue* self)
         Vec4 pos;
         self->pendingEntry = entry;
         GetNodeAnchorAndHeading(self, node, &pos, 0);
-        TransformPointBetweenFrames(0, (PlacedObject*)player->aimCurve->parent, &pos, &pos);
-        PathCurve* curve = player->aimCurve->curve;
+        TransformPointBetweenFrames(0, (PlacedObject*)player->climbable->parent, &pos, &pos);
+        PathCurve* curve = player->climbable->curve;
         if (curve->vt->findNearestPoint != 0) {
             curve->vt->findNearestPoint(curve, &pos, 0, 0, 0, 0, &self->targetPathPos);
         }
@@ -546,11 +546,11 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
         case QUEUE_ENTRY_WALK_TO_NODE:
             if (node != 0) {
                 if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                    Rail* rail = player->targetTrack;
+                    Rail* rail = player->rail;
                     PathCurve* curve = rail->curve;
                     BaseObject* frame = rail->parent;
                     if (curve->vt->sampleAtTime != 0) {
-                        curve->vt->sampleAtTime(curve, player->trackPos, &pos, &dir);
+                        curve->vt->sampleAtTime(curve, player->railTime, &pos, &dir);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &pos, &worldPos);
                     TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &dir, &worldDir);
@@ -560,21 +560,21 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     // Turn back when the target place is behind (on a closed rail, when the way
                     // back is shorter).
                     s32 turnBack = 0;
-                    curve = player->targetTrack->curve;
+                    curve = player->rail->curve;
                     if (curve->wrap != 0) {
                         f32 backward;
                         f32 forward;
-                        if (self->targetTrackPos < player->trackPos) {
-                            backward = player->trackPos - self->targetTrackPos;
-                            forward = curve->vt->endTime(curve) + self->targetTrackPos - player->trackPos;
+                        if (self->targetTrackPos < player->railTime) {
+                            backward = player->railTime - self->targetTrackPos;
+                            forward = curve->vt->endTime(curve) + self->targetTrackPos - player->railTime;
                         } else {
-                            forward = self->targetTrackPos - player->trackPos;
-                            backward = curve->vt->endTime(curve) + player->trackPos - self->targetTrackPos;
+                            forward = self->targetTrackPos - player->railTime;
+                            backward = curve->vt->endTime(curve) + player->railTime - self->targetTrackPos;
                         }
                         if (backward < forward) {
                             turnBack = 1;
                         }
-                    } else if (self->targetTrackPos < player->trackPos) {
+                    } else if (self->targetTrackPos < player->railTime) {
                         turnBack = 1;
                     }
                     if (turnBack) {
@@ -594,16 +594,16 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
         // Along the aim curve: the stick points the way the curve runs on screen, from a point
         // behind the player to one ahead, or back the other way when the target place is behind.
         case QUEUE_ENTRY_FOLLOW_AIM_CURVE: {
-            PathCurve* curve = player->aimCurve->curve;
+            PathCurve* curve = player->climbable->curve;
             if (curve->vt->sampleAtLength != 0) {
                 curve->vt->sampleAtLength(curve, player->pathPos + g_pathProbeDistance, &pos, 0);
-                curve = player->aimCurve->curve;
+                curve = player->climbable->curve;
                 if (curve->vt->sampleAtLength != 0) {
                     curve->vt->sampleAtLength(curve, player->pathPos - g_pathProbeDistance, &dir, 0);
                 }
             }
-            TransformPointBetweenFrames((PlacedObject*)player->aimCurve->parent, 0, &pos, &pos);
-            TransformPointBetweenFrames((PlacedObject*)player->aimCurve->parent, 0, &dir, &dir);
+            TransformPointBetweenFrames((PlacedObject*)player->climbable->parent, 0, &pos, &pos);
+            TransformPointBetweenFrames((PlacedObject*)player->climbable->parent, 0, &dir, &dir);
             ProjectPointToCamera(g_camera, &pos, (f32*)&worldPos);
             ProjectPointToCamera(g_camera, &dir, (f32*)&worldDir);
             Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));
@@ -613,7 +613,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             pad->stickX = screenDir.x;
             pad->stickY = screenDir.y;
             s32 turnBack = 0;
-            curve = player->aimCurve->curve;
+            curve = player->climbable->curve;
             if (curve->wrap != 0) {
                 f32 backward;
                 f32 forward;

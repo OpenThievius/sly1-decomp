@@ -1223,7 +1223,7 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
     HandleSwitchedColliderNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_ZONE_ACTIVATED && message[1] == (s32)self->triggerObject) {
         if (self->seatsPlayer != 0 && g_player != 0) {
-            g_player->targetSwitch = self;
+            g_player->vault = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
         } else {

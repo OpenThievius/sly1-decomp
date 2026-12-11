@@ -419,7 +419,7 @@ void RecordPlayerTargetMemo(Player* self)
     // Where Sly is now: the object he holds or rides, a distance along it, or the ground point.
     switch (self->state) {
     case PLAYER_STATE_SWING: {
-        HookSpot* object = self->boundObject;
+        HookSpot* object = self->swingHook;
         if (object->skipsTargetMemo != 0) {
             return;
         }
@@ -429,16 +429,16 @@ void RecordPlayerTargetMemo(Player* self)
     case PLAYER_STATE_CONTEXT:
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL: {
-            Rail* object = self->targetTrack;
+            Rail* object = self->rail;
             if (object->skipsTargetMemo != 0) {
                 return;
             }
             key = object;
-            along = self->trackDistance;
+            along = self->railDistance;
             break;
         }
         case PLAYER_CONTEXT_MODE_SPIRE: {
-            ListedPointObject* object = self->targetNode;
+            ListedPointObject* object = self->spire;
             if (object->skipsTargetMemo != 0) {
                 return;
             }
@@ -500,7 +500,7 @@ void RecordPlayerTargetMemo(Player* self)
         }
         break;
     case PLAYER_STATE_CLIMB: {
-        TargetVector* object = self->aimCurve;
+        TargetVector* object = self->climbable;
         if (object->skipsTargetMemo != 0) {
             return;
         }

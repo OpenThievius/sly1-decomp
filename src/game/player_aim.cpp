@@ -201,10 +201,10 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     // standing after a standing attack.
     switch (self->caneMode) {
     case PLAYER_CANE_MODE_HOOK:
-        releaseSound = self->boundObject->releaseSound;
+        releaseSound = self->swingHook->releaseSound;
         goto playReleaseSound;
     case PLAYER_CANE_MODE_CLIMB:
-        releaseSound = self->aimCurve->releaseSound;
+        releaseSound = self->climbable->releaseSound;
     playReleaseSound:
         StartSoundEffect(releaseSound, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     case PLAYER_CANE_MODE_REACH:
@@ -231,8 +231,8 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     switch (mode) {
     case PLAYER_CANE_MODE_NONE:
         self->aimTarget = 0;
-        self->boundObject = 0;
-        self->aimCurve = 0;
+        self->swingHook = 0;
+        self->climbable = 0;
         break;
     case PLAYER_CANE_MODE_HOOK:
         self->stateBits = 0;
@@ -255,8 +255,8 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         speed = 0.0f;
         start = reach->sequences->pairs[1].a;
         self->stateBits = 0;
-        self->previousBoundObject = 0;
-        self->previousAimCurve = 0;
+        self->releasedHook = 0;
+        self->releasedClimbable = 0;
         self->caneModeEndTime = g_gameClock.time + CANE_REACH_DURATION;
         break;
     }
@@ -422,7 +422,7 @@ void UpdatePlayerAimTarget(Player* self)
     if (self->aimTarget != 0 && IsObjectAttached(self->aimTarget) == 0) {
         s32 caneMode = self->caneMode;
         self->aimTarget = 0;
-        self->boundObject = 0;
+        self->swingHook = 0;
         if (caneMode != PLAYER_CANE_MODE_REACH) {
             return;
         }
@@ -436,8 +436,8 @@ void UpdatePlayerAimTarget(Player* self)
         TrackAimTargetObject(self, self->aimGrid, target);
         return;
     }
-    if (self->aimCurve != 0) {
-        TrackAimTargetPoint(self, self->aimGrid, self->aimCurve, &self->aimCurvePos);
+    if (self->climbable != 0) {
+        TrackAimTargetPoint(self, self->aimGrid, self->climbable, &self->climbablePos);
     }
 }
 
@@ -616,9 +616,9 @@ void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
     out->first = 1.0f - high;
     out->second = high;
     SetBlendItemWeights((RuntimeAnimation*)blend, sizeof(TwoBlendWeights) - sizeof(f32), 2, out);
-    self->boundObject = 0;
+    self->swingHook = 0;
     self->aimTarget = nearest.found;
-    self->aimCurve = 0;
+    self->climbable = 0;
     if (nearest.found != 0 && self->state == PLAYER_STATE_STAND) {
         self->heading = ArctangentOfRatio(nearest.dir[1], nearest.dir[0]);
         TurnColliderTowardHeading(self);
@@ -629,9 +629,9 @@ void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
 // toward it.
 static inline void TurnTowardAimSpot(Player* self, NearestAhead& nearest)
 {
-    self->boundObject = 0;
+    self->swingHook = 0;
     self->aimTarget = nearest.found;
-    self->aimCurve = 0;
+    self->climbable = 0;
     if (nearest.found != 0) {
         self->heading = ArctangentOfRatio(nearest.dir[1], nearest.dir[0]);
         TurnColliderTowardHeading(self);

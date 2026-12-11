@@ -1130,9 +1130,9 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        targetPos = self->targetNode->pos;
+        targetPos = self->spire->pos;
         targetVel = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)self->targetNode->parent, 0, rec->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
+        TransformPointAtTime((PlacedObject*)self->spire->parent, 0, rec->time - g_gameClock.time, &targetPos, 0, &targetVel, 0);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
@@ -1145,11 +1145,11 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        PathCurve* curve = self->targetTrack->curve;
+        PathCurve* curve = self->rail->curve;
         if (curve->vt->sampleAtTime != 0) {
-            curve->vt->sampleAtTime(curve, self->trackPos, &targetPos, 0);
+            curve->vt->sampleAtTime(curve, self->railTime, &targetPos, 0);
         }
-        TransformPointAtTime((PlacedObject*)self->targetTrack->parent, 0, self->selfPoseSource->time - g_gameClock.time, &targetPos, 0, 0, 0);
+        TransformPointAtTime((PlacedObject*)self->rail->parent, 0, self->selfPoseSource->time - g_gameClock.time, &targetPos, 0, 0, 0);
         self->selfPoseSource->pos = targetPos;
         self->selfPoseSource->pos.z += LEAP_AIM_RAISE;
         break;
@@ -1192,7 +1192,7 @@ void UpdatePlayerInAir(Player* self)
         if (rec->time < g_gameTime) {
             SetPlayerState(self, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
         } else {
-            ScorePlayerLeapToPoint(self, self->boundObject->parent, rec->time - g_gameTime, &self->boundObject->pos, 0, &rec->pos, &rec->vec);
+            ScorePlayerLeapToPoint(self, self->swingHook->parent, rec->time - g_gameTime, &self->swingHook->pos, 0, &rec->pos, &rec->vec);
         }
         break;
     }
