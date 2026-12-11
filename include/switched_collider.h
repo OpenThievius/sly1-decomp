@@ -821,20 +821,27 @@ struct FlashlightGuard : Agent {
 // FlashlightGuard::sightFlags (CanFlashlightGuardSeeTarget).
 enum FlashlightSightFlag {
     FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING = 1,   // sees the player even while IsPlayerHiddenFromAgent
-    FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT = 2, // sees without testing for blockers on the way to the target's corners
+    FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT = 2, // sees without testing for blockers on the way to the sight points
 };
 
+// 0x0A, the cone guard: a guard that sees all around up close and in a narrowing cone further out,
+// with no test for anything in the way, and only while the target is on its leash: inside its zone,
+// or within leashHeight and leashDistance of where it started (CanConeGuardSeeTarget). Once it has
+// seen the target it keeps seeing it until the target leaves the leash, hiding or not. It keeps the
+// agent's answer to the search poll, so its squad never searches (ChooseGuardSquadState)
+// [inference: the guards without a flashlight, which stay at their post and turn to Sly]. Sir
+// Raleigh (RaleighBoss) is one.
 struct ConeGuard : Agent {
     f32 leashDistance;      // 0xC10: the furthest the target may be from its home
     f32 leashHeight;        // 0xC14: the greatest height difference to a target
     s32 zoneId;             // 0xC18: the id of the zone the target must be in
-    ObjectGatherer* zone;   // 0xC1C: the object of id fC18, whose shape CanConeGuardSeeTarget tests
+    ObjectGatherer* zone;   // 0xC1C: the object of zoneId, whose shape replaces the leash's distance tests (CanConeGuardSeeTarget)
     f32 nearRange;          // 0xC20: the distance inside which the full angle holds
     f32 farRange;           // 0xC24: the distance beyond which a target is refused
     f32 farAngle;           // 0xC28: the widest bearing at farRange
     f32 nearAngle;          // 0xC2C: the widest bearing at nearRange
     s32 sightZoneId;        // 0xC30: the id of the zone that skips the angle test
-    ObjectGatherer* sightZone; // 0xC34: the object of id fC30, whose shape CanConeGuardSeeTarget tests
+    ObjectGatherer* sightZone; // 0xC34: the object of sightZoneId: a target inside its shape is seen whatever its distance and bearing, still subject to the leash and to hiding
     union {
         struct {
             s32 engaged;    // 0xC38: set when the target was found free (CanConeGuardSeeTarget)
@@ -842,7 +849,7 @@ struct ConeGuard : Agent {
         };
         s64 engagedOrLaunched; // 0xC38: both, tested as one doubleword
     };
-    s32 disabled;           // 0xC40
+    s32 disabled;           // 0xC40: set, it sees nothing (CanConeGuardSeeTarget; a property, object_host_functions.cpp, offset 3136)
     u8 padC44[0xC50 - 0xC44];
 };
 

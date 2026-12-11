@@ -106,10 +106,12 @@ void DrawConeGuard(ConeGuard* self, void* camera, void* matrix)
 }
 
 // The cone guard's sight test (AgentDescriptor slot at 0x16C): whether it sees its target (1) or
-// not (0). Never while the pad select flag is held, while hurt or defeated, or when the target is
-// off the leash (outside the zone, too far above or below, or too far from home), which also
-// drops the engagement. Once engaged (or launched by an object pool) it keeps seeing; otherwise
-// the target must be in the sight zone or the cone, and not hidden.
+// not (0). Never while the scene hold is set (IsPadSelectFlagHeld), while hurt or defeated, or
+// when the target is off the leash (outside the zone, too far above or below, or too far from
+// home), which also drops the engagement. Once engaged (or launched by an object pool) it keeps
+// seeing; otherwise the target must be in the sight zone or the cone, and not hidden. Nothing in
+// the way is tested. With the set-up values the cone is all around within 1000 (horizontally) and
+// narrows linearly to 45 degrees either side at 1500: at 1250 it is 112.5 degrees either side.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
