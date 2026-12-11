@@ -45,9 +45,21 @@
 #include "gs_registers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
+#ifdef VERSION_EU
+// The function PAL's code below calls that only PAL has: the layout's vertical placement
+// (binocucom.cpp's inline, called out of line here).
+void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
+#endif
 
 // The sounds MoveWarpCursor plays: the cursor moved, or it could not.
 enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
+
+// The camera zoom the warp page is built at (ApplyWarpPageTransform).
+#ifdef VERSION_EU
+#define WARP_PAGE_ZOOM 0.975f
+#else
+#define WARP_PAGE_ZOOM 1.0f
+#endif
 
 // A point of the fan DrawColoredCircle draws: its color and, at 0x10, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
@@ -215,8 +227,16 @@ f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
 s32 g_pendingWarpEntryAtEnd = 0;
 char D_00276658[8] = "jojo";
-char D_00276660[16] = "08/24/02 22:06";
-char D_00276670[12] = "0824.2206";
+// The build's date and time, and its stamp, as each version's bytes hold them.
+#ifdef VERSION_EU
+#define BUILD_DATE "11/21/02 21:05"
+#define BUILD_STAMP "1121.2105"
+#else
+#define BUILD_DATE "08/24/02 22:06"
+#define BUILD_STAMP "0824.2206"
+#endif
+char D_00276660[16] = BUILD_DATE;
+char D_00276670[12] = BUILD_STAMP;
 
 // The warp entry the player is at: the saved level's entry, or the hideout's when the game
 // resumes in the hideout; the page compares its cursor with it before confirming.
@@ -235,9 +255,16 @@ s32 GetCurrentWarpEntry(void)
 // (unset for the boss entry).
 s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLevel)
 {
+#ifdef VERSION_EU
+    // PAL starts the episode and level at -1
+    s32 episode = -1;
+    s32 level = -1;
+    s32 available = 0;
+#else
     s32 available = 0;
     s32 episode;
     s32 level;
+#endif
     if (entry == WARP_ENTRY_HIDEOUT) {
         episode = 0;
         level = 4;   // the hideout's level in episode 0
@@ -517,15 +544,16 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     }
 }
 
-// Slot 0xA0 of the warp page: builds the page's transform with the camera zoom forced to 1.0 so the
-// page ignores the zoom, applies it, then restores the camera's zoom and zoom goal.
+// Slot 0xA0 of the warp page: builds the page's transform with the camera zoom forced to
+// WARP_PAGE_ZOOM (1.0, so the page ignores the zoom; PAL's 0.975), applies it, then restores the
+// camera's zoom and zoom goal.
 void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
 {
     ScaledTransform transform;
     Camera* camera = g_camera;
     f32 savedZoom = camera->zoom;
     f32 savedZoomGoal = camera->zoomGoal;
-    SnapCameraZoom(camera, 1.0f);
+    SnapCameraZoom(camera, WARP_PAGE_ZOOM);
     BuildPlacedObjectTransform(obj, (Quad16*)xf, &transform);
     BuildMatrixFromRotationAndTranslation(&cam->position, &cam->rotationMatrix, (Mat4A*)&transform);
     ApplyPlacedObjectTransform(obj, cam, &transform);
@@ -798,7 +826,7 @@ void MoveWarpCursor(WarpPage* self, s32 direction)
     }
 }
 
-// Gives in out the screen position (in 640x492.8 pixel units) of one of an entry's two anchor
+// Gives in out the screen position (in 640 by SCREEN_HEIGHT units) of one of an entry's two anchor
 // objects (the second when useSecond is set): its point is taken into the page's frame, then the
 // camera's, and projected; the screen center if the entry has no such object.
 void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out)
@@ -818,10 +846,10 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
         ProjectPointToCamera(camera, &point, out);
         // From -1..1 (y up) to pixels (y down).
         out[0] = out[0] * 320.0f + 320.0f;
-        out[1] = out[1] * -246.40001f + 246.40001f;
+        out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
     } else {
         out[0] = 320.0f;
-        out[1] = 246.40001f;
+        out[1] = SCREEN_CENTER_Y;
     }
 }
 
@@ -851,18 +879,23 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
 extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
 #endif
 // Slot 1 of the map screen list (g_mapScreenList): the hint text ("Back / Move / Warp") in the
-// warp text style, shown for good at 0.6 scale, with no map page yet.
+// warp text style, shown for good at 0.6 scale, with no map page yet. PAL sets neither the style
+// nor the hint.
 void InitWarpMenu(WarpPageList* self)
 {
     SetupScreenElementText(self);
+#ifndef VERSION_EU
     if (IsFontLoaded(2) != 0) {
         self->frame = &g_warpTextStyle;
         self->frame->font = GetFontById(2);
     }
+#endif
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);
     self->color = 0xDF7F7F7F;
+#ifndef VERSION_EU
     self->vt->setText(self, g_warpMenuHint);
+#endif
     self->current = 0;
     FillMemory(self->nodes, 0, sizeof(self->nodes));
 }
@@ -989,7 +1022,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, (flags & 1) ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST) : GS_ALPHA_NORMAL);
     // The fan: the center, then n + 1 rim points (the last closes it). Screen pixels go to GS
-    // coordinates (x + 2048 - 320, y / 2.2 + 2048 - 112, in 1/16 pixel).
+    // coordinates (x + 2048 - 320, y / 2.2 + 2048 - 112, in 1/16 pixel; PAL's y * 0.546 + 2048 - 128).
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, *c1);
     AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(cx),
@@ -1024,6 +1057,13 @@ struct WarpColor {
     }
 };
 
+#ifdef VERSION_EU
+// PAL's layout (LayoutBuilder), its vertical alignment set through PAL's own setter.
+struct PalPlacedLayout : LayoutBuilder {
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+};
+#endif
+
 // Slot 9 (draw): the map's cursor ring and its marker on the selected entry, then two counter-
 // spinning rings on each reachable entry (bright on entries 0 and 2 to 7, gray on the rest) and,
 // on levels whose flag 2 is set, a glyph of font 3: "k" once the save's flag 2 is set, else "l"
@@ -1051,7 +1091,7 @@ void DrawWarpMenu(WarpPageList* self)
         Vu0::Q(v) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(v));
         ProjectPointToCamera(view, &v, out);
         out[0] = out[0] * 320.0f + 320.0f;
-        out[1] = out[1] * -246.40001f + 246.40001f;
+        out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         inner.r = 0;
         inner.g = 0;
         inner.b = 0;
@@ -1105,7 +1145,11 @@ void DrawWarpMenu(WarpPageList* self)
                 Font* font = GetFontById(3);
                 f32 fontScale = g_warpLabelFontScale * scale;
                 PushFontScale(font, fontScale, fontScale);
+#ifdef VERSION_EU
+                PalPlacedLayout layout;
+#else
                 LayoutBuilder layout;
+#endif
                 f32 x = pos[0];
                 f32 y = pos[1];
                 b = *(WarpColor*)&self->rgba;
@@ -1116,8 +1160,14 @@ void DrawWarpMenu(WarpPageList* self)
                 S32P colorWord;
                 colorWord.v = held;
                 layout.Color(&colorWord.v);
+#ifdef VERSION_EU
+                layout.SetHorizontalAlign(TEXT_ALIGN_START);
+                layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
+                layout.SetVerticalPlacement(1);
+#else
                 layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
+#endif
                 DrawFontString(font, (flags & 2) ? "k" : "l", &layout, 0, &g_gsPacketWriter);
                 PopFontScale(font);
             }
