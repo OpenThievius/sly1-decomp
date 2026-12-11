@@ -99,6 +99,7 @@
 #include "timed_object.h"
 #include "world_listed_object.h"
 #include "state_walker.h"
+#include "key_record.h"
 
 struct ColoredTriangleSet;
 
@@ -209,13 +210,21 @@ void SilenceVolumeChannel2(void);
 void RequestStagedBank(KeyRecord* self);
 void PlayStagedBank(void* self);
 void StartWorldSoundEntries(World* self);
+#ifdef VERSION_EU
+extern char g_emptyText[];
+void ReadBufferedWideString(BufferedStream* self, void** out);
+#endif
 
 f32 g_pushVelocity[4] = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
 f32 g_pushSpinScale = 0.00200000009f;
 f32 g_pathFollowerGripMinSpeed = 800.0f;
 f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
-// One word: PAL puts a word of its own just before it and the next vector's alignment after it.
+#ifdef VERSION_EU
+// PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
+s32* g_textTableEntries = 0;
+#endif
+// One word: PAL puts g_textTableEntries just before it and the next vector's alignment after it.
 s32 g_coneVolumeMask = 1;
 Vec4 g_coneVolumeColor = { 0.0f, 255.0f, 255.0f, 0.0f };
 f32 g_coneVolumeFirstAngle = 0;
@@ -228,6 +237,10 @@ f32 g_coneVolumePosition[4] = { 100.0f, -150.0f, 500.0f, 0.0f };
 f32 g_coneVolumeMode1Range[2] = { 500.0f, 2500.0f };
 f32 g_coneVolumeMode2Range[2] = { 500.0f, 2500.0f };
 f32 g_coneVolumeMode3Range[2] = { 500.0f, 2500.0f };
+#ifdef VERSION_EU
+// PAL only: the record GetLoadedKeyRecord returns for an id past the loaded ones.
+KeyRecord g_emptyKeyRecord = { 0 };
+#endif
 Vec4 g_clipVolumePlanes[6] = {
     { 1.0f, 0.0f, 0.0f, 1.0f }, { -1.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f, 1.0f },
     { 0.0f, -1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f }
@@ -235,10 +248,18 @@ Vec4 g_clipVolumePlanes[6] = {
 World* g_currentWorld = 0;
 u32 g_scriptStreamExtras = 0;
 u8* g_bufferedBlockData = 0;
+#ifdef VERSION_EU
+// PAL only: the text table's entries (LoadTextTable sets it, GetTextTableEntry bounds by it).
+s32 g_textTableCount = 0;
+#endif
 s32 g_bufferedBlockLoad = 0;
 s32 g_bufferedBlockSize = 0;
 s32 g_bufferedBlockKey = 0;
 s32 g_bufferedBlockStart = 0;
+#ifdef VERSION_EU
+// PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
+const char* g_loadedKeyRecords[14] = { 0 };
+#endif
 
 // The key the race's walker heads for, or the one it stands at when it heads for none.
 static inline s32 GetRaceWalkerKey(StateWalker* walker)
@@ -1650,6 +1671,28 @@ void SkipBufferedBlocks(BufferedStream* self)
     }
 }
 
+#ifdef VERSION_EU
+// PAL only: reads the text table (LoadWorld, after SkipBufferedBlocks): a count from the stream, a
+// word per entry allocated, and each entry read as a wide string (ReadBufferedWideString).
+void LoadTextTable(void* stream)
+{
+    g_textTableCount = ReadBufferedU16((BufferedStream*)stream);
+    g_textTableEntries = (s32*)AllocateFrontMemory(g_textTableCount * 4);
+    for (s32 i = 0; i < g_textTableCount; i++) {
+        ReadBufferedWideString((BufferedStream*)stream, (void**)&g_textTableEntries[i]);
+    }
+}
+
+// PAL only: returns entry i of the text table when i is in range, otherwise PAL's empty string.
+const char* GetTextTableEntry(s32 i)
+{
+    if (i >= 0 && i < g_textTableCount) {
+        return (const char*)g_textTableEntries[i];
+    }
+    return g_emptyText;
+}
+#endif
+
 // While a world loads (LoadWorld), fills the pool of spare pickups that breakables and guards drop
 // (ScatterPickups): 0x23 copies of the world's first pooled coin and 5 of its first pooled lucky
 // charm, each set up and started hidden.
@@ -1685,7 +1728,8 @@ void FillPickupDropPool(World* self)
 //  2. creates the camera (type 0x6D) and the pools of 10 (type 0x1E) and 0x28 (type 0x4D) helper
 //     records, taking each out of its parent's list (slot 3);
 //  3. reads the script entry table, the property records, the optional commentary record, the
-//     credits text, the optional staged bank, the screen resources and the placed objects;
+//     credits text, the optional staged bank, the screen resources and the placed objects (PAL
+//     also reads its text table after the skipped block and 14 key records after the staged bank);
 //  4. loads the sound bank if the id is >= 0, silences volume channel 2 when the world has it off,
 //     requests the staged bank and sends the resident images;
 //  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
@@ -1710,6 +1754,9 @@ void LoadWorld(World* self, BufferedStream* stream)
     g_scriptStreamExtras = ReadBufferedU8(stream);
     self->soundBank = ReadBufferedS16(stream);
     SkipBufferedBlocks(stream);
+#ifdef VERSION_EU
+    LoadTextTable(stream);
+#endif
     // 2. The camera and the pooled helper records
     g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, 0, 4, -1);
     for (i = 0; i < 10; i++) {
@@ -1726,6 +1773,11 @@ void LoadWorld(World* self, BufferedStream* stream)
     ReadOptionalBufferedBlock(stream, (u8**)&self->commentaryRecord);
     ReadBufferedString(stream, (u8**)&self->creditsText);
     ReadOptionalBufferedBlock(stream, (u8**)&self->stagedBank);
+#ifdef VERSION_EU
+    for (s32 k = 0; k < 14; k++) {
+        ReadOptionalBufferedBlock(stream, (u8**)&g_loadedKeyRecords[k]);
+    }
+#endif
     LoadScreenResources(stream);
     ReadSlotObjects(self, 0, stream);
     ReadBufferedBlockBody(stream);
@@ -1785,6 +1837,18 @@ void LoadWorld(World* self, BufferedStream* stream)
     PlayStagedBank(self->stagedBank);
     StartWorldSoundEntries(self);
 }
+
+#ifdef VERSION_EU
+// PAL only: returns loaded key record i (one of the 14 LoadWorld reads) for i below 14, else an
+// empty record.
+const char* GetLoadedKeyRecord(u32 i)
+{
+    if (i < 0xE) {
+        return g_loadedKeyRecords[i];
+    }
+    return (const char*)&g_emptyKeyRecord;
+}
+#endif
 
 // Clips a segment (two homogeneous points) against the six planes of the clip volume, moving an
 // end that is outside onto the plane (DrawProjectedLine, before the projection). Returns 0 when

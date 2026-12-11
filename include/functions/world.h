@@ -127,4 +127,10 @@ void DisallowWorldVaultRewardBit(World* self, s32 bit);
 void GetSavedLuckyCharms(void* unused, s32* out);
 void GetSavedLives(void* unused, s32* out);
 
+#ifdef VERSION_EU
+void LoadTextTable(void* stream);
+const char* GetTextTableEntry(s32 i);
+const char* GetLoadedKeyRecord(u32 i);
+#endif
+
 #endif
