@@ -39,7 +39,7 @@ extern "C" f32 Cosine(f32 x);
 
 float g_markerRingTintCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
 float g_markerRingPulseCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
-float g_requestFinishMinSpeedZ = 650.0f;
+float g_hitRecoverHopSpeed = 650.0f;
 float g_groundProbeTopOffset = 100.0f;
 float g_groundProbeBottomOffset = -100.0f;
 float g_groundProbeLift = 50.0f;
@@ -153,7 +153,7 @@ void RecoverPlayerFromHit(Player* self)
         fn(self->lastHit.context, self);
     } else {
         Vec4 v = self->velocity;
-        v.z = g_requestFinishMinSpeedZ >? v.z;
+        v.z = g_hitRecoverHopSpeed >? v.z;
         const PlacedObjectDescriptor* d = self->desc02();
         d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);

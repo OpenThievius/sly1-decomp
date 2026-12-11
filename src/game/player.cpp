@@ -1891,8 +1891,10 @@ void UpdatePlayerSpin(Player* self)
     }
 }
 
-// The contacts PinPlayerToPath makes to hold Sly on his path.
-#define CONTACT_KIND_PATH_PIN 0xB
+// The contact kind that holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED): the pins that
+// hold Sly to a climbable (player_path.cpp) and the held axes of AddPlayerObjectContacts
+// (player_link.cpp); hanging from a ledge, PrunePlayerContacts keeps such contacts.
+#define CONTACT_KIND_TWO_SIDED 0xB
 
 // Filters Sly's contact list after collision: contacts with the held object go back to the pool
 // unless the other side is a pooled object, and contacts with the decoy that isGroundContact accepts
@@ -1953,7 +1955,7 @@ void PrunePlayerContacts(Player* self)
                 if (contact) {
                     do {
                         s32 side = (self != contact->end[0].body);
-                        if (contact->kind == CONTACT_KIND_PATH_PIN) {
+                        if (contact->kind == CONTACT_KIND_TWO_SIDED) {
                             slot = &contact->next;
                         } else {
                             if ((void*)contact->end[1 - side].body == self->ledgeCollider->root) {

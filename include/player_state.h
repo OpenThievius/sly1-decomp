@@ -124,10 +124,6 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
 };
 
-// What the player's cane is doing (Player::caneMode), changed by SetPlayerCaneMode. An attack's
-// side, A or B, is where the cane's point is in the player's frame (y below 0 or not) [inference:
-// which way the swing goes]; the moving attacks are layered over running or a rail, the standing
-// ones take the whole body.
 // Entries of the player's state graph (Player::stateGraph) the code moves its walker to.
 enum PlayerWalkerEntry {
     PLAYER_WALKER_ENTRY_STAND = 0x146,              // standing still; a standing attack or recoil returns here
@@ -140,6 +136,10 @@ enum PlayerWalkerEntry {
     PLAYER_WALKER_ENTRY_STANDING_ATTACK = 0x14F,    // PLAYER_CANE_MODE_ATTACK_A/B_STANDING, when the graph has it
 };
 
+// What the player's cane is doing (Player::caneMode), changed by SetPlayerCaneMode. An attack's
+// side, A or B, is where the midpoint of the cane's tip and arm B is in the player's frame (y below
+// 0 or not) [inference: which way the swing goes]; the moving attacks are layered over running or
+// a rail, the standing ones take the whole body.
 enum PlayerCaneMode {
     PLAYER_CANE_MODE_NONE = -1,
     PLAYER_CANE_MODE_REACH = 0,             // reaching for a hook or a climbable (PLAYER_CONTEXT_MODE_REACH, the leaps to them)

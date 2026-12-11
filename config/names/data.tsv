@@ -1678,7 +1678,7 @@ D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSo
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
 D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
 D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring color toward 0x800000A0
-D_00275160	g_requestFinishMinSpeedZ	RecoverPlayerFromHit raises the z of the copy of the player's velocity to at least this 650.0 before handing it to the descriptor's setVelocity (>? operator)
+D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit
 D_00275164	g_groundProbeTopOffset	ProbeColliderBelowPoint adds this 100.0 to z of the probe's upper end
 D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to z of the probe's lower end, CollectTreeNodeSpans then looks for the surface between the two
 D_0027516C	g_groundProbeLift	50.0 added to the player's z before probing the ground object (NotifyPlayerGroundObject) and as the start of the contact ramp on the attached set (case 0x27/0x2F of the contact handler)

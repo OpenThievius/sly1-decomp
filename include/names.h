@@ -1687,7 +1687,7 @@
 #define g_ringSeventeenPoints                             D_002750A8
 #define g_markerRingTintCurve                             D_00275140
 #define g_markerRingPulseCurve                            D_00275150
-#define g_requestFinishMinSpeedZ                          D_00275160
+#define g_hitRecoverHopSpeed                              D_00275160
 #define g_groundProbeTopOffset                            D_00275164
 #define g_groundProbeBottomOffset                         D_00275168
 #define g_groundProbeLift                                 D_0027516C
