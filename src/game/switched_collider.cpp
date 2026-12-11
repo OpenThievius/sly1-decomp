@@ -108,6 +108,10 @@ static SwitchedColliderData g_defaultSwitchedColliderData = { { {
     { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { { 0, 0, 0, 0 } }, 0, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, *(Quad16*)&g_zeroVector, { 0.0f, 0.0f, 0.0f }
 } } };
+// The spawn block of the Lucky Charm a hit costs when the collider has no charm-loss object
+// (FinishSwitchedCollider): one spinning effect (g_switchedEffectParams, kind 24) at a speed of 1000
+// to 1200 on a ring of one direction at angle 0 about the z axis, with jitter 0.5, accelerated by
+// (0, 0, -1750) a second and dragged by -0.5, living 2 s and fading out (opacity 1 - t).
 EffectSpawnData g_switchedEffectBlock = {
     { 1000.0f, 1200.0f, 1.0f }, { 0.0f, 0.0f, -1750.0f }, { -0.5f, 0.0f, 0.0f }, *(Quad16*)&g_unitZVector, 0, 0.0f, 0.0f, 1,
     { 0.5f, 2.0f, 0.0f }, { { 0, 0, 0, 0 } }, { 1.0f, -1.0f, 0.0f }

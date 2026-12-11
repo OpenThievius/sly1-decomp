@@ -117,12 +117,6 @@ include/screen_fade.h:ScreenFade.f00	no reader	only asm-named callers; no C read
 include/sound_record.h:SoundRecord.p00	no reader	a pointer view of soundId, not accessed by name
 include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ or include/
 include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
-include/switched_collider.h:EffectSpawnData.q60	role not shown	set only by the two brace initializers and copied with the block
-include/switched_collider.h:EffectSpawnData.v00	role not shown	set only by the two brace initializers and copied with the block
-include/switched_collider.h:EffectSpawnData.v10	role not shown	set only by the two brace initializers and copied with the block
-include/switched_collider.h:EffectSpawnData.v20	role not shown	set only by the two brace initializers and copied with the block
-include/switched_collider.h:EffectSpawnData.v50	role not shown	set only by the two brace initializers and copied with the block
-include/switched_collider.h:EffectSpawnData.v70	role not shown	set only by the two brace initializers and copied with the block
 include/switched_collider.h:Player.f23DC	no reader	only set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState)
 include/switched_collider.h:Player.f249C	no reader	only set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState)
 include/switched_collider.h:TurningCollider.f698	role not shown	read in a few places, none shows what it holds

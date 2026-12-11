@@ -90,32 +90,36 @@ struct ListedCollisionPart; // class 0x3A (listed_collision_part.h)
 struct Vault;            // class 0x17, below
 struct Turret; // below
 
-// A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block), and the type the
-// block at 0x580 of class 0x05 (SwitchedColliderData) is built and copied whole as: class 0x17's
-// slot 72 copies it as one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives
-// when no collider is active, is built through it. Its members are known only from the file's
-// two brace initializers (switched_collider.cpp): the vectors at 0x00
-// and 0x70 are Quadratic16s (include/shapes.h: retail's initializer has the CLOBBER of a union
-// member before each one's first float); those at 0x20 and 0x50 have a first float too and no
-// CLOBBER, so they are plain. The spin mode at 0x40 is zero in both; SpawnSurfaceContactEffects
-// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its initializer has a CLOBBER
-// before them: one of the two is a union's member (either gives retail's code; 0x44 is kept).
+// A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block): the placement and
+// motion block of a spawn record (EffectSpawnerRecord +0xA0..+0x120, effect_spawner.cpp's
+// SpawnPlacement and LookSource read it there), and the type the block at 0x580 of class 0x05
+// (SwitchedColliderData) is built and copied whole as: class 0x17's slot 72 copies it as one
+// record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when no
+// collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
+// (include/shapes.h: retail's initializer has the CLOBBER of a union member before each one's
+// first float); those at 0x20 and 0x50 have a first float too and no CLOBBER, so they are plain.
+// SpawnSurfaceContactEffects (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its
+// initializer has a CLOBBER before them: one of the two is a union's member (either gives
+// retail's code; 0x44 is kept).
 struct EffectSpawnData {
-    Quadratic16 v00;        // 0x00
-    Vec4 v10;               // 0x10
-    Vec4 v20;               // 0x20
-    Quad16 spinAxis;        // 0x30: the axis an effect spun by its record turns about, normalized into
-                            // its spin block (FillLookDirectionBlock, EffectSpinRecord::axis)
-    s32 spinMode;           // 0x40: 1 turns the axis by the target's frame (EffectSpinRecord::mode)
+    Quadratic16 speed;      // 0x00: x and y the range of each spawn's speed, z the flatten of its velocity's z
+                            // (SpawnPlacement::speed, flatten)
+    Vec4 acceleration;      // 0x10: added to each spawn's velocity per second (VelocityStep)
+    Vec4 dragAndSwirl;      // 0x20: x the drag (the velocity's change per second as a share of it), y the
+                            // swirl rate in radians a second (VelocityStep)
+    Quad16 swirlAxis;       // 0x30: the axis the swirl turns the velocity about, normalized into the
+                            // velocity step (FillVelocityStep, VelocityStep::swirlAxis)
+    s32 swirlMode;          // 0x40: 1 takes the axis in the target's frame (VelocityStep::swirlMode)
     union {
         f32 ringAngleMin;   // 0x44: the span of angles the rings of directions are spread over, from the spawn axis (InitSpawnRing, the record's +0xE4)
         u32 ringAngleMinBits;
     };
     f32 ringAngleMax;       // 0x48
     s32 ringSize;           // 0x4C: directions per ring; 0 puts every point in one ring (InitSpawnRing, the record's +0xEC)
-    Vec4 v50;               // 0x50
-    Quad16 q60;             // 0x60: a vector copied whole (the zero vector in g_defaultSwitchedColliderData)
-    Quadratic16 v70;        // 0x70
+    Vec4 jitterLifeAndTravel; // 0x50: x the ring jitter, y each spawn's life in seconds, z and w the range of the
+                            // time it is moved along its velocity before it starts (SpawnPlacement)
+    Quad16 age;             // 0x60: x and y the range of how long before now each spawn started (SpawnPlacement::age)
+    Quadratic16 opacityCurve; // 0x70: the opacity over the fraction of life (EffectSpawnerRecord::effectAlphaCurve)
 };
 typedef char check_Blk05[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
 
