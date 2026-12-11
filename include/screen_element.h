@@ -310,7 +310,7 @@ struct PointerTextCaption : ScreenElement {
 struct CopiedTextCaption : ScreenElement {
     s32 pending;                // 0x260
 #ifdef VERSION_EU
-    u16 pendingText[0x200];     // PAL 0x574: 16-bit, as the base's text (announce at 0x974: PalCopiedTextCaption, func_001F4AE0's PAL definition)
+    u16 pendingText[0x200];     // PAL 0x574: 16-bit, as the base's text (announce at 0x974: func_001F4AE0's PAL definition)
 #else
     char pendingText[0x200];    // 0x264
 #endif

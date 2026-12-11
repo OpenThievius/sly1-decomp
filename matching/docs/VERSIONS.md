@@ -68,12 +68,18 @@ the difference:
 4. **A whole function.** Where the two differ throughout (other locals, other calls every few
    lines): `#ifdef VERSION_EU`, PAL's definition, `#else`, US's, `#endif`. The comment saying what
    the function does stays above the conditional; PAL's comment, saying what differs, and the
-   helpers only PAL's text uses go inside its branch, before it. The declarations of functions
-   PAL's code calls that only PAL has go in one `VERSION_EU` block after the file's includes, once
-   each: a function only PAL has is declared in its own file's header under `#ifdef VERSION_EU`
-   (`tools/headers.py`) once that file defines it in the shared form, and until then (its
-   definition still a file of `src/eu/`) by its callers, in that block. This is the one exception
-   to "a file declares no other file's functions" (AGENTS.md).
+   helpers only PAL's text uses go inside its branch, before it. PAL's text keeps its statements;
+   a cast that the folded types make a cast to the expression's own type
+   (`((PauseMenu*)&g_pauseMenuElement)->page`, `(CopiedTextCaption*)&g_copiedTextCaption`) is
+   dropped as the text moves. The declarations of functions PAL's code calls that only PAL has go
+   in one `VERSION_EU` block after the file's includes, once each: a function only PAL has is
+   declared in its own file's header under `#ifdef VERSION_EU` (`tools/headers.py`) once that file
+   defines it in the shared form, and until then (its definition still a file of `src/eu/`) by its
+   callers, in that block. This is the one exception to "a file declares no other file's
+   functions" (AGENTS.md), and such a declaration must agree with the definition, return and
+   parameter types alike (a call passes what the definition takes, with a cast where PAL's code
+   holds the value in another type); when the defining file moves to the shared form, its callers
+   drop their own declaration and include its header.
 5. **One version only.** A function or global only PAL has (`func_eu_X`, `D_eu_X`) is written
    under `#ifdef VERSION_EU` where PAL has it among the file's code, one only US has under
    `#ifndef VERSION_EU`. Where PAL's code still calls a function it lacks by its US name (the
@@ -275,9 +281,9 @@ US's bytes against PAL's, like the C's own bytes. No file includes any today.
 Code and data only PAL has are named `func_eu_XXXXXXXX` and `D_eu_XXXXXXXX`, and reach that PAL
 address alone (`matching/tools/check.py`); a `D_eu_` global with a role has a readable name in
 `config/names/data.tsv` (docs/NAMING.md; `D_eu_00263710` is `g_languageIndex`). A datum both
-versions have is written under its US name in PAL's code too, where its type lays it out per
-version (`g_binocucomScreen.state`), or, in the older form, as a field of a PAL view of a US object
-(`((PalCopiedTextCaption*)&g_copiedTextCaption)->announce`). Where the tools cannot pair its PAL address with the US one (no paired
+versions have is written under its US name in PAL's code too, its type laying it out per version
+(`g_binocucomScreen.state`, `g_copiedTextCaption.announce`). Where the tools cannot pair its PAL
+address with the US one (no paired
 code names both, or it moved against the pairs around it), `matching/config/eu/data_map.tsv` pairs it by
 hand: the US address name, the PAL address and the evidence that the two are one datum (the same
 bytes, read by the same code). `matching/tools/check.py` adds those pairs to the ones the code gives and

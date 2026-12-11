@@ -253,7 +253,9 @@ for it, and only where every PAL reader already builds PAL's value; anyone else 
 own file), then a few whole statements of a body, then a whole definition
 (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`); what only one version has goes under
 `#ifdef` or `#ifndef VERSION_EU` where that version has it, and a run PAL orders differently is
-written in each version's order. A conditional tests the macro alone, with an optional `#else`
+written in each version's order. A declaration of a function only PAL has agrees with its
+definition, and a cast the folded types make a same-type cast is dropped as PAL's text moves. A
+conditional tests the macro alone, with an optional `#else`
 (`tools/version_units.py` refuses `#elif` and compound tests). Moving PAL's text into the shared
 file is the only restructuring allowed: a body is shared only where the US text, with the types
 and constants per version, is EXACT in PAL (`matching/tools/check.py FILE FUNC --version eu`), and
