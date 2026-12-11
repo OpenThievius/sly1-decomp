@@ -382,7 +382,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, R
     double columnArg = ConvertFloatToDouble(columnWeight);
     if (FillOuterProductTable(sizeof(PlayerBlendItem), SIX_BLEND_ROWS, SIX_BLEND_COLUMNS, (char*)items, middleRowArg, lastRowArg, columnArg)) {
         SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-        SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->pairs, &self->headingVelocity);
+        SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->ranges, &self->headingVelocity);
     }
 }
 
@@ -408,7 +408,7 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
     items[3].weight = 0.0f;
     items[5].weight = 0.0f;
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-    SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->pairs, (Vec4*)&self->headingVelocity);
+    SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->ranges, (Vec4*)&self->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's

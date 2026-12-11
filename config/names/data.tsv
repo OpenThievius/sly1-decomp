@@ -122,7 +122,7 @@ D_00219728	g_scaleCurveKind1Methods	method table func_001210F0 stores for scale 
 D_00219738	g_animationClass	class descriptor of Animation (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Animation methods and its parent chain is read from the descriptor)
 D_002197B8	g_animationPlayerMethods	table NewAnimationPlayer stores at +0 of each animation player record
 D_002197C0	g_trackPoseSourceMethods	pose-source table built from CopyTrackPoseSource, GetTrackPosition/Rotation/Value/ScaleMatrix
-D_002197E8	g_skipAnimationPlayerClass	class descriptor of SkipAnimationPlayer (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SkipAnimationPlayer methods and its parent chain is read from the descriptor)
+D_002197E8	g_skipAnimationPlayerClass	class descriptor of class 0x84, the blend animation (RuntimeAnimation, 0xD0 bytes): BuildCombinedBlendAnimation creates its objects with CreateTypedRecord(CLASS_SKIP_ANIMATION_PLAYER), and its own slots 9, 10 and 16 are the empty SkipAnimationPlayerCopy, SkipAnimationPlayerLoad and SkipAnimationPlayerStart (matching/config/us/classes.tsv)
 D_00219868	g_stateGraphClass	class descriptor of StateGraph (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StateGraph methods and its parent chain is read from the descriptor)
 D_002198E8	g_stateWalkerMethods	table CreateStateWalker stores at +0 of each state walker handle
 D_002198F0	g_drawForwardingColliderClass	class descriptor of DrawForwardingCollider, class 0x35 (include/draw_forwarding_collider.h): its only own method, slot 37 ForwardColliderDraw, forwards the draw to DrawCollider; global_tables.cpp lists it at class id 0x35
@@ -1318,9 +1318,9 @@ D_0026AB90	g_objectGathererLoadLinks	the ObjectLink table LoadObjectGatherer ins
 D_0026ABA0	g_objectGathererStartLinks	the ObjectLink table StartObjectGatherer installs
 D_0026ABB0	g_gathererTurnRamp	ramp profile (12, 0, 0.12, 0) StepObjectGatherer passes to TurnColliderTowardRotation
 D_0026ABC0	g_gathererApproachCurve	quadratic curve (500, 1, 0) UpdateObjectGatherer evaluates at the horizontal distance to the candidate (when it is under 500) and limits the speed f618 to it with the <? operator
-D_0026ABD0	g_aimBlendGridMarkers	the two marker ids StartAimBlendGrid passes ComputeWrappedDeltas to line up the aim blend grid's slot clips
-D_0026ABD8	g_aimBlendGridPairCounts	the time-pair count per key sequence StartAimBlendGrid passes BuildCombinedBlendAnimation (pairCounts)
-D_0026ABE0	g_aimBlendGridPairOffsets	the offset of the time pairs in each blend slot StartAimBlendGrid passes BuildCombinedBlendAnimation (pairOffsets)
+D_0026ABD0	g_aimBlendGridMarkers	the two marker ids (0x130, 0x132) StartAimBlendGrid passes ComputeWrappedDeltas to line up the aim blend grid's slot clips
+D_0026ABD8	g_aimBlendGridPairCounts	the key-range count per key sequence StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeCounts)
+D_0026ABE0	g_aimBlendGridPairOffsets	the offset of the key ranges in each blend slot StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeOffsets)
 D_0026ABF0	g_projectionScale	DrawProjectedLine multiplies the projected x by it; func_0019D860 also passes it as the scale quad of a request
 D_0026AC00	g_projectionOffset	DrawProjectedLine adds its x after scaling by g_projectionScale; func_0019D860 passes it with it
 D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of D_005E4700; QueueDeferredRequest stores a request there and advances it, RunWorldFrameLists resets it to the array's start, SubmitDeferredRequests clears it
@@ -1659,10 +1659,10 @@ D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to Appr
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
 D_00274F90	g_decoyLinkIds	the zero-ended id list StartDecoy resolves its links from
-D_00274FA0	g_playerBlendDeltaIdsA	id pair given to ComputeWrappedDeltas for the 0x30 field of the six blend items (player_request.cpp 99)
-D_00274FA8	g_playerBlendDeltaIdsB	id pair given to ComputeWrappedDeltas for the 0x40 field of the six blend items (100)
-D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's pairCounts to BuildCombinedBlendAnimation
-D_00274FB8	g_sixBlendKeyOffsets	the offsets in a blend item of each sequence's key times ({0x30, 0x40}: timeAtFirstKey, timeAtSecondKey), CreateSixEntryBlend's pairOffsets to BuildCombinedBlendAnimation
+D_00274FA0	g_playerBlendDeltaIdsA	the marker id pair given to ComputeWrappedDeltas for the key ranges at 0x30 of the six blend items (player_request.cpp)
+D_00274FA8	g_playerBlendDeltaIdsB	the marker id pair given to ComputeWrappedDeltas for the key ranges at 0x40 of the six blend items
+D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's rangeCounts to BuildCombinedBlendAnimation
+D_00274FB8	g_sixBlendKeyOffsets	the offsets in a blend item of each sequence's key ranges ({0x30, 0x40}: timeAtFirstKey, timeAtSecondKey), CreateSixEntryBlend's rangeOffsets to BuildCombinedBlendAnimation
 D_00274FC0	g_playerRingAnchors	the player's ring anchors (object id, reach, object): ResolvePlayerTableObjects copies seven to the front heap and finds each object
 D_00275020	g_hurtHoldVelocityGain	(0, 10, 0.01): the velocity gain StepPlayerHurt passes to SteerColliderTowardPosition in PLAYER_SUBSTATE_HURT_SHOCKED, HURT_BURNED, PIT_SURVIVE and DEATH_PIT, easing Sly to rest while gravity is canceled
 D_00275030	g_knockbackTurnAwayRamp	the ramp with which UpdatePlayerHurt turns the heading in PLAYER_SUBSTATE_KNOCKED_BACK to face away from the velocity (ApproachAngleWithRamp)

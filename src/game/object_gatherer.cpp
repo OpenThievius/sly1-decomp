@@ -2016,7 +2016,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         blendSlot->object = slotObject;
         if (slotObject != 0) slotObject->vtbl[7](slotObject);
     }
-    ComputeWrappedDeltas(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, timePairs), 2, g_aimBlendGridMarkers);
+    ComputeWrappedDeltas(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
     BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridPairOffsets, g_aimBlendGridPairCounts, (RuntimeAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* flaggedObject = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
@@ -2028,16 +2028,16 @@ void StartAimBlendGrid(AimBlendGrid* self)
     f32* weight = weights;
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
     SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
-    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, self->sampledObject, self->rootObject, 1,
+    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
                   (Vec4*)&self->blendPoint, 0, 0, 0);
-    self->sampleTime = self->blendAnimation->sequences->pairs[1].a;
+    self->sampleTime = self->blendAnimation->sequences->ranges[1].start;
     if (self->hasSecondVector != 0) {
         ComputeGridBlendWeights(self, weights, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
         slot = self->slots;
         weight = weights;
         for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
         SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
-        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->pairs[1].a, 0.0f, self->sampledObject, self->rootObject, 1,
+        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
                       (Vec4*)&self->originPoint, 0, 0, 0);
     } else {
         self->originPoint = self->blendPoint;

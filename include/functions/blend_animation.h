@@ -12,9 +12,9 @@ struct Collider;
 struct RuntimeAnimation;
 
 void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void* listB);
-void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* pairOffsets, s32* pairCounts, RuntimeAnimation** out);
-void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 markerCount, s32* markers);
-void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, s32 pairCount, BlendTimeScale* pairs, void* out);
+void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, RuntimeAnimation** out);
+void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 rangeOffset, s32 markerCount, s32* markers);
+void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendTimeScale* ranges, void* out);
 s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendTimeScale* ranges, f32* out);
 void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void* items);
 void SetBlendEntryRecordFlag(Animation* blend, void* object);

@@ -490,10 +490,10 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         CyclicRanges* ranges;
         mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartA))->mover;
         ranges = mover->ranges;
-        s32 footAInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, ranges->pairs, 0) == 0;
+        s32 footAInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, 0) == 0;
         mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartB))->mover;
         ranges = mover->ranges;
-        s32 footBInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->count, ranges->pairs, 0) == 0;
+        s32 footBInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, 0) == 0;
         if (footAInRange && self->footAInFirstRange == 0) {
             PlayMuggshotFootfall();
         }

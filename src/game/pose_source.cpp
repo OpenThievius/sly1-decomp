@@ -1131,8 +1131,8 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
     if (!sequence) {
         phase = time / blend->length;
     } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
-        phase = rangeTime / sequence->pairs[rangeIndex].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
+        phase = rangeTime / sequence->ranges[rangeIndex].length;
     }
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
@@ -1159,13 +1159,13 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
                 targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                // The entry's (start, length) pairs follow it at sequence->stride, one per range.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
-                targetSpeed = range->b;
-                targetTime = range->a + phase * targetSpeed;
+                // The entry's (start, length) ranges follow it at sequence->rangeOffset, one per range.
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                targetSpeed = range->length;
+                targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
+                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, positionOut, outVelocity ? &velocity : 0);
             if (outPosition) {
@@ -1235,8 +1235,8 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
     if (!sequence) {
         phase = time / blend->length;
     } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
-        phase = rangeTime / sequence->pairs[rangeIndex].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
+        phase = rangeTime / sequence->ranges[rangeIndex].length;
     }
     f32 totalWeight = 0.0f;
     // Add each weighted curve at its own time: Euler angles summed, or rotations composed with
@@ -1258,12 +1258,12 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
                 targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
-                targetSpeed = range->b;
-                targetTime = range->a + phase * targetSpeed;
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                targetSpeed = range->length;
+                targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
+                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
             }
             target->vt->get(target, owner, flags, outRotation ? &angles : 0, outSpin ? &rate : 0, targetTime, targetSpeed * scale);
             if (outSpin)
@@ -1345,8 +1345,8 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
     if (!sequence) {
         phase = time / blend->length;
     } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
-        phase = rangeTime / sequence->pairs[rangeIndex].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
+        phase = rangeTime / sequence->ranges[rangeIndex].length;
     }
     // Blend each weighted curve's angle into the running mean by its share of the weight.
     for (s32 i = 0; i < blend->itemCount; i++) {
@@ -1366,13 +1366,13 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
                 targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                // This record's (start time, speed) pair for the current range of the cycle.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
-                targetSpeed = range->b;
-                targetTime = range->a + phase * targetSpeed;
+                // This record's (start, length) range for the current range of the cycle.
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                targetSpeed = range->length;
+                targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
+                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             if (totalWeight == 0.0f) {
@@ -1426,8 +1426,8 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
     if (!sequence) {
         phase = time / blend->length;
     } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->count, sequence->pairs, &rangeTime);
-        phase = rangeTime / sequence->pairs[rangeIndex].b;
+        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
+        phase = rangeTime / sequence->ranges[rangeIndex].length;
     }
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
@@ -1445,13 +1445,13 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
                 targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                // This record's (start time, speed) pair for the current range of the cycle.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->stride))[rangeIndex];
-                targetSpeed = range->b;
-                targetTime = range->a + phase * targetSpeed;
+                // This record's (start, length) range for the current range of the cycle.
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                targetSpeed = range->length;
+                targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->pairs[rangeIndex].b;
+                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             valueSum += entry->weight * value;

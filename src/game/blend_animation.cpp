@@ -54,7 +54,7 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
 
 // Builds one blend animation (a record of class CLASS_SKIP_ANIMATION_PLAYER, the combined blend)
 // from count items a stride apart, each holding a weight and a clip: it makes the key sequences
-// (sequenceCount of them, each with pairCounts[i] key ranges found at pairOffsets[i] in each item)
+// (sequenceCount of them, each with rangeCounts[i] key ranges found at rangeOffsets[i] in each item)
 // and, for each object any clip has a track for, one combined track whose position, rotation,
 // chain-twist and morph curves are blend curves (kind 2 position and rotation curves, kind 3 and 4
 // scalar curves) with slot i holding item i's curve, so the blend is evaluated per object at play
@@ -62,7 +62,7 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
 // events (and its timed events when there are no key sequences). *out is null when no item has a
 // clip. Runs once when an object sets up its blended moves (the player's attacks, Clockwerk's
 // flight); the weights are then changed with SetBlendItemWeights.
-void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* pairOffsets, s32* pairCounts, RuntimeAnimation** out)
+void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, RuntimeAnimation** out)
 {
     s32 i;
     BlendItem* item;
@@ -88,9 +88,9 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     blend->sequences = (BlendSequence*)AllocateFrontMemory(sequenceCount * sizeof(BlendSequence));
     for (s32 seq = 0; seq < sequenceCount; seq++) {
         BlendSequence* sequence = &blend->sequences[seq];
-        sequence->stride = pairOffsets[seq];
-        sequence->count = pairCounts[seq];
-        sequence->pairs = (BlendTimeScale*)AllocateFrontMemory(sequence->count * sizeof(BlendTimeScale));
+        sequence->rangeOffset = rangeOffsets[seq];
+        sequence->rangeCount = rangeCounts[seq];
+        sequence->ranges = (BlendTimeScale*)AllocateFrontMemory(sequence->rangeCount * sizeof(BlendTimeScale));
     }
     // A scratch table of combined tracks, room for every source's tracks.
     s32 totalTracks = 0;
@@ -196,10 +196,10 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
 }
 
 // For each blend item that has a clip, reads the times of the markers in markers (markerCount of
-// them) into the item's time pairs at pairOffset and sets each pair's length to the time to the
+// them) into the item's key ranges at rangeOffset and sets each range's length to the time to the
 // next marker, wrapping round the end of the clip (adding its length) for the last one. Runs before
 // BuildCombinedBlendAnimation, so that the blend's key sequences line the clips up by marker.
-void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 markerCount, s32* markers)
+void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 rangeOffset, s32 markerCount, s32* markers)
 {
     s32 i;
     for (i = 0; i < count; i++) {
@@ -207,8 +207,8 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
         if (item->clip == 0) {
             continue;
         }
-        BlendTimeScale* pair = (BlendTimeScale*)((u8*)item + pairOffset);
-        BlendTimeScale* firstPair = pair;
+        BlendTimeScale* range = (BlendTimeScale*)((u8*)item + rangeOffset);
+        BlendTimeScale* firstRange = range;
         s32 remaining;
         // Each marker's time in the item's clip.
         if (markerCount > 0) {
@@ -216,36 +216,36 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
             remaining = markerCount;
             do {
                 remaining--;
-                pair->a = GetAnimationMarkerTime((Animation*)item->clip, *marker);
+                range->start = GetAnimationMarkerTime((Animation*)item->clip, *marker);
                 marker++;
-                pair++;
+                range++;
             } while (remaining != 0);
         }
-        // Each pair's length runs to the next marker's time, the last one's round the clip's end.
-        pair = firstPair;
-        BlendTimeScale* previous = pair + (markerCount - 1);
+        // Each range's length runs to the next marker's time, the last one's round the clip's end.
+        range = firstRange;
+        BlendTimeScale* previous = range + (markerCount - 1);
         if (markerCount > 0) {
             remaining = markerCount;
             do {
-                f32 gap = pair->a - previous->a;
-                previous->b = gap;
+                f32 gap = range->start - previous->start;
+                previous->length = gap;
                 if (gap < 0.0f) {
-                    previous->b = gap + item->clip->length;
+                    previous->length = gap + item->clip->length;
                 }
-                previous = pair;
+                previous = range;
                 remaining--;
-                pair++;
+                range++;
             } while (remaining != 0);
         }
     }
 }
 
-// Works out the timing of a blend from its items' weights. Without time pairs, *out gets the sum
-// of each weighted item's clip length. With pairCount pairs each pair's length is the weighted sum
+// Works out the timing of a blend from its items' weights. Without key ranges, *out gets the sum
+// of each weighted item's clip length. With rangeCount ranges each range's length is the weighted sum
 // of the items' lengths for it, and the starts are chained from a phase that is the weighted
 // average of the clips' own phases (each taken within half a cycle of the first); *out gets the
 // total. SetBlendItemWeights runs it for each key sequence when the weights change.
-void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, s32 pairCount, BlendTimeScale* pairs, void* out)
+void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendTimeScale* ranges, void* out)
 {
     f32* duration = (f32*)out;
     f32 total = 0.0f;
@@ -253,7 +253,7 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
     s32 keyIndex;
     BlendEntry* item;
 
-    if (pairCount == 0) {
+    if (rangeCount == 0) {
         if (duration == 0) {
             return;
         }
@@ -267,15 +267,15 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
         return;
     }
     // Each key's length: the items' lengths for it, by weight.
-    for (keyIndex = 0; keyIndex < pairCount; keyIndex++) {
-        pairs[keyIndex].b = 0.0f;
+    for (keyIndex = 0; keyIndex < rangeCount; keyIndex++) {
+        ranges[keyIndex].length = 0.0f;
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
             item = (BlendEntry*)((u8*)items + itemIndex * stride);
             if (item->clip != 0) {
-                pairs[keyIndex].b += ((BlendTimeScale*)((u8*)item + pairOffset))[keyIndex].b * item->weight;
+                ranges[keyIndex].length += ((BlendTimeScale*)((u8*)item + rangeOffset))[keyIndex].length * item->weight;
             }
         }
-        total += pairs[keyIndex].b;
+        total += ranges[keyIndex].length;
     }
     // The blend's phase (a fraction of a cycle): the weighted clips' phases at the first key
     // averaged, each taken within half a cycle of the first.
@@ -285,13 +285,13 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
     for (itemIndex = 0; itemIndex < count; itemIndex++) {
         item = (BlendEntry*)((u8*)items + itemIndex * stride);
         if (item->weight != 0.0f) {
-            BlendTimeScale* key = (BlendTimeScale*)((u8*)item + pairOffset);
+            BlendTimeScale* key = (BlendTimeScale*)((u8*)item + rangeOffset);
             if (isFirst) {
                 isFirst = 0;
-                phase = key->a / item->clip->length;
+                phase = key->start / item->clip->length;
                 firstPhase = phase;
             } else {
-                f32 phaseOffset = key->a / item->clip->length - firstPhase;
+                f32 phaseOffset = key->start / item->clip->length - firstPhase;
                 if (phaseOffset <= -0.5f) {
                     phaseOffset += 1.0f;
                 } else if (0.5f < phaseOffset) {
@@ -301,13 +301,13 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
             }
         }
     }
-    // The pairs' starts follow on from that phase, round the total.
-    pairs[0].a = WrapModulo(phase, 1.0f) * total;
-    for (keyIndex = 1; keyIndex < pairCount; keyIndex++) {
-        f32 start = pairs[keyIndex - 1].a + pairs[keyIndex - 1].b;
-        pairs[keyIndex].a = start;
+    // The ranges' starts follow on from that phase, round the total.
+    ranges[0].start = WrapModulo(phase, 1.0f) * total;
+    for (keyIndex = 1; keyIndex < rangeCount; keyIndex++) {
+        f32 start = ranges[keyIndex - 1].start + ranges[keyIndex - 1].length;
+        ranges[keyIndex].start = start;
         if (total <= start) {
-            pairs[keyIndex].a = start - total;
+            ranges[keyIndex].start = start - total;
         }
     }
     if (duration != 0) {
@@ -315,20 +315,20 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
     }
 }
 
-// Gives the index of the first range (start a, length b) that contains time on a cycle of the
+// Gives the index of the first range (start, length) that contains time on a cycle of the
 // given period (and through out the offset of time into it), or count when none does; ranges with
-// length 0 are skipped. The ranges are a blend's key pairs (a small tolerance lets a time at a
+// length 0 are skipped. The ranges are a blend's key ranges (a small tolerance lets a time at a
 // range's very end still fall in it).
 s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendTimeScale* ranges, f32* out)
 {
     s32 i;
     for (i = 0; i < count; ranges++, i++) {
-        if (ranges->b != 0.0f) {
-            f32 offset = time - ranges->a;
+        if (ranges->length != 0.0f) {
+            f32 offset = time - ranges->start;
             if (offset < 0.0f) {
                 offset += period;
             }
-            if (offset < ranges->b + 0.0001f) {
+            if (offset < ranges->length + 0.0001f) {
                 if (out != 0) {
                     *out = offset;
                 }
@@ -365,7 +365,7 @@ void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void
     } else {
         for (i = 0; i < count; i++) {
             sequence = &self->sequences[i];
-            ComputeBlendedDuration(stride, itemCount, items, sequence->stride, sequence->count, sequence->pairs, &self->length);
+            ComputeBlendedDuration(stride, itemCount, items, sequence->rangeOffset, sequence->rangeCount, sequence->ranges, &self->length);
         }
     }
     for (player = (AnimationPlayer*)self->players.head; player != 0; player = player->animNext) {

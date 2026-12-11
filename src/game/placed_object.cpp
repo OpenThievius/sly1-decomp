@@ -5056,14 +5056,16 @@ void MoveObjectAnimationTrackToEnd(Animation* self, BaseObject* owner)
     }
 }
 
-// Empty load method: an animation player is not read from a stream.
-void SkipAnimationPlayerLoad(AnimationPlayer* self, BufferedStream* stream) {}
+// Class 0x84's (the blend animation's) empty load method: a blend animation is made by
+// BuildCombinedBlendAnimation, never read from a stream.
+void SkipAnimationPlayerLoad(RuntimeAnimation* self, BufferedStream* stream) {}
 
-// Empty start method.
+// Class 0x84's empty start method: unlike an animation's (StartAnimation) it works out no assist
+// speed and starts no player.
 void SkipAnimationPlayerStart() {}
 
-// Empty copy method.
-void SkipAnimationPlayerCopy(AnimationPlayer* self, AnimationPlayer* src) {}
+// Class 0x84's empty copy method.
+void SkipAnimationPlayerCopy(RuntimeAnimation* self, RuntimeAnimation* src) {}
 
 // Takes a cleared animation player from the world's pool and sets its methods, the link offset of
 // its list (0x20) and its roots pointer.

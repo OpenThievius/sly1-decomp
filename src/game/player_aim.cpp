@@ -253,7 +253,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         anim = reach;
         sound = SOUND_CANE_REACH;
         speed = 0.0f;
-        start = reach->sequences->pairs[1].a;
+        start = reach->sequences->ranges[1].start;
         self->stateBits = 0;
         self->releasedHook = 0;
         self->releasedClimbable = 0;

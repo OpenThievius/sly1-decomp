@@ -31,12 +31,15 @@ struct AnimCurve {
 };
 
 // ---------------------------------------------------------------------------------------------
-// The weight curves: one float over time. CreateWeightCurve makes them, by kind 0..4.
+// The weight curves: one float over time. CreateWeightCurve makes them, by kind 0..4: Hermite keys,
+// Bezier keys, linear keys, and the two blends. They are a track's chain twist and morph weights,
+// and each axis of the axis kinds of the position, rotation and scale curves.
 
-// Slot 0 evaluates at `key` (the value and its slope, either may be 0), slot 1 reads the
-// curve from the stream (0 for the blends), slot 2 gives the key times (a count and a new
-// array, which may be 0). The floats come right after the owner: retail's callers set $f12
-// and $f13 before $a2 (EvaluateAxisCurves).
+// Slot 0 evaluates at `key`, a time in seconds of the clip (the value and its slope, either may be
+// 0; `scale` multiplies the slope, the player's speed, so it comes out per second of game time),
+// slot 1 reads the curve from the stream (0 for the blends), slot 2 gives the key times (a count
+// and a new array, which may be 0). The floats come right after the owner: retail's callers set
+// $f12 and $f13 before $a2 (EvaluateAxisCurves).
 typedef void (*WeightCurveEval)(WeightCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope);
 typedef void (*WeightCurveRead)(WeightCurve* self, BufferedStream* stream);
 typedef void (*WeightCurveTimes)(WeightCurve* self, s32* outCount, f32** outTimes);
@@ -118,14 +121,20 @@ struct BlendConfig {
     s32 itemCount;          // 0xB4: RuntimeAnimation::itemCount
     u8* items;              // 0xB8: RuntimeAnimation::itemWeights, a BlendEntry first in each
 };
+// A key range of a blend: a stretch of a cycle between two markers. In an item it is the clip's own
+// (ComputeWrappedDeltas: the time of one marker and the time to the next, round the clip's end for
+// the last); in a sequence it is the blend's (ComputeBlendedDuration: the items' lengths summed by
+// weight, the starts chained from the blend's weighted phase).
 struct BlendTimeScale {
-    f32 a;                  // 0x00
-    f32 b;                  // 0x04
+    f32 start;              // 0x00: seconds into the cycle
+    f32 length;             // 0x04: seconds; 0 skips the range (FindCyclicRangeIndex)
 };
+// A key sequence of a blend (RuntimeAnimation::sequences): the blend's own ranges, and where each
+// item keeps its ranges for the same markers.
 struct BlendSequence {
-    s32 stride;             // 0x00: the offset of a record's (start, scale) pairs
-    s32 count;              // 0x04
-    BlendTimeScale* pairs;  // 0x08
+    s32 rangeOffset;        // 0x00: the offset of an item's rangeCount ranges in its record
+    s32 rangeCount;         // 0x04
+    BlendTimeScale* ranges; // 0x08: the blend's ranges, rangeCount of them
 };
 
 // Kinds 3 and 4: a weighted mix of other weight curves, one for each item of the blend

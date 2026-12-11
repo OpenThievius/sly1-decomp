@@ -34,11 +34,12 @@ struct GridRecord { s32 id; f32 weights[24]; };
 // body (UpdateAgentGoal), and the rotation curve, whose flag at 0x18 SetBlendEntryRecordFlag sets.
 struct PoseSource;
 typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, void* out, s32 w);
-// The sequence a mover holds at 0x10 (UpdateMuggshotBossState): FindCyclicRangeIndex's pairs.
+// The sequence a mover holds at 0x10 (UpdateMuggshotBossState): a BlendSequence, the key ranges
+// FindCyclicRangeIndex searches.
 struct CyclicRanges {
     u8 pad00[0x04];
-    s32 count;              // 0x04
-    BlendTimeScale* pairs;  // 0x08
+    s32 rangeCount;         // 0x04
+    BlendTimeScale* ranges; // 0x08
 };
 struct PoseSource {
     PoseSourceFn* vtbl;
@@ -70,7 +71,7 @@ struct GridBlendSlot {
     SlotObject* object;         // 0x04: the object named by the id
     u8 pad8[4];
     s32 id;                 // 0x0C: the id read from the stream
-    u8 timePairs[0x10];     // 0x10: the slot clip's marker time pairs (ComputeWrappedDeltas)
+    u8 keyRanges[0x10];     // 0x10: the slot clip's two key ranges between its markers (ComputeWrappedDeltas)
 };
 
 struct AimBlendGrid : BaseObject {
