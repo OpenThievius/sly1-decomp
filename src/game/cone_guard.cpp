@@ -25,7 +25,7 @@
 #include "functions/cone_guard.h"
 #include "functions/flagged_object.h"
 #include "functions/heap.h"
-#include "functions/warp_menu.h"
+#include "functions/patrol_stop.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
 

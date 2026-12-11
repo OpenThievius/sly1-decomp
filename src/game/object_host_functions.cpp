@@ -79,7 +79,7 @@
 #include "functions/turning_collider.h"
 #include "functions/mz_ruby_boss.h"
 #include "functions/attached_set.h"
-#include "functions/warp_menu.h"
+#include "functions/patrol_stop.h"
 #include "functions/muggshot_boss.h"
 #include "functions/clockwerk_boss.h"
 #include "functions/zone_collider.h"

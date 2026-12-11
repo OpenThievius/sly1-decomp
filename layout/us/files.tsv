@@ -46,7 +46,8 @@ src/game/vector_math.cpp	001ED650	001EE318	-	-	-	-
 src/game/vif_writer.cpp	001EE318	001EE900	-	00275DD0	-	-
 src/game/value_list_object.cpp	001EE900	001EEC60	-	-	-	-
 src/game/attached_set.cpp	001EEC60	001EF838	-	-	-	-
-src/game/warp_menu.cpp	001EF838	001F2758	0024E7D0	00275E10	-	-
+src/game/patrol_stop.cpp	001EF838	001EFCE8	-	00275E10	-	-
+src/game/warp_menu.cpp	001EFCE8	001F2758	0024E7D0	00275F80	-	-
 src/game/oscillator.cpp	001F2758	001F59C4	0024E840	-	-	-
 src/game/screen_element.cpp	001AA268	001AECB0	0024CBD0	002743A0	-	-
 src/game/pooled_object.cpp	0014EE40	001504E0	00249FE0	00261CC8	-	-
