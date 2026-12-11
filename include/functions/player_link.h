@@ -7,17 +7,17 @@
 #include "common.h"
 
 struct BaseObject;
+struct BlendAnimation;
 struct Collider;
 struct LinkRow;
 struct LinkVector;
 struct Mat3;
 struct PlacedObject;
 struct Player;
-struct RuntimeAnimation;
 struct ThreeBlendRecord;
 struct Vec4;
 
-void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, RuntimeAnimation** out);
+void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, BlendAnimation** out);
 void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out);
 void SwingPlayerOnHook(Player* self);
 void TurnPlayerTowardHook(Player* self);

@@ -77,9 +77,9 @@ struct ThreeBlendRecord { s32 weight0; u8 pad0[0xC - 0x4]; s32 weight1; u8 pad1[
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *out if requested.
-void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, RuntimeAnimation** out)
+void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, BlendAnimation** out)
 {
-    RuntimeAnimation* blend;
+    BlendAnimation* blend;
     record->weight0 = 0;
     record->weight1 = 0;
     record->weight2 = 1.0f;

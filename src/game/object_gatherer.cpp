@@ -230,8 +230,8 @@ ObjectLink g_objectGathererStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
 f32 g_gathererTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };
 f32 g_gathererApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
 s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
-s32 g_aimBlendGridPairCounts[2] = { 2, 0 };
-s32 g_aimBlendGridPairOffsets[4] = { 0x10, 0, 0, 0 };
+s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
+s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
 
 // Initializes an object set: the collider, and the set starts active.
 void InitObjectSet(ObjectSet* self)
@@ -2016,11 +2016,11 @@ void StartAimBlendGrid(AimBlendGrid* self)
         blendSlot->object = slotObject;
         if (slotObject != 0) slotObject->vtbl[7](slotObject);
     }
-    ComputeWrappedDeltas(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
-    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridPairOffsets, g_aimBlendGridPairCounts, (RuntimeAnimation**)&self->blendAnimation);
+    FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
+    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, (BlendAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* flaggedObject = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
-    if (flaggedObject != 0) SetBlendEntryRecordFlag(self->blendAnimation, flaggedObject);
+    if (flaggedObject != 0) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];
     ComputeGridBlendWeights(self, weights, self->blendX, self->blendY, self->blendZ);

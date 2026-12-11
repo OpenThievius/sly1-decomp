@@ -4263,7 +4263,7 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     PositionCurve* positionCurve;
     RotationCurve* rotationCurve;
     ScaleCurve* scaleCurve;
-    WeightCurve* weightCurve;
+    ScalarCurve* scalarCurve;
     s32 i;
     s32 j;
     s32 type;
@@ -4303,20 +4303,20 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
             if (scaleCurve->vt->read) scaleCurve->vt->read(scaleCurve, stream);
         }
         if (flags & TRACK_STREAM_CHAIN_TWIST) {
-            weightCurve = CreateWeightCurve(ReadBufferedS8(stream));
-            track->chainTwist = weightCurve;
-            if (weightCurve->vt->read) weightCurve->vt->read(weightCurve, stream);
+            scalarCurve = CreateScalarCurve(ReadBufferedS8(stream));
+            track->chainTwist = scalarCurve;
+            if (scalarCurve->vt->read) scalarCurve->vt->read(scalarCurve, stream);
         }
         if (flags & TRACK_STREAM_MORPHS) {
-            // One weight curve per morph channel; type -1 leaves the channel without one
+            // One scalar curve (of morph weights) per morph channel; type -1 leaves the channel without one
             track->morphCount = ReadBufferedU8(stream);
-            track->morph = (WeightCurve**)AllocateZeroedFrontMemory(track->morphCount * sizeof(WeightCurve*));
+            track->morph = (ScalarCurve**)AllocateZeroedFrontMemory(track->morphCount * sizeof(ScalarCurve*));
             for (j = 0; j < track->morphCount; j++) {
                 type = ReadBufferedS8(stream);
                 if (type != -1) {
-                    track->morph[j] = CreateWeightCurve(type);
-                    weightCurve = track->morph[j];
-                    if (weightCurve->vt->read) weightCurve->vt->read(weightCurve, stream);
+                    track->morph[j] = CreateScalarCurve(type);
+                    scalarCurve = track->morph[j];
+                    if (scalarCurve->vt->read) scalarCurve->vt->read(scalarCurve, stream);
                 }
             }
         }
@@ -5058,14 +5058,14 @@ void MoveObjectAnimationTrackToEnd(Animation* self, BaseObject* owner)
 
 // Class 0x84's (the blend animation's) empty load method: a blend animation is made by
 // BuildCombinedBlendAnimation, never read from a stream.
-void SkipAnimationPlayerLoad(RuntimeAnimation* self, BufferedStream* stream) {}
+void SkipBlendAnimationLoad(BlendAnimation* self, BufferedStream* stream) {}
 
 // Class 0x84's empty start method: unlike an animation's (StartAnimation) it works out no assist
 // speed and starts no player.
-void SkipAnimationPlayerStart() {}
+void SkipBlendAnimationStart() {}
 
 // Class 0x84's empty copy method.
-void SkipAnimationPlayerCopy(RuntimeAnimation* self, RuntimeAnimation* src) {}
+void SkipBlendAnimationCopy(BlendAnimation* self, BlendAnimation* src) {}
 
 // Takes a cleared animation player from the world's pool and sets its methods, the link offset of
 // its list (0x20) and its roots pointer.

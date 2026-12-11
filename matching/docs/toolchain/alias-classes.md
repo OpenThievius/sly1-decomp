@@ -2523,7 +2523,7 @@ caller can (2026-11-08, read from calls.c and haifa-sched.c with `-dS -fsched-ve
 - **A function-pointer type is a prototype too (func_0012F210).** The position curves'
   evaluate slot was declared (owner, mode, key, scale, ...): func_0012F210's first two calls
   set a2 before $f12, retail $f12 first, and func_001C9DE0's set a2 before $f13. Declared
-  (owner, key, scale, mode, ...), the weight curves' own order, both come out as retail's and
+  (owner, key, scale, mode, ...), the scalar curves' own order, both come out as retail's and
   every other caller still matches. A call site that passed a non-zero int where a float now
   is compiles silently (the int converts): rebuild in full after such a change.
 - **SolveQuadratic is `(f32 a, f32 b, f32 c, f32* roots)` (func_00130C58).** Declared with
@@ -2543,7 +2543,7 @@ caller can (2026-11-08, read from calls.c and haifa-sched.c with `-dS -fsched-ve
   parameters is evidence only at its call sites.
 
 - **The position curves' slot 0 (func_001C9DE0).** PositionCurveEval is declared `(owner, f32
-  key, f32 scale, s32 mode, out value, out slope)`, the weight curves' order: in func_001C9DE0's
+  key, f32 scale, s32 mode, out value, out slope)`, the scalar curves' order: in func_001C9DE0's
   marker 0x1AC the first call's `$f13` (from a zero in a saved register, ready late) and `move
   a2, zero` tie in sched1 at the same cycle, and retail issues `$f13` first; with `mode` before
   the floats `a2` went first. Every other caller matches with either order.

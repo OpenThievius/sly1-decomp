@@ -1403,7 +1403,7 @@ void UpdatePlayerContextAnimation(Player* self)
     switch (self->subState) {
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
         BlendSlot* slots;
-        RuntimeAnimation* blend;
+        BlendAnimation* blend;
         void* sounds;
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:

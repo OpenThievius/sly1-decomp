@@ -38,7 +38,7 @@ extern "C" f32 ConvertDoubleToFloat(double x);
 // length (the handles' times are offsets from the segment's start). First it inverts the time
 // polynomial by 16 bisection steps to find the curve parameter, then writes the value to outValue
 // and the slope (value derivative times scale over the time derivative) to outSlope; either may
-// be null. The weight curves' evaluation calls it for their Bezier keys.
+// be null. The scalar curves' evaluation calls it for their Bezier keys.
 void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, f32 startHandleTime, f32 startHandleValue, f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outValue, f32* outSlope, s32 unused)
 {
     f32 coeff[4];

@@ -275,7 +275,7 @@ What retail shows, and what the compiler does:
   there both moves are one sequence, Vu0::ToFloatNow (qmfc2 and mtc1 through a GPR the
   compiler picks), which keeps the stack store sched2 would otherwise put between them out.
 - **A float's place in a prototype.** The curves' slot 0 takes its floats before the out
-  pointers (PositionCurveEval after the mode, WeightCurveEval right after the owner): their
+  pointers (PositionCurveEval after the mode, ScalarCurveEval right after the owner): their
   callers set $f12 and $f13 before those argument registers (func_0011FC90, func_0011F6B0,
   func_001A95D0's time third), and every matched caller keeps its bytes.
 

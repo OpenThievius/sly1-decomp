@@ -14,20 +14,20 @@ func_0011EF68	GetNoRotationCurve	empty; slot 15 of D_00219600 and slot 1 of D_00
 func_0011EF70	GetNoRotationCurveTimes	sets the count to 0 and the times pointer to 0 for the empty rotation curve
 func_0011EF88	EvaluateNoScaleCurve	empty; slot 18 of D_00219600, the scale-curve slot whose times slot (20) is GetNoScaleCurveTimes
 func_0011EF90	GetNoScaleCurveTimes	sets the count to 0 and the times pointer to 0 for the empty scale curve
-func_0011EFA8	EvaluateNoWeightCurve	empty; slot 22 of D_00219600, the weight-curve slot whose times slot (24) is GetNoWeightCurveTimes
-func_0011EFB0	GetNoWeightCurveTimes	sets the count to 0 and the times pointer to 0: the times slot of the blended weight curves (kinds 3 and 4), which have no keys of their own
-func_0011EFC8	ReadTangentWeightCurve	weight curve kind 0 slot 1: reads count and keys (time in 1/60 s, value, an unread kind byte, the out kind byte, and the slopes into and out of the key) from the stream into 0x18-byte keys; EvaluateTangentWeightCurve evaluates them as Hermite segments (EvaluateHermiteSegment)
-func_0011F0C8	EvaluateTangentWeightCurve	finds the segment of the kind 0 keys and returns the key's constant value when its kind is 5, else interpolates with func_001303F0 from the two values and tangents
-func_0011F180	GetTangentWeightCurveTimes	gives the key count and, if asked, a new array of the keys' times
-func_0011F210	ReadControlPointWeightCurve	weight curve kind 1 slot 1: reads count and keys from the stream, turning the two handle offsets into Bezier handles value-t and value+u around the key value, which EvaluateControlPointWeightCurve passes to SolveBezierSegment
-func_0011F320	EvaluateControlPointWeightCurve	finds the segment of the kind 1 keys and returns the constant value for kind 5, else interpolates with func_00130168 from values and control points
-func_0011F3E8	GetControlPointWeightCurveTimes	gives the key count and, if asked, a new array of the keys' times
-func_0011F478	EvaluateLinearWeightCurve	finds the segment of the kind 2 keys and returns the linear blend of the two values with its slope (zero for a segment shorter than 0.0001)
-func_0011F568	ReadLinearWeightCurve	reads count and (time, value) keys of 8 bytes from the stream, scaling the times by 1/60
-func_0011F620	GetLinearWeightCurveTimes	gives the key count and, if asked, a new array of the keys' times
-func_0011F6B0	EvaluateAxisCurves	original assembly: copies the base vector into the output and clears the slope, then for each of the three axis weight curves present calls its evaluate slot into that component; EvaluateAxisPositionCurve, EvaluateAxisRotationCurve, GetAxisRotationCurve and EvaluateAxisScaleCurve call it
-func_0011F798	ReadAxisCurves	reads a presence mask and a base vector, then for each set bit makes a weight curve with func_00121160 and reads it from the stream into the axis slot
-func_0011F850	GatherAxisCurveTimes	asks each of three weight curves for its key times, joins them, sorts with func_001F5CD0 and drops repeated times
+func_0011EFA8	EvaluateNoScalarCurve	empty; slot 22 of D_00219600, the scalar-curve slot whose times slot (24) is GetNoScalarCurveTimes
+func_0011EFB0	GetNoScalarCurveTimes	sets the count to 0 and the times pointer to 0: the times slot of the blended scalar curves (kinds 3 and 4), which have no keys of their own
+func_0011EFC8	ReadHermiteScalarCurve	scalar curve kind 0 slot 1: reads count and keys (time in 1/60 s, value, an unread kind byte, the out kind byte, and the slopes into and out of the key) from the stream into 0x18-byte keys; EvaluateHermiteScalarCurve evaluates them as Hermite segments (EvaluateHermiteSegment)
+func_0011F0C8	EvaluateHermiteScalarCurve	finds the segment of the kind 0 keys and returns the key's constant value when its kind is 5, else interpolates with func_001303F0 from the two values and tangents
+func_0011F180	GetHermiteScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
+func_0011F210	ReadBezierScalarCurve	scalar curve kind 1 slot 1: reads count and keys from the stream, turning the two handle offsets into Bezier handles value-t and value+u around the key value, which EvaluateBezierScalarCurve passes to SolveBezierSegment
+func_0011F320	EvaluateBezierScalarCurve	finds the segment of the kind 1 keys and returns the constant value for kind 5, else interpolates with func_00130168 from values and control points
+func_0011F3E8	GetBezierScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
+func_0011F478	EvaluateLinearScalarCurve	finds the segment of the kind 2 keys and returns the linear blend of the two values with its slope (zero for a segment shorter than 0.0001)
+func_0011F568	ReadLinearScalarCurve	reads count and (time, value) keys of 8 bytes from the stream, scaling the times by 1/60
+func_0011F620	GetLinearScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
+func_0011F6B0	EvaluateAxisCurves	original assembly: copies the base vector into the output and clears the slope, then for each of the three axis scalar curves present calls its evaluate slot into that component; EvaluateAxisPositionCurve, EvaluateAxisRotationCurve, GetAxisRotationCurve and EvaluateAxisScaleCurve call it
+func_0011F798	ReadAxisCurves	reads a presence mask and a base vector, then for each set bit makes a scalar curve with func_00121160 and reads it from the stream into the axis slot
+func_0011F850	GatherAxisCurveTimes	asks each of three scalar curves for its key times, joins them, sorts with func_001F5CD0 and drops repeated times
 func_0011F9F8	EvaluateVectorKeyCurve	finds the segment among 0x40-byte vector keys with FindCurveSegment and interpolates their vectors with func_00130540
 func_0011FA88	ReadVectorKeys	reads a count and, per key, a time (scaled by 1/60) and three vectors into 0x40-byte keys
 func_0011FB98	GetVectorKeyTimes	gives the count and, if asked, a new array of the keys' times (stride 0x40)
@@ -40,25 +40,25 @@ func_0011FED8	GetVectorKeyPositionCurveTimes	passes the key count and keys to Ge
 func_0011FF08	EvaluateAxisRotationCurve	evaluates the three axis curves with func_0011F6B0 into temporaries, converts them with func_00188A20 and func_001EDE38, then tells the owner's slot 45
 func_0011FFA8	GetAxisRotationCurve	returns func_0011F6B0 of the axis curves and base vector with four given words
 func_0011FFD8	ReadAxisRotationCurve	reads the axis curves, evaluates the curve at its first and last key times and sets closed to 1 when the two results differ by less than 0.01 (or there are no keys)
-func_00120110	GetAxisRotationCurveKeyTimes	rotation curve kind 0 (table D_002196E8) slot 3: forwards its three per-axis weight curves to func_0011F850, which gathers their key times into the count and array out-parameters
+func_00120110	GetAxisRotationCurveKeyTimes	rotation curve kind 0 (table D_002196E8) slot 3: forwards its three per-axis scalar curves to func_0011F850, which gathers their key times into the count and array out-parameters
 func_00120130	EvaluateKeyedRotationCurve	rotation curve kind 1 (table D_002196F8) slot 0: evaluates its keys with func_0011F9F8 into a local buffer, converts the result into the output and state records, then calls the parent's slot 29 on them
 func_001201D0	GetKeyedRotationCurve	slot 1 of the keyed rotation curve table D_002196F8: returns func_0011F9F8 (EvaluateVectorKeyCurve) of its count and keys, as GetAxisRotationCurve does for the axis kind
 func_001201F0	ReadKeyedRotationCurve	rotation curve kind 1 slot 2: reads the keys from the stream with func_0011FA88, then sets closed to 1 when there are fewer than 2 keys or the first and last orientations differ by under 0.01
 func_001202C0	GetKeyedRotationCurveKeyTimes	rotation curve kind 1 slot 3: passes its count and keys to func_0011FB98 to fill the key-time count and array
-func_001202F0	EvaluateAxisScaleCurve	scale curve kind 0 (table D_00219718) slot 0: evaluates the three per-axis weight curves with func_0011F6B0 and writes the three results into a cleared 0x30-byte output
-func_00120360	ReadAxisScaleCurve	scale curve kind 0 slot 1: reads the base vector and the three per-axis weight curves from the stream with func_0011F798
-func_00120388	GetAxisScaleCurveKeyTimes	scale curve kind 0 slot 2: forwards its axis weight curves to func_0011F850 to gather their key times
+func_001202F0	EvaluateAxisScaleCurve	scale curve kind 0 (table D_00219718) slot 0: evaluates the three per-axis scalar curves with func_0011F6B0 and writes the three results into a cleared 0x30-byte output
+func_00120360	ReadAxisScaleCurve	scale curve kind 0 slot 1: reads the base vector and the three per-axis scalar curves from the stream with func_0011F798
+func_00120388	GetAxisScaleCurveKeyTimes	scale curve kind 0 slot 2: forwards its axis scalar curves to func_0011F850 to gather their key times
 func_001203A8	EvaluateKeyedScaleCurve	scale curve kind 1 (table D_00219728) slot 0: evaluates its keys with func_0011F9F8 and writes the three results into a cleared 0x30-byte output
 func_00120418	ReadKeyedScaleCurve	scale curve kind 1 slot 1: reads count and keys from the stream with func_0011FA88
 func_00120440	GetKeyedScaleCurveKeyTimes	scale curve kind 1 slot 2: passes its count and keys to func_0011FB98 to fill the key-time count and array
 func_00120470	EvaluateBlendedPositionCurve	original assembly; slot 0 of the position curve kind 2 table D_002196D8: evaluates each target's position curve at its scaled time (FindCyclicRangeIndex for a cyclic range) and sums the results by their weights, as EvaluateValueBlendCurve does for values
 func_00120700	EvaluateBlendedRotationCurve	original assembly; slot 0 of the rotation curve kind 2 table D_00219708: evaluates each target's rotation at its scaled time and mixes them by their weights through BuildEulerRotationMatrix, MultiplyMatrices3x3, MatrixToAxisAngle and BuildAxisAngleMatrix
-func_00120AA8	EvaluateAngleBlendCurve	weight curve kind 3 (table D_00219698) slot 0: evaluates each target curve at its scaled time, mixes the values by their weights as angles (func_001EA408 wraps) and sums the slopes
-func_00120D58	EvaluateValueBlendCurve	weight curve kind 4 (table D_002196A8) slot 0: evaluates each target curve at its scaled time and returns the weight-summed value and slope, using the owner's value at index for missing targets
+func_00120AA8	EvaluateAngleBlendCurve	scalar curve kind 3 (table D_00219698) slot 0: evaluates each target curve at its scaled time, mixes the values by their weights as angles (func_001EA408 wraps) and sums the slopes
+func_00120D58	EvaluateValueBlendCurve	scalar curve kind 4 (table D_002196A8) slot 0: evaluates each target curve at its scaled time and returns the weight-summed value and slope, using the owner's value at index for missing targets
 func_00120FB0	CreatePositionCurve	allocates 0x30, 0x14 or 0x18 bytes for kind 0, 1 or 2, sets the table D_002196B8, D_002196C8 or D_002196D8 and stores the kind
 func_00121050	CreateRotationCurve	allocates 0x30, 0x14 or 0x1C bytes for kind 0, 1 or 2, sets the table D_002196E8, D_002196F8 or D_00219708 and stores the kind
 func_001210F0	CreateScaleCurve	allocates 0x30 or 0x10 bytes for kind 0 or 1, sets the table D_00219718 or D_00219728 and stores the kind
-func_00121160	CreateWeightCurve	allocates 0x10, 0x14 or 0x18 bytes for kinds 0..4, sets the tables g_weightCurveKind0Methods ... g_weightCurveKind4Methods and stores the kind; the curves give one float over time and serve as a position, rotation or scale curve's axis (ReadAxisCurves), a track's chain twist and its morph weights (LoadAnimation), and as the blends of those (kinds 3 and 4, BuildCombinedBlendAnimation)
+func_00121160	CreateScalarCurve	allocates 0x10, 0x14 or 0x18 bytes for kinds 0..4, sets the tables g_scalarCurveKind0Methods ... g_scalarCurveKind4Methods and stores the kind; the curves give one float over time and serve as a position, rotation or scale curve's axis (ReadAxisCurves), a track's chain twist and its morph weights (LoadAnimation), and as the blends of those (kinds 3 and 4, BuildCombinedBlendAnimation)
 func_00121228	CreatePoseSource	takes a record from the world's pool at +0x1B20, stores the given table at +0 and calls its slot 0 with the owner
 func_00121280	ClonePoseSource	creates a record with the table D_00219560 for the new owner and copies the given record into it through slot 1
 func_001212D8	CopyPoseSource	slot 1: copies the source record's bytes (the pool's record size) over itself, then restores its own link and owner
@@ -105,4 +105,4 @@ func_00122FE0	GetTrackPosition	slot 4 of D_002197C0: evaluates the track's posit
 func_00123120	GetTrackRotation	slot 5 of D_002197C0: evaluates the track's rotation curve at the player's time, or falls back to the owner's orientation when the track has none
 func_00123270	GetTrackValue	slot 6 of D_002197C0: evaluates the track's chain-twist curve at the player's time, or falls back to the owner's link initialAngle when the track has none
 func_001232E8	GetTrackScaleMatrix	slot 7 of D_002197C0: evaluates the track's scale curve at the player's time, or returns the identity matrix when the track has none
-func_00123358	GetTrackIndexedValue	slot 8 of D_002197C0: evaluates the indexed weight curve of the track at the player's time and returns the value
+func_00123358	GetTrackIndexedValue	slot 8 of D_002197C0: evaluates the indexed scalar curve of the track at the player's time and returns the value

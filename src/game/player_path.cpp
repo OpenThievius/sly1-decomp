@@ -87,7 +87,7 @@ void CreatePlayerClimbBlend(Player* self)
         SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)velocity, 0);
         entry->speed = velocity[2];
     }
-    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, 0, 0, (RuntimeAnimation**)&self->pathBlendItem);
+    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
     SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
     SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
     f32 midX = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;

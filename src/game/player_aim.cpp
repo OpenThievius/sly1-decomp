@@ -249,7 +249,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         anim = self->climbReleaseAnim;
         break;
     case PLAYER_CANE_MODE_REACH: {
-        RuntimeAnimation* reach = self->aimGrid->blendAnimation;
+        BlendAnimation* reach = self->aimGrid->blendAnimation;
         anim = reach;
         sound = SOUND_CANE_REACH;
         speed = 0.0f;
@@ -615,7 +615,7 @@ void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
     }
     out->first = 1.0f - high;
     out->second = high;
-    SetBlendItemWeights((RuntimeAnimation*)blend, sizeof(TwoBlendWeights) - sizeof(f32), 2, out);
+    SetBlendItemWeights((BlendAnimation*)blend, sizeof(TwoBlendWeights) - sizeof(f32), 2, out);
     self->swingHook = 0;
     self->aimTarget = nearest.found;
     self->climbable = 0;

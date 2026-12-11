@@ -107,7 +107,7 @@ struct AttachmentAndCurveBases {
     PositionCurveVt position;   // 0x28
     RotationCurveVt rotation;   // 0x38
     ScaleCurveVt scale;         // 0x48
-    WeightCurveVt weight;       // 0x58
+    ScalarCurveVt scalar;       // 0x58
 };
 
 // The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
@@ -635,13 +635,13 @@ extern const AttachmentAndCurveBases g_aimPoseSourceBases = {
     { (PositionCurveEval)EvaluateNoPositionCurve, 0, (PositionCurveTimes)GetNoPositionCurveTimes, 0 },
     { (RotationCurveEval)EvaluateNoRotationCurve, (RotationCurveGet)GetNoRotationCurve, 0, (RotationCurveTimes)GetNoRotationCurveTimes },
     { (ScaleCurveEval)EvaluateNoScaleCurve, 0, (ScaleCurveTimes)GetNoScaleCurveTimes, 0 },
-    { (WeightCurveEval)EvaluateNoWeightCurve, 0, (WeightCurveTimes)GetNoWeightCurveTimes, 0 },
+    { (ScalarCurveEval)EvaluateNoScalarCurve, 0, (ScalarCurveTimes)GetNoScalarCurveTimes, 0 },
 };
-extern const WeightCurveVt g_weightCurveKind0Methods = { (WeightCurveEval)EvaluateTangentWeightCurve, (WeightCurveRead)ReadTangentWeightCurve, (WeightCurveTimes)GetTangentWeightCurveTimes, 0 };
-extern const WeightCurveVt g_weightCurveKind1Methods = { (WeightCurveEval)EvaluateControlPointWeightCurve, (WeightCurveRead)ReadControlPointWeightCurve, (WeightCurveTimes)GetControlPointWeightCurveTimes, 0 };
-extern const WeightCurveVt g_weightCurveKind2Methods = { (WeightCurveEval)EvaluateLinearWeightCurve, (WeightCurveRead)ReadLinearWeightCurve, (WeightCurveTimes)GetLinearWeightCurveTimes, 0 };
-extern const WeightCurveVt g_weightCurveKind3Methods = { (WeightCurveEval)EvaluateAngleBlendCurve, 0, (WeightCurveTimes)GetNoWeightCurveTimes, 0 };
-extern const WeightCurveVt g_weightCurveKind4Methods = { (WeightCurveEval)EvaluateValueBlendCurve, 0, (WeightCurveTimes)GetNoWeightCurveTimes, 0 };
+extern const ScalarCurveVt g_scalarCurveKind0Methods = { (ScalarCurveEval)EvaluateHermiteScalarCurve, (ScalarCurveRead)ReadHermiteScalarCurve, (ScalarCurveTimes)GetHermiteScalarCurveTimes, 0 };
+extern const ScalarCurveVt g_scalarCurveKind1Methods = { (ScalarCurveEval)EvaluateBezierScalarCurve, (ScalarCurveRead)ReadBezierScalarCurve, (ScalarCurveTimes)GetBezierScalarCurveTimes, 0 };
+extern const ScalarCurveVt g_scalarCurveKind2Methods = { (ScalarCurveEval)EvaluateLinearScalarCurve, (ScalarCurveRead)ReadLinearScalarCurve, (ScalarCurveTimes)GetLinearScalarCurveTimes, 0 };
+extern const ScalarCurveVt g_scalarCurveKind3Methods = { (ScalarCurveEval)EvaluateAngleBlendCurve, 0, (ScalarCurveTimes)GetNoScalarCurveTimes, 0 };
+extern const ScalarCurveVt g_scalarCurveKind4Methods = { (ScalarCurveEval)EvaluateValueBlendCurve, 0, (ScalarCurveTimes)GetNoScalarCurveTimes, 0 };
 extern const PositionCurveVt g_positionCurveKind0Methods = { (PositionCurveEval)EvaluateAxisPositionCurve, (PositionCurveRead)ReadAxisPositionCurve, (PositionCurveTimes)GetAxisPositionCurveTimes, 0 };
 extern const PositionCurveVt g_positionCurveKind1Methods = { (PositionCurveEval)EvaluateVectorKeyPositionCurve, (PositionCurveRead)ReadVectorKeyPositionCurve, (PositionCurveTimes)GetVectorKeyPositionCurveTimes, 0 };
 extern const PositionCurveVt g_positionCurveKind2Methods = { (PositionCurveEval)EvaluateBlendedPositionCurve, 0, (PositionCurveTimes)GetNoPositionCurveTimes, 0 };
@@ -661,12 +661,12 @@ extern const ClassDescriptor<28> g_animationClass = { &g_objectClass, CLASS_ANIM
 } };
 extern const ClassHead g_animationPlayerMethods = { &g_classRoot, CLASS_ANIMATION_PLAYER_METHODS };
 extern const AttachmentMethods g_trackPoseSourceMethods = { (AttachInit)InitPoseSource, (AttachCopy)CopyTrackPoseSource, (AttachRelease)ReleaseTrackPoseSource, 0, (AttachGetPos)GetTrackPosition, (AttachGetRot)GetTrackRotation, (AttachGetValue)GetTrackValue, (AttachGetMatrix)GetTrackScaleMatrix, (AttachGetIndexed)GetTrackIndexedValue, 0 };
-extern const ClassDescriptor<28> g_skipAnimationPlayerClass = { &g_animationClass, CLASS_SKIP_ANIMATION_PLAYER, CLASS_FLAG_ANIMATION, 0xD0, {
+extern const ClassDescriptor<28> g_blendAnimationClass = { &g_animationClass, CLASS_BLEND_ANIMATION, CLASS_FLAG_ANIMATION, 0xD0, {
     (Fn_Table)InitAnimation, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
-    (Fn_Table)CloneObject, (Fn_Table)SkipAnimationPlayerCopy, (Fn_Table)SkipAnimationPlayerLoad, 0,
+    (Fn_Table)CloneObject, (Fn_Table)SkipBlendAnimationCopy, (Fn_Table)SkipBlendAnimationLoad, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
-    (Fn_Table)SkipAnimationPlayerStart, 0, 0, 0,
+    (Fn_Table)SkipBlendAnimationStart, 0, 0, 0,
     0, (Fn_Table)ReparentObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };

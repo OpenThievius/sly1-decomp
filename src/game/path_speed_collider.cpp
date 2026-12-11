@@ -50,7 +50,7 @@
 #define PATH_SPEED_KEY_NEAR_END 0x36F
 // The level (episode << 8 | level) where the object's hit burns instead of knocking back.
 #define PATH_SPEED_BURN_LEVEL 0x505
-// The kind of the curve's keys: 4, a Hermite segment (anything but WEIGHT_KEY_HOLD); the byte
+// The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
 // before it is 4 too.
 #define PATH_SPEED_KEY_KIND 4
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
@@ -77,17 +77,17 @@ void InitPathSpeedCollider(PathSpeedCollider* self)
 }
 
 // Starts a path-speed collider: starts it as a masked collider, resolves its links, creates its
-// state walker and the curve table (an empty Hermite weight curve with room for its keys) that
+// state walker and the curve table (an empty Hermite scalar curve with room for its keys) that
 // BuildPathSpeedProfile fills.
 void StartPathSpeedCollider(PathSpeedCollider* self)
 {
     StartMaskedCollider(self);
     ResolveObjectLinks(self, 2, g_pathSpeedColliderLinks);
     self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, PATH_SPEED_KEY_START, 0);
-    TangentWeightCurve* curve = (TangentWeightCurve*)CreateWeightCurve(0);
+    HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(0);
     self->curveTable = curve;
     curve->count = 0;
-    self->curveTable->keys = (TangentWeightKey*)AllocateFrontMemory(PATH_SPEED_CURVE_BYTES);
+    self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(PATH_SPEED_CURVE_BYTES);
 }
 
 // Per-frame update of the path-speed object: advances its level by levelRate (kept between 0 and
@@ -217,7 +217,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
     PathCurve* curve = path->curve;
     f32 totalLength = curve->vt->endLength(curve);
     s32 nodeCount = curve->count;
-    TangentWeightKey* keys = self->curveTable->keys;
+    HermiteScalarKey* keys = self->curveTable->keys;
     self->curveTable->count = nodeCount;
     f32* speeds = (f32*)AllocateBackMemory(nodeCount * sizeof(f32));
     // At each node, the limit sqrt(maxAccel / chord) (the chord across the node is 1 on a
@@ -236,7 +236,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
     }
     // A key per node: the time to reach it at those speeds (trapezoids: distance over the mean
     // speed), its distance, and the speed as its slope.
-    TangentWeightKey* key;
+    HermiteScalarKey* key;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
         key->value = curve->lengths[i];

@@ -5720,7 +5720,7 @@
      "address": "2632",
      "metadata": {
       "virtual_address": "1175464",
-      "demangled_name": "EvaluateNoWeightCurve"
+      "demangled_name": "EvaluateNoScalarCurve"
      }
     },
     {
@@ -5730,7 +5730,7 @@
      "address": "2640",
      "metadata": {
       "virtual_address": "1175472",
-      "demangled_name": "GetNoWeightCurveTimes"
+      "demangled_name": "GetNoScalarCurveTimes"
      }
     },
     {
@@ -5740,7 +5740,7 @@
      "address": "2664",
      "metadata": {
       "virtual_address": "1175496",
-      "demangled_name": "ReadTangentWeightCurve"
+      "demangled_name": "ReadHermiteScalarCurve"
      }
     },
     {
@@ -5750,7 +5750,7 @@
      "address": "2920",
      "metadata": {
       "virtual_address": "1175752",
-      "demangled_name": "EvaluateTangentWeightCurve"
+      "demangled_name": "EvaluateHermiteScalarCurve"
      }
     },
     {
@@ -5760,7 +5760,7 @@
      "address": "3104",
      "metadata": {
       "virtual_address": "1175936",
-      "demangled_name": "GetTangentWeightCurveTimes"
+      "demangled_name": "GetHermiteScalarCurveTimes"
      }
     },
     {
@@ -5770,7 +5770,7 @@
      "address": "3248",
      "metadata": {
       "virtual_address": "1176080",
-      "demangled_name": "ReadControlPointWeightCurve"
+      "demangled_name": "ReadBezierScalarCurve"
      }
     },
     {
@@ -5780,7 +5780,7 @@
      "address": "3520",
      "metadata": {
       "virtual_address": "1176352",
-      "demangled_name": "EvaluateControlPointWeightCurve"
+      "demangled_name": "EvaluateBezierScalarCurve"
      }
     },
     {
@@ -5790,7 +5790,7 @@
      "address": "3720",
      "metadata": {
       "virtual_address": "1176552",
-      "demangled_name": "GetControlPointWeightCurveTimes"
+      "demangled_name": "GetBezierScalarCurveTimes"
      }
     },
     {
@@ -5800,7 +5800,7 @@
      "address": "3864",
      "metadata": {
       "virtual_address": "1176696",
-      "demangled_name": "EvaluateLinearWeightCurve"
+      "demangled_name": "EvaluateLinearScalarCurve"
      }
     },
     {
@@ -5810,7 +5810,7 @@
      "address": "4104",
      "metadata": {
       "virtual_address": "1176936",
-      "demangled_name": "ReadLinearWeightCurve"
+      "demangled_name": "ReadLinearScalarCurve"
      }
     },
     {
@@ -5820,7 +5820,7 @@
      "address": "4288",
      "metadata": {
       "virtual_address": "1177120",
-      "demangled_name": "GetLinearWeightCurveTimes"
+      "demangled_name": "GetLinearScalarCurveTimes"
      }
     },
     {
@@ -6160,7 +6160,7 @@
      "address": "11264",
      "metadata": {
       "virtual_address": "1184096",
-      "demangled_name": "CreateWeightCurve"
+      "demangled_name": "CreateScalarCurve"
      }
     },
     {
@@ -9188,7 +9188,7 @@
      "address": "40992",
      "metadata": {
       "virtual_address": "1233888",
-      "demangled_name": "SkipAnimationPlayerLoad"
+      "demangled_name": "SkipBlendAnimationLoad"
      }
     },
     {
@@ -9198,7 +9198,7 @@
      "address": "41000",
      "metadata": {
       "virtual_address": "1233896",
-      "demangled_name": "SkipAnimationPlayerStart"
+      "demangled_name": "SkipBlendAnimationStart"
      }
     },
     {
@@ -9208,7 +9208,7 @@
      "address": "41008",
      "metadata": {
       "virtual_address": "1233904",
-      "demangled_name": "SkipAnimationPlayerCopy"
+      "demangled_name": "SkipBlendAnimationCopy"
      }
     },
     {
@@ -10810,7 +10810,7 @@
      "address": "1552",
      "metadata": {
       "virtual_address": "1283584",
-      "demangled_name": "ComputeWrappedDeltas"
+      "demangled_name": "FillBlendItemKeyRanges"
      }
     },
     {
@@ -10859,7 +10859,7 @@
      "address": "2888",
      "metadata": {
       "virtual_address": "1284920",
-      "demangled_name": "SetBlendEntryRecordFlag"
+      "demangled_name": "SetBlendRotationsComposed"
      }
     }
    ],

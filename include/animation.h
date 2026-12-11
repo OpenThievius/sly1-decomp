@@ -26,14 +26,14 @@ struct AnimationTrack {
     PositionCurve* pos;     // 0x04
     RotationCurve* rot;     // 0x08
     ScaleCurve* scale;      // 0x0C
-    WeightCurve* chainTwist; // 0x10: the twist of the object's two-segment chain (LinkRecord::angle, only
+    ScalarCurve* chainTwist; // 0x10: the twist of the object's two-segment chain (LinkRecord::angle, only
                             // with LINK_TWO_SEGMENT_CHAIN): ApplyLinkConstraint turns the bent chain by
                             // it about the line from its upper joint to the target (the bend itself
                             // comes from the segment lengths). GetTrackValue gives it,
                             // ApplyPoseSourceRotation moves the link toward it with the rotation, and
                             // a blend mixes it as an angle (EvaluateAngleBlendCurve)
     s32 morphCount;         // 0x14
-    WeightCurve** morph;    // 0x18: one weight curve per morph channel, or 0 (PlacedObject::currentValues)
+    ScalarCurve** morph;    // 0x18: one scalar curve per morph channel, or 0 (PlacedObject::currentValues)
 };
 
 // An event of an animation's three lists (ReadAnimationEvents reads them): its time, its kind, and two
@@ -189,7 +189,7 @@ struct Animation : BaseObject {
 
 // 0x84: the combined blend of several animations, which BuildCombinedBlendAnimation makes (its
 // tracks' curves mix the items' curves) and SetBlendItemWeights reweights.
-struct RuntimeAnimation : Animation {
+struct BlendAnimation : Animation {
     s32 itemStride;         // 0xB0: the bytes from one item to the next
     s32 itemCount;          // 0xB4
     void* itemWeights;      // 0xB8: the items, itemCount of them (SetBlendItemWeights copies new ones in)
@@ -200,7 +200,7 @@ struct RuntimeAnimation : Animation {
 
 typedef char check_AnimEvent[sizeof(AnimEvent) == 0x10 ? 1 : -1];
 typedef char check_Animation[sizeof(Animation) == 0xB0 ? 1 : -1];
-typedef char check_RuntimeAnimation[sizeof(RuntimeAnimation) == 0xD0 ? 1 : -1];
+typedef char check_BlendAnimation[sizeof(BlendAnimation) == 0xD0 ? 1 : -1];
 typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
@@ -208,8 +208,8 @@ void InitAnimation(Animation* self);                      // 0x83 slot 0
 void CopyAnimation(void);                                 // 0x83 slot 9 (the base class's copy)
 void LoadAnimation(Animation* self, BufferedStream* stream); // 0x83 slot 10
 void StartAnimation(Animation* self);                     // 0x83 slot 16
-void SkipAnimationPlayerCopy();                           // 0x84 slot 9 (empty)
-void SkipAnimationPlayerLoad();                           // 0x84 slot 10 (empty)
-void SkipAnimationPlayerStart();                          // 0x84 slot 16 (empty)
+void SkipBlendAnimationCopy();                            // 0x84 slot 9 (empty)
+void SkipBlendAnimationLoad();                            // 0x84 slot 10 (empty)
+void SkipBlendAnimationStart();                           // 0x84 slot 16 (empty)
 
 #endif

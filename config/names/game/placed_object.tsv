@@ -249,9 +249,9 @@ func_0012CD78	SampleAnimationFrameChain	like AccumulateFrameChain but each level
 func_0012D1B0	GatherAnimationEventObjects	counts the 16-byte events of type 0x29 and fills a new array with the object func_0015A418 finds for each one's id
 func_0012D2A8	MoveAnimationTrackToEnd	copies the track out, shifts the later tracks down with func_001F5B08, puts it last and stores it in f9C
 func_0012D398	MoveObjectAnimationTrackToEnd	when the animation has no moved track yet (f9C), finds the track of the given object with FindEntryByObjectId and moves it last with MoveAnimationTrackToEnd; func_001CA758 calls it before starting the animation
-func_0012D3E0	SkipAnimationPlayerLoad	empty; slot 10 (the load slot, LoadObjectProperties in class 0x01) of class 0x84, the blend animation BuildCombinedBlendAnimation creates (never loaded from a stream)
-func_0012D3E8	SkipAnimationPlayerStart	empty; slot 16 (the start slot, StartObject in class 0x01) of class 0x84, the blend animation
-func_0012D3F0	SkipAnimationPlayerCopy	empty; slot 9 (the copy slot, CopyObjectData in class 0x01) of class 0x84, the blend animation
+func_0012D3E0	SkipBlendAnimationLoad	empty; slot 10 (the load slot, LoadObjectProperties in class 0x01) of class 0x84, the blend animation BuildCombinedBlendAnimation creates (never loaded from a stream)
+func_0012D3E8	SkipBlendAnimationStart	empty; slot 16 (the start slot, StartObject in class 0x01) of class 0x84, the blend animation
+func_0012D3F0	SkipBlendAnimationCopy	empty; slot 9 (the copy slot, CopyObjectData in class 0x01) of class 0x84, the blend animation
 func_0012D3F8	NewAnimationPlayer	takes a record from the world's pool at 0x1B58, stores the table D_002197B8, makes the attachment list with offset 0x20 and points +0x60 at its own +0x64
 func_0012D448	SetAnimationPlayerPadSelect	when the flag differs from the byte at +0x24, takes (AcquirePadSelectFlag) or gives back (ReleasePadSelectFlag) the world's pad select flag and stores it
 func_0012D4A8	SeekAnimationEventCursor	sets the next-event index (0x20) to the first timed event at or after the time (forward speed) or one past the last event at or before it (backward)

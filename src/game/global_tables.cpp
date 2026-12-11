@@ -73,7 +73,7 @@ extern const ClassDescriptor<72> D_00219330;
 extern const ClassDescriptor<28> g_valueListObjectClass;
 extern const ClassDescriptor<28> D_002194E0;
 extern const ClassDescriptor<28> g_animationClass;
-extern const ClassDescriptor<28> g_skipAnimationPlayerClass;
+extern const ClassDescriptor<28> g_blendAnimationClass;
 extern const ClassDescriptor<28> g_stateGraphClass;
 extern const ClassHead g_stateWalkerMethods;
 extern const ClassDescriptor<72> g_drawForwardingColliderClass;
@@ -528,7 +528,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_spirePointClass,
     &g_textPointObjectClass,
     &g_animationClass,
-    &g_skipAnimationPlayerClass,
+    &g_blendAnimationClass,
     &D_002194E0,
     &g_valueListObjectClass,
     &g_idLookupObjectClass,

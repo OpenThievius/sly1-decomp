@@ -119,7 +119,7 @@ struct PooledHolder : PlayerFlaggedCollider {
 typedef char check_PooledHolder[sizeof(PooledHolder) == 0x7C0 ? 1 : -1];
 
 struct PathCurveObject; // path_curve_object.h
-struct TangentWeightCurve;
+struct HermiteScalarCurve;
 
 struct PathSpeedCollider : PlayerFlaggedCollider {
     PathCurveObject* path;  // 0x6C0: the path object it follows (MovePathSpeedCollider)
@@ -129,7 +129,7 @@ struct PathSpeedCollider : PlayerFlaggedCollider {
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
     f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)
-    TangentWeightCurve* curveTable; // 0x6E8: the path distance over the level, keys at the path's nodes (BuildPathSpeedProfile)
+    HermiteScalarCurve* curveTable; // 0x6E8: the path distance over the level, keys at the path's nodes (BuildPathSpeedProfile)
     MemberObject* messageTarget; // 0x6EC: loaded (g_pathSpeedColliderLinks)
 };
 

@@ -4723,7 +4723,7 @@ extern const PropertyEntry g_animationProperties[33] = {
     PROP(0x129, 184), PROP(0x12A, 185), PROP(0x12B, 186), PROP(0x12C, 187),
     PROP(0x12D, 188),
 };
-extern const PropertyEntry g_skipAnimationPlayerProperties[33] = {
+extern const PropertyEntry g_blendAnimationProperties[33] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4906,7 +4906,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
     { 26, g_gatherTargetProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, g_targetFindingPointProperties }, { 25, g_spirePointProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
-    { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
+    { 33, g_blendAnimationProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
     { 27, g_mzRubyTimelineProperties }, { 29, g_colorFadeProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },

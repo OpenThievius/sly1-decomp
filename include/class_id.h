@@ -136,7 +136,7 @@ enum ClassId {
     CLASS_SPIRE_POINT = 0x81,                       // g_spirePointClass: point_object.h
     CLASS_TEXT_POINT_OBJECT = 0x82,                 // g_textPointObjectClass
     CLASS_ANIMATION = 0x83,                         // g_animationClass: animation.h
-    CLASS_SKIP_ANIMATION_PLAYER = 0x84,             // g_skipAnimationPlayerClass: a RuntimeAnimation mixing several animations (BuildCombinedBlendAnimation)
+    CLASS_BLEND_ANIMATION = 0x84,                   // g_blendAnimationClass: a BlendAnimation mixing several animations (BuildCombinedBlendAnimation)
     CLASS_UNNAMED_85 = 0x85,                        // D_002194E0 (an object class no code names yet)
     CLASS_VALUE_LIST_OBJECT = 0x86,                 // g_valueListObjectClass
     CLASS_ID_LOOKUP_OBJECT = 0x87,                  // g_idLookupObjectClass
@@ -161,7 +161,7 @@ enum ClassFlag {
     CLASS_FLAG_SWITCHED_COLLIDER = 0x8,         // CLASS_SWITCHED_COLLIDER and below
     CLASS_FLAG_PLAYER_FLAGGED_COLLIDER = 0x10,  // CLASS_PLAYER_FLAGGED_COLLIDER and below (0x21 to 0x24)
     CLASS_FLAG_CHILD_GROUP = 0x20,              // CLASS_CHILD_GROUP_OBJECT and below (0x3B to 0x3F)
-    CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_SKIP_ANIMATION_PLAYER
+    CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_BLEND_ANIMATION
     CLASS_FLAG_ATTACHED_SET = 0x80,             // CLASS_ATTACHED_SET: it moves the objects attached to it
     CLASS_FLAG_OBJECT_GROUP = 0x100,            // CLASS_OBJECT_GROUP
 };

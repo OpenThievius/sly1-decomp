@@ -7,16 +7,16 @@
 #include "common.h"
 
 struct Animation;
-struct BlendTimeScale;
+struct BlendAnimation;
+struct BlendKeyRange;
 struct Collider;
-struct RuntimeAnimation;
 
 void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void* listB);
-void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, RuntimeAnimation** out);
-void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 rangeOffset, s32 markerCount, s32* markers);
-void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendTimeScale* ranges, void* out);
-s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendTimeScale* ranges, f32* out);
-void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void* items);
-void SetBlendEntryRecordFlag(Animation* blend, void* object);
+void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out);
+void FillBlendItemKeyRanges(s32 stride, s32 count, u8* items, s32 rangeOffset, s32 markerCount, s32* markers);
+void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges, void* out);
+s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges, f32* out);
+void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* items);
+void SetBlendRotationsComposed(Animation* blend, void* object);
 
 #endif

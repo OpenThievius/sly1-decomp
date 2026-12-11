@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // 0x11E560 to 0x1233C0: the stream reader ApplyPropertyRecord (its three jump tables open the file's
-// .rodata at 0x249870), the keyed curves (method tables g_weightCurveKind0Methods to g_scaleCurveKind1Methods) and the
+// .rodata at 0x249870), the keyed curves (method tables g_scalarCurveKind0Methods to g_scaleCurveKind1Methods) and the
 // attachments that give a placed object its position and orientation (method tables g_ownerPoseSourceMethods
 // to g_aimPoseSourceBases and g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and GetPlacedObjectRotationAt that
 // read them. The alarm code at 0x1233C0 starts the next file.
@@ -145,13 +145,13 @@ extern const RotationCurveVt g_rotationCurveKind2Methods;
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
 
-// The dispatch tables CreateWeightCurve gives each kind of curve: three functions, or one and a
+// The dispatch tables CreateScalarCurve gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
-extern const WeightCurveVt g_weightCurveKind0Methods;
-extern const WeightCurveVt g_weightCurveKind1Methods;
-extern const WeightCurveVt g_weightCurveKind2Methods;
-extern const WeightCurveVt g_weightCurveKind3Methods;
-extern const WeightCurveVt g_weightCurveKind4Methods;
+extern const ScalarCurveVt g_scalarCurveKind0Methods;
+extern const ScalarCurveVt g_scalarCurveKind1Methods;
+extern const ScalarCurveVt g_scalarCurveKind2Methods;
+extern const ScalarCurveVt g_scalarCurveKind3Methods;
+extern const ScalarCurveVt g_scalarCurveKind4Methods;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
@@ -161,8 +161,8 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 #define SLOT_KEY_COUNT 31
 
 // A weight key whose outKind has this value holds its value until the next key
-// (TangentWeightKey::outKind, ControlPointWeightKey::outKind).
-#define WEIGHT_KEY_HOLD 5
+// (HermiteScalarKey::outKind, BezierScalarKey::outKind).
+#define SCALAR_KEY_HOLD 5
 
 // A rotation curve whose last key's rotation is within this angle of its first one's is closed
 // (it loops back where it began).
@@ -579,28 +579,28 @@ void GetNoScaleCurveTimes(ScaleCurve* self, s32* outCount, s32* outTimes)
     }
 }
 
-// Does nothing: the empty weight curve's evaluation.
-void EvaluateNoWeightCurve()
+// Does nothing: the empty scalar curve's evaluation.
+void EvaluateNoScalarCurve()
 {
 }
 
-// The empty weight curve has no keys: stores 0 as the count.
-void GetNoWeightCurveTimes(WeightCurve* self, s32* outCount, s32* outTimes)
+// The empty scalar curve has no keys: stores 0 as the count.
+void GetNoScalarCurveTimes(ScalarCurve* self, s32* outCount, s32* outTimes)
 {
     *outCount = 0;
     if (outTimes != 0)
         *outTimes = 0;
 }
 
-// Reads the keys of a Hermite weight curve (kind 0, the curve's read method): a count, then per
+// Reads the keys of a Hermite scalar curve (kind 0, the curve's read method): a count, then per
 // key the time (in 1/60 s, stored in seconds), the value, two bytes (the second the key's kind)
 // and the slopes into and out of the key.
-void ReadTangentWeightCurve(TangentWeightCurve* self, BufferedStream* src)
+void ReadHermiteScalarCurve(HermiteScalarCurve* self, BufferedStream* src)
 {
     self->count = ReadBufferedU16(src);
-    self->keys = (TangentWeightKey*)AllocateFrontMemory(sizeof(TangentWeightKey) * self->count);
+    self->keys = (HermiteScalarKey*)AllocateFrontMemory(sizeof(HermiteScalarKey) * self->count);
     for (s32 i = 0; i < self->count; i++) {
-        TangentWeightKey* entry = self->keys + i;
+        HermiteScalarKey* entry = self->keys + i;
         entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
         entry->value = ReadBufferedFloat(src);
         entry->inKind = ReadBufferedS8(src);
@@ -610,16 +610,16 @@ void ReadTangentWeightCurve(TangentWeightCurve* self, BufferedStream* src)
     }
 }
 
-// Evaluates a Hermite weight curve at key (its eval method): a segment whose first key is
-// WEIGHT_KEY_HOLD holds that key's value, any other is the Hermite curve between its two keys.
+// Evaluates a Hermite scalar curve at key (its eval method): a segment whose first key is
+// SCALAR_KEY_HOLD holds that key's value, any other is the Hermite curve between its two keys.
 // Value to *outValue, slope to *outSlope (either may be null).
-void EvaluateTangentWeightCurve(TangentWeightCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
 {
     f32 diff;
     f32 delta;
-    TangentWeightKey* start;
-    FindCurveSegment(key, flags, sizeof(TangentWeightKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
-    if (start->outKind == WEIGHT_KEY_HOLD) {
+    HermiteScalarKey* start;
+    FindCurveSegment(key, flags, sizeof(HermiteScalarKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
+    if (start->outKind == SCALAR_KEY_HOLD) {
         if (outValue != 0) {
             *outValue = start->value;
         }
@@ -633,7 +633,7 @@ void EvaluateTangentWeightCurve(TangentWeightCurve* self, s32 owner, s32 flags, 
 
 // Gives the key count, and with outTimes non-null a back-memory array of the keys' times (the
 // times method).
-void GetTangentWeightCurveTimes(TangentWeightCurve* self, s32* outCount, f32** outTimes)
+void GetHermiteScalarCurveTimes(HermiteScalarCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = self->count;
     if (outTimes != 0) {
@@ -644,15 +644,15 @@ void GetTangentWeightCurveTimes(TangentWeightCurve* self, s32* outCount, f32** o
     }
 }
 
-// Reads the keys of a Bezier weight curve (kind 1): a count, then per key the time (in 1/60 s,
+// Reads the keys of a Bezier scalar curve (kind 1): a count, then per key the time (in 1/60 s,
 // stored in seconds), the value, two bytes (the second the key's kind) and the two handles, each a
 // time and a value offset (the in-handle's below the value, the out-handle's above).
-void ReadControlPointWeightCurve(ControlPointWeightCurve* self, BufferedStream* src)
+void ReadBezierScalarCurve(BezierScalarCurve* self, BufferedStream* src)
 {
     self->count = ReadBufferedU16(src);
-    self->keys = (ControlPointWeightKey*)AllocateFrontMemory(sizeof(ControlPointWeightKey) * self->count);
+    self->keys = (BezierScalarKey*)AllocateFrontMemory(sizeof(BezierScalarKey) * self->count);
     for (s32 i = 0; i < self->count; i++) {
-        ControlPointWeightKey* entry = self->keys + i;
+        BezierScalarKey* entry = self->keys + i;
         entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
         entry->value = ReadBufferedFloat(src);
         entry->inKind = ReadBufferedS8(src);
@@ -666,16 +666,16 @@ void ReadControlPointWeightCurve(ControlPointWeightCurve* self, BufferedStream* 
     }
 }
 
-// Evaluates a Bezier weight curve at key: a segment whose first key is WEIGHT_KEY_HOLD holds that
+// Evaluates a Bezier scalar curve at key: a segment whose first key is SCALAR_KEY_HOLD holds that
 // key's value, any other is solved as the Bezier curve from the first key's out-handle to the
 // second's in-handle. Value to *outValue, slope to *outSlope (either may be null).
-void EvaluateControlPointWeightCurve(ControlPointWeightCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateBezierScalarCurve(BezierScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
 {
     f32 diff;
     f32 delta;
-    ControlPointWeightKey* start;
-    FindCurveSegment(key, flags, sizeof(ControlPointWeightKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
-    if (start->outKind == WEIGHT_KEY_HOLD) {
+    BezierScalarKey* start;
+    FindCurveSegment(key, flags, sizeof(BezierScalarKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
+    if (start->outKind == SCALAR_KEY_HOLD) {
         if (outValue != 0) {
             *outValue = start->value;
         }
@@ -689,7 +689,7 @@ void EvaluateControlPointWeightCurve(ControlPointWeightCurve* self, s32 owner, s
 }
 
 // Gives the key count, and with outTimes non-null a back-memory array of the keys' times.
-void GetControlPointWeightCurveTimes(ControlPointWeightCurve* self, s32* outCount, f32** outTimes)
+void GetBezierScalarCurveTimes(BezierScalarCurve* self, s32* outCount, f32** outTimes)
 {
     s32 count = self->count;
     *outCount = count;
@@ -701,15 +701,15 @@ void GetControlPointWeightCurveTimes(ControlPointWeightCurve* self, s32* outCoun
     }
 }
 
-// Evaluates a piecewise linear weight curve (kind 2) at key: the value to outValue and the slope
+// Evaluates a piecewise linear scalar curve (kind 2) at key: the value to outValue and the slope
 // (the change to the next key's value over the segment's length, times scale) to outSlope; either
 // may be null. A segment of almost no length gives its first key's value and slope 0.
-void EvaluateLinearWeightCurve(LinearWeightCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateLinearScalarCurve(LinearScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
 {
     f32 diff;
     f32 delta;
-    LinearWeightKey* start;
-    FindCurveSegment(key, flags, sizeof(LinearWeightKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
+    LinearScalarKey* start;
+    FindCurveSegment(key, flags, sizeof(LinearScalarKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
     if (delta < 0.0001f) {
         if (outValue != 0) {
             *outValue = start->value;
@@ -728,21 +728,21 @@ void EvaluateLinearWeightCurve(LinearWeightCurve* self, s32 owner, s32 flags, f3
     }
 }
 
-// Reads a linear weight curve's keys: a count, then per key the time (in 1/60 s, stored in
+// Reads a linear scalar curve's keys: a count, then per key the time (in 1/60 s, stored in
 // seconds) and the value.
-void ReadLinearWeightCurve(LinearWeightCurve* self, BufferedStream* src)
+void ReadLinearScalarCurve(LinearScalarCurve* self, BufferedStream* src)
 {
     self->count = ReadBufferedU16(src);
-    self->keys = (LinearWeightKey*)AllocateFrontMemory(self->count * sizeof(LinearWeightKey));
+    self->keys = (LinearScalarKey*)AllocateFrontMemory(self->count * sizeof(LinearScalarKey));
     for (s32 i = 0; i < self->count; i++) {
-        LinearWeightKey* entry = self->keys + i;
+        LinearScalarKey* entry = self->keys + i;
         entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
         entry->value = ReadBufferedFloat(src);
     }
 }
 
 // Gives the key count, and with outTimes non-null a back-memory array of the keys' times.
-void GetLinearWeightCurveTimes(LinearWeightCurve* self, s32* outCount, f32** outTimes)
+void GetLinearScalarCurveTimes(LinearScalarCurve* self, s32* outCount, f32** outTimes)
 {
     s32 count = self->count;
     *outCount = count;
@@ -756,33 +756,33 @@ void GetLinearWeightCurveTimes(LinearWeightCurve* self, s32* outCount, f32** out
 
 // Evaluates the three axis curves at key: the values start from base (and the slopes from 0), and
 // each axis that has a curve overwrites its own component; outputs may be null.
-void EvaluateAxisCurves(WeightCurve** axis, PlacedObject* owner, s32 flags, Vec4* base, f32* outValues, f32* outSlopes, f32 key, f32 scale)
+void EvaluateAxisCurves(ScalarCurve** axis, PlacedObject* owner, s32 flags, Vec4* base, f32* outValues, f32* outSlopes, f32 key, f32 scale)
 {
     if (outValues)
         *(Vec4*)outValues = *base;
     if (outSlopes)
         Vu0::Q(*(Vec4*)outSlopes) = Vu0::Zero();
     for (s32 i = 0; i < 3; i++) {
-        WeightCurve* curve = axis[i];
+        ScalarCurve* curve = axis[i];
         if (curve)
             curve->vt->eval(curve, owner, key, scale, flags, outValues ? outValues + i : 0, outSlopes ? outSlopes + i : 0);
     }
 }
 
 // Reads an axis curve set (the axis kinds of position, rotation and scale curves): the base
-// vector, then a mask of the axes that have a curve, and for each such axis its weight curve
+// vector, then a mask of the axes that have a curve, and for each such axis its scalar curve
 // (the kind byte, then the curve's own read) into curves[0..2].
-void ReadAxisCurves(WeightCurve** curves, Vec4* base, BufferedStream* src)
+void ReadAxisCurves(ScalarCurve** curves, Vec4* base, BufferedStream* src)
 {
     s32 axisMask = ReadBufferedU8(src);
-    WeightCurve** slot = curves;
+    ScalarCurve** slot = curves;
     ReadBufferedVector3(src, base);
     for (s32 axis = 0; axis < 3; axis++) {
         s32 present = axisMask & 1;
         axisMask >>= 1;
         if (present) {
-            WeightCurve* curve = CreateWeightCurve(ReadBufferedU8(src));
-            void (*read)(WeightCurve*, BufferedStream*) = curve->vt->read;
+            ScalarCurve* curve = CreateScalarCurve(ReadBufferedU8(src));
+            void (*read)(ScalarCurve*, BufferedStream*) = curve->vt->read;
             if (read)
                 read(curve, src);
             *slot = curve;
@@ -794,7 +794,7 @@ void ReadAxisCurves(WeightCurve** curves, Vec4* base, BufferedStream* src)
 // Collects the key times of up to three curves (one per axis) into one sorted array without
 // duplicates, allocated from back memory, and gives its length in outCount (0 and a null array if
 // there are none).
-void GatherAxisCurveTimes(WeightCurve** curves, s32* outCount, f32** outTimes)
+void GatherAxisCurveTimes(ScalarCurve** curves, s32* outCount, f32** outTimes)
 {
     s32 counts[3];
     f32* times[3];
@@ -1112,8 +1112,8 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
 // rate L_i / L, L the blend's length); with one, the blend's cycle is cut into key ranges
 // (FindCyclicRangeIndex finds range r, start S_r, length D_r, and u = (time - S_r) / D_r) and the
 // item plays its own range r (start s_ir, length d_ir: t_i = s_ir + u d_ir, less L_i once past
-// it, rate d_ir / D_r), so every clip passes its markers (ComputeWrappedDeltas) together.
-void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 time, f32 scale)
+// it, rate d_ir / D_r), so every clip passes its markers (FillBlendItemKeyRanges) together.
+void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 time, f32 scale)
 {
     Vec4 position;
     Vec4 velocity;
@@ -1160,7 +1160,7 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
                 targetTime = phase * length;
             } else {
                 // The entry's (start, length) ranges follow it at sequence->rangeOffset, one per range.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                BlendKeyRange* range = &((BlendKeyRange*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
                 targetSpeed = range->length;
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
@@ -1216,7 +1216,7 @@ static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
 // so far by the fraction W / (W + w_k) of the angle between them (W the weights before it), a
 // running weighted mean on rotations. The spin is the items' Euler rates summed by weight and
 // turned into an angular velocity at the summed angles; under multiplyRotations those stay 0.
-void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 scale)
+void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 scale)
 {
     Vec4 angles;
     Vec4 angleSum;
@@ -1258,7 +1258,7 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
                 targetSpeed = length / blend->length;
                 targetTime = phase * length;
             } else {
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                BlendKeyRange* range = &((BlendKeyRange*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
                 targetSpeed = range->length;
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
@@ -1315,7 +1315,7 @@ enum {
 // the mean toward its own angle by w_k / (W + w_k) of the wrapped difference (W the weights before
 // it; the first item's angle is taken as it is), and the mean is wrapped again, so angles either
 // side of +-pi average across it. A missing target stands in with the owner's link record angle.
-void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 time, f32 scale)
+void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 time, f32 scale)
 {
     f32 slopeSum = 0.0f;
     f32 angle = 0.0f;
@@ -1353,7 +1353,7 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
         BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
-        WeightCurve* target = self->targets[i];
+        ScalarCurve* target = self->targets[i];
         if (!target) {
             if (owner) {
                 f32 turn = WrapAngle(((LinkRecord*)owner->linkRecord)->angle - angle);
@@ -1367,7 +1367,7 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
                 targetTime = phase * length;
             } else {
                 // This record's (start, length) range for the current range of the cycle.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                BlendKeyRange* range = &((BlendKeyRange*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
                 targetSpeed = range->length;
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
@@ -1397,7 +1397,7 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* self, PlacedObject* owner, s
 // EvaluateBlendedPositionCurve: outValue gets the weighted sum of the values (a missing target
 // stands in with the owner's defaultValues[index]) and outSlope the weighted sum of the slopes;
 // either may be null.
-void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 time, f32 scale)
+void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 time, f32 scale)
 {
     f32 slopeSum = 0.0f;
     f32 valueSum = 0.0f;
@@ -1434,7 +1434,7 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
         BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
-        WeightCurve* target = self->targets[i];
+        ScalarCurve* target = self->targets[i];
         if (!target) {
             if (owner)
                 valueSum += entry->weight * owner->defaultValues[self->index];
@@ -1446,7 +1446,7 @@ void EvaluateValueBlendCurve(ValueBlendWeightCurve* self, PlacedObject* owner, s
                 targetTime = phase * length;
             } else {
                 // This record's (start, length) range for the current range of the cycle.
-                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
+                BlendKeyRange* range = &((BlendKeyRange*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
                 targetSpeed = range->length;
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
@@ -1479,7 +1479,7 @@ PositionCurve* CreatePositionCurve(s32 kind)
         curve->vt = &g_positionCurveKind1Methods;
         break;
     case 2:
-        curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(PositionCurveKind2));
+        curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(BlendedPositionCurve));
         curve->vt = &g_positionCurveKind2Methods;
         break;
     default:
@@ -1507,7 +1507,7 @@ RotationCurve* CreateRotationCurve(s32 kind)
         curve->vt = &g_rotationCurveKind1Methods;
         break;
     case 2:
-        curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(RotationCurveKind2));
+        curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(BlendedRotationCurve));
         curve->vt = &g_rotationCurveKind2Methods;
         break;
     default:
@@ -1544,31 +1544,31 @@ ScaleCurve* CreateScaleCurve(s32 kind)
     return curve;
 }
 
-// Allocates a weight curve of the given kind (0 tangent keys, 1 control points, 2 linear keys,
+// Allocates a scalar curve of the given kind (0 tangent keys, 1 control points, 2 linear keys,
 // 3 an angle blend, 4 a value blend) and sets its method table; null for any other kind.
-WeightCurve* CreateWeightCurve(u32 kind)
+ScalarCurve* CreateScalarCurve(u32 kind)
 {
-    WeightCurve* curve;
+    ScalarCurve* curve;
     switch (kind) {
     case 0:
-        curve = (WeightCurve*)AllocateZeroedFrontMemory(sizeof(TangentWeightCurve));
-        curve->vt = &g_weightCurveKind0Methods;
+        curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(HermiteScalarCurve));
+        curve->vt = &g_scalarCurveKind0Methods;
         break;
     case 1:
-        curve = (WeightCurve*)AllocateZeroedFrontMemory(sizeof(ControlPointWeightCurve));
-        curve->vt = &g_weightCurveKind1Methods;
+        curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(BezierScalarCurve));
+        curve->vt = &g_scalarCurveKind1Methods;
         break;
     case 3:
-        curve = (WeightCurve*)AllocateZeroedFrontMemory(sizeof(AngleBlendWeightCurve));
-        curve->vt = &g_weightCurveKind3Methods;
+        curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(AngleBlendScalarCurve));
+        curve->vt = &g_scalarCurveKind3Methods;
         break;
     case 4:
-        curve = (WeightCurve*)AllocateZeroedFrontMemory(sizeof(ValueBlendWeightCurve));
-        curve->vt = &g_weightCurveKind4Methods;
+        curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(ValueBlendScalarCurve));
+        curve->vt = &g_scalarCurveKind4Methods;
         break;
     case 2:
-        curve = (WeightCurve*)AllocateZeroedFrontMemory(sizeof(LinearWeightCurve));
-        curve->vt = &g_weightCurveKind2Methods;
+        curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(LinearScalarCurve));
+        curve->vt = &g_scalarCurveKind2Methods;
         break;
     default:
         curve = 0;
@@ -2500,7 +2500,7 @@ void GetTrackValue(TrackFollowAttachment* self, f32* outValue, f32* outSlope)
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
     AnimationTrack* track = &player->anim->tracks[self->index];
-    WeightCurve* curve = track->chainTwist;
+    ScalarCurve* curve = track->chainTwist;
     if (curve) {
         curve->vt->eval(curve, owner, player->time, player->speed, 0, outValue, outSlope);
     } else {
@@ -2523,12 +2523,12 @@ void GetTrackScaleMatrix(TrackFollowAttachment* self, Mat3* out)
     }
 }
 
-// Gives the track's morph weight curve number index, evaluated at the player's time.
+// Gives the track's morph scalar curve number index, evaluated at the player's time.
 f32 GetTrackIndexedValue(TrackFollowAttachment* self, s32 index)
 {
     AnimationPlayer* player = self->player;
     AnimationTrack* track = &player->anim->tracks[self->index];
-    WeightCurve* curve = track->morph[index];
+    ScalarCurve* curve = track->morph[index];
     f32 value;
     curve->vt->eval(curve, self->owner, player->time, player->speed, 0, &value, 0);
     return value;

@@ -16,7 +16,7 @@ struct Effect;          // effect.h
 struct StateWalkerGroup; // state_walker_group.h
 
 struct PointGraphObject;
-struct RuntimeAnimation;
+struct BlendAnimation;
 struct SwitchedCollider;
 struct GuardSquad;       // guard_squad.h
 struct PatrolStop; // patrol_stop.h
@@ -362,7 +362,7 @@ struct PlayerBlendItem {
     u8 pad08[0x10 - 0x08];
     Vec4 velocity;          // 0x10: the animation's motion over its length, per second (negated)
     Vec4 keyMidpoint;       // 0x20: the midpoint of the two link parts' positions at the two keys
-    f32 timeAtFirstKey;     // 0x30: the time of marker 286 (ComputeWrappedDeltas)
+    f32 timeAtFirstKey;     // 0x30: the time of marker 286 (FillBlendItemKeyRanges)
     f32 firstKeySpan;       // 0x34: the time from it to marker 287, wrapped round the end
     f32 timeAtFirstKeyEnd;  // 0x38: the time of marker 287
     f32 firstKeyReturnSpan; // 0x3C: the time from it round to marker 286, wrapped round the end
@@ -390,29 +390,29 @@ enum AttackVolume {
 
 struct Player : TurningCollider {
     PlayerBlendItem sixWayItems[6]; // 0x720: the six items of state 1's blend (CreateSixEntryBlend)
-    RuntimeAnimation* sixWayBlend; // 0x900: the blend of state 1, six entries
+    BlendAnimation* sixWayBlend; // 0x900: the blend of state 1, six entries
     u8 pad904[0x910 - 0x904];
     BlendSlot eightWaySlots[8]; // 0x910: the eight slots of state 5's blend, and of the invisible sneak
-    RuntimeAnimation* eightWayBlend; // 0xA10: the blend of state 5, eight entries
+    BlendAnimation* eightWayBlend; // 0xA10: the blend of state 5, eight entries
     s32 eightWayHalf;       // 0xA14: -1, 0 or 1: which three of the blend slots take the weights (UpdateEightEntryBlendWeights)
     u8 padA18[0xA20 - 0xA18];
     BlendSlot sneakSlots[8]; // 0xA20: the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
-    RuntimeAnimation* sneakBlend; // 0xB20
+    BlendAnimation* sneakBlend; // 0xB20
     Animation* sneakIdleAnim; // 0xB24: link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
     Animation* sneakAnim18; // 0xB28: the animation of CONTEXT_SNEAK_18 in SNEAK (SetPlayerState)
     Animation* sneakAnim19; // 0xB2C: that of CONTEXT_SNEAK_19 in SNEAK
     BlendSlot sneakReversedSlots[8]; // 0xB30: the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
-    RuntimeAnimation* sneakReversedBlend; // 0xC30
+    BlendAnimation* sneakReversedBlend; // 0xC30
     Animation* sneakReversedIdleAnim; // 0xC34: link 0xB2; the same for SNEAK_REVERSED and INVISIBLE
     Animation* sneakReversedAnim18; // 0xC38: the same two for SNEAK_REVERSED
     Animation* sneakReversedAnim19; // 0xC3C
     PlayerBlendItem barrelItems[6]; // 0xC40: the six items of PLAYER_CONTEXT_MODE_BARREL's blend
-    RuntimeAnimation* barrelBlend; // 0xE20
+    BlendAnimation* barrelBlend; // 0xE20
     Animation* barrelIdleAnim; // 0xE24: link 0xBB; the animation of CONTEXT_IDLE and CONTEXT_ENTER in a barrel
     u8 padE28[0xE2C - 0xE28];
     Animation* barrelExitAnim; // 0xE2C: link 0xBD; SetPlayerState plays it in PLAYER_SUBSTATE_BARREL_EXIT
     PlayerBlendItem railItems[6]; // 0xE30: the six items of PLAYER_CONTEXT_MODE_RAIL's blend
-    RuntimeAnimation* railBlend; // 0x1010
+    BlendAnimation* railBlend; // 0x1010
     Animation* reachIdleAnim; // 0x1014: link 0xC4; the animation of CONTEXT_IDLE and CONTEXT_ENTER in REACH
     Animation* climbGrabAnim; // 0x1018: the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
     Animation* climbReleaseAnim; // 0x101C: that of PLAYER_CANE_MODE_CLIMB_RELEASE
@@ -424,7 +424,7 @@ struct Player : TurningCollider {
     Animation* doubleJumpAnim; // 0x1034: link 0x91; SetPlayerState plays it in PLAYER_SUBSTATE_DOUBLE_JUMP
     Animation* ledgeGrabAnim; // 0x1038: link 0x8B; SetPlayerState plays it on entering PLAYER_STATE_LEDGE_HANG
     PlayerBlendEntry pathBlendEntries[2]; // 0x103C: the two entries of the path blend (CreatePlayerClimbBlend, ControlPlayerClimbing)
-    RuntimeAnimation* pathBlendItem; // 0x105C: the blend item BuildCombinedBlendAnimation makes of pathBlendEntries
+    BlendAnimation* pathBlendItem; // 0x105C: the blend item BuildCombinedBlendAnimation makes of pathBlendEntries
     Animation* pathGrabAnim; // 0x1060: link 0x9E; SetPlayerState plays it in PLAYER_SUBSTATE_CLIMB_GRAB, else pathTurnAnim from its middle at half speed
     Animation* pathIdleAnim; // 0x1064: link 0x9A; PLAYER_SUBSTATE_CLIMB_IDLE's; CreatePlayerClimbBlend samples the climb points from it
     Animation* pathTurnAnim; // 0x1068: link 0x9D; PLAYER_SUBSTATE_CLIMB_TURN's
@@ -434,7 +434,7 @@ struct Player : TurningCollider {
     u8 pad107C[0x1084 - 0x107C];
     f32 pathLeanLeft;       // 0x1084: the weight of the negative lean
     u8 pad1088[0x1090 - 0x1088];
-    RuntimeAnimation* pathLeanBlend; // 0x1090: the blend those weights go to
+    BlendAnimation* pathLeanBlend; // 0x1090: the blend those weights go to
     f32 pathLean;           // 0x1094: eased toward the side the path turns to (PosePlayerTargetPart)
     f32 pathLeanRate;       // 0x1098: its rate
     Animation* subStateAnims[59]; // 0x109C: the animation of each sub-state (+0x2228), by its number (SetPlayerState)
@@ -510,7 +510,7 @@ struct Player : TurningCollider {
     u8 pad2370[0x2378 - 0x2370];
     f32 linkIdleWeight;     // 0x2378: the blend weight of the idle animation
     u8 pad237C[0x2384 - 0x237C];
-    RuntimeAnimation* linkBlend; // 0x2384: the blend those weights go to
+    BlendAnimation* linkBlend; // 0x2384: the blend those weights go to
     f32 linkTowardRamp;     // 0x2388: eased to 1 pushing toward, 0 pushing away (ControlPlayerOnHook): splits the push weight between the toward and away clips
     f32 linkMoveRamp;       // 0x238C: eased to 1 while pushing, 0 while swinging free: the weight of the push clips against the idle one
     u8 pad2390[0x239C - 0x2390];
@@ -863,7 +863,7 @@ struct MuggshotBoss : Agent {
     s32 disabled;           // 0xC10: a script property, as ConeGuard::disabled: while set he does not go for Sly (CanMuggshotBossSeeTarget)
     u8 padC14[0xC20 - 0xC14];
     PlayerBlendItem blendItems[6]; // 0xC20: the six entries of his chase clip's blend (CreateSixEntryBlend)
-    RuntimeAnimation* blendView; // 0xE00
+    BlendAnimation* blendView; // 0xE00
     s32 footAInFirstRange;  // 0xE04: linkPartA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
     s32 footBInFirstRange;  // 0xE08: the same for linkPartB
     StateGraph* walkerGraph; // 0xE0C
@@ -1351,7 +1351,7 @@ struct Jetpack : SwitchedCollider {
     f32 posYWeight;         // 0x6B4: the weight of the clip for a positive vertical lean
     Animation* posYClip;    // 0x6B8
     u8 pad6BC[0x6C0 - 0x6BC];
-    RuntimeAnimation* leanBlend; // 0x6C0: the clip of JETPACK_MODE_FLY, the blend StartJetpack builds of the five lean clips; the clips of modes 1, 3 and 4 follow (SetJetpackMode)
+    BlendAnimation* leanBlend; // 0x6C0: the clip of JETPACK_MODE_FLY, the blend StartJetpack builds of the five lean clips; the clips of modes 1, 3 and 4 follow (SetJetpackMode)
     Animation* mode1Anim;   // 0x6C4: the clip of mode 1, which no C enters
     Animation* charmHitAnim; // 0x6C8: the clip of JETPACK_MODE_CHARM_HIT
     Animation* fallAnim;    // 0x6CC: the clip of JETPACK_MODE_FALL
