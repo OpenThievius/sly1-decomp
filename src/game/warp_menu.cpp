@@ -892,9 +892,9 @@ void InitWarpMenu(WarpPageList* self)
 {
     SetupScreenElementText(self);
 #ifndef VERSION_EU
-    if (IsFontLoaded(2) != 0) {
+    if (IsFontLoaded(FONT_ID_COUNTER) != 0) {
         self->frame = &g_warpTextStyle;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
 #endif
     SetScreenElementHoldTime(self, 0.0f);
@@ -1154,7 +1154,7 @@ void DrawWarpMenu(WarpPageList* self)
             if (GetLevelFlags((slot << 8) | i) & LEVEL_FLAG_KEY) {
                 f32 scale = entry->ringScale;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
-                Font* font = GetFontById(3);
+                Font* font = GetFontById(FONT_ID_FALLBACK_A);
                 f32 fontScale = g_warpKeyGlyphScale * scale;
                 PushFontScale(font, fontScale, fontScale);
 #ifdef VERSION_EU

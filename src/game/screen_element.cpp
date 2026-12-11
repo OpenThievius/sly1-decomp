@@ -72,10 +72,6 @@ void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* p);
 
 // A text's color with no tint (the top byte is the alpha).
 #define TEXT_COLOR_NO_TINT 0xFF808080
-// GetFontById's fonts: the counters' font, and the two that lend a glyph another font lacks.
-#define FONT_ID_COUNTER 2
-#define FONT_ID_FALLBACK_A 3
-#define FONT_ID_FALLBACK_B 4
 // The screen's lines are 1.1 layout units high (PAL's 0.915: 512 lines down its 468.6 units).
 #ifdef VERSION_EU
 #define SCREEN_LINE_HEIGHT 0.9152542352676392f
@@ -1118,7 +1114,7 @@ static inline void PlayTimerSound(s32 sound)
 void InitTimerElement(TimerElement* self)
 {
     SetupScreenElementText(self);
-    self->font = GetFontById(2);
+    self->font = GetFontById(FONT_ID_COUNTER);
     self->lastTenth = self->lastSecond = -1;
     self->warnAt = TIMER_NO_WARNING;
     self->hideWhenStopped = 1;
@@ -1436,7 +1432,7 @@ f32 g_gaugeBarHeight = 340.0f;
 
 // The gauge's font, its icon glyph (drawn at the top) and the first of its letter glyphs (the
 // letter field counts from it).
-#define GAUGE_FONT 4
+#define GAUGE_FONT FONT_ID_FALLBACK_B
 #define GAUGE_GLYPH_ICON 'z'
 #define GAUGE_GLYPH_FIRST_LETTER 'r'
 
@@ -1613,7 +1609,7 @@ void DrawGauge(GaugeBar* self)
 }
 
 // The font whose glyphs the captions' frame boxes are cut from (FrameStyle::font).
-#define SCREEN_ELEMENT_FRAME_FONT 2
+#define SCREEN_ELEMENT_FRAME_FONT FONT_ID_COUNTER
 
 FrameStyle g_framedElementStyle = {0};
 
@@ -1923,7 +1919,7 @@ FrameStyle g_copiedCaptionStyle = {0};
 void InitCopiedTextCaption(CopiedTextCaption* self)
 {
     SetupScreenElementText(self);
-    self->font = GetFontById(0)->Clone(1.0f, 1.0f);
+    self->font = GetFontById(FONT_ID_DEFAULT)->Clone(1.0f, 1.0f);
     self->scale = 0.8f;
     self->outTime = 0.5f;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
@@ -2369,10 +2365,6 @@ void DrawMessageElement(CopiedTextCaption* self)
     PopFontScale(self->font);
 }
 #endif
-
-// The font of the replay prompt's pulsing glyph and of the cycling glyphs [inference: the button
-// and icon glyphs].
-#define FONT_ID_ICONS 1
 
 // Sets up the replay prompt with its own copy of the counters' font and the text "B", with no
 // owner sequence yet.

@@ -155,7 +155,7 @@ enum PauseMenuLayer {
 
 // The pause menu's font, its menu-move sound, and the pair controller that LEVEL_KEY_PAIR_EXIT
 // is left through (its id and the state it is put in).
-#define PAUSE_MENU_FONT_ID 2
+#define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
 #define SOUND_MENU_MOVE 0x79
 #define PAIR_EXIT_CONTROLLER_ID 0x5F
 #define PAIR_EXIT_CONTROLLER_STATE 6

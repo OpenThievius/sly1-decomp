@@ -297,7 +297,7 @@ void LoadFonts(BufferedStream* self)
         LoadFont(&g_fontRecords[i], self);
         g_fontRecords[i].mask = 1 << i;
     }
-    g_defaultFont = GetFontById(0);
+    g_defaultFont = GetFontById(FONT_ID_DEFAULT);
 }
 
 // Reads a texture table of an animated image record from the level stream: its 6-byte header, then

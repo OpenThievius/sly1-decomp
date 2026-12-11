@@ -46,10 +46,10 @@ extern "C" f32 Power(f32 x, f32 y);
 void SetBestTimeState(SprintCaption* self, s32 newState);
 void SetPauseMenuLayerPage(PauseMenu* menu, s32 layer, s32 page);
 
-#define LEVEL_ENTRY_COUNT 33            // the records of g_levelEntries
-#define CAPTION_FRAME_FONT 2            // the font the caption's frame is drawn with (as the binocucom's)
-#define CAPTION_COLOR 0xDF7F7F7F        // the caption's text color (A B G R: white at 0xDF alpha)
-#define SOUND_SPRINT_START 0x6D         // the sound as the Master Thief Sprint begins
+#define LEVEL_ENTRY_COUNT 33                    // the records of g_levelEntries
+#define CAPTION_FRAME_FONT FONT_ID_COUNTER      // the font the caption's frame is drawn with (as the binocucom's)
+#define CAPTION_COLOR 0xDF7F7F7F                // the caption's text color (A B G R: white at 0xDF alpha)
+#define SOUND_SPRINT_START 0x6D                 // the sound as the Master Thief Sprint begins
 // The caption moves up this far times g_letterboxBlend (the letterbox's height at full blend).
 #ifdef VERSION_EU
 #define LETTERBOX_CAPTION_LIFT 54.305084228515625f

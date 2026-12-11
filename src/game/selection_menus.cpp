@@ -617,9 +617,9 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 void InitHideoutCaption(HideoutCaption* self)
 {
     SetupScreenElementText(self);
-    if (IsFontLoaded(2)) {
+    if (IsFontLoaded(FONT_ID_COUNTER)) {
         self->frame = &g_hideoutCaptionFrame;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->hideout = 0;
@@ -851,9 +851,9 @@ void DrawHideoutCaption(HideoutCaption* self)
 void InitMovieSelector(MovieSelector* self)
 {
     SetupScreenElementText(self);
-    if (IsFontLoaded(2)) {
+    if (IsFontLoaded(FONT_ID_COUNTER)) {
         self->frame = &g_movieSelectorFrame;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
     f32 height = MOVIE_SELECTOR_MARGIN_HEIGHT;
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
@@ -861,7 +861,7 @@ void InitMovieSelector(MovieSelector* self)
     self->font = titleFont;
     self->color = HIDEOUT_TEXT_COLOR;
     height = (f32)titleFont->height * titleFont->sy + height;
-    Font* cellFont = GetFontById(4);
+    Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
     width = cellFont->Width('_') * MOVIE_GRID_SIDE + width;
     height = height + (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
@@ -1016,7 +1016,7 @@ void DrawMovieSelector(MovieSelector* self)
     textLayout->Draw(&reader, 0, &g_gsPacketWriter);
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
     f32 rowGap = MOVIE_GRID_ROW_GAP;
-    Font* cellFont = GetFontById(4);
+    Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
@@ -1091,7 +1091,7 @@ void DrawMovieSelector(MovieSelector* self)
     // down, starting under the title; each letter is centered on its cell.
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
     f32 rowGap = MOVIE_GRID_ROW_GAP;
-    Font* cellFont = GetFontById(4);
+    Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;

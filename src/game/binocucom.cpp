@@ -389,9 +389,9 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     compassFont->useTestWord = 1;
     compassFont->testWord = BINOCUCOM_TEST_COMPASS_WINDOW;
     self->font = self->font->Clone(0.75f, heightScale);
-    if (IsFontLoaded(2) != 0) {
+    if (IsFontLoaded(FONT_ID_COUNTER) != 0) {
         self->frame = &g_binocucomTextFrameStyle;
-        self->frame->font = GetFontById(2);
+        self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
     // The widest compass point sets the compass's label width.
 #ifdef VERSION_EU
@@ -818,8 +818,8 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     f32 rowY = 366.610168f;
     ControlLabelsLayout::Reset(&layout, 0xFF808080);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
-    Font* glyphFont = GetFontById(1);
-    Font* textFont = GetFontById(0);
+    Font* glyphFont = GetFontById(FONT_ID_ICONS);
+    Font* textFont = GetFontById(FONT_ID_DEFAULT);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
     TextBoxLayout* centered = &layout;
     centered->verticalAlign = TEXT_ALIGN_CENTER;    // PAL's horizontal alignment (text_box_layout.h)
@@ -905,8 +905,8 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     f32 rowY = 390.800018f;
     ScreenLayout::Reset(&layout, 0xFF808080);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
-    Font* glyphFont = GetFontById(1);
-    Font* textFont = GetFontById(0);
+    Font* glyphFont = GetFontById(FONT_ID_ICONS);
+    Font* textFont = GetFontById(FONT_ID_DEFAULT);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
     ScreenLayout::Center(&layout);
     layout.w = 0.0f;
@@ -1401,7 +1401,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         layout.h = height;
         layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
         style = g_binocucomPointLabelStyle;
-        Font* frameFont = GetFontById(2);
+        Font* frameFont = GetFontById(FONT_ID_COUNTER);
         style.font = frameFont;
         ColorAlpha(&style.color) = (s32)(alpha * (f32)ColorAlpha(&style.color));
         style.paddingX *= point->labelScale;
@@ -1505,7 +1505,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         layout.h = height;
         // The frame, in font 2, its alpha (the color's top byte) and padding scaled.
         FrameStyle style(g_binocucomPointLabelStyle);
-        Font* frameFont = GetFontById(2);
+        Font* frameFont = GetFontById(FONT_ID_COUNTER);
         style.font = frameFont;
         ColorAlpha(&style.color) = (s32)(alpha * (f32)ColorAlpha(&style.color));
         style.paddingX *= point->labelScale;
@@ -2355,7 +2355,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         char glyph[2] = { self->buttonGlyph, 0 };
         f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
         f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
-        Font* font = GetFontById(1);
+        Font* font = GetFontById(FONT_ID_ICONS);
         f32 x;
         f32 y;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
@@ -2518,7 +2518,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         char glyph[2] = { self->buttonGlyph, 0 };
         f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
         f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
-        Font* font = GetFontById(1);
+        Font* font = GetFontById(FONT_ID_ICONS);
         f32 x;
         f32 y;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {

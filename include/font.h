@@ -16,6 +16,17 @@
 
 struct Font;
 
+// The fonts by id, the index g_fonts registers each under (LoadFont, GetFontById): every world
+// holds its fonts and gives each its id. A text's '&' code names a font by the key
+// g_fontEscapeKeys gives its id (font.cpp). From the glyphs of the fonts of PAL's and US's worlds:
+enum FontId {
+    FONT_ID_DEFAULT = 0,        // the text font, g_defaultFont ("&0")
+    FONT_ID_ICONS = 1,          // the buttons', sticks' and memory card's glyphs ("&2X&." is Cross)
+    FONT_ID_COUNTER = 2,        // the counters' and timers' digits and the frames' glyphs ("&1")
+    FONT_ID_FALLBACK_A = 3,     // glyphs the others lack, the key's and the vault's ("&3k&.")
+    FONT_ID_FALLBACK_B = 4      // the same ("&4"); the gauge's and the movie selector's glyphs
+};
+
 // An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages reads
 // AddFontImagesToFrame sends the two words at +0x10 to the packet.
 // AddFontImagesToFrame sends the two words at +0x10 to the packet).

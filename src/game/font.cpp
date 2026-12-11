@@ -1705,6 +1705,10 @@ void UploadAllFontImages(void)
 LINKER_REMNANT(func_0015E678);
 
 // The file's .data, 0x262250 to 0x262280.
+// The key that follows '&' in a text for each font id (g_fonts' index): font 0, the default font
+// (g_defaultFont), by '0'; font 1, the buttons' and sticks' glyphs ("&2X&." draws Cross), by '2';
+// font 2, the counters' and the frames' font ("&1%d" in a count), by '1'; fonts 3 and 4, which lend
+// a glyph another font lacks ("&3k&." a key), by '3' and '4'.
 s8 g_fontEscapeKeys[8] = "02134";
 #ifdef VERSION_EU
 // PAL: the escape keys are followed by their full-width forms, data only PAL has (FindFontByKeyChar
