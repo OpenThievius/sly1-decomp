@@ -24,7 +24,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/game_progress.h"
 #include "functions/matrix.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/assist_controller.h"

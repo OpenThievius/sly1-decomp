@@ -37,7 +37,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"

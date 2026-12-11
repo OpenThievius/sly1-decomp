@@ -60,7 +60,7 @@
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
 #include "functions/pair_controller.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/path_speed_collider.h"
 #include "functions/player.h"
 #include "functions/power_up.h"

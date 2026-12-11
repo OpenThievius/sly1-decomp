@@ -27,7 +27,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/sound_system.h"

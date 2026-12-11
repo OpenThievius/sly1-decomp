@@ -7,10 +7,6 @@
 #include "common.h"
 
 struct Collider;
-struct ContactPair;
-struct ExplosiveHat;
-struct HitRequest;
-struct ObjectMessage;
 struct Player;
 struct RingSource;
 struct Vec4;
@@ -21,11 +17,5 @@ void RecoverPlayerFromHit(Player* self);
 void NotifyPlayerGroundObject(Player* self);
 s32 ProbeColliderBelowPoint(Player* self, Collider* collider, Vec4* hitPoint);
 void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt);
-void DropPlayerExplosiveHat(Player* self);
-s32 TestExplosiveHatMayContact(ExplosiveHat* self, Collider* value);
-void StepExplosiveHat(ExplosiveHat* self, f32 dt);
-void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind);
-void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message);
-void InitHitRequest(HitRequest* self, s32 kind, void* source);
 
 #endif

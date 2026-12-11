@@ -36,7 +36,7 @@
 #include "functions/object_gatherer.h"
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/point_graph.h"
 #include "functions/step_sequence.h"
 #include "functions/assist_controller.h"

@@ -42,7 +42,7 @@
 #include "functions/memory_card.h"
 #include "functions/object_pool.h"
 #include "functions/pad_input.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/player.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"

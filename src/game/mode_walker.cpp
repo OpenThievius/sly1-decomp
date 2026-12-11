@@ -46,7 +46,7 @@
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/path_follower.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/object_list.h"

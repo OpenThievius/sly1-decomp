@@ -90,6 +90,7 @@
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/player_aim.h"
 #include "functions/player_link.h"
 #include "functions/power_up.h"

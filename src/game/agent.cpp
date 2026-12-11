@@ -50,7 +50,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/object_pool.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/point_graph.h"
 #include "functions/assist_controller.h"
 #include "functions/switched_collider.h"

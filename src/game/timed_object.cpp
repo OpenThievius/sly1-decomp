@@ -15,7 +15,7 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/player.h"
 #include "functions/object_list.h"
 #include "functions/sound_system.h"

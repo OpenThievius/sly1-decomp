@@ -46,7 +46,7 @@
 #include "functions/command_channel.h"
 #include "functions/commentary_best_time.h"
 #include "functions/on_off_object.h"
-#include "functions/player_contact.h"
+#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
