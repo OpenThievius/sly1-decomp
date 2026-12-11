@@ -1864,13 +1864,13 @@
 #define g_mzRubyTimingWindowCurve                         D_00275C80
 #define g_mzRubyDodgeColliderLoadLinks                    D_00275C90
 #define g_mzRubyDodgeColliderStartLinks                   D_00275CA0
-#define g_beatPressRequestSideSpeed                       D_00275CD0
-#define g_beatPressRequestUpSpeed                         D_00275CD4
+#define g_mzRubyKnockbackSpeed                            D_00275CD0
+#define g_mzRubyKnockbackLift                             D_00275CD4
 #define g_mzRubyDodgeStates                               D_00275CD8
 #define g_mzRubyDodgeSounds                               D_00275CE8
 #define g_mzRubyBossNoteClipIds                           D_00275CF8
 #define g_mzRubyBossStartLinks                            D_00275D08
-#define g_mzRubyBossObjectRefs                            D_00275D48
+#define g_mzRubyBossRingAnchors                           D_00275D48
 #define g_mzRubyMusicSyncState                            D_00275DB8
 #define g_mzRubyPendingMusicSection                       D_00275DBC
 #define g_unpackBytesPerElement                           D_00275DD0
@@ -6030,7 +6030,7 @@
 #define FindLocalMinimum                                  func_001EB168
 #define InitMzRubyDodgeCollider                           func_001EB460
 #define LoadMzRubyDodgeCollider                           func_001EB518
-#define CopyPlayerAttachBlock                             func_001EB550
+#define CopyPlayerDataToMzRubyDodgeCollider               func_001EB550
 #define StartMzRubyDodgeCollider                          func_001EB598
 #define HandleMzRubyDodgeColliderActivation               func_001EB608
 #define ContinueMzRubyDodgeColliderRequest                func_001EB698
@@ -6047,7 +6047,7 @@
 #define RegisterMzRubyBoss                                func_001EC0B8
 #define CanMzRubyBossAttackTarget                         func_001EC0D8
 #define CanMzRubyBossSeeTarget                            func_001EC188
-#define DrawMzRubyBossHurtRing                            func_001EC190
+#define DrawMzRubyBossBurnRing                            func_001EC190
 #define ApplyMzRubyBossTransform                          func_001EC380
 #define DrawMzRubyBoss                                    func_001EC3D8
 #define LeaveMzRubyBossState                              func_001EC478

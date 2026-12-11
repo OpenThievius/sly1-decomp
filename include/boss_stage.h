@@ -42,7 +42,10 @@ enum MuggshotStage {
 // Mz. Ruby (MzRubyBoss::walker's key): four rounds, each a spell she casts (notes Sly answers
 // with the buttons, MzRubyNote) and then a slam that opens her to a hit, between them the
 // stages after each hit. The rounds' order and the hits follow the fight's four; which round
-// is which spell is [inference].
+// is which spell is [inference]. The code sets the first round apart: in INTRO, CAST_1 and SLAM_1
+// her idle loops every two beats, and SLAM_1's slam spans two beats rather than a bar
+// (EnterMzRubyBossState) [inference: the first round is the temple's jaws, the next three the
+// button rounds].
 enum MzRubyStage {
     MZ_RUBY_STAGE_INTRO = 0x4EC,
     MZ_RUBY_STAGE_CAST_1 = 0x4ED,       // she casts notes; she attacks only with a note's clip pending

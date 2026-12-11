@@ -43277,7 +43277,7 @@
      "address": "240",
      "metadata": {
       "virtual_address": "2016712",
-      "demangled_name": "CopyPlayerAttachBlock"
+      "demangled_name": "CopyPlayerDataToMzRubyDodgeCollider"
      }
     },
     {
@@ -43447,7 +43447,7 @@
      "address": "3376",
      "metadata": {
       "virtual_address": "2019848",
-      "demangled_name": "DrawMzRubyBossHurtRing"
+      "demangled_name": "DrawMzRubyBossBurnRing"
      }
     },
     {

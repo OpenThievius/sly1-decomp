@@ -25,7 +25,7 @@ struct Vec4;
 
 void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self);
 void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream);
-void CopyPlayerAttachBlock(MzRubyDodgeCollider* self);
+void CopyPlayerDataToMzRubyDodgeCollider(MzRubyDodgeCollider* self);
 void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self);
 void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active);
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self);
@@ -42,7 +42,7 @@ void UnregisterMzRubyBoss(MzRubyBoss* self);
 void RegisterMzRubyBoss(MzRubyBoss* self);
 s32 CanMzRubyBossAttackTarget(MzRubyBoss* self);
 s32 CanMzRubyBossSeeTarget(void);
-void DrawMzRubyBossHurtRing(DeferredRequest* request);
+void DrawMzRubyBossBurnRing(DeferredRequest* request);
 void ApplyMzRubyBossTransform(MzRubyBoss* self, void* cam, void* xf);
 void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, void* matrix);
 void LeaveMzRubyBossState(MzRubyBoss* self, s32 mode);

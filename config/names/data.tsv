@@ -1855,13 +1855,13 @@ D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWi
 D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's assist level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
 D_00275C90	g_mzRubyDodgeColliderLoadLinks	the 1-entry ObjectLink table LoadMzRubyDodgeCollider resolves (1871)
 D_00275CA0	g_mzRubyDodgeColliderStartLinks	the 4-entry ObjectLink table StartMzRubyDodgeCollider resolves (1883)
-D_00275CD0	g_beatPressRequestSideSpeed	ContinueMzRubyDodgeColliderRequest velocity: minus it along the collider's x axis
-D_00275CD4	g_beatPressRequestUpSpeed	and it along the collider's z axis
+D_00275CD0	g_mzRubyKnockbackSpeed	700.0: ContinueMzRubyDodgeColliderRequest, the knockback of a missed note, sets the player's velocity to minus it along the collider's x axis (as g_childGroupKnockbackSpeed)
+D_00275CD4	g_mzRubyKnockbackLift	650.0: and it along the collider's z axis (as g_childGroupKnockbackLift)
 D_00275CD8	g_mzRubyDodgeStates	four state ids JudgeMzRubyDodgeInput indexes by f678 for SetStateWalkerTarget (1967)
 D_00275CE8	g_mzRubyDodgeSounds	four sound ids JudgeMzRubyDodgeInput indexes by f678 for StartSoundEffect (1968)
 D_00275CF8	g_mzRubyBossNoteClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)
 D_00275D08	g_mzRubyBossStartLinks	the 5-entry ObjectLink table StartMzRubyBoss resolves (2122)
-D_00275D48	g_mzRubyBossObjectRefs	the TempoObjectRef array StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...), 2127)
+D_00275D48	g_mzRubyBossRingAnchors	the burn ring's nine RingAnchor records (id, scale, object) StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...)) into ringAnchors; DrawMzRubyBossBurnRing draws around them
 D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
 D_00275DBC	g_mzRubyPendingMusicSection	the voice number the boss set into cached voice parameter 0
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header

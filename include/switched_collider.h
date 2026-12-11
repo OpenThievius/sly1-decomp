@@ -56,7 +56,7 @@ struct ExplosiveHat;     // class 0x3F (child_group_object.h)
 struct Decoy;            // class 0x4C (decoy.h)
 struct OwnerSnapshotAttachment; // attachment.h
 struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)
-struct RingAnchor;       // a point a marker ring goes around (ring_params.h)
+struct RingAnchor;       // a point a ring of DrawAngleSortedRing goes around (ring_params.h)
 struct ObjectPool;       // object_pool.h
 struct Animation;        // animation.h
 struct StateGraph;       // the graph a state walker follows (state_graph.h)
@@ -961,10 +961,10 @@ struct MzRubyBoss : Agent {
     MzRubyDodgeCollider* dodgeCollider; // 0xC3C: the active dodge collider (HandleMzRubyDodgeColliderActivation sets it)
     s32 castNote;           // 0xC40: the MzRubyNote just scheduled
     f32 castTime;           // 0xC44: the clock when it was scheduled
-    BaseObject* faceObject; // 0xC48: an object it goes to and faces in states 12 to 14
+    BaseObject* faceObject; // 0xC48: a frame (class 0x73) the level's script sets: she goes to it in states 12 and 13 and, in the intro and after a hit, faces along it
     s32 callShown;          // 0xC4C: set while her call is shown (MZ_RUBY_TIMELINE_CALL_START to CALL_END); no reader
     StateGraph* walkerGraph; // 0xC50: the graph of her stage walker
-    StateWalker* walker;    // 0xC54: her stage walker (MzRubyStage)
+    StateWalker* walker;    // 0xC54: her stage walker (MzRubyStage); a script property
     u8 padC58[0xC5C - 0xC58];
     s32 tempo;              // 0xC5C: the tempo in beats a minute (SetMzRubyBossTempo)
     s32 responseDelayBeats; // 0xC60: the beats from a note to the press that answers it (SetMzRubyBossResponseDelay)
@@ -981,8 +981,8 @@ struct MzRubyBoss : Agent {
     f32 pendingBeatLength;  // 0xC8C: the beat length set, 60 over the tempo (taken at the bar)
     u8 padC90[0xC94 - 0xC90];
     s32 slamGate;           // 0xC94: its MzRubySlamGate
-    s32 keyedCount;         // 0xC98
-    void* keyedObjects;     // 0xC9C
+    s32 ringAnchorCount;    // 0xC98: the number of ringAnchors
+    RingAnchor* ringAnchors; // 0xC9C: the burn ring's anchors (a copy of g_mzRubyBossRingAnchors)
 };
 
 // Class 0x14 (tint_blend_collider.cpp): a turning collider Sly steers from inside, whose color
