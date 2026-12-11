@@ -39,7 +39,7 @@
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/element_stack.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 #include "functions/world.h"
 #include "functions/muggshot_boss.h"
 #include "functions/agent.h"

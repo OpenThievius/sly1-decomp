@@ -77,6 +77,7 @@
 #include "functions/game_progress.h"
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "delayed_message_body.h"
 #include "math_constants.h"

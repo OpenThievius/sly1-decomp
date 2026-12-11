@@ -31,6 +31,7 @@
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/value_pools.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 

@@ -36,6 +36,7 @@
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/object_list.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "object_event.h"

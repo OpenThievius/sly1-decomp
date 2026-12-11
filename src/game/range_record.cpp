@@ -33,6 +33,7 @@
 #include "functions/texture_upload.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "math_constants.h"
 

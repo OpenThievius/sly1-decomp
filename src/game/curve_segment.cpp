@@ -23,7 +23,7 @@
 #include "functions/curve_segment.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 #include "math_constants.h"
 
 // One sampled point of a segment.

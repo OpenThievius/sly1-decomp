@@ -30,7 +30,7 @@
 #include "functions/player_aim.h"
 #include "functions/state_walker.h"
 #include "functions/turning_collider.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 #include "functions/sound_system.h"
 
 // The pose source that adds up the offsets of the attachments after it (g_childSumPoseSourceMethods): the number

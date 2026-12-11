@@ -30,7 +30,7 @@
 #include "functions/heap.h"
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 
 // An item of a blend (count of them, stride bytes apart; BlendEntry's layout): its weight, and
 // its source animation.

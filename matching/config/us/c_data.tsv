@@ -228,7 +228,8 @@ D_00275B50	00275B50	16	.data	src/game/portrait_arc.cpp
 D_00275B60	00275B60	96	.data	src/game/raleigh_boss.cpp
 D_00275BC0	00275BC0	88	.data	src/game/element_stack.cpp
 D_00275C18	00275C18	32	.data	src/game/world_update.cpp
-D_00275C40	00275C40	2620	.data	src/game/warp_menu.cpp
+D_00275C40	00275C40	48	.data	src/game/math_helpers.cpp
+D_00275C70	00275C70	2572	.data	src/game/warp_menu.cpp
 D_00276680	00276680	752	.data	src/sdk/library_state.c
 D_00276970	00276970	16	.data	src/sdk/system_calls.cpp
 D_00276980	00276980	1960	.data	src/sdk/patch_installer_1.cpp

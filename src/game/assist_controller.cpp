@@ -19,7 +19,7 @@
 #include "threshold_range.h"
 #include "functions/pickup.h"
 #include "functions/game_progress.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 
 // Draws a count between two bounds by the level's assist level (0 gives the first, 1 the second).
 struct AssistLerp

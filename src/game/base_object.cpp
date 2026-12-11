@@ -40,6 +40,7 @@
 #include "functions/script_machine.h"
 #include "functions/value_pools.h"
 #include "functions/world.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "color_quad.h"
 #include "math_constants.h"

@@ -27,7 +27,7 @@
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 
 // A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"

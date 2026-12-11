@@ -19,6 +19,7 @@
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_path.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/collider_contact.h"

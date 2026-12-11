@@ -42,6 +42,7 @@
 #include "functions/switched_collider.h"
 #include "functions/tint_blend_collider.h"
 #include "functions/turning_collider.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"

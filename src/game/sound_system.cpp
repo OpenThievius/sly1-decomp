@@ -56,7 +56,7 @@
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 #include "functions/object_list.h"
 #include "random_range_low.h"
 #include "sound_entry.h"

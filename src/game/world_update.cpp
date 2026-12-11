@@ -26,7 +26,7 @@
 #include "functions/switched_collider.h"
 #include "functions/world.h"
 #include "functions/world_update.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 
 // Other files' data.
 extern u32* g_memoryChecksumCursor;

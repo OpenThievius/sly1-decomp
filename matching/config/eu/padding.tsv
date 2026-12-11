@@ -104,7 +104,7 @@ address	size	align	before
 0027EED8	8	16	src/game/tint_blend_collider.cpp .data
 0027F294	4	8	src/game/turret.cpp .data
 0027F2BC	4	8	src/game/portrait_arc.cpp .data
-0027F3A8	8	16	src/game/warp_menu.cpp .data
+0027F3A8	8	16	src/game/math_helpers.cpp .data
 0027FDDC	4	8	src/sdk/library_state.c .data
 00280934	4	8	src/sdk/iop_reset.cpp .data
 0028094C	4	8	src/sdk/patch_installer_2.cpp .data

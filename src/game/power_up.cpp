@@ -33,7 +33,7 @@
 #include "functions/player.h"
 #include "functions/switched_collider.h"
 #include "functions/turning_collider.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 #include "functions/collider.h"
 
 extern f32 g_stepScale;

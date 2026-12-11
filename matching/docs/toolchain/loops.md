@@ -289,7 +289,7 @@ ChoosePlayerTargetByCost's curve loop, matching/nonmatching/func_001CF158.cpp):
   loop (statement order, named locals and the loop variable leave the count at 137).
 - **A function's parameter order shows in its callers' moves.** The same function's vector loop
   sets `$f14` (the low end, 50.0) after a0 and a1: FindLocalMinimum's prototype is (fn, ctx,
-  start, step, lo, hi, outX, outY), which its definition (warp_menu) and its other callers
+  start, step, lo, hi, outX, outY), which its definition (math_helpers) and its other callers
   match as well as the old order (the moves follow it, docs above, func_0013A128).
 
 ### Solved: the weight and the limit named at the top of the loop (func_001CF158)

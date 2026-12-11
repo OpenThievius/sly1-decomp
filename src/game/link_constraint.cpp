@@ -18,6 +18,7 @@
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "math_constants.h"
 

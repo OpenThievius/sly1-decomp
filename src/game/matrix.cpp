@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "math_constants.h"
 

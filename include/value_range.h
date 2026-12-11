@@ -53,7 +53,7 @@ struct ValueRange {
 
 typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
 
-extern ValueRange g_lateralOffsetRange;      // path_follower.cpp defines it; warp_menu.cpp
-extern ValueRange g_unitRange;               // warp_menu.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, assist_controller.cpp, trail_ribbon.cpp
+extern ValueRange g_lateralOffsetRange;      // path_follower.cpp defines and reads it
+extern ValueRange g_unitRange;               // math_helpers.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, assist_controller.cpp, trail_ribbon.cpp
 
 #endif

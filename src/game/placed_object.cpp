@@ -87,6 +87,7 @@
 #include "functions/state_walker.h"
 #include "functions/binocucom.h"
 #include "functions/element_stack.h"
+#include "functions/math_helpers.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"

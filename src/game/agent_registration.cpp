@@ -34,7 +34,7 @@
 #include "ramp_profile.h"
 #include "functions/agent.h"
 #include "functions/object_list.h"
-#include "functions/warp_menu.h"
+#include "functions/math_helpers.h"
 
 // What SetSinCosPair fills: a direction from the two results of ComputeSinCos.
 #include "sin_cos_pair.h"
