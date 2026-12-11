@@ -153,7 +153,7 @@ void InitCommentaryPromptElement(SprintCaption* self)
 #ifndef VERSION_EU
         // (PAL's entries have no commentary record)
         if (!CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
-            g_currentWorld->commentaryRecord = (CommentaryRecord*)entry->record;
+            g_currentWorld->commentaryRecord = (CommentaryRecord*)entry->commentary;
         }
 #endif
         if (g_currentWorld->creditsText == 0 || !GetStringLength((const char*)g_currentWorld->creditsText)) {

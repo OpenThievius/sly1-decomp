@@ -113,7 +113,10 @@ struct EpisodeRecord {
     s32 vaultsOpened;       // 0x43C: OpenVault counts one
     s32 sprintsBeaten;      // 0x440: SetBestTimeState counts one on a first win
     f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)
-    s32 flags;              // 0x448: EpisodeFlag bits; bits 1 to 4 are set too (MarkEpisodeVisited), meaning not shown
+    s32 flags;              // 0x448: EpisodeFlag bits. Bits 1 to 4 are set by the key locks (the flag a
+                            // lock holds, once all its keys are found, player.cpp) and by MarkEpisodeVisited;
+                            // state walker groups follow one (StartStateWalkerGroup), and the warp map's
+                            // hub gate entry needs 0x2 (episode 1) or 0x4 (episodes 2 to 4), g_warpHubGateFlags
 };
 
 // The block. The head's words are ChecksumGameProgress's and ReadMemoryCardSlotFile's; the words after the
