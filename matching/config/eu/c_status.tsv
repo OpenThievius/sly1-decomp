@@ -1444,15 +1444,15 @@ func_00150750	func_00150A00	match
 func_00150760	func_00150A10	match	
 func_00150770	func_00150A20	match	
 func_00150780	func_00150A30	match	
-func_00150790	func_00150A40	match	version-specific
-func_00150AE8	func_00150D98	match	version-specific, rodata
+func_00150790	func_00150A40	match	
+func_00150AE8	func_00150D98	match	rodata
 func_00150DC0	func_00151070	match	version-specific, rodata
 func_001512A8	func_00151560	match	
-func_00151300	func_001515B8	match	version-specific, rodata
+func_00151300	func_001515B8	match	rodata
 func_001516C0	func_00151978	match	rodata
 func_001517C0	func_00151A78	match	
-func_00151860	func_00151B18	match	version-specific
-func_001518B8	func_00151B70	match	version-specific
+func_00151860	func_00151B18	match	
+func_001518B8	func_00151B70	match	
 func_001519A8	func_00151C60	match	
 func_001519E0	func_00151C98	match	
 func_00151A58	func_00151D10	match	

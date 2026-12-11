@@ -38,10 +38,21 @@
 #include "functions/heap.h"
 #include "functions/element_stack.h"
 #include "functions/world.h"
+#ifdef VERSION_EU
+void ReadBufferedWideString(BufferedStream* self, void** out);
+u32 GetWideStringLength(const u16* s);
+#endif
 
-// The Binocucom screen seen as its sequence word alone (BinocucomScreen::sequence, +0x324), stored
+// A character of a line's caption: PAL's captions are 16-bit text.
+#ifdef VERSION_EU
+typedef u16 CaptionChar;
+#else
+typedef s8 CaptionChar;
+#endif
+
+// The Binocucom screen seen as its sequence word alone (BinocucomScreen::sequence), stored
 // unaligned.
-struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[0x324]; void* sequence; };
+struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[offsetof(BinocucomScreen, sequence)]; void* sequence; };
 
 // A word of a step sequence's message, read as an id or a time.
 struct KeyRecord;
@@ -53,7 +64,7 @@ struct SequenceMessage {
     MessageWord arg1, arg2; // 0x04, 0x08: the step's arguments, by type (StartSequenceStep)
     s32 waitsForKey;        // 0x0C: type 3: nonzero waits for waitKey
     s32 waitKey;            // 0x10
-    s8* text;
+    CaptionChar* text;      // 0x14: type 3: the caption
     s32 speakerId;          // 0x18: type 3: the id of the stored speaker that talks
     s32 animationId;        // 0x1C: type 3: an animation (type 2) to play on the speaker, -1 for its own
     s32 subjectId;          // 0x20: type 3: the Binocucom screen's subject, -1 for none
@@ -161,7 +172,11 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
             step->animationId = ReadBufferedS16(stream);
             step->subjectId = ReadBufferedS16(stream);
             step->anchorId = ReadBufferedS16(stream);
+#ifdef VERSION_EU
+            ReadBufferedWideString(stream, (void**)&step->text);
+#else
             ReadBufferedString(stream, (u8**)&step->text);
+#endif
             break;
         case STEP_SCRIPT_EVENT:
             // The event's payload.
@@ -479,7 +494,7 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
     s32 animationId;
     BaseObject* animation;
     f32 duration;
-    s8* caption;
+    CaptionChar* caption;
     switch (msg->type) {
     case STEP_OPEN_KEY_RECORD:
         OpenKeyRecord(msg->arg1.key);
@@ -566,6 +581,13 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
                 duration = msg->arg2.f;
             }
             // The typing speed.
+#ifdef VERSION_EU
+            if (0.0f < duration) {
+                g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength(msg->text) + CAPTION_TYPING_SLACK) / duration;
+            } else {
+                g_binocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
+            }
+#else
             if (0.0f < duration) {
                 BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = (f32)(GetStringLength((const char*)msg->text) + CAPTION_TYPING_SLACK) / duration;
@@ -573,6 +595,7 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
                 BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
             }
+#endif
             self->waitFlags |= STEP_WAIT_TEXT;
         }
         // The zoom (arg1 percent) and the time limit (arg2 seconds), when given.
