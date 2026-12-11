@@ -2338,9 +2338,9 @@ func_0018E480	func_0018EB10	match	version-specific
 func_0018E4C0	func_0018EB50	match	
 func_0018E4F0	func_0018EB80	match	
 func_0018E558	func_0018EBE8	match	version-specific
-func_0018E5E8	func_0018ECA8	match	version-specific
+func_0018E5E8	func_0018ECA8	match	
 func_0018E678	-	absent	
-func_0018E6A0	func_0018EDE8	match	version-specific
+func_0018E6A0	func_0018EDE8	match	
 func_0018E6C0	func_0018EF40	match	version-specific
 func_0018E7C0	-	absent	
 func_0018E838	-	absent	
@@ -2349,7 +2349,7 @@ func_0018E8C8	func_0018F330	match
 func_0018E938	func_0018F3A0	match	
 func_0018E940	func_0018F3A8	match	version-specific
 func_0018EA48	func_0018F478	match	version-specific
-func_0018EAA0	func_0018F4D8	match	version-specific
+func_0018EAA0	func_0018F4D8	match	
 func_0018EAF8	func_0018F530	match	version-specific
 func_0018EB98	func_0018F620	match	version-specific
 func_0018EC40	func_0018F6F0	match	
@@ -2358,14 +2358,14 @@ func_0018ECA8	func_0018F758	match	version-specific, rodata
 func_0018ED78	func_0018F838	match	version-specific
 func_0018EDA0	func_0018F870	match	
 func_0018EDA8	func_0018F878	match	
-func_0018EF78	func_0018FA48	match	version-specific
+func_0018EF78	func_0018FA48	match	
 func_0018F0E8	func_0018FBB8	match	
 func_0018F148	func_0018FC18	match	
 func_0018F198	func_0018FC68	match	version-specific
 func_0018F448	func_0018FF20	match	version-specific
-func_0018F610	func_00190150	match	version-specific
-func_0018F6E8	func_00190228	match	version-specific
-func_0018F7D0	func_00190310	match	version-specific
+func_0018F610	func_00190150	match	
+func_0018F6E8	func_00190228	match	
+func_0018F7D0	func_00190310	match	
 func_0018F890	func_001903D0	match	version-specific
 func_0018F940	func_001904C8	match	rodata
 func_0018F968	func_001904F0	match	

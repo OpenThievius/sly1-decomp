@@ -62,4 +62,12 @@ void StepMovieFrame(MoviePlayer* self);
 void FinishMovie(MoviePlayer* self);
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 
+#ifdef VERSION_EU
+struct PalMovieStreamHeader;
+s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
+void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data);
+s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);
+void UpdateIopRingSinkByKind(IopRingSink* self);
+#endif
+
 #endif

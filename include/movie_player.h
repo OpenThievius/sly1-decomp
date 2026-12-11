@@ -71,7 +71,7 @@ struct MovieStream {
     RingBuffer dataRing;    // 0x4C
     IopRingSink sink;       // 0x6C: where the data ring drains
     s32 savedVolume2;       // 0x8C: IOP volume channel 2 before the movie
-    s32 savedVolume8;       // 0x90: IOP volume channel 8 before the movie
+    s32 savedVolume8;       // 0x90: IOP volume channel 8 (the master, PAL's 16) before the movie
 };
 
 // The MPEG decoder's state (CreateMpegDecoder sets it up); the player reads the picture's size.

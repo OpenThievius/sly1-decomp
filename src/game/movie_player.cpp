@@ -49,6 +49,11 @@
 #include "functions/vector_math.h"
 #include "functions/screen_fade.h"
 #include "functions/game_progress.h"
+#include "screen_to_gs.h"
+#include "sound_volume_channel.h"
+#ifdef VERSION_EU
+#include "pal_language.h"
+#endif
 
 // A transfer to the IOP's memory, as StartIopDma takes it.
 struct IopDmaTransfer {
@@ -101,12 +106,11 @@ enum MovieThreadStep {
 #define MOVIE_ERROR_SOUND 0x7B
 
 // PAL only: a stream of kind IOP_RING_KIND_COLUMNS goes to the IOP in interleaved columns, a
-// kilobyte block per column (IopRingSink::kind, InitIopRingSinkByKind); the second channel PAL
-// turns down; its bigger data ring; and what its FeedMovieDecoder reports.
+// kilobyte block per column (IopRingSink::kind, InitIopRingSinkByKind); the stream id the data
+// carries is unknown until the first block (MovieStream::streamId); and what PAL's
+// FeedMovieDecoder reports.
 #define IOP_RING_KIND_COLUMNS 0x10
 #define IOP_RING_COLUMN_BLOCK 0x400
-#define PAL_MOVIE_OTHER_CHANNEL 0x10
-#define PAL_MOVIE_DATA_RING_SIZE 0x20000
 #define MOVIE_STREAM_ID_UNKNOWN -1
 enum PalMovieFeedResult {
     PAL_MOVIE_FEED_TAKEN = 0,       // the decoder took data (or there is none yet, not waiting)
@@ -128,11 +132,14 @@ enum MovieStreamState {
 #define MOVIE_IOP_RING_BLOCK 0x400  // the sink writes whole blocks of this size
 #define MOVIE_SOUND_CHANNEL 2       // IOP volume channel 2: the movie's audio [inference]
 #define MOVIE_SOUND_VOLUME 0x400
-#define MOVIE_OTHER_CHANNEL 8       // IOP volume channel 8, turned down meanwhile
-#define MOVIE_OTHER_VOLUME 0x200
+#define MOVIE_MASTER_VOLUME 0x200   // IOP_VOLUME_CHANNEL_MASTER, turned down to half meanwhile
 #define IOP_ALL_VOICES 0xFFFFFFFF
 #define MOVIE_HEADER_SIZE 0x28
+#ifdef VERSION_EU
+#define MOVIE_DATA_RING_SIZE 0x20000
+#else
 #define MOVIE_DATA_RING_SIZE 0xC000
+#endif
 #define MOVIE_VIDEO_RING_SIZE 0x30000
 #define UNCACHED_ADDRESS(address) ((s32)(address) | 0x20000000)
 #define MOVIE_DECODER_WORK_SIZE 0x152F68
@@ -215,6 +222,17 @@ void AdvanceCodeChecksum(MoviePlayer* self);
 void StepMovieFrame(MoviePlayer* self);
 void FinishMovie(MoviePlayer* self);
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
+#ifdef VERSION_EU
+s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
+void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data);
+s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);
+void UpdateIopRingSinkByKind(IopRingSink* self);
+// iop_commands.cpp's OpenIopRing, which takes a sixth word in PAL (its header gives US's), and
+// world.cpp's text table, only in PAL.
+s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5);
+const char* GetTextTableEntry(s32 i);
+extern char g_emptyText[];
+#endif
 
 // Whether two movie keys name the same movie: the same key, or keys whose words 2 and 6 fold to
 // the same value.
@@ -259,7 +277,28 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
 
 ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, offsetof(ContactListObject, animation) } };
 f32 g_movieFrameLookahead = 0.5f;
-// Each movie's title (movie.h), shown by the hideout's movie selector.
+// Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the string ids
+// (0xAD to 0xBC) of the titles in the text table.
+#ifdef VERSION_EU
+const char* g_movieTitles[16] = {
+    (const char*)0xAD,
+    (const char*)0xAE,
+    (const char*)0xAF,
+    (const char*)0xB0,
+    (const char*)0xB1,
+    (const char*)0xB2,
+    (const char*)0xB3,
+    (const char*)0xB4,
+    (const char*)0xB5,
+    (const char*)0xB6,
+    (const char*)0xB7,
+    (const char*)0xB8,
+    (const char*)0xB9,
+    (const char*)0xBA,
+    (const char*)0xBB,
+    (const char*)0xBC
+};
+#else
 const char* g_movieTitles[MOVIE_COUNT] = {
     "The Secret Police File",
     "The Tokyo Police File",
@@ -278,6 +317,7 @@ const char* g_movieTitles[MOVIE_COUNT] = {
     "The Thievius Raccoonus",
     "Credits"
 };
+#endif
 MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
 s32 g_logoMovieWatched;
@@ -546,7 +586,17 @@ s32 FindKeyIndex(IdentityKey* key)
     return -1;
 }
 
-// The title of a movie (Movie), "Nil" for MOVIE_NONE, otherwise "(unknown)".
+// The title of a movie (Movie), "Nil" for MOVIE_NONE, otherwise "(unknown)". PAL's title is the
+// text of its string id in the text table, and anything else PAL's empty text.
+#ifdef VERSION_EU
+const char* GetMovieTitle(s32 index)
+{
+    if ((u32)index < MOVIE_COUNT) {
+        return GetTextTableEntry((s32)g_movieTitles[index]);
+    }
+    return g_emptyText;
+}
+#else
 const char* GetMovieTitle(s32 index)
 {
     if ((u32)index < MOVIE_COUNT) {
@@ -557,6 +607,7 @@ const char* GetMovieTitle(s32 index)
     }
     return "(unknown)";
 }
+#endif
 
 // Queues a movie (Movie) to play.
 void QueueMovieByIndex(s32 movie)
@@ -581,12 +632,20 @@ void QueueMovieWithSuccessor(s32 movie, u32 nextMovie)
 
 // The decode thread's loop: wait for StepMovieFrame's frame, send the upload packet to the GS,
 // apply the pending display flip, then send the draw packet and flip twice (each picture shows
-// for two frames: the movies run at 30 pictures a second).
+// for two frames: the movies run at 30 pictures a second). PAL counts its pictures and shows a
+// picture for a second frame on two of every three only: 25 pictures a second become 50 frames as
+// 2, 2, 1 [inference: PAL's movies run at 25 pictures].
 void RunMovieDecodeThread(void)
 {
+#ifdef VERSION_EU
+    s32 pictures = 0;
+#endif
     MoviePlayer* player = &g_moviePlayer;
 
     for (;;) {
+#ifdef VERSION_EU
+        pictures++;
+#endif
         player->threadStep = MOVIE_THREAD_IDLE;
         AwaitSemaphore(player->frameSemaphore);
         player->threadStep = MOVIE_THREAD_UPLOADING;
@@ -595,8 +654,15 @@ void RunMovieDecodeThread(void)
         ApplyPendingDisplayFlip();
         SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
+#ifdef VERSION_EU
+        if (pictures % 3 != 0) {
+            SendGsPacketAndWait(g_gifChannel, player->drawPacket);
+            FlipDisplayFrame();
+        }
+#else
         SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
+#endif
     }
 }
 
@@ -618,6 +684,32 @@ void CreateMovieDecodeThread(void)
     RunThread(g_movieDecodeThread, 0);
 }
 
+#ifdef VERSION_EU
+// Only in PAL, in InitIopRingSink's place: copies the stream's kind and parameters from its header
+// into the sink, opens the IOP's ring with the arguments of that kind (a column stream has a block
+// per column) and on success resets the sink. Whether the ring opened.
+s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header)
+{
+    s32 kind = header->kind;
+    self->kind = kind;
+    self->kindParam = header->kindParam;
+    s32 columns = header->columns;
+    self->columns = columns;
+    self->stride = header->stride;
+    if (kind == IOP_RING_KIND_COLUMNS) {
+        self->capacity = columns << 12;     // four blocks per column
+        self->iopBase = OpenIopRing(0x400, 0x1000, 0x400, 0, 2, 3);
+    } else {
+        self->capacity = MOVIE_IOP_RING_SIZE;
+        self->iopBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0, 0x400, 0, 2, 2);
+    }
+    if (self->iopBase >= 0) {
+        ResetIopRingSink(self);
+        return 1;
+    }
+    return 0;
+}
+#else
 // Sets the sink's capacity and IOP base address, and resets it.
 void InitIopRingSink(IopRingSink* self, s32 capacity, s32 iopBase)
 {
@@ -625,6 +717,7 @@ void InitIopRingSink(IopRingSink* self, s32 capacity, s32 iopBase)
     self->capacity = capacity;
     ResetIopRingSink(self);
 }
+#endif
 
 // Marks the sink empty: all of its capacity free, nothing used, positions at 0.
 void ResetIopRingSink(IopRingSink* self)
@@ -636,9 +729,103 @@ void ResetIopRingSink(IopRingSink* self)
     self->totalWritten = 0;
 }
 
+#ifdef VERSION_EU
+// Only in PAL: for a column sink with more than one column, rearranges size bytes of data in
+// chunks of a block per column, through a scratch buffer, from interleaved runs of stride bytes
+// to one block per column (IopRingSink::Put, before writing).
+void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data)
+{
+    if (self->kind != IOP_RING_KIND_COLUMNS) {
+        return;
+    }
+    if (self->columns == 1) {
+        return;
+    }
+    PushBackMemoryMark();
+    s32 chunk = self->columns << 10;
+    u8* cursor = data;
+    u8* scratch = (u8*)AllocateBackMemory(chunk);
+    s32 left = size;
+    // Each chunk: deal its stride-sized runs to the columns in turn, then copy it back.
+    while (left != 0) {
+        s32 column = 0;
+        s32 row = 0;
+        s32 offset = 0;
+        for (; offset < chunk; offset += self->stride) {
+            CopyMemory(scratch + ((column << 10) + row * self->stride), cursor + offset, (u32)self->stride);
+            column++;
+            if (column >= self->columns) {
+                row++;
+                column = 0;
+            }
+        }
+        CopyMemory(cursor, scratch, (u32)chunk);
+        cursor += chunk;
+        left -= chunk;
+    }
+    PopBackMemoryMark();
+}
+#endif
+
 // Data sink of the movie's audio: writes up to count bytes of data (whole kilobytes, at most the
 // free space) into the IOP ring, wrapping at its end; with count 0 or less, all the free space
-// up to the ring's end. Gives how many bytes it wrote.
+// up to the ring's end. Gives how many bytes it wrote. PAL's column sink first groups the columns
+// and writes a block at a time, marking the slot of each block in the data.
+#ifdef VERSION_EU
+s32 IopRingSink::Put(s32 count, u8* data)
+{
+    s32 total = 0;
+    s32 left = count;
+
+    // How much: whole blocks (a block per column for a column sink) of the free space.
+    if (count <= 0 || freeBytes < count) {
+        left = freeBytes;
+    }
+    if (kind == IOP_RING_KIND_COLUMNS) {
+        left &= -(columns << 10);
+        GroupRingBlockColumns(this, left, data);
+    } else {
+        left &= -MOVIE_IOP_RING_BLOCK;
+    }
+    // Write block by block, wrapping at the ring's end; a column sink writes a block at a time
+    // and marks the first and last of each four [inference: SPU2 ADPCM loop flags].
+    while (left != 0) {
+        s32 chunk;
+        s32 toEnd = capacity - writePosition;
+        if (left < toEnd) {
+            chunk = left;
+        } else {
+            chunk = toEnd;
+        }
+        u8* block = data + total;
+        if (kind == IOP_RING_KIND_COLUMNS) {
+            s32 slot = totalWritten / 1024 / columns % 4;
+            chunk = IOP_RING_COLUMN_BLOCK;
+            if (slot == 0) {
+                block[1] = 6;
+                block[0x11] = 2;
+            } else if (slot == 3) {
+                block[0x3F1] = slot;
+            }
+        }
+        s32 written = WriteIopRingBlockByKind(this, chunk, block);
+        if (written == 0) {
+            break;
+        }
+        total += written;
+        left -= written;
+        writePosition += written;
+        writePosition = writePosition % capacity;
+        usedBytes += written;
+        freeBytes -= written;
+        totalWritten += written;
+        if (count <= 0) {
+            break;
+        }
+    }
+    return total;
+}
+#else
 s32 IopRingSink::Put(s32 count, u8* data)
 {
     s32 total = 0;
@@ -669,7 +856,71 @@ s32 IopRingSink::Put(s32 count, u8* data)
     }
     return total;
 }
+#endif
 
+#ifdef VERSION_EU
+// Only in PAL, in WriteIopRingBlock's place: copies a block into the IOP's ring (waiting for the
+// transfer), then for a column sink tells the IOP the block's slot and column. A column sink's
+// blocks all land at the ring's base.
+s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data)
+{
+    IopDmaTransfer span;
+    s32 position = 0;
+
+    // A column sink's blocks all land at the ring's base; the IOP is told where they go.
+    if (self->kind != IOP_RING_KIND_COLUMNS) {
+        position = self->writePosition;
+    }
+    span.src = (s32)data;
+    span.dest = self->iopBase + position;
+    span.size = size;
+    span.attr = 0;
+    SyncDataCache(0);
+    void* transfer = StartIopDma(&span, 1);
+    while (GetIopDmaStatus(transfer) >= 0) {
+    }
+    if (self->kind == IOP_RING_KIND_COLUMNS) {
+        s32 blocks = self->totalWritten / 1024;
+        s32 round = blocks / self->columns;
+        s32 column = blocks % self->columns;
+        s32 slot = round % 4;
+        SendIopRingBlockSlot(size, (slot << 10) + (column << 12));
+    }
+    return size;
+}
+
+// Only in PAL, in UpdateIopRingSink's place: recomputes the sink's free and used bytes and read
+// position from where the IOP plays: by block index for a column sink, as UpdateIopRingSink does
+// otherwise.
+void UpdateIopRingSinkByKind(IopRingSink* self)
+{
+    if (self->kind == IOP_RING_KIND_COLUMNS) {
+        s32 readBytes = GetIopRingBlockIndex() * self->columns;
+        if (readBytes >= 0 && self->capacity >= readBytes) {
+            s32 readPosition = readBytes % self->capacity;
+            self->readPosition = readPosition;
+            if (readPosition == self->writePosition) {
+                self->freeBytes = self->capacity;
+            } else {
+                self->freeBytes = readPosition - self->writePosition + self->capacity;
+                self->freeBytes = self->freeBytes % self->capacity;
+            }
+        }
+        self->usedBytes = self->capacity - self->freeBytes;
+    } else {
+        s32 iopPosition = GetIopRingPosition() & 0xFFFFFF;  // the IOP address's 24 bits
+        s32 base = self->iopBase;
+        s32 writePosition = self->writePosition;
+        s32 capacity = self->capacity;
+        s32 freeBytes = iopPosition - base - writePosition - MOVIE_IOP_RING_SPARE;
+        self->freeBytes = freeBytes + capacity;
+        self->freeBytes = self->freeBytes % capacity;
+        self->usedBytes = capacity - self->freeBytes;
+        self->readPosition = writePosition - self->usedBytes + capacity;
+        self->readPosition = self->readPosition % capacity;
+    }
+}
+#else
 // Copies size bytes to the sink's IOP ring at the write position by DMA and waits for the
 // transfer to finish.
 s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
@@ -704,6 +955,7 @@ void UpdateIopRingSink(IopRingSink* self)
     self->readPosition = readPosition;
     self->readPosition = readPosition % self->capacity;
 }
+#endif
 
 // Data sink: the IOP ring is never idle.
 s32 IopRingSink::Idle()
@@ -736,11 +988,14 @@ s32 IpuDmaSink::Idle()
 // Opens the movie's audio stream (InitMoviePlayback): silences the game's sounds, waits for the
 // IOP and the disc to settle, saves and sets the two channel volumes, then opens the IOP ring
 // and sets up the header and data rings and the sink; the stream stays closed when the ring
-// cannot be opened.
+// cannot be opened. PAL opens no ring here (InitIopRingSinkByKind opens it once the header is in)
+// and forgets the stream id.
 // Declared to return a value it never sets; its one caller, InitMoviePlayback, ignores it.
 s32 StartMovieStream(MovieStream* self)
 {
+#ifndef VERSION_EU
     s32 ringBase;
+#endif
     SuspendIopVoices(IOP_ALL_VOICES);
     PushIopChannel2Setting(g_currentWorld, 0, 0);
     StopAllIopSounds();
@@ -749,9 +1004,15 @@ s32 StartMovieStream(MovieStream* self)
     WaitForIopSoundStop(1);
     SyncDiscRead(0);
     self->savedVolume2 = GetIopVolumeChannel(MOVIE_SOUND_CHANNEL);
-    self->savedVolume8 = GetIopVolumeChannel(MOVIE_OTHER_CHANNEL);
+    self->savedVolume8 = GetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER);
     SetIopVolumeChannel(MOVIE_SOUND_CHANNEL, MOVIE_SOUND_VOLUME);
-    SetIopVolumeChannel(MOVIE_OTHER_CHANNEL, MOVIE_OTHER_VOLUME);
+    SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, MOVIE_MASTER_VOLUME);
+#ifdef VERSION_EU
+    self->state = MOVIE_STREAM_HEADER;
+    self->streamId = MOVIE_STREAM_ID_UNKNOWN;
+    InitRingBuffer(&self->headerRing, MOVIE_HEADER_SIZE, self->header);
+    InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_movieDataRingBuffer);
+#else
     ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0x400, 0, 2, 2);
     if (ringBase < 0) {
         self->state = MOVIE_STREAM_CLOSED;
@@ -761,6 +1022,7 @@ s32 StartMovieStream(MovieStream* self)
         InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_movieDataRingBuffer);
         InitIopRingSink(&self->sink, MOVIE_IOP_RING_SIZE, ringBase);
     }
+#endif
 }
 
 // Resets an open movie stream to read its header again: the IOP ring, both rings and the sink.
@@ -769,6 +1031,9 @@ void ResetMovieStream(MovieStream* self)
     if (self->state != MOVIE_STREAM_CLOSED) {
         ResetIopRing();
         self->state = MOVIE_STREAM_HEADER;
+#ifdef VERSION_EU
+        self->streamId = MOVIE_STREAM_ID_UNKNOWN;
+#endif
         ResetRingBuffer(&self->headerRing);
         ResetRingBuffer(&self->dataRing);
         ResetIopRingSink(&self->sink);
@@ -782,14 +1047,58 @@ void StopMovieStream(MovieStream* self)
     self->state = MOVIE_STREAM_CLOSED;
     StopIopMovieStream();
     SetIopVolumeChannel(MOVIE_SOUND_CHANNEL, self->savedVolume2);
-    SetIopVolumeChannel(MOVIE_OTHER_CHANNEL, self->savedVolume8);
+    SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, self->savedVolume8);
     PopIopChannel2Setting(g_currentWorld);
     ResumeIopVoices(IOP_ALL_VOICES);
 }
 
 // Takes one block of movie audio data (after its 4-byte header): the header ring is filled
 // first, the rest goes to the data ring; 0 when the data ring has no room for it yet (or the
-// stream is closed), otherwise 1.
+// stream is closed), otherwise 1. PAL checks the block's stream id first and, when the header is
+// in, opens the sink from it.
+#ifdef VERSION_EU
+s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
+{
+    s32 taken;
+    s32 blockStream;
+
+    if (self->state == MOVIE_STREAM_CLOSED) {
+        return 0;
+    }
+    // Keep only the blocks of one stream: the first block seen of stream 0 or of the language
+    // being played (g_languageIndex + 1) chooses it; the others are taken and dropped.
+    blockStream = data[3];
+    if (self->streamId == MOVIE_STREAM_ID_UNKNOWN) {
+        if (blockStream == 0 || blockStream == g_languageIndex + 1) {
+            self->streamId = blockStream;
+        }
+    }
+    if (self->streamId != blockStream) {
+        return 1;
+    }
+    // The header first, then the sink is opened from it; the rest goes to the data ring.
+    size -= 4;
+    data += 4;
+    if (self->state == MOVIE_STREAM_HEADER) {
+        taken = FillRingBufferFromMemory(&self->headerRing, size, data);
+        size -= taken;
+        data += taken;
+        if (self->headerRing.space > 0) {
+            return 1;
+        }
+        if (InitIopRingSinkByKind(&self->sink, (PalMovieStreamHeader*)self->header) != 0) {
+            self->state = MOVIE_STREAM_FILLING;
+        } else {
+            self->state = MOVIE_STREAM_CLOSED;
+        }
+    }
+    if (self->dataRing.space >= size) {
+        FillRingBufferFromMemory(&self->dataRing, size, data);
+        return 1;
+    }
+    return 0;
+}
+#else
 s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
 {
     s32 taken;
@@ -815,6 +1124,7 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
 accepted:
     return 1;
 }
+#endif
 
 // Per-frame movie audio step: state 2 drains the data ring to the IOP sink and, once the sink
 // is full, starts the IOP stream and moves to state 3; state 3 refreshes the sink's free space
@@ -827,12 +1137,25 @@ void UpdateMovieStream(MovieStream* self)
         if (self->sink.freeBytes != 0) {
             break;
         }
+#ifdef VERSION_EU
+        // PAL: a column sink starts the IOP stream with its parameters.
+        if (self->sink.kind == IOP_RING_KIND_COLUMNS) {
+            UpdateIopMovieStream(self->sink.iopBase, 0x1000, 0, self->sink.kindParam, self->sink.columns);
+        } else {
+            UpdateIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
+        }
+#else
         UpdateIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
+#endif
         self->state = MOVIE_STREAM_PLAYING;
         break;
     case MOVIE_STREAM_PLAYING: {
         IopRingSink* sink = &self->sink;
+#ifdef VERSION_EU
+        UpdateIopRingSinkByKind(sink);
+#else
         UpdateIopRingSink(sink);
+#endif
         DrainRingBuffer(&self->dataRing, self->sink.freeBytes, sink);
         break;
     }
@@ -861,6 +1184,22 @@ s32 PassMovieDataToStream(void* decoder, MovieDataBlock* block, MoviePlayer* pla
 // the stream runs out, then drains the ring to the IPU by DMA.
 s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
 {
+#ifdef VERSION_EU
+    // PAL: full rings make it top up the audio stream, and the zeros end the data when the reader
+    // is at its end.
+    while (self->videoRing.filled < MOVIE_IPU_CHUNK) {
+        s32 result = FeedMovieDecoder(self, 1);
+        if (result == PAL_MOVIE_FEED_END) {
+            u8 zero[MOVIE_IPU_PADDING];
+            FillMemory(zero, 0, MOVIE_IPU_PADDING);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
+            break;
+        }
+        if (result == PAL_MOVIE_FEED_RINGS_FULL) {
+            UpdateMovieStream(&self->stream);
+        }
+    }
+#else
     while (self->videoRing.filled < MOVIE_IPU_CHUNK) {
         if (FeedMovieDecoder(self, 1) == 0) {
             u8 zero[MOVIE_IPU_PADDING];
@@ -869,6 +1208,7 @@ s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
             break;
         }
     }
+#endif
     {
         IpuDmaSink dma;
         ConsumeSpan(&self->videoRing, 0);
@@ -877,10 +1217,14 @@ s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
     return 1;
 }
 
-// Decoder callback 4: feeds the decoder once without waiting for data; always 1.
+// Decoder callback 4: feeds the decoder once without waiting for data; always 1. PAL also tops up
+// the player's audio stream.
 s32 FeedMovieDecoderWithoutWaiting(void* decoder, s32 message, MoviePlayer* player)
 {
     FeedMovieDecoder(player, 0);
+#ifdef VERSION_EU
+    UpdateMovieStream(&player->stream);
+#endif
     return 1;
 }
 
@@ -929,8 +1273,9 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
 }
 
 // Builds the packet that draws the decoded movie picture as one textured sprite across the
-// screen (640 by 224 pixels around the center), from the movie's texture with linear filtering,
-// its texture coordinates (at texel centers) up to the picture's width and height.
+// screen (640 pixels by a field's lines, 224 or PAL's 256, around the center), from the movie's
+// texture with linear filtering, its texture coordinates (at texel centers) up to the picture's
+// width and height.
 void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 {
     PacketWriter packet;
@@ -949,9 +1294,9 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
     BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV, 5,
                 GIF_REGS5(GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_AD));
     AddGifUvEntry(&packet, 8, 8);
-    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(-320), MOVIE_GS_COORD(-112), 0, 0);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(-320), MOVIE_GS_COORD(-GS_FIELD_HEIGHT / 2), 0, 0);
     AddGifUvEntry(&packet, (width << 4) | 8, (height << 4) | 8);
-    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(320), MOVIE_GS_COORD(112), 0, 0);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(320), MOVIE_GS_COORD(GS_FIELD_HEIGHT / 2), 0, 0);
     AddGifRegisterWrite(&packet, GS_FINISH, 0);
     EndGifPacket(&packet);
     AddDmaEndTag(&packet);
@@ -1017,11 +1362,23 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             else watchedBit = 1u << self->movieIndex;
             if (g_saveData->watchedMovies & watchedBit) maySkip = 1;
             if (maySkip) {
+#ifdef VERSION_EU
+                // PAL: a stop flag after the skip tests.
+                s32 stop = 0;
+                if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) {
+                    stop = 1;
+                } else if (g_padRecord.flags & MOVIE_SKIP_BUTTONS) {
+                    ClearPadPressedBits(&g_padRecord, MOVIE_SKIP_BUTTONS);
+                    stop = 1;
+                }
+                if (stop) break;
+#else
                 if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) break;
                 if (g_padRecord.flags & MOVIE_SKIP_BUTTONS) {
                     ClearPadPressedBits(&g_padRecord, MOVIE_SKIP_BUTTONS);
                     break;
                 }
+#endif
             }
             // Stop when the disc check finds a problem.
             StepDiscSectorCheck();
@@ -1041,9 +1398,14 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
 // Prepares the player to play from a stream reader (PlayMovie): buffers, the video ring
 // (uncached), the audio stream, the MPEG decoder with its stream and decoder callbacks (fed
 // until it stops asking), the upload and draw packets, and the CRC-32 table of
-// AdvanceCodeChecksum.
+// AdvanceCodeChecksum. PAL sets the audio stream callbacks for both audio kinds of the common
+// channel and of every language's, and feeds the decoder while it takes data.
 void InitMoviePlayback(MoviePlayer* self, void* reader)
 {
+#ifdef VERSION_EU
+    s32 channel;
+
+#endif
     // Buffers, rings and the audio stream.
     self->reader = (StreamReaderWindow*)reader;
     self->decoderWork = g_movieDecoderWork;
@@ -1054,12 +1416,24 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     InitMpegLibrary();
     CreateMpegDecoder((MpegHandle*)&self->decoder, self->decoderWork, MOVIE_DECODER_WORK_SIZE);
     SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_VIDEO, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
+#ifdef VERSION_EU
+    for (channel = 0; g_languageCount >= channel; channel++) {
+        SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO, channel, (MpegStreamFn)PassMovieDataToStream, self);
+        SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO + 1, channel, (MpegStreamFn)PassMovieDataToStream, self);
+    }
+#else
     SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO, 0, (MpegStreamFn)PassMovieDataToStream, self);
+#endif
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_STALL, (void*)FlushMovieToIpu, self);
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_ERROR, (void*)AcceptMovieDecoderEvent, self);
+#ifdef VERSION_EU
+    while (FeedMovieDecoder(self, 1) == PAL_MOVIE_FEED_TAKEN) {
+    }
+#else
     while (FeedMovieDecoder(self, 1) != 0) {
     }
+#endif
     // The two GS packets, and the CRC-32 table of the code checksum over the executable.
     self->uploadPacket = g_movieUploadPacket;
     self->drawPacket = g_movieDrawPacket;
@@ -1170,7 +1544,30 @@ void FinishMovie(MoviePlayer* self)
 
 // Pumps the stream reader until data is there (returning 0 instead of waiting when wait is 0),
 // gives the decoder's demultiplexer the unused bytes and consumes what it took; gives back that
-// count.
+// count. PAL reports a PalMovieFeedResult instead: taken (or no data yet when not waiting), rings
+// full (it took nothing and a ring lacks room for the data), or the end (the reader is at its end,
+// or it took nothing though both rings have room).
+#ifdef VERSION_EU
+s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
+{
+    s32 count = self->reader->readyLength - self->reader->usedLength;
+    while (count == 0) {
+        if (self->reader->remaining == 0) return PAL_MOVIE_FEED_END;
+        PumpStreamReader(self->reader);
+        count = self->reader->readyLength - self->reader->usedLength;
+        if (count == 0 && !wait) return PAL_MOVIE_FEED_TAKEN;
+    }
+    SyncDataCache(0);
+    StreamReaderWindow* window = self->reader;
+    s32 taken = DemultiplexBuffer((MpegHandle*)&self->decoder, window->readyStart + window->usedLength, count);
+    ConsumeStreamBytes(self->reader, taken);
+    if (taken != 0) return PAL_MOVIE_FEED_TAKEN;
+    if (self->videoRing.space >= count) {
+        if (self->stream.dataRing.space >= count) return PAL_MOVIE_FEED_END;
+    }
+    return PAL_MOVIE_FEED_RINGS_FULL;
+}
+#else
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
 {
     while (ReaderEmpty::Of(self->reader)) {
@@ -1184,5 +1581,6 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
     ConsumeStreamBytes(self->reader, taken);
     return taken;
 }
+#endif
 
 LINKER_REMNANT(func_0018F938);
