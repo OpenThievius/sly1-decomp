@@ -72,6 +72,7 @@
 #include "functions/sound_system.h"
 #include "functions/pickup.h"
 #include "functions/state_walker.h"
+#include "functions/flashlight_guard.h"
 #include "functions/switched_collider.h"
 #include "functions/target_follower.h"
 #include "functions/timed_object.h"

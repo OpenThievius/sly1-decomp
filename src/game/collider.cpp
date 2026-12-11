@@ -2,7 +2,7 @@
 // The file from 0x1B7968 to 0x1BE1E8 (its .rodata from 0x24D280, its .data from 0x2746C0): the
 // collider (class 0x03): its registration, bounds, motion, anchors, attachments, contacts and the
 // solving of collider groups, then the heap sort of records (SwapSortRecords, HeapSortRecords)
-// that other files call. It starts at an exact edge (state_walker.cpp's end). Its end is NOT
+// that other files call. It starts at an exact edge (flashlight_guard.cpp's end). Its end is NOT
 // proved by retail: the cut at 0x1BE1E8 follows the change of role only, from the collider to the
 // sound system of sound_system.cpp. Retail's data allows it (this file's last .rodata, 0x24D2A0,
 // is read by 0x1BB290 and its last .data, g_anchorPresets, by 0x1BB028; the next file's first,

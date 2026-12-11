@@ -6,12 +6,9 @@
 
 #include "common.h"
 
-struct Animation;
 struct AnimationPlayer;
 struct BufferedStream;
 struct CameraPositionedObject;
-struct Collider;
-struct FlashlightGuard;
 struct FreeListPool;
 struct PlacedObject;
 struct Point2;
@@ -56,19 +53,5 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt);
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload);
 void AddStateWalkerListener(StateWalker* self, PlacedObject** listener);
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to);
-void InitFlashlightGuard(FlashlightGuard* self);
-void ResolveFlashlightGuardObjects(FlashlightGuard* self);
-void SetFlashlightGuardLookId(FlashlightGuard* self, s32 state, s32 id);
-void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 id);
-void StartFlashlightGuard(FlashlightGuard* self);
-s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent);
-s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self);
-void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt);
-void AimFlashlightBeam(FlashlightGuard *self);
-void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg);
-s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self);
-s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self);
-void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req);
-void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen);
 
 #endif

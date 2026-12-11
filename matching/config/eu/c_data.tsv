@@ -204,7 +204,8 @@ D_0027DAF0	0027DAF0	280	.data	src/game/screen_element.cpp
 D_0027DC08	0027DC08	56	.data	src/game/timed_object.cpp
 D_0027DC40	0027DC40	4	.data	src/game/range_record.cpp
 D_0027DC48	0027DC48	80	.data	src/game/anim_record.cpp
-D_0027DC98	0027DC98	376	.data	src/game/state_walker.cpp
+D_0027DC98	0027DC98	216	.data	src/game/state_walker.cpp
+D_0027DD70	0027DD70	160	.data	src/game/flashlight_guard.cpp
 D_0027DE10	0027DE10	96	.data	src/game/collider.cpp
 D_0027DE70	0027DE70	464	.data	src/game/sound_system.cpp
 D_0027E040	0027E040	164	.data	src/game/object_properties.cpp
