@@ -55,6 +55,12 @@ float g_guardSquadSearchSpacing[2] = {700.0f, 0.0f};
 float g_guardSquadSearchAngleJitter[2] = {-0.200000003f, 0.200000003f};
 f32 g_guardSquadSearchRadiusScale[4] = { 0.800000012f, 1.20000005f, 0.0f, 0.0f };
 
+// The sound a squad of flashlight guards plays as it goes from calm to alerted [inference: the
+// whistle players hear when a flashlight guard spots Sly], and the sound level it holds while
+// alerted: the top level (sound_level.h), as a sounding alarm's [inference: the alert music].
+#define GUARD_SQUAD_SOUND_SPOTTED 0x3F
+#define GUARD_SQUAD_ALERT_SOUND_LEVEL 0x6B
+
 // The most members, member ids, search spots and search spot ids a squad lists.
 enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
 
@@ -245,9 +251,11 @@ void UpdateGuardSquad(GuardSquad* self)
 }
 
 // Chooses the squad's next state from whether any member sees the target: calm goes to alerted
-// when one does (with an alarm sound when every member is of class 9), searching to alerted when
-// one does or to calm when the members are done searching, and alerted back to searching when
-// none does.
+// when one does (with the spotted sound when every member is a flashlight guard), searching to
+// alerted when one does or to calm when the members are done searching, and alerted back to
+// searching when none does. A squad with a member that keeps the agent's answer to the search poll
+// (AnswerAgentSearchPoll, AGENT_SEARCH_OVER_NOW: the cone guards) goes from searching to calm in the
+// same UpdateGuardSquad, so it never searches.
 s32 ChooseGuardSquadState(GuardSquad* self)
 {
     s32 state = self->state;
@@ -255,8 +263,8 @@ s32 ChooseGuardSquadState(GuardSquad* self)
 
     switch (state) {
     case AGENT_SQUAD_STATE_CALM:
-        // Calm: alerted when a member sees the target, with the alarm sound (0x3F) when every
-        // member is of class 9.
+        // Calm: alerted when a member sees the target, with the spotted sound when every member is
+        // a flashlight guard (class 0x09).
         if (self->targetSeen != 0) {
             for (i = 0; i < self->members.count; i++) {
                 if (IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT) == 0) {
@@ -264,7 +272,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
                 }
             }
             if (i >= self->members.count) {
-                StartSoundEffect(0x3F, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(GUARD_SQUAD_SOUND_SPOTTED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
             state = AGENT_SQUAD_STATE_ALERTED;
         }
@@ -346,7 +354,7 @@ void SetGuardSquadAlarmStates(GuardSquad* self, s32 mode)
 
 // Changes the squad's state. Leaving the alert removes its sound level and gives each member a
 // random lose-target time; leaving the search gives each a random search end time. Entering the
-// alert pushes the sound level 0x6B, sounds the squad's alarms and sets the members'
+// alert pushes the alert sound level, sounds the squad's alarms and sets the members'
 // alertReactTime; entering the search assigns the members' search spots, and calm and empty
 // silence and disable the alarms.
 void SetGuardSquadState(GuardSquad* self, s32 newState)
@@ -377,7 +385,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     // search spots.
     switch (newState) {
     case AGENT_SQUAD_STATE_ALERTED:
-        self->alertSoundLevel = PushSoundLevel(0x6B);
+        self->alertSoundLevel = PushSoundLevel(GUARD_SQUAD_ALERT_SOUND_LEVEL);
         SetGuardSquadAlarmStates(self, ALARM_MESSAGE_SOUND);
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];
