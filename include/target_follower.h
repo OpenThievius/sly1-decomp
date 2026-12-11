@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x47 (descriptor g_targetFollowerClass, 0x5E0 bytes): a collision object that keeps a path of
 // records it loads at +0x550, a list of the class 0x2A objects (include/zone_collider.h) at +0x55C, and a
-// few tuning values (+0x5B0). Written for this project from what retail's code does
+// few tuning values (+0x5B0). It is a pursuer, not part of the camera: it follows the newest
+// followable zone the player is in by leaping from anchor to anchor, and from an anchor launches
+// its pool's items at targets of the zone's entry table and now and then opens a random stream
+// voice line [inference: Carmelita in the chase jobs, who leaps between perches out of reach and
+// shoots at windows and rooftops around Sly]. Written for this project from what retail's code does
 // (matching/config/us/classes.tsv).
 #ifndef TARGET_FOLLOWER_H
 #define TARGET_FOLLOWER_H
