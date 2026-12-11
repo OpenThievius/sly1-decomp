@@ -2414,9 +2414,9 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 
 // Slot 73 of class 0x07: the player's control for a frame. Without control (an activation queued, the
 // entry queue running) the pad is a cleared record. It works out a jump (Cross near a floor), a
-// walk off an edge and a caption skip, then changes state until the state it chooses is the one it
-// is in, and runs the state's own control. A Cross press that cannot jump yet is remembered in
-// jumpPressTime, except while hurt (the goto, past that).
+// double jump, a walk off an edge and a caption skip, then changes state until the state it
+// chooses is the one it is in, and runs the state's own control. A Cross press that cannot jump
+// yet is remembered in jumpPressTime, except while hurt (the goto, past that).
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
     // A stick push or a face button lets go of anything the animation carries; otherwise the
@@ -2494,12 +2494,16 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     } else {
         ReadTurningColliderStickHeading(self, pad);
     }
-    // Decide whether X (0x40) jumps from here: a floor just below, a hang, a swing or a context
-    // move allow it; a press that cannot jump yet is remembered for 0.1 s (jump buffering).
+    // Decide whether X (0x40) jumps from here: on the ground, a floor within 60 below the probe or
+    // a ground contact in the last 0.1 s (so a jump still works just after walking off an edge); a
+    // hang, a swing, a climb or a barrel, spire or rail move. In the air, X double-jumps once per
+    // jump (canDoubleJump) unless the floor is under where Sly will be in 0.1 s. A press that
+    // cannot jump is remembered, and jumps on a later frame while both it and the last ground
+    // contact are less than 0.1 s old, in either order (jump buffering).
     s32 toggleBinocucom = 0;
     s32 noFloor = 0;
     s32 moving;
-    s32 falling = 0;
+    s32 doubleJump = 0;
     s32 jump = 0;
     WrapAngle(self->stickHeading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x));
     if (pad->flags & PAD_BUTTON_CROSS) {
@@ -2520,7 +2524,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                     Vu0::Q(probe) = Vu0::MulXSum3(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth),
                                                 Vu0::Q(self->velocity), Vu0::Scalar(0.1f),
                                                 Vu0::Q(self->gravity), Vu0::Scalar(0.5f * 0.1f * 0.1f));
-                    falling = HasFloorAtPlayerOffset(self, &probe) == 0;
+                    doubleJump = HasFloorAtPlayerOffset(self, &probe) == 0;
                 }
                 break;
             }
@@ -2573,7 +2577,7 @@ held:
         break;
     }
     moving = 0.0f < self->stickLevel;
-    s32 aim = pad->buttons & PAD_BUTTON_CIRCLE;
+    s32 circleHeld = pad->buttons & PAD_BUTTON_CIRCLE;
     s32 divePressed = 0;
     // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
     if (pad->flags & PAD_BUTTON_TRIANGLE) {
@@ -2651,7 +2655,7 @@ held:
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
             }
-            if (aim) {
+            if (circleHeld) {
                 target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != PLAYER_SUBSTATE_NONE) {
                     state = PLAYER_STATE_CONTEXT;
@@ -2690,7 +2694,7 @@ held:
                 sub = PLAYER_SUBSTATE_DIVE;
                 break;
             }
-            if (aim) {
+            if (circleHeld) {
                 target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != PLAYER_SUBSTATE_NONE) {
                     state = PLAYER_STATE_CONTEXT;
@@ -2723,7 +2727,7 @@ held:
                 sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
-            if (aim) {
+            if (circleHeld) {
                 target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != PLAYER_SUBSTATE_NONE) {
                     state = PLAYER_STATE_CONTEXT;
@@ -2743,7 +2747,8 @@ held:
             sub = PLAYER_SUBSTATE_NONE;
             break;
         // Air: once the move allows it, Circle picks a leap target, Square a jump attack, the
-        // Dive key a dive collection; a fresh jump starts a double jump.
+        // Dive key a dive collection; a remembered press with a ground contact in the last 0.1 s
+        // jumps again, and X with no floor just ahead double-jumps.
         case PLAYER_STATE_AIR: {
             s32 ready = !(sub == PLAYER_SUBSTATE_LEAP_TO_SPIRE || sub == PLAYER_SUBSTATE_LEAP_TO_RAIL || sub == PLAYER_SUBSTATE_LEAP_TO_POINT || sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_HOOK || sub == PLAYER_SUBSTATE_LEAP_TO_CLIMB || sub == PLAYER_SUBSTATE_DIVE_COLLECTION)
                 && (sub != PLAYER_SUBSTATE_BARREL_EXIT || g_gameClock.time - self->subStateStartTime > 0.05f);
@@ -2778,7 +2783,7 @@ held:
                 }
                 break;
             }
-            if (falling) {
+            if (doubleJump) {
                 sub = PLAYER_SUBSTATE_DOUBLE_JUMP;
             }
             break;
@@ -2882,7 +2887,7 @@ held:
         SetPlayerState(self, state, sub);
         toggleBinocucom = 0;
         jump = 0;
-        falling = 0;
+        doubleJump = 0;
     }
     // Run the chosen state's own control for this frame.
     HandlePlayerSquareButton(self, pad);
@@ -3112,10 +3117,11 @@ void UpdatePlayer(Player* self, f32 dt)
     RunPlayerQueuedActivations(self);
 }
 
-// The update used while an attached object drives the player's animation: leaves state 3 for state
-// 2 and puts state 0xD in its sub-state 0x38, clears the aim mode and, in the other states except
-// 2, 3 and 13 to 16, takes heading and speed from ComputeObjectSteeringHeading and switches to
-// state 0 or 1 by whether the speed is positive (states 4 and 12 only zero the heading velocity).
+// The update used while an attached object drives the player's animation: a swing drops into a
+// fall and a roll ends (PLAYER_SUBSTATE_ROLL_END), the cane mode is cleared and, in the states
+// that do not carry on by themselves (all but AIR, SWING, ROLL, DECOY, STUN and MINE), the heading
+// and speed come from ComputeObjectSteeringHeading, standing or running by whether the speed is
+// positive (HURT and BINOCUCOM only zero the heading velocity).
 void UpdatePlayerWhileAnimationDriven(Player* self)
 {
     switch (self->state) {
@@ -3159,9 +3165,10 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
 }
 
 // Picks the mesh node for the player's state and makes the turning collider follow its mesh:
-// state 6 by target mode, state 4 by sub-state (falling back along the g_stateFallbackChain chain when a node
-// is missing), state 2 sub-states 0xC and 0xD the special node, other states their own node, and
-// node 0 when the choice is empty. State 0xD changes nothing.
+// PLAYER_STATE_CONTEXT by context mode, HURT by sub-state (falling back along g_stateFallbackChain
+// when a node is missing), the leaps to a curve or a point and the sneak's turn into place and the
+// vault the special node, other states their own node, and STAND's when the choice is empty.
+// ROLL changes nothing.
 void SelectPlayerStateAnimation(Player* self)
 {
     Collider* node;
@@ -3664,21 +3671,23 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
 
         // Entering the new state: its state graph entry, part layers and set-up.
         switch (state) {
-        // A hard landing after a long fall plays its own entry.
+        // Standing, landing from the air: the hard landing's entry after more than 0.95 s in the
+        // air (1.25 s when landing from a double jump), or as landHard forces; else the
+        // landing's entry.
         case PLAYER_STATE_STAND:
             walkerEntry = PLAYER_WALKER_ENTRY_STAND;
             self->edgeEntered = 0;
             walkerGraph = self->stateGraph;
             if (self->state == PLAYER_STATE_AIR) {
-                s32 late = self->landHard;
-                if (late == -1) {
+                s32 hard = self->landHard;
+                if (hard == -1) {
                     f32 limit = 0.95f;
                     if (self->subState == PLAYER_SUBSTATE_DOUBLE_JUMP) {
                         limit = 1.25f;
                     }
-                    late = limit < g_gameClock.time - self->stateStartTime;
+                    hard = limit < g_gameClock.time - self->stateStartTime;
                 }
-                if (late == 1 && FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
+                if (hard == 1 && FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND_HARD;
                 } else if (FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND;
@@ -4105,7 +4114,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Jump: start time, air steering and launch velocity; the clip and steering by where it started.
         case PLAYER_SUBSTATE_JUMP: {
             Vec4 velocity;
-            self->steerKeepsDirection = 0;
+            self->airMomentumReleased = 0;
             self->canDoubleJump = 1;
             self->jumpStickPhase = 0;
             f32 now = g_gameClock.time;
@@ -4188,7 +4197,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Leaping to a target: carried by the leap, the target's part told he is coming.
         case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
             SetSelfPoseMode(self, 4);
-            // As in case 4: a leap from the air keeps the clip playing.
+            // As in the barrel leap: a leap from the air keeps the clip playing.
             if (self->state == PLAYER_STATE_AIR) {
                 keepPlaying = 1;
             } else {
@@ -4240,7 +4249,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Launched: a ballistic flight the stick only steers.
         case PLAYER_SUBSTATE_LAUNCHED:
             self->canDoubleJump = 1;
-            self->steerKeepsDirection = 1;
+            self->airMomentumReleased = 1;
             self->jumpStickPhase = 2;
             self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
             self->steerDirection = self->velocity;
@@ -4270,7 +4279,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Jump attack: the cane strike for a set time, aimed ahead.
         case PLAYER_SUBSTATE_JUMP_ATTACK:
             self->foundNodeCount = 0;
-            self->steerKeepsDirection = 1;
+            self->airMomentumReleased = 1;
             entrySound = PLAYER_SOUND_JUMP_ATTACK;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             stateAnim = self->jumpAttackAnim;
@@ -4280,7 +4289,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Dive Collection in the air: its clip.
         case PLAYER_SUBSTATE_DIVE_COLLECTION:
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            self->steerKeepsDirection = 1;
+            self->airMomentumReleased = 1;
             self->foundNodeCount = 0;
             stateAnim = self->markerAnim;
             break;

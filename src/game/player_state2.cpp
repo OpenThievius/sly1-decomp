@@ -272,15 +272,17 @@ static inline f32 GroundDistanceSquared(const Vec4& from, const Vec4& to)
 static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 
 // The pad control of PLAYER_STATE_AIR: sets the heading velocity from the stick (heading, level, jump
-// speed), keeping the current ground speed when the stick leans against it in some sub-states. In
-// the sub-states that may leap it looks for the cheapest target (a score of 1500 or less) among the
-// parts and point objects within 600 units and leaps at it (PLAYER_SUBSTATE_LEAP_INTO_BARREL for a
-// part, PLAYER_SUBSTATE_LEAP_TO_TARGET for a point).
+// speed), holding the current ground speed against a stick that asks for less unless
+// airMomentumReleased is set. In the sub-states that may leap it looks for the cheapest target (a
+// score of 1500 or less) among the parts and point objects within 600 units and leaps at it
+// (PLAYER_SUBSTATE_LEAP_INTO_BARREL for a part, PLAYER_SUBSTATE_LEAP_TO_TARGET for a point).
 void ControlPlayerInAir(Player* self, PadRecord* pad)
 {
     Vec4 aim;
-    // Steer from the stick, except during the leaps and the attack moves; a push against the
-    // current motion keeps the ground speed instead of braking.
+    // Steer from the stick, except during the leaps and a launch. Unless airMomentumReleased is set
+    // (and in JUMP only with no stick hold tracked), a stick asking for less than the current
+    // ground speed, down to a quarter of it backward, is raised to that speed: Sly keeps his
+    // momentum; a pull back beyond that, or a released momentum, brakes.
     switch (self->subState) {
     case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
     case PLAYER_SUBSTATE_LAUNCHED:
@@ -295,7 +297,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     default:
         ComputePolarOffset((Vec3*)&aim, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
         Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(aim)), Vu0::Scalar(-1.0f));
-        if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == 3) && self->steerKeepsDirection == 0) {
+        if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == 3) && self->airMomentumReleased == 0) {
             Vec4 dir;
             Vec4 side;
             dir = self->velocity;
@@ -991,15 +993,16 @@ void UpdatePlayerInAir(Player* self)
     } else if (AimPlayerAtTarget(self) == 0) {
         self->heading = self->stickHeading;
     }
-    // Track the stick through the jump: a quick tap, or no full push in time, keeps the
-    // steering's direction.
+    // Track the stick through the jump: the momentum is released (airMomentumReleased) when the
+    // stick is not pushed full within g_jumpStickFullWindow (0.07 s) of the jump, when a full push
+    // is let go within g_jumpStickTapDuration (0.3 s), or when the stick moves with no hold tracked.
     switch (self->jumpStickPhase) {
     case JUMP_STICK_WAITING:
         if (self->stickLevel == 1.0f) {
             self->jumpStickPhase = JUMP_STICK_HELD_FULL;
             self->stickFullTime = g_gameTime;
         } else if (g_jumpStickFullWindow < g_gameTime - self->jumpStartTime) {
-            self->steerKeepsDirection = 1;
+            self->airMomentumReleased = 1;
         }
         break;
     case JUMP_STICK_HELD_FULL:
@@ -1007,13 +1010,13 @@ void UpdatePlayerInAir(Player* self)
             self->jumpStickPhase = JUMP_STICK_RELEASED;
             self->stickReleaseTime = g_gameClock.time;
             if (g_gameClock.time - self->stickFullTime < g_jumpStickTapDuration) {
-                self->steerKeepsDirection = 1;
+                self->airMomentumReleased = 1;
             }
         }
         break;
     case JUMP_STICK_NONE:
         if (0.0f < self->stickLevel) {
-            self->steerKeepsDirection = 1;
+            self->airMomentumReleased = 1;
         }
         break;
     }
@@ -1042,13 +1045,14 @@ void UpdatePlayerInAir(Player* self)
     // Land, or follow the moving leap target: each leap updates the arc's end from where the
     // target will be when Sly arrives, then enters the move it leaps to.
     switch (self->subState) {
-    // Jump start: fall, or rise once the jump's first moment is over.
+    // Jump start: fall, or rise once the jump's first moment is over; Cross released by then (with a
+    // stick hold tracked) releases the momentum (airMomentumReleased): holding Cross keeps it.
     case PLAYER_SUBSTATE_JUMP:
         if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         } else if (g_jumpSubStateDuration < g_gameTime - self->subStateStartTime) {
             if (!(g_padRecord.buttons & PAD_BUTTON_CROSS) && self->jumpStickPhase != JUMP_STICK_NONE) {
-                self->steerKeepsDirection = 1;
+                self->airMomentumReleased = 1;
             }
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_RISE);
         }

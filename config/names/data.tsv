@@ -1127,8 +1127,8 @@ D_00263E60	g_airSideGain	2.5: StepPlayerInAir, sub-states other than JUMP: the g
 D_00263E64	g_jumpAirAccelGain	60: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the force along the velocity when steerDirection is ahead of the current speed
 D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of that force when steerDirection is behind
 D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward steerDirection
-D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when the stick has not reached full within it of jumpStartTime, steerKeepsDirection is set
-D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets steerKeepsDirection
+D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when the stick has not reached full within it of jumpStartTime, airMomentumReleased is set
+D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets airMomentumReleased
 D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when velocity.z is under it * sqrt(gravityScale)
 D_00263E7C	g_airFallLimitGain	5: that lift is (g_airFallSpeedLimit * sqrt(gravityScale) - velocity.z) * it (StepPlayerInAir)
 D_00263E80	g_holdJumpRiseSpeed	700: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_HOLD (off a swing or a climb)

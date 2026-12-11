@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
+// From 0x1D36F0 to 0x1D62E0 (its .rodata from 0x24DBD0, its .data from 0x274FA0, its .bss from
+// 0x605550): the player's locomotion blends (the six-entry run blend, whose two first items the
+// stick's level weighs, and the eight-entry walk blend), PLAYER_STATE_HURT's step and update, the
+// hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a recovery or a
+// death, and the rings drawn around a shocked, burned or electric-rolling Sly. Its name is ours.
 #include "common.h"
 #include "class_id.h"
 #include "hit_kind.h"
@@ -383,7 +388,11 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, R
 
 // Stores the heading and sets the six blend weights: 1 and 0 for the first two when the second
 // item has no animation, else 1-amount and amount, the rest 0; applies them to the blend and sums
-// the items' vectors into the collider's heading velocity.
+// the items' vectors into the collider's heading velocity. ControlPlayer calls it each frame of
+// PLAYER_STATE_RUN with the camera-relative stick heading and level: the heading is taken at once
+// (ApplyPlayerDefaultSteering then turns the body toward it), and the speed is that of the two
+// clips' own motion mixed by how far the stick is pushed [inference: a walk clip and a run clip],
+// with no speed constant of its own.
 void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, RuntimeAnimation* blend)
 {
     self->heading = heading;

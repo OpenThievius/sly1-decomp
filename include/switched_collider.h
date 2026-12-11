@@ -483,7 +483,7 @@ struct Player : TurningCollider {
     s32 pendingSubState;    // 0x225C: the sub-state of a pending change
     s32 pendingCaneMode;    // 0x2260: the PlayerCaneMode of a pending change
     s32 pendingJumpKind;    // 0x2264: the jump kind a pending change sets
-    s32 steerKeepsDirection; // 0x2268: set, the steer keeps its direction (ControlPlayerInAir)
+    s32 airMomentumReleased; // 0x2268: clear, ControlPlayerInAir holds Sly's ground speed against a stick asking for less; set (a launch, the jump attack, Dive Collection, Cross released in JUMP, a stick not pushed full in 0.07 s or let go within 0.3 s), the stick's steer is taken as is and brakes him; cleared by a jump
     f32 airSteerSpeed;      // 0x226C: how fast the stick pushes Sly sideways in the air (StepPlayerInAir), set when a jump or launch starts
     s32 jumpStickPhase;     // 0x2270: where the jump's stick hold is: 0 waiting, 1 held full, 2 released, 3 none
     f32 jumpStartTime;      // 0x2274: the time the jump started

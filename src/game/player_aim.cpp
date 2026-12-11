@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1C5F18 to 0x1C6F48: the two pose sources that sum their children's offsets and rotations,
-// the player's aim, and the turn toward the nearest class 0x75 object ahead. Its name is ours,
-// after the player's aim, which holds most of its code.
+// the player's cane modes (the cane attacks and their combo on Square), and the turn toward the
+// nearest aim spot ahead. Its name is ours, after the player's aim, which holds most of its code.
 #include "common.h"
 #include "animation.h"
 #include "object_event.h"
@@ -173,20 +173,22 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outSpi
 
 // Changes what the player's cane does (PlayerCaneMode): leaves the old mode (the hook's or the
 // climbable's sound, the held slot object, the state walker), picks the animation, sound, delay
-// and end time of the new one (the attacks blend toward the nearest class 75 object ahead;
-// PLAYER_CANE_MODE_ATTACK picks the side by the cane's point and the stance by the player's
-// state), continues the animation when the new mode is the old one's stance counterpart, and
-// starts it.
-void SetPlayerCaneMode(Player* self, s32 state)
+// and end time of the new one (the attacks blend toward the nearest aim spot ahead;
+// PLAYER_CANE_MODE_ATTACK picks the side by the midpoint of the cane's tip and arm B and the
+// stance by the player's state), continues the animation when the new mode is the old one's stance
+// counterpart, and starts it. An attack's side follows where the swing before left that midpoint,
+// so the hits of a combo alternate between A and B [inference: assumes each swing ends on the
+// other side; the clips are data].
+void SetPlayerCaneMode(Player* self, s32 mode)
 {
     s32 old = self->caneMode;
-    if (old == state) {
+    if (old == mode) {
         return;
     }
     // A switch between a mode and its stance counterpart keeps the cane's hitbox and animation.
     s32 chained = 0;
-    if (state != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE) {
-        chained = state == g_caneModeStanceCounterpart.mode[old];
+    if (mode != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE) {
+        chained = mode == g_caneModeStanceCounterpart.mode[old];
     }
     Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
     if (hitbox != 0 && chained == 0) {
@@ -226,7 +228,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     f32 speed = 1.0f;
     f32 delay = 0.0f;
     s32 sound = -1;
-    switch (state) {
+    switch (mode) {
     case PLAYER_CANE_MODE_NONE:
         self->aimTarget = 0;
         self->boundObject = 0;
@@ -268,33 +270,33 @@ void SetPlayerCaneMode(Player* self, s32 state)
         Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(((PlacedObject*)self->armPartB)->pos), half).q;
         if (self->state == PLAYER_STATE_STAND) {
             if (g_forceAttackA != 0) {
-                state = PLAYER_CANE_MODE_ATTACK_A_STANDING;
+                mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
                 goto attackAStanding;
             }
             if (g_forceAttackB != 0) {
-                state = PLAYER_CANE_MODE_ATTACK_B_STANDING;
+                mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
                 goto attackBStanding;
             }
             if (tip.y < 0.0f) {
-                state = PLAYER_CANE_MODE_ATTACK_A_STANDING;
+                mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
                 goto attackAStanding;
             }
-            state = PLAYER_CANE_MODE_ATTACK_B_STANDING;
+            mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
             goto attackBStanding;
         } else {
             if (g_forceAttackA != 0) {
-                state = PLAYER_CANE_MODE_ATTACK_A;
+                mode = PLAYER_CANE_MODE_ATTACK_A;
                 goto attackA;
             }
             if (g_forceAttackB != 0) {
-                state = PLAYER_CANE_MODE_ATTACK_B;
+                mode = PLAYER_CANE_MODE_ATTACK_B;
                 goto attackB;
             }
             if (tip.y < 0.0f) {
-                state = PLAYER_CANE_MODE_ATTACK_A;
+                mode = PLAYER_CANE_MODE_ATTACK_A;
                 goto attackA;
             }
-            state = PLAYER_CANE_MODE_ATTACK_B;
+            mode = PLAYER_CANE_MODE_ATTACK_B;
             goto attackB;
         }
     }
@@ -367,9 +369,9 @@ void SetPlayerCaneMode(Player* self, s32 state)
     }
     // Climbing modes swap the cane for the climbing cane, and back.
     s32 wasClimbing = self->caneMode == PLAYER_CANE_MODE_CLIMB_RELEASE || self->caneMode == PLAYER_CANE_MODE_CLIMB;
-    s32 isClimbing = state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB;
+    s32 isClimbing = mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB;
     if (wasClimbing != isClimbing) {
-        if (state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB) {
+        if (mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB) {
             PlacedObject* cane = self->climbCane;
             cane->desc->addToParent(cane);
             cane = self->climbCane;
@@ -385,7 +387,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
             cane->desc->removeFromParent(cane);
         }
     }
-    self->caneMode = state;
+    self->caneMode = mode;
     self->caneModeStartTime = g_gameClock.time;
     self->boundsPointCount = 0;
     ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->caneAnimPlayer, start, speed);
@@ -441,8 +443,10 @@ void UpdatePlayerAimTarget(Player* self)
 
 // The player's reaction to Square: on a hook a press lets go (the player falls), standing turns a
 // moving attack into its standing counterpart; then a press less than SQUARE_PRESS_WINDOW ago
-// starts a cane attack, from no mode or, while the next attack is allowed, from an attack (the
-// combo), unless the state forbids it.
+// starts a cane attack, from no mode or, once the attack's clip has reached its marker
+// PLAYER_MARKER_NEXT_ATTACK (nextAttackAllowed), from an attack: the combo. The attack is allowed
+// standing, running, walking, on a rail or a spire, and in the power-up states DECOY, STUN and
+// MINE; the air has its own (PLAYER_SUBSTATE_JUMP_ATTACK, ControlPlayer).
 void HandlePlayerSquareButton(Player* self, PadRecord* pad)
 {
     s32 mayAttack = 1;
