@@ -823,7 +823,7 @@ void SendDiveLandingEvents(Player* self)
             }
         } else if (collider->tree.nodes != 0) {
             MeshPointHit hits[DIVE_HIT_MAX];
-            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.count2, collider->tree.nodes, 0, &collider->meshCopy, DIVE_HIT_MAX, (MeshHitEntry*)hits);
+            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, 0, &collider->meshCopy, DIVE_HIT_MAX, (MeshHitEntry*)hits);
             s32 j;
             for (j = 0; j < hitCount; j++) {
                 if (IsInsideRange((ValueRange*)band, hits[j].point.z)) {

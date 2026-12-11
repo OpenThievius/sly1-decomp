@@ -74,7 +74,12 @@ struct FaceTreeNode {
 // A mesh's BSP tree (ReadFaceTree reads it, CloneTreeNodes copies it).
 struct MeshTree {
     s32 count;              // 0x00
-    s32 count2;             // 0x04: the same count in the stream
+    s32 cutNodeCapacity;    // 0x04: the second count in the stream: the room a QueryPlaneTreePoint cut of
+                            // the tree can need, which the queries size their node lists by
+                            // (BuildObjectPairContacts, CollectMeshHits, TestTreeSegmentHit);
+                            // UpdateOverlapTracker also passes it as the length of the whole node
+                            // list to CreateMeshPairContacts, for which BuildObjectPairContacts
+                            // passes count
     FaceTreeNode* nodes;    // 0x08
 };
 

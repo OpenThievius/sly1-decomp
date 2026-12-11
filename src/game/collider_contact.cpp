@@ -1187,7 +1187,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
             if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
                 AddSphereSphereContact(part, other, contacts);
             } else {
-                AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count2, part->tree.nodes, 0, contacts);
+                AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.cutNodeCapacity, part->tree.nodes, 0, contacts);
             }
         } else if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
             s32 queried = part != self || part->sphereRadius != part->boundsRadius;
@@ -1238,8 +1238,8 @@ BodyContact* BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep
     s32 mostFaces = 0;
     Collider* part;
     for (part = (Collider*)ordered.second->parts.head; part; part = (Collider*)part->partLink.next) {
-        if (part->tree.count2 > mostFaces) {
-            mostFaces = part->tree.count2;
+        if (part->tree.cutNodeCapacity > mostFaces) {
+            mostFaces = part->tree.cutNodeCapacity;
         }
     }
     {

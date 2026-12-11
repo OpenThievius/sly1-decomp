@@ -719,7 +719,7 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out)
     s32 count = ReadBufferedU16(self);
     out->count = count;
     s32 count2 = ReadBufferedU16(self);
-    out->count2 = count2;
+    out->cutNodeCapacity = count2;
     out->nodes = (FaceTreeNode*)AllocateZeroedFrontMemory(sizeof(FaceTreeNode) * out->count);
     for (s32 i = 0; i < out->count; i++) {
         FaceTreeNode* node = out->nodes + i;

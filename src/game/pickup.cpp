@@ -1543,7 +1543,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         if (250000.0f < Vu0::ToFloat(Vu0::Dot(offset, offset))) {
             continue;
         }
-        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.count2, vehicle->tree.nodes, 0, &vehicle->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.cutNodeCapacity, vehicle->tree.nodes, 0, &vehicle->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
             continue;
         }
         // The player's vehicle counts one more

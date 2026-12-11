@@ -1402,7 +1402,7 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
 
     // The tree nodes near the vertex.
     PushBackMemoryMark();
-    FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->count2 * sizeof(FaceTreeNode));
+    FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
     hitsEnd = hits;
     if (QueryPlaneTreePoint(tree->nodes, &mesh->verts[key], 1.0f, &hitsEnd) != 2) {
         PopBackMemoryMark();

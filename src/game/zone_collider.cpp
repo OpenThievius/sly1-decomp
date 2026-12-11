@@ -990,7 +990,7 @@ template <class T> static inline T* RelocatePointer(T* pointer, void* oldBase, v
 void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, MeshTree* dst)
 {
     dst->count = src->count;
-    dst->count2 = src->count2;
+    dst->cutNodeCapacity = src->cutNodeCapacity;
     dst->nodes = (FaceTreeNode*)AllocateFrontMemory(src->count * sizeof(FaceTreeNode));
     for (s32 i = 0; i < dst->count; i++) {
         FaceTreeNode* srcNode = &src->nodes[i];

@@ -1308,7 +1308,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->tree2.nodes != 0) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.count2, collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, (MeshHitEntry*)&hits[total]);
+            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.cutNodeCapacity, collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, (MeshHitEntry*)&hits[total]);
         }
     }
     if (total == 0) {

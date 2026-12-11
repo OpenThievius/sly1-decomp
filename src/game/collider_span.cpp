@@ -478,7 +478,7 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     // the radius; the faces it reaches are appended to reached.
     Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(0.5f), Vu0::Q(*to), Vu0::Scalar(0.5f));
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
-    reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->count2 * sizeof(FaceTreeNode));
+    reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
     reached = reachedEnd;
     s32 answer = QueryPlaneTreePoint(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);
     switch (answer) {

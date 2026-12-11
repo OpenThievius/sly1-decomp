@@ -4778,7 +4778,7 @@ void ApplyPlayerAttackHits(Player* self)
                 continue;
             }
             GetObjectWorldPosition(spot, &pos);
-            if (CollectMeshHits(&pos, spot->radius, volume->tree.count2, volume->tree.nodes, 0, &volume->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+            if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, 0, &volume->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
                 continue;
             }
             if (count >= sizeof(events) / sizeof(events[0])) {

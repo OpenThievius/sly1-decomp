@@ -1513,7 +1513,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             return;
         }
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.count2, self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
+            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
                 return;
             }
         } else {
@@ -1548,14 +1548,14 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
                 if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.count2, self->tree.nodes, 0, &contacts);
+                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity, self->tree.nodes, 0, &contacts);
                 }
             } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.count2, player->tree.nodes, 0, &contacts);
+                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, 0, &contacts);
             } else {
                 FaceTreeNode* nodes = self->tree.nodes;
                 if (nodes != 0) {
-                    CreateMeshPairContacts(player, self, self->tree.count2, nodes, nodes, &contacts);
+                    CreateMeshPairContacts(player, self, self->tree.cutNodeCapacity, nodes, nodes, &contacts);
                 }
             }
             if (contacts == 0) {

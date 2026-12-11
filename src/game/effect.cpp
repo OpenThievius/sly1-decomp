@@ -450,7 +450,7 @@ void CollideEffects(EffectOwner* self)
             // is the last node written); when none is near, nothing is swept.
             PushBackMemoryMark();
             if (part->tree.count > 0) {
-                nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.count2 * sizeof(FaceTreeNode));
+                nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
                 if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != 2) goto done;
                 nearNodes = nearNodes - 1;
             } else {

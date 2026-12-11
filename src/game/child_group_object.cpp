@@ -496,7 +496,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         }
         if (self->contactBlast == 0 && collider->tree.nodes != 0) {
             u8 hits[0x30];
-            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.count2, collider->tree.nodes, 0, &collider->meshCopy, 1, (MeshHitEntry*)hits))
+            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, 0, &collider->meshCopy, 1, (MeshHitEntry*)hits))
                 continue;
         }
         if (IsObjectOfKind(collider, CLASS_SWITCHED_COLLIDER)) {
