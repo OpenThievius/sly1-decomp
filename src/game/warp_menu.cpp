@@ -911,12 +911,12 @@ void InitWarpMenu(WarpPageList* self)
 #define WARP_MENU_BACK_BUTTONS (PAD_BUTTON_TRIANGLE | PAD_BUTTON_SELECT | PAD_BUTTON_START)
 
 // Slot 4 (handlePad): the map's input while it is open on a page that is BROWSING: Triangle, Select
-// or Start (or a pulled-out pad) closes it, the d-pad moves the cursor between entries
-// (MoveWarpCursor), Cross on an available entry other than the player's own marks the warp chosen,
-// closes the map and starts a map-style fade to that level (StartLevelFade, arrival -1: the level's
-// map arrival point, FindArrivalPoint), on an unavailable one gives the refusal sound, and on the
-// player's own entry only closes the map; the menu shrinks to g_warpMenuUnavailableScale over an
-// entry that cannot be warped to.
+// or Start (or a missing pad, PAD_MODE_SEARCHING) closes it, the d-pad moves the cursor between
+// entries (MoveWarpCursor), Cross on an available entry other than the player's own marks the warp
+// chosen, closes the map and starts a map-style fade to that level (StartLevelFade, arrival -1: the
+// level's map arrival point, FindArrivalPoint), on an unavailable one gives the refusal sound, and
+// on the player's own entry only closes the map; the menu shrinks to g_warpMenuUnavailableScale
+// over an entry that cannot be warped to.
 void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 {
     s32 place[2];   // the cursor entry's episode and level
@@ -927,7 +927,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
     if (self->current == 0) return;
     if (self->current->mode != WARP_PAGE_BROWSING) return;
     if (self->current->warpChosen != 0) return;
-    if ((pad->flags & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == 1) {
+    if ((pad->flags & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == PAD_MODE_SEARCHING) {
         PopStackElement(&g_elementStack);
         ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;

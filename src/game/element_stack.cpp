@@ -79,8 +79,9 @@ void ResumeElementStackState(void* self)
 // 4 lets the menus have it) and reacts by its state, then hands the pad to the top element. On the
 // title screen Start resumes the newest save (or starts a new game) and Select opens the options
 // (in PAL, when more than one language is on offer, Triangle the language page);
-// in play Start (or a pulled-out pad) pauses and Select opens the map. The pause eases the game
-// clock down and back up; a paused state with nothing left on the stack resumes play.
+// in play Start (or a missing pad, once the level's game time has reached 5 s) pauses and Select
+// opens the map. The pause eases the game clock down and back up; a paused state with nothing left
+// on the stack resumes play.
 void UpdateElementStack(ElementStack* self)
 {
     f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
@@ -147,14 +148,14 @@ void UpdateElementStack(ElementStack* self)
 #endif
         break;
     }
-    // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
-    // once there is one.
+    // Play: Start, or a missing pad (PAD_MODE_SEARCHING) once the level's game time has reached 5
+    // seconds, pauses; Select opens the map once there is one.
     case ELEMENT_STACK_PLAY: {
         if (g_padSelectFlags & PAD_SELECT_SCENE) break;
         if (g_screenFade.mode) break;
         {
             u32 pressed = pad->flags;
-            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
+            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && 5.0f <= g_gameClock.time)) {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
                 nextState = self->state;
                 ClearPadPressedBits(pad, PAD_BUTTON_START);

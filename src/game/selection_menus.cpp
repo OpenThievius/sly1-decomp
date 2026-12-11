@@ -73,7 +73,6 @@
 // The object whose camera the open hideout caption pushes back [inference: the hideout view].
 #define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
 #define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
-#define PAD_CONNECTION_NONE 1                   // pad->connectionMode with no pad [inference]
 #define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
 #define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
 #define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \
@@ -651,8 +650,9 @@ void UpdateHideoutCaption(HideoutCaption* self)
 // (saving to the memory card before the first) and refreshes the captions. Once a choice is
 // confirmed and walker 0 has arrived (or 0.3 s passed) it opens the movie selector, or for an
 // episode its warp map (the hideout level's warp page of that episode, g_mapScreenList.nodes,
-// StartWarpPage). Otherwise, with walker 0 arrived, Start (or no pad for 5 s) opens the options
-// page of the pause menu, Cross or Select confirms, and the d-pad moves the choice.
+// StartWarpPage). Otherwise, with walker 0 arrived, Start (or a missing pad once the level clock
+// has passed 5 s) opens the options page of the pause menu, Cross or Select confirms, and the d-pad
+// moves the choice.
 void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
 {
     if (self->hideout == 0) {
@@ -710,7 +710,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         return;
     }
     if ((pad->flags & PAD_BUTTON_START)
-        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
@@ -882,7 +882,7 @@ u32 IsMovieUnlocked(u32 movie)
 }
 
 // Slot of the movie selector's input, every frame while it is on top: Start, Select, Square,
-// Circle or Triangle (or no pad, past 5 s of the level clock) closes it; Cross plays the
+// Circle or Triangle (or a missing pad, past 5 s of the level clock) closes it; Cross plays the
 // cursor's movie when it is unlocked, else gives the refusal sound; a d-pad or stick step moves
 // the cursor around the 4x4 grid with wrap-around (a horizontal step off a row's end also moves
 // a row), with the cursor sound.
@@ -893,7 +893,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 
     // Close, or play the cursor's movie.
     if ((pad->flags & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
-        || (pad->connectionMode == PAD_CONNECTION_NONE && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
         ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;
