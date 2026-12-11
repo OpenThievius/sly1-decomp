@@ -45,4 +45,8 @@ void ReadBufferedString(BufferedStream* self, u8** out);
 void SkipBufferedBlock(BufferedStream* self);
 void ReadOptionalBufferedBlock(BufferedStream* self, u8** out);
 
+#ifdef VERSION_EU
+void ReadBufferedWideString(BufferedStream* self, void** out);
+#endif
+
 #endif

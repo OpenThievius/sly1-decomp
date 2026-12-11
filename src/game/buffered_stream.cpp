@@ -785,6 +785,21 @@ void SkipBufferedBlock(BufferedStream* self)
     ReadBufferedStreamBytes(self, length, 0);
 }
 
+#ifdef VERSION_EU
+// Only in PAL: reads a 16-bit count and that many halfwords into freshly allocated front memory,
+// zero-terminated, and gives its address through *out.
+void ReadBufferedWideString(BufferedStream* self, void** out)
+{
+    s32 count = ReadBufferedU16(self);
+    u16* text = (u16*)AllocateFrontMemory((count + 1) * sizeof(u16));
+    ReadBufferedStreamBytes(self, count * sizeof(u16), text);
+    text[count] = 0;
+    *out = text;
+}
+
+LINKER_REMNANT(func_eu_00138840);
+#endif
+
 // Reads a 0x20-byte block and gives a copy of it in front memory through *out, or 0 when its
 // two key words (1 and 7) are equal, which marks it as absent.
 void ReadOptionalBufferedBlock(BufferedStream* self, u8** out)
