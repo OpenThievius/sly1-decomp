@@ -22,7 +22,7 @@ address	size	align	before
 0024B274	12	16	src/game/memory_card.cpp .rodata
 0024B434	4	8	src/game/movie_player.cpp .rodata
 0024B5D8	8	16	src/game/model_part_collider.cpp .rodata
-0024B60C	4	16	src/game/point_graph.cpp .rodata
+0024B60C	4	16	src/game/seeking_agent.cpp .rodata
 0024B654	12	16	src/game/pause_menu.cpp .rodata
 0024C86C	4	16	src/game/object_gatherer.cpp .rodata
 0024C924	12	16	src/game/effect.cpp .rodata

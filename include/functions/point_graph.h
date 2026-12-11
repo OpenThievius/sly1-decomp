@@ -6,38 +6,14 @@
 
 #include "common.h"
 
-struct Agent;
-struct Animation;
 struct ColliderSpan;
 struct GraphPoint;
-struct HitRequest;
-struct ObjectEvent;
-struct PlacedObject;
 struct PlaneNode;
 struct PointGraph;
 struct PointGraphObject;
-struct SeekingAgent;
-struct SourceNotice;
 struct Stream8A;
 struct Vec4;
 
-void InitSeekingAgent(SeekingAgent* self);
-void StartSeekingAgent(SeekingAgent* self);
-void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride);
-void LeaveSeekingAgentState(SeekingAgent* self, s32 mode);
-void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag);
-void UpdateSeekingAgentState(SeekingAgent* self);
-s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 kind);
-s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request);
-s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev);
-s32 HasAttachedSeekingTarget(SeekingAgent* self);
-s32 CanSeekingAgentAttackTarget(void);
-s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item);
-void SetSeekingAgentStateTarget(SeekingAgent* self, void* value);
-void SetSeekingAgentTarget(SeekingAgent* self, void* value);
-void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra);
-s32 GetSeekingAgentStateKind(SeekingAgent* self);
-void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* req);
 u32 GetNeighborFace(u32 child);
 s32 GetNeighborTriangle(s32 child);
 s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point);

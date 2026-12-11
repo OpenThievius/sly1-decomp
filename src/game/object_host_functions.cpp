@@ -66,6 +66,7 @@
 #include "functions/power_up.h"
 #include "functions/player_path.h"
 #include "functions/point_graph.h"
+#include "functions/seeking_agent.h"
 #include "functions/target_vector.h"
 #include "functions/pooled_object.h"
 #include "functions/step_sequence.h"
