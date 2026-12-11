@@ -6,35 +6,16 @@
 
 #include "common.h"
 
-struct AttachedSet;
 struct Camera;
-struct ColliderAttachment;
 struct FadeRequest;
 struct FadeRequestBlock;
-struct HitRequest;
 struct IdentityKey;
 struct PadRecord;
 struct PatrolStop;
 struct PatrolStopGroup;
 struct ScreenFade;
-struct TurningCollider;
-struct Vec4;
 struct WarpPage;
-struct World;
 
-void InitAttachedSet(AttachedSet* self);
-void StartAttachedSet(AttachedSet* self);
-void GetAttachedSetPointMotion(AttachedSet* self, Vec4* in, Vec4* outA, Vec4* outB);
-void ReconcileColliderAttachments(World* world, ColliderAttachment** head);
-void UpdateAttachedSet(AttachedSet* self, f32 dt);
-void ForwardAttachedSetLinkStep(AttachedSet* self, ColliderAttachment* link);
-void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg);
-void RebuildAttachedSet(AttachedSet* self);
-f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
-void UpdateAttachedSetBounds(AttachedSet* self);
-s32 PrepareAttachedSetHit(AttachedSet* self, void* source, HitRequest* offer);
-void* GetAttachedSetTrackedNodes(AttachedSet* self);
-void ClearAttachedSetTrackedNodes(AttachedSet* self);
 void InitPatrolStop(PatrolStop* self);
 void StartPatrolStop(PatrolStop* self);
 s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state);

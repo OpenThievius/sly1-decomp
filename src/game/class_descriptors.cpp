@@ -84,6 +84,7 @@
 #include "functions/world_update.h"
 #include "functions/mz_ruby_boss.h"
 #include "functions/value_list_object.h"
+#include "functions/attached_set.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/muggshot_boss.h"

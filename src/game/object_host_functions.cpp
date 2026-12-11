@@ -78,6 +78,7 @@
 #include "functions/tint_blend_collider.h"
 #include "functions/turning_collider.h"
 #include "functions/mz_ruby_boss.h"
+#include "functions/attached_set.h"
 #include "functions/warp_menu.h"
 #include "functions/muggshot_boss.h"
 #include "functions/clockwerk_boss.h"
