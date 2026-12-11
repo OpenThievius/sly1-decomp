@@ -14,8 +14,8 @@
   "complete_code_percent": 100.0,
   "complete_data": "464563",
   "complete_data_percent": 100.0,
-  "total_units": 195,
-  "complete_units": 195
+  "total_units": 214,
+  "complete_units": 214
  },
  "units": [
   {
@@ -225,7 +225,7 @@
      "address": "2032",
      "metadata": {
       "virtual_address": "1050808",
-      "demangled_name": "SetScriptExtraObjectPropertyVectorB"
+      "demangled_name": "SetScriptExtraObjectPropertyQuadratic"
      }
     },
     {
@@ -255,7 +255,7 @@
      "address": "2688",
      "metadata": {
       "virtual_address": "1051464",
-      "demangled_name": "SetScriptExtraObjectPropertyVectorA"
+      "demangled_name": "SetScriptExtraObjectPropertyVector"
      }
     },
     {
@@ -945,7 +945,7 @@
      "address": "16056",
      "metadata": {
       "virtual_address": "1064832",
-      "demangled_name": "ShowScriptCountedScreenElement"
+      "demangled_name": "ShowScriptLetterbox"
      }
     },
     {
@@ -955,7 +955,7 @@
      "address": "16216",
      "metadata": {
       "virtual_address": "1064992",
-      "demangled_name": "HideScriptCountedScreenElement"
+      "demangled_name": "HideScriptLetterbox"
      }
     },
     {
@@ -1035,7 +1035,7 @@
      "address": "17640",
      "metadata": {
       "virtual_address": "1066416",
-      "demangled_name": "ClearScriptWorldFlagBit"
+      "demangled_name": "DisallowScriptVaultRewardBit"
      }
     },
     {
@@ -1045,7 +1045,7 @@
      "address": "17816",
      "metadata": {
       "virtual_address": "1066592",
-      "demangled_name": "SetScriptWorldFlagBit"
+      "demangled_name": "AllowScriptVaultRewardBit"
      }
     },
     {
@@ -1245,7 +1245,7 @@
      "address": "21560",
      "metadata": {
       "virtual_address": "1070336",
-      "demangled_name": "SteerScriptAgentAlongPath"
+      "demangled_name": "LeapScriptAgentToPathPoint"
      }
     },
     {
@@ -1255,7 +1255,7 @@
      "address": "21728",
      "metadata": {
       "virtual_address": "1070504",
-      "demangled_name": "SetScriptAgentMainClip"
+      "demangled_name": "SetScriptAgentPatrolClip"
      }
     },
     {
@@ -1355,7 +1355,7 @@
      "address": "23544",
      "metadata": {
       "virtual_address": "1072320",
-      "demangled_name": "SwapInScriptPlayerStandIn"
+      "demangled_name": "DropScriptPlayerExplosiveHat"
      }
     },
     {
@@ -1455,7 +1455,7 @@
      "address": "25352",
      "metadata": {
       "virtual_address": "1074128",
-      "demangled_name": "AddScriptStateResetEntry"
+      "demangled_name": "AddScriptPatrolStopWalkerTarget"
      }
     },
     {
@@ -1575,7 +1575,7 @@
      "address": "27528",
      "metadata": {
       "virtual_address": "1076304",
-      "demangled_name": "SetScriptStepSequenceModeOne"
+      "demangled_name": "SetScriptStepSequenceFramedCaptionMode"
      }
     },
     {
@@ -1585,7 +1585,7 @@
      "address": "27688",
      "metadata": {
       "virtual_address": "1076464",
-      "demangled_name": "SetScriptStepSequenceCameraMode"
+      "demangled_name": "SetScriptStepSequenceCutsceneMode"
      }
     },
     {
@@ -1595,7 +1595,7 @@
      "address": "27848",
      "metadata": {
       "virtual_address": "1076624",
-      "demangled_name": "AddScriptSequenceExtraTarget"
+      "demangled_name": "AddScriptStepSequencePlayedSlot"
      }
     },
     {
@@ -1605,7 +1605,7 @@
      "address": "28056",
      "metadata": {
       "virtual_address": "1076832",
-      "demangled_name": "ChooseScriptStepSequenceState"
+      "demangled_name": "TriggerScriptStepSequence"
      }
     },
     {
@@ -2115,7 +2115,7 @@
      "address": "37616",
      "metadata": {
       "virtual_address": "1086392",
-      "demangled_name": "TakeScriptCountedColliderTouch"
+      "demangled_name": "TakeScriptDecoyHit"
      }
     },
     {
@@ -2365,7 +2365,7 @@
      "address": "6528",
      "metadata": {
       "virtual_address": "1130520",
-      "demangled_name": "IsScriptPointer"
+      "demangled_name": "IsScriptSymbol"
      }
     },
     {
@@ -2395,7 +2395,7 @@
      "address": "6840",
      "metadata": {
       "virtual_address": "1130832",
-      "demangled_name": "IsScriptVector4"
+      "demangled_name": "IsScriptQuadratic"
      }
     },
     {
@@ -2445,7 +2445,7 @@
      "address": "7368",
      "metadata": {
       "virtual_address": "1131360",
-      "demangled_name": "IsScriptRef"
+      "demangled_name": "IsScriptObject"
      }
     },
     {
@@ -2455,7 +2455,7 @@
      "address": "7472",
      "metadata": {
       "virtual_address": "1131464",
-      "demangled_name": "IsScriptNullRef"
+      "demangled_name": "IsScriptNullObject"
      }
     },
     {
@@ -2685,7 +2685,7 @@
      "address": "12408",
      "metadata": {
       "virtual_address": "1136400",
-      "demangled_name": "MakeScriptVector4FromThree"
+      "demangled_name": "MakeScriptQuadratic"
      }
     },
     {
@@ -3065,7 +3065,7 @@
      "address": "18448",
      "metadata": {
       "virtual_address": "1142440",
-      "demangled_name": "MakeScriptVector4FromFour"
+      "demangled_name": "FitScriptQuadratic"
      }
     },
     {
@@ -3255,7 +3255,7 @@
      "address": "21592",
      "metadata": {
       "virtual_address": "1145584",
-      "demangled_name": "MakeScriptRefList"
+      "demangled_name": "MakeScriptObjectList"
      }
     },
     {
@@ -4025,7 +4025,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1158776",
-      "demangled_name": "TakeZeroedPoolEntry"
+      "demangled_name": "NewScriptHostCall"
      }
     },
     {
@@ -4201,7 +4201,7 @@
      "address": "1992",
      "metadata": {
       "virtual_address": "1160768",
-      "demangled_name": "SetScriptValuePointer"
+      "demangled_name": "SetScriptValueSymbol"
      }
     },
     {
@@ -4211,7 +4211,7 @@
      "address": "2056",
      "metadata": {
       "virtual_address": "1160832",
-      "demangled_name": "SetScriptValueIntB"
+      "demangled_name": "SetScriptValueBuiltin"
      }
     },
     {
@@ -4241,7 +4241,7 @@
      "address": "2248",
      "metadata": {
       "virtual_address": "1161024",
-      "demangled_name": "SetScriptValueVectorA"
+      "demangled_name": "SetScriptValueVector"
      }
     },
     {
@@ -4261,7 +4261,7 @@
      "address": "2392",
      "metadata": {
       "virtual_address": "1161168",
-      "demangled_name": "SetScriptValueVectorB"
+      "demangled_name": "SetScriptValueQuadratic"
      }
     },
     {
@@ -4291,7 +4291,7 @@
      "address": "2608",
      "metadata": {
       "virtual_address": "1161384",
-      "demangled_name": "SetScriptValuePointerB"
+      "demangled_name": "SetScriptValueObject"
      }
     },
     {
@@ -4301,7 +4301,7 @@
      "address": "2672",
      "metadata": {
       "virtual_address": "1161448",
-      "demangled_name": "SetScriptValueIntC"
+      "demangled_name": "SetScriptValueHostFunction"
      }
     },
     {
@@ -4621,7 +4621,7 @@
      "address": "992",
      "metadata": {
       "virtual_address": "1164552",
-      "demangled_name": "AcquireVectorAPayload"
+      "demangled_name": "AcquireVectorPayload"
      }
     },
     {
@@ -4631,7 +4631,7 @@
      "address": "1112",
      "metadata": {
       "virtual_address": "1164672",
-      "demangled_name": "AddRefVectorAPayload"
+      "demangled_name": "AddRefVectorPayload"
      }
     },
     {
@@ -4641,7 +4641,7 @@
      "address": "1160",
      "metadata": {
       "virtual_address": "1164720",
-      "demangled_name": "ReleaseVectorAPayload"
+      "demangled_name": "ReleaseVectorPayload"
      }
     },
     {
@@ -4700,7 +4700,7 @@
      "address": "1568",
      "metadata": {
       "virtual_address": "1165128",
-      "demangled_name": "AcquireVectorBPayload"
+      "demangled_name": "AcquireQuadraticPayload"
      }
     },
     {
@@ -4710,7 +4710,7 @@
      "address": "1688",
      "metadata": {
       "virtual_address": "1165248",
-      "demangled_name": "AddRefVectorBPayload"
+      "demangled_name": "AddRefQuadraticPayload"
      }
     },
     {
@@ -4720,7 +4720,7 @@
      "address": "1736",
      "metadata": {
       "virtual_address": "1165296",
-      "demangled_name": "ReleaseVectorBPayload"
+      "demangled_name": "ReleaseQuadraticPayload"
      }
     },
     {
@@ -15470,16 +15470,16 @@
    "name": "game/pooled_object",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "17564",
-    "matched_code": "17564",
+    "total_code": "5744",
+    "matched_code": "5744",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 94,
-    "matched_functions": 94,
+    "total_functions": 28,
+    "matched_functions": 28,
     "matched_functions_percent": 100.0,
-    "complete_code": "17564",
+    "complete_code": "5744",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -15766,12 +15766,42 @@
       "virtual_address": "1377992",
       "demangled_name": "RecordCollectedItem"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/pooled_object.cpp"
+   }
+  },
+  {
+   "name": "game/step_sequence",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "5448",
+    "matched_code": "5448",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 19,
+    "matched_functions": 19,
+    "matched_functions_percent": 100.0,
+    "complete_code": "5448",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00150790",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "5792",
+     "address": "0",
      "metadata": {
       "virtual_address": "1378192",
       "demangled_name": "InitStepSequence"
@@ -15781,7 +15811,7 @@
      "name": "func_001507D8",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "5864",
+     "address": "72",
      "metadata": {
       "virtual_address": "1378264",
       "demangled_name": "LoadStepSequence"
@@ -15791,7 +15821,7 @@
      "name": "func_00150820",
      "size": "380",
      "fuzzy_match_percent": 100.0,
-     "address": "5936",
+     "address": "144",
      "metadata": {
       "virtual_address": "1378336",
       "demangled_name": "ReadSequenceSteps"
@@ -15801,7 +15831,7 @@
      "name": "func_001509A0",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "6320",
+     "address": "528",
      "metadata": {
       "virtual_address": "1378720",
       "demangled_name": "StartStepSequence"
@@ -15811,47 +15841,47 @@
      "name": "func_00150A00",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "6416",
+     "address": "624",
      "metadata": {
       "virtual_address": "1378816",
-      "demangled_name": "SetStepSequenceModeOne"
+      "demangled_name": "SetStepSequenceFramedCaptionMode"
      }
     },
     {
      "name": "func_00150A10",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "6432",
+     "address": "640",
      "metadata": {
       "virtual_address": "1378832",
-      "demangled_name": "SetStepSequenceCameraMode"
+      "demangled_name": "SetStepSequenceCutsceneMode"
      }
     },
     {
      "name": "func_00150A20",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "6448",
+     "address": "656",
      "metadata": {
       "virtual_address": "1378848",
-      "demangled_name": "ReadSequenceTarget"
+      "demangled_name": "GetStepSequencePlayed"
      }
     },
     {
      "name": "func_00150A30",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "6464",
+     "address": "672",
      "metadata": {
       "virtual_address": "1378864",
-      "demangled_name": "WriteSequenceTarget"
+      "demangled_name": "SetStepSequencePlayed"
      }
     },
     {
      "name": "func_00150A40",
      "size": "856",
      "fuzzy_match_percent": 100.0,
-     "address": "6480",
+     "address": "688",
      "metadata": {
       "virtual_address": "1378880",
       "demangled_name": "SetStepSequenceState"
@@ -15861,7 +15891,7 @@
      "name": "func_00150D98",
      "size": "724",
      "fuzzy_match_percent": 100.0,
-     "address": "7336",
+     "address": "1544",
      "metadata": {
       "virtual_address": "1379736",
       "demangled_name": "UpdateStepSequence"
@@ -15871,17 +15901,17 @@
      "name": "func_00151070",
      "size": "1260",
      "fuzzy_match_percent": 100.0,
-     "address": "8064",
+     "address": "2272",
      "metadata": {
       "virtual_address": "1380464",
-      "demangled_name": "HandleStepSequenceMessage"
+      "demangled_name": "StartSequenceStep"
      }
     },
     {
      "name": "func_00151560",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "9328",
+     "address": "3536",
      "metadata": {
       "virtual_address": "1381728",
       "demangled_name": "HandleStepSequenceNotification"
@@ -15891,7 +15921,7 @@
      "name": "func_001515B8",
      "size": "960",
      "fuzzy_match_percent": 100.0,
-     "address": "9416",
+     "address": "3624",
      "metadata": {
       "virtual_address": "1381816",
       "demangled_name": "TestStepWaitConditions"
@@ -15901,7 +15931,7 @@
      "name": "func_00151978",
      "size": "252",
      "fuzzy_match_percent": 100.0,
-     "address": "10376",
+     "address": "4584",
      "metadata": {
       "virtual_address": "1382776",
       "demangled_name": "SkipRemainingSteps"
@@ -15911,7 +15941,7 @@
      "name": "func_00151A78",
      "size": "160",
      "fuzzy_match_percent": 100.0,
-     "address": "10632",
+     "address": "4840",
      "metadata": {
       "virtual_address": "1383032",
       "demangled_name": "RunStepSequence"
@@ -15921,7 +15951,7 @@
      "name": "func_00151B18",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "10792",
+     "address": "5000",
      "metadata": {
       "virtual_address": "1383192",
       "demangled_name": "ShowStepSequenceText"
@@ -15931,17 +15961,17 @@
      "name": "func_00151B70",
      "size": "236",
      "fuzzy_match_percent": 100.0,
-     "address": "10880",
+     "address": "5088",
      "metadata": {
       "virtual_address": "1383280",
-      "demangled_name": "ChooseStepSequenceState"
+      "demangled_name": "TriggerStepSequence"
      }
     },
     {
      "name": "func_00151C60",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "11120",
+     "address": "5328",
      "metadata": {
       "virtual_address": "1383520",
       "demangled_name": "ResetStepSequence"
@@ -15951,17 +15981,47 @@
      "name": "func_00151C98",
      "size": "120",
      "fuzzy_match_percent": 100.0,
-     "address": "11176",
+     "address": "5384",
      "metadata": {
       "virtual_address": "1383576",
-      "demangled_name": "AddSequenceExtraTarget"
+      "demangled_name": "AddStepSequencePlayedSlot"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/step_sequence.cpp"
+   }
+  },
+  {
+   "name": "game/assist_controller",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "2512",
+    "matched_code": "2512",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 10,
+    "matched_functions": 10,
+    "matched_functions_percent": 100.0,
+    "complete_code": "2512",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00151D10",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "11296",
+     "address": "0",
      "metadata": {
       "virtual_address": "1383696",
       "demangled_name": "GetAssistController"
@@ -15971,7 +16031,7 @@
      "name": "func_00151D20",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "11312",
+     "address": "16",
      "metadata": {
       "virtual_address": "1383712",
       "demangled_name": "ClearAssistController"
@@ -15981,7 +16041,7 @@
      "name": "func_00151D40",
      "size": "668",
      "fuzzy_match_percent": 100.0,
-     "address": "11344",
+     "address": "48",
      "metadata": {
       "virtual_address": "1383744",
       "demangled_name": "ResetAssistForLevel"
@@ -15991,7 +16051,7 @@
      "name": "func_00151FE0",
      "size": "236",
      "fuzzy_match_percent": 100.0,
-     "address": "12016",
+     "address": "720",
      "metadata": {
       "virtual_address": "1384416",
       "demangled_name": "ApplyLevelEntryAssist"
@@ -16001,7 +16061,7 @@
      "name": "func_001520D0",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "12256",
+     "address": "960",
      "metadata": {
       "virtual_address": "1384656",
       "demangled_name": "NotifyAssistControllerLoaded"
@@ -16011,7 +16071,7 @@
      "name": "func_001520D8",
      "size": "184",
      "fuzzy_match_percent": 100.0,
-     "address": "12264",
+     "address": "968",
      "metadata": {
       "virtual_address": "1384664",
       "demangled_name": "RaiseAssistForFailure"
@@ -16021,7 +16081,7 @@
      "name": "func_00152190",
      "size": "236",
      "fuzzy_match_percent": 100.0,
-     "address": "12448",
+     "address": "1152",
      "metadata": {
       "virtual_address": "1384848",
       "demangled_name": "LowerAssistForProgress"
@@ -16031,7 +16091,7 @@
      "name": "func_00152280",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "12688",
+     "address": "1392",
      "metadata": {
       "virtual_address": "1385088",
       "demangled_name": "ResetAssist"
@@ -16041,7 +16101,7 @@
      "name": "func_001522C8",
      "size": "1024",
      "fuzzy_match_percent": 100.0,
-     "address": "12760",
+     "address": "1464",
      "metadata": {
       "virtual_address": "1385160",
       "demangled_name": "DropRewardPickups"
@@ -16051,17 +16111,47 @@
      "name": "func_001526C8",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "13784",
+     "address": "2488",
      "metadata": {
       "virtual_address": "1386184",
       "demangled_name": "SetAssistLevel"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/assist_controller.cpp"
+   }
+  },
+  {
+   "name": "game/object_list",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "948",
+    "matched_code": "948",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 13,
+    "matched_functions": 13,
+    "matched_functions_percent": 100.0,
+    "complete_code": "948",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001526F0",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "13824",
+     "address": "0",
      "metadata": {
       "virtual_address": "1386224",
       "demangled_name": "SetListLinkOffset"
@@ -16071,7 +16161,7 @@
      "name": "func_001526F8",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "13832",
+     "address": "8",
      "metadata": {
       "virtual_address": "1386232",
       "demangled_name": "ClearList"
@@ -16081,7 +16171,7 @@
      "name": "func_00152708",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "13848",
+     "address": "24",
      "metadata": {
       "virtual_address": "1386248",
       "demangled_name": "ClearListLinks"
@@ -16091,7 +16181,7 @@
      "name": "func_00152718",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "13864",
+     "address": "40",
      "metadata": {
       "virtual_address": "1386264",
       "demangled_name": "GetListLinks"
@@ -16101,7 +16191,7 @@
      "name": "func_00152728",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "13880",
+     "address": "56",
      "metadata": {
       "virtual_address": "1386280",
       "demangled_name": "AppendToList"
@@ -16111,7 +16201,7 @@
      "name": "func_00152790",
      "size": "104",
      "fuzzy_match_percent": 100.0,
-     "address": "13984",
+     "address": "160",
      "metadata": {
       "virtual_address": "1386384",
       "demangled_name": "PrependToList"
@@ -16121,7 +16211,7 @@
      "name": "func_001527F8",
      "size": "180",
      "fuzzy_match_percent": 100.0,
-     "address": "14088",
+     "address": "264",
      "metadata": {
       "virtual_address": "1386488",
       "demangled_name": "InsertBeforeInList"
@@ -16131,7 +16221,7 @@
      "name": "func_001528B0",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "14272",
+     "address": "448",
      "metadata": {
       "virtual_address": "1386672"
      }
@@ -16140,7 +16230,7 @@
      "name": "func_001528B8",
      "size": "204",
      "fuzzy_match_percent": 100.0,
-     "address": "14280",
+     "address": "456",
      "metadata": {
       "virtual_address": "1386680",
       "demangled_name": "RemoveFromList"
@@ -16150,7 +16240,7 @@
      "name": "func_00152988",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "14488",
+     "address": "664",
      "metadata": {
       "virtual_address": "1386888",
       "demangled_name": "IsInList"
@@ -16160,7 +16250,7 @@
      "name": "func_001529D8",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "14568",
+     "address": "744",
      "metadata": {
       "virtual_address": "1386968",
       "demangled_name": "IsListEmpty"
@@ -16170,7 +16260,7 @@
      "name": "func_001529E8",
      "size": "168",
      "fuzzy_match_percent": 100.0,
-     "address": "14584",
+     "address": "760",
      "metadata": {
       "virtual_address": "1386984",
       "demangled_name": "SpliceListToEnd"
@@ -16180,17 +16270,47 @@
      "name": "func_00152A90",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "14752",
+     "address": "928",
      "metadata": {
       "virtual_address": "1387152",
       "demangled_name": "CountListItems"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/object_list.cpp"
+   }
+  },
+  {
+   "name": "game/packet_writer",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1508",
+    "matched_code": "1508",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 21,
+    "matched_functions": 21,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1508",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00152AC8",
      "size": "116",
      "fuzzy_match_percent": 100.0,
-     "address": "14808",
+     "address": "0",
      "metadata": {
       "virtual_address": "1387208",
       "demangled_name": "InitDmaChannels"
@@ -16200,7 +16320,7 @@
      "name": "func_00152B40",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "14928",
+     "address": "120",
      "metadata": {
       "virtual_address": "1387328",
       "demangled_name": "InitPacketBuffer"
@@ -16210,7 +16330,7 @@
      "name": "func_00152B80",
      "size": "20",
      "fuzzy_match_percent": 100.0,
-     "address": "14992",
+     "address": "184",
      "metadata": {
       "virtual_address": "1387392",
       "demangled_name": "ClearPacketBuffer"
@@ -16220,7 +16340,7 @@
      "name": "func_00152B98",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "15016",
+     "address": "208",
      "metadata": {
       "virtual_address": "1387416",
       "demangled_name": "RewindPacketBuffer"
@@ -16230,7 +16350,7 @@
      "name": "func_00152BA8",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "15032",
+     "address": "224",
      "metadata": {
       "virtual_address": "1387432",
       "demangled_name": "AllocatePacketBuffer"
@@ -16240,7 +16360,7 @@
      "name": "func_00152BF0",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "15104",
+     "address": "296",
      "metadata": {
       "virtual_address": "1387504",
       "demangled_name": "AllocateQuadwordBuffer"
@@ -16250,7 +16370,7 @@
      "name": "func_00152C38",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "15176",
+     "address": "368",
      "metadata": {
       "virtual_address": "1387576",
       "demangled_name": "AllocateTempPacketBuffer"
@@ -16260,7 +16380,7 @@
      "name": "func_00152C80",
      "size": "24",
      "fuzzy_match_percent": 100.0,
-     "address": "15248",
+     "address": "440",
      "metadata": {
       "virtual_address": "1387648",
       "demangled_name": "UsePacketBufferMemory"
@@ -16270,7 +16390,7 @@
      "name": "func_00152C98",
      "size": "112",
      "fuzzy_match_percent": 100.0,
-     "address": "15272",
+     "address": "464",
      "metadata": {
       "virtual_address": "1387672",
       "demangled_name": "DetachPacketBuffer"
@@ -16280,7 +16400,7 @@
      "name": "func_00152D08",
      "size": "144",
      "fuzzy_match_percent": 100.0,
-     "address": "15384",
+     "address": "576",
      "metadata": {
       "virtual_address": "1387784",
       "demangled_name": "DetachPacketBufferCopy"
@@ -16290,7 +16410,7 @@
      "name": "func_00152D98",
      "size": "76",
      "fuzzy_match_percent": 100.0,
-     "address": "15528",
+     "address": "720",
      "metadata": {
       "virtual_address": "1387928",
       "demangled_name": "SubmitPacketBuffer"
@@ -16300,7 +16420,7 @@
      "name": "func_00152DE8",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "15608",
+     "address": "800",
      "metadata": {
       "virtual_address": "1388008"
      }
@@ -16309,7 +16429,7 @@
      "name": "func_00152DF0",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "15616",
+     "address": "808",
      "metadata": {
       "virtual_address": "1388016",
       "demangled_name": "BeginDmaTag"
@@ -16319,7 +16439,7 @@
      "name": "func_00152E38",
      "size": "152",
      "fuzzy_match_percent": 100.0,
-     "address": "15688",
+     "address": "880",
      "metadata": {
       "virtual_address": "1388088",
       "demangled_name": "AddDmaRefTag"
@@ -16329,7 +16449,7 @@
      "name": "func_00152ED0",
      "size": "136",
      "fuzzy_match_percent": 100.0,
-     "address": "15840",
+     "address": "1032",
      "metadata": {
       "virtual_address": "1388240",
       "demangled_name": "AddDmaCallTag"
@@ -16339,7 +16459,7 @@
      "name": "func_00152F58",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "15976",
+     "address": "1168",
      "metadata": {
       "virtual_address": "1388376",
       "demangled_name": "AddDmaReturnTag"
@@ -16349,7 +16469,7 @@
      "name": "func_00152F98",
      "size": "76",
      "fuzzy_match_percent": 100.0,
-     "address": "16040",
+     "address": "1232",
      "metadata": {
       "virtual_address": "1388440",
       "demangled_name": "AppendPacketQuadwords"
@@ -16359,7 +16479,7 @@
      "name": "func_00152FE8",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "16120",
+     "address": "1312",
      "metadata": {
       "virtual_address": "1388520",
       "demangled_name": "AddDmaEndTag"
@@ -16369,7 +16489,7 @@
      "name": "func_00153028",
      "size": "168",
      "fuzzy_match_percent": 100.0,
-     "address": "16184",
+     "address": "1376",
      "metadata": {
       "virtual_address": "1388584",
       "demangled_name": "CloseDmaTag"
@@ -16379,7 +16499,7 @@
      "name": "func_001530D0",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "16352",
+     "address": "1544",
      "metadata": {
       "virtual_address": "1388752",
       "demangled_name": "SkipDisplayListWriterSlot"
@@ -16389,16 +16509,46 @@
      "name": "func_001530D8",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "16360",
+     "address": "1552",
      "metadata": {
       "virtual_address": "1388760"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/packet_writer.cpp"
+   }
+  },
+  {
+   "name": "game/texture_render_object",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1404",
+    "matched_code": "1404",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 3,
+    "matched_functions": 3,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1404",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001530E0",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "16368",
+     "address": "0",
      "metadata": {
       "virtual_address": "1388768",
       "demangled_name": "InitTextureRenderObject"
@@ -16408,7 +16558,7 @@
      "name": "func_00153100",
      "size": "1248",
      "fuzzy_match_percent": 100.0,
-     "address": "16400",
+     "address": "32",
      "metadata": {
       "virtual_address": "1388800",
       "demangled_name": "BuildTexturePackets"
@@ -16418,7 +16568,7 @@
      "name": "func_001535E0",
      "size": "128",
      "fuzzy_match_percent": 100.0,
-     "address": "17648",
+     "address": "1280",
      "metadata": {
       "virtual_address": "1390048",
       "demangled_name": "QueuePlacedObjectDraw"
@@ -16430,7 +16580,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/pooled_object.cpp"
+    "source_path": "src/game/texture_render_object.cpp"
    }
   },
   {
@@ -18941,7 +19091,7 @@
      "address": "6080",
      "metadata": {
       "virtual_address": "1446656",
-      "demangled_name": "GetIndexedTargetSlot"
+      "demangled_name": "GetSequencePlayedSlot"
      }
     },
     {
@@ -23660,7 +23810,7 @@
      "address": "3704",
      "metadata": {
       "virtual_address": "1589488",
-      "demangled_name": "SetExtraObjectPropertyVectorB"
+      "demangled_name": "SetExtraObjectPropertyQuadratic"
      }
     },
     {
@@ -23690,7 +23840,7 @@
      "address": "4128",
      "metadata": {
       "virtual_address": "1589912",
-      "demangled_name": "SetExtraObjectPropertyVectorA"
+      "demangled_name": "SetExtraObjectPropertyVector"
      }
     },
     {
@@ -30908,16 +31058,16 @@
    "name": "game/object_pool",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "8740",
-    "matched_code": "8740",
+    "total_code": "6368",
+    "matched_code": "6368",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 43,
-    "matched_functions": 43,
+    "total_functions": 26,
+    "matched_functions": 26,
     "matched_functions_percent": 100.0,
-    "complete_code": "8740",
+    "complete_code": "6368",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -31184,12 +31334,42 @@
       "virtual_address": "1746352",
       "demangled_name": "GetObjectPoolHeadingPitch"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/object_pool.cpp"
+   }
+  },
+  {
+   "name": "game/panda_king_boss",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "860",
+    "matched_code": "860",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 9,
+    "matched_functions": 9,
+    "matched_functions_percent": 100.0,
+    "complete_code": "860",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001AA640",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "6416",
+     "address": "0",
      "metadata": {
       "virtual_address": "1746496",
       "demangled_name": "StartPandaKingBoss"
@@ -31199,7 +31379,7 @@
      "name": "func_001AA670",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "6464",
+     "address": "48",
      "metadata": {
       "virtual_address": "1746544",
       "demangled_name": "CanPandaKingBossSeeTarget"
@@ -31209,7 +31389,7 @@
      "name": "func_001AA6A8",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "6520",
+     "address": "104",
      "metadata": {
       "virtual_address": "1746600",
       "demangled_name": "UpdatePandaKingBossGoal"
@@ -31219,7 +31399,7 @@
      "name": "func_001AA700",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "6608",
+     "address": "192",
      "metadata": {
       "virtual_address": "1746688",
       "demangled_name": "UpdatePandaKingBossState"
@@ -31229,7 +31409,7 @@
      "name": "func_001AA740",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "6672",
+     "address": "256",
      "metadata": {
       "virtual_address": "1746752",
       "demangled_name": "EnterPandaKingBossState"
@@ -31239,7 +31419,7 @@
      "name": "func_001AA788",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "6744",
+     "address": "328",
      "metadata": {
       "virtual_address": "1746824",
       "demangled_name": "UpdatePandaKingBoss"
@@ -31249,7 +31429,7 @@
      "name": "func_001AA7E0",
      "size": "76",
      "fuzzy_match_percent": 100.0,
-     "address": "6832",
+     "address": "416",
      "metadata": {
       "virtual_address": "1746912",
       "demangled_name": "ShowPandaKingBossBar"
@@ -31259,7 +31439,7 @@
      "name": "func_001AA830",
      "size": "368",
      "fuzzy_match_percent": 100.0,
-     "address": "6912",
+     "address": "496",
      "metadata": {
       "virtual_address": "1746992",
       "demangled_name": "HandlePandaKingBossObjectEvent"
@@ -31269,17 +31449,47 @@
      "name": "func_001AA9A0",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "7280",
+     "address": "864",
      "metadata": {
       "virtual_address": "1747360",
       "demangled_name": "SetPandaKingBossValues"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/panda_king_boss.cpp"
+   }
+  },
+  {
+   "name": "game/screen_element_set",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1512",
+    "matched_code": "1512",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 8,
+    "matched_functions": 8,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1512",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001AA9B0",
      "size": "780",
      "fuzzy_match_percent": 100.0,
-     "address": "7296",
+     "address": "0",
      "metadata": {
       "virtual_address": "1747376",
       "demangled_name": "InstallScreenElements"
@@ -31289,7 +31499,7 @@
      "name": "func_001AACC0",
      "size": "88",
      "fuzzy_match_percent": 100.0,
-     "address": "8080",
+     "address": "784",
      "metadata": {
       "virtual_address": "1748160",
       "demangled_name": "InitScreenElements"
@@ -31299,7 +31509,7 @@
      "name": "func_001AAD18",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "8168",
+     "address": "872",
      "metadata": {
       "virtual_address": "1748248",
       "demangled_name": "UpdateScreenElements"
@@ -31309,7 +31519,7 @@
      "name": "func_001AADA8",
      "size": "92",
      "fuzzy_match_percent": 100.0,
-     "address": "8312",
+     "address": "1016",
      "metadata": {
       "virtual_address": "1748392",
       "demangled_name": "HideScreenElements"
@@ -31319,7 +31529,7 @@
      "name": "func_001AAE08",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "8408",
+     "address": "1112",
      "metadata": {
       "virtual_address": "1748488",
       "demangled_name": "ResetScreenElements"
@@ -31329,7 +31539,7 @@
      "name": "func_001AAE58",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "8488",
+     "address": "1192",
      "metadata": {
       "virtual_address": "1748568",
       "demangled_name": "QueueEachScreenElementDraw"
@@ -31339,7 +31549,7 @@
      "name": "func_001AAEC0",
      "size": "116",
      "fuzzy_match_percent": 100.0,
-     "address": "8592",
+     "address": "1296",
      "metadata": {
       "virtual_address": "1748672",
       "demangled_name": "DrawScreenElements"
@@ -31349,7 +31559,7 @@
      "name": "func_001AAF38",
      "size": "116",
      "fuzzy_match_percent": 100.0,
-     "address": "8712",
+     "address": "1416",
      "metadata": {
       "virtual_address": "1748792",
       "demangled_name": "InitScreenElement"
@@ -31361,7 +31571,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/object_pool.cpp"
+    "source_path": "src/game/screen_element_set.cpp"
    }
   },
   {
@@ -32017,7 +32227,7 @@
      "address": "13392",
      "metadata": {
       "virtual_address": "1762304",
-      "demangled_name": "InitHintGlyphElement"
+      "demangled_name": "InitReplayPromptElement"
      }
     },
     {
@@ -32027,7 +32237,7 @@
      "address": "13496",
      "metadata": {
       "virtual_address": "1762408",
-      "demangled_name": "UpdateHintGlyphElement"
+      "demangled_name": "UpdateReplayPromptElement"
      }
     },
     {
@@ -32037,7 +32247,7 @@
      "address": "13648",
      "metadata": {
       "virtual_address": "1762560",
-      "demangled_name": "DrawHintGlyphElement"
+      "demangled_name": "DrawReplayPromptElement"
      }
     },
     {
@@ -36193,7 +36403,7 @@
      "address": "3256",
      "metadata": {
       "virtual_address": "1846080",
-      "demangled_name": "BuildScriptListFromPairs"
+      "demangled_name": "BuildScriptListFromValues"
      }
     },
     {
@@ -37222,7 +37432,7 @@
      "address": "3232",
      "metadata": {
       "virtual_address": "1870048",
-      "demangled_name": "FaceAgentFromAnimationMotion"
+      "demangled_name": "SteerAgentAlongPatrolClip"
      }
     },
     {
@@ -37272,7 +37482,7 @@
      "address": "5536",
      "metadata": {
       "virtual_address": "1872352",
-      "demangled_name": "IsAgentPathBlocker"
+      "demangled_name": "IsAgentLandingSurface"
      }
     },
     {
@@ -37332,7 +37542,7 @@
      "address": "7728",
      "metadata": {
       "virtual_address": "1874544",
-      "demangled_name": "CreateAgentAnimationPlayer"
+      "demangled_name": "PlayAgentPatrolStopAnimation"
      }
     },
     {
@@ -37442,7 +37652,7 @@
      "address": "11184",
      "metadata": {
       "virtual_address": "1878000",
-      "demangled_name": "SteerAgentAlongPath"
+      "demangled_name": "LeapAgentToPathPoint"
      }
     },
     {
@@ -37452,7 +37662,7 @@
      "address": "11696",
      "metadata": {
       "virtual_address": "1878512",
-      "demangled_name": "RestartAgentClip"
+      "demangled_name": "LandAgentLeap"
      }
     },
     {
@@ -37632,7 +37842,7 @@
      "address": "14928",
      "metadata": {
       "virtual_address": "1881744",
-      "demangled_name": "SetAgentPathObjectId"
+      "demangled_name": "SetAgentPathGraphId"
      }
     },
     {
@@ -37772,7 +37982,7 @@
      "address": "17376",
      "metadata": {
       "virtual_address": "1884192",
-      "demangled_name": "SetAgentMainClip"
+      "demangled_name": "SetAgentPatrolClip"
      }
     },
     {
@@ -37892,7 +38102,7 @@
      "address": "18800",
      "metadata": {
       "virtual_address": "1885616",
-      "demangled_name": "GroupAnimationEventObjects"
+      "demangled_name": "GroupGuardSquadPatrolStops"
      }
     },
     {
@@ -38504,7 +38714,7 @@
    }
   },
   {
-   "name": "game/player_mode",
+   "name": "game/power_up",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "3352",
@@ -38571,7 +38781,7 @@
      "address": "2256",
      "metadata": {
       "virtual_address": "1916792",
-      "demangled_name": "StartCountedCollider"
+      "demangled_name": "StartDecoy"
      }
     },
     {
@@ -38581,7 +38791,7 @@
      "address": "2328",
      "metadata": {
       "virtual_address": "1916864",
-      "demangled_name": "TakeCountedColliderTouch"
+      "demangled_name": "TakeDecoyHit"
      }
     },
     {
@@ -38591,7 +38801,7 @@
      "address": "2520",
      "metadata": {
       "virtual_address": "1917056",
-      "demangled_name": "UpdateCountedCollider"
+      "demangled_name": "UpdateDecoy"
      }
     },
     {
@@ -38601,7 +38811,7 @@
      "address": "2736",
      "metadata": {
       "virtual_address": "1917272",
-      "demangled_name": "StepCountedCollider"
+      "demangled_name": "StepDecoy"
      }
     },
     {
@@ -38611,7 +38821,7 @@
      "address": "2848",
      "metadata": {
       "virtual_address": "1917384",
-      "demangled_name": "CollectCountedColliderContacts"
+      "demangled_name": "CollectDecoyContacts"
      }
     },
     {
@@ -38621,7 +38831,7 @@
      "address": "2880",
      "metadata": {
       "virtual_address": "1917416",
-      "demangled_name": "HandleCountedColliderEvent"
+      "demangled_name": "HandleDecoyEvent"
      }
     },
     {
@@ -38631,7 +38841,7 @@
      "address": "3048",
      "metadata": {
       "virtual_address": "1917584",
-      "demangled_name": "ComputeCountedColliderWorldFrame"
+      "demangled_name": "ComputeDecoyWorldFrame"
      }
     },
     {
@@ -38641,7 +38851,7 @@
      "address": "3256",
      "metadata": {
       "virtual_address": "1917792",
-      "demangled_name": "HandleCountedColliderNotification"
+      "demangled_name": "HandleDecoyNotification"
      }
     }
    ],
@@ -38650,7 +38860,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/player_mode.cpp"
+    "source_path": "src/game/power_up.cpp"
    }
   },
   {
@@ -39041,7 +39251,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1931672",
-      "demangled_name": "SwapInPlayerStandIn"
+      "demangled_name": "DropPlayerExplosiveHat"
      }
     },
     {
@@ -39051,7 +39261,7 @@
      "address": "2752",
      "metadata": {
       "virtual_address": "1931912",
-      "demangled_name": "TestStandInMayContact"
+      "demangled_name": "TestExplosiveHatMayContact"
      }
     },
     {
@@ -39061,7 +39271,7 @@
      "address": "2808",
      "metadata": {
       "virtual_address": "1931968",
-      "demangled_name": "StepStandIn"
+      "demangled_name": "StepExplosiveHat"
      }
     },
     {
@@ -39071,7 +39281,7 @@
      "address": "3384",
      "metadata": {
       "virtual_address": "1932544",
-      "demangled_name": "StopStandIn"
+      "demangled_name": "StopExplosiveHat"
      }
     },
     {
@@ -39081,7 +39291,7 @@
      "address": "3424",
      "metadata": {
       "virtual_address": "1932584",
-      "demangled_name": "HandleStandInNotification"
+      "demangled_name": "HandleExplosiveHatNotification"
      }
     },
     {
@@ -40286,7 +40496,7 @@
      "address": "16856",
      "metadata": {
       "virtual_address": "1960328",
-      "demangled_name": "ShowCountedScreenElement"
+      "demangled_name": "ShowLetterbox"
      }
     },
     {
@@ -40296,7 +40506,7 @@
      "address": "16952",
      "metadata": {
       "virtual_address": "1960424",
-      "demangled_name": "HideCountedScreenElement"
+      "demangled_name": "HideLetterbox"
      }
     },
     {
@@ -40355,7 +40565,7 @@
      "address": "17144",
      "metadata": {
       "virtual_address": "1960616",
-      "demangled_name": "SetWorldFlagBit"
+      "demangled_name": "AllowWorldVaultRewardBit"
      }
     },
     {
@@ -40365,7 +40575,7 @@
      "address": "17168",
      "metadata": {
       "virtual_address": "1960640",
-      "demangled_name": "ClearWorldFlagBit"
+      "demangled_name": "DisallowWorldVaultRewardBit"
      }
     },
     {
@@ -41652,19 +41862,19 @@
    }
   },
   {
-   "name": "game/arc_element",
+   "name": "game/turret",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "13580",
-    "matched_code": "13580",
+    "total_code": "2776",
+    "matched_code": "2776",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 34,
-    "matched_functions": 34,
+    "total_functions": 14,
+    "matched_functions": 14,
     "matched_functions_percent": 100.0,
-    "complete_code": "13580",
+    "complete_code": "2776",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -41811,12 +42021,42 @@
       "virtual_address": "1994384",
       "demangled_name": "GetTurretTarget"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/turret.cpp"
+   }
+  },
+  {
+   "name": "game/portrait_arc",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "10804",
+    "matched_code": "10804",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 20,
+    "matched_functions": 20,
+    "matched_functions_percent": 100.0,
+    "complete_code": "10804",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001E6EA0",
      "size": "792",
      "fuzzy_match_percent": 100.0,
-     "address": "2808",
+     "address": "0",
      "metadata": {
       "virtual_address": "1994400",
       "demangled_name": "InitArcPoints"
@@ -41826,17 +42066,17 @@
      "name": "func_001E71B8",
      "size": "224",
      "fuzzy_match_percent": 100.0,
-     "address": "3600",
+     "address": "792",
      "metadata": {
       "virtual_address": "1995192",
-      "demangled_name": "CreateArcSprite"
+      "demangled_name": "CreateArcLight"
      }
     },
     {
      "name": "func_001E7298",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "3824",
+     "address": "1016",
      "metadata": {
       "virtual_address": "1995416",
       "demangled_name": "GetArcVisibleRange"
@@ -41846,7 +42086,7 @@
      "name": "func_001E72D8",
      "size": "856",
      "fuzzy_match_percent": 100.0,
-     "address": "3888",
+     "address": "1080",
      "metadata": {
       "virtual_address": "1995480",
       "demangled_name": "WriteArcOutlineVertices"
@@ -41856,7 +42096,7 @@
      "name": "func_001E7630",
      "size": "1564",
      "fuzzy_match_percent": 100.0,
-     "address": "4744",
+     "address": "1936",
      "metadata": {
       "virtual_address": "1996336",
       "demangled_name": "WriteArcPointVertices"
@@ -41866,7 +42106,7 @@
      "name": "func_001E7C50",
      "size": "1940",
      "fuzzy_match_percent": 100.0,
-     "address": "6312",
+     "address": "3504",
      "metadata": {
       "virtual_address": "1997904",
       "demangled_name": "WriteArcTickVertices"
@@ -41876,7 +42116,7 @@
      "name": "func_001E83E8",
      "size": "136",
      "fuzzy_match_percent": 100.0,
-     "address": "8256",
+     "address": "5448",
      "metadata": {
       "virtual_address": "1999848",
       "demangled_name": "DrawArc"
@@ -41886,7 +42126,7 @@
      "name": "func_001E8470",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "8392",
+     "address": "5584",
      "metadata": {
       "virtual_address": "1999984",
       "demangled_name": "SetArcFade"
@@ -41896,7 +42136,7 @@
      "name": "func_001E8490",
      "size": "180",
      "fuzzy_match_percent": 100.0,
-     "address": "8424",
+     "address": "5616",
      "metadata": {
       "virtual_address": "2000016",
       "demangled_name": "ApplyArcTarget"
@@ -41906,7 +42146,7 @@
      "name": "func_001E8548",
      "size": "452",
      "fuzzy_match_percent": 100.0,
-     "address": "8608",
+     "address": "5800",
      "metadata": {
       "virtual_address": "2000200",
       "demangled_name": "SetArcPhase"
@@ -41916,7 +42156,7 @@
      "name": "func_001E8710",
      "size": "220",
      "fuzzy_match_percent": 100.0,
-     "address": "9064",
+     "address": "6256",
      "metadata": {
       "virtual_address": "2000656",
       "demangled_name": "SetArcMode"
@@ -41926,7 +42166,7 @@
      "name": "func_001E87F0",
      "size": "1184",
      "fuzzy_match_percent": 100.0,
-     "address": "9288",
+     "address": "6480",
      "metadata": {
       "virtual_address": "2000880",
       "demangled_name": "UpdateArc"
@@ -41936,7 +42176,7 @@
      "name": "func_001E8C90",
      "size": "1144",
      "fuzzy_match_percent": 100.0,
-     "address": "10472",
+     "address": "7664",
      "metadata": {
       "virtual_address": "2002064",
       "demangled_name": "QueueArcDraw"
@@ -41946,7 +42186,7 @@
      "name": "func_001E9108",
      "size": "772",
      "fuzzy_match_percent": 100.0,
-     "address": "11616",
+     "address": "8808",
      "metadata": {
       "virtual_address": "2003208",
       "demangled_name": "DrawArcOutlinePacket"
@@ -41956,17 +42196,17 @@
      "name": "func_001E9410",
      "size": "764",
      "fuzzy_match_percent": 100.0,
-     "address": "12392",
+     "address": "9584",
      "metadata": {
       "virtual_address": "2003984",
-      "demangled_name": "DrawArcTickPacket"
+      "demangled_name": "EndArcMaskPacket"
      }
     },
     {
      "name": "func_001E9710",
      "size": "264",
      "fuzzy_match_percent": 100.0,
-     "address": "13160",
+     "address": "10352",
      "metadata": {
       "virtual_address": "2004752",
       "demangled_name": "SetArcTarget"
@@ -41976,7 +42216,7 @@
      "name": "func_001E9818",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "13424",
+     "address": "10616",
      "metadata": {
       "virtual_address": "2005016",
       "demangled_name": "SetArcSpecialObject"
@@ -41986,7 +42226,7 @@
      "name": "func_001E9868",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "13504",
+     "address": "10696",
      "metadata": {
       "virtual_address": "2005096",
       "demangled_name": "ResetArc"
@@ -41996,7 +42236,7 @@
      "name": "func_001E98A0",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "13560",
+     "address": "10752",
      "metadata": {
       "virtual_address": "2005152",
       "demangled_name": "ConstructGrayColor"
@@ -42006,7 +42246,7 @@
      "name": "func_001E98D8",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "13616",
+     "address": "10808",
      "metadata": {
       "virtual_address": "2005208",
       "demangled_name": "ConstructGrayColorAtStartup"
@@ -42018,23 +42258,23 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/arc_element.cpp"
+    "source_path": "src/game/portrait_arc.cpp"
    }
   },
   {
-   "name": "game/warp_menu",
+   "name": "game/raleigh_boss",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "40108",
-    "matched_code": "40108",
+    "total_code": "1944",
+    "matched_code": "1944",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 212,
-    "matched_functions": 212,
+    "total_functions": 13,
+    "matched_functions": 13,
     "matched_functions_percent": 100.0,
-    "complete_code": "40108",
+    "complete_code": "1944",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -42119,7 +42359,7 @@
      "address": "1336",
      "metadata": {
       "virtual_address": "2006576",
-      "demangled_name": "SteerRaleighBossAlongPath"
+      "demangled_name": "LeapRaleighBossToPathPoint"
      }
     },
     {
@@ -42129,7 +42369,7 @@
      "address": "1400",
      "metadata": {
       "virtual_address": "2006640",
-      "demangled_name": "RestartRaleighBossClip"
+      "demangled_name": "LandRaleighBossLeap"
      }
     },
     {
@@ -42171,12 +42411,42 @@
       "virtual_address": "2007136",
       "demangled_name": "TestRaleighBossMayContactExceptPlatforms"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/raleigh_boss.cpp"
+   }
+  },
+  {
+   "name": "game/element_stack",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "2768",
+    "matched_code": "2768",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 15,
+    "matched_functions": 15,
+    "matched_functions_percent": 100.0,
+    "complete_code": "2768",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EA0B0",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "1976",
+     "address": "0",
      "metadata": {
       "virtual_address": "2007216",
       "demangled_name": "InitGlobalElementStack"
@@ -42186,7 +42456,7 @@
      "name": "func_001EA0D0",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "2008",
+     "address": "32",
      "metadata": {
       "virtual_address": "2007248",
       "demangled_name": "InitElementStack"
@@ -42196,7 +42466,7 @@
      "name": "func_001EA110",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "2072",
+     "address": "96",
      "metadata": {
       "virtual_address": "2007312",
       "demangled_name": "ResumeElementStackState"
@@ -42206,7 +42476,7 @@
      "name": "func_001EA130",
      "size": "988",
      "fuzzy_match_percent": 100.0,
-     "address": "2104",
+     "address": "128",
      "metadata": {
       "virtual_address": "2007344",
       "demangled_name": "UpdateElementStack"
@@ -42216,7 +42486,7 @@
      "name": "func_001EA510",
      "size": "212",
      "fuzzy_match_percent": 100.0,
-     "address": "3096",
+     "address": "1120",
      "metadata": {
       "virtual_address": "2008336",
       "demangled_name": "PushStackElement"
@@ -42226,7 +42496,7 @@
      "name": "func_001EA5E8",
      "size": "212",
      "fuzzy_match_percent": 100.0,
-     "address": "3312",
+     "address": "1336",
      "metadata": {
       "virtual_address": "2008552",
       "demangled_name": "PopStackElement"
@@ -42236,7 +42506,7 @@
      "name": "func_001EA6C0",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "3528",
+     "address": "1552",
      "metadata": {
       "virtual_address": "2008768",
       "demangled_name": "DrawAllScreenElements"
@@ -42246,7 +42516,7 @@
      "name": "func_001EA6E0",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "3560",
+     "address": "1584",
      "metadata": {
       "virtual_address": "2008800",
       "demangled_name": "QueueScreenElementDraws"
@@ -42256,7 +42526,7 @@
      "name": "func_001EA700",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "3592",
+     "address": "1616",
      "metadata": {
       "virtual_address": "2008832",
       "demangled_name": "ResetElementStack"
@@ -42266,7 +42536,7 @@
      "name": "func_001EA770",
      "size": "492",
      "fuzzy_match_percent": 100.0,
-     "address": "3704",
+     "address": "1728",
      "metadata": {
       "virtual_address": "2008944",
       "demangled_name": "SetElementStackState"
@@ -42276,7 +42546,7 @@
      "name": "func_001EA960",
      "size": "132",
      "fuzzy_match_percent": 100.0,
-     "address": "4200",
+     "address": "2224",
      "metadata": {
       "virtual_address": "2009440",
       "demangled_name": "ApplyStackTimeScale"
@@ -42286,7 +42556,7 @@
      "name": "func_001EA9E8",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "4336",
+     "address": "2360",
      "metadata": {
       "virtual_address": "2009576",
       "demangled_name": "AreMenusAndFadeClear"
@@ -42296,7 +42566,7 @@
      "name": "func_001EAA88",
      "size": "88",
      "fuzzy_match_percent": 100.0,
-     "address": "4496",
+     "address": "2520",
      "metadata": {
       "virtual_address": "2009736",
       "demangled_name": "AreMenusClosed"
@@ -42306,7 +42576,7 @@
      "name": "func_001EAAE0",
      "size": "112",
      "fuzzy_match_percent": 100.0,
-     "address": "4584",
+     "address": "2608",
      "metadata": {
       "virtual_address": "2009824",
       "demangled_name": "IsArcDrawAllowed"
@@ -42316,17 +42586,47 @@
      "name": "func_001EAB50",
      "size": "88",
      "fuzzy_match_percent": 100.0,
-     "address": "4696",
+     "address": "2720",
      "metadata": {
       "virtual_address": "2009936",
       "demangled_name": "AreArcMenusClosed"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/element_stack.cpp"
+   }
+  },
+  {
+   "name": "game/world_update",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "2248",
+    "matched_code": "2248",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 6,
+    "matched_functions": 6,
+    "matched_functions_percent": 100.0,
+    "complete_code": "2248",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EABA8",
      "size": "324",
      "fuzzy_match_percent": 100.0,
-     "address": "4784",
+     "address": "0",
      "metadata": {
       "virtual_address": "2010024",
       "demangled_name": "StepMemoryChecksum"
@@ -42336,7 +42636,7 @@
      "name": "func_001EACF0",
      "size": "440",
      "fuzzy_match_percent": 100.0,
-     "address": "5112",
+     "address": "328",
      "metadata": {
       "virtual_address": "2010352",
       "demangled_name": "UpdateWorldDeltaLists"
@@ -42346,7 +42646,7 @@
      "name": "func_001EAEA8",
      "size": "180",
      "fuzzy_match_percent": 100.0,
-     "address": "5552",
+     "address": "768",
      "metadata": {
       "virtual_address": "2010792",
       "demangled_name": "UpdateUnflaggedParts"
@@ -42356,7 +42656,7 @@
      "name": "func_001EAF60",
      "size": "448",
      "fuzzy_match_percent": 100.0,
-     "address": "5736",
+     "address": "952",
      "metadata": {
       "virtual_address": "2010976",
       "demangled_name": "UpdateWorldStepLists"
@@ -42366,7 +42666,7 @@
      "name": "func_001EB120",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "6184",
+     "address": "1400",
      "metadata": {
       "virtual_address": "2011424",
       "demangled_name": "StepWorldValueTowardTarget"
@@ -42376,17 +42676,47 @@
      "name": "func_001EB190",
      "size": "748",
      "fuzzy_match_percent": 100.0,
-     "address": "6296",
+     "address": "1512",
      "metadata": {
       "virtual_address": "2011536",
       "demangled_name": "UpdateWorld"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/world_update.cpp"
+   }
+  },
+  {
+   "name": "game/math_helpers",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "4132",
+    "matched_code": "4132",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 27,
+    "matched_functions": 27,
+    "matched_functions_percent": 100.0,
+    "complete_code": "4132",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EB480",
      "size": "120",
      "fuzzy_match_percent": 100.0,
-     "address": "7048",
+     "address": "0",
      "metadata": {
       "virtual_address": "2012288",
       "demangled_name": "WrapAngle"
@@ -42396,7 +42726,7 @@
      "name": "func_001EB4F8",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "7168",
+     "address": "120",
      "metadata": {
       "virtual_address": "2012408",
       "demangled_name": "ClampToMagnitude"
@@ -42406,7 +42736,7 @@
      "name": "func_001EB530",
      "size": "360",
      "fuzzy_match_percent": 100.0,
-     "address": "7224",
+     "address": "176",
      "metadata": {
       "virtual_address": "2012464",
       "demangled_name": "ApproachValueWithRamp"
@@ -42416,7 +42746,7 @@
      "name": "func_001EB698",
      "size": "252",
      "fuzzy_match_percent": 100.0,
-     "address": "7584",
+     "address": "536",
      "metadata": {
       "virtual_address": "2012824",
       "demangled_name": "ApproachValueClampingVelocity"
@@ -42426,7 +42756,7 @@
      "name": "func_001EB798",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "7840",
+     "address": "792",
      "metadata": {
       "virtual_address": "2013080"
      }
@@ -42435,7 +42765,7 @@
      "name": "func_001EB7A0",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "7848",
+     "address": "800",
      "metadata": {
       "virtual_address": "2013088",
       "demangled_name": "ApproachAngleWithRamp"
@@ -42445,7 +42775,7 @@
      "name": "func_001EB810",
      "size": "124",
      "fuzzy_match_percent": 100.0,
-     "address": "7960",
+     "address": "912",
      "metadata": {
       "virtual_address": "2013200",
       "demangled_name": "ApproachAngleClampingVelocity"
@@ -42455,7 +42785,7 @@
      "name": "func_001EB890",
      "size": "256",
      "fuzzy_match_percent": 100.0,
-     "address": "8088",
+     "address": "1040",
      "metadata": {
       "virtual_address": "2013328",
       "demangled_name": "ApproachPointWithRamp"
@@ -42465,7 +42795,7 @@
      "name": "func_001EB990",
      "size": "340",
      "fuzzy_match_percent": 100.0,
-     "address": "8344",
+     "address": "1296",
      "metadata": {
       "virtual_address": "2013584",
       "demangled_name": "ApproachRotationWithRamp"
@@ -42475,7 +42805,7 @@
      "name": "func_001EBAE8",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "8688",
+     "address": "1640",
      "metadata": {
       "virtual_address": "2013928",
       "demangled_name": "RandomIntInRange"
@@ -42485,7 +42815,7 @@
      "name": "func_001EBB58",
      "size": "104",
      "fuzzy_match_percent": 100.0,
-     "address": "8800",
+     "address": "1752",
      "metadata": {
       "virtual_address": "2014040",
       "demangled_name": "RandomFloatInRange"
@@ -42495,7 +42825,7 @@
      "name": "func_001EBBC0",
      "size": "288",
      "fuzzy_match_percent": 100.0,
-     "address": "8904",
+     "address": "1856",
      "metadata": {
       "virtual_address": "2014144",
       "demangled_name": "RandomGaussian"
@@ -42505,7 +42835,7 @@
      "name": "func_001EBCE0",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "9192",
+     "address": "2144",
      "metadata": {
       "virtual_address": "2014432",
       "demangled_name": "AreFloatsNearlyEqual"
@@ -42515,7 +42845,7 @@
      "name": "func_001EBD18",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "9248",
+     "address": "2200",
      "metadata": {
       "virtual_address": "2014488",
       "demangled_name": "SolveQuadratic"
@@ -42525,7 +42855,7 @@
      "name": "func_001EBDA8",
      "size": "88",
      "fuzzy_match_percent": 100.0,
-     "address": "9392",
+     "address": "2344",
      "metadata": {
       "virtual_address": "2014632",
       "demangled_name": "RemapQuadraticParameter"
@@ -42535,7 +42865,7 @@
      "name": "func_001EBE00",
      "size": "240",
      "fuzzy_match_percent": 100.0,
-     "address": "9480",
+     "address": "2432",
      "metadata": {
       "virtual_address": "2014720",
       "demangled_name": "ComputeSinCos"
@@ -42545,7 +42875,7 @@
      "name": "func_001EBEF0",
      "size": "176",
      "fuzzy_match_percent": 100.0,
-     "address": "9720",
+     "address": "2672",
      "metadata": {
       "virtual_address": "2014960",
       "demangled_name": "TruncateDouble"
@@ -42555,7 +42885,7 @@
      "name": "func_001EBFA0",
      "size": "184",
      "fuzzy_match_percent": 100.0,
-     "address": "9896",
+     "address": "2848",
      "metadata": {
       "virtual_address": "2015136",
       "demangled_name": "TruncateFloat"
@@ -42565,7 +42895,7 @@
      "name": "func_001EC058",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "10080",
+     "address": "3032",
      "metadata": {
       "virtual_address": "2015320",
       "demangled_name": "WrapModulo"
@@ -42575,7 +42905,7 @@
      "name": "func_001EC090",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "10136",
+     "address": "3088",
      "metadata": {
       "virtual_address": "2015376",
       "demangled_name": "FitQuadraticCurve"
@@ -42585,7 +42915,7 @@
      "name": "func_001EC0C8",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "10192",
+     "address": "3144",
      "metadata": {
       "virtual_address": "2015432",
       "demangled_name": "IsInsideRange"
@@ -42595,7 +42925,7 @@
      "name": "func_001EC0F8",
      "size": "116",
      "fuzzy_match_percent": 100.0,
-     "address": "10240",
+     "address": "3192",
      "metadata": {
       "virtual_address": "2015480",
       "demangled_name": "IsInsideAnyRange"
@@ -42605,7 +42935,7 @@
      "name": "func_001EC170",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "10360",
+     "address": "3312",
      "metadata": {
       "virtual_address": "2015600",
       "demangled_name": "ClampToRange"
@@ -42615,7 +42945,7 @@
      "name": "func_001EC1A0",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "10408",
+     "address": "3360",
      "metadata": {
       "virtual_address": "2015648",
       "demangled_name": "CompareFloats"
@@ -42625,7 +42955,7 @@
      "name": "func_001EC1D8",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "10464",
+     "address": "3416",
      "metadata": {
       "virtual_address": "2015704",
       "demangled_name": "IgnoreStackLocal"
@@ -42635,7 +42965,7 @@
      "name": "func_001EC1E0",
      "size": "748",
      "fuzzy_match_percent": 100.0,
-     "address": "10472",
+     "address": "3424",
      "metadata": {
       "virtual_address": "2015712",
       "demangled_name": "FindLocalMinimum"
@@ -42645,16 +42975,46 @@
      "name": "func_001EC4D0",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "11224",
+     "address": "4176",
      "metadata": {
       "virtual_address": "2016464"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/math_helpers.cpp"
+   }
+  },
+  {
+   "name": "game/mz_ruby_boss",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "8580",
+    "matched_code": "8580",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 52,
+    "matched_functions": 52,
+    "matched_functions_percent": 100.0,
+    "complete_code": "8580",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EC4D8",
      "size": "184",
      "fuzzy_match_percent": 100.0,
-     "address": "11232",
+     "address": "0",
      "metadata": {
       "virtual_address": "2016472",
       "demangled_name": "InitMzRubyDodgeCollider"
@@ -42664,7 +43024,7 @@
      "name": "func_001EC590",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "11416",
+     "address": "184",
      "metadata": {
       "virtual_address": "2016656",
       "demangled_name": "LoadMzRubyDodgeCollider"
@@ -42674,7 +43034,7 @@
      "name": "func_001EC5C8",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "11472",
+     "address": "240",
      "metadata": {
       "virtual_address": "2016712",
       "demangled_name": "CopyPlayerAttachBlock"
@@ -42684,7 +43044,7 @@
      "name": "func_001EC610",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "11544",
+     "address": "312",
      "metadata": {
       "virtual_address": "2016784",
       "demangled_name": "StartMzRubyDodgeCollider"
@@ -42694,7 +43054,7 @@
      "name": "func_001EC680",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "11656",
+     "address": "424",
      "metadata": {
       "virtual_address": "2016896",
       "demangled_name": "HandleMzRubyDodgeColliderActivation"
@@ -42704,7 +43064,7 @@
      "name": "func_001EC710",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "11800",
+     "address": "568",
      "metadata": {
       "virtual_address": "2017040",
       "demangled_name": "ContinueMzRubyDodgeColliderRequest"
@@ -42714,7 +43074,7 @@
      "name": "func_001EC7C0",
      "size": "1344",
      "fuzzy_match_percent": 100.0,
-     "address": "11976",
+     "address": "744",
      "metadata": {
       "virtual_address": "2017216",
       "demangled_name": "JudgeMzRubyDodgeInput"
@@ -42724,7 +43084,7 @@
      "name": "func_001ECD00",
      "size": "76",
      "fuzzy_match_percent": 100.0,
-     "address": "13320",
+     "address": "2088",
      "metadata": {
       "virtual_address": "2018560",
       "demangled_name": "IsMzRubyDodgeColliderImmuneToHit"
@@ -42734,7 +43094,7 @@
      "name": "func_001ECD50",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "13400",
+     "address": "2168",
      "metadata": {
       "virtual_address": "2018640",
       "demangled_name": "AppendMzRubyExpectedPress"
@@ -42744,7 +43104,7 @@
      "name": "func_001ECD80",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "13448",
+     "address": "2216",
      "metadata": {
       "virtual_address": "2018688",
       "demangled_name": "ApplyHitToMzRubyDodgeCollider"
@@ -42754,7 +43114,7 @@
      "name": "func_001ECD88",
      "size": "188",
      "fuzzy_match_percent": 100.0,
-     "address": "13456",
+     "address": "2224",
      "metadata": {
       "virtual_address": "2018696",
       "demangled_name": "GetMzRubyDodgeColliderPositionAt"
@@ -42764,7 +43124,7 @@
      "name": "func_001ECE48",
      "size": "220",
      "fuzzy_match_percent": 100.0,
-     "address": "13648",
+     "address": "2416",
      "metadata": {
       "virtual_address": "2018888",
       "demangled_name": "GetMzRubyDodgeColliderRotationAt"
@@ -42774,7 +43134,7 @@
      "name": "func_001ECF28",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "13872",
+     "address": "2640",
      "metadata": {
       "virtual_address": "2019112",
       "demangled_name": "InitMzRubyBoss"
@@ -42784,7 +43144,7 @@
      "name": "func_001ECFB8",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "14016",
+     "address": "2784",
      "metadata": {
       "virtual_address": "2019256",
       "demangled_name": "LoadMzRubyBoss"
@@ -42794,7 +43154,7 @@
      "name": "func_001ED028",
      "size": "232",
      "fuzzy_match_percent": 100.0,
-     "address": "14128",
+     "address": "2896",
      "metadata": {
       "virtual_address": "2019368",
       "demangled_name": "StartMzRubyBoss"
@@ -42804,7 +43164,7 @@
      "name": "func_001ED110",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "14360",
+     "address": "3128",
      "metadata": {
       "virtual_address": "2019600",
       "demangled_name": "UnregisterMzRubyBoss"
@@ -42814,7 +43174,7 @@
      "name": "func_001ED130",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "14392",
+     "address": "3160",
      "metadata": {
       "virtual_address": "2019632",
       "demangled_name": "RegisterMzRubyBoss"
@@ -42824,7 +43184,7 @@
      "name": "func_001ED150",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "14424",
+     "address": "3192",
      "metadata": {
       "virtual_address": "2019664",
       "demangled_name": "CanMzRubyBossAttackTarget"
@@ -42834,7 +43194,7 @@
      "name": "func_001ED200",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "14600",
+     "address": "3368",
      "metadata": {
       "virtual_address": "2019840",
       "demangled_name": "CanMzRubyBossSeeTarget"
@@ -42844,7 +43204,7 @@
      "name": "func_001ED208",
      "size": "492",
      "fuzzy_match_percent": 100.0,
-     "address": "14608",
+     "address": "3376",
      "metadata": {
       "virtual_address": "2019848",
       "demangled_name": "DrawMzRubyBossHurtRing"
@@ -42854,7 +43214,7 @@
      "name": "func_001ED3F8",
      "size": "88",
      "fuzzy_match_percent": 100.0,
-     "address": "15104",
+     "address": "3872",
      "metadata": {
       "virtual_address": "2020344",
       "demangled_name": "ApplyMzRubyBossTransform"
@@ -42864,7 +43224,7 @@
      "name": "func_001ED450",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "15192",
+     "address": "3960",
      "metadata": {
       "virtual_address": "2020432",
       "demangled_name": "DrawMzRubyBoss"
@@ -42874,7 +43234,7 @@
      "name": "func_001ED4F0",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "15352",
+     "address": "4120",
      "metadata": {
       "virtual_address": "2020592",
       "demangled_name": "LeaveMzRubyBossState"
@@ -42884,7 +43244,7 @@
      "name": "func_001ED5A0",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "15528",
+     "address": "4296",
      "metadata": {
       "virtual_address": "2020768",
       "demangled_name": "DecrementMzRubyBossGauge"
@@ -42894,7 +43254,7 @@
      "name": "func_001ED5E8",
      "size": "568",
      "fuzzy_match_percent": 100.0,
-     "address": "15600",
+     "address": "4368",
      "metadata": {
       "virtual_address": "2020840",
       "demangled_name": "EnterMzRubyBossState"
@@ -42904,7 +43264,7 @@
      "name": "func_001ED820",
      "size": "128",
      "fuzzy_match_percent": 100.0,
-     "address": "16168",
+     "address": "4936",
      "metadata": {
       "virtual_address": "2021408",
       "demangled_name": "ScheduleMzRubyBossNote"
@@ -42914,7 +43274,7 @@
      "name": "func_001ED8A0",
      "size": "752",
      "fuzzy_match_percent": 100.0,
-     "address": "16296",
+     "address": "5064",
      "metadata": {
       "virtual_address": "2021536",
       "demangled_name": "HandleMzRubyBossNotification"
@@ -42924,7 +43284,7 @@
      "name": "func_001EDB90",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "17048",
+     "address": "5816",
      "metadata": {
       "virtual_address": "2022288",
       "demangled_name": "SyncMzRubyBossPlayersToBeat"
@@ -42934,7 +43294,7 @@
      "name": "func_001EDC40",
      "size": "556",
      "fuzzy_match_percent": 100.0,
-     "address": "17224",
+     "address": "5992",
      "metadata": {
       "virtual_address": "2022464",
       "demangled_name": "UpdateMzRubyBoss"
@@ -42944,7 +43304,7 @@
      "name": "func_001EDE70",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "17784",
+     "address": "6552",
      "metadata": {
       "virtual_address": "2023024",
       "demangled_name": "ShowMzRubyBossGauge"
@@ -42954,7 +43314,7 @@
      "name": "func_001EDF10",
      "size": "120",
      "fuzzy_match_percent": 100.0,
-     "address": "17944",
+     "address": "6712",
      "metadata": {
       "virtual_address": "2023184",
       "demangled_name": "UpdateMzRubyBossGoal"
@@ -42964,7 +43324,7 @@
      "name": "func_001EDF88",
      "size": "260",
      "fuzzy_match_percent": 100.0,
-     "address": "18064",
+     "address": "6832",
      "metadata": {
       "virtual_address": "2023304",
       "demangled_name": "UpdateMzRubyBossState"
@@ -42974,7 +43334,7 @@
      "name": "func_001EE090",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "18328",
+     "address": "7096",
      "metadata": {
       "virtual_address": "2023568",
       "demangled_name": "SetMzRubyBossPendingTimeline"
@@ -42984,7 +43344,7 @@
      "name": "func_001EE098",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "18336",
+     "address": "7104",
      "metadata": {
       "virtual_address": "2023576",
       "demangled_name": "EndMzRubyBossTimeline"
@@ -42994,7 +43354,7 @@
      "name": "func_001EE0C8",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "18384",
+     "address": "7152",
      "metadata": {
       "virtual_address": "2023624",
       "demangled_name": "SetMzRubyBossTempo"
@@ -43004,7 +43364,7 @@
      "name": "func_001EE0E8",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "18416",
+     "address": "7184",
      "metadata": {
       "virtual_address": "2023656",
       "demangled_name": "SetMzRubyBossResponseDelay"
@@ -43014,7 +43374,7 @@
      "name": "func_001EE108",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "18448",
+     "address": "7216",
      "metadata": {
       "virtual_address": "2023688",
       "demangled_name": "AddMzRubyBossSyncedPlayer"
@@ -43024,7 +43384,7 @@
      "name": "func_001EE150",
      "size": "144",
      "fuzzy_match_percent": 100.0,
-     "address": "18520",
+     "address": "7288",
      "metadata": {
       "virtual_address": "2023760",
       "demangled_name": "RemoveMzRubyBossSyncedPlayer"
@@ -43034,7 +43394,7 @@
      "name": "func_001EE1E0",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "18664",
+     "address": "7432",
      "metadata": {
       "virtual_address": "2023904",
       "demangled_name": "InitMzRubyTimeline"
@@ -43044,7 +43404,7 @@
      "name": "func_001EE210",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "18712",
+     "address": "7480",
      "metadata": {
       "virtual_address": "2023952",
       "demangled_name": "StartMzRubyTimeline"
@@ -43054,7 +43414,7 @@
      "name": "func_001EE250",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "18776",
+     "address": "7544",
      "metadata": {
       "virtual_address": "2024016",
       "demangled_name": "RestartMzRubyTimeline"
@@ -43064,7 +43424,7 @@
      "name": "func_001EE288",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "18832",
+     "address": "7600",
      "metadata": {
       "virtual_address": "2024072",
       "demangled_name": "EndMzRubyTimeline"
@@ -43074,7 +43434,7 @@
      "name": "func_001EE2F0",
      "size": "160",
      "fuzzy_match_percent": 100.0,
-     "address": "18936",
+     "address": "7704",
      "metadata": {
       "virtual_address": "2024176",
       "demangled_name": "RunDueMzRubyTimelineEntries"
@@ -43084,7 +43444,7 @@
      "name": "func_001EE390",
      "size": "428",
      "fuzzy_match_percent": 100.0,
-     "address": "19096",
+     "address": "7864",
      "metadata": {
       "virtual_address": "2024336",
       "demangled_name": "RunMzRubyTimelineEntry"
@@ -43094,7 +43454,7 @@
      "name": "func_001EE540",
      "size": "140",
      "fuzzy_match_percent": 100.0,
-     "address": "19528",
+     "address": "8296",
      "metadata": {
       "virtual_address": "2024768",
       "demangled_name": "AppendMzRubyTimelineEntry"
@@ -43104,7 +43464,7 @@
      "name": "func_001EE5D0",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "19672",
+     "address": "8440",
      "metadata": {
       "virtual_address": "2024912",
       "demangled_name": "AppendMzRubyTimelineNote"
@@ -43114,7 +43474,7 @@
      "name": "func_001EE600",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "19720",
+     "address": "8488",
      "metadata": {
       "virtual_address": "2024960",
       "demangled_name": "AppendMzRubyTimelineScriptEvent"
@@ -43124,7 +43484,7 @@
      "name": "func_001EE630",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "19768",
+     "address": "8536",
      "metadata": {
       "virtual_address": "2025008",
       "demangled_name": "AppendMzRubyTimelineResponseStart"
@@ -43134,7 +43494,7 @@
      "name": "func_001EE650",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "19800",
+     "address": "8568",
      "metadata": {
       "virtual_address": "2025040",
       "demangled_name": "AppendMzRubyTimelineResponseEnd"
@@ -43144,7 +43504,7 @@
      "name": "func_001EE670",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "19832",
+     "address": "8600",
      "metadata": {
       "virtual_address": "2025072",
       "demangled_name": "AppendMzRubyTimelineCallStart"
@@ -43154,7 +43514,7 @@
      "name": "func_001EE690",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "19864",
+     "address": "8632",
      "metadata": {
       "virtual_address": "2025104",
       "demangled_name": "AppendMzRubyTimelineCallEnd"
@@ -43164,16 +43524,46 @@
      "name": "func_001EE6B0",
      "size": "20",
      "fuzzy_match_percent": 100.0,
-     "address": "19896",
+     "address": "8664",
      "metadata": {
       "virtual_address": "2025136"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/mz_ruby_boss.cpp"
+   }
+  },
+  {
+   "name": "game/vector_math",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "3248",
+    "matched_code": "3248",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 15,
+    "matched_functions": 15,
+    "matched_functions_percent": 100.0,
+    "complete_code": "3248",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EE6C8",
      "size": "96",
      "fuzzy_match_percent": 100.0,
-     "address": "19920",
+     "address": "0",
      "metadata": {
       "virtual_address": "2025160",
       "demangled_name": "ComputePolarOffset"
@@ -43183,7 +43573,7 @@
      "name": "func_001EE728",
      "size": "132",
      "fuzzy_match_percent": 100.0,
-     "address": "20016",
+     "address": "96",
      "metadata": {
       "virtual_address": "2025256",
       "demangled_name": "ComputeDirectionFromAngles"
@@ -43193,7 +43583,7 @@
      "name": "func_001EE7B0",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "20152",
+     "address": "232",
      "metadata": {
       "virtual_address": "2025392",
       "demangled_name": "SplitVectorAlongAxis"
@@ -43203,7 +43593,7 @@
      "name": "func_001EE7F8",
      "size": "188",
      "fuzzy_match_percent": 100.0,
-     "address": "20224",
+     "address": "304",
      "metadata": {
       "virtual_address": "2025464",
       "demangled_name": "BuildPerpendicularPair"
@@ -43213,7 +43603,7 @@
      "name": "func_001EE8B8",
      "size": "192",
      "fuzzy_match_percent": 100.0,
-     "address": "20416",
+     "address": "496",
      "metadata": {
       "virtual_address": "2025656",
       "demangled_name": "ComputeUnitPerpendicular"
@@ -43223,7 +43613,7 @@
      "name": "func_001EE978",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "20608",
+     "address": "688",
      "metadata": {
       "virtual_address": "2025848"
      }
@@ -43232,7 +43622,7 @@
      "name": "func_001EE980",
      "size": "372",
      "fuzzy_match_percent": 100.0,
-     "address": "20616",
+     "address": "696",
      "metadata": {
       "virtual_address": "2025856",
       "demangled_name": "ComputeAngleBetweenVectors"
@@ -43242,7 +43632,7 @@
      "name": "func_001EEAF8",
      "size": "392",
      "fuzzy_match_percent": 100.0,
-     "address": "20992",
+     "address": "1072",
      "metadata": {
       "virtual_address": "2026232",
       "demangled_name": "FindSegmentClosestParams"
@@ -43252,7 +43642,7 @@
      "name": "func_001EEC80",
      "size": "424",
      "fuzzy_match_percent": 100.0,
-     "address": "21384",
+     "address": "1464",
      "metadata": {
       "virtual_address": "2026624",
       "demangled_name": "FindClosestPointsOnSegments"
@@ -43262,7 +43652,7 @@
      "name": "func_001EEE28",
      "size": "136",
      "fuzzy_match_percent": 100.0,
-     "address": "21808",
+     "address": "1888",
      "metadata": {
       "virtual_address": "2027048",
       "demangled_name": "GetVectorAngles"
@@ -43272,7 +43662,7 @@
      "name": "func_001EEEB0",
      "size": "184",
      "fuzzy_match_percent": 100.0,
-     "address": "21944",
+     "address": "2024",
      "metadata": {
       "virtual_address": "2027184",
       "demangled_name": "RotateVectorByTwoAngles"
@@ -43282,7 +43672,7 @@
      "name": "func_001EEF68",
      "size": "416",
      "fuzzy_match_percent": 100.0,
-     "address": "22128",
+     "address": "2208",
      "metadata": {
       "virtual_address": "2027368",
       "demangled_name": "ComputeBallisticLaunchVelocity"
@@ -43292,7 +43682,7 @@
      "name": "func_001EF108",
      "size": "512",
      "fuzzy_match_percent": 100.0,
-     "address": "22544",
+     "address": "2624",
      "metadata": {
       "virtual_address": "2027784",
       "demangled_name": "ComputeLaunchVelocityToPoint"
@@ -43302,7 +43692,7 @@
      "name": "func_001EF308",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "23056",
+     "address": "3136",
      "metadata": {
       "virtual_address": "2028296",
       "demangled_name": "ForwardBallisticLaunchVelocity"
@@ -43312,17 +43702,47 @@
      "name": "func_001EF328",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "23088",
+     "address": "3168",
      "metadata": {
       "virtual_address": "2028328",
       "demangled_name": "ClampVectorLength"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/vector_math.cpp"
+   }
+  },
+  {
+   "name": "game/vif_writer",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1476",
+    "matched_code": "1476",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 19,
+    "matched_functions": 19,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1476",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EF390",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "23192",
+     "address": "0",
      "metadata": {
       "virtual_address": "2028432",
       "demangled_name": "InitPacketWriter"
@@ -43332,7 +43752,7 @@
      "name": "func_001EF3D8",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "23264",
+     "address": "72",
      "metadata": {
       "virtual_address": "2028504"
      }
@@ -43341,7 +43761,7 @@
      "name": "func_001EF3E0",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "23272",
+     "address": "80",
      "metadata": {
       "virtual_address": "2028512",
       "demangled_name": "PadPacketToQuadSlot"
@@ -43351,7 +43771,7 @@
      "name": "func_001EF430",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "23352",
+     "address": "160",
      "metadata": {
       "virtual_address": "2028592",
       "demangled_name": "WriteVifBaseOffset"
@@ -43361,7 +43781,7 @@
      "name": "func_001EF468",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "23408",
+     "address": "216",
      "metadata": {
       "virtual_address": "2028648",
       "demangled_name": "WriteVifMscal"
@@ -43371,7 +43791,7 @@
      "name": "func_001EF498",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "23456",
+     "address": "264",
      "metadata": {
       "virtual_address": "2028696",
       "demangled_name": "WriteVifMscalf"
@@ -43381,7 +43801,7 @@
      "name": "func_001EF4C8",
      "size": "24",
      "fuzzy_match_percent": 100.0,
-     "address": "23504",
+     "address": "312",
      "metadata": {
       "virtual_address": "2028744",
       "demangled_name": "WriteVifFlush"
@@ -43391,7 +43811,7 @@
      "name": "func_001EF4E0",
      "size": "24",
      "fuzzy_match_percent": 100.0,
-     "address": "23528",
+     "address": "336",
      "metadata": {
       "virtual_address": "2028768",
       "demangled_name": "WriteVifFlushA"
@@ -43401,7 +43821,7 @@
      "name": "func_001EF4F8",
      "size": "24",
      "fuzzy_match_percent": 100.0,
-     "address": "23552",
+     "address": "360",
      "metadata": {
       "virtual_address": "2028792",
       "demangled_name": "WriteVifFlushE"
@@ -43411,7 +43831,7 @@
      "name": "func_001EF510",
      "size": "36",
      "fuzzy_match_percent": 100.0,
-     "address": "23576",
+     "address": "384",
      "metadata": {
       "virtual_address": "2028816",
       "demangled_name": "WriteVifStcycl"
@@ -43421,7 +43841,7 @@
      "name": "func_001EF538",
      "size": "104",
      "fuzzy_match_percent": 100.0,
-     "address": "23616",
+     "address": "424",
      "metadata": {
       "virtual_address": "2028856",
       "demangled_name": "WriteVifStrow"
@@ -43431,7 +43851,7 @@
      "name": "func_001EF5A0",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "23720",
+     "address": "528",
      "metadata": {
       "virtual_address": "2028960",
       "demangled_name": "WriteVifStmask"
@@ -43441,7 +43861,7 @@
      "name": "func_001EF5D8",
      "size": "104",
      "fuzzy_match_percent": 100.0,
-     "address": "23776",
+     "address": "584",
      "metadata": {
       "virtual_address": "2029016",
       "demangled_name": "WriteVifUnpackHeader"
@@ -43451,7 +43871,7 @@
      "name": "func_001EF640",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "23880",
+     "address": "688",
      "metadata": {
       "virtual_address": "2029120",
       "demangled_name": "ReserveVifUnpack"
@@ -43461,7 +43881,7 @@
      "name": "func_001EF6E0",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "24040",
+     "address": "848",
      "metadata": {
       "virtual_address": "2029280",
       "demangled_name": "CopyWordsToWriter"
@@ -43471,7 +43891,7 @@
      "name": "func_001EF790",
      "size": "180",
      "fuzzy_match_percent": 100.0,
-     "address": "24216",
+     "address": "1024",
      "metadata": {
       "virtual_address": "2029456",
       "demangled_name": "WriteVifUnpack"
@@ -43481,7 +43901,7 @@
      "name": "func_001EF848",
      "size": "124",
      "fuzzy_match_percent": 100.0,
-     "address": "24400",
+     "address": "1208",
      "metadata": {
       "virtual_address": "2029640",
       "demangled_name": "WriteVifDirect"
@@ -43491,7 +43911,7 @@
      "name": "func_001EF8C8",
      "size": "124",
      "fuzzy_match_percent": 100.0,
-     "address": "24528",
+     "address": "1336",
      "metadata": {
       "virtual_address": "2029768",
       "demangled_name": "WriteVifDirectRef"
@@ -43501,17 +43921,47 @@
      "name": "func_001EF948",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "24656",
+     "address": "1464",
      "metadata": {
       "virtual_address": "2029896",
       "demangled_name": "WriteVifDirectFromWriter"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/vif_writer.cpp"
+   }
+  },
+  {
+   "name": "game/value_list_object",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "844",
+    "matched_code": "844",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 6,
+    "matched_functions": 6,
+    "matched_functions_percent": 100.0,
+    "complete_code": "844",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EF978",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "24704",
+     "address": "0",
      "metadata": {
       "virtual_address": "2029944",
       "demangled_name": "InitValueListObject"
@@ -43521,7 +43971,7 @@
      "name": "func_001EF9A8",
      "size": "160",
      "fuzzy_match_percent": 100.0,
-     "address": "24752",
+     "address": "48",
      "metadata": {
       "virtual_address": "2029992",
       "demangled_name": "LoadValueList"
@@ -43531,7 +43981,7 @@
      "name": "func_001EFA48",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "24912",
+     "address": "208",
      "metadata": {
       "virtual_address": "2030152",
       "demangled_name": "ExpandMaskThroughTable"
@@ -43541,7 +43991,7 @@
      "name": "func_001EFAB8",
      "size": "284",
      "fuzzy_match_percent": 100.0,
-     "address": "25024",
+     "address": "320",
      "metadata": {
       "virtual_address": "2030264",
       "demangled_name": "QueryValueTreeMask"
@@ -43551,7 +44001,7 @@
      "name": "func_001EFBD8",
      "size": "76",
      "fuzzy_match_percent": 100.0,
-     "address": "25312",
+     "address": "608",
      "metadata": {
       "virtual_address": "2030552",
       "demangled_name": "QueryValueListMask"
@@ -43561,17 +44011,47 @@
      "name": "func_001EFC28",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "25392",
+     "address": "688",
      "metadata": {
       "virtual_address": "2030632",
       "demangled_name": "LookupValueTreeLeaf"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/value_list_object.cpp"
+   }
+  },
+  {
+   "name": "game/attached_set",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "3008",
+    "matched_code": "3008",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 13,
+    "matched_functions": 13,
+    "matched_functions_percent": 100.0,
+    "complete_code": "3008",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001EFCD8",
      "size": "128",
      "fuzzy_match_percent": 100.0,
-     "address": "25568",
+     "address": "0",
      "metadata": {
       "virtual_address": "2030808",
       "demangled_name": "InitAttachedSet"
@@ -43581,7 +44061,7 @@
      "name": "func_001EFD58",
      "size": "132",
      "fuzzy_match_percent": 100.0,
-     "address": "25696",
+     "address": "128",
      "metadata": {
       "virtual_address": "2030936",
       "demangled_name": "StartAttachedSet"
@@ -43591,7 +44071,7 @@
      "name": "func_001EFDE0",
      "size": "228",
      "fuzzy_match_percent": 100.0,
-     "address": "25832",
+     "address": "264",
      "metadata": {
       "virtual_address": "2031072",
       "demangled_name": "GetAttachedSetPointMotion"
@@ -43601,7 +44081,7 @@
      "name": "func_001EFEC8",
      "size": "320",
      "fuzzy_match_percent": 100.0,
-     "address": "26064",
+     "address": "496",
      "metadata": {
       "virtual_address": "2031304",
       "demangled_name": "ReconcileColliderAttachments"
@@ -43611,7 +44091,7 @@
      "name": "func_001F0008",
      "size": "1044",
      "fuzzy_match_percent": 100.0,
-     "address": "26384",
+     "address": "816",
      "metadata": {
       "virtual_address": "2031624",
       "demangled_name": "UpdateAttachedSet"
@@ -43621,7 +44101,7 @@
      "name": "func_001F0420",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "27432",
+     "address": "1864",
      "metadata": {
       "virtual_address": "2032672",
       "demangled_name": "ForwardAttachedSetLinkStep"
@@ -43631,7 +44111,7 @@
      "name": "func_001F0450",
      "size": "328",
      "fuzzy_match_percent": 100.0,
-     "address": "27480",
+     "address": "1912",
      "metadata": {
       "virtual_address": "2032720",
       "demangled_name": "HandleAttachedSetNotification"
@@ -43641,7 +44121,7 @@
      "name": "func_001F0598",
      "size": "152",
      "fuzzy_match_percent": 100.0,
-     "address": "27808",
+     "address": "2240",
      "metadata": {
       "virtual_address": "2033048",
       "demangled_name": "RebuildAttachedSet"
@@ -43651,7 +44131,7 @@
      "name": "func_001F0630",
      "size": "428",
      "fuzzy_match_percent": 100.0,
-     "address": "27960",
+     "address": "2392",
      "metadata": {
       "virtual_address": "2033200",
       "demangled_name": "MeasureAttachedSetContactDepth"
@@ -43661,7 +44141,7 @@
      "name": "func_001F07E0",
      "size": "156",
      "fuzzy_match_percent": 100.0,
-     "address": "28392",
+     "address": "2824",
      "metadata": {
       "virtual_address": "2033632",
       "demangled_name": "UpdateAttachedSetBounds"
@@ -43671,7 +44151,7 @@
      "name": "func_001F0880",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "28552",
+     "address": "2984",
      "metadata": {
       "virtual_address": "2033792",
       "demangled_name": "PrepareAttachedSetHit"
@@ -43681,7 +44161,7 @@
      "name": "func_001F08A0",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "28584",
+     "address": "3016",
      "metadata": {
       "virtual_address": "2033824",
       "demangled_name": "GetAttachedSetTrackedNodes"
@@ -43691,136 +44171,196 @@
      "name": "func_001F08A8",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "28592",
+     "address": "3024",
      "metadata": {
       "virtual_address": "2033832",
       "demangled_name": "ClearAttachedSetTrackedNodes"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/attached_set.cpp"
+   }
+  },
+  {
+   "name": "game/patrol_stop",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1184",
+    "matched_code": "1184",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 12,
+    "matched_functions": 12,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1184",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001F08B0",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "28600",
+     "address": "0",
      "metadata": {
       "virtual_address": "2033840",
-      "demangled_name": "InitStateResetObject"
+      "demangled_name": "InitPatrolStop"
      }
     },
     {
      "name": "func_001F08E0",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "28648",
+     "address": "48",
      "metadata": {
       "virtual_address": "2033888",
-      "demangled_name": "StartStateResetObject"
+      "demangled_name": "StartPatrolStop"
      }
     },
     {
      "name": "func_001F0938",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "28736",
+     "address": "136",
      "metadata": {
       "virtual_address": "2033976",
-      "demangled_name": "AddStateResetEntry"
+      "demangled_name": "AddPatrolStopWalkerTarget"
      }
     },
     {
      "name": "func_001F0970",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "28792",
+     "address": "192",
      "metadata": {
       "virtual_address": "2034032",
-      "demangled_name": "UpdateStateResetObject"
+      "demangled_name": "UpdatePatrolStop"
      }
     },
     {
      "name": "func_001F0978",
      "size": "200",
      "fuzzy_match_percent": 100.0,
-     "address": "28800",
+     "address": "200",
      "metadata": {
       "virtual_address": "2034040",
-      "demangled_name": "SetStateAndNotify"
+      "demangled_name": "SetPatrolStopState"
      }
     },
     {
      "name": "func_001F0A40",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "29000",
+     "address": "400",
      "metadata": {
       "virtual_address": "2034240",
-      "demangled_name": "HandleStateResetNotification"
+      "demangled_name": "HandlePatrolStopNotification"
      }
     },
     {
      "name": "func_001F0AA8",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "29104",
+     "address": "504",
      "metadata": {
       "virtual_address": "2034344",
-      "demangled_name": "CreateStateResetGroup"
+      "demangled_name": "CreatePatrolStopGroup"
      }
     },
     {
      "name": "func_001F0AD8",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "29152",
+     "address": "552",
      "metadata": {
       "virtual_address": "2034392",
-      "demangled_name": "AppendToSmallList"
+      "demangled_name": "AddPatrolStopToGroup"
      }
     },
     {
      "name": "func_001F0B00",
      "size": "152",
      "fuzzy_match_percent": 100.0,
-     "address": "29192",
+     "address": "592",
      "metadata": {
       "virtual_address": "2034432",
-      "demangled_name": "RemoveFromSmallList"
+      "demangled_name": "RemovePatrolStopFromGroup"
      }
     },
     {
      "name": "func_001F0B98",
      "size": "376",
      "fuzzy_match_percent": 100.0,
-     "address": "29344",
+     "address": "744",
      "metadata": {
       "virtual_address": "2034584",
-      "demangled_name": "UpdateItemTimeouts"
+      "demangled_name": "UpdatePatrolStopGroup"
      }
     },
     {
      "name": "func_001F0D10",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "29720",
+     "address": "1120",
      "metadata": {
       "virtual_address": "2034960",
-      "demangled_name": "ScheduleItemTimeouts"
+      "demangled_name": "QueuePatrolStopGroupUpdate"
      }
     },
     {
      "name": "func_001F0D58",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "29792",
+     "address": "1192",
      "metadata": {
       "virtual_address": "2035032"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/patrol_stop.cpp"
+   }
+  },
+  {
+   "name": "game/screen_fade",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1920",
+    "matched_code": "1920",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 9,
+    "matched_functions": 9,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1920",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001F0D60",
      "size": "36",
      "fuzzy_match_percent": 100.0,
-     "address": "29800",
+     "address": "0",
      "metadata": {
       "virtual_address": "2035040",
       "demangled_name": "ResetScreenFade"
@@ -43830,7 +44370,7 @@
      "name": "func_001F0D88",
      "size": "464",
      "fuzzy_match_percent": 100.0,
-     "address": "29840",
+     "address": "40",
      "metadata": {
       "virtual_address": "2035080",
       "demangled_name": "UpdateScreenFade"
@@ -43840,7 +44380,7 @@
      "name": "func_001F0F58",
      "size": "192",
      "fuzzy_match_percent": 100.0,
-     "address": "30304",
+     "address": "504",
      "metadata": {
       "virtual_address": "2035544",
       "demangled_name": "DrawScreenFade"
@@ -43850,7 +44390,7 @@
      "name": "func_001F1018",
      "size": "288",
      "fuzzy_match_percent": 100.0,
-     "address": "30496",
+     "address": "696",
      "metadata": {
       "virtual_address": "2035736",
       "demangled_name": "StartScreenFade"
@@ -43860,7 +44400,7 @@
      "name": "func_001F1138",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "30784",
+     "address": "984",
      "metadata": {
       "virtual_address": "2036024",
       "demangled_name": "SetFadeSkipRequest"
@@ -43870,7 +44410,7 @@
      "name": "func_001F1168",
      "size": "296",
      "fuzzy_match_percent": 100.0,
-     "address": "30832",
+     "address": "1032",
      "metadata": {
       "virtual_address": "2036072",
       "demangled_name": "StartFadeSkip"
@@ -43880,7 +44420,7 @@
      "name": "func_001F1290",
      "size": "4",
      "fuzzy_match_percent": 100.0,
-     "address": "31128",
+     "address": "1328",
      "metadata": {
       "virtual_address": "2036368"
      }
@@ -43889,7 +44429,7 @@
      "name": "func_001F1298",
      "size": "528",
      "fuzzy_match_percent": 100.0,
-     "address": "31136",
+     "address": "1336",
      "metadata": {
       "virtual_address": "2036376",
       "demangled_name": "SetScreenFadeMode"
@@ -43899,17 +44439,47 @@
      "name": "func_001F14A8",
      "size": "64",
      "fuzzy_match_percent": 100.0,
-     "address": "31664",
+     "address": "1864",
      "metadata": {
       "virtual_address": "2036904",
       "demangled_name": "StartLevelFade"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/screen_fade.cpp"
+   }
+  },
+  {
+   "name": "game/warp_menu",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "8756",
+    "matched_code": "8756",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 25,
+    "matched_functions": 25,
+    "matched_functions_percent": 100.0,
+    "complete_code": "8756",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001F14E8",
      "size": "40",
      "fuzzy_match_percent": 100.0,
-     "address": "31728",
+     "address": "0",
      "metadata": {
       "virtual_address": "2036968",
       "demangled_name": "GetCurrentWarpEntry"
@@ -43919,7 +44489,7 @@
      "name": "func_001F1510",
      "size": "248",
      "fuzzy_match_percent": 100.0,
-     "address": "31768",
+     "address": "40",
      "metadata": {
       "virtual_address": "2037008",
       "demangled_name": "IsWarpEntryAvailable"
@@ -43929,7 +44499,7 @@
      "name": "func_001F1608",
      "size": "224",
      "fuzzy_match_percent": 100.0,
-     "address": "32016",
+     "address": "288",
      "metadata": {
       "virtual_address": "2037256",
       "demangled_name": "IsWarpEntryReachable"
@@ -43939,7 +44509,7 @@
      "name": "func_001F16E8",
      "size": "248",
      "fuzzy_match_percent": 100.0,
-     "address": "32240",
+     "address": "512",
      "metadata": {
       "virtual_address": "2037480",
       "demangled_name": "StartWarpPage"
@@ -43949,7 +44519,7 @@
      "name": "func_001F17E0",
      "size": "288",
      "fuzzy_match_percent": 100.0,
-     "address": "32488",
+     "address": "760",
      "metadata": {
       "virtual_address": "2037728",
       "demangled_name": "PostLoadWarpPage"
@@ -43959,7 +44529,7 @@
      "name": "func_001F1900",
      "size": "120",
      "fuzzy_match_percent": 100.0,
-     "address": "32776",
+     "address": "1048",
      "metadata": {
       "virtual_address": "2038016",
       "demangled_name": "SelectWarpPageEntry"
@@ -43969,7 +44539,7 @@
      "name": "func_001F1978",
      "size": "20",
      "fuzzy_match_percent": 100.0,
-     "address": "32896",
+     "address": "1168",
      "metadata": {
       "virtual_address": "2038136",
       "demangled_name": "SetPendingWarpEntry"
@@ -43979,7 +44549,7 @@
      "name": "func_001F1990",
      "size": "472",
      "fuzzy_match_percent": 100.0,
-     "address": "32920",
+     "address": "1192",
      "metadata": {
       "virtual_address": "2038160",
       "demangled_name": "AnnouncePendingWarpEntry"
@@ -43989,7 +44559,7 @@
      "name": "func_001F1B68",
      "size": "984",
      "fuzzy_match_percent": 100.0,
-     "address": "33392",
+     "address": "1664",
      "metadata": {
       "virtual_address": "2038632",
       "demangled_name": "UpdateWarpPage"
@@ -43999,7 +44569,7 @@
      "name": "func_001F1F40",
      "size": "184",
      "fuzzy_match_percent": 100.0,
-     "address": "34376",
+     "address": "2648",
      "metadata": {
       "virtual_address": "2039616",
       "demangled_name": "ApplyWarpPageTransform"
@@ -44009,7 +44579,7 @@
      "name": "func_001F1FF8",
      "size": "224",
      "fuzzy_match_percent": 100.0,
-     "address": "34560",
+     "address": "2832",
      "metadata": {
       "virtual_address": "2039800",
       "demangled_name": "HandleWarpPageNotification"
@@ -44019,7 +44589,7 @@
      "name": "func_001F20D8",
      "size": "1344",
      "fuzzy_match_percent": 100.0,
-     "address": "34784",
+     "address": "3056",
      "metadata": {
       "virtual_address": "2040024",
       "demangled_name": "SetWarpPageMode"
@@ -44029,7 +44599,7 @@
      "name": "func_001F2618",
      "size": "124",
      "fuzzy_match_percent": 100.0,
-     "address": "36128",
+     "address": "4400",
      "metadata": {
       "virtual_address": "2041368",
       "demangled_name": "SetWarpCursor"
@@ -44039,7 +44609,7 @@
      "name": "func_001F2698",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "36256",
+     "address": "4528",
      "metadata": {
       "virtual_address": "2041496",
       "demangled_name": "BeginWarpPageClose"
@@ -44049,7 +44619,7 @@
      "name": "func_001F26D0",
      "size": "344",
      "fuzzy_match_percent": 100.0,
-     "address": "36312",
+     "address": "4584",
      "metadata": {
       "virtual_address": "2041552",
       "demangled_name": "MoveWarpCursor"
@@ -44059,7 +44629,7 @@
      "name": "func_001F2828",
      "size": "268",
      "fuzzy_match_percent": 100.0,
-     "address": "36656",
+     "address": "4928",
      "metadata": {
       "virtual_address": "2041896",
       "demangled_name": "ProjectWarpEntryToScreen"
@@ -44069,7 +44639,7 @@
      "name": "func_001F2938",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "36928",
+     "address": "5200",
      "metadata": {
       "virtual_address": "2042168",
       "demangled_name": "SetWarpPageSelectedEntry"
@@ -44079,7 +44649,7 @@
      "name": "func_001F29E8",
      "size": "100",
      "fuzzy_match_percent": 100.0,
-     "address": "37104",
+     "address": "5376",
      "metadata": {
       "virtual_address": "2042344",
       "demangled_name": "InitWarpMenu"
@@ -44089,7 +44659,7 @@
      "name": "func_001F2A50",
      "size": "648",
      "fuzzy_match_percent": 100.0,
-     "address": "37208",
+     "address": "5480",
      "metadata": {
       "virtual_address": "2042448",
       "demangled_name": "HandleWarpMenuInput"
@@ -44099,7 +44669,7 @@
      "name": "func_001F2CD8",
      "size": "420",
      "fuzzy_match_percent": 100.0,
-     "address": "37856",
+     "address": "6128",
      "metadata": {
       "virtual_address": "2043096",
       "demangled_name": "SetWarpMenuOpen"
@@ -44109,7 +44679,7 @@
      "name": "func_001F2E80",
      "size": "620",
      "fuzzy_match_percent": 100.0,
-     "address": "38280",
+     "address": "6552",
      "metadata": {
       "virtual_address": "2043520",
       "demangled_name": "DrawColoredCircle"
@@ -44119,7 +44689,7 @@
      "name": "func_001F30F0",
      "size": "1516",
      "fuzzy_match_percent": 100.0,
-     "address": "38904",
+     "address": "7176",
      "metadata": {
       "virtual_address": "2044144",
       "demangled_name": "DrawWarpMenu"
@@ -44129,7 +44699,7 @@
      "name": "func_001F36E0",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "40424",
+     "address": "8696",
      "metadata": {
       "virtual_address": "2045664",
       "demangled_name": "ConstructWarpTextStyleGlobals"
@@ -44139,7 +44709,7 @@
      "name": "func_001F3718",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "40480",
+     "address": "8752",
      "metadata": {
       "virtual_address": "2045720"
      }
@@ -44148,7 +44718,7 @@
      "name": "func_001F3728",
      "size": "32",
      "fuzzy_match_percent": 100.0,
-     "address": "40496",
+     "address": "8768",
      "metadata": {
       "virtual_address": "2045736",
       "demangled_name": "ConstructWarpTextStyleGlobalsAtStartup"
@@ -53998,8 +54568,8 @@
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
-    "total_units": 100,
-    "complete_units": 100
+    "total_units": 119,
+    "complete_units": 119
    }
   },
   {
